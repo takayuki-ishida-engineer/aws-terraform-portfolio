@@ -211,6 +211,8 @@ class CatalogTests(unittest.TestCase):
         contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
         counts = expected_counts.parse((root / expected_counts.COUNTS_FILE).read_text())["suites"]
         self.assertTrue(check_floor(contract, impact.load_map(impact.Tree()), counts))
+        self.assertEqual({suite: counts[suite] for suite in contract["baseline_counts"]},
+                         contract["baseline_counts"])
         self.assertEqual(counts["ci_policy"], {"tests": 73, "mutations": 97})
 
     def test_T07_count_decrease(self):

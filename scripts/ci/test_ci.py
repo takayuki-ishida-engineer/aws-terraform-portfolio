@@ -1827,7 +1827,7 @@ MUTATIONS = [
     (IMPACT, 'len(changes) <= self.mapping["max_changed_files"],', 'True,', probe_too_many),
     (IMPACT, 'require(parents[2:3] == [head_sha_expected],', 'require(True,', probe_merge),
     (IMPACT, 'require(len(parents) == 3, "checkout_is_not_a_merge_commit")', 'require(True, "checkout_is_not_a_merge_commit")', probe_merge),
-    (IMPACT, 'selected.update(self.mapping["companions"].get(step_id, ()))', 'pass', probe_companion),
+    (IMPACT, '*self.mapping["companions"].get(current, ())', '*()', probe_companion),
     (IMPACT, '                if needed not in selected:', '                if False:', probe_prerequisites),
     (IMPACT, 'for dependent in sorted(self.terraform.all_dependents(config)):', 'for dependent in []:', probe_dependents),
     (IMPACT, 'require(PROVIDER_SOURCE.match(value),', 'require(True,', probe_module_source),

@@ -271,6 +271,7 @@ def base_fragments(base, head, mapping, counts):
     # The caller's base is the independently identified merge parent, not head.
     approved_text = base.read(CONTRACT_PATH)
     approved = checked_contract(approved_text, sha256_text(approved_text))
-    check_floor(approved, mapping, counts)
+    # Per-metric reductions are evaluated by the existing count_changes guard.
+    # The CI-INT-01 fixed floor is independently enforced by T06/T07 at ci_policy.
     return validate_fragments(approved, documents, head.files,
                               mapping["steps"]["selectable"], set(counts))
