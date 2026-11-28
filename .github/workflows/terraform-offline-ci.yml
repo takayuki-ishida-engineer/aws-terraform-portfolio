@@ -881,22 +881,28 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          trap 'status=$?; trap - EXIT; if ! python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" finish reference --status "$status"; then exit 1; fi; exit "$status"' EXIT
           # Public documentation only; an unavailable source fails this step.
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/ec2/ec2.json \
             --output "$RUNNER_TEMP/ec2-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service ec2
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/sso/sso.json \
             --output "$RUNNER_TEMP/sso-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service sso
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/secretsmanager/secretsmanager.json \
             --output "$RUNNER_TEMP/secretsmanager-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service secretsmanager
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify reference
           python3 tests/check_authorization_reference.py \
             --secretsmanager-reference "$RUNNER_TEMP/secretsmanager-authorization.json" \
             --ec2-reference "$RUNNER_TEMP/ec2-authorization.json" \
             --sso-reference "$RUNNER_TEMP/sso-authorization.json" \
             --test-events "$RUNNER_TEMP/iam-tests.jsonl" \
             --account-test-events "$RUNNER_TEMP/account-policies-tests.jsonl"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify reference
           python3 tests/check_authorization_equivalence.py \
             --iam-test-events "$RUNNER_TEMP/iam-tests.jsonl" \
             --account-test-events "$RUNNER_TEMP/account-policies-tests.jsonl" \
@@ -918,6 +924,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          trap 'status=$?; trap - EXIT; if ! python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" finish lambda_workload --status "$status"; then exit 1; fi; exit "$status"' EXIT
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
@@ -930,9 +937,12 @@ jobs:
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/logs/logs.json \
             --output "$RUNNER_TEMP/logs-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture lambda_workload --service logs
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json \
             --output "$RUNNER_TEMP/kms-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture lambda_workload --service kms
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify lambda_workload
           python3 tests/check_execution_policy.py \
             --test-events "$RUNNER_TEMP/lambda-workload-tests.jsonl" \
             --terraform-exit-code "$test_status" \
