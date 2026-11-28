@@ -918,6 +918,27 @@
       "independent_review_status": "START_DECISION_ONLY; IMPLEMENTATION_AND_REVIEW_PENDING",
       "redistribution_inventory_path": "M1/CI-INT-01/20261128/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "070f0e29295191134b947ed47fa91f2a4133be8c4d70f13164e0a2815058df39"
+    },
+    {
+      "artifact_id": "PARALLEL-DRAFT-20261128",
+      "task_id": "GOV-PARALLEL-DRAFT",
+      "artifact_type": "scoped-draft-policy-decision",
+      "source_baseline_head": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
+      "source_baseline_tree": "8306ee13004b5e6f55bf724a2d3bbd9eb2b22b1c",
+      "original_filename": "Parallel_Draft_Decision_20261128.zip",
+      "repository_relative_path": "M1/PARALLEL-DRAFT/20261128/Parallel_Draft_Decision_20261128.zip",
+      "size_bytes": 3502,
+      "sha256": "7eeeb01b6d044f9d5e43905b08a6acf6fcf4b5bf0c4ccab00adef1e1593847b5",
+      "zip_entry_count": 5,
+      "owner_authorization_sha256": "a967cdeb6e2101e14101b49842fd8f7956165155e91b2a45a4fbc5d5d21ad79c",
+      "authority": "OD-DELEGATION-01",
+      "owner_publication_decision_id": "OD-PARALLEL-DRAFT-PUB-20261128",
+      "publication_date_utc": "2026-11-28",
+      "confidentiality_review_status": "NO_SENSITIVE_CONTENT_DETECTED",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "DRAFT_SCOPE_RECOMMENDED_BY_CLAUDE; EXACT_V15_7_WORDING_AND_CODE_REVIEW_PENDING",
+      "redistribution_inventory_path": "M1/PARALLEL-DRAFT/20261128/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "8ef14700919fc3cef8cb7ea4024ba162852dbbb8d317a2d5525547596111002e"
     }
   ]
 }

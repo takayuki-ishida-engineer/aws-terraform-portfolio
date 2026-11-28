@@ -1,0 +1,11 @@
+{
+  "decision": "OD-PARALLEL-DRAFT-PUB-20261128",
+  "public": [
+    "Original derived decision and review note, manifest and hashes"
+  ],
+  "excluded": [
+    "Private policy PDF and annexes, full FU packets, private review transcript"
+  ],
+  "authority": "OD-DELEGATION-01",
+  "review": "No sensitive content detected in derived public entries; no independent technical acceptance."
+}
