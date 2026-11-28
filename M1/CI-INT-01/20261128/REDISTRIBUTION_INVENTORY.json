@@ -1,0 +1,36 @@
+{
+  "artifact": "CI-INT-01_Start_Decision_and_Implementation_Packet_20261128.zip",
+  "classification": "original authored decision and task instructions; no third-party redistributed artifacts",
+  "files": [
+    {
+      "path": "Start_Decision.json",
+      "source": "ChatGPT delegated original authoring",
+      "redistribution": "eligible public project governance",
+      "contains_secret_or_personal_data": false
+    },
+    {
+      "path": "Expected_Manifest.json",
+      "source": "ChatGPT delegated original authoring",
+      "redistribution": "eligible public project governance",
+      "contains_secret_or_personal_data": false
+    },
+    {
+      "path": "Implementation_Task.md",
+      "source": "ChatGPT delegated original authoring",
+      "redistribution": "eligible public project governance",
+      "contains_secret_or_personal_data": false
+    },
+    {
+      "path": "MANDATORY_SELF_REVIEW.md",
+      "source": "ChatGPT delegated original authoring",
+      "redistribution": "eligible public project governance",
+      "contains_secret_or_personal_data": false
+    },
+    {
+      "path": "REPRODUCTION_MANIFEST.md",
+      "source": "ChatGPT delegated original authoring",
+      "redistribution": "eligible public project governance",
+      "contains_secret_or_personal_data": false
+    }
+  ]
+}

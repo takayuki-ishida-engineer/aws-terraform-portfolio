@@ -897,6 +897,27 @@
       "independent_review_status": "PRESERVED_STABLE_SUBRESULTS; FINAL_ACCEPTANCE_SEPARATE",
       "redistribution_inventory_path": "M1/M1-TOOLS/M1-TOOLS-CORE-STABLE/20261128/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "fe971e354235a6aea82ab96cb1c7f5ebd345c2dda15ed18b22f3b66e092c3c69"
+    },
+    {
+      "artifact_id": "CI-INT-01-START-20261128",
+      "task_id": "CI-INT-01",
+      "artifact_type": "start-writer-decision-and-implementation-packet",
+      "source_baseline_head": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
+      "source_baseline_tree": "8306ee13004b5e6f55bf724a2d3bbd9eb2b22b1c",
+      "original_filename": "CI-INT-01_Start_Decision_and_Implementation_Packet_20261128.zip",
+      "repository_relative_path": "M1/CI-INT-01/20261128/CI-INT-01_Start_Decision_and_Implementation_Packet_20261128.zip",
+      "size_bytes": 16116,
+      "sha256": "27cd478a45b365a3f3553c169afcc37a8d9b145bae199427123e463b615f51d5",
+      "zip_entry_count": 8,
+      "owner_authorization_sha256": "327968b834ad2479dded46ff1c97a74966b4ecc7964f5ebdb6078accacf9e0c3",
+      "authority": "OD-DELEGATION-01",
+      "owner_publication_decision_id": "OD-CI-INT-01-START-PUB-20261128",
+      "publication_date_utc": "2026-11-28",
+      "confidentiality_review_status": "NO_SENSITIVE_CONTENT_DETECTED",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "START_DECISION_ONLY; IMPLEMENTATION_AND_REVIEW_PENDING",
+      "redistribution_inventory_path": "M1/CI-INT-01/20261128/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "070f0e29295191134b947ed47fa91f2a4133be8c4d70f13164e0a2815058df39"
     }
   ]
 }
