@@ -1,12 +1,16 @@
 """CI-INT-01 fixed tests, implemented incrementally on the unmerged branch."""
 import hashlib
+import json
+from datetime import datetime, timedelta, timezone
 import tempfile
 import zipfile
 import unittest
 from pathlib import Path
 
-from integration_catalog import CatalogError, select_shards, shard_catalog, verify_shards
-from integration_evidence import EvidenceError, SOURCES, capture, target, verify
+from integration_catalog import (CatalogError, select_shards, shard_catalog, verify_shards,
+    checked_contract, validate_fragments, sha256_text, check_floor, check_generated, strict_json)
+from integration_evidence import (EvidenceError, SOURCES, capture, target, verify,
+    compare_closure, security_reassessment, verify_exact_readback, verify_postmerge_readback)
 from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,
                                     manifest_digest, verify_status)
 
@@ -143,5 +147,198 @@ class ShardTests(unittest.TestCase):
                 verify_shards(self.groups, self.selected, {**self.outcomes, "shard_consumer": outcome})
 
 
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.source = "a" * 40
+        self.paths = ["infra/modules/kms_key/main.tf"]
+        self.verification = {"schema": 1, "fu": "S1", "roots": ["kms"], "source_revision": self.source,
+                             "checks": [{"suite": "fu_s1_native", "step": "iam", "paths": self.paths}]}
+        self.counts = {"schema": 1, "fu": "S1", "source_revision": self.source,
+                       "suites": {"fu_s1_native": {"tests": 2, "mutations": 1}}}
+        self.contract = {"schema": 1, "fu_roots": {"S1": ["kms"]},
+                         "registrations": {"S1": {"source_revision": self.source, "approval_ref": "AP-S1-FIXTURE",
+                         "paths": self.paths, "roots": ["kms"]}}}
+        self.bind()
+
+    def bind(self):
+        self.documents = {"tests/verification.d/S1.json": json.dumps(self.verification),
+                          "tests/expected-counts.d/S1.json": json.dumps(self.counts)}
+        approved = self.contract["registrations"]["S1"]
+        approved["verification_sha256"] = sha256_text(self.documents["tests/verification.d/S1.json"])
+        approved["counts_sha256"] = sha256_text(self.documents["tests/expected-counts.d/S1.json"])
+
+    def validate(self):
+        raw = json.dumps(self.contract)
+        return validate_fragments(checked_contract(raw, sha256_text(raw)), self.documents,
+                                  self.paths, ["iam"], {"ci_policy"})
+
+    def test_T01_valid_catalog_and_count_fragments(self):
+        report = self.validate()
+        self.assertEqual(report["counts"], self.counts["suites"])
+        self.assertEqual(report["path_steps"], {self.paths[0]: ["iam"]})
+
+    def test_T02_unknown_fragment(self):
+        self.documents["tests/verification.d/S2.json"] = "{}"
+        with self.assertRaisesRegex(CatalogError, "unknown_or_missing_fragment"):
+            self.validate()
+
+    def test_T03_duplicate_owner_or_key(self):
+        with self.assertRaisesRegex(CatalogError, "duplicate_json_key"):
+            strict_json('{"S1": {}, "S1": {}}')
+        self.verification["checks"].append(self.verification["checks"][0].copy())
+        self.bind()
+        with self.assertRaisesRegex(CatalogError, "duplicate_or_invalid_suite"):
+            self.validate()
+
+    def test_T04_missing_required_field(self):
+        del self.verification["roots"]
+        self.bind()
+        with self.assertRaisesRegex(CatalogError, "verification:fields"):
+            self.validate()
+
+    def test_T05_wrong_trusted_source_binding(self):
+        raw = json.dumps(self.contract)
+        with self.assertRaisesRegex(CatalogError, "catalog_source_digest_mismatch"):
+            checked_contract(raw, "0" * 64)
+        self.documents["tests/verification.d/S1.json"] += " "
+        with self.assertRaisesRegex(CatalogError, "fragment_source_digest_mismatch"):
+            self.validate()
+
+    def test_T06_exact_unchanged_floor(self):
+        import expected_counts
+        import impact
+        root = Path(__file__).resolve().parents[2]
+        contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
+        counts = expected_counts.parse((root / expected_counts.COUNTS_FILE).read_text())["suites"]
+        self.assertTrue(check_floor(contract, impact.load_map(impact.Tree()), counts))
+        self.assertEqual(counts["ci_policy"], {"tests": 73, "mutations": 97})
+
+    def test_T07_count_decrease(self):
+        import expected_counts
+        import impact
+        root = Path(__file__).resolve().parents[2]
+        contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
+        counts = expected_counts.parse((root / expected_counts.COUNTS_FILE).read_text())["suites"]
+        counts["ci_policy"]["tests"] -= 1
+        with self.assertRaisesRegex(CatalogError, "baseline_count_reduction"):
+            check_floor(contract, impact.load_map(impact.Tree()), counts)
+
+    def test_T08_deterministic_generated_readback(self):
+        import pr_safety_workflow
+        root = Path(__file__).resolve().parents[2]
+        observed = (root / ".github/workflows/pr-safety-ci.yml").read_text()
+        self.assertTrue(check_generated(pr_safety_workflow.generate(), observed))
+
+    def test_T09_generated_drift(self):
+        import pr_safety_workflow
+        expected = pr_safety_workflow.generate()
+        with self.assertRaisesRegex(CatalogError, "generated_workflow_drift"):
+            check_generated(expected, expected + "# drift\n")
+
+    def test_T23_first_invocation_ordering(self):
+        root = Path(__file__).resolve().parents[2]
+        for name in ("terraform-offline-ci.yml", "pr-safety-ci.yml"):
+            text = (root / ".github/workflows" / name).read_text()
+            proof = text.index('python3 scripts/ci/integration_provenance.py "$provenance_dir"')
+            invocation = text.index("          terraform version")
+            self.assertLess(proof, invocation)
+            self.assertNotRegex(text[:proof], r"(?m)^\s*terraform\s+(?:version|init|fmt|validate|test|plan|apply)\b")
+
+
+class TrustTests(unittest.TestCase):
+    def setUp(self):
+        self.closure = {"executables": ["python3"], "actions": ["checkout@fixture"],
+                        "downloads": ["fixture"], "imports": ["json"], "locks": ["fixture:sha"],
+                        "repository_paths": ["fixture.py"], "unknown": []}
+        self.expected = {"repository": "example/fixture", "pr": 1, "branch": "impl/test",
+                         "head": "a" * 40, "base": "b" * 40, "tested_commit": "c" * 40,
+                         "tree": "d" * 40, "run": 10, "attempt": 1, "workflow": "terraform-offline-ci.yml",
+                         "check": "Credential-free Terraform validation", "app": 15368,
+                         "actor": "fixture", "event": "pull_request"}
+        self.observed = {**self.expected, "state": "open", "status": "completed", "conclusion": "success",
+                         "parents": [self.expected["base"], self.expected["head"]], "threads": [],
+                         "active_runs": [], "check_conclusion": "success", "check_head": self.expected["head"],
+                         "mode": "FULL", "offline_contracts": "success"}
+        self.core = json.loads((Path(__file__).parent / "integration_contract.json").read_text())["core"]
+        self.risk = {"closure_sha256": self.core["closure_zip_sha256"],
+                     "finding_index_sha256": self.core["finding_index_sha256"],
+                     "m1_m2_sha256": self.core["m1_m2_zip_sha256"],
+                     "dispositions": self.core["dispositions"], "trigger_events": []}
+        self.now = datetime.now(timezone.utc)
+
+    def test_T26_unchanged_core_closure(self):
+        self.assertTrue(compare_closure(self.closure, self.closure.copy()))
+
+    def test_T27_unknown_executable_action_download(self):
+        for key in ("executables", "actions", "downloads", "imports", "locks", "repository_paths", "unknown"):
+            with self.subTest(key=key), self.assertRaises(EvidenceError):
+                compare_closure(self.closure, {**self.closure, key: self.closure[key] + ["foreign"]})
+
+    def test_T28_fixed_finding_scope_and_reevaluation_trigger(self):
+        self.assertTrue(security_reassessment(self.core, self.risk, self.now, self.now + timedelta(minutes=1)))
+        for trigger in self.core["triggers"]:
+            with self.subTest(trigger=trigger), self.assertRaisesRegex(EvidenceError, "security_reevaluation_required"):
+                security_reassessment(self.core, {**self.risk, "trigger_events": [trigger]},
+                                      self.now, self.now + timedelta(minutes=1))
+
+    def test_T29_stale_disposition_reuse(self):
+        with self.assertRaisesRegex(EvidenceError, "security_readback_stale"):
+            security_reassessment(self.core, self.risk, self.now - timedelta(days=2), self.now - timedelta(days=1))
+        with self.assertRaisesRegex(EvidenceError, "security_scope_changed"):
+            security_reassessment(self.core, {**self.risk, "closure_sha256": "0" * 64},
+                                  self.now, self.now + timedelta(minutes=1))
+
+    def test_T30_exact_run_attempt_head_base_tree_app(self):
+        self.assertTrue(verify_exact_readback(self.expected, self.observed))
+
+    def test_T31_reject_foreign_identity_queue_cancel_replay(self):
+        for key, value in (("run", 11), ("attempt", 2), ("head", "f" * 40), ("base", "f" * 40),
+                           ("tree", "f" * 40), ("app", 1), ("status", "queued"),
+                           ("conclusion", "cancelled"), ("active_runs", [11]), ("mode", "IMPACT"),
+                           ("check_head", "e" * 40), ("offline_contracts", "failure")):
+            with self.subTest(key=key), self.assertRaises(EvidenceError):
+                verify_exact_readback(self.expected, {**self.observed, key: value})
+
+    def test_T32_post_squash_parent_tree_and_review(self):
+        self.assertTrue(verify_postmerge_readback(self.expected["base"], self.expected["tree"],
+                        {"parents": [self.expected["base"]], "tree": self.expected["tree"]}))
+        with self.assertRaisesRegex(EvidenceError, "postmerge_parent_or_tree_mismatch"):
+            verify_postmerge_readback(self.expected["base"], self.expected["tree"],
+                                      {"parents": [self.expected["head"]], "tree": self.expected["tree"]})
+        with self.assertRaisesRegex(EvidenceError, "unresolved_review_or_active_queue"):
+            verify_exact_readback(self.expected, {**self.observed, "threads": ["unresolved"]})
+
+
+# Fixed, predeclared mutation-case identities from the approved manifest.
+MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29"))
+
+
+class IntegrationResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.passed_ids = set()
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        case_id = test._testMethodName.split("_")[1]
+        if case_id in self.passed_ids:
+            raise AssertionError("duplicate integration test identity")
+        self.passed_ids.add(case_id)
+
+
+def run_contract(expected):
+    suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
+    result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
+    expected_ids = {"T%02d" % i for i in range(1, 33)}
+    if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
+            or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
+            or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):
+        raise SystemExit("CI-INT contract tests failed, skipped, duplicated or changed reviewed identities/counts.")
+    print("CI-INT contract fixtures passed:", result.testsRun, "- fixed negative cases detected:",
+          len(result.passed_ids & MUTATION_IDS))
+
+
 if __name__ == "__main__":
-    unittest.main()
+    from expected_counts import load
+    run_contract(load("ci_int_contract"))

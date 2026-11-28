@@ -382,6 +382,8 @@ jobs:
           if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
               raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
           print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
+          import test_ci_integration
+          test_ci_integration.run_contract(load("ci_int_contract"))
           PYCI
           python3 scripts/ci/pr_safety_workflow.py --check
           python3 scripts/ci/impact.py check

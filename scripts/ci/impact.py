@@ -42,6 +42,7 @@ import yaml  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import expected_counts  # noqa: E402
+import integration_catalog  # noqa: E402
 
 MAP_FILE = "scripts/ci/impact_map.json"
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -485,8 +486,13 @@ class Analysis:
                 + ",".join(sorted(set(self.suite_steps) ^ set(expected_counts.SCHEMA))))
         require(COUNTS_FILE in self.head.fileset, "counts_file_missing")
         try:
-            expected_counts.parse(self.head.read(COUNTS_FILE))
-        except expected_counts.CountsError as error:
+            counts = expected_counts.parse(self.head.read(COUNTS_FILE))["suites"]
+            if self.base is not None:
+                self.fragments = integration_catalog.base_fragments(self.base, self.head, self.mapping, counts)
+            else:
+                # No independently identified base: do not accept any new registration.
+                self.fragments = integration_catalog.base_fragments(None, self.head, self.mapping, counts)
+        except (expected_counts.CountsError, integration_catalog.CatalogError) as error:
             raise ImpactError("expected_counts_invalid:" + str(error)) from error
         # Terraform files that declare a security-boundary resource are listed (Full CI path filter).
         content = mapping["high_risk_content"]
@@ -550,11 +556,10 @@ class Analysis:
 
     def expand(self, steps):
         selected = set(steps)
-        for step_id in list(selected):
-            selected.update(self.mapping["companions"].get(step_id, ()))
         queue = list(selected)
         while queue:
-            for needed in self.mapping["prerequisites"].get(queue.pop(), ()):
+            current = queue.pop()
+            for needed in (*self.mapping["prerequisites"].get(current, ()), *self.mapping["companions"].get(current, ())):
                 if needed not in selected:
                     selected.add(needed)
                     queue.append(needed)

@@ -130,3 +130,79 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# CI-5/6/7: independent readback consumers. Inputs to these functions must come
+# from the trusted GitHub/Git Objects/approval adapter, never the proposed report.
+import re
+
+_SHA40 = re.compile(r"[0-9a-f]{40}")
+
+
+def compare_closure(approved, observed):
+    """Compare an independently enumerated finite closure; unknowns never pass."""
+    classes = {"executables", "actions", "downloads", "imports", "locks", "repository_paths"}
+    require(isinstance(approved, dict) and isinstance(observed, dict)
+            and set(approved) == classes | {"unknown"} and set(observed) == classes | {"unknown"}, "closure_schema")
+    require(approved["unknown"] == observed["unknown"] == [], "unknown_closure")
+    for category in sorted(classes):
+        old, new = approved[category], observed[category]
+        require(isinstance(old, list) and isinstance(new, list)
+                and all(isinstance(x, str) and x for x in old + new)
+                and len(old) == len(set(old)) and len(new) == len(set(new)), "closure_inventory:" + category)
+        require(set(old) == set(new), "closure_delta_requires_qualification:" + category)
+    return True
+
+
+def security_reassessment(core, observed, checked_at, valid_until):
+    """Check exact immutable scope and bounded freshness, not advisory absence."""
+    fields = {"closure_sha256", "finding_index_sha256", "m1_m2_sha256", "dispositions"}
+    require(isinstance(observed, dict) and set(observed) == fields | {"trigger_events"}, "security_readback_schema")
+    expected = {"closure_sha256": core["closure_zip_sha256"],
+                "finding_index_sha256": core["finding_index_sha256"],
+                "m1_m2_sha256": core["m1_m2_zip_sha256"], "dispositions": core["dispositions"]}
+    require(all(observed[key] == value for key, value in expected.items()), "security_scope_changed")
+    require(sum(expected["dispositions"].values()) == 88 and expected["dispositions"]["UNDER_INVESTIGATION"] == 0,
+            "security_dispositions_incomplete")
+    require(isinstance(checked_at, datetime) and isinstance(valid_until, datetime)
+            and checked_at.tzinfo is not None and valid_until.tzinfo is not None
+            and checked_at <= datetime.now(timezone.utc) <= valid_until, "security_readback_stale")
+    events = observed["trigger_events"]
+    require(isinstance(events, list) and all(isinstance(event, str) for event in events), "security_trigger_schema")
+    require(not events, "security_reevaluation_required:" + ",".join(events))
+    return True
+
+
+def verify_exact_readback(expected, readback):
+    """Refuse mismatched PR/run/job/check records supplied by an independent reader.
+
+    This is a pure validator, not an authenticated API client. The reviewer must
+    acquire records from GitHub and Git Objects and pin the expected tuple.
+    """
+    keys = {"repository", "pr", "branch", "head", "base", "tested_commit", "tree",
+            "run", "attempt", "workflow", "check", "app", "actor", "event"}
+    require(isinstance(expected, dict) and set(expected) == keys, "expected_identity_schema")
+    require(isinstance(readback, dict) and set(readback) == keys | {"state", "status", "conclusion",
+            "parents", "threads", "active_runs", "check_conclusion", "check_head", "mode", "offline_contracts"}, "readback_schema")
+    require(all(readback[key] == expected[key] for key in keys), "run_identity_mismatch")
+    require(expected["app"] == 15368 and expected["event"] in ("pull_request", "workflow_dispatch"), "untrusted_app_or_event")
+    require(all(isinstance(expected[key], str) and _SHA40.fullmatch(expected[key]) is not None
+                for key in ("head", "base", "tested_commit", "tree")), "invalid_commit_identity")
+    require(all(type(expected[key]) is int and expected[key] > 0 for key in ("pr", "run", "attempt")), "invalid_numeric_identity")
+    require(readback["state"] == "open" and readback["status"] == "completed" and
+            readback["conclusion"] == readback["check_conclusion"] == "success", "run_not_successful")
+    require(readback["check_head"] in (expected["head"], expected["tested_commit"]), "check_head_mismatch")
+    if expected["event"] == "pull_request":
+        require(readback["parents"] == [expected["base"], expected["head"]], "merge_parent_mismatch")
+    else:
+        require(expected["tested_commit"] == expected["head"], "dispatch_commit_mismatch")
+    require(readback["threads"] == [] and readback["active_runs"] == [], "unresolved_review_or_active_queue")
+    require(readback["mode"] == "FULL" and readback["offline_contracts"] == "success", "required_evidence_missing")
+    return True
+
+
+def verify_postmerge_readback(expected_base, expected_tree, squash):
+    require(isinstance(squash, dict) and set(squash) == {"parents", "tree"}, "squash_readback_schema")
+    require(squash["parents"] == [expected_base] and squash["tree"] == expected_tree,
+            "postmerge_parent_or_tree_mismatch")
+    return True
