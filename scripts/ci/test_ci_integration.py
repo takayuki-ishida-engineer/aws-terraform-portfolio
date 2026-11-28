@@ -5,6 +5,7 @@ import zipfile
 import unittest
 from pathlib import Path
 
+from integration_catalog import CatalogError, select_shards, shard_catalog, verify_shards
 from integration_evidence import EvidenceError, SOURCES, capture, target, verify
 from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,
                                     manifest_digest, verify_status)
@@ -86,6 +87,60 @@ class ProvenanceTests(unittest.TestCase):
         wrong.chmod(0o700)
         with self.assertRaisesRegex(ProvenanceError, "unsafe_installed_executable_path"):
             bind_archive(self.archive, self.digest, wrong, self.root)
+
+
+class ShardTests(unittest.TestCase):
+    def setUp(self):
+        self.mapping = {"steps": {"selectable": ["dev", "init", "consumer", "isolated"]},
+                        "prerequisites": {"consumer": ["init"], "init": ["dev"]},
+                        "companions": {"dev": ["init"]}, "max_changed_files": 300}
+        self.groups = shard_catalog(self.mapping)
+        self.selected = ["shard_consumer"]
+        self.outcomes = {"shard_consumer": "success", "shard_isolated": "skipped"}
+
+    def test_T10_prerequisite_and_companion_transitive_selection(self):
+        report = select_shards(self.mapping, ["consumer"], changed_count=1, enumerated_count=1, complete=True)
+        self.assertEqual(report["selected"], self.selected)
+        self.assertEqual(report["shards"]["shard_consumer"], ["dev", "init", "consumer"])
+
+    def test_T11_unknown_impacted_step(self):
+        with self.assertRaisesRegex(CatalogError, "unknown_impacted_step"):
+            select_shards(self.mapping, ["foreign"], changed_count=1, enumerated_count=1, complete=True)
+
+    def test_T12_incomplete_300_plus(self):
+        for count, enumerated, complete in [(301, 300, False), (301, 301, True), (10, 9, False)]:
+            with self.subTest(count=count, enumerated=enumerated), self.assertRaisesRegex(CatalogError, "incomplete_impact_requires_verified_full"):
+                select_shards(self.mapping, ["dev"], changed_count=count, enumerated_count=enumerated, complete=complete)
+
+    def test_T13_complete_full_selection(self):
+        report = select_shards(self.mapping, [], changed_count=301, enumerated_count=300, complete=False,
+                               full=True, full_catalog_complete=True)
+        self.assertEqual(set(report["selected"]), set(self.groups))
+        with self.assertRaisesRegex(CatalogError, "incomplete_impact_requires_verified_full"):
+            select_shards(self.mapping, [], changed_count=301, enumerated_count=300, complete=False, full=True)
+
+    def test_T14_exact_selected_unselected_results(self):
+        self.assertTrue(verify_shards(self.groups, self.selected, self.outcomes))
+
+    def test_T15_selected_skip(self):
+        self.outcomes["shard_consumer"] = "skipped"
+        with self.assertRaisesRegex(CatalogError, "wrong_shard_outcome"):
+            verify_shards(self.groups, self.selected, self.outcomes)
+
+    def test_T16_unselected_success(self):
+        self.outcomes["shard_isolated"] = "success"
+        with self.assertRaisesRegex(CatalogError, "wrong_shard_outcome"):
+            verify_shards(self.groups, self.selected, self.outcomes)
+
+    def test_T17_missing_shard(self):
+        del self.outcomes["shard_isolated"]
+        with self.assertRaisesRegex(CatalogError, "missing_or_foreign_shard"):
+            verify_shards(self.groups, self.selected, self.outcomes)
+
+    def test_T18_cancelled_failed_incomplete(self):
+        for outcome in ["cancelled", "failure", "pending", None]:
+            with self.subTest(outcome=outcome), self.assertRaisesRegex(CatalogError, "wrong_shard_outcome"):
+                verify_shards(self.groups, self.selected, {**self.outcomes, "shard_consumer": outcome})
 
 
 if __name__ == "__main__":
