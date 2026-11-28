@@ -334,6 +334,21 @@ jobs:
         id: format
         run: |
           set -euo pipefail
+          # Method (b): independent signed manifest and release bytes, before first Terraform invocation.
+          provenance_dir=$(mktemp -d "$RUNNER_TEMP/terraform-provenance.XXXXXX")
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://www.hashicorp.com/.well-known/pgp-key.txt \
+            --output "$provenance_dir/hashicorp_pgp_public.asc"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS.72D7468F.sig \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS.72D7468F.sig"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip \
+            --output "$provenance_dir/terraform_1.17.0_linux_amd64.zip"
+          python3 scripts/ci/integration_provenance.py "$provenance_dir"
           terraform version
           terraform fmt -check -recursive
 
