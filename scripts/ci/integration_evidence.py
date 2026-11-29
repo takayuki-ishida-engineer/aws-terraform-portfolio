@@ -152,7 +152,7 @@ def compare_closure(approved, observed):
     return True
 
 
-def security_reassessment(core, observed, checked_at, valid_until):
+def security_reassessment(core, observed, checked_at, valid_until, *, now=None):
     """Check exact immutable scope and bounded freshness, not advisory absence."""
     fields = {"closure_sha256", "finding_index_sha256", "m1_m2_sha256", "dispositions"}
     require(isinstance(observed, dict) and set(observed) == fields | {"trigger_events"}, "security_readback_schema")
@@ -164,7 +164,7 @@ def security_reassessment(core, observed, checked_at, valid_until):
             "security_dispositions_incomplete")
     require(isinstance(checked_at, datetime) and isinstance(valid_until, datetime)
             and checked_at.tzinfo is not None and valid_until.tzinfo is not None
-            and checked_at <= datetime.now(timezone.utc) <= valid_until, "security_readback_stale")
+            and checked_at <= (datetime.now(timezone.utc) if now is None else now) <= valid_until, "security_readback_stale")
     events = observed["trigger_events"]
     require(isinstance(events, list) and all(isinstance(event, str) for event in events), "security_trigger_schema")
     require(not events, "security_reevaluation_required:" + ",".join(events))
@@ -242,7 +242,77 @@ def closure_source_refs(root, paths):
     return sorted(imports), sorted(processes)
 
 
-def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=None):
+def lock_path(path):
+    return path.endswith((".lock", ".lock.json", "-lock.json", ".lock.hcl",
+                          ".lock.yaml", "-lock.yaml", ".lock.yml", "-lock.yml",
+                          ".lock.toml", ".lock.txt"))
+
+
+def closure_path(path, scope):
+    return (path in scope["baseline_paths"] or path in scope["delta_blobs"] or
+            path.startswith((".github/", "scripts/ci/", "scripts/repository-hygiene/")) or
+            lock_path(path))
+
+
+def scoped_changes(base, head, scope):
+    return {path for path in set(base) | set(head)
+            if base.get(path) != head.get(path) and closure_path(path, scope)}
+
+
+def comparison_base(root):
+    """Resolve the current PR base separately from the immutable CORE baseline."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    head = git("rev-parse", "HEAD")
+    if event == "pull_request":
+        payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+        pull = payload["pull_request"]
+        parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
+        require(len(parents) == 3 and parents[0] == head == os.environ.get("GITHUB_SHA") and
+                parents[2] == pull["head"]["sha"] and parents[1] == pull["base"]["sha"] and
+                pull["base"]["ref"] == "main", "closure_pr_base_mismatch")
+        return parents[1]
+    if event == "workflow_dispatch":
+        record = json.loads((Path(os.environ["RUNNER_TEMP"]) / "full-ci-trigger.json").read_text(encoding="utf-8"))
+        require(record["event"] == event and record["run_sha"] == head == os.environ.get("GITHUB_SHA") and
+                record["run_attempt"] == os.environ.get("GITHUB_RUN_ATTEMPT"),
+                "closure_dispatch_identity")
+        base = git("rev-parse", "refs/remotes/origin/main")
+        require(record["base_main_sha"] == base, "closure_dispatch_base_mismatch")
+    else:
+        require(not event and os.environ.get("GITHUB_ACTIONS") != "true", "closure_event_not_allowed")
+        base = git("rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
+    require(re.fullmatch(r"[0-9a-f]{40}", base) is not None, "closure_comparison_base_invalid")
+    git("merge-base", "--is-ancestor", base, "HEAD")
+    return base
+
+
+def security_gate(core, observed, checked_at, valid_until, closure_changed, *, now=None):
+    """Never treat expired evidence as current acceptance. Only an unchanged
+    closure may run its ordinary checks with an explicit reassessment warning."""
+    require(type(closure_changed) is bool, "closure_change_flag")
+    require(isinstance(checked_at, datetime) and isinstance(valid_until, datetime) and
+            checked_at.tzinfo is not None and valid_until.tzinfo is not None and
+            checked_at <= valid_until, "security_readback_time_schema")
+    now = datetime.now(timezone.utc) if now is None else now
+    require(isinstance(now, datetime) and now.tzinfo is not None and checked_at <= now,
+            "security_readback_time_schema")
+    # Validate scope and known trigger events even when time alone is stale.
+    security_reassessment(core, observed, checked_at, valid_until,
+                          now=min(now, valid_until))
+    if now > valid_until:
+        require(not closure_changed, "security_readback_stale")
+        return "SECURITY_REASSESSMENT_DUE"
+    return "FIXED_RECORD_BOUND"
+
+
+def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=None,
+                       current_base=None, now=None):
     """Compare the reviewed finite CORE snapshot and exact scoped delta.
     New source or lock changes require a target-specific requalification.
     The contract file itself is bound by the independent evidence Decision.
@@ -262,11 +332,10 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
     baseline_text = "".join(path + "\t" + base[path][2] + "\n" for path in sorted(prior))
     require(hashlib.sha256(baseline_text.encode()).hexdigest() == scope["baseline_path_blob_sha256"],
             "core_baseline_digest")
-    changed = {path for path in set(base) | set(head) if base.get(path) != head.get(path)}
-    # Ordinary documentation outside the finite executable/input closure can
-    # change without invalidating the scoped tool qualification.
-    unknown = sorted(path for path in changed - set(approved) - {contract_path}
-                     if not (path.endswith(".md") and path not in prior))
+    changed = scoped_changes(base, head, scope)
+    # Ordinary FU resources and evidence are outside the approved CI-5
+    # source boundary; their own Impact Map and test gates remain mandatory.
+    unknown = sorted(changed - set(approved) - {contract_path})
     require(not unknown, "unqualified_repository_delta:" + ",".join(unknown))
     require(set(approved) | {contract_path} <= changed, "incomplete_reviewed_delta")
     expected_paths = {path: base[path][2] for path in prior}
@@ -280,8 +349,7 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
         require(hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest() == digest,
                 "closure_worktree_mismatch:" + path)
     def locks(tree):
-        return sorted(path + "=" + tree[path][2] for path in tree if path.endswith(".terraform.lock.hcl")
-                      or path.endswith(".lock.json") or path.endswith("/package-lock.json"))
+        return sorted(path + "=" + tree[path][2] for path in tree if lock_path(path))
     workflows = (".github/workflows/terraform-offline-ci.yml", ".github/workflows/pr-safety-ci.yml",
                  ".github/workflows/aws-emulator-contracts.yml")
     for path in workflows:
@@ -309,9 +377,14 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
                 "repository_paths": sorted(path + "=" + digest for path, digest in expected_paths.items())}
     require(compare_closure(expected, observed), "closure_diff")
     risk = scope["security_record"]
-    security_reassessment(core, risk["readback"], datetime.fromisoformat(risk["checked_at"]),
-                          datetime.fromisoformat(risk["valid_until"]))
+    pr_base = comparison_base(root) if current_base is None else current_base
+    require(re.fullmatch(r"[0-9a-f]{40}", pr_base) is not None, "closure_comparison_base_invalid")
+    current_delta = scoped_changes(tree_reader(root, pr_base), head, scope)
+    security_status = security_gate(core, risk["readback"], datetime.fromisoformat(risk["checked_at"]),
+                                    datetime.fromisoformat(risk["valid_until"]), bool(current_delta), now=now)
     return {"status": "passed_finite_scope", "decision": scope["decision"], "base": scope["base"],
+            "comparison_base": pr_base, "current_closure_changes": sorted(current_delta),
+            "security_status": security_status,
             "qualified_gpg": observed_tools, "actions": actions, "downloads": downloads,
             "source_paths": len(expected_paths), "locks": len(locks(head)), "unknown": len(unknown),
             "security": "fixed record bound; advisory/KEV/fixed-release review remains an independent merge obligation",
@@ -323,7 +396,17 @@ def closure_main():
     root = Path(__file__).resolve().parents[2]
     try:
         contract = strict_json((root / "scripts/ci/integration_contract.json").read_text(encoding="utf-8"))
-        print("CI_CLOSURE_DIFF=" + json.dumps(repository_closure(root, contract), sort_keys=True))
+        result = repository_closure(root, contract)
+        print("CI_CLOSURE_DIFF=" + json.dumps(result, sort_keys=True))
+        if result["security_status"] == "SECURITY_REASSESSMENT_DUE":
+            notice = ("SECURITY_REASSESSMENT_DUE: unchanged qualified closure; "
+                      "expired risk record is not renewed or accepted by this run. "
+                      "Independent current security review remains required.")
+            print(notice)
+            summary = os.environ.get("GITHUB_STEP_SUMMARY")
+            if summary:
+                with open(summary, "a", encoding="utf-8") as output:
+                    output.write("\n## Security reassessment\n\n" + notice + "\n")
         return 0
     except Exception as exc:
         print("CI closure refused: " + str(exc), file=sys.stderr)

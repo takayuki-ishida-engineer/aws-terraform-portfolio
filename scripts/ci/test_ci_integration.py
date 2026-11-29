@@ -11,7 +11,7 @@ from integration_catalog import (CatalogError, select_shards, shard_catalog, ver
     checked_contract, validate_fragments, sha256_text, check_floor, check_generated, strict_json)
 from integration_evidence import (EvidenceError, SOURCES, capture, target, verify,
     compare_closure, security_reassessment, verify_exact_readback, verify_postmerge_readback,
-    repository_closure, git_tree)
+    repository_closure, git_tree, scoped_changes, security_gate)
 from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,
                                     manifest_digest, verify_status)
 
@@ -325,7 +325,7 @@ class TrustTests(unittest.TestCase):
         def changed_tree(folder, revision):
             rows = git_tree(folder, revision)
             if revision == "HEAD":
-                rows["scripts/unapproved-new-tool.py"] = ("100644", "blob", "f" * 40)
+                rows["scripts/ci/unapproved-new-tool.py"] = ("100644", "blob", "f" * 40)
             return rows
         with self.assertRaisesRegex(EvidenceError, "unqualified_repository_delta"):
             repository_closure(root, contract, tree_reader=changed_tree)
@@ -365,9 +365,73 @@ class TrustTests(unittest.TestCase):
             verify_exact_readback(self.expected, {**self.observed, "threads": ["unresolved"]})
 
 
+class ClosureRegressionTests(unittest.TestCase):
+    """F3/F4: predeclared T33–T36, two positive and two negative cases."""
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[2]
+        self.contract = json.loads((self.root / "scripts/ci/integration_contract.json").read_text())
+        self.core = self.contract["core"]
+        self.scope = self.core["closure"]
+        self.risk = self.scope["security_record"]["readback"]
+        self.checked = datetime.fromisoformat(self.scope["security_record"]["checked_at"])
+        self.until = datetime.fromisoformat(self.scope["security_record"]["valid_until"])
+        self.after = self.until + timedelta(seconds=1)
+
+    def test_T33_nonclosure_fu_and_evidence_changes_allowed(self):
+        current = git_tree(self.root, "HEAD")
+        synthetic_base = "a" * 40
+        additions = {"infra/modules/example/main.tf": ("100644", "blob", "b" * 40),
+                     "docs/evidence/example.json": ("100644", "blob", "c" * 40)}
+        def changed_tree(folder, revision):
+            if revision == synthetic_base:
+                return current.copy()
+            if revision == "HEAD":
+                return {**current, **additions}
+            return git_tree(folder, revision)
+        result = repository_closure(self.root, self.contract, tree_reader=changed_tree,
+                                    current_base=synthetic_base, now=self.after)
+        self.assertEqual(result["unknown"], 0)
+        self.assertEqual(result["current_closure_changes"], [])
+        self.assertEqual(result["security_status"], "SECURITY_REASSESSMENT_DUE")
+
+    def test_T34_unapproved_closure_changes_rejected(self):
+        for path in ("scripts/ci/new.py", ".github/workflows/new.yml",
+                     "scripts/repository-hygiene/new.py", "infra/new/.terraform.lock.hcl"):
+            with self.subTest(path=path):
+                def changed_tree(folder, revision):
+                    rows = git_tree(folder, revision)
+                    if revision == "HEAD":
+                        rows[path] = ("100644", "blob", "f" * 40)
+                    return rows
+                with self.assertRaisesRegex(EvidenceError, "unqualified_repository_delta"):
+                    repository_closure(self.root, self.contract, tree_reader=changed_tree,
+                                       current_base="a" * 40, now=self.after)
+
+    def test_T35_expired_record_unchanged_closure_is_due_not_accepted(self):
+        self.assertEqual(security_gate(self.core, self.risk, self.checked, self.until,
+                                      False, now=self.after), "SECURITY_REASSESSMENT_DUE")
+        self.assertEqual(security_gate(self.core, self.risk, self.checked, self.until,
+                                      False, now=self.until), "FIXED_RECORD_BOUND")
+
+    def test_T36_expired_record_changed_closure_and_bad_scope_rejected(self):
+        for path in ("scripts/ci/integration_evidence.py", ".github/workflows/pr-safety-ci.yml",
+                     "tests/expected-counts.json"):
+            changed = scoped_changes({}, {path: ("100644", "blob", "f" * 40)}, self.scope)
+            self.assertEqual(changed, {path})
+            with self.assertRaisesRegex(EvidenceError, "security_readback_stale"):
+                security_gate(self.core, self.risk, self.checked, self.until,
+                              bool(changed), now=self.after)
+        with self.assertRaisesRegex(EvidenceError, "security_scope_changed"):
+            security_gate(self.core, {**self.risk, "closure_sha256": "0" * 64},
+                          self.checked, self.until, False, now=self.after)
+        with self.assertRaisesRegex(EvidenceError, "security_reevaluation_required"):
+            security_gate(self.core, {**self.risk, "trigger_events": ["new_advisory"]},
+                          self.checked, self.until, False, now=self.after)
+
+
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29"))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36"))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -386,7 +450,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 33)}
+    expected_ids = {"T%02d" % i for i in range(1, 37)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):
