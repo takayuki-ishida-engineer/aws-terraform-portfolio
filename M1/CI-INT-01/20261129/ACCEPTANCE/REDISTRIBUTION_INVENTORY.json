@@ -1,0 +1,13 @@
+{
+  "decision": "OD-CI-INT-01-ACCEPTANCE-20261129-PUB",
+  "authority": "OD-DELEGATION-01",
+  "public": [
+    "derived scoped decision",
+    "GitHub run identity summary",
+    "self-review and integrity manifest"
+  ],
+  "excluded": [
+    "private policy, transcript, raw review logs, third-party artifacts"
+  ],
+  "review": "Original derived facts only; no sensitive content detected."
+}

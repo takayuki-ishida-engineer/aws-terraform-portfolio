@@ -981,6 +981,27 @@
       "independent_review_status": "OWNER_SUPPLIED_CLAUDE_CODE_AND_LOCAL_TEST_REVIEW_PASS; REISSUE_READBACK_AND_HOSTED_PENDING",
       "redistribution_inventory_path": "M1/CI-INT-01/20261129/CORE-DELTA-REISSUE/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "279ca7bbe824a4648eeecd6d2e3d598541e1257221970bd5eb9c8263d11ed913"
+    },
+    {
+      "artifact_id": "CI-INT-01-ACCEPTANCE-20261129",
+      "task_id": "CI-INT-01",
+      "artifact_type": "scoped-technical-acceptance",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "original_filename": "CI_INT_01_Scoped_Acceptance_20261129.zip",
+      "repository_relative_path": "M1/CI-INT-01/20261129/ACCEPTANCE/CI_INT_01_Scoped_Acceptance_20261129.zip",
+      "size_bytes": 6296,
+      "sha256": "92f8ec724660d2b61014a0b1ab01a56e8b28218c797acee68dd85949892dae8a",
+      "zip_entry_count": 5,
+      "owner_authorization_sha256": "57fd50ee2c56b3e38ca6710504acb1736a516a11ec99f7a4d268b22e1702f854",
+      "authority": "OD-DELEGATION-01",
+      "owner_publication_decision_id": "OD-CI-INT-01-ACCEPTANCE-20261129-PUB",
+      "publication_date_utc": "2026-11-29",
+      "confidentiality_review_status": "NO_SENSITIVE_CONTENT_DETECTED",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "OWNER_SUPPLIED_CLAUDE_FINAL_AND_POSTMERGE_REVIEW; SCOPED_ACCEPTANCE_WITH_RECORDED_RESIDUALS",
+      "redistribution_inventory_path": "M1/CI-INT-01/20261129/ACCEPTANCE/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "d2ab03f644d143375968aa9a2246d70a700000f32084c2391fcbca20752bde9f"
     }
   ]
 }
