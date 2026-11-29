@@ -346,9 +346,9 @@
       "tq"
     ],
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
-    "notes": "Finite source-delta Qualification Decision, not fresh advisory scan. Exact verifier bytes and source/digest scope checked at each run. Independent advisory/KEV/fixed-release confirmation and final code review required before merge.",
+    "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-CI-INT-01-CORE-DELTA-20261128",
+      "decision": "OD-CI-INT-01-CORE-DELTA-REISSUE-20261129",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -435,16 +435,16 @@
         ".github/workflows/pr-safety-ci.yml": "8fc04c56d9621ef9c39403b450aa911b30172757",
         ".github/workflows/terraform-offline-ci.yml": "35843b6854b5e3671afa005897d05638381888ac",
         "scripts/ci/expected_counts.py": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
-        "scripts/ci/impact.py": "4098c15f9e621012c7838e571d765332dc81c6f4",
+        "scripts/ci/impact.py": "b32a2d4cf2336a51cdca8483d7a5d8086e30c90f",
         "scripts/ci/impact_map.json": "3474f8a822e0aea0949cb4bf505c9033ba2fa4af",
         "scripts/ci/integration_catalog.py": "ce1cfe297c16cad4ca2ebdfdec0ea44babd24f99",
-        "scripts/ci/integration_evidence.py": "8e161f7b7138a15560b391f05b5f335e8e6e5314",
+        "scripts/ci/integration_evidence.py": "9892636822ccc1b617be714a7d47ea50bc2ec523",
         "scripts/ci/integration_provenance.py": "8f134e537e30c90705e7949d210e65ed749eb556",
         "scripts/ci/pr_safety_workflow.py": "bd2914f406e070c88273b7f362ed3d295015d014",
         "scripts/ci/safety_checks.py": "5fd0ac4e9d338715a213fe94e068c50bb59ba698",
         "scripts/ci/test_ci.py": "67f919fbec5615d0c531d787c95f848fc5fcebb4",
-        "scripts/ci/test_ci_integration.py": "55488dff2f270bdbca4d672d2f619af8571fd9f4",
-        "tests/expected-counts.json": "06d3a4f74ffe68667464fb949bab48460782948e"
+        "scripts/ci/test_ci_integration.py": "63cf34c3d66890e8ba883049ce533304d4f0b1b5",
+        "tests/expected-counts.json": "3be340ce83ef9ca0239ce3f366965392d77c52e0"
       },
       "inventory": {
         "executables": [
@@ -453,6 +453,7 @@
           "scripts/ci/impact.py:70:process = subprocess.run([\"git\", *args], cwd=cwd, capture_output=True, check=False)",
           "scripts/ci/integration_evidence.py:212:data = subprocess.run([\"git\", \"ls-tree\", \"-r\", \"-z\", \"--full-tree\", revision], cwd=root,",
           "scripts/ci/integration_evidence.py:240:if \"subprocess.\" in line:",
+          "scripts/ci/integration_evidence.py:267:return subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True,",
           "scripts/ci/integration_provenance.py:102:result = subprocess.run([\"/usr/bin/gpgv\", \"--status-fd\", \"1\", \"--keyring\", keyring,",
           "scripts/ci/integration_provenance.py:128:except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:",
           "scripts/ci/integration_provenance.py:99:subprocess.run([\"/usr/bin/gpg\", \"--batch\", \"--no-tty\", \"--no-options\", \"--output\", keyring,",
@@ -517,8 +518,9 @@
           "scripts/ci/integration_evidence.py:13:from pathlib import Path",
           "scripts/ci/integration_evidence.py:211:import subprocess",
           "scripts/ci/integration_evidence.py:229:import ast",
-          "scripts/ci/integration_evidence.py:251:from integration_provenance import GPG_BINARY_PINS",
-          "scripts/ci/integration_evidence.py:322:from integration_catalog import strict_json",
+          "scripts/ci/integration_evidence.py:264:import subprocess",
+          "scripts/ci/integration_evidence.py:321:from integration_provenance import GPG_BINARY_PINS",
+          "scripts/ci/integration_evidence.py:395:from integration_catalog import strict_json",
           "scripts/ci/integration_evidence.py:7:import argparse",
           "scripts/ci/integration_evidence.py:8:import hashlib",
           "scripts/ci/integration_evidence.py:9:import json",
@@ -573,18 +575,18 @@
           "scripts/ci/test_ci_integration.py:10:from integration_catalog import (CatalogError, select_shards, shard_catalog, verify_shards,",
           "scripts/ci/test_ci_integration.py:124:import impact",
           "scripts/ci/test_ci_integration.py:12:from integration_evidence import (EvidenceError, SOURCES, capture, target, verify,",
-          "scripts/ci/test_ci_integration.py:134:import impact",
+          "scripts/ci/test_ci_integration.py:136:import impact",
           "scripts/ci/test_ci_integration.py:15:from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,",
-          "scripts/ci/test_ci_integration.py:235:import expected_counts",
-          "scripts/ci/test_ci_integration.py:236:import impact",
-          "scripts/ci/test_ci_integration.py:246:import expected_counts",
-          "scripts/ci/test_ci_integration.py:247:import impact",
-          "scripts/ci/test_ci_integration.py:256:import pr_safety_workflow",
-          "scripts/ci/test_ci_integration.py:260:import impact",
-          "scripts/ci/test_ci_integration.py:273:import pr_safety_workflow",
+          "scripts/ci/test_ci_integration.py:237:import expected_counts",
+          "scripts/ci/test_ci_integration.py:238:import impact",
+          "scripts/ci/test_ci_integration.py:248:import expected_counts",
+          "scripts/ci/test_ci_integration.py:249:import impact",
+          "scripts/ci/test_ci_integration.py:258:import pr_safety_workflow",
+          "scripts/ci/test_ci_integration.py:262:import impact",
+          "scripts/ci/test_ci_integration.py:275:import pr_safety_workflow",
           "scripts/ci/test_ci_integration.py:2:import hashlib",
-          "scripts/ci/test_ci_integration.py:397:from expected_counts import load",
           "scripts/ci/test_ci_integration.py:3:import json",
+          "scripts/ci/test_ci_integration.py:463:from expected_counts import load",
           "scripts/ci/test_ci_integration.py:4:from datetime import datetime, timedelta, timezone",
           "scripts/ci/test_ci_integration.py:5:import tempfile",
           "scripts/ci/test_ci_integration.py:6:import zipfile",
@@ -607,7 +609,7 @@
           },
           "trigger_events": []
         },
-        "limits": "Historical accepted finding record, not a live assessment. Closure delta is separately qualified; no new advisory absence claimed. Before merge independently verify new advisory/KEV/exploitation/fixed-release events and all actual source/version/input/trust/CI-external-use changes."
+        "limits": "Historical accepted finding record; no new assessment or expiry extension. Unchanged closure after expiry reports SECURITY_REASSESSMENT_DUE; new closure changes require current evidence. Independent current advisory/KEV/exploitation/fixed-release review remains mandatory before merge."
       }
     }
   }
