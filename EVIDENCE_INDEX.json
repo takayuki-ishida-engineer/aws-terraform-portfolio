@@ -1065,6 +1065,27 @@
       "independent_review_status": "R1_CONDITIONAL_APPROVAL_WITH_OWNER_RATIFICATION; NOT_TECHNICAL_ACCEPTANCE",
       "redistribution_inventory_path": "M1/M1-OWNER-RATIFICATION/20261129/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "63ca153a4036a27b69eef3e3bac656a687ec7d19360b17f90cb510876404b5a9"
+    },
+    {
+      "artifact_id": "OD-M1-EXECUTION-AMENDMENT-20261129",
+      "task_id": "M1-EXECUTION-AMENDMENT",
+      "artifact_type": "scoped-decision-and-manifest-template",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "original_filename": "M1_Execution_Decisions_Public_20261129.zip",
+      "repository_relative_path": "M1/M1-EXECUTION-AMENDMENT/20261129/M1_Execution_Decisions_Public_20261129.zip",
+      "size_bytes": 3719,
+      "sha256": "f55d3bb23b9a7aa21d5baa7f160d2dc24321a0b611af31cd7380890746fe68b9",
+      "zip_entry_count": 5,
+      "owner_authorization_sha256": "4e51769d353ed746bc718d953bc2d48c0a6df2668d2788c7c30683f2b8d8b1dc",
+      "authority": "OD-DELEGATION-01; Owner ratification de4a929; supplied independent review",
+      "owner_publication_decision_id": "OD-M1-EXECUTION-AMENDMENT-20261129-PUB",
+      "publication_date_utc": "2026-11-29",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "CONDITIONAL_DESIGN_APPROVAL_ONLY; EXECUTION_GATES_RETAINED",
+      "redistribution_inventory_path": "M1/M1-EXECUTION-AMENDMENT/20261129/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "cce02e86b00565bc7d172ee3c6f3013903cfb5e8a8fca87addd9596288eb8de6"
     }
   ]
 }

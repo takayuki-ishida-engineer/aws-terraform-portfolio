@@ -1,0 +1,10 @@
+{
+  "record_id": "OD-M1-EXECUTION-AMENDMENT-20261129",
+  "public": [
+    "derived exact file scope, acceptance conditions, expected table digest and counts"
+  ],
+  "excluded": [
+    "original policy, contracts, profile input data, raw private review"
+  ],
+  "review": "No private original bytes, credentials or state."
+}
