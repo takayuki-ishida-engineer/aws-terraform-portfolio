@@ -62,6 +62,22 @@ def shard_catalog(mapping):
             for other in targets:
                 links[step].add(other)
                 links[other].add(step)
+    # Preserve the Terraform/provider-cache domain on one runner; the
+    # existing Offline Contracts commands have no cross-shard file inputs.
+    if "shard_partition" in mapping:
+        groups = mapping["shard_partition"]
+        require(isinstance(groups, dict) and bool(groups), "invalid_shard_partition")
+        require(all(re.fullmatch(r"shard_[a-z][a-z0-9_]*", name) for name in groups), "invalid_shard_name")
+        require(all(isinstance(group, list) and group for group in groups.values()), "empty_shard")
+        members = [step for group in groups.values() for step in group]
+        require(identifiers(members, "partition_members") == known, "partition_not_exact")
+        owner = {step: name for name, group in groups.items() for step in group}
+        require(all(owner[step] == owner[other] for step, linked in links.items() for other in linked),
+                "cross_shard_dependency")
+        required = identifiers(mapping.get("required_shards", []), "required_shards")
+        require(required <= groups.keys(), "unknown_required_shard")
+        return {name: [step for step in mapping["steps"]["selectable"] if step in groups[name]]
+                for name in sorted(groups)}
     remaining = set(known)
     groups = {}
     while remaining:
@@ -101,7 +117,8 @@ def select_shards(mapping, impacted, *, changed_count, enumerated_count,
         require(full and full_catalog_complete, "incomplete_impact_requires_verified_full")
     if full:
         require(full_catalog_complete, "unverified_full_catalog")
-    selected = [name for name, steps in groups.items() if full or impacted.intersection(steps)]
+    selected = [name for name, steps in groups.items()
+                if full or name in mapping.get("required_shards", ()) or impacted.intersection(steps)]
     return {"shards": groups, "selected": selected, "full": full}
 
 
