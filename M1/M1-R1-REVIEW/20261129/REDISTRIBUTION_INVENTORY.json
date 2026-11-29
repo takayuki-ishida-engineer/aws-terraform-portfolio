@@ -1,0 +1,14 @@
+{
+  "record_id": "M1-R1-REVIEW-CANDIDATE-20261129",
+  "public": [
+    "Derived candidate status, hashes and fixture summary only",
+    "Self-review and integrity manifest"
+  ],
+  "excluded": [
+    "Private review archive",
+    "Original policy and design artifacts",
+    "Writer catalogue and synthetic fixture inputs",
+    "Private review transcript"
+  ],
+  "review": "No private original bytes or sensitive runtime input included."
+}

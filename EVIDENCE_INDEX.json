@@ -1023,6 +1023,27 @@
       "independent_review_status": "OWNER_SUPPLIED_CLAUDE_CATALOG_REVIEW_PASS; GUARD_IMPLEMENTATION_START_HOLD",
       "redistribution_inventory_path": "M1/ROOT-CATALOG-REVIEW/20261129/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "e391517ee8e88146937eabd1a5502936ffbdf39f03d41a6232eb50be41b5ff9e"
+    },
+    {
+      "artifact_id": "M1-R1-REVIEW-CANDIDATE-20261129",
+      "task_id": "M1-R1",
+      "artifact_type": "preimplementation-independent-review-candidate-record",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "original_filename": "M1_R1_Public_Candidate_Record_20261129.zip",
+      "repository_relative_path": "M1/M1-R1-REVIEW/20261129/M1_R1_Public_Candidate_Record_20261129.zip",
+      "size_bytes": 2838,
+      "sha256": "a14f699da056ebe38094df2949d43655062c3788d7cb8a69d3e7d89cb57e5d20",
+      "zip_entry_count": 5,
+      "owner_authorization_sha256": "79bf7895b1ad9d0139b71cacd81c19a77ce19477448e9c1144fb0c456385d213",
+      "authority": "OD-DELEGATION-01; Owner M1 continuation; candidate record only",
+      "owner_publication_decision_id": "M1-R1-REVIEW-CANDIDATE-20261129-PUB",
+      "publication_date_utc": "2026-11-29",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PENDING_R1; NOT_FORMAL_ACCEPTANCE",
+      "redistribution_inventory_path": "M1/M1-R1-REVIEW/20261129/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "fabee7df8f2f26db948a7f13cc31a434f60232e2c3a7225ab2500e9c60ea6141"
     }
   ]
 }
