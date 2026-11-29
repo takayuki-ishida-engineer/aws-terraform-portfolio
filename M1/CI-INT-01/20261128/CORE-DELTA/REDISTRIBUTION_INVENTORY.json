@@ -1,0 +1,11 @@
+{
+  "authority": "OD-DELEGATION-01",
+  "decision": "OD-CI-INT-01-CORE-DELTA-PUB-20261128",
+  "excluded": [
+    "Private policy, original third-party key/manifest/signature bytes, raw CI logs, private review transcript"
+  ],
+  "public": [
+    "Original derived scope decision, exact local fixture result and SHA manifest"
+  ],
+  "review": "Public derived evidence only; no sensitive content; independent acceptance remains pending"
+}

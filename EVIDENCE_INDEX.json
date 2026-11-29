@@ -939,6 +939,27 @@
       "independent_review_status": "DRAFT_SCOPE_RECOMMENDED_BY_CLAUDE; EXACT_V15_7_WORDING_AND_CODE_REVIEW_PENDING",
       "redistribution_inventory_path": "M1/PARALLEL-DRAFT/20261128/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "8ef14700919fc3cef8cb7ea4024ba162852dbbb8d317a2d5525547596111002e"
+    },
+    {
+      "artifact_id": "CI-INT-01-CORE-DELTA-20261128",
+      "task_id": "CI-INT-01",
+      "artifact_type": "scoped-core-delta-qualification-decision",
+      "source_baseline_head": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
+      "source_baseline_tree": "8306ee13004b5e6f55bf724a2d3bbd9eb2b22b1c",
+      "original_filename": "CI_INT_CORE_Delta_Qualification_20261128.zip",
+      "repository_relative_path": "M1/CI-INT-01/20261128/CORE-DELTA/CI_INT_CORE_Delta_Qualification_20261128.zip",
+      "size_bytes": 4675,
+      "sha256": "8a00d28f81178082cc0c892fa1c711481d30ae1c6167f32ffe010798d2ce8c54",
+      "zip_entry_count": 6,
+      "owner_authorization_sha256": "75776fcb6efaf281edb41d1a1f192efc7a254bc5bd9d17f15e6f4e17c45dca05",
+      "authority": "OD-DELEGATION-01",
+      "owner_publication_decision_id": "OD-CI-INT-01-CORE-DELTA-PUB-20261128",
+      "publication_date_utc": "2026-11-29",
+      "confidentiality_review_status": "NO_SENSITIVE_CONTENT_DETECTED",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "SCOPED_EXACT_USE_ONLY; HOSTED_MATCH_AND_INDEPENDENT_REVIEW_PENDING",
+      "redistribution_inventory_path": "M1/CI-INT-01/20261128/CORE-DELTA/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "ea996f8e6fcd6cb03dcb897e6946e2322f21c7ed9aecf4ccfd0eb848aab64b8a"
     }
   ]
 }
