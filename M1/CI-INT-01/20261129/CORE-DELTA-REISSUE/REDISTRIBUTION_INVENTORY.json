@@ -1,0 +1,15 @@
+{
+  "authority": "OD-DELEGATION-01",
+  "decision": "OD-CI-INT-01-CORE-DELTA-REISSUE-20261129-PUB",
+  "public": [
+    "derived scoped reissue decision",
+    "derived reviewer test summary",
+    "self-review and integrity manifest"
+  ],
+  "excluded": [
+    "private policy and original third-party data",
+    "private transcript and local paths",
+    "raw CI logs"
+  ],
+  "review": "No sensitive content in derived public package; not final technical acceptance."
+}
