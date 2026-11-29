@@ -1,0 +1,38 @@
+name: Integration trusted premerge
+on:
+  pull_request_target:
+    branches: ["integration/**"]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: integration-premerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  trusted-status:
+    name: Trusted premerge publisher
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      checks: read
+      statuses: write
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the trusted base only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Bind exact HEAD status from trusted readback
+        env:
+          PREMERGE_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_premerge.py

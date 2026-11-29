@@ -275,7 +275,9 @@ def comparison_base(root):
         parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
         require(len(parents) == 3 and parents[0] == head == os.environ.get("GITHUB_SHA") and
                 parents[2] == pull["head"]["sha"] and parents[1] == pull["base"]["sha"] and
-                pull["base"]["ref"] == "main", "closure_pr_base_mismatch")
+                pull["base"]["ref"] in ("main", "integration/proof-01", "integration/step3"), "closure_pr_base_mismatch")
+        if pull["base"]["ref"] != "main":
+            require(pull["base"]["repo"]["full_name"] == pull["head"]["repo"]["full_name"] == os.environ.get("GITHUB_REPOSITORY"), "closure_foreign_repository")
         return parents[1]
     if event == "workflow_dispatch":
         record = json.loads((Path(os.environ["RUNNER_TEMP"]) / "full-ci-trigger.json").read_text(encoding="utf-8"))
@@ -311,6 +313,47 @@ def security_gate(core, observed, checked_at, valid_until, closure_changed, *, n
     return "FIXED_RECORD_BOUND"
 
 
+def approved_lock_reuse(root, baseline, head, scope, current_base):
+    """Only an exact, prequalified Terraform lock in an exact reviewed integration manifest.
+    No unknown checksum, deletion, changed existing provider or other lock type can pass.
+    """
+    from integration_premerge import ROOT_LOCK, qualified_lock_reuse, Refusal
+    changed_locks = {path for path in set(baseline) | set(head)
+                     if ROOT_LOCK.fullmatch(path) is not None and baseline.get(path) != head.get(path)}
+    if not changed_locks or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+        return set()
+    import subprocess
+    pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
+    if pull["base"]["ref"] not in ("integration/proof-01", "integration/step3"):
+        return set()
+    raw = subprocess.run(["git", "show", current_base + ":scripts/ci/integration_contract.json"], cwd=root, check=True, capture_output=True).stdout
+    from integration_catalog import strict_json
+    trusted = strict_json(raw.decode("utf-8"))
+    manifests = [row for row in trusted.get("integration_manifests", {}).values()
+                 if row.get("base_ref") == pull["base"]["ref"] and row.get("head_ref") == pull["head"]["ref"] and row.get("one_shot") is True]
+    if len(manifests) != 1:
+        return set()
+    blobs = trusted["core"]["closure"].get("qualified_terraform_lock_blobs", [])
+    # Pin the accepted original lock inventory, not arbitrary provider/version text.
+    original = {row[2] for path, row in baseline.items() if ROOT_LOCK.fullmatch(path) is not None}
+    require(blobs and set(blobs) <= original, "lock_qualification_anchor")
+    allowed = set()
+    for path in sorted(changed_locks):
+        old, new = baseline.get(path), head.get(path)
+        if new is None or new[:2] != ("100644", "blob"):
+            continue
+        try:
+            qualified_lock_reuse(path=path, old_blob=old[2] if old else None, new_blob=new[2], approved_lock_blobs=blobs, manifest_paths=manifests[0]["paths"])
+        except Refusal:
+            continue
+        file = root / path
+        require(file.is_file() and not file.is_symlink(), "unsafe_lock_path:" + path)
+        raw = file.read_bytes()
+        require(hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest() == new[2], "lock_worktree_mismatch:" + path)
+        allowed.add(path)
+    return allowed
+
+
 def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=None,
                        current_base=None, now=None):
     """Compare the reviewed finite CORE snapshot and exact scoped delta.
@@ -332,7 +375,10 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
     baseline_text = "".join(path + "\t" + base[path][2] + "\n" for path in sorted(prior))
     require(hashlib.sha256(baseline_text.encode()).hexdigest() == scope["baseline_path_blob_sha256"],
             "core_baseline_digest")
-    changed = scoped_changes(base, head, scope)
+    pr_base = comparison_base(root) if current_base is None else current_base
+    require(re.fullmatch(r"[0-9a-f]{40}", pr_base) is not None, "closure_comparison_base_invalid")
+    reuse = approved_lock_reuse(root, base, head, scope, pr_base)
+    changed = scoped_changes(base, head, scope) - reuse
     # Ordinary FU resources and evidence are outside the approved CI-5
     # source boundary; their own Impact Map and test gates remain mandatory.
     unknown = sorted(changed - set(approved) - {contract_path})
@@ -351,7 +397,7 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
     def locks(tree):
         return sorted(path + "=" + tree[path][2] for path in tree if lock_path(path))
     workflows = (".github/workflows/terraform-offline-ci.yml", ".github/workflows/pr-safety-ci.yml",
-                 ".github/workflows/aws-emulator-contracts.yml")
+                 ".github/workflows/aws-emulator-contracts.yml", ".github/workflows/integration-premerge.yml")
     for path in workflows:
         require(path in head and (root / path).is_file(), "closure_workflow_missing:" + path)
     all_text = "\n".join((root / path).read_text(encoding="utf-8") for path in workflows)
@@ -373,13 +419,12 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
                 "downloads": downloads, "imports": imports, "locks": locks(head),
                 "repository_paths": sorted(path + "=" + head[path][2] for path in expected_paths),
                 "unknown": unknown}
-    expected = {**scope["inventory"], "locks": locks(base),
+    lock_expected = {**base, **{path: head[path] for path in reuse}}
+    expected = {**scope["inventory"], "locks": locks(lock_expected),
                 "repository_paths": sorted(path + "=" + digest for path, digest in expected_paths.items())}
     require(compare_closure(expected, observed), "closure_diff")
     risk = scope["security_record"]
-    pr_base = comparison_base(root) if current_base is None else current_base
-    require(re.fullmatch(r"[0-9a-f]{40}", pr_base) is not None, "closure_comparison_base_invalid")
-    current_delta = scoped_changes(tree_reader(root, pr_base), head, scope)
+    current_delta = scoped_changes(tree_reader(root, pr_base), head, scope) - reuse
     security_status = security_gate(core, risk["readback"], datetime.fromisoformat(risk["checked_at"]),
                                     datetime.fromisoformat(risk["valid_until"]), bool(current_delta), now=now)
     return {"status": "passed_finite_scope", "decision": scope["decision"], "base": scope["base"],

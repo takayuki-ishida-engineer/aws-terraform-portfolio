@@ -1603,7 +1603,7 @@ def probe_high_risk_paths(module):
 
 
 def probe_every_pr(module):
-    probe_workflow(module, "pr-safety-ci.yml", "    branches: [main]\n", "    branches: [main]\n    paths: [infra/**]\n", "pr-safety-must-run-on-every-pull-request")
+    probe_workflow(module, "pr-safety-ci.yml", '    branches: [main, "integration/**"]\n', '    branches: [main, "integration/**"]\n    paths: [infra/**]\n', "pr-safety-must-run-on-every-pull-request")
 
 
 def probe_persist(module):
@@ -1854,7 +1854,7 @@ MUTATIONS = [
     (SAFETY_CHECKS, 'elif set(on) != ALLOWED_TRIGGERS[name]:', 'elif False:', probe_triggers),
     (SAFETY_CHECKS, 'if push.get("branches") != ["main"] or push.get("paths") != REHEARSAL_PATHS:', 'if False:', probe_rehearsal),
     (SAFETY_CHECKS, 'or pull.get("paths") != expected:', 'or False:', probe_high_risk_paths),
-    (SAFETY_CHECKS, 'if pull != {"branches": ["main"]}:', 'if False:', probe_every_pr),
+    (SAFETY_CHECKS, 'if pull != {"branches": ["main", "integration/**"]}:', 'if False:', probe_every_pr),
     (SAFETY_CHECKS, '.get("persist-credentials") is not False:', '.get("persist-credentials") is None and False:', probe_persist),
     (SAFETY_CHECKS, '        if pattern.search(text):', '        if False:', probe_forbidden),
     (SAFETY_CHECKS, 'not 0 < job["timeout-minutes"] <= 60', 'False', probe_timeout),

@@ -292,3 +292,80 @@ def base_fragments(base, head, mapping, counts):
     # The CI-INT-01 fixed floor is independently enforced by T06/T07 at ci_policy.
     return validate_fragments(approved, documents, head.files,
                               mapping["steps"]["selectable"], set(counts))
+
+
+def contract_target(base_contract, changed_paths):
+    """Known integration targets only. Unknown selected targets fail, not skip/pass."""
+    from integration_premerge import safe_template_path
+    relevant = {p for p in changed_paths if p.startswith(("infra/modules/context/", "infra/catalog/", "tests/verification.d/", "tests/expected-counts.d/", "docs/step3/pr-"))}
+    if not relevant:
+        return None
+    manifest = base_contract.get("integration_manifests", {}).get("OD-INT00-NARROW-20261129", {})
+    expected = manifest.get("paths", [])
+    if relevant == set(expected) and expected and all(safe_template_path(p) for p in expected):
+        return "INT-00"
+    # M2 registrations must bind exact file and check digests before execution.
+    # No M2 registration or arbitrary command is released by CI-FIX.
+    raise CatalogError("NOT_REGISTERED:integration_contract_target")
+
+
+def run_contracts():
+    """Execute the exact INT witness, only when authorized by reviewed base.
+    Ordinary main CI-FIX/GUARD with no INT/FU target performs a no-target inventory check.
+    """
+    import subprocess
+    import sys
+    import unittest
+    import importlib.util
+    from pathlib import Path
+    import impact
+    from integration_evidence import comparison_base
+    root = Path(__file__).resolve().parents[2]
+    base = comparison_base(root)
+    base_tree = impact.Tree(base)
+    approved = strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {}
+    changes = impact.diff(base, "HEAD")
+    target = contract_target(approved, [path for _, path in changes])
+    if target is None:
+        print("integration_contracts: NO_ELIGIBLE_INT_TARGET; inventory checked; no FU acceptance")
+        return 0
+    expectation = approved.get("integration_test_expectations", {}).get(target)
+    require(isinstance(expectation, dict), "NOT_REGISTERED:INT_expectations")
+    relative = "infra/modules/context/tests/test_int00_contracts.py"
+    require(relative in approved["integration_manifests"]["OD-INT00-NARROW-20261129"]["paths"], "INT_test_path")
+    path = root / relative
+    require(path.is_file() and not path.is_symlink(), "INT_test_file")
+    spec = importlib.util.spec_from_file_location("int00_contracts", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+    ids = []
+    def enumerate_tests(group):
+        for test in group:
+            if isinstance(test, unittest.TestSuite): enumerate_tests(test)
+            else: ids.append(test._testMethodName)
+    enumerate_tests(suite)
+    require(sorted(ids) == sorted(expectation["python_test_ids"]) and len(ids) == len(set(ids)), "INT_test_inventory")
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    require(result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses and result.testsRun == len(ids), "INT_test_outcome")
+    native = subprocess.run(["terraform", "test", "-json", "-no-color", "-test-directory=tests"], cwd=root / "infra/modules/context", capture_output=True, text=True, check=False)
+    require(native.returncode == 0 and not native.stderr.strip(), "INT_native_test_failed")
+    events = [strict_json(line) for line in native.stdout.splitlines() if line.startswith("{")]
+    runs = [e["test_run"] for e in events if e.get("type") == "test_run" and "status" in e.get("test_run", {})]
+    summaries = [e["test_summary"] for e in events if e.get("type") == "test_summary"]
+    wanted = expectation["terraform_test_ids"]
+    require(sorted((r["run"], r["status"]) for r in runs) == sorted((name, "pass") for name in wanted), "INT_native_test_inventory")
+    require(summaries == [{"status":"pass", "passed":len(wanted), "failed":0, "errored":0, "skipped":0}], "INT_native_test_summary")
+    print(json.dumps({"integration_contracts":"INT-00", "python_tests":len(ids), "native_tests":len(wanted), "status":"passed"}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    try:
+        require(sys.argv[1:] == ["run-contracts"], "unknown_catalog_command")
+        sys.exit(run_contracts())
+    except (CatalogError, ValueError, KeyError, OSError) as exc:
+        print("Integration contracts failed closed:", str(exc), file=sys.stderr)
+        sys.exit(1)
