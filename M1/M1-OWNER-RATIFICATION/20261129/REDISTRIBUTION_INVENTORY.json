@@ -1,0 +1,12 @@
+{
+  "record_id": "OD-M1-OWNER-RATIFICATION-20261129",
+  "public": [
+    "derived explicit Owner authorization, exact scope, hashes and fixed counts"
+  ],
+  "excluded": [
+    "private original policy and design artifacts",
+    "full review transcript",
+    "credentials and State"
+  ],
+  "review": "Derived decision only; no technical acceptance or unapproved authority."
+}

@@ -1044,6 +1044,27 @@
       "independent_review_status": "PENDING_R1; NOT_FORMAL_ACCEPTANCE",
       "redistribution_inventory_path": "M1/M1-R1-REVIEW/20261129/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "fabee7df8f2f26db948a7f13cc31a434f60232e2c3a7225ab2500e9c60ea6141"
+    },
+    {
+      "artifact_id": "OD-M1-OWNER-RATIFICATION-20261129",
+      "task_id": "M1-OWNER-RATIFICATION",
+      "artifact_type": "owner-ratification-and-r1-amendment",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "original_filename": "M1_Owner_Ratification_Public_20261129.zip",
+      "repository_relative_path": "M1/M1-OWNER-RATIFICATION/20261129/M1_Owner_Ratification_Public_20261129.zip",
+      "size_bytes": 3202,
+      "sha256": "41a27efda0d688449ddd4f16ec375dac11866481f51ec4c5a7f9dcd267c69ae9",
+      "zip_entry_count": 5,
+      "owner_authorization_sha256": "5554a630294d0cb33521babb52c6aa5c342229d39accece5027af3d7f30e707d",
+      "authority": "Explicit Owner approval in current conversation; OD-DELEGATION-01",
+      "owner_publication_decision_id": "OD-M1-OWNER-RATIFICATION-20261129-PUB",
+      "publication_date_utc": "2026-11-29",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "R1_CONDITIONAL_APPROVAL_WITH_OWNER_RATIFICATION; NOT_TECHNICAL_ACCEPTANCE",
+      "redistribution_inventory_path": "M1/M1-OWNER-RATIFICATION/20261129/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "63ca153a4036a27b69eef3e3bac656a687ec7d19360b17f90cb510876404b5a9"
     }
   ]
 }
