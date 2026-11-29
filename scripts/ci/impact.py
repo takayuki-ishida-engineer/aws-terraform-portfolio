@@ -522,6 +522,10 @@ class Analysis:
                     reasons.append("sourced by " + dependent)
         if path == COUNTS_FILE:
             reasons.append("expected counts: the steps that load each changed suite")
+        fragment_steps = self.fragments["path_steps"].get(path, ())
+        if fragment_steps:
+            steps.update(fragment_steps)
+            reasons.append("trusted FU verification registration")
         inputs = sorted(step_id for step_id in self.selectable if path in self.inputs.get(step_id, ()))
         if inputs:
             steps.update(inputs)

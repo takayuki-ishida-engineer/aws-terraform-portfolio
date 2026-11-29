@@ -309,10 +309,7 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
                 "repository_paths": sorted(path + "=" + digest for path, digest in expected_paths.items())}
     require(compare_closure(expected, observed), "closure_diff")
     risk = scope["security_record"]
-    record = {"closure_sha256": core["closure_zip_sha256"], "finding_index_sha256": core["finding_index_sha256"],
-              "m1_m2_sha256": core["m1_m2_zip_sha256"], "dispositions": core["dispositions"],
-              "trigger_events": risk["trigger_events"]}
-    security_reassessment(core, record, datetime.fromisoformat(risk["checked_at"]),
+    security_reassessment(core, risk["readback"], datetime.fromisoformat(risk["checked_at"]),
                           datetime.fromisoformat(risk["valid_until"]))
     return {"status": "passed_finite_scope", "decision": scope["decision"], "base": scope["base"],
             "qualified_gpg": observed_tools, "actions": actions, "downloads": downloads,

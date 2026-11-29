@@ -171,7 +171,7 @@ def check_workflow(name, text, impact_map):
                 allowed_if = "${{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + job_id + "') }}"
             elif job_id == impact_map["pr_safety"]["job"]:
                 allowed_if = "${{ always() }}"
-        if job.get("if") != allowed_if:
+        if (allowed_if is None and "if" in job) or job.get("if") != allowed_if:
             problems.append(prefix + ":job-level-if")
         if "secrets" in job or "services" in job or "container" in job:
             problems.append(prefix + ":secrets-services-or-container")

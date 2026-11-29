@@ -10,7 +10,8 @@ from pathlib import Path
 from integration_catalog import (CatalogError, select_shards, shard_catalog, verify_shards,
     checked_contract, validate_fragments, sha256_text, check_floor, check_generated, strict_json)
 from integration_evidence import (EvidenceError, SOURCES, capture, target, verify,
-    compare_closure, security_reassessment, verify_exact_readback, verify_postmerge_readback)
+    compare_closure, security_reassessment, verify_exact_readback, verify_postmerge_readback,
+    repository_closure, git_tree)
 from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,
                                     manifest_digest, verify_status)
 
@@ -256,6 +257,17 @@ class CatalogTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         observed = (root / ".github/workflows/pr-safety-ci.yml").read_text()
         self.assertTrue(check_generated(pr_safety_workflow.generate(), observed))
+        import impact
+        workflow = impact.yaml.safe_load(observed)
+        jobs = workflow["jobs"]
+        self.assertEqual(set(jobs), {"plan", "shard_terraform", "shard_contracts", "pr-safety"})
+        self.assertEqual(jobs["pr-safety"]["name"], "PR Safety CI")
+        self.assertEqual(jobs["pr-safety"]["needs"], ["plan", "shard_contracts", "shard_terraform"])
+        self.assertEqual(jobs["pr-safety"]["if"], "$" + "{{ always() }}")
+        self.assertNotIn("if", jobs["plan"])
+        for shard in ("shard_terraform", "shard_contracts"):
+            self.assertEqual(jobs[shard]["needs"], ["plan"])
+            self.assertEqual(jobs[shard]["if"], "$" + "{{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + shard + "') }}")
 
     def test_T09_generated_drift(self):
         import pr_safety_workflow
@@ -296,11 +308,25 @@ class TrustTests(unittest.TestCase):
 
     def test_T26_unchanged_core_closure(self):
         self.assertTrue(compare_closure(self.closure, self.closure.copy()))
+        root = Path(__file__).resolve().parents[2]
+        contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
+        # Hosted positive exercises the actual fixed repository inventory, not
+        # a candidate-authored stand-in; no verifier executable is invoked.
+        self.assertEqual(repository_closure(root, contract)["unknown"], 0)
 
     def test_T27_unknown_executable_action_download(self):
         for key in ("executables", "actions", "downloads", "imports", "locks", "repository_paths", "unknown"):
             with self.subTest(key=key), self.assertRaises(EvidenceError):
                 compare_closure(self.closure, {**self.closure, key: self.closure[key] + ["foreign"]})
+        root = Path(__file__).resolve().parents[2]
+        contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
+        def changed_tree(folder, revision):
+            rows = git_tree(folder, revision)
+            if revision == "HEAD":
+                rows["scripts/unapproved-new-tool.py"] = ("100644", "blob", "f" * 40)
+            return rows
+        with self.assertRaisesRegex(EvidenceError, "unqualified_repository_delta"):
+            repository_closure(root, contract, tree_reader=changed_tree)
 
     def test_T28_fixed_finding_scope_and_reevaluation_trigger(self):
         self.assertTrue(security_reassessment(self.core, self.risk, self.now, self.now + timedelta(minutes=1)))
