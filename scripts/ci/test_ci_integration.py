@@ -123,7 +123,9 @@ class ShardTests(unittest.TestCase):
         self.assertEqual(set(report["selected"]), set(self.groups))
         import impact
         mapping = impact.load_map(impact.Tree())
-        current = impact.sharded_report(mapping, {"selected": [], "changed": [{}], "full_ci_required": True})
+        current = impact.sharded_report(mapping, {"selected": ["ci_policy"], "changed": [{}], "full_ci_required": True})
+        with self.assertRaisesRegex(CatalogError, "unknown_impacted_step"):
+            impact.sharded_report(mapping, {"selected": ["ci_policy", "foreign"], "changed": [{}], "full_ci_required": True})
         self.assertEqual(set(current["selected"]), set(mapping["steps"]["selectable"]))
         self.assertEqual(set(current["selected_shards"]), set(mapping["shard_partition"]))
         with self.assertRaisesRegex(CatalogError, "incomplete_impact_requires_verified_full"):
@@ -133,7 +135,7 @@ class ShardTests(unittest.TestCase):
         self.assertTrue(verify_shards(self.groups, self.selected, self.outcomes))
         import impact
         mapping = impact.load_map(impact.Tree())
-        report = impact.sharded_report(mapping, {"selected": [], "changed": [{}], "full_ci_required": False,
+        report = impact.sharded_report(mapping, {"selected": ["ci_policy"], "changed": [{}], "full_ci_required": False,
                     "base": "a" * 40, "head": "b" * 40, "tested_tree": "c" * 40})
         self.assertEqual(report["selected_shards"], ["shard_terraform"])
         outputs = {key: json.dumps(report[key]) for key in ("selected", "selected_shards")}

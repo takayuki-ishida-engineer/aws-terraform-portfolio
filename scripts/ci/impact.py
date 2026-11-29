@@ -719,7 +719,9 @@ def verify(report_path, workflow_path, results, job_id=None):
 
 def sharded_report(mapping, report):
     """The caller already enumerated a complete Git diff and checked the map."""
-    selected = report["selected"]
+    # Count-suite changes may select an always-on step (not a shard member).
+    # Exclude only explicitly classified always-on IDs; foreign IDs still fail closed.
+    selected = [step for step in report["selected"] if step not in mapping["steps"]["always"]]
     mode = bool(report["full_ci_required"])
     count = len(report["changed"])
     plan = integration_catalog.select_shards(mapping, selected, changed_count=count,
