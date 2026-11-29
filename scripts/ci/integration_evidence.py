@@ -128,8 +128,6 @@ def main(argv=None):
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main())
 
 
 # CI-5/6/7: independent readback consumers. Inputs to these functions must come
@@ -206,3 +204,134 @@ def verify_postmerge_readback(expected_base, expected_tree, squash):
     require(squash["parents"] == [expected_base] and squash["tree"] == expected_tree,
             "postmerge_parent_or_tree_mismatch")
     return True
+
+
+def git_tree(root, revision):
+    """Read exact tracked mode/object/path tuples; no network or Git mutation."""
+    import subprocess
+    data = subprocess.run(["git", "ls-tree", "-r", "-z", "--full-tree", revision], cwd=root,
+                          check=True, capture_output=True).stdout
+    records = {}
+    for entry in data.split(b"\0"):
+        if not entry:
+            continue
+        meta, path = entry.split(b"\t", 1)
+        mode, kind, digest = meta.decode("ascii").split()
+        path = path.decode("utf-8")
+        require(path not in records, "duplicate_tree_path")
+        records[path] = (mode, kind, digest)
+    return records
+
+
+def closure_source_refs(root, paths):
+    """Bounded lexical inventory in changed Python sources. Exact blob pins
+    also bind all import/subprocess arguments and indirect source edges."""
+    import ast
+    imports, processes = [], []
+    for path in sorted(paths):
+        if not path.endswith(".py"):
+            continue
+        text = (root / path).read_text(encoding="utf-8")
+        ast.parse(text, filename=path)
+        for number, line in enumerate(text.splitlines(), 1):
+            line = line.strip()
+            if re.match(r"^(?:import |from [A-Za-z_.]+ import )", line):
+                imports.append(f"{path}:{number}:{line}")
+            if "subprocess." in line:
+                processes.append(f"{path}:{number}:{line}")
+    return sorted(imports), sorted(processes)
+
+
+def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=None):
+    """Compare the reviewed finite CORE snapshot and exact scoped delta.
+    New source or lock changes require a target-specific requalification.
+    The contract file itself is bound by the independent evidence Decision.
+    This is a finite source closure, not a dynamic whole-program trace.
+    """
+    from integration_provenance import GPG_BINARY_PINS
+    core = contract["core"]
+    scope = core["closure"]
+    require(core["closure_status"] == "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
+            "closure_decision_missing")
+    require(re.fullmatch(r"[0-9a-f]{40}", scope["base"]), "closure_base_invalid")
+    base, head = tree_reader(root, scope["base"]), tree_reader(root, "HEAD")
+    approved = scope["delta_blobs"]
+    contract_path = "scripts/ci/integration_contract.json"
+    prior = scope["baseline_paths"]
+    require(len(prior) == len(set(prior)) == 78 and all(path in base for path in prior), "core_baseline_inventory")
+    baseline_text = "".join(path + "\t" + base[path][2] + "\n" for path in sorted(prior))
+    require(hashlib.sha256(baseline_text.encode()).hexdigest() == scope["baseline_path_blob_sha256"],
+            "core_baseline_digest")
+    changed = {path for path in set(base) | set(head) if base.get(path) != head.get(path)}
+    # Ordinary documentation outside the finite executable/input closure can
+    # change without invalidating the scoped tool qualification.
+    unknown = sorted(path for path in changed - set(approved) - {contract_path}
+                     if not (path.endswith(".md") and path not in prior))
+    require(not unknown, "unqualified_repository_delta:" + ",".join(unknown))
+    require(set(approved) | {contract_path} <= changed, "incomplete_reviewed_delta")
+    expected_paths = {path: base[path][2] for path in prior}
+    expected_paths.update(approved)
+    for path, digest in expected_paths.items():
+        require((path in approved and head.get(path) == ("100644", "blob", digest)) or
+                (path not in approved and head.get(path) == base[path]), "closure_source_pin:" + path)
+        target_path = root / path
+        require(target_path.is_file() and not target_path.is_symlink(), "unsafe_closure_path:" + path)
+        raw = target_path.read_bytes()
+        require(hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest() == digest,
+                "closure_worktree_mismatch:" + path)
+    def locks(tree):
+        return sorted(path + "=" + tree[path][2] for path in tree if path.endswith(".terraform.lock.hcl")
+                      or path.endswith(".lock.json") or path.endswith("/package-lock.json"))
+    workflows = (".github/workflows/terraform-offline-ci.yml", ".github/workflows/pr-safety-ci.yml",
+                 ".github/workflows/aws-emulator-contracts.yml")
+    for path in workflows:
+        require(path in head and (root / path).is_file(), "closure_workflow_missing:" + path)
+    all_text = "\n".join((root / path).read_text(encoding="utf-8") for path in workflows)
+    actions = sorted(set(re.findall(r"(?m)^\s*(?:-\s*)?uses:\s*([^\s#]+)", all_text)))
+    downloads = sorted(set(re.findall(r"https://[A-Za-z0-9._/~%+?=&-]+", all_text)))
+    imports, processes = closure_source_refs(root, approved)
+    # Read exact qualified verifier bytes before any use, without executing them.
+    observed_tools = []
+    pins = GPG_BINARY_PINS if executable_pins is None else executable_pins
+    require(pins == GPG_BINARY_PINS, "verifier_inventory_changed")
+    for path, pin in sorted(pins.items()):
+        binary = Path(path)
+        require(binary.is_file() and not binary.is_symlink(), "missing_qualified_executable:" + path)
+        with binary.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        require(digest == pin, "unqualified_executable:" + path)
+        observed_tools.append(path + "=" + digest)
+    observed = {"executables": sorted(processes + observed_tools), "actions": actions,
+                "downloads": downloads, "imports": imports, "locks": locks(head),
+                "repository_paths": sorted(path + "=" + head[path][2] for path in expected_paths),
+                "unknown": unknown}
+    expected = {**scope["inventory"], "locks": locks(base),
+                "repository_paths": sorted(path + "=" + digest for path, digest in expected_paths.items())}
+    require(compare_closure(expected, observed), "closure_diff")
+    risk = scope["security_record"]
+    record = {"closure_sha256": core["closure_zip_sha256"], "finding_index_sha256": core["finding_index_sha256"],
+              "m1_m2_sha256": core["m1_m2_zip_sha256"], "dispositions": core["dispositions"],
+              "trigger_events": risk["trigger_events"]}
+    security_reassessment(core, record, datetime.fromisoformat(risk["checked_at"]),
+                          datetime.fromisoformat(risk["valid_until"]))
+    return {"status": "passed_finite_scope", "decision": scope["decision"], "base": scope["base"],
+            "qualified_gpg": observed_tools, "actions": actions, "downloads": downloads,
+            "source_paths": len(expected_paths), "locks": len(locks(head)), "unknown": len(unknown),
+            "security": "fixed record bound; advisory/KEV/fixed-release review remains an independent merge obligation",
+            "contract_sha256": hashlib.sha256((root / contract_path).read_bytes()).hexdigest()}
+
+
+def closure_main():
+    from integration_catalog import strict_json
+    root = Path(__file__).resolve().parents[2]
+    try:
+        contract = strict_json((root / "scripts/ci/integration_contract.json").read_text(encoding="utf-8"))
+        print("CI_CLOSURE_DIFF=" + json.dumps(repository_closure(root, contract), sort_keys=True))
+        return 0
+    except Exception as exc:
+        print("CI closure refused: " + str(exc), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(closure_main() if sys.argv[1:] == ["closure"] else main())

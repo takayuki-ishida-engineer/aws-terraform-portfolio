@@ -120,11 +120,37 @@ class ShardTests(unittest.TestCase):
         report = select_shards(self.mapping, [], changed_count=301, enumerated_count=300, complete=False,
                                full=True, full_catalog_complete=True)
         self.assertEqual(set(report["selected"]), set(self.groups))
+        import impact
+        mapping = impact.load_map(impact.Tree())
+        current = impact.sharded_report(mapping, {"selected": [], "changed": [{}], "full_ci_required": True})
+        self.assertEqual(set(current["selected"]), set(mapping["steps"]["selectable"]))
+        self.assertEqual(set(current["selected_shards"]), set(mapping["shard_partition"]))
         with self.assertRaisesRegex(CatalogError, "incomplete_impact_requires_verified_full"):
             select_shards(self.mapping, [], changed_count=301, enumerated_count=300, complete=False, full=True)
 
     def test_T14_exact_selected_unselected_results(self):
         self.assertTrue(verify_shards(self.groups, self.selected, self.outcomes))
+        import impact
+        mapping = impact.load_map(impact.Tree())
+        report = impact.sharded_report(mapping, {"selected": [], "changed": [{}], "full_ci_required": False,
+                    "base": "a" * 40, "head": "b" * 40, "tested_tree": "c" * 40})
+        self.assertEqual(report["selected_shards"], ["shard_terraform"])
+        outputs = {key: json.dumps(report[key]) for key in ("selected", "selected_shards")}
+        outputs.update({key: report[key] for key in ("base", "head", "tested_tree")})
+        needs = {"plan": {"result": "success", "outputs": outputs},
+                 "shard_terraform": {"result": "success"}, "shard_contracts": {"result": "skipped"}}
+        self.assertEqual(impact.verify_job_results(report, needs, mapping)["status"], "passed")
+        for name, outcome in (("shard_terraform", "skipped"), ("shard_contracts", "success"),
+                              ("shard_terraform", "cancelled")):
+            broken = {**needs, name: {"result": outcome}}
+            with self.subTest(name=name, outcome=outcome), self.assertRaises(CatalogError):
+                impact.verify_job_results(report, broken, mapping)
+        with self.assertRaisesRegex(impact.ImpactError, "aggregate_job_inventory"):
+            impact.verify_job_results(report, {key: value for key, value in needs.items()
+                                              if key != "shard_contracts"}, mapping)
+        with self.assertRaisesRegex(impact.ImpactError, "planner_commit_identity_mismatch"):
+            impact.verify_job_results(report, {**needs, "plan": {"result": "success",
+                     "outputs": {**outputs, "tested_tree": "d" * 40}}}, mapping)
 
     def test_T15_selected_skip(self):
         self.outcomes["shard_consumer"] = "skipped"

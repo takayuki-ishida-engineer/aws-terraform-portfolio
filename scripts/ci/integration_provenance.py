@@ -20,6 +20,10 @@ PRIMARY = "C874011F0AB405110D02105534365D9472D7468F"
 SIGNER = "374EC75B485913604A831CC7C820C6D5CD27AB87"
 ARCHIVE = "terraform_1.17.0_linux_amd64.zip"
 ARCHIVE_SHA256 = "c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67"
+GPG_BINARY_PINS = {
+    "/usr/bin/gpg": "403e04c779ad9fab3895c405f8c53d35ab59fa8e3b8bbe3437f61bc41f468dd4",
+    "/usr/bin/gpgv": "f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8",
+}
 PINS = {
     "hashicorp_pgp_public.asc": "c2f5bc1163bd8d15a711616b587bcede212d045a5b8b52df01c74095897cd065",
     "terraform_1.17.0_SHA256SUMS": "8a324f66c91b6d741e88eed20f655bcf4d92dbe34bdcc894d085dfaf3d432abd",
@@ -85,6 +89,8 @@ def bind_archive(archive, expected, executable, runner_temp):
 
 
 def authenticate(directory):
+    for path, digest in GPG_BINARY_PINS.items():
+        require(sha256(Path(path)) == digest, "unqualified_gpg_binary:" + path)
     for name, pin in PINS.items():
         require(sha256(directory / name) == pin, "trust_input_digest_mismatch:" + name)
     with tempfile.TemporaryDirectory(prefix="gpg-", dir=directory) as home:
@@ -117,7 +123,7 @@ def main(argv=None):
         print("CI_TERRAFORM_PROVENANCE=" + json.dumps({"schema": 1, "method": "b", "version": "1.17.0",
               "archive": ARCHIVE, "status": "passed", "run_id": os.environ["GITHUB_RUN_ID"],
               "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "job": os.environ["GITHUB_JOB"],
-              "trust_pins": PINS, **signer, **record}, sort_keys=True))
+              "trust_pins": PINS, "gpg_binary_pins": GPG_BINARY_PINS, **signer, **record}, sort_keys=True))
         return 0
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
         print("Terraform provenance refused: " + str(exc), file=sys.stderr)

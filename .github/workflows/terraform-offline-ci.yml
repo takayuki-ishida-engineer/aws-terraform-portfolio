@@ -244,6 +244,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/full_ci_trigger.py
+          python3 scripts/ci/integration_evidence.py closure
 
       - name: Free disk space using the approved cleanup allowlist
         id: disk_cleanup
