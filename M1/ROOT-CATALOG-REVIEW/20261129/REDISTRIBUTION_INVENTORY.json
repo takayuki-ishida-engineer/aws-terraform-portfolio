@@ -1,0 +1,12 @@
+{
+  "authority": "OD-DELEGATION-01",
+  "decision": "OD-ROOT-CATALOG-REVIEW-20261129-PUB",
+  "public": [
+    "derived exact catalogue review and narrow binding decision",
+    "self-review and integrity manifest"
+  ],
+  "excluded": [
+    "private PDF, original contracts, raw private transcript"
+  ],
+  "review": "Derived decisions only; no sensitive content detected."
+}

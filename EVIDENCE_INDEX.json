@@ -1002,6 +1002,27 @@
       "independent_review_status": "OWNER_SUPPLIED_CLAUDE_FINAL_AND_POSTMERGE_REVIEW; SCOPED_ACCEPTANCE_WITH_RECORDED_RESIDUALS",
       "redistribution_inventory_path": "M1/CI-INT-01/20261129/ACCEPTANCE/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "d2ab03f644d143375968aa9a2246d70a700000f32084c2391fcbca20752bde9f"
+    },
+    {
+      "artifact_id": "ROOT-CATALOG-REVIEW-20261129",
+      "task_id": "ROOT-CATALOG-REVIEW",
+      "artifact_type": "scoped-catalog-review-decision",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "original_filename": "Root_Catalog_Review_Decision_20261129.zip",
+      "repository_relative_path": "M1/ROOT-CATALOG-REVIEW/20261129/Root_Catalog_Review_Decision_20261129.zip",
+      "size_bytes": 7333,
+      "sha256": "a011b4a5348f68a8cb8d327b5dd1982e7fba5678982765d75e8875daab6cdfd3",
+      "zip_entry_count": 5,
+      "owner_authorization_sha256": "23ef6a8d384f2d7c0c5aa6df911c2cae3c8736d61e0837d1326ea621f957a127",
+      "authority": "OD-DELEGATION-01",
+      "owner_publication_decision_id": "OD-ROOT-CATALOG-REVIEW-20261129-PUB",
+      "publication_date_utc": "2026-11-29",
+      "confidentiality_review_status": "NO_SENSITIVE_CONTENT_DETECTED",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "OWNER_SUPPLIED_CLAUDE_CATALOG_REVIEW_PASS; GUARD_IMPLEMENTATION_START_HOLD",
+      "redistribution_inventory_path": "M1/ROOT-CATALOG-REVIEW/20261129/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "e391517ee8e88146937eabd1a5502936ffbdf39f03d41a6232eb50be41b5ff9e"
     }
   ]
 }
