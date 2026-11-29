@@ -21,8 +21,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  pr-safety:
-    name: PR Safety CI
+  plan:
+    name: PR Safety plan
+    outputs:
+      selected: ${{ steps.impact.outputs.selected }}
+      selected_shards: ${{ steps.impact.outputs.selected_shards }}
+      base: ${{ steps.impact.outputs.base }}
+      head: ${{ steps.impact.outputs.head }}
+      tested_tree: ${{ steps.impact.outputs.tested_tree }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -50,7 +56,116 @@ jobs:
           EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
+
+      - name: Check changed files parse and add no whitespace errors
+        id: changed_files
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
+
+  shard_contracts:
+    name: PR Safety contracts
+    needs: [plan]
+    if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_contracts') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check out the pull request merge commit with full history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Map changed files to the impacted Full CI steps (fail closed)
+        id: impact
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
+
+      - name: Check changed files parse and add no whitespace errors
+        id: changed_files
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
+
+      - name: Offline unit negative and mutation contracts only
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_unit') }}
+        id: emulator_contracts_unit
+        run: python3 scripts/emulator-verification/tests/test_verification.py
+
+      - name: Step 2 rehearsal gate tests (offline; never starts the emulator)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_rehearsal') }}
+        id: emulator_contracts_rehearsal
+        run: python3 scripts/emulator-rehearsal/test_rehearse.py
+
+      - name: Evidence ledger tests (offline negative, mutation and tamper)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_ledger_tests') }}
+        id: emulator_contracts_ledger_tests
+        run: python3 scripts/emulator-evidence/test_harvest.py
+
+      - name: Evidence ledger check (schema, safety, index, reconciliation)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_ledger_check') }}
+        id: emulator_contracts_ledger_check
+        run: python3 scripts/emulator-evidence/harvest.py check docs/evidence/emulator-runs
+
+      - name: Verify that exactly the selected and always-on steps ran and passed
+        if: ${{ always() }}
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_contracts
+
+  shard_terraform:
+    name: PR Safety Terraform
+    needs: [plan]
+    if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_terraform') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check out the pull request merge commit with full history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Map changed files to the impacted Full CI steps (fail closed)
+        id: impact
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
 
       - name: Check changed files parse and add no whitespace errors
         id: changed_files
@@ -265,6 +380,21 @@ jobs:
         id: format
         run: |
           set -euo pipefail
+          # Method (b): independent signed manifest and release bytes, before first Terraform invocation.
+          provenance_dir=$(mktemp -d "$RUNNER_TEMP/terraform-provenance.XXXXXX")
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://www.hashicorp.com/.well-known/pgp-key.txt \
+            --output "$provenance_dir/hashicorp_pgp_public.asc"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS.72D7468F.sig \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS.72D7468F.sig"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip \
+            --output "$provenance_dir/terraform_1.17.0_linux_amd64.zip"
+          python3 scripts/ci/integration_provenance.py "$provenance_dir"
           terraform version
           terraform fmt -check -recursive
 
@@ -298,6 +428,8 @@ jobs:
           if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
               raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
           print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
+          import test_ci_integration
+          test_ci_integration.run_contract(load("ci_int_contract"))
           PYCI
           python3 scripts/ci/pr_safety_workflow.py --check
           python3 scripts/ci/impact.py check
@@ -825,22 +957,28 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          trap 'status=$?; trap - EXIT; if ! python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" finish reference --status "$status"; then exit 1; fi; exit "$status"' EXIT
           # Public documentation only; an unavailable source fails this step.
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/ec2/ec2.json \
             --output "$RUNNER_TEMP/ec2-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service ec2
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/sso/sso.json \
             --output "$RUNNER_TEMP/sso-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service sso
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/secretsmanager/secretsmanager.json \
             --output "$RUNNER_TEMP/secretsmanager-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service secretsmanager
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify reference
           python3 tests/check_authorization_reference.py \
             --secretsmanager-reference "$RUNNER_TEMP/secretsmanager-authorization.json" \
             --ec2-reference "$RUNNER_TEMP/ec2-authorization.json" \
             --sso-reference "$RUNNER_TEMP/sso-authorization.json" \
             --test-events "$RUNNER_TEMP/iam-tests.jsonl" \
             --account-test-events "$RUNNER_TEMP/account-policies-tests.jsonl"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify reference
           python3 tests/check_authorization_equivalence.py \
             --iam-test-events "$RUNNER_TEMP/iam-tests.jsonl" \
             --account-test-events "$RUNNER_TEMP/account-policies-tests.jsonl" \
@@ -864,6 +1002,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          trap 'status=$?; trap - EXIT; if ! python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" finish lambda_workload --status "$status"; then exit 1; fi; exit "$status"' EXIT
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
@@ -876,9 +1015,12 @@ jobs:
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/logs/logs.json \
             --output "$RUNNER_TEMP/logs-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture lambda_workload --service logs
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json \
             --output "$RUNNER_TEMP/kms-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture lambda_workload --service kms
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify lambda_workload
           python3 tests/check_execution_policy.py \
             --test-events "$RUNNER_TEMP/lambda-workload-tests.jsonl" \
             --terraform-exit-code "$test_status" \
@@ -1481,26 +1623,6 @@ jobs:
             --bundle "$RUNNER_TEMP/policy-validation-bundle" \
             --output-dir "$RUNNER_TEMP/policy-validation-results"
 
-      - name: Offline unit negative and mutation contracts only
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_unit') }}
-        id: emulator_contracts_unit
-        run: python3 scripts/emulator-verification/tests/test_verification.py
-
-      - name: Step 2 rehearsal gate tests (offline; never starts the emulator)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_rehearsal') }}
-        id: emulator_contracts_rehearsal
-        run: python3 scripts/emulator-rehearsal/test_rehearse.py
-
-      - name: Evidence ledger tests (offline negative, mutation and tamper)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_ledger_tests') }}
-        id: emulator_contracts_ledger_tests
-        run: python3 scripts/emulator-evidence/test_harvest.py
-
-      - name: Evidence ledger check (schema, safety, index, reconciliation)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_ledger_check') }}
-        id: emulator_contracts_ledger_check
-        run: python3 scripts/emulator-evidence/harvest.py check docs/evidence/emulator-runs
-
       - name: Record final provider and disk usage even after failure
         id: storage_final
         if: always()
@@ -1526,4 +1648,51 @@ jobs:
           STEP_RESULTS: ${{ toJSON(steps) }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json"
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_terraform
+
+  pr-safety:
+    name: PR Safety CI
+    needs: [plan, shard_contracts, shard_terraform]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check out the pull request merge commit with full history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Map changed files to the impacted Full CI steps (fail closed)
+        id: impact
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
+
+      - name: Check changed files parse and add no whitespace errors
+        id: changed_files
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
+
+      - name: Verify planner and exact selected shard results (fail closed)
+        env:
+          NEEDS_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify-shard-jobs --report "$RUNNER_TEMP/pr-safety-impact.json"

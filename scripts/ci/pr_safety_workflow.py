@@ -117,6 +117,7 @@ def generate(tree=None):
     pin = next(line.split("uses: ", 1)[1] for line in full_text.split("\n") if line.strip().startswith("uses: " + checkout))
     always, full_only = set(mapping["steps"]["always"]), set(mapping["steps"]["full_only"])
     body = []
+    contract_body = []
     final = None
     for step in steps.full:
         if step["id"] in full_only:
@@ -131,7 +132,7 @@ def generate(tree=None):
         body.append(block)
     for step in steps.contracts:
         block = with_id(step["raw"], step["id"])
-        body.append(with_condition(block, "${{ contains(fromJSON(steps.impact.outputs.selected), '%s') }}" % step["id"], step["id"]))
+        contract_body.append(with_condition(block, "${{ contains(fromJSON(steps.impact.outputs.selected), '%s') }}" % step["id"], step["id"]))
     impact.require(final is not None, "storage_final_missing")
     body.append(final)
     lines = full_text.split("\n")
@@ -147,7 +148,52 @@ def generate(tree=None):
     header = HEADER.format(full=mapping["full_ci"]["workflow"], contracts=mapping["contracts"]["workflow"],
                            job=mapping["pr_safety"]["job"], job_name=mapping["pr_safety"]["job_name"],
                            timeout=mapping["pr_safety"]["timeout_minutes"], env=env, checkout=pin)
-    return header + "\n" + "\n\n".join(body) + "\n" + FOOTER
+    return sharded_workflow(header, body, contract_body, mapping)
+
+
+def sharded_workflow(header, body, contract_body, mapping):
+    """Keep every existing step and its gate; add plan/shard/aggregate jobs."""
+    prefix, template = header.split("jobs:\n", 1)
+    template = template.replace("--github\n", "--github --sharded\n")
+    template = template.replace('          python3 scripts/ci/impact.py select',
+        '          python3 scripts/ci/integration_evidence.py closure\n'
+        '          python3 scripts/ci/impact.py select')
+    names = {"plan": "PR Safety plan", "shard_contracts": "PR Safety contracts",
+             "shard_terraform": "PR Safety Terraform", mapping["pr_safety"]["job"]: mapping["pr_safety"]["job_name"]}
+    groups = impact.integration_catalog.shard_catalog(mapping)
+    impact.require(set(groups) == {"shard_contracts", "shard_terraform"} and
+                   mapping["required_shards"] == ["shard_terraform"], "unsupported_shard_partition")
+    def header_for(job_id):
+        block = template.replace("  " + mapping["pr_safety"]["job"] + ":\n", "  " + job_id + ":\n", 1)
+        block = block.replace("    name: " + mapping["pr_safety"]["job_name"] + "\n",
+                              "    name: " + names[job_id] + "\n", 1)
+        extra = ""
+        if job_id == "plan":
+            extra = "    outputs:\n" + "".join(
+                "      " + key + ": ${{ steps.impact.outputs." + key + " }}\n"
+                for key in ("selected", "selected_shards", "base", "head", "tested_tree"))
+        elif job_id in groups:
+            extra = ("    needs: [plan]\n"
+                     "    if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + job_id + "') }}\n")
+        else:
+            extra = "    needs: [plan, " + ", ".join(sorted(groups)) + "]\n    if: ${{ always() }}\n"
+        return block.replace("    runs-on:", extra + "    runs-on:", 1)
+    def shard(job_id, blocks):
+        footer = FOOTER.replace(' --report "$RUNNER_TEMP/pr-safety-impact.json"',
+                                ' --report "$RUNNER_TEMP/pr-safety-impact.json" --job ' + job_id)
+        return header_for(job_id) + "\n" + "\n\n".join(blocks) + "\n" + footer
+    aggregate = """
+      - name: Verify planner and exact selected shard results (fail closed)
+        env:
+          NEEDS_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify-shard-jobs --report "$RUNNER_TEMP/pr-safety-impact.json"
+"""
+    return (prefix + "jobs:\n" + header_for("plan") + "\n" +
+            shard("shard_contracts", contract_body) + "\n" +
+            shard("shard_terraform", body) + "\n" +
+            header_for(mapping["pr_safety"]["job"]) + aggregate)
 
 
 def main(argv=None):

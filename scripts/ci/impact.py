@@ -42,6 +42,7 @@ import yaml  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import expected_counts  # noqa: E402
+import integration_catalog  # noqa: E402
 
 MAP_FILE = "scripts/ci/impact_map.json"
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -485,8 +486,13 @@ class Analysis:
                 + ",".join(sorted(set(self.suite_steps) ^ set(expected_counts.SCHEMA))))
         require(COUNTS_FILE in self.head.fileset, "counts_file_missing")
         try:
-            expected_counts.parse(self.head.read(COUNTS_FILE))
-        except expected_counts.CountsError as error:
+            counts = expected_counts.parse(self.head.read(COUNTS_FILE))["suites"]
+            if self.base is not None:
+                self.fragments = integration_catalog.base_fragments(self.base, self.head, self.mapping, counts)
+            else:
+                # No independently identified base: do not accept any new registration.
+                self.fragments = integration_catalog.base_fragments(None, self.head, self.mapping, counts)
+        except (expected_counts.CountsError, integration_catalog.CatalogError) as error:
             raise ImpactError("expected_counts_invalid:" + str(error)) from error
         # Terraform files that declare a security-boundary resource are listed (Full CI path filter).
         content = mapping["high_risk_content"]
@@ -516,6 +522,10 @@ class Analysis:
                     reasons.append("sourced by " + dependent)
         if path == COUNTS_FILE:
             reasons.append("expected counts: the steps that load each changed suite")
+        fragment_steps = self.fragments["path_steps"].get(path, ())
+        if fragment_steps:
+            steps.update(fragment_steps)
+            reasons.append("trusted FU verification registration")
         inputs = sorted(step_id for step_id in self.selectable if path in self.inputs.get(step_id, ()))
         if inputs:
             steps.update(inputs)
@@ -550,11 +560,10 @@ class Analysis:
 
     def expand(self, steps):
         selected = set(steps)
-        for step_id in list(selected):
-            selected.update(self.mapping["companions"].get(step_id, ()))
         queue = list(selected)
         while queue:
-            for needed in self.mapping["prerequisites"].get(queue.pop(), ()):
+            current = queue.pop()
+            for needed in (*self.mapping["prerequisites"].get(current, ()), *self.mapping["companions"].get(current, ())):
                 if needed not in selected:
                     selected.add(needed)
                     queue.append(needed)
@@ -677,13 +686,25 @@ def verdict(report):
             "on this exact HEAD; PR Safety CI PASS is not Full CI PASS.")
 
 
-def verify(report_path, workflow_path, results):
+def verify(report_path, workflow_path, results, job_id=None):
     """Every selected and always-on step succeeded and every other generated step was skipped."""
     require(Path(report_path).is_file(), "impact_report_missing (the impact step did not complete)")
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
     data = yaml.safe_load(Path(workflow_path).read_text(encoding="utf-8"))
-    generated = [step.get("id") for step in data["jobs"]["pr-safety"]["steps"] if step.get("id")]
     expected = set(report["selected"]) | set(report["always"]) | set(PR_SAFETY_OWN_STEPS)
+    if job_id is None:
+        require("shards" not in report, "shard_job_identity_missing")
+        generated = [step.get("id") for step in data["jobs"]["pr-safety"]["steps"] if step.get("id")]
+    else:
+        require(job_id in report["shards"] and job_id in report["selected_shards"], "unexpected_shard_execution")
+        mapping = load_map(Tree())
+        require(report["shards"] == integration_catalog.shard_catalog(mapping), "foreign_shard_catalog")
+        own = set(report["shards"][job_id]) | set(PR_SAFETY_OWN_STEPS)
+        if job_id in mapping["required_shards"]:
+            own |= set(report["always"])
+        generated = [step.get("id") for step in data["jobs"][job_id]["steps"] if step.get("id")]
+        require(set(generated) == own and len(generated) == len(own), "shard_step_inventory_mismatch")
+        expected &= own
     problems = []
     for step_id in generated:
         outcome = (results.get(step_id) or {}).get("outcome")
@@ -696,6 +717,50 @@ def verify(report_path, workflow_path, results):
     return generated, report
 
 
+def sharded_report(mapping, report):
+    """The caller already enumerated a complete Git diff and checked the map."""
+    # Count-suite changes may select an always-on step (not a shard member).
+    # Exclude only explicitly classified always-on IDs; foreign IDs still fail closed.
+    selected = [step for step in report["selected"] if step not in mapping["steps"]["always"]]
+    mode = bool(report["full_ci_required"])
+    count = len(report["changed"])
+    plan = integration_catalog.select_shards(mapping, selected, changed_count=count,
+                                             enumerated_count=count, complete=True,
+                                             full=mode, full_catalog_complete=True)
+    if mode:
+        selected = list(mapping["steps"]["selectable"])
+    return {**report, "selected": selected,
+            "skipped": [step for step in mapping["steps"]["selectable"] if step not in selected],
+            "shards": plan["shards"], "selected_shards": plan["selected"],
+            "mode": "FULL" if mode else "IMPACT"}
+
+
+def verify_job_results(report, needs, mapping):
+    """Independent aggregate readback of the planner outputs and shard results."""
+    groups = integration_catalog.shard_catalog(mapping)
+    require(report["shards"] == groups, "aggregate_catalog_mismatch")
+    require(isinstance(needs, dict) and set(needs) == {"plan", *groups}, "aggregate_job_inventory")
+    planner = needs["plan"]
+    require(isinstance(planner, dict) and planner.get("result") == "success", "plan_not_successful")
+    outputs = planner.get("outputs")
+    require(isinstance(outputs, dict) and set(outputs) == {"selected", "selected_shards", "base", "head", "tested_tree"},
+            "planner_output_inventory")
+    try:
+        require(json.loads(outputs["selected"]) == report["selected"] and
+                json.loads(outputs["selected_shards"]) == report["selected_shards"],
+                "planner_selection_mismatch")
+    except (TypeError, ValueError) as exc:
+        raise ImpactError("invalid_planner_outputs") from exc
+    require(all(outputs[key] == report[key] for key in ("base", "head", "tested_tree")),
+            "planner_commit_identity_mismatch")
+    require(all(isinstance(needs[name], dict) for name in groups), "aggregate_result_shape")
+    integration_catalog.verify_shards(groups, report["selected_shards"],
+                                      {name: needs[name].get("result") for name in groups})
+    return {"status": "passed", "mode": report["mode"], "selected_shards": report["selected_shards"],
+            "base": report["base"], "head": report["head"], "tested_tree": report["tested_tree"],
+            "outcomes": {name: needs[name]["result"] for name in groups}}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -705,12 +770,16 @@ def main(argv=None):
     select.add_argument("--head", help="explicit head revision (local use)")
     select.add_argument("--report", required=True)
     select.add_argument("--github", action="store_true", help="write GITHUB_OUTPUT and the job summary")
+    select.add_argument("--sharded", action="store_true", help="select verified shard jobs and Full mode")
     commands.add_parser("check", help="map consistency and coverage of every tracked file")
     explain = commands.add_parser("explain", help="show how paths map")
     explain.add_argument("paths", nargs="+")
     verify_parser = commands.add_parser("verify", help="check generated step outcomes (STEP_RESULTS)")
     verify_parser.add_argument("--report", required=True)
     verify_parser.add_argument("--workflow", default=".github/workflows/pr-safety-ci.yml")
+    verify_parser.add_argument("--job")
+    aggregate = commands.add_parser("verify-shard-jobs")
+    aggregate.add_argument("--report", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "select":
@@ -723,12 +792,18 @@ def main(argv=None):
             analysis = Analysis(Tree(head), Tree(base))
             tested_tree = git("rev-parse", "--verify", head + "^{tree}").strip()
             report = {"base": base, "head": head, "tested_tree": tested_tree, **analysis.select(diff(base, head))}
+            if args.sharded:
+                report = sharded_report(analysis.mapping, report)
             Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             text = summary(report)
             print(text)
             if args.github:
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
                     output.write("selected=" + json.dumps(report["selected"]) + "\n")
+                    if args.sharded:
+                        output.write("selected_shards=" + json.dumps(report["selected_shards"]) + "\n")
+                        for key in ("base", "head", "tested_tree"):
+                            output.write(key + "=" + report[key] + "\n")
                     output.write("full_ci_required=" + ("true" if report["full_ci_required"] else "false") + "\n")
                     output.write("owner_dispatch_required=" + ("true" if report["owner_dispatch_required"] else "false") + "\n")
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
@@ -744,14 +819,18 @@ def main(argv=None):
                 steps, reasons = analysis.map_file(path)
                 print(json.dumps({"path": path, "steps": analysis.expand(steps), "reasons": reasons or ["UNMAPPED"],
                                   "high_risk": analysis.high_risk(path)}))
+        elif args.command == "verify-shard-jobs":
+            report = json.loads(Path(args.report).read_text(encoding="utf-8"))
+            needs = json.loads(os.environ.get("NEEDS_RESULTS") or "{}")
+            print("CI_SHARD_AGGREGATE=" + json.dumps(verify_job_results(report, needs, load_map(Tree())), sort_keys=True))
         else:
             results = json.loads(os.environ.get("STEP_RESULTS") or "{}")
-            generated, report = verify(args.report, args.workflow, results)
+            generated, report = verify(args.report, args.workflow, results, args.job)
             print(json.dumps({"status": "passed", "verified_steps": len(generated), "base": report["base"], "head": report["head"],
                               "tested_tree": report.get("tested_tree"), "full_ci_required": report["full_ci_required"],
                               "owner_dispatch_required": report["owner_dispatch_required"]}))
             print(verdict(report))
-    except ImpactError as error:
+    except (ImpactError, integration_catalog.CatalogError) as error:
         print("PR Safety CI impact check failed closed: " + str(error), file=sys.stderr)
         return 1
     return 0

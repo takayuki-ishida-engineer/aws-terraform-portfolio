@@ -244,6 +244,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/full_ci_trigger.py
+          python3 scripts/ci/integration_evidence.py closure
 
       - name: Free disk space using the approved cleanup allowlist
         id: disk_cleanup
@@ -334,6 +335,21 @@ jobs:
         id: format
         run: |
           set -euo pipefail
+          # Method (b): independent signed manifest and release bytes, before first Terraform invocation.
+          provenance_dir=$(mktemp -d "$RUNNER_TEMP/terraform-provenance.XXXXXX")
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://www.hashicorp.com/.well-known/pgp-key.txt \
+            --output "$provenance_dir/hashicorp_pgp_public.asc"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS.72D7468F.sig \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS.72D7468F.sig"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip \
+            --output "$provenance_dir/terraform_1.17.0_linux_amd64.zip"
+          python3 scripts/ci/integration_provenance.py "$provenance_dir"
           terraform version
           terraform fmt -check -recursive
 
@@ -367,6 +383,8 @@ jobs:
           if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
               raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
           print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
+          import test_ci_integration
+          test_ci_integration.run_contract(load("ci_int_contract"))
           PYCI
           python3 scripts/ci/pr_safety_workflow.py --check
           python3 scripts/ci/impact.py check
@@ -881,22 +899,28 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          trap 'status=$?; trap - EXIT; if ! python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" finish reference --status "$status"; then exit 1; fi; exit "$status"' EXIT
           # Public documentation only; an unavailable source fails this step.
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/ec2/ec2.json \
             --output "$RUNNER_TEMP/ec2-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service ec2
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/sso/sso.json \
             --output "$RUNNER_TEMP/sso-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service sso
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/secretsmanager/secretsmanager.json \
             --output "$RUNNER_TEMP/secretsmanager-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture reference --service secretsmanager
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify reference
           python3 tests/check_authorization_reference.py \
             --secretsmanager-reference "$RUNNER_TEMP/secretsmanager-authorization.json" \
             --ec2-reference "$RUNNER_TEMP/ec2-authorization.json" \
             --sso-reference "$RUNNER_TEMP/sso-authorization.json" \
             --test-events "$RUNNER_TEMP/iam-tests.jsonl" \
             --account-test-events "$RUNNER_TEMP/account-policies-tests.jsonl"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify reference
           python3 tests/check_authorization_equivalence.py \
             --iam-test-events "$RUNNER_TEMP/iam-tests.jsonl" \
             --account-test-events "$RUNNER_TEMP/account-policies-tests.jsonl" \
@@ -918,6 +942,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          trap 'status=$?; trap - EXIT; if ! python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" finish lambda_workload --status "$status"; then exit 1; fi; exit "$status"' EXIT
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
@@ -930,9 +955,12 @@ jobs:
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/logs/logs.json \
             --output "$RUNNER_TEMP/logs-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture lambda_workload --service logs
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
             https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json \
             --output "$RUNNER_TEMP/kms-authorization.json"
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" capture lambda_workload --service kms
+          python3 "$GITHUB_WORKSPACE/scripts/ci/integration_evidence.py" verify lambda_workload
           python3 tests/check_execution_policy.py \
             --test-events "$RUNNER_TEMP/lambda-workload-tests.jsonl" \
             --terraform-exit-code "$test_status" \

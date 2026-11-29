@@ -165,7 +165,13 @@ def check_workflow(name, text, impact_map):
             problems.append(prefix + ":runs-on")
         if not isinstance(job.get("timeout-minutes"), int) or not 0 < job["timeout-minutes"] <= 60:
             problems.append(prefix + ":timeout")
-        if "if" in job:
+        allowed_if = None
+        if name == Path(impact_map["pr_safety"]["workflow"]).name:
+            if job_id in impact_map.get("shard_partition", {}):
+                allowed_if = "${{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + job_id + "') }}"
+            elif job_id == impact_map["pr_safety"]["job"]:
+                allowed_if = "${{ always() }}"
+        if (allowed_if is None and "if" in job) or job.get("if") != allowed_if:
             problems.append(prefix + ":job-level-if")
         if "secrets" in job or "services" in job or "container" in job:
             problems.append(prefix + ":secrets-services-or-container")
@@ -204,6 +210,18 @@ def check_workflow(name, text, impact_map):
             problems.append(name + ":pr-safety-check-name-or-timeout")
         if job.get("env") != EXPECTED_JOB_ENV:
             problems.append(name + ":job-env")
+        groups = set(impact_map.get("shard_partition", {}))
+        if set(jobs) != {"plan", safety["job"], *groups}:
+            problems.append(name + ":shard-job-inventory")
+        if job.get("needs") != ["plan", *sorted(groups)]:
+            problems.append(name + ":aggregate-needs")
+        for shard in groups:
+            if (jobs.get(shard) or {}).get("needs") != ["plan"]:
+                problems.append(name + ":shard-needs:" + shard)
+        if (jobs.get("plan") or {}).get("needs") is not None:
+            problems.append(name + ":planner-needs")
+        if any(item.get("env") != EXPECTED_JOB_ENV for item in jobs.values() if isinstance(item, dict)):
+            problems.append(name + ":shard-job-env")
         pull = on.get("pull_request") or {}
         if pull != {"branches": ["main"]}:
             problems.append(name + ":pr-safety-must-run-on-every-pull-request")

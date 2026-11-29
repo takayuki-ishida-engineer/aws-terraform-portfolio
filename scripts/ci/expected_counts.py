@@ -32,6 +32,7 @@ _TERRAFORM = ["native_tests", "positive_plans", "negative_cases", "semantic_muta
 _OFFLINE = ["native_tests", "positive_plans", "negative_tests", "security_mutations", "evidence_faults"]
 SCHEMA = {
     "ci_policy": ["tests", "mutations"],
+    "ci_int_contract": ["tests", "mutations"],
     "network_required_inputs": ["required_input_rejections", "security_input_rejections"],
     "network": _TERRAFORM + ["source_dependency_mutations", "policy_structure_mutations"],
     "platform_required_inputs": ["required_input_rejections", "network_field_rejections"],
@@ -120,7 +121,13 @@ def validate(data, schema=SCHEMA):
 
 def parse(text, schema=SCHEMA):
     try:
-        data = json.loads(text)
+        def unique_pairs(items):
+            result = {}
+            for key, value in items:
+                require(key not in result, "counts_duplicate_key:" + key)
+                result[key] = value
+            return result
+        data = json.loads(text, object_pairs_hook=unique_pairs)
     except json.JSONDecodeError as error:
         raise CountsError("counts_unparsable:" + str(error)) from error
     validate(data, schema)

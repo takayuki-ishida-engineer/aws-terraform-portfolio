@@ -1,0 +1,616 @@
+{
+  "schema": 1,
+  "decision": "OD-CI-INT-01-START-20261128",
+  "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
+  "baseline_counts": {
+    "ci_policy": {
+      "tests": 73,
+      "mutations": 97
+    },
+    "network_required_inputs": {
+      "required_input_rejections": 7,
+      "security_input_rejections": 7
+    },
+    "network": {
+      "native_tests": 15,
+      "positive_plans": 6,
+      "negative_cases": 9,
+      "semantic_mutations": 84,
+      "capture_failure_injections": 22,
+      "source_dependency_mutations": 14,
+      "policy_structure_mutations": 33
+    },
+    "platform_required_inputs": {
+      "required_input_rejections": 14,
+      "network_field_rejections": 11
+    },
+    "platform": {
+      "native_tests": 40,
+      "positive_plans": 7,
+      "negative_cases": 33,
+      "semantic_mutations": 79,
+      "capture_failure_injections": 21,
+      "source_dependency_mutations": 10
+    },
+    "platform_ingress": {
+      "native_tests": 40,
+      "positive_plans": 7,
+      "negative_cases": 33,
+      "semantic_mutations": 63,
+      "capture_failure_injections": 21,
+      "source_dependency_mutations": 8,
+      "iam_policy_mutations": 12
+    },
+    "eks_platform": {
+      "native_tests": 55,
+      "positive_plans": 8,
+      "negative_cases": 47,
+      "semantic_mutations": 79,
+      "capture_failure_injections": 21,
+      "source_dependency_mutations": 10
+    },
+    "eks_platform_source": {
+      "native_source_mutations": 10
+    },
+    "private_ingress": {
+      "native_tests": 36,
+      "positive_plans": 7,
+      "negative_cases": 29,
+      "semantic_mutations": 63,
+      "capture_failure_injections": 21,
+      "source_dependency_mutations": 8,
+      "iam_policy_mutations": 12
+    },
+    "private_ingress_source": {
+      "actual_source_mutations": 12
+    },
+    "vpc": {
+      "native_tests": 84,
+      "positive_plans": 18,
+      "negative_cases": 66,
+      "semantic_mutations": 45,
+      "capture_failure_injections": 22,
+      "source_dependency_mutations": 14,
+      "policy_structure_mutations": 33
+    },
+    "secrets": {
+      "native_tests": 31
+    },
+    "account_policies": {
+      "native_tests": 24
+    },
+    "iam": {
+      "native_tests": 39
+    },
+    "cloudwatch_logs": {
+      "native_tests": 57,
+      "rejected_plans": 37
+    },
+    "lambda_workload": {
+      "native_tests": 189,
+      "positive_plans": 45,
+      "negative_plans": 144,
+      "matrix_cases": 2025,
+      "semantic_mutation_count": 14,
+      "capture_failure_injections": 44,
+      "reference_failure_injections": 5,
+      "workload_semantic_mutation_count": 15,
+      "workload_capture_failure_injections": 7,
+      "source_dependency_mutations": 3
+    },
+    "artifact_bucket": {
+      "native_tests": 37,
+      "positive_plans": 7,
+      "negative_plans": 30,
+      "semantic_mutation_count": 17,
+      "capture_failure_injections": 18
+    },
+    "http_api": {
+      "native_tests": 100,
+      "positive_plans": 26,
+      "negative_plans": 74,
+      "semantic_mutation_count": 28,
+      "capture_failure_injections": 25,
+      "source_dependency_mutations": 4
+    },
+    "kubernetes_render": {
+      "actual_helm_renders": 8,
+      "positive_configurations": 2,
+      "resource_count": 62,
+      "schema_checked_objects": 124,
+      "semantic_mutations": 139,
+      "negative_cases": 54,
+      "evidence_faults": 30,
+      "image_lock_faults": 38,
+      "injection_template_faults": 5,
+      "cabundle_render_faults": 3
+    },
+    "k8s_runtime_plan_tests": {
+      "tests": 29,
+      "mutations": 39
+    },
+    "k8s_runtime_status_tests": {
+      "tests": 21,
+      "mutations": 32
+    },
+    "k8s_runtime_receipt_tests": {
+      "tests": 144,
+      "mutations": 382
+    },
+    "k8s_runtime_apply_tests": {
+      "tests": 58,
+      "mutations": 163
+    },
+    "k8s_certificates_tests": {
+      "tests": 29
+    },
+    "image_mirror_tests": {
+      "tests": 29,
+      "mutations": 29
+    },
+    "cognito": {
+      "native_tests": 50,
+      "positive_plans": 6,
+      "negative_tests": 44,
+      "security_mutations": 32,
+      "evidence_faults": 13
+    },
+    "cognito_rejections": {
+      "source_mutations": 10,
+      "required_root_inputs": 15
+    },
+    "api": {
+      "native_tests": 48,
+      "positive_plans": 6,
+      "negative_tests": 42,
+      "security_mutations": 32,
+      "evidence_faults": 13
+    },
+    "rest_child": {
+      "native_tests": 20,
+      "positive_plans": 1,
+      "negative_tests": 19,
+      "security_mutations": 13,
+      "evidence_faults": 9
+    },
+    "rest_root": {
+      "native_tests": 48,
+      "positive_plans": 6,
+      "negative_tests": 42,
+      "security_mutations": 13,
+      "evidence_faults": 9
+    },
+    "rest_source": {
+      "source_mutations": 6,
+      "missing_required_inputs": 3
+    },
+    "tfstate_module": {
+      "native_tests": 14,
+      "positive_plans": 3,
+      "negative_cases": 11,
+      "semantic_mutations": 23,
+      "capture_failure_injections": 12
+    },
+    "tfstate_root": {
+      "native_tests": 6,
+      "positive_plans": 2,
+      "negative_cases": 4,
+      "required_input_rejections": 2,
+      "semantic_mutations": 8,
+      "capture_failure_injections": 4
+    },
+    "registry_module": {
+      "native_tests": 16,
+      "positive_plans": 2,
+      "negative_cases": 14,
+      "semantic_mutations": 23,
+      "capture_failure_injections": 12
+    },
+    "registry_root": {
+      "native_tests": 7,
+      "positive_plans": 2,
+      "negative_cases": 5,
+      "required_input_rejections": 2,
+      "semantic_mutations": 12,
+      "capture_failure_injections": 4
+    },
+    "developer_access_module": {
+      "native_tests": 12,
+      "positive_plans": 2,
+      "negative_cases": 10,
+      "semantic_mutations": 13,
+      "capture_failure_injections": 6,
+      "source_mutations": 5
+    },
+    "developer_access_root": {
+      "native_tests": 9,
+      "positive_plans": 2,
+      "negative_cases": 7,
+      "required_input_rejections": 4,
+      "semantic_mutations": 6,
+      "capture_failure_injections": 4
+    },
+    "toolkit": {
+      "tests": 153
+    }
+  },
+  "fu_roots": {
+    "S1": [
+      "kms"
+    ],
+    "S2": [
+      "access"
+    ],
+    "S3": [
+      "security-baseline"
+    ],
+    "S4": [
+      "security-baseline"
+    ],
+    "S5": [
+      "security-baseline"
+    ],
+    "S6": [
+      "security-baseline"
+    ],
+    "S7": [
+      "network-protection"
+    ],
+    "S8": [
+      "platform-addons"
+    ],
+    "C1": [
+      "network"
+    ],
+    "C2": [
+      "platform",
+      "platform-addons"
+    ],
+    "C3": [
+      "platform-addons"
+    ],
+    "C4": [
+      "api",
+      "edge"
+    ],
+    "C5": [
+      "database"
+    ],
+    "C6": [
+      "platform"
+    ],
+    "O1": [
+      "observability"
+    ],
+    "O2": [
+      "observability"
+    ],
+    "O3": [
+      "ops-automation"
+    ],
+    "O4": [
+      "ops-automation"
+    ],
+    "O5": [
+      "ops-automation",
+      "ec2-service"
+    ],
+    "O6": [
+      "backup"
+    ],
+    "O7": [
+      "ops-automation"
+    ],
+    "A1": [
+      "data-streaming"
+    ],
+    "A2": [
+      "data-warehouse"
+    ],
+    "A3": [
+      "data-warehouse"
+    ],
+    "A4": [
+      "data-warehouse"
+    ],
+    "A5": [
+      "ec2-service"
+    ],
+    "A6": [
+      "registry"
+    ]
+  },
+  "registrations": {},
+  "registration_rule": "Reviewed base or independently authenticated approval; no candidate can register itself. No FU has been released by CI-INT-01.",
+  "baseline_step_floor": 42,
+  "core": {
+    "decision": "OD-M1-TOOLS-CORE-ACCEPTANCE-20261128",
+    "evidence_commit": "fb1f731c9e35044d7094e3513100f88499f9bce1",
+    "closure_zip_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+    "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+    "m1_m2_zip_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+    "dispositions": {
+      "NOT_AFFECTED_SCOPED": 33,
+      "NONBLOCKING_RESIDUAL_RISK": 55,
+      "UNDER_INVESTIGATION": 0
+    },
+    "triggers": [
+      "new_advisory",
+      "kev_or_exploitation",
+      "fixed_release",
+      "version",
+      "input",
+      "trust",
+      "closure",
+      "ci_external_use",
+      "tq"
+    ],
+    "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
+    "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
+    "closure": {
+      "decision": "OD-CI-INT-01-CORE-DELTA-REISSUE-20261129",
+      "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
+      "baseline_paths": [
+        ".claude/hooks/pre_tool_guard.py",
+        "infra/modules/api_gateway_http/tests/check_api_gateway_configuration.py",
+        "infra/modules/api_gateway_http/tests/check_r2_migration.py",
+        "infra/modules/api_gateway_rest/tests/check_rest_core.py",
+        "infra/modules/api_gateway_rest/tests/check_source.py",
+        "infra/modules/cognito_auth/tests/check_rejections.py",
+        "infra/modules/cognito_auth/tests/verify.py",
+        "infra/modules/developer_access/tests/check_developer_access.py",
+        "infra/modules/ecr_repository/tests/check_ecr_repository.py",
+        "infra/modules/eks_platform/tests/check_native_source_mutations.py",
+        "infra/modules/eks_platform/tests/check_platform_configuration.py",
+        "infra/modules/iam_access/tests/check_authorization_equivalence.py",
+        "infra/modules/iam_access/tests/check_authorization_reference.py",
+        "infra/modules/lambda_workload/tests/check_execution_policy.py",
+        "infra/modules/lambda_workload/tests/check_r1_migration.py",
+        "infra/modules/private_ingress/tests/check_ingress.py",
+        "infra/modules/private_ingress/tests/check_source_mutations.py",
+        "infra/modules/s3_artifact_bucket/tests/check_bucket_configuration.py",
+        "infra/modules/tfstate_bucket/tests/check_tfstate_bucket.py",
+        "infra/modules/vpc/tests/check_network_configuration.py",
+        "infra/services/dev/ca-central-1/developer-access/tests/check_root.py",
+        "infra/services/dev/ca-central-1/network/tests/check_required_inputs.py",
+        "infra/services/dev/ca-central-1/platform/tests/check_required_inputs.py",
+        "infra/services/dev/ca-central-1/registry/tests/check_root.py",
+        "infra/services/dev/ca-central-1/serverless-api/function/build.py",
+        "infra/services/dev/ca-central-1/serverless-api/function/src/main.py",
+        "infra/services/dev/ca-central-1/serverless-api/tests/check_required_inputs.py",
+        "infra/services/dev/ca-central-1/serverless-api/tests/check_root_integration.py",
+        "infra/services/dev/ca-central-1/tfstate/tests/check_root.py",
+        "kubernetes/tests/check_runtime.py",
+        "kubernetes/tools/common.py",
+        "kubernetes/tools/install_helm.py",
+        "kubernetes/tools/render.py",
+        "kubernetes/tools/validate.py",
+        "scripts/aws-policy-validation/guardrail_verification.py",
+        "scripts/aws-policy-validation/policy_cases.py",
+        "scripts/aws-policy-validation/policy_validation.py",
+        "scripts/aws-policy-validation/simulation_projection.py",
+        "scripts/aws-policy-validation/tests/test_decisions.py",
+        "scripts/aws-policy-validation/tests/test_guardrail_integration.py",
+        "scripts/aws-policy-validation/tests/test_guardrails.py",
+        "scripts/aws-policy-validation/tests/test_projection.py",
+        "scripts/aws-policy-validation/tests/test_toolkit.py",
+        "scripts/ci/expected_counts.py",
+        "scripts/ci/full_ci_trigger.py",
+        "scripts/ci/impact.py",
+        "scripts/ci/merge_check.py",
+        "scripts/ci/pr_safety_workflow.py",
+        "scripts/ci/runtime_test_runner.py",
+        "scripts/ci/safety_checks.py",
+        "scripts/ci/test_ci.py",
+        "scripts/local-workflow/check_committed_values.py",
+        "scripts/local-workflow/eks_tunnel.py",
+        "scripts/local-workflow/empty_bucket.py",
+        "scripts/local-workflow/handoff.py",
+        "scripts/local-workflow/k8s_certs.py",
+        "scripts/local-workflow/k8s_certs_receipt.py",
+        "scripts/local-workflow/k8s_runtime.py",
+        "scripts/local-workflow/k8s_runtime_apply.py",
+        "scripts/local-workflow/k8s_runtime_destroy.py",
+        "scripts/local-workflow/k8s_runtime_input.py",
+        "scripts/local-workflow/k8s_runtime_receipt.py",
+        "scripts/local-workflow/k8s_runtime_transport.py",
+        "scripts/local-workflow/mirror_images.py",
+        "scripts/local-workflow/preflight.py",
+        "scripts/local-workflow/run.py",
+        "scripts/local-workflow/test_k8s_certs.py",
+        "scripts/local-workflow/test_k8s_certs_receipt.py",
+        "scripts/local-workflow/test_k8s_runtime.py",
+        "scripts/local-workflow/test_k8s_runtime_apply.py",
+        "scripts/local-workflow/test_k8s_runtime_destroy.py",
+        "scripts/local-workflow/test_k8s_runtime_destroy_foundation.py",
+        "scripts/local-workflow/test_k8s_runtime_receipt.py",
+        "scripts/local-workflow/test_k8s_runtime_status.py",
+        "scripts/local-workflow/test_local_workflow.py",
+        "scripts/local-workflow/test_mirror_images.py",
+        "scripts/repository-hygiene/check_tracked_files.py",
+        "scripts/terraform-testing/isolated_root.py"
+      ],
+      "baseline_path_blob_sha256": "c989d846d190270a8f92865a2bfebb479f825e73e34d54eb0864add74d9d6b07",
+      "delta_blobs": {
+        ".github/workflows/pr-safety-ci.yml": "8fc04c56d9621ef9c39403b450aa911b30172757",
+        ".github/workflows/terraform-offline-ci.yml": "35843b6854b5e3671afa005897d05638381888ac",
+        "scripts/ci/expected_counts.py": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
+        "scripts/ci/impact.py": "b32a2d4cf2336a51cdca8483d7a5d8086e30c90f",
+        "scripts/ci/impact_map.json": "3474f8a822e0aea0949cb4bf505c9033ba2fa4af",
+        "scripts/ci/integration_catalog.py": "ce1cfe297c16cad4ca2ebdfdec0ea44babd24f99",
+        "scripts/ci/integration_evidence.py": "9892636822ccc1b617be714a7d47ea50bc2ec523",
+        "scripts/ci/integration_provenance.py": "8f134e537e30c90705e7949d210e65ed749eb556",
+        "scripts/ci/pr_safety_workflow.py": "bd2914f406e070c88273b7f362ed3d295015d014",
+        "scripts/ci/safety_checks.py": "5fd0ac4e9d338715a213fe94e068c50bb59ba698",
+        "scripts/ci/test_ci.py": "67f919fbec5615d0c531d787c95f848fc5fcebb4",
+        "scripts/ci/test_ci_integration.py": "63cf34c3d66890e8ba883049ce533304d4f0b1b5",
+        "tests/expected-counts.json": "3be340ce83ef9ca0239ce3f366965392d77c52e0"
+      },
+      "inventory": {
+        "executables": [
+          "/usr/bin/gpg=403e04c779ad9fab3895c405f8c53d35ab59fa8e3b8bbe3437f61bc41f468dd4",
+          "/usr/bin/gpgv=f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8",
+          "scripts/ci/impact.py:70:process = subprocess.run([\"git\", *args], cwd=cwd, capture_output=True, check=False)",
+          "scripts/ci/integration_evidence.py:212:data = subprocess.run([\"git\", \"ls-tree\", \"-r\", \"-z\", \"--full-tree\", revision], cwd=root,",
+          "scripts/ci/integration_evidence.py:240:if \"subprocess.\" in line:",
+          "scripts/ci/integration_evidence.py:267:return subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True,",
+          "scripts/ci/integration_provenance.py:102:result = subprocess.run([\"/usr/bin/gpgv\", \"--status-fd\", \"1\", \"--keyring\", keyring,",
+          "scripts/ci/integration_provenance.py:128:except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:",
+          "scripts/ci/integration_provenance.py:99:subprocess.run([\"/usr/bin/gpg\", \"--batch\", \"--no-tty\", \"--no-options\", \"--output\", keyring,",
+          "scripts/ci/safety_checks.py:116:process = subprocess.run([\"git\", *args], cwd=cwd, capture_output=True, text=True, check=False)",
+          "scripts/ci/safety_checks.py:293:process = subprocess.run([sys.executable, *arguments], cwd=root, env=guard_environment(), capture_output=True,",
+          "scripts/ci/safety_checks.py:311:process = subprocess.run([\"bash\", \"-n\"], input=text, capture_output=True, text=True, check=False)",
+          "scripts/ci/safety_checks.py:320:data = subprocess.run([\"git\", \"show\", head + \":\" + name], cwd=root, capture_output=True, check=False).stdout",
+          "scripts/ci/safety_checks.py:327:check = subprocess.run([\"git\", \"diff\", \"--check\", base, head], cwd=root, capture_output=True, text=True, check=False)",
+          "scripts/ci/test_ci.py:1916:(RUNNER, 'process = subprocess.Popen(argv, close_fds=True)', 'process = subprocess.Popen(argv, close_fds=False)',",
+          "scripts/ci/test_ci.py:2003:run = subprocess.run([sys.executable, *flags, str(guard), \"--self-test\"], capture_output=True, text=True,",
+          "scripts/ci/test_ci.py:2024:run = subprocess.run([sys.executable, *flags, str(guard)], input=stdin, capture_output=True, text=True,",
+          "scripts/ci/test_ci.py:2196:subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True)",
+          "scripts/ci/test_ci.py:314:assert subprocess.run(argv, close_fds=False, check=False).returncode == 3, \"synthetic descriptor not inherited\"",
+          "scripts/ci/test_ci.py:594:return subprocess.run([sys.executable, str(HERE / RUNNER), *args], input=script, text=True,",
+          "scripts/ci/test_ci.py:602:dirty = subprocess.run([sys.executable, \"-\"], input=script, text=True, capture_output=True, cwd=REPO,",
+          "scripts/ci/test_ci.py:647:blocked = subprocess.run([sys.executable, str(HERE / RUNNER), \"--clean-python-stdin\"], input=script, text=True,",
+          "scripts/ci/test_ci.py:654:process = subprocess.Popen([sys.executable, str(HERE / RUNNER), \"--clean-python-stdin\"], cwd=REPO,",
+          "scripts/ci/test_ci.py:655:stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)"
+        ],
+        "actions": [
+          "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e"
+        ],
+        "downloads": [
+          "https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS",
+          "https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS.72D7468F.sig",
+          "https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip",
+          "https://servicereference.us-east-1.amazonaws.com/v1/ec2/ec2.json",
+          "https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json",
+          "https://servicereference.us-east-1.amazonaws.com/v1/logs/logs.json",
+          "https://servicereference.us-east-1.amazonaws.com/v1/secretsmanager/secretsmanager.json",
+          "https://servicereference.us-east-1.amazonaws.com/v1/sso/sso.json",
+          "https://www.hashicorp.com/.well-known/pgp-key.txt"
+        ],
+        "imports": [
+          "scripts/ci/expected_counts.py:22:import json",
+          "scripts/ci/expected_counts.py:23:import sys",
+          "scripts/ci/expected_counts.py:24:from pathlib import Path",
+          "scripts/ci/impact.py:25:import argparse",
+          "scripts/ci/impact.py:26:import ast",
+          "scripts/ci/impact.py:27:import collections",
+          "scripts/ci/impact.py:28:import difflib",
+          "scripts/ci/impact.py:29:import functools",
+          "scripts/ci/impact.py:30:import json",
+          "scripts/ci/impact.py:31:import os",
+          "scripts/ci/impact.py:32:import posixpath",
+          "scripts/ci/impact.py:33:import re",
+          "scripts/ci/impact.py:34:import subprocess",
+          "scripts/ci/impact.py:35:import sys",
+          "scripts/ci/impact.py:36:from pathlib import Path",
+          "scripts/ci/impact.py:41:import yaml  # noqa: E402",
+          "scripts/ci/impact.py:44:import expected_counts  # noqa: E402",
+          "scripts/ci/impact.py:45:import integration_catalog  # noqa: E402",
+          "scripts/ci/integration_catalog.py:140:import hashlib",
+          "scripts/ci/integration_catalog.py:141:import json",
+          "scripts/ci/integration_catalog.py:142:from pathlib import PurePosixPath",
+          "scripts/ci/integration_catalog.py:7:import re",
+          "scripts/ci/integration_evidence.py:10:import os",
+          "scripts/ci/integration_evidence.py:11:import sys",
+          "scripts/ci/integration_evidence.py:12:from datetime import datetime, timezone",
+          "scripts/ci/integration_evidence.py:135:import re",
+          "scripts/ci/integration_evidence.py:13:from pathlib import Path",
+          "scripts/ci/integration_evidence.py:211:import subprocess",
+          "scripts/ci/integration_evidence.py:229:import ast",
+          "scripts/ci/integration_evidence.py:264:import subprocess",
+          "scripts/ci/integration_evidence.py:321:from integration_provenance import GPG_BINARY_PINS",
+          "scripts/ci/integration_evidence.py:395:from integration_catalog import strict_json",
+          "scripts/ci/integration_evidence.py:7:import argparse",
+          "scripts/ci/integration_evidence.py:8:import hashlib",
+          "scripts/ci/integration_evidence.py:9:import json",
+          "scripts/ci/integration_provenance.py:10:import os",
+          "scripts/ci/integration_provenance.py:11:import re",
+          "scripts/ci/integration_provenance.py:12:import shutil",
+          "scripts/ci/integration_provenance.py:13:import subprocess",
+          "scripts/ci/integration_provenance.py:14:import sys",
+          "scripts/ci/integration_provenance.py:15:import tempfile",
+          "scripts/ci/integration_provenance.py:16:import zipfile",
+          "scripts/ci/integration_provenance.py:17:from pathlib import Path",
+          "scripts/ci/integration_provenance.py:7:import argparse",
+          "scripts/ci/integration_provenance.py:8:import hashlib",
+          "scripts/ci/integration_provenance.py:9:import json",
+          "scripts/ci/pr_safety_workflow.py:18:import argparse",
+          "scripts/ci/pr_safety_workflow.py:19:import difflib",
+          "scripts/ci/pr_safety_workflow.py:20:import json",
+          "scripts/ci/pr_safety_workflow.py:21:import sys",
+          "scripts/ci/pr_safety_workflow.py:22:from pathlib import Path",
+          "scripts/ci/pr_safety_workflow.py:27:import impact  # noqa: E402",
+          "scripts/ci/safety_checks.py:19:import argparse",
+          "scripts/ci/safety_checks.py:20:import ast",
+          "scripts/ci/safety_checks.py:21:import json",
+          "scripts/ci/safety_checks.py:22:import os",
+          "scripts/ci/safety_checks.py:23:import re",
+          "scripts/ci/safety_checks.py:24:import subprocess",
+          "scripts/ci/safety_checks.py:25:import sys",
+          "scripts/ci/safety_checks.py:26:from pathlib import Path",
+          "scripts/ci/safety_checks.py:31:import yaml  # noqa: E402",
+          "scripts/ci/test_ci.py:10:import copy",
+          "scripts/ci/test_ci.py:11:import hashlib",
+          "scripts/ci/test_ci.py:12:import json",
+          "scripts/ci/test_ci.py:13:import os",
+          "scripts/ci/test_ci.py:14:import subprocess",
+          "scripts/ci/test_ci.py:15:import sys",
+          "scripts/ci/test_ci.py:16:import tempfile",
+          "scripts/ci/test_ci.py:17:import types",
+          "scripts/ci/test_ci.py:18:import unittest",
+          "scripts/ci/test_ci.py:19:from pathlib import Path",
+          "scripts/ci/test_ci.py:20:from unittest import mock",
+          "scripts/ci/test_ci.py:26:import expected_counts  # noqa: E402",
+          "scripts/ci/test_ci.py:27:import full_ci_trigger  # noqa: E402",
+          "scripts/ci/test_ci.py:28:import impact  # noqa: E402",
+          "scripts/ci/test_ci.py:29:import merge_check  # noqa: E402",
+          "scripts/ci/test_ci.py:30:import pr_safety_workflow  # noqa: E402",
+          "scripts/ci/test_ci.py:31:import safety_checks  # noqa: E402",
+          "scripts/ci/test_ci.py:32:import runtime_test_runner as runner  # noqa: E402",
+          "scripts/ci/test_ci.py:33:import contextlib",
+          "scripts/ci/test_ci.py:34:import io",
+          "scripts/ci/test_ci.py:35:import signal",
+          "scripts/ci/test_ci.py:36:import time",
+          "scripts/ci/test_ci_integration.py:10:from integration_catalog import (CatalogError, select_shards, shard_catalog, verify_shards,",
+          "scripts/ci/test_ci_integration.py:124:import impact",
+          "scripts/ci/test_ci_integration.py:12:from integration_evidence import (EvidenceError, SOURCES, capture, target, verify,",
+          "scripts/ci/test_ci_integration.py:136:import impact",
+          "scripts/ci/test_ci_integration.py:15:from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,",
+          "scripts/ci/test_ci_integration.py:237:import expected_counts",
+          "scripts/ci/test_ci_integration.py:238:import impact",
+          "scripts/ci/test_ci_integration.py:248:import expected_counts",
+          "scripts/ci/test_ci_integration.py:249:import impact",
+          "scripts/ci/test_ci_integration.py:258:import pr_safety_workflow",
+          "scripts/ci/test_ci_integration.py:262:import impact",
+          "scripts/ci/test_ci_integration.py:275:import pr_safety_workflow",
+          "scripts/ci/test_ci_integration.py:2:import hashlib",
+          "scripts/ci/test_ci_integration.py:3:import json",
+          "scripts/ci/test_ci_integration.py:463:from expected_counts import load",
+          "scripts/ci/test_ci_integration.py:4:from datetime import datetime, timedelta, timezone",
+          "scripts/ci/test_ci_integration.py:5:import tempfile",
+          "scripts/ci/test_ci_integration.py:6:import zipfile",
+          "scripts/ci/test_ci_integration.py:7:import unittest",
+          "scripts/ci/test_ci_integration.py:8:from pathlib import Path"
+        ],
+        "unknown": []
+      },
+      "security_record": {
+        "checked_at": "2026-11-28T18:49:57+00:00",
+        "valid_until": "2026-11-29T18:49:57+00:00",
+        "readback": {
+          "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+          "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+          "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+          "dispositions": {
+            "NOT_AFFECTED_SCOPED": 33,
+            "NONBLOCKING_RESIDUAL_RISK": 55,
+            "UNDER_INVESTIGATION": 0
+          },
+          "trigger_events": []
+        },
+        "limits": "Historical accepted finding record; no new assessment or expiry extension. Unchanged closure after expiry reports SECURITY_REASSESSMENT_DUE; new closure changes require current evidence. Independent current advisory/KEV/exploitation/fixed-release review remains mandatory before merge."
+      }
+    }
+  }
+}

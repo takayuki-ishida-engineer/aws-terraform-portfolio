@@ -1,5 +1,7 @@
 {
   "schema": 1,
+  "shard_partition": {"shard_terraform":["dev","storage_after_first_init","root_integration","network","platform","eks_platform","private_ingress","vpc","secrets","account_policies","iam","cloudwatch_logs","reference","self_tests","lambda_workload","artifact_bucket","http_api","r1_r2_guards","kubernetes_runtime","kubernetes_runtime_plan","kubernetes_certificates","image_mirror","cognito","api","rest_core","tfstate","registry","developer_access","committed_values","toolkit"],"shard_contracts":["emulator_contracts_unit","emulator_contracts_rehearsal","emulator_contracts_ledger_tests","emulator_contracts_ledger_check"]},
+  "required_shards": ["shard_terraform"],
   "comment": "PR Safety CI impact map (Owner decision 2026-11-23). Changed files select Full CI steps by Terraform configuration, module sources, step inputs (paths, imports and path literals) and the explicit rules below. A changed file that nothing maps fails closed. Editing this file is a CI change: high-risk, Full CI required.",
   "max_changed_files": 300,
   "full_ci": {
