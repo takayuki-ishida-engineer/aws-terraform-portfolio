@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-FULL-ROUTE-HOSTED-20261130",
+  "publication_decision_id": "OD-CIQUAL-FULL-ROUTE-HOSTED-20261130-PUB",
+  "authority": "OD-DELEGATION-01; delegated exact CI-QUAL PR and squash; no new risk acceptance or waiver",
+  "policy": "MASTER POLICY v15.6 + v15.7; exact CI-QUAL PrePR Decision",
+  "status": "HOSTED_EXACT_READBACK_PASS; SQUASH_AUTHORIZED_SCOPED",
+  "checked_at_utc": "2026-11-30T21:04:03.577Z",
+  "valid_until_utc": "2026-12-02T00:00:00Z",
+  "prior_evidence": "b620c21cebf76132ab0de87844dd30660e623150",
+  "pull_request": 115,
+  "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "base_tree": "4a215e837023442976197fc983a90beb33779632",
+  "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+  "merge_commit": "d5cf683c592e81f82951f1867d003c04347d5df5",
+  "tested_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "scope": {
+    "changed_paths": 13,
+    "commits": 1,
+    "unchanged_since_review": true
+  },
+  "runs": [
+    {
+      "id": 46504165303,
+      "name": "PR Safety CI",
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46504165387,
+      "name": "Terraform offline CI",
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46504165294,
+      "name": "AWS Emulator offline contracts",
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "checks": [
+    {
+      "id": 142176710504,
+      "name": "PR Safety CI",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "app": 15368,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142149966801,
+      "name": "PR Safety contracts",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "app": 15368,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142149966440,
+      "name": "PR Safety Terraform",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "app": 15368,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142149818350,
+      "name": "Credential-free Terraform validation",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "app": 15368,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142149817752,
+      "name": "PR Safety plan",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "app": 15368,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142149817626,
+      "name": "static-contracts",
+      "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "app": 15368,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "full_ci": {
+    "base_main_sha": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+    "event": "pull_request",
+    "head_sha": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+    "head_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+    "mode": "high-risk pull request (automatic path filter)",
+    "pull_request": 115,
+    "run_attempt": "1",
+    "run_sha": "d5cf683c592e81f82951f1867d003c04347d5df5",
+    "tested_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41"
+  },
+  "pr_safety": {
+    "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+    "head": "d5cf683c592e81f82951f1867d003c04347d5df5",
+    "mode": "FULL",
+    "outcomes": {
+      "shard_contracts": "success",
+      "shard_terraform": "success"
+    },
+    "selected_shards": [
+      "shard_contracts",
+      "shard_terraform"
+    ],
+    "status": "passed",
+    "tested_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41"
+  },
+  "f38": {
+    "runs": [
+      46504165387,
+      46504165303
+    ],
+    "roots": 7,
+    "active_normalized": 97,
+    "instances": 122,
+    "addresses_sha256_recomputed": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+    "all_per_root_hashes_match": true,
+    "both_runs_match_fixed_baseline": true
+  },
+  "observed": {
+    "ci_policy_tests": 73,
+    "ci_policy_mutations": 97,
+    "ci_integration_tests": 91,
+    "ci_integration_negatives": 63,
+    "local_workflow": 59,
+    "closure_paths": 93,
+    "closure_unknown": 0,
+    "gpg_qualified": true,
+    "terraform": "1.17.0"
+  },
+  "premerge": {
+    "main_protected": true,
+    "required_check": "PR Safety CI",
+    "required_app": 15368,
+    "main_unchanged": true,
+    "mergeable_state": "clean",
+    "review_threads": 0,
+    "security_record": "unchanged fixed record bound; expiry retained"
+  },
+  "limits": [
+    "Previous independent pre-PR review retained; no new Claude review.",
+    "F38 per-root actual mock inventory verified in both runs; global declaration/move counts not separately logged.",
+    "Direct hosted API and job log readback; no raw logs published or raw log digest recorded in this summary.",
+    "Integration-only reusable workflow identity, concurrency and trusted premerge receipt NOT_TESTED; INT-00 remains gated.",
+    "Postmerge tree and merge_check, evidence publication and acceptance required; no successor creation before acceptance.",
+    "No real AWS, real state, runtime activation, protection change or bypass."
+  ]
+}

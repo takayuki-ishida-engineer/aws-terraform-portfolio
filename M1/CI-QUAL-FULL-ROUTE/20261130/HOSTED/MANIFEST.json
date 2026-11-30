@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CIQUAL-FULL-ROUTE-HOSTED-20261130-PUB",
+  "prior_evidence": "b620c21cebf76132ab0de87844dd30660e623150",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "CIQUAL_Hosted_Readback.json",
+      "sha256": "325ef89829af7ddd21c0d2b65882bc076e71bd5153340c6baee60208c043889e"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "330b28693c3930b465dafa752e89b7d5d192d6182941bb29310e334cc4b4daeb"
+    }
+  ]
+}

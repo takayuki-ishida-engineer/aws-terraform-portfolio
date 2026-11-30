@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CIQUAL-FULL-ROUTE-HOSTED-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_Hosted_Readback.json",
+      "sha256": "325ef89829af7ddd21c0d2b65882bc076e71bd5153340c6baee60208c043889e",
+      "size_bytes": 5434,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw CI logs",
+    "Private archive/bundle",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public Git and CI identity, digest, test-count and scope summaries only."
+}
