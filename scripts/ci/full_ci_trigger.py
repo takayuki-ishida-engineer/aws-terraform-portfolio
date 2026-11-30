@@ -127,7 +127,7 @@ def verify(env, runner=run_git, fetch=fetch_pull):
     require(head == run_sha, "checkout_is_not_the_run_commit")
     record = {"event": event, "run_sha": run_sha, "run_attempt": env.get("RUN_ATTEMPT", "")}
     if event == "pull_request":
-        require(env.get("BASE_REF") in ("main", "integration/step3-v2"), "pull_request_base_not_main")
+        require(env.get("BASE_REF") in ("main", "integration/step3-v3"), "pull_request_base_not_main")
         number, event_head = env.get("PR_NUMBER", ""), env.get("PR_HEAD_SHA", "")
         require(NUMBER.match(number) and SHA.match(event_head), "pull_request_event_fields_invalid")
         parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
@@ -137,7 +137,7 @@ def verify(env, runner=run_git, fetch=fetch_pull):
                       base_main_sha=parents[1], tested_tree=git("rev-parse", "HEAD^{tree}"),
                       head_tree=git("rev-parse", event_head + "^{tree}"), evidence="pull_request",
                       pull_request_binding="EVENT_PAYLOAD (pull_request event for this HEAD)")
-        if env.get("BASE_REF") == "integration/step3-v2":
+        if env.get("BASE_REF") == "integration/step3-v3":
             verify_integration_full(env, parents, record, runner)
     elif event == "workflow_dispatch":
         owner = env.get("OWNER", "")
@@ -166,7 +166,7 @@ def verify(env, runner=run_git, fetch=fetch_pull):
 def main():
     from integration_full_route import RouteError, validate_direct_caller
     try:
-        if not (os.environ.get("EVENT_NAME") == "pull_request" and os.environ.get("BASE_REF") == "integration/step3-v2"):
+        if not (os.environ.get("EVENT_NAME") == "pull_request" and os.environ.get("BASE_REF") == "integration/step3-v3"):
             validate_direct_caller(os.environ)
         record = verify(os.environ)
     except (TriggerError, RouteError) as error:

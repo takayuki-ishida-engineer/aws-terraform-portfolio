@@ -275,7 +275,7 @@ def comparison_base(root):
         parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
         require(len(parents) == 3 and parents[0] == head == os.environ.get("GITHUB_SHA") and
                 parents[2] == pull["head"]["sha"] and parents[1] == pull["base"]["sha"] and
-                pull["base"]["ref"] in ("main", "integration/proof-01", "integration/step3", "integration/step3-v2"), "closure_pr_base_mismatch")
+                pull["base"]["ref"] in ("main", "integration/proof-01", "integration/step3", "integration/step3-v3"), "closure_pr_base_mismatch")
         if pull["base"]["ref"] != "main":
             require(pull["base"]["repo"]["full_name"] == pull["head"]["repo"]["full_name"] == os.environ.get("GITHUB_REPOSITORY"), "closure_foreign_repository")
         return parents[1]
@@ -324,7 +324,7 @@ def approved_lock_reuse(root, baseline, head, scope, current_base):
         return set()
     import subprocess
     pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
-    if pull["base"]["ref"] not in ("integration/proof-01", "integration/step3", "integration/step3-v2"):
+    if pull["base"]["ref"] not in ("integration/proof-01", "integration/step3", "integration/step3-v3"):
         return set()
     raw = subprocess.run(["git", "show", current_base + ":scripts/ci/integration_contract.json"], cwd=root, check=True, capture_output=True).stdout
     from integration_catalog import strict_json

@@ -184,7 +184,7 @@ Later count changes in that configuration are data-only, like the Kubernetes sui
 
 A changed file selects steps through four sources, all printed per file:
 
-1. **Configuration.** A file in one of the 22 Terraform configurations selects that
+1. **Configuration.** A file in a registered Terraform configuration (22 fixed configurations plus explicitly planned configurations when present) selects that
    configuration's steps (Markdown excluded). A Terraform-relevant file (not `tests/`,
    `*.tftest.hcl` or Markdown) also selects every configuration that sources it,
    transitively, through module `source` and test `module { source }` blocks.
@@ -369,7 +369,7 @@ rights can add one.
 Measured on main run 45271363139 (26 min 08 s): the allowlisted disk cleanup took
 2 min 53 s, while the job used under 2 GB (one shared 0.8 GB provider binary; 114 GB
 available at completion). The cleanup now runs only below 20 GiB available, and every
-checkpoint still measures the disk. All 22 configurations are initialized exactly once
+checkpoint still measures the disk. The 22 baseline configurations were initialized exactly once
 in their own steps, each reusing the job-local provider cache (about 0.6 s per init
 with the cache). The remaining extra initializations are separate temporary working
 directories, not the same configuration: the seven committed-values copies, which

@@ -161,7 +161,7 @@ def check_workflow(name, text, impact_map):
     if name == "integration-premerge.yml":
         return problems + trusted_premerge_problems(data, text)
     if name == "integration-full-ci.yml":
-        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "b18a8a5d939f50cccc822b094c762f8cf761a951949df0fdeae9e6613fb6c129":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "efdfb3ea2261943f309603f8c481afb7b84501d569880f15a9817b1e2d67eb1b":
             problems.append(name + ":full-route-exact-contract")
         return problems
     on = triggers(data)

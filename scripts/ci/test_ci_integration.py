@@ -596,9 +596,10 @@ class CIFixTests(unittest.TestCase):
                 return SimpleNamespace(stdout=rows[tuple(args[1:])]+"\n")
             with patch.dict(os.environ,env,clear=True),patch("subprocess.run",side_effect=git):return comparison_base(Path(folder))
     def test_T71_exact_integration_base(self):
-        for ref in ("integration/proof-01","integration/step3","integration/step3-v2"):self.assertEqual(self.base_case(ref),"a"*40)
+        for ref in ("integration/proof-01","integration/step3","integration/step3-v3"):self.assertEqual(self.base_case(ref),"a"*40)
     def test_T72_other_or_foreign_base(self):
         with self.assertRaisesRegex(EvidenceError,"closure_pr_base_mismatch"):self.base_case("integration/other")
+        with self.assertRaisesRegex(EvidenceError,"closure_pr_base_mismatch"):self.base_case("integration/step3-v2")
         with self.assertRaisesRegex(EvidenceError,"closure_foreign_repository"):self.base_case("integration/step3",True)
     def test_T73_full_required_rejected(self):
         import impact
@@ -825,7 +826,7 @@ class FullRouteTests(unittest.TestCase):
         self.assertEqual(safety_checks.check_workflow(name,source,mapping),[])
         for old,new in (('contents: read','contents: write'),('cancel-in-progress: false','cancel-in-progress: true'),
                         ('./.github/workflows/terraform-offline-ci.yml','./.github/workflows/other.yml'),
-                        ("needs.plan.outputs.full == 'true'","always()"),('integration/step3-v2','integration/**')):
+                        ("needs.plan.outputs.full == 'true'","always()"),('integration/step3-v3','integration/**')):
             self.assertIn(name+':full-route-exact-contract',safety_checks.check_workflow(name,source.replace(old,new),mapping))
 
     def caller(self):

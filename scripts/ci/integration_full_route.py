@@ -5,7 +5,7 @@ not output provided by proposed code. It never performs network or Git writes.
 """
 import re
 
-SUCCESSOR = "integration/step3-v2"
+SUCCESSOR = "integration/step3-v3"
 WRAPPER = ".github/workflows/integration-full-ci.yml"
 BODY = ".github/workflows/terraform-offline-ci.yml"
 PLAN_JOB = "Integration Full route plan"
