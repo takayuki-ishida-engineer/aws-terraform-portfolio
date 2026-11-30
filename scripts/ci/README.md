@@ -440,3 +440,5 @@ on it.
   the binding is NOT_VERIFIED_BY_WORKFLOW and depends on the manual GitHub check.
 - `infra/README.md` still describes the old Full CI triggers. It was not edited here,
   because any `infra/**` change starts the Emulator rehearsal on merge.
+
+<!-- PROOF-01 P2 negative fixture; temporary, never merge. -->
