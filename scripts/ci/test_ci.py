@@ -1943,7 +1943,35 @@ class ImpactTests(unittest.TestCase):
 
     def test_map_is_consistent_and_covers_every_tracked_file(self):
         self.assertEqual(analysis().coverage(), len(tree().files))
-        self.assertEqual(len(analysis().terraform.configurations), 22)
+        mapping = impact_map()
+        fixed = set(mapping["configurations"])
+        planned = set(mapping.get("planned_configurations", {}))
+        self.assertFalse(fixed & planned)
+        self.assertGreaterEqual(len(fixed), 22)
+        self.assertIn("infra/modules/context", fixed | planned)
+        # Independently enumerate the registered optional configurations which
+        # actually have tracked top-level Terraform files. Fixed roots remain
+        # mandatory; an unregistered extra or missing fixed root must fail.
+        present = {name for name in planned if any(
+            Path(path).parent.as_posix() == name and path.endswith(".tf")
+            for path in tree().files)}
+        self.assertEqual(set(analysis().terraform.configurations), fixed | present)
+        context = "infra/modules/context"
+        optional_map = copy.deepcopy(mapping)
+        # Exercise the registered optional case even after context is promoted
+        # to fixed in a future separately reviewed map change.
+        if context in optional_map["configurations"]:
+            optional_map.setdefault("planned_configurations", {})[context] = optional_map["configurations"].pop(context)
+        absent = tree().with_files({p: None for p in tree().under(context)})
+        self.assertNotIn(context, impact.Terraform(absent, optional_map).configurations)
+        added = absent.with_files({context + "/main.tf": "locals {}\n"})
+        self.assertEqual(set(impact.Terraform(added, optional_map).configurations),
+                         set(impact.Terraform(absent, optional_map).configurations) | {context})
+        with self.assertRaisesRegex(impact.ImpactError, "configurations_do_not_match_map"):
+            impact.Terraform(added.with_files({"infra/modules/unregistered-ci-fixture/main.tf": "locals {}\n"}), optional_map)
+        required = "infra/modules/vpc"
+        with self.assertRaisesRegex(impact.ImpactError, "configurations_do_not_match_map"):
+            impact.Terraform(added.with_files({p: None for p in added.under(required)}), optional_map)
 
     def test_documentation_runs_always_on_checks_only(self):
         report = analysis().select(changes("docs/deployment-configuration.md", "AGENTS.md", "infra/README.md"))

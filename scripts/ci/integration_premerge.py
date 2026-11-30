@@ -14,7 +14,7 @@ def require(ok,msg):
 def canonical(x): return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 SHA=re.compile(r'[0-9a-f]{40}\Z')
 ROOT_LOCK = re.compile(r"infra/services/[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+/\.terraform\.lock\.hcl\Z")
-BASES={'integration/proof-01','integration/step3','integration/step3-v2'}
+BASES={'integration/proof-01','integration/step3','integration/step3-v3'}
 CHECKS={
     'PR Safety CI':('.github/workflows/pr-safety-ci.yml','pull_request'),
     'static-contracts':('.github/workflows/aws-emulator-contracts.yml','pull_request'),
