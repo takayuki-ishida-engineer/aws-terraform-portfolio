@@ -745,6 +745,408 @@ class EmptyBucketTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("AccessDenied", messages[-1])
 
+# GUARD-01 candidate: four fixed test IDs, fourteen supplied witness cases.
+import copy
+from datetime import datetime, timezone
+
+class StateBindingCases:
+    def setUp(self):
+        self.a={'status':'APPROVED','approval_id':'AP-FIXTURE','operation_id':'fixture-operation','issued_at':'2026-11-29T10:00:00Z','expires_at':'2026-11-29T11:00:00Z','root':'network','action':'apply','scope':{'project':'demo','environment':'dev','partition':'aws','account_id':'000000000000','region':'ca-central-1'},'backend_kind':'S3','backend_identity':'s3://fixture-bucket/demo/dev/ca-central-1/network/terraform.tfstate?region=ca-central-1&owner=000000000000','state_presence':'PRESENT','state_lineage':'fixture-lineage','state_serial':7,'plan_sha256':'a'*64,'effective_input_sha256':'b'*64,'provider_lock_sha256':'c'*64,'source_commit':'d'*40,'source_tree':'e'*40,'addresses_sha256':'f'*64}
+        self.o={**copy.deepcopy(self.a),'retrieved_at':'2026-11-29T10:25:00Z','plan_verification':'PASS'};self.hash=preflight.canonical(self.a)
+    def run_case(self,**kw):return preflight.verify_plan_binding(**({'catalog':preflight.load_root_catalog(),'catalog_digest':preflight.ROOT_CATALOG_CANONICAL_SHA256,'approval':self.a,'expected_approval_digest':self.hash,'observed':self.o,'now':datetime(2026,11,29,10,30,tzinfo=timezone.utc)}|kw))
+    def case_G01_catalog_and_binding(self):self.assertEqual(len(preflight.check_catalog(preflight.load_root_catalog(),preflight.ROOT_CATALOG_CANONICAL_SHA256)),20);self.assertEqual(self.run_case(),'STATE_BINDING_MATCH')
+    def case_G02_approval_anchor(self):
+        self.a['state_serial']=8
+        with self.assertRaisesRegex(preflight.Rejected,'approval_anchor'):self.run_case()
+    def case_G03_expired(self):
+        with self.assertRaisesRegex(preflight.Rejected,'approval_freshness'):self.run_case(now=datetime(2026,11,29,11,1,tzinfo=timezone.utc))
+    def case_G04_apply_destroy(self):
+        self.o['action']='destroy'
+        with self.assertRaisesRegex(preflight.Rejected,'operation_mismatch'):self.run_case()
+    def case_G05_root(self):
+        self.o['root']='other'
+        with self.assertRaisesRegex(preflight.Rejected,'binding:root'):self.run_case()
+    def case_G06_key(self):
+        self.o['backend_identity']+='wrong'
+        with self.assertRaisesRegex(preflight.Rejected,'binding:backend_identity'):self.run_case()
+    def case_G07_presence(self):
+        self.o['state_presence']='ABSENT'
+        with self.assertRaisesRegex(preflight.Rejected,'binding:state_presence'):self.run_case()
+    def case_G08_lineage(self):
+        self.o['state_lineage']='different'
+        with self.assertRaisesRegex(preflight.Rejected,'binding:state_lineage'):self.run_case()
+    def case_G09_serial(self):
+        self.o['state_serial']=8
+        with self.assertRaisesRegex(preflight.Rejected,'binding:state_serial'):self.run_case()
+    def case_G10_saved_plan(self):
+        self.o['plan_sha256']='0'*64
+        with self.assertRaisesRegex(preflight.Rejected,'binding:plan_sha256'):self.run_case()
+    def case_G11_address(self):
+        self.o['addresses_sha256']='0'*64
+        with self.assertRaisesRegex(preflight.Rejected,'binding:addresses_sha256'):self.run_case()
+    def case_G12_wrong_catalog(self):
+        with self.assertRaisesRegex(preflight.Rejected,'catalog_digest'):self.run_case(catalog_digest='0'*64)
+    def case_G13_failed_plan(self):
+        self.o['plan_verification']='FAIL'
+        with self.assertRaisesRegex(preflight.Rejected,'plan_not_verified'):self.run_case()
+    def case_G14_scope(self):
+        self.o['scope']['account_id']='111111111111'
+        with self.assertRaisesRegex(preflight.Rejected,'binding:scope'):self.run_case()
+
+
+
+class GuardContractTests(StateBindingCases, unittest.TestCase):
+    def run_cases(self, methods):
+        for name in methods:
+            with self.subTest(witness=name):
+                self.setUp()
+                getattr(self, name)()
+
+    def test_CI10_catalog_bytes_and_digest(self):
+        self.run_cases(('case_G01_catalog_and_binding', 'case_G12_wrong_catalog'))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "root_catalog.json"
+            path.write_bytes(Path(preflight.__file__).with_name("root_catalog.json").read_bytes() + b"\n")
+            with self.assertRaisesRegex(preflight.Rejected, "catalog_file_digest"):
+                preflight.load_root_catalog(path)
+
+    def test_CI11_unknown_root(self):
+        self.run_cases(('case_G05_root',))
+        with self.assertRaisesRegex(preflight.PreflightError, "unknown_root"):
+            preflight.root_directory("not-a-root")
+
+    def test_CI12_backend_action_state_refusals(self):
+        self.run_cases(('case_G04_apply_destroy', 'case_G06_key', 'case_G07_presence', 'case_G14_scope'))
+
+        with self.subTest(witness="environment-override"):
+            workspace = Workspace()
+            self.addCleanup(workspace.close)
+            for key in ("TF_CLI_CONFIG_FILE", "TF_CLI_ARGS_init", "TF_PLUGIN_CACHE_DIR", "AWS_PROFILE", "TF_DATA_DIR"):
+                with self.assertRaisesRegex(preflight.Rejected, "terraform_environment_override"):
+                    run.run("platform", "apply", workspace.terraform, workspace.aws, services=workspace.services,
+                            env=dict(workspace.env, **{key: "unexpected"}))
+            self.assertEqual(workspace.calls(), [])
+            self.assertNotIn("UNRELATED_VALUE", preflight.terraform_environment(workspace.root, {"UNRELATED_VALUE": "ignored"}))
+            (workspace.root / "override.tf").write_text("terraform {}\n")
+            with self.assertRaisesRegex(preflight.Rejected, "unexpected_backend_override"):
+                run.run("platform", "apply", workspace.terraform, workspace.aws, services=workspace.services, env=workspace.env)
+            self.assertEqual(workspace.calls(), [])
+
+        with self.subTest(witness="protected-state-bucket"):
+            local = f'project = "acme"\naws_account_id = "{ACCOUNT}"\n'
+            services = Services({}, {}, aws=dict(AWS_OK, **{"s3api list-object-versions": EmptyBucketTests.VERSIONS}))
+            self.addCleanup(services.close)
+            root = services.services / "tfstate"
+            root.mkdir()
+            (root / preflight.LOCAL_FILE).write_text(local)
+            messages = []
+            self.assertEqual(empty_bucket.empty_bucket("acme-dev-s3-tfstate", services.aws, services.services,
+                             services.env, lambda _: self.fail("must not ask approval"), messages.append), 1)
+            self.assertIn("protected State bucket", messages[-1])
+            self.assertFalse(any(c[1:3] == ["s3api", "delete-objects"] for c in services.calls()))
+
+    def test_CI13_saved_plan_and_approval_binding(self):
+        self.run_cases(('case_G02_approval_anchor', 'case_G03_expired', 'case_G08_lineage', 'case_G09_serial', 'case_G10_saved_plan', 'case_G11_address', 'case_G13_failed_plan'))
+        with self.subTest(path="actual-observer-positive"):
+            guard_observer_fixture(self)
+        with self.subTest(path="actual-observer-state-changed"):
+            guard_observer_fixture(self, mutate=True)
+        guard_archive_matrix(self)
+        for mode in ("valid", "absent", "serial-changed", "source-mismatch"):
+            with self.subTest(path="trusted-network-origin", mode=mode):
+                guard_network_origin_fixture(self, mode)
+
+
+
+# Test-only adapter for the pre-GUARD fake executables. Their original trace
+# stays init/console/plan/apply. The synthetic observation seam below is scoped
+# to the old wrapper tests; CI13 separately exercises the actual observer.
+# No runtime code consults these fixture names or flags.
+from unittest.mock import patch as guard_patch
+from datetime import timedelta
+import hashlib
+import zipfile
+
+
+def guard_network_origin_fixture(test, mode):
+    """Read actual adapter Git/State metadata; only Terraform is a fake executable."""
+    values = {"project": "acme", "aws_account_id": ACCOUNT}
+    workspace = Workspace(root_name="network", values=values,
+                          local=f'project = "acme"\naws_account_id = "{ACCOUNT}"\n')
+    test.addCleanup(workspace.close)
+    root, repo = workspace.root, workspace.services.parents[3]
+    subprocess.run(["git", "-C", str(repo), "add", ".gitignore", str(root / "variables.tf")], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "commit", "-qm", "network fixture"], check=True)
+    commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    lineage = "12345678-1234-1234-1234-123456789012"
+    v1 = {"interface_version": 1, "scope": {"environment": "dev", "partition": "aws", "region": "ca-central-1", "account_id": ACCOUNT},
+          "vpc_id": "vpc-12345678", "vpc_cidr": "10.0.0.0/16", "private_subnet_ids": {"private1": "subnet-12345678"},
+          "public_subnet_ids": {}, "subnet_azs": {"private": {"private1": "ca-central-1a"}, "public": {}},
+          "private_route_table_id": None, "private_route_table_ids_by_az": {"ca-central-1a": "rtb-12345678"},
+          "private_route_table_ids_by_subnet": {"private1": "rtb-12345678"}, "public_route_table_id": None,
+          "internet_gateway_id": None, "nat_gateway_ids_by_az": {}, "nat_eips_by_az": {},
+          "endpoint_ids": {"gateway": {}, "interface": {}}, "routing_mode": "per_az"}
+    v2 = {**copy.deepcopy(v1), "interface_version": 2, "scope": {**v1["scope"], "project": "acme"},
+          "subnet_az_ids": {"private": {"private1": "cac1-az1"}, "public": {}}}
+    now = datetime(2026, 11, 30, 14, 0, tzinfo=timezone.utc)
+    binding = {"schema_version": 1, "v1_payload_sha256": preflight.canonical(v1), "v2_payload_sha256": preflight.canonical(v2),
+               "deployment_scope": v2["scope"], "state_identity": {"root": "network", "backend_kind": "LOCAL",
+               "state_key": "terraform.tfstate", "lineage": lineage}, "source_commit": commit if mode != "source-mismatch" else "0" * 40,
+               "issued_at": "2026-11-30T13:00:00Z", "expires_at": "2026-11-30T15:00:00Z", "vpc_id": v1["vpc_id"],
+               "subnet_bindings": {"private1": {"tier": "private", "subnet_id": "subnet-12345678", "az_name": "ca-central-1a",
+               "az_id": "cac1-az1", "route_table_id": "rtb-12345678"}}, "evidence_refs": ["EV-FIXTURE"], "readiness": "READY"}
+    actual = subprocess.run
+    trace = []
+    def fake_readback(argv, *args, **kwargs):
+        if argv[0] == workspace.terraform and argv[1:3] == ["state", "pull"]:
+            trace.append("state-pull")
+            doc = {"version": 4, "lineage": lineage, "serial": 4 if mode == "serial-changed" and len(trace) == 2 else 3}
+            return subprocess.CompletedProcess(argv, 0, "" if mode == "absent" else json.dumps(doc), "")
+        if argv[0] == workspace.terraform and "output" in argv:
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"network": v1, "network_v2": v2}[argv[-1]]), "")
+        return actual(argv, *args, **kwargs)
+    with guard_patch.object(preflight, "REPOSITORY", repo), guard_patch.object(subprocess, "run", side_effect=fake_readback):
+        call = lambda: handoff.read_network_version_pair(workspace.terraform, workspace.services, workspace.env,
+                                                        binding, preflight.canonical(binding), now)
+        if mode == "valid":
+            test.assertEqual(call(), "NETWORK_V1_V2_COMPARISON_PASS_ONLY")
+            test.assertEqual(trace, ["state-pull", "state-pull"])
+        else:
+            reason = {"absent": "network_state_absent", "serial-changed": "network_origin_changed", "source-mismatch": "network_binding_origin"}[mode]
+            with test.assertRaisesRegex(preflight.Rejected, reason):
+                call()
+    test.assertNotIn("apply", [arg for call in workspace.calls() for arg in call])
+
+
+def guard_fixture_approval(observed, folder):
+    """Synthetic Owner for offline tests only. No real approval is issued."""
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    stamp = lambda value: value.strftime("%Y-%m-%dT%H:%M:%SZ")
+    approval = dict(observed, approval_id="AP-REGRESSION-FIXTURE", approver="OFFLINE-FIXTURE",
+                    status="APPROVED", issued_at=stamp(now - timedelta(minutes=1)),
+                    expires_at=stamp(now + timedelta(minutes=5)))
+    path = Path(folder) / "approval.json"
+    path.write_text(json.dumps(approval), encoding="utf-8")
+    return path, preflight.canonical(approval)
+
+
+def guard_regression_run(original, *args, **kwargs):
+    """Supply test-only synthetic readbacks to original wrapper tests.
+
+    Keep the exact old fake-tool trace and assertions. All actual authorization
+    code, approval file parsing, comparison and final plan digest check run.
+    The fixture does not mock authorize_saved_plan or verify_runtime_binding.
+    """
+    with tempfile.TemporaryDirectory(prefix="guard-fixture-approval-") as folder:
+        confirm = kwargs.get("confirm", input)
+        emit = kwargs.get("out", print)
+        receipt = {}
+        def observe(root_name, root, action, plan, terraform, aws, env, operation_id, *, purpose="root"):
+            values = json.loads(Path(env["FAKE_VALUES"]).read_text(encoding="utf-8"))
+            addresses = sorted(run.ARTIFACT_ADDRESSES) if purpose == "artifact-bootstrap" else ["aws_fixture.resource"]
+            return {"root": root_name, "action": action, "purpose": purpose, "operation_id": operation_id,
+                    "scope": {"project": values["project"], "environment": "dev", "partition": "aws",
+                              "region": preflight.REGION, "account_id": values["aws_account_id"]},
+                    "backend_kind": "LOCAL", "backend_identity": "local:" + str((root / "terraform.tfstate").resolve()),
+                    "state_presence": "PRESENT", "state_lineage": "fixture-lineage", "state_serial": 1,
+                    "plan_sha256": run.digest_file(plan), "effective_input_sha256": preflight.canonical(values),
+                    "provider_lock_sha256": "a" * 64, "source_commit": "b" * 40, "source_tree": "c" * 40,
+                    "addresses_sha256": preflight.canonical(addresses)}
+        def out(message):
+            prefix = "Binding receipt for independent Owner approval: "
+            if message.startswith(prefix):
+                receipt["path"], receipt["anchor"] = guard_fixture_approval(json.loads(message[len(prefix):]), folder)
+            emit(message)
+        def answer(prompt):
+            if prompt.startswith("Path to independently approved binding JSON"):
+                return str(receipt["path"])
+            if prompt.startswith("Owner-provided canonical approval SHA-256"):
+                return receipt["anchor"]
+            return confirm(prompt)
+        with guard_patch.object(run, "observe_saved_plan", side_effect=observe) as observation,                 guard_patch.object(run, "authorize_saved_plan", wraps=run.authorize_saved_plan) as authorization:
+            result = original(*args, **dict({k: v for k, v in kwargs.items() if k != "_guard_require_binding"}, confirm=answer, out=out))
+            if kwargs.pop("_guard_require_binding", False):
+                assert authorization.call_count == 1, "saved-plan authorization must run exactly once"
+                assert observation.call_count == 2, "both pre/post approval observations must run"
+            return result
+
+
+def guard_install_regression_fixture(test_class):
+    # The existing test methods and assertions are untouched. This affects only
+    # the two classes whose fake plan is plain text, not a Terraform archive.
+    original_setup = test_class.setUp
+    def setup(self):
+        original_setup(self)
+        original = run.run
+        require_binding = self._testMethodName in ("test_apply_runs_exact_saved_plan_after_confirmation", "test_destroy_plans_destroy")
+        fixture = guard_patch.object(run, "run", side_effect=lambda *a, **k: guard_regression_run(original, *a, **k, _guard_require_binding=require_binding))
+        fixture.start()
+        self.addCleanup(fixture.stop)
+    test_class.setUp = setup
+
+
+# Terraform 1.17.0 saved-plan layout, as measured by the Owner's synthetic
+# provider-free probe (probe 422c9362..., result ced91d7e...): "tfstate" holds the
+# prior backend snapshot identity; "tfstate-prev" is an empty-identity stub there.
+GUARD_PREVIOUS_STUB = {"version": 4, "lineage": "", "serial": 0, "resources": [], "outputs": {}}
+
+
+def guard_write_plan_archive(path, state, lock_bytes, *, members=None, previous=None):
+    previous = GUARD_PREVIOUS_STUB if previous is None else previous
+    rows = members if members is not None else [
+        ("tfplan", b"synthetic-plan-bytes"),
+        ("tfstate", json.dumps(state).encode()),
+        ("tfstate-prev", json.dumps(previous).encode()),
+        (".terraform.lock.hcl", lock_bytes),
+    ]
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, data in rows:
+            archive.writestr(name, data)
+
+
+def guard_archive_matrix(test):
+    """Direct verify_embedded_state cases over the measured 1.17.0 layout."""
+    lock = b"fixture-lock\n"
+    lock_sha = hashlib.sha256(lock).hexdigest()
+    present = {"version": 4, "lineage": "fixture-lineage", "serial": 3,
+               "resources": [{"mode": "managed", "type": "aws_vpc", "name": "this", "instances": []}],
+               "outputs": {"vpc": {"value": "synthetic", "type": "string"}}}
+    absent = {"version": 4, "lineage": "", "serial": 0, "resources": [], "outputs": {}}
+    observed_present = ("PRESENT", "fixture-lineage", 3)
+    observed_absent = ("ABSENT", None, None)
+    with tempfile.TemporaryDirectory(prefix="guard-archive-") as folder:
+        plan = Path(folder) / "case.tfplan"
+        def check(name, state, observed, *, expect=None, sha=lock_sha, **kwargs):
+            with test.subTest(path="archive", case=name):
+                guard_write_plan_archive(plan, state, lock, **kwargs)
+                if expect is None:
+                    run.verify_embedded_state(plan, observed, sha)
+                else:
+                    with test.assertRaisesRegex(preflight.Rejected, expect):
+                        run.verify_embedded_state(plan, observed, sha)
+        check("present-valid", present, observed_present)
+        # A nonempty previous-run state must not be rejected for its contents.
+        check("present-nonempty-previous", present, observed_present, previous=present)
+        check("absent-valid", absent, observed_absent)
+        check("present-lineage-mismatch", present, ("PRESENT", "other-lineage", 3), expect="embedded_state_mismatch")
+        check("present-serial-mismatch", present, ("PRESENT", "fixture-lineage", 4), expect="embedded_state_mismatch")
+        check("absent-observed-but-plan-present", present, observed_absent, expect="embedded_absent_state_mismatch")
+        check("present-observed-but-plan-absent", absent, observed_present, expect="embedded_state_mismatch")
+        # The identity only in tfstate-prev (pre-correction layout) is refused.
+        check("identity-only-in-previous", absent, observed_present, previous=present, expect="embedded_state_mismatch")
+        check("lock-hash-mismatch", present, observed_present, sha="0" * 64, expect="embedded_provider_lock_mismatch")
+        full = [("tfplan", b"p"), ("tfstate", json.dumps(present).encode()),
+                ("tfstate-prev", json.dumps(GUARD_PREVIOUS_STUB).encode()), (".terraform.lock.hcl", lock)]
+        for missing in ("tfplan", "tfstate", "tfstate-prev", ".terraform.lock.hcl"):
+            check("missing-" + missing, present, observed_present, expect="plan_archive_members",
+                  members=[row for row in full if row[0] != missing])
+        check("duplicate-tfstate", present, observed_present, expect="plan_archive_members|plan_archive_unreadable",
+              members=full + [("tfstate", json.dumps(present).encode())])
+        check("empty-tfplan", present, observed_present, expect="plan_archive_members",
+              members=[("tfplan", b"")] + full[1:])
+        check("wrong-state-type", present, observed_present, expect="embedded_state_metadata",
+              members=[full[0], ("tfstate", json.dumps({**present, "serial": "3"}).encode())] + full[2:])
+        plan.write_bytes(b"not-a-zip")
+        with test.subTest(path="archive", case="unreadable-archive"):
+            with test.assertRaisesRegex(preflight.Rejected, "plan_archive_unreadable"):
+                run.verify_embedded_state(plan, observed_present, lock_sha)
+
+
+def guard_observer_fixture(test, *, mutate=False):
+    """CI13: actual observation/authorization on fake local state/plan bytes.
+
+    Only Terraform show/state-pull are replaced by explicit offline responses.
+    The original fake console, caller identity and local Git commands remain.
+    """
+    workspace = Workspace()
+    test.addCleanup(workspace.close)
+    root = workspace.root
+    repo = workspace.services.parents[3]
+    lock = root / ".terraform.lock.hcl"
+    lock.write_bytes(b"fixture-lock\n")
+    subprocess.run(["git", "-C", str(repo), "add", ".gitignore", str(root / "variables.tf"), str(lock)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "commit", "-qm", "offline fixture"], check=True, capture_output=True)
+    state = {"version": 4, "lineage": "fixture-lineage", "serial": 3, "resources": [], "outputs": {}}
+    (root / "terraform.tfstate").write_text(json.dumps(state), encoding="utf-8")
+    # The baseline fake gitignore omits state. Add the fixture state to the
+    # repository-local exclude (not tracked, no source identity change).
+    with (repo / ".git/info/exclude").open("a") as stream:
+        stream.write("\n*.tfstate\n")
+    plan = root / run.PLAN_FILE
+    guard_write_plan_archive(plan, state, lock.read_bytes())
+    doc = {"errored": False, "complete": True, "applyable": True,
+           "variables": {k: {"value": v} for k, v in PLATFORM.items()},
+           "resource_changes": [{"mode": "managed", "address": "module.fixture.aws_vpc.this",
+                                 "change": {"actions": ["create"]}}]}
+    trace = []
+    actual = subprocess.run
+    def fake_readback(argv, *args, **kwargs):
+        if argv[0] == workspace.terraform and argv[1:2] == ["show"]:
+            trace.append("show")
+            return subprocess.CompletedProcess(argv, 0, json.dumps(doc), "")
+        if argv[0] == workspace.terraform and argv[1:3] == ["state", "pull"]:
+            trace.append("state-pull")
+            value = dict(state, serial=4) if mutate and trace.count("state-pull") == 2 else state
+            return subprocess.CompletedProcess(argv, 0, json.dumps(value), "")
+        return actual(argv, *args, **kwargs)
+    receipts = {}
+    with tempfile.TemporaryDirectory(prefix="guard-observer-approval-") as folder:
+        def out(message):
+            prefix = "Binding receipt for independent Owner approval: "
+            if message.startswith(prefix):
+                receipts["path"], receipts["anchor"] = guard_fixture_approval(json.loads(message[len(prefix):]), folder)
+        def confirm(prompt):
+            return str(receipts["path"]) if prompt.startswith("Path to independently approved binding JSON") else receipts["anchor"]
+        with guard_patch.object(preflight, "REPOSITORY", repo), guard_patch.object(subprocess, "run", side_effect=fake_readback):
+            call = lambda: run.authorize_saved_plan("platform", root, "apply", plan, workspace.terraform,
+                                                    workspace.aws, workspace.env, confirm, out)
+            if mutate:
+                with test.assertRaisesRegex(preflight.Rejected, "embedded_state_mismatch"):
+                    call()
+            else:
+                test.assertEqual(call(), "STATE_BINDING_VERIFIED")
+        test.assertEqual(trace, ["show", "state-pull", "show", "state-pull"])
+        test.assertNotIn("apply", [arg for call in workspace.calls() for arg in call])
+
+
+# Inject synthetic environment variables solely in tests, after the actual
+# allowlist validation. No runtime switch or fake-variable exception exists.
+def guard_install_environment_fixture(test_class):
+    original_setup = test_class.setUp
+    def setup(self):
+        original_setup(self)
+        actual = preflight.terraform_environment
+        def test_environment(root, env=None, **kwargs):
+            clean = actual(root, env, **kwargs)
+            clean.update({k: v for k, v in (env or {}).items() if k.startswith("FAKE_")})
+            return clean
+        fixture = guard_patch.object(preflight, "terraform_environment", side_effect=test_environment)
+        fixture.start()
+        self.addCleanup(fixture.stop)
+    test_class.setUp = setup
+
+
+for test_class in (PreflightTests, BackendTests, AutomationRefusalTests, RunTests, HandoffTests,
+                   TunnelTests, PublishArtifactTests, EmptyBucketTests, GuardContractTests):
+    guard_install_environment_fixture(test_class)
+del test_class
+
+# These names are the original unittest classes; only their fixture is extended.
+guard_install_regression_fixture(RunTests)
+guard_install_regression_fixture(PublishArtifactTests)
+
+# Keep all pre-existing test definitions unchanged; prohibit count loss and skipped tests.
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
+    if suite.countTestCases() != 59:
+        raise SystemExit("GUARD-01 test count must be the fixed 55+4=59")
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    if result.testsRun != 59 or result.skipped or result.expectedFailures or result.unexpectedSuccesses or not result.wasSuccessful():
+        raise SystemExit("GUARD-01 test contract failed")
+    sys.exit(0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

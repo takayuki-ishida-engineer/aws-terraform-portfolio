@@ -613,10 +613,22 @@ class CIFixTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError,"NOT_REGISTERED"):contract_target({},["docs/step3/pr-c/C1/test_contract.py"])
     def test_T76_main_regression(self):
         import impact
-        old=impact.Tree("947ef4090332deb6f05cfc8ba52d3aa222723e1b");a=impact.Analysis(old,old);b=impact.Analysis(impact.Tree(),old)
+        # Map/selection regression: each side is analysed against its own content,
+        # so a later approved change to a probed file cannot masquerade as a
+        # selection regression (no dependency on the fixed tree's file bytes).
+        old=impact.Tree("947ef4090332deb6f05cfc8ba52d3aa222723e1b");cur=impact.Tree()
+        a=impact.Analysis(old,old);b=impact.Analysis(cur,cur)
         for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
             x=a.select([("M",path)]);y=b.select([("M",path)])
             for key in ("selected","full_ci_required","high_risk"):self.assertEqual(x[key],y[key],(path,key))
+        # Guard-change detection stays content-sensitive on the current map:
+        # a synthetic real-operation line is detected; a benign line is not.
+        guard="scripts/local-workflow/preflight.py";text=cur.read(guard)
+        hit=impact.Analysis(cur.with_files({guard:text+"\nTOOL = \"terraform\"\n"}),cur).select([("M",guard)])
+        self.assertIn("real-operation-guard-change",hit["high_risk"]);self.assertTrue(hit["full_ci_required"])
+        quiet=impact.Analysis(cur.with_files({guard:text+"\n# benign comment\n"}),cur).select([("M",guard)])
+        self.assertNotIn("real-operation-guard-change",quiet["high_risk"])
+        self.assertEqual(quiet["high_risk"],y["high_risk"])
     def test_T77_forged_status_origin(self):
         s={"id":1,"context":premerge.CONTEXT,"creator":{"login":"github-actions[bot]"},"target_url":"https://github.com/fixture/portfolio/actions/runs/901/attempts/1"};self.api.statuses=[s]
         route="/actions/runs/901/attempts/1"

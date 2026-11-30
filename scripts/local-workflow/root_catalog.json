@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "source": "Revision6 R3 contracts catalogs.roots",
+  "roots": [
+    {
+      "root_id": "tfstate",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/tfstate",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": "LR-TFSTATE",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "network",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/network",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/network/terraform.tfstate",
+      "primary_fu": "C1",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "platform",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/platform",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/platform/terraform.tfstate",
+      "primary_fu": "C2",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "api",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/api",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/api/terraform.tfstate",
+      "primary_fu": "C4",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "serverless-api",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/serverless-api",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/serverless-api/terraform.tfstate",
+      "primary_fu": "LR-SAPI",
+      "pr": "PR-O"
+    },
+    {
+      "root_id": "registry",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/registry",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/registry/terraform.tfstate",
+      "primary_fu": "A6",
+      "pr": "PR-A"
+    },
+    {
+      "root_id": "developer-access",
+      "legacy": true,
+      "dev_path": "infra/services/dev/ca-central-1/developer-access",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/developer-access/terraform.tfstate",
+      "primary_fu": "LR-DEV",
+      "pr": "PR-O"
+    },
+    {
+      "root_id": "kms",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/kms",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/kms/terraform.tfstate",
+      "primary_fu": "S1",
+      "pr": "PR-S"
+    },
+    {
+      "root_id": "access",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/access",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/access/terraform.tfstate",
+      "primary_fu": "S2",
+      "pr": "PR-S"
+    },
+    {
+      "root_id": "security-baseline",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/security-baseline",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/security-baseline/terraform.tfstate",
+      "primary_fu": "S3",
+      "pr": "PR-S"
+    },
+    {
+      "root_id": "network-protection",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/network-protection",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/network-protection/terraform.tfstate",
+      "primary_fu": "S7",
+      "pr": "PR-S"
+    },
+    {
+      "root_id": "edge",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/edge",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/edge/terraform.tfstate",
+      "primary_fu": "C4",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "database",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/database",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/database/terraform.tfstate",
+      "primary_fu": "C5",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "observability",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/observability",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/observability/terraform.tfstate",
+      "primary_fu": "O1",
+      "pr": "PR-O"
+    },
+    {
+      "root_id": "ops-automation",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/ops-automation",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/ops-automation/terraform.tfstate",
+      "primary_fu": "O4",
+      "pr": "PR-O"
+    },
+    {
+      "root_id": "backup",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/backup",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/backup/terraform.tfstate",
+      "primary_fu": "O6",
+      "pr": "PR-O"
+    },
+    {
+      "root_id": "data-streaming",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/data-streaming",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/data-streaming/terraform.tfstate",
+      "primary_fu": "A1",
+      "pr": "PR-A"
+    },
+    {
+      "root_id": "data-warehouse",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/data-warehouse",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/data-warehouse/terraform.tfstate",
+      "primary_fu": "A3",
+      "pr": "PR-A"
+    },
+    {
+      "root_id": "platform-addons",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/platform-addons",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/platform-addons/terraform.tfstate",
+      "primary_fu": "C2",
+      "pr": "PR-C"
+    },
+    {
+      "root_id": "ec2-service",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/ec2-service",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": "{project}/{environment}/{region}/ec2-service/terraform.tfstate",
+      "primary_fu": "A5",
+      "pr": "PR-A"
+    }
+  ]
+}

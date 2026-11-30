@@ -14,7 +14,7 @@ markers are a safety net, not the boundary: the rule itself is in `AGENTS.md`.
 | `run.py` | `init` → preflight (offline and live) → saved plan → typed confirmation → apply of that plan; `migrate-state` moves local State into the optional S3 backend |
 | `handoff.py` | `network`: writes the applied network output as `network_reference` into the platform and developer-access `local.auto.tfvars` (account checked) |
 | `eks_tunnel.py` | `kubeconfig`: kubeconfig for `https://127.0.0.1:<port>` with the real `tls-server-name` and `aws eks get-token`; `start`: Session Manager port forwarding to the private EKS endpoint |
-| `empty_bucket.py` | Deletes every object version from `<project>-dev-s3-artifact` or `-tfstate` before teardown, after a typed confirmation |
+| `empty_bucket.py` | Deletes approved artifact-bucket object versions after typed confirmation; M1 refuses nonempty State buckets |
 | `k8s_certs.py` | `generate`: DEV certificates and keys for the Kubernetes runtime, outside the repository (offline); `register`/`delete`: the four runtime Secrets in the `<project>-dev-eks` context (finding F4) |
 | `test_local_workflow.py` | Offline self-tests with fake `terraform` and `aws` executables (Full CI) |
 | `check_committed_values.py` | Full CI check of the committed values and the preflight against every DEV root |
@@ -119,15 +119,16 @@ It checks the files, the caller account and the bucket, then runs
 `terraform init -backend-config=backend.s3.tfbackend -migrate-state`; Terraform
 asks before copying. From then on `run.py` passes the backend settings on every init.
 
-Back to local State: delete both files, then run
-`terraform -chdir=<root> init -migrate-state` and confirm. Teardown of the bucket:
-every root back on local State (or destroyed), every object version deleted
-(`force_destroy` is `false`), then `python3 scripts/local-workflow/run.py tfstate destroy`.
+Migration back to local State and teardown require separate live-operation approval.
+In M1, nonempty State buckets cannot be purged by `empty_bucket.py`.
+Do not delete State versions or use an alternative destructive command.
+A future teardown must prove all registered Root States ABSENT, 90-day noncurrent
+version retention, and a fresh Owner approval bound to the version inventory digest.
 
 ## Saved plans
 
 `run.py` writes the plan to `dev-local.tfplan` inside the root (ignored by Git,
-checked before writing), applies exactly that plan after you type the root name,
+checked before writing), requires typed confirmation and independent Owner binding,
 and deletes it afterwards, because a saved plan can contain sensitive values.
 
 ## Kubernetes certificates (`k8s_certs.py`)
@@ -1761,3 +1762,40 @@ disabled, and the mirror against fake `aws`, `skopeo` and `terraform` executable
 
 It also applies source mutations that each remove one guard, and requires every one
 to be detected.
+
+## GUARD-01: saved-plan binding and legacy handoff
+
+The shared `root_catalog.json` is byte-pinned and canonically pinned. Only the
+seven existing DEV roots are executable by the legacy wrapper; registration
+of another root does not authorize execution.
+
+Before init the wrapper checks the approved optional S3 backend files. The
+Terraform environment is rebuilt from an allowlist; inherited CLI config,
+CLI args, alternate workspace/data paths, AWS profile/endpoint overrides and
+unexpected cache directories are refused. F38's credential-free copy uses
+its default data directory and the qualified CI cache location.
+
+A root operation holds an exclusive ignored marker. An existing plan or
+marker is a refusal, not authorization to delete it. Before saved-plan apply
+(including the limited artifact-bucket bootstrap), the wrapper compares the
+actual Plan, source, effective inputs, provider lock, initialized backend and
+State lineage/serial to independently approved values. `STATE_BINDING_MATCH`
+is a comparison result, not execution permission. `STATE_BINDING_VERIFIED`
+is necessary before apply. The approval JSON and its separately supplied
+canonical digest belong outside the repository. Never publish raw State,
+plan, effective inputs or credentials.
+
+The v1 handoff still targets only the existing two consumers. The v2 helper
+reads the producer State and Git origin itself, refuses ABSENT, and compares
+both readbacks around the output retrieval. The binding's four-field State
+identity schema is unchanged. The serial/backend identity remain private
+readback fields. The helper does not migrate consumers or enable operations.
+
+Bucket listing and deletion requests include the expected bucket owner.
+M1 refuses deletion of any versions from a nonempty State bucket. Future
+teardown requires separate approval and the conditions in the backend section.
+Live Apply/Destroy remains BLOCKED by OD-08–13.
+
+Qualification requires all 55 original tests plus CI10–13, actual F38 mock
+plans for all seven roots, closure requalification and independent C5/C6.
+No live AWS operation forms part of GUARD-01 acceptance.
