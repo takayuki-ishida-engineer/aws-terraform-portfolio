@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-GUARD-01-C6-20261130-PUB",
+  "prior_evidence": "8ce8b06b241f3d578e2457f0f643e20c947caa9c",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "GUARD01_C6_Readback.json",
+      "sha256": "21019335d67c8778bceef89dd798728ae9d7cc5e388423a7e8d2c81262814e01"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "a4550b3376ec65d4fa19a90ab65a56f7af25b53dcab924802028c49c520ade01"
+    }
+  ]
+}

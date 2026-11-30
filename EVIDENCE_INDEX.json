@@ -1506,6 +1506,28 @@
       "redistribution_inventory_sha256": "5190005fce98deb3b27eec3758c4b9218d502ee77aa4c087f7bb5df31010d7a1",
       "manifest_path": "M1/GUARD-01/20261130/C5/MANIFEST.json",
       "manifest_sha256": "30d5dfcd425f0448dd4300937e2bed53a0aa0193846cb6a3ac58a4c41af96a60"
+    },
+    {
+      "artifact_id": "OD-GUARD-01-C6-20261130",
+      "task_id": "GUARD-01",
+      "artifact_type": "exact-hosted-ci-squash-authorization",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "GUARD01_C6_Readback.json",
+      "repository_relative_path": "M1/GUARD-01/20261130/C6/GUARD01_C6_Readback.json",
+      "size_bytes": 7827,
+      "sha256": "21019335d67c8778bceef89dd798728ae9d7cc5e388423a7e8d2c81262814e01",
+      "authority": "OD-DELEGATION-01; Owner delegated commit/evidence/PR/merge decisions, no individual approval; Claude reviews consolidated before PR only; no risk or witness waiver",
+      "owner_authorization_sha256": "1f77c1bb6d9838a3b0058a33cf179c8d80be5e6f4eebf8cf30bec23f82f5b960",
+      "owner_publication_decision_id": "OD-GUARD-01-C6-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PRE_PR_REVIEW_AND_C5_RETAINED; C6_DIRECT_HOSTED_EVIDENCE_READBACK_PASS; NO_NEW_CLAUDE_POST_CI_REVIEW",
+      "redistribution_inventory_path": "M1/GUARD-01/20261130/C6/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "a4550b3376ec65d4fa19a90ab65a56f7af25b53dcab924802028c49c520ade01",
+      "manifest_path": "M1/GUARD-01/20261130/C6/MANIFEST.json",
+      "manifest_sha256": "55220adcf7f5dabd3fdb86a2b547314125170602d63efdd18d98a1d831366d6c"
     }
   ]
 }

@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-GUARD-01-C6-20261130",
+  "publication_decision_id": "OD-GUARD-01-C6-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Owner delegated commit/evidence/PR/merge decisions, no individual approval; Claude reviews consolidated before PR only; no risk or witness waiver",
+  "policy": "MASTER POLICY v15.6 + v15.7 supplement sections 02,03,05,18,18-I,33; GUARD-01 task contract",
+  "task_id": "GUARD-01",
+  "status": "C6_HOSTED_EXACT_READBACK_PASS; SQUASH_AUTHORIZED_SCOPED",
+  "checked_at_utc": "2026-11-30T17:53:45Z",
+  "valid_until_utc": "2026-12-02T00:00:00Z",
+  "prior_evidence": "8ce8b06b241f3d578e2457f0f643e20c947caa9c",
+  "pull_request": 114,
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "base_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+  "merge_commit": "034fe0693dc8be28a295eaaabb5af9f4fbbc13eb",
+  "tested_tree": "4a215e837023442976197fc983a90beb33779632",
+  "scope": {
+    "changed_paths": 11,
+    "commit_count": 1,
+    "unchanged_since_c5": true
+  },
+  "review": {
+    "source_review": "Pre-PR Claude report independently reconciled formal commit, exact 11 blobs and C5 evidence; ChatGPT independently reviewed Claude-authored corrections in C5. No new source changes after review.",
+    "hosted_readback": "ChatGPT retrieved exact GitHub API receipts and decoded job logs, independently evaluated hosted evidence under section 03. This is not a new Claude post-CI review or self-review of source/design. Owner's latest workflow instruction restricts Claude review to immediately before PR; existing independent source review remains binding to unchanged tree.",
+    "limitations": "Claude supplemental grep was rejected and not repeated or represented as passed. No new independent Claude C6 report. No rerun of established tests."
+  },
+  "runs": [
+    {
+      "id": 46468919736,
+      "name": "AWS Emulator offline contracts",
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-11-30T17:03:33Z",
+      "path": ".github/workflows/aws-emulator-contracts.yml"
+    },
+    {
+      "id": 46468920790,
+      "name": "PR Safety CI",
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-11-30T17:40:32Z",
+      "path": ".github/workflows/pr-safety-ci.yml"
+    },
+    {
+      "id": 46468919376,
+      "name": "Terraform offline CI",
+      "attempt": 1,
+      "event": "pull_request",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-11-30T17:41:42Z",
+      "path": ".github/workflows/terraform-offline-ci.yml"
+    }
+  ],
+  "checks": [
+    {
+      "id": 142049800333,
+      "name": "PR Safety CI",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "app": 15368,
+      "suite": 125688715817,
+      "status": "completed",
+      "conclusion": "success",
+      "decoded_log_sha256": "d652902e9321360b484a752dda5dcc238a951c63429187da12a19f601f70df02"
+    },
+    {
+      "id": 142025291439,
+      "name": "PR Safety Terraform",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "app": 15368,
+      "suite": 125688715817,
+      "status": "completed",
+      "conclusion": "success",
+      "decoded_log_sha256": "68877d0bb389e8c7f6d152d9cda1b44de606cd17629432cdf0fe00edc57c679b"
+    },
+    {
+      "id": 142025291350,
+      "name": "PR Safety contracts",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "app": 15368,
+      "suite": 125688715817,
+      "status": "completed",
+      "conclusion": "success",
+      "decoded_log_sha256": "4957a212ca4b8101ebc2099cd73619a1506e67cd223552bf941d1de87d1eb8f9"
+    },
+    {
+      "id": 142025143132,
+      "name": "PR Safety plan",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "app": 15368,
+      "suite": 125688715817,
+      "status": "completed",
+      "conclusion": "success",
+      "decoded_log_sha256": "bc383a61aad93012e8bd9af025f472cb8573ee69c2c870f075b025486a09290b"
+    },
+    {
+      "id": 142025140189,
+      "name": "static-contracts",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "app": 15368,
+      "suite": 125688712744,
+      "status": "completed",
+      "conclusion": "success",
+      "decoded_log_sha256": "7e88b318899c023e5ffac1ad76f0b3fb942571fe09901f3e9eab4de70e75d7d7"
+    },
+    {
+      "id": 142025136319,
+      "name": "Credential-free Terraform validation",
+      "head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "app": 15368,
+      "suite": 125688712050,
+      "status": "completed",
+      "conclusion": "success",
+      "decoded_log_sha256": "ee4b5c8bb79fdd047524241dd37ba86dd07d42c670e161077834a5d82af22b84"
+    }
+  ],
+  "pr_safety": {
+    "mode": "FULL",
+    "selected_shards": [
+      "shard_contracts",
+      "shard_terraform"
+    ],
+    "outcomes": [
+      "success",
+      "success"
+    ],
+    "tested_tree": "4a215e837023442976197fc983a90beb33779632",
+    "aggregate": "passed"
+  },
+  "full_ci": {
+    "trigger": "high-risk pull request automatic",
+    "event": "pull_request",
+    "run_sha": "034fe0693dc8be28a295eaaabb5af9f4fbbc13eb",
+    "tested_tree": "4a215e837023442976197fc983a90beb33779632",
+    "success": true
+  },
+  "observed": {
+    "ci_policy": {
+      "tests": 73,
+      "mutations": 97
+    },
+    "ci_integration": {
+      "tests": 77,
+      "fixed_negative": 53
+    },
+    "local_workflow": {
+      "tests": 59
+    },
+    "closure": {
+      "status": "passed_finite_scope",
+      "unknown": 0,
+      "security_status": "FIXED_RECORD_BOUND",
+      "contract_sha256": "a4dfdb349e8202c9c9bba32cbddf85cf5f7993ba661a0fcc71913233d2b5c02a"
+    },
+    "f38": {
+      "runs": [
+        46468919376,
+        46468920790
+      ],
+      "roots": 7,
+      "active_normalized": 97,
+      "instances": 122,
+      "addresses_sha256_recomputed": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+      "all_per_root_hashes_match": true,
+      "declared_101_and_moved_6_4": "C5 exact-tree source witness; Hosted log summarized per-root addresses rather than global declaration/move counts."
+    },
+    "terraform": {
+      "version": "1.17.0",
+      "archive_sha256": "c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67",
+      "installed_binary_sha256": "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc",
+      "primary_fingerprint": "C874011F0AB405110D02105534365D9472D7468F"
+    },
+    "external_references": {
+      "distinct_services": [
+        "ec2",
+        "sso",
+        "secretsmanager",
+        "logs",
+        "kms"
+      ],
+      "consumer_outcomes": "success on both runs"
+    }
+  },
+  "premerge": {
+    "main_unchanged": true,
+    "main_protected": true,
+    "review_threads": 0,
+    "merge_commit_parents": [
+      "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "7c748b9946385e0e05600f5f2bfb2093a01eafb3"
+    ],
+    "local_native_git_merge_tree": "4a215e837023442976197fc983a90beb33779632",
+    "local_method": "Reconstructed exact base and head commit objects and root trees from GitHub metadata, verified object IDs; native git merge-tree on isolated bare repository. Not a full clone."
+  },
+  "limits": [
+    "Nonempty provider lock serialization NOT_TESTED; live Apply/Destroy BLOCKED; no AWS access.",
+    "No additional Claude review or new PR; no direct main update, force or bypass.",
+    "Squash only with expected HEAD and unchanged base/tree/required checks before security expiry; postmerge command, tree and main Offline Contracts/Rehearsal readback required before EXA-11/SYNC-GUARD."
+  ]
+}

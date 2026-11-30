@@ -1,0 +1,19 @@
+{
+  "record_id": "OD-GUARD-01-C6-20261130",
+  "files": [
+    {
+      "path": "GUARD01_C6_Readback.json",
+      "sha256": "21019335d67c8778bceef89dd798728ae9d7cc5e388423a7e8d2c81262814e01",
+      "size_bytes": 7827,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw private review text",
+    "Raw logs",
+    "Private source",
+    "Credentials",
+    "Real State"
+  ],
+  "review": "Public Git metadata, derived receipt and digest summary, scope and limitations only."
+}
