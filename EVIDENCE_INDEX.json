@@ -1086,6 +1086,30 @@
       "independent_review_status": "CONDITIONAL_DESIGN_APPROVAL_ONLY; EXECUTION_GATES_RETAINED",
       "redistribution_inventory_path": "M1/M1-EXECUTION-AMENDMENT/20261129/REDISTRIBUTION_INVENTORY.json",
       "redistribution_inventory_sha256": "cce02e86b00565bc7d172ee3c6f3013903cfb5e8a8fca87addd9596288eb8de6"
+    },
+    {
+      "artifact_id": "OD-CI-FIX-PREQUALIFICATION-20261129",
+      "task_id": "CI-FIX",
+      "artifact_type": "exact-candidate-pre-push-qualification",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "candidate_head": "d6462de8acfa7565324be2823f96350f6bd79df2",
+      "candidate_tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+      "original_filename": "CI_FIX_Qualification.json",
+      "repository_relative_path": "M1/CI-FIX/20261130/CI_FIX_Qualification.json",
+      "size_bytes": 3229,
+      "sha256": "53b0099adb2b707441acbd8b5d73ef794919be5e5c1638dca36e1401f8a3846d",
+      "authority": "OD-DELEGATION-01; user standing delegation; supplied independent Claude C1 approval",
+      "owner_authorization_sha256": "b5c4ad92d787c607e56e9973e948ac35d544456c2e17963250577e93abcab6bd",
+      "owner_publication_decision_id": "OD-CI-FIX-PREQUALIFICATION-20261129-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C1_PUSH_PERMITTED_AFTER_QUALIFICATION_RECORD; NOT_HOSTED_ACCEPTANCE",
+      "redistribution_inventory_path": "M1/CI-FIX/20261130/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "e8428d94c9a50c4c6deac90f9bb066e1a7fa4e62af58282a00300a5521b5c63a",
+      "manifest_path": "M1/CI-FIX/20261130/MANIFEST.json",
+      "manifest_sha256": "6acbd9f827e340e61ea0f7246bb5b889e292950110ceac4686c6271e9d7c1feb"
     }
   ]
 }

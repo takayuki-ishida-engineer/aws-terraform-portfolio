@@ -1,0 +1,21 @@
+{
+  "decision_id": "OD-CI-FIX-PREQUALIFICATION-20261129",
+  "publication_decision_id": "OD-CI-FIX-PREQUALIFICATION-20261129-PUB",
+  "base": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+  "candidate": "d6462de8acfa7565324be2823f96350f6bd79df2",
+  "tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+  "contract_blob": "4b12aa3626810e947c08040ae8e4b67d3888c8ef",
+  "contract_sha256": "7552232894fce9f8e521f0f6d25a18e55ddafb621147d074f9f4bafec410135f",
+  "prior_evidence": "ccd549af9a2a0ec1d5ba59cff04940bf09de7dbc",
+  "files": [
+    {
+      "path": "CI_FIX_Qualification.json",
+      "sha256": "53b0099adb2b707441acbd8b5d73ef794919be5e5c1638dca36e1401f8a3846d"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "e8428d94c9a50c4c6deac90f9bb066e1a7fa4e62af58282a00300a5521b5c63a"
+    }
+  ],
+  "classification": "PRE_PUSH_QUALIFICATION_ONLY"
+}

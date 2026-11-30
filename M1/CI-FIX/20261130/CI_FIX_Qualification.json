@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-PREQUALIFICATION-20261129",
+  "publication_decision_id": "OD-CI-FIX-PREQUALIFICATION-20261129-PUB",
+  "authority": "OD-DELEGATION-01; user standing delegation; supplied independent Claude C1 approval",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "candidate": "d6462de8acfa7565324be2823f96350f6bd79df2",
+  "base": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+  "tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+  "contract_blob": "4b12aa3626810e947c08040ae8e4b67d3888c8ef",
+  "contract_sha256": "7552232894fce9f8e521f0f6d25a18e55ddafb621147d074f9f4bafec410135f",
+  "prior_evidence": "ccd549af9a2a0ec1d5ba59cff04940bf09de7dbc",
+  "security_record": {
+    "checked_at": "2026-11-29T13:24:09+00:00",
+    "valid_until": "2026-12-02T00:00:00+00:00",
+    "readback": {
+      "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+      "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+      "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+      "dispositions": {
+        "NOT_AFFECTED_SCOPED": 33,
+        "NONBLOCKING_RESIDUAL_RISK": 55,
+        "UNDER_INVESTIGATION": 0
+      },
+      "trigger_events": []
+    },
+    "limits": "Independent reviewer readback 2026-11-29: KEV v2026.11.27 no closure match; no new advisory/fixed release for Terraform 1.17.0, gpg 2.4.4-2ubuntu17.6, actions/checkout@3d3c42e5, setup-terraform@dfe3c3f8. New CI-FIX elements: pull_request_target with Owner-approved read scopes plus statuses:write, api.github.com REST, git/terraform subprocess; no new tool/version/download/action. valid_until bounded by GitHub pull_request_target checkout enforcement on 2026-12-02; reassess then. Not a fresh CORE scan; no risk acceptance renewal."
+  },
+  "qualification": {
+    "reviewer": "Claude",
+    "source": "Owner-relayed independent C1 result for exact candidate; raw private review not redistributed",
+    "classification": "INDEPENDENTLY_REPRODUCED_REVIEWER_REPORTED_TO_CHATGPT",
+    "reviewer_verdict": "PUSH_PERMITTED_AFTER_QUALIFICATION_EVIDENCE",
+    "tests": {
+      "ci_policy": {
+        "passed": 73,
+        "total": 73,
+        "mutations": 97
+      },
+      "ci_int_contract": {
+        "passed": 77,
+        "total": 77,
+        "mutations": 53
+      },
+      "T76": "PASS"
+    },
+    "checks": {
+      "file_scope": 15,
+      "F1_F2_F3_F4": "PASS",
+      "closure": "passed_finite_scope",
+      "unknown": 0,
+      "security_status": "FIXED_RECORD_BOUND",
+      "gpg_pins": "MATCH_REPORTED_BY_REVIEWER",
+      "impact": "PASS",
+      "generator": "PASS",
+      "git_diff_check_rc": 0,
+      "suites": 39,
+      "metrics": 156,
+      "selectable": 35,
+      "always": 8
+    },
+    "local_limitation": "ChatGPT static verification only; independent reviewer reports executable tests and matching pins",
+    "raw_command_logs": "Not supplied; exact candidate and reviewer results recorded without fabricating logs"
+  },
+  "limits": [
+    "Not Hosted CI acceptance",
+    "No merge or downstream gate authorization",
+    "Security Record expires 2026-12-02T00:00:00Z",
+    "D-04-EX01 remains BLOCKED"
+  ]
+}

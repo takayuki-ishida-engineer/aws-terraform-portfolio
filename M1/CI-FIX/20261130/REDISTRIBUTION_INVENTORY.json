@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CI-FIX-PREQUALIFICATION-20261129",
+  "files": [
+    {
+      "path": "CI_FIX_Qualification.json",
+      "sha256": "53b0099adb2b707441acbd8b5d73ef794919be5e5c1638dca36e1401f8a3846d",
+      "size_bytes": 3229,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw private review",
+    "Private source contracts",
+    "Credentials",
+    "State and Plan data"
+  ],
+  "review": "Derived qualification facts only; no redistributed original source or third-party dependency"
+}
