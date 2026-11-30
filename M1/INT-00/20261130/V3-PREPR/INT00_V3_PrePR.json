@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V3-PREPR-20261130",
+  "publication_decision_id": "OD-INT00-V3-PREPR-20261130-PUB",
+  "authority": "OD-DELEGATION-01; exact source publication readback and PR creation; no waiver",
+  "checked_at_utc": "2026-11-30T23:28:21.636Z",
+  "status": "INT00_EXACT_REMOTE_SOURCE_READBACK_PASS; PR_CREATION_AUTHORIZED; HOSTED_GATES_PENDING",
+  "prior_evidence": "9f1f25bcf5e2ddefe90230d592266ab77eacad4e",
+  "base_ref": "integration/step3-v3",
+  "head_ref": "impl/int-00",
+  "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "base_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+  "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+  "reviewed_projection": "82d9cc252d9cfd1254d9adbd8f50f61856f9d2bf",
+  "reviewed_projection_tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+  "publication_method": "Owner browser upload to authorized implementation branch; single commit",
+  "readback": {
+    "parents": [
+      "8c72dc08cbf2ad334d7a57601e580a676d9c9914"
+    ],
+    "github_signature_verified": true,
+    "compare_ahead": 1,
+    "compare_behind": 0,
+    "changed_paths": 14,
+    "all_added": true,
+    "tree_recursive_not_truncated": true,
+    "tracked_blobs": 469,
+    "blob_id_size_mode_matches": 14,
+    "manifest_exact": true,
+    "main_and_base_unchanged": true,
+    "base_protected": true,
+    "ruleset": 28391004,
+    "bypass_actors": 0,
+    "open_prs_before": 0
+  },
+  "contract": {
+    "decision": "OD-INT00-NARROW-20261129",
+    "one_shot": true,
+    "route": "FULL_REQUIRED",
+    "python_tests": 12,
+    "native_tests": 2
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "existing_record": "unchanged; no renewal",
+    "event_policy": "Owner-reported configured; actual run required"
+  },
+  "conditions": [
+    "Create only PR impl/int-00 to integration/step3-v3. Exact HEAD/base/tree and 14 paths. Require hosted PR Safety, offline static contracts, reusable Full workflow and exact trusted premerge receipt with status origin and attempts, native 2/2, Python 12/12, F38 and security validity before squash.",
+    "Prior independent projection review retained on identical tree. Disputed local native test is not mandatory acceptance evidence; hosted test required. No fresh independent review required for byte-identical rebind absent new finding.",
+    "Remote blob IDs, sizes, mode and tree directly verified; SHA-256 of source retained from prior private exact-rebind, not independently recomputed here.",
+    "No live AWS, emulator runtime claim, bypass, protected ref update, FU release or OD-HO-06 before formal acceptance."
+  ]
+}

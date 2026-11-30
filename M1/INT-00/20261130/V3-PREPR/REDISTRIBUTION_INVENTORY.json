@@ -1,0 +1,21 @@
+{
+  "record_id": "OD-INT00-V3-PREPR-20261130",
+  "files": [
+    {
+      "path": "INT00_V3_PrePR.json",
+      "sha256": "3fda45b98695eb196a624b06dc3dfa0e487999b96f842de0944aac5dd5dbb713",
+      "size_bytes": 2671,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private inputs",
+    "Review logs",
+    "Bundle",
+    "Patch",
+    "ZIP",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public Git identity and decision only."
+}
