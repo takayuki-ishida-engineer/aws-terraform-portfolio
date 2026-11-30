@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-CI-FIX-2-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "CI_FIX_2_Acceptance.json",
+      "sha256": "d6fb6bf4f375e04a46d3ec81cda7c7eff73cfb7ab9180c76be3e997412b7c0e3",
+      "size_bytes": 2921,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer and runner logs",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived Git and CI acceptance metadata only."
+}

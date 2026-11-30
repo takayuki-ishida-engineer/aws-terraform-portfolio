@@ -1220,6 +1220,28 @@
       "redistribution_inventory_sha256": "d542d46327f470f23db603c7152037be32b1b158a4817b2b194c95ac90f99e88",
       "manifest_path": "M1/CI-FIX-2/20261130/MANIFEST.json",
       "manifest_sha256": "d7680e9ee42751c81a4c1f4e464c5184d5b71173e8611d31090766705c70d303"
+    },
+    {
+      "artifact_id": "OD-CI-FIX-2-ACCEPTANCE-20261130",
+      "task_id": "CI-FIX-2",
+      "artifact_type": "exact-squash-acceptance",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "CI_FIX_2_Acceptance.json",
+      "repository_relative_path": "M1/CI-FIX-2/20261130/Acceptance/CI_FIX_2_Acceptance.json",
+      "size_bytes": 2921,
+      "sha256": "d6fb6bf4f375e04a46d3ec81cda7c7eff73cfb7ab9180c76be3e997412b7c0e3",
+      "authority": "OD-DELEGATION-01; delegated acceptance and squash; independent C2 approval supplied by Owner",
+      "owner_authorization_sha256": "60e57bec34fd5af579aa4087da6db09d7f1c4142ad44046be508596b46615213",
+      "owner_publication_decision_id": "OD-CI-FIX-2-ACCEPTANCE-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C2_PASS; POSTMERGE_COMMAND_PASS; MAIN_OFFLINE_PASS",
+      "redistribution_inventory_path": "M1/CI-FIX-2/20261130/Acceptance/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "3a86092e6d98baf665da869e50857826c9d53f699678541d79b427ab10121e79",
+      "manifest_path": "M1/CI-FIX-2/20261130/Acceptance/MANIFEST.json",
+      "manifest_sha256": "c7465c3dcd5ca2e664cfcd066f00cc45cd018986bbc95b130fbbc2599a6e2d32"
     }
   ]
 }

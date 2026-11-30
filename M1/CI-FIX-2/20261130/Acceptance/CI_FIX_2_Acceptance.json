@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-2-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-CI-FIX-2-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; delegated acceptance and squash; independent C2 approval supplied by Owner",
+  "status": "FORMAL_ACCEPTANCE_CI_FIX_2_ONLY",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "pr": 113,
+  "reviewed_head": "d2a51f7ad21008919c38e7bea701d27188266be2",
+  "reviewed_base": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+  "tested_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "test_merge": "77b34308982a983240889d97565872491c291e26",
+  "squash": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "merged_at": "2026-11-30T11:49:44Z",
+  "qualification_evidence": "0bf677a624b3c445c209ae1da6dcd7bfbafe0d04",
+  "contract_blob": "9e3fac8ba0a458040db0b8076448261adfa50eaf",
+  "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+  "C2": "INDEPENDENT_SQUASH_PERMITTED_REPORTED_BY_CLAUDE",
+  "hosted": [
+    {
+      "run": 46339761526,
+      "attempt": 1,
+      "jobs": [
+        141588376106
+      ],
+      "conclusion": "success"
+    },
+    {
+      "run": 46339761579,
+      "attempt": 1,
+      "jobs": [
+        141588376187,
+        141589622539,
+        141589622540,
+        141599381689
+      ],
+      "conclusion": "success"
+    },
+    {
+      "run": 46339761525,
+      "attempt": 1,
+      "jobs": [
+        141588376000
+      ],
+      "conclusion": "success"
+    }
+  ],
+  "hosted_counts": {
+    "ci_policy": 73,
+    "ci_integration": 77,
+    "source": "Full CI actual logs Ran 73 tests / Ran 77 tests; prior qualification missing count line resolved",
+    "fixed_mutations": [
+      97,
+      53
+    ],
+    "suites": 39,
+    "metrics": 156
+  },
+  "merge_check": {
+    "source_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+    "exit_code": 0,
+    "output": {
+      "status": "passed",
+      "squash": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "parent": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+      "reviewed_head": "d2a51f7ad21008919c38e7bea701d27188266be2",
+      "tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "evidence": "pull_request"
+    },
+    "execution": "Actual Python script and Git 2.47.3; original source blob and 3 commit objects / 2 root trees SHA-verified, local minimal repository reconstructed from Connector data, shallow base, no fake runner, not full checkout."
+  },
+  "main_offline": {
+    "run": 46412870275,
+    "attempt": 1,
+    "job": 141827997607,
+    "check": 141827997607,
+    "app": 15368,
+    "head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+    "conclusion": "success"
+  },
+  "emulator_rehearsal": "NOT_TRIGGERED_ON_EXACT_SQUASH_HEAD",
+  "security_valid_until": "2026-12-02T00:00:00Z",
+  "limits": "CI-FIX-2 only. PROOF-01 P0 must be rerun; Ruleset and G-PROOF not accepted. GUARD, TA, INT-00, OD-HO-06 and M2 remain gated."
+}

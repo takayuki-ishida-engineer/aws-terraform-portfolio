@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CI-FIX-2-ACCEPTANCE-20261130-PUB",
+  "prior_evidence": "0bf677a624b3c445c209ae1da6dcd7bfbafe0d04",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "CI_FIX_2_Acceptance.json",
+      "sha256": "d6fb6bf4f375e04a46d3ec81cda7c7eff73cfb7ab9180c76be3e997412b7c0e3"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "3a86092e6d98baf665da869e50857826c9d53f699678541d79b427ab10121e79"
+    }
+  ]
+}
