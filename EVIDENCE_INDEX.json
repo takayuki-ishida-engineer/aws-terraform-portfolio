@@ -1770,6 +1770,28 @@
       "redistribution_inventory_sha256": "b857d24ca4dbdd94d055f5a0bac6a7d5ce4426886f69eceb313701417a0aed34",
       "manifest_path": "M1/INT-00/20261130/SUCCESSOR-READBACK/MANIFEST.json",
       "manifest_sha256": "31f60a801bc15e3f9b5868ef855b7138488d98c682519e774a3951f374fcad68"
+    },
+    {
+      "artifact_id": "OD-INT00-RESTART-20261130",
+      "task_id": "INT-00",
+      "artifact_type": "exact-private-implementation-restart",
+      "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+      "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+      "original_filename": "INT00_Restart_Decision.json",
+      "repository_relative_path": "M1/INT-00/20261130/RESTART/INT00_Restart_Decision.json",
+      "size_bytes": 3658,
+      "sha256": "a9e0cdf9d1ac0759f17b7ba9db3d62e701863b116dc93cebaabfa8b1da557072",
+      "authority": "OD-DELEGATION-01; exact technical decision and evidence; no risk acceptance or waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-INT00-RESTART-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C7_RETAINED; INT00_FINAL_REVIEW_PENDING",
+      "redistribution_inventory_path": "M1/INT-00/20261130/RESTART/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "8d53ba5fae7e24b1f0d3f542b63712a1fcb2d17a55f66ce754417b27da599c0e",
+      "manifest_path": "M1/INT-00/20261130/RESTART/MANIFEST.json",
+      "manifest_sha256": "b36b9bfd975021cbf783b1a96cb719fcc5b347f8450ae8ce3c82345f7fdf10c2"
     }
   ]
 }

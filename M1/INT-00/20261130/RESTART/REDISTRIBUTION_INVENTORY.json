@@ -1,0 +1,19 @@
+{
+  "record_id": "OD-INT00-RESTART-20261130",
+  "files": [
+    {
+      "path": "INT00_Restart_Decision.json",
+      "sha256": "a9e0cdf9d1ac0759f17b7ba9db3d62e701863b116dc93cebaabfa8b1da557072",
+      "size_bytes": 3658,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private source bytes",
+    "Raw profile data",
+    "C7 packet",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public decision metadata only."
+}

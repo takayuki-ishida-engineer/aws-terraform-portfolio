@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-RESTART-20261130",
+  "publication_decision_id": "OD-INT00-RESTART-20261130-PUB",
+  "authority": "OD-DELEGATION-01; private exact implementation and qualification; no risk waiver",
+  "checked_at_utc": "2026-11-30T21:56:23.114Z",
+  "status": "AUTHORIZED_PRIVATE_EXACT_CANDIDATE_IMPLEMENTATION_AND_OFFLINE_QUALIFICATION; FORMAL_PR_PENDING",
+  "prior_evidence": "4d1169b0685de6a7bc69c3da41fc56319c17ac42",
+  "supersedes": [
+    "OD-INT00-START-20261130 base/route only",
+    "OD-INT00-HOLD-FULL-ROUTE-20261130 source implementation hold",
+    "OD-INT00-SUCCESSOR-READBACK-20261130 event-policy implementation hold"
+  ],
+  "base_ref": "integration/step3-v2",
+  "head_ref": "impl/int-00",
+  "base": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "manifest_decision": "OD-INT00-NARROW-20261129",
+  "manifest": {
+    "base_ref": "integration/step3-v2",
+    "head_ref": "impl/int-00",
+    "one_shot": true,
+    "paths": [
+      "infra/catalog/capabilities.json",
+      "infra/catalog/dependencies.json",
+      "infra/catalog/directories.json",
+      "infra/catalog/exclusions.json",
+      "infra/catalog/external_prerequisites.json",
+      "infra/catalog/interfaces/contracts.json",
+      "infra/catalog/ownership.json",
+      "infra/catalog/profiles/contracts.json",
+      "infra/catalog/telemetry.json",
+      "infra/modules/context/main.tf",
+      "infra/modules/context/outputs.tf",
+      "infra/modules/context/tests/context.tftest.hcl",
+      "infra/modules/context/tests/test_int00_contracts.py",
+      "infra/modules/context/variables.tf"
+    ]
+  },
+  "route": "FULL_REQUIRED",
+  "test_expectation": {
+    "python_test_ids": [
+      "test_catalog_inventory",
+      "test_context_scope",
+      "test_dependency_cycles",
+      "test_interface_ids",
+      "test_legacy_contract",
+      "test_missing_producer",
+      "test_open_consumers_block",
+      "test_owner_single_writer",
+      "test_profile_expectation",
+      "test_region_fail_closed",
+      "test_root_catalog_digest",
+      "test_state_key_contract"
+    ],
+    "terraform_test_ids": [
+      "context_valid",
+      "context_invalid_scope"
+    ]
+  },
+  "source": {
+    "c7_packet_sha256": "769572e9ffc4b5dbf37004d61784efef04a8919d41cdecae92239ac9139f6f2b",
+    "c7_manifest_sha256": "b324acc651d54a85f1712372afcd92992e9707fe28608ac04d9b30307929741b",
+    "x01_expected_sha256": "c6058eb289a58f146973e77944add6ec070f10734c05bea50c528dc65f583376",
+    "c7_inner_hashes": "31/31 verified",
+    "guard_catalog_blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+    "guard_catalog_canonical_sha256": "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4"
+  },
+  "event_policy": {
+    "effective_setting": "CONFIGURED_OWNER_REPORTED; not independently read back",
+    "implementation_hold": "released for private source/offline work",
+    "hosted": "verify actual pull_request_target run/status, same-repo binding, Full reusable workflow identity, attempts and policy before merge; no inferred PASS"
+  },
+  "security_record_expiry": "2026-12-02T00:00:00Z",
+  "limits": [
+    "14 paths only; no production CI changes, new tools or version adoption, real AWS/state/credentials/apply/destroy or activation.",
+    "Private original bytes, raw profiles and C7 packet not publishable; derived source candidate requires redistribution review before public commit/push.",
+    "No risk acceptance, B-05/V-01/D-04-EX01/OD-08-13 and OD-HO-06 remain blocked.",
+    "Independent review of exact candidate and all applicable checks before PR; no protected ref update. No new PR for this Decision."
+  ]
+}
