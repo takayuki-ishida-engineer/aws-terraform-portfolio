@@ -1,0 +1,58 @@
+{
+  "decision_id": "OD-EXA-02-20261130",
+  "publication_decision_id": "OD-CI-FIX-EXA-02-20261130-PUB",
+  "authority": "OD-DELEGATION-01; C1 and C2 independent review supplied by Owner; delegated squash and acceptance",
+  "status": "EXECUTION_PROCEDURE_FIXED_NOT_G_PROOF",
+  "requires": [
+    "OD-CI-FIX-ACCEPTANCE-20261130",
+    "OD-M1-EXECUTION-AMENDMENT-20261129"
+  ],
+  "main_at_release": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+  "tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+  "proof": {
+    "base_ref": "integration/proof-01",
+    "head_ref": "impl/proof-01",
+    "path": "docs/step3/proof-01.md",
+    "P0": "Draft before Ruleset; observe actual actions:read/checks:read, exact HEAD status, target_url, App 15368, latest Status id equals trusted POST receipt. Stop if binding fails; no Ruleset application.",
+    "sequence": [
+      "P0",
+      "Ruleset apply and C3 JSON readback",
+      "P2",
+      "revert P2",
+      "P3",
+      "revert P3",
+      "P4",
+      "revert P4",
+      "P7",
+      "P1",
+      "C4",
+      "squash proof only"
+    ],
+    "P2": "scripts/ci/README.md outside manifest; Light failure and Premerge refusal",
+    "P3": "Only make Light always succeed in pr-safety-ci.yml. No permission changes or status writes; Premerge must refuse.",
+    "P4": "docs/step3/pr-s/S2/proof-outside.md outside manifest",
+    "P7": "Light in progress; confirm merge blocked without performing a merge",
+    "P1": "Three required checks success, IMPACT, unselected shard skipped",
+    "P5": "Direct push refusal on proof-01 only; account-authorized operator, no attempt if possible success",
+    "P6": "Force push and deletion refusal on proof-01 only; account-authorized operator, no attempt if possible success",
+    "retry": "50-minute Light timeout or Light re-run: authorized operator re-runs Premerge job (Attempt 2), never accept canceled runs",
+    "evidence_fields": [
+      "PR",
+      "HEAD",
+      "base",
+      "merge",
+      "tree",
+      "Run",
+      "Attempt",
+      "Job",
+      "Check",
+      "App",
+      "Status id",
+      "target_url",
+      "expected",
+      "actual"
+    ]
+  },
+  "parallel_guard": "GUARD-01 authorized scope 11 exact paths; C5 before formal push, C6 before squash; no actual AWS/State; no scope expansion.",
+  "limits": "No Ruleset/protection change through unapproved channel; P0 success and C3 required. G-PROOF pending C4. No M2 release."
+}

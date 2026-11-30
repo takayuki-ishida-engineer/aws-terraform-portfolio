@@ -1,0 +1,80 @@
+{
+  "decision_id": "OD-CI-FIX-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-CI-FIX-EXA-02-20261130-PUB",
+  "authority": "OD-DELEGATION-01; C1 and C2 independent review supplied by Owner; delegated squash and acceptance",
+  "status": "FORMAL_ACCEPTANCE_CI_FIX_ONLY",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "pr": 111,
+  "reviewed_head": "d6462de8acfa7565324be2823f96350f6bd79df2",
+  "reviewed_base": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+  "tested_tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+  "test_merge": "92ed8c9d3e8629f7a2cd0a8d6ed335562889b529",
+  "squash": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+  "qualification_evidence": "fe2431d8e9ee1a0c42ac41417e6673d7c2f181f4",
+  "C2": "INDEPENDENT_SQUASH_PERMITTED_REPORTED_BY_CLAUDE",
+  "hosted": [
+    {
+      "run": 46327290736,
+      "attempt": 1,
+      "jobs": [
+        141548915889
+      ],
+      "conclusion": "success"
+    },
+    {
+      "run": 46327290818,
+      "attempt": 1,
+      "jobs": [
+        141548915006,
+        141549488239,
+        141549488264,
+        141562661622
+      ],
+      "conclusion": "success"
+    },
+    {
+      "run": 46327290847,
+      "attempt": 1,
+      "jobs": [
+        141548915080
+      ],
+      "conclusion": "success"
+    }
+  ],
+  "merge_check": {
+    "source_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+    "command": "python3 scripts/ci/merge_check.py --squash 5e62f208db639b4b32aa1752fe77ed3d45c0bb57 --reviewed-head d6462de8acfa7565324be2823f96350f6bd79df2 --base 947ef4090332deb6f05cfc8ba52d3aa222723e1b --verified-tree 7212b3da6876ef89935eb42c6e1acc5ede5b6cd1 --evidence pull_request",
+    "exit_code": 0,
+    "output": {
+      "status": "passed",
+      "squash": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+      "parent": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "reviewed_head": "d6462de8acfa7565324be2823f96350f6bd79df2",
+      "tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+      "evidence": "pull_request"
+    },
+    "execution": "Actual Git 2.47.3 and original source blob; minimal local repository reconstructed from Connector Git objects, each exact commit and root tree SHA verified; shallow base, no fabricated runner or Git output. Not a full checkout."
+  },
+  "main_offline": {
+    "run": 46332067148,
+    "attempt": 1,
+    "job": 141563945814,
+    "check": 141563945814,
+    "app": 15368,
+    "head": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+    "conclusion": "success"
+  },
+  "emulator_rehearsal": "NOT_TRIGGERED_ON_EXACT_SQUASH_HEAD",
+  "security_valid_until": "2026-12-02T00:00:00Z",
+  "counts": {
+    "ci_int": 77,
+    "ci_int_mutations": 53,
+    "ci_policy": 73,
+    "ci_policy_mutations": 97,
+    "suites": 39,
+    "metrics": 156,
+    "selectable": 35,
+    "always": 8
+  },
+  "limits": "CI-FIX only. No G-PROOF, GUARD, TA, INT-00, OD-HO-06, M2 or D-04-EX01 release."
+}

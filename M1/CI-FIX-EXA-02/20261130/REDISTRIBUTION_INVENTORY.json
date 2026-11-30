@@ -1,0 +1,24 @@
+{
+  "record_id": "OD-CI-FIX-EXA-02-20261130-PUB",
+  "files": [
+    {
+      "path": "CI_FIX_Acceptance.json",
+      "sha256": "67a3fd545815ae3048aacbbe781e39e17213f6b41bb20dc7fc32b490daa1974e",
+      "size_bytes": 2873,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    },
+    {
+      "path": "EXA_02_Decision.json",
+      "sha256": "a2de92d2d6c46a9f7b2a8519a1b9400faf9764f85dc2fd89d12bfe86740211f3",
+      "size_bytes": 2402,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw private review",
+    "Original policy/contracts",
+    "Tokens",
+    "State and Plan data"
+  ],
+  "review": "Derived acceptance and procedure metadata only."
+}
