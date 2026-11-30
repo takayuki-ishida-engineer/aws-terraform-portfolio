@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CIQUAL-INT00-COUNT-HOSTED-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_INT00_Count_Hosted.json",
+      "sha256": "eadb84bc74e356eebadeeb9cfd7a84e9d1b3faed895b24f85d02237ac8027980",
+      "size_bytes": 3686,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw logs",
+    "Private packet",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public Git and CI metadata only."
+}

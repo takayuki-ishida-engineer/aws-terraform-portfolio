@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-INT00-COUNT-HOSTED-20261130",
+  "publication_decision_id": "OD-CIQUAL-INT00-COUNT-HOSTED-20261130-PUB",
+  "authority": "OD-DELEGATION-01; exact hosted qualification, conditional squash only; no waiver",
+  "checked_at_utc": "2026-11-30T23:17:14.468Z",
+  "status": "EXACT_HOSTED_PASS; SQUASH_AUTHORIZED_SUBJECT_TO_FRESH_PREFLIGHT",
+  "prior_evidence": "cb13a6bfa7fe5e7b24929f330d138c0353b78963",
+  "pr": 116,
+  "base": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "base_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "head": "8809151af2cc799d69b9c1054d8ae1c6f011106f",
+  "tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "synthetic_merge": "e643e2ee44a287046d33687abdafd8d491fc753e",
+  "merge_parents": [
+    "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+    "8809151af2cc799d69b9c1054d8ae1c6f011106f"
+  ],
+  "changed_paths": 10,
+  "commits": 1,
+  "required_app": 15368,
+  "review_threads": [],
+  "runs": [
+    {
+      "id": 46530075923,
+      "name": "PR Safety CI",
+      "jobs": [
+        142241366642,
+        142241478420,
+        142241478475,
+        142257812455
+      ],
+      "mode": "FULL",
+      "selected_shards": [
+        "shard_contracts",
+        "shard_terraform"
+      ],
+      "head": "8809151af2cc799d69b9c1054d8ae1c6f011106f",
+      "event": "pull_request",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46530075958,
+      "name": "Terraform offline CI",
+      "jobs": [
+        142241366812
+      ],
+      "steps_success": 46,
+      "head": "8809151af2cc799d69b9c1054d8ae1c6f011106f",
+      "event": "pull_request",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46530076078,
+      "name": "AWS Emulator offline contracts",
+      "jobs": [
+        142241366610
+      ],
+      "head": "8809151af2cc799d69b9c1054d8ae1c6f011106f",
+      "event": "pull_request",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "required_checks": 6,
+  "all_listed_job_steps_success": true,
+  "closure": {
+    "status": "passed_finite_scope",
+    "changes": 10,
+    "unknown": 0,
+    "locks": 9,
+    "downloads": 9,
+    "security": "FIXED_RECORD_BOUND"
+  },
+  "terraform_provenance": {
+    "version": "1.17.0",
+    "method": "b",
+    "binary_sha256": "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc",
+    "signature_and_binary_binding": "PASS"
+  },
+  "f38": {
+    "roots": 7,
+    "normalized_addresses": 97,
+    "instance_addresses": 122,
+    "per_root_hashes": "7/7 recomputed and matched on each run",
+    "aggregate_canonical_sha256": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+    "baseline_match": true,
+    "decoded_job_log_sha256": [
+      {
+        "job": 142241366812,
+        "sha256": "c432e5d0f87d1f69da6b69919a7114eb3a3db6b532a05048c4f34934fceb055b"
+      },
+      {
+        "job": 142241478475,
+        "sha256": "20684a7b4331037af6e7a7b50e21ef74c090083aa32e18ecddf86946284684f9"
+      }
+    ],
+    "source_declared101_moves6": "enforced by source; not separately measured from log"
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "record": "existing fixed record retained; no renewal; independent scope review and limitations in prePR"
+  },
+  "limits": [
+    "No INT-00 acceptance: hosted run reports NO_ELIGIBLE_INT_TARGET.",
+    "No actual emulator or AWS runtime claim; no bypass or protection change.",
+    "Squash only with expected HEAD, unchanged protected main, current security and no active checks; postmerge tree check and offline evidence mandatory before v3 creation."
+  ]
+}
