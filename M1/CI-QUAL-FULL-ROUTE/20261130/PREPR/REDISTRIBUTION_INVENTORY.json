@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CIQUAL-FULL-ROUTE-PREPR-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_PrePR_Qualification.json",
+      "sha256": "c94418ee17f50cebe0e408a315c2bbcd1816b029cbe8b742fb33a902cc3d0e3f",
+      "size_bytes": 5463,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private archive/bundle",
+    "Raw review text/logs",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public Git/CI identity, digest, test-count and scope summaries only; reviewed implementation separate from evidence publication."
+}

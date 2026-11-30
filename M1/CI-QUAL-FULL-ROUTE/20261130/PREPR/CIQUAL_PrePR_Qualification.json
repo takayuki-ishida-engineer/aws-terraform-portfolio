@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-FULL-ROUTE-PREPR-20261130",
+  "publication_decision_id": "OD-CIQUAL-FULL-ROUTE-PREPR-20261130-PUB",
+  "authority": "OD-DELEGATION-01; delegated exact implementation, Decision, evidence and PR; no new risk acceptance or waiver",
+  "status": "PRE_PR_INDEPENDENT_REVIEW_ACCEPTED_SCOPED; EXACT_COMMIT_READBACK_PASS; ONE_MAIN_PR_AUTHORIZED; MERGE_HOLD_PENDING_HOSTED",
+  "policy": "MASTER POLICY v15.6 + v15.7; INT-00 Full-route HOLD resolution; existing gates retained",
+  "prior_evidence": "f0be370b0969176cda3bb6f0f109e8285b139520",
+  "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "base_tree": "4a215e837023442976197fc983a90beb33779632",
+  "formal_head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+  "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "formal_commit_utc": "2026-11-30T20:13:17Z",
+  "review_commit": "772ee9665927311bb789f3c08ec6d636c247ce33",
+  "private_packet_sha256": "c945f3a9c32cc5093cba89654f1274c2635857cfe2828bc90f37d552744210c6",
+  "bundle_sha256": "e73ea4f83742a7c0740f1b138421663c12fae3220bac2da8119fb3e31ab2e455",
+  "expectation_manifest_sha256": "92afaec28ba893aa781625442f8b61c96d66a065bebfd170e7892bb90173e932",
+  "contract_sha256": "ee2c5f414a7f8485efb3d0d5f1db936818673ac09b1a85b951e306b78dd2dec3",
+  "scope": {
+    "paths": {
+      ".github/workflows/integration-full-ci.yml": "8a1d431d91a2aa3040899d9cca93fab87ce83c31",
+      ".github/workflows/terraform-offline-ci.yml": "8384658ed9daae31c43867ce9db0db34e904e2ab",
+      "scripts/ci/README.md": "542af410c037ae11fe1f0f0c8c76a9a7ebff8348",
+      "scripts/ci/full_ci_trigger.py": "7d7023c3f36f658aaf9f0dc1de5675264a98a0d2",
+      "scripts/ci/impact.py": "40f3416f01e6a24f009ceb5505f79ea4445e31ca",
+      "scripts/ci/impact_map.json": "b4ae03bb0d500d5429cc9ec1dbb9455dc7c66adf",
+      "scripts/ci/integration_contract.json": "05289f5ee10babbc6b439ce8862802dbdb72ac0a",
+      "scripts/ci/integration_evidence.py": "54a0e2fe7c0fe76e7836c0e452b6bd5eab46abdd",
+      "scripts/ci/integration_full_route.py": "f36573f2e324d07ac1da684328b439bb2c3858f7",
+      "scripts/ci/integration_premerge.py": "244603d14c4f68c4949ddff4368cf3e6d02c6e1e",
+      "scripts/ci/safety_checks.py": "66935fb7b146b3ea451b141e134e8d7e5c101a5c",
+      "scripts/ci/test_ci_integration.py": "cd621165ae06ab1c93f1a370c8f68f277175d1d6",
+      "tests/expected-counts.json": "de15ab94f3793c81b661b7beb420077a60bfac4b"
+    },
+    "mode": "100644",
+    "additions": 2,
+    "modifications": 11,
+    "tracked": 455,
+    "base_ref": "main",
+    "head_ref": "impl/ciqual-full-route",
+    "source_verified": "private archive 43 checks; complete bundle fsck; exact 13 SHA256/bytes/blob IDs; remote base and candidate tree diff 13 only"
+  },
+  "independent_review": {
+    "basis": "Owner-relayed final Claude report on exact candidate, not a second local run by ChatGPT; no source changes recommended",
+    "result": "Commit and PR permitted; merge conditional",
+    "ci_policy": {
+      "tests": 73,
+      "mutations": 97
+    },
+    "ci_integration": {
+      "tests": 91,
+      "negatives": 63,
+      "additions": 14,
+      "negative_additions": 10,
+      "existing_T73_retained": true,
+      "T26_T33": "PASS"
+    },
+    "local_workflow": 59,
+    "guards": 15,
+    "closure": {
+      "status": "passed_finite_scope",
+      "paths": 93,
+      "locks": 9,
+      "unknown": 0,
+      "security": "FIXED_RECORD_BOUND",
+      "gpg": "qualified in reviewer environment",
+      "external_pins": "unchanged",
+      "downloads": 9,
+      "new_action_edge": "same-repository reusable workflow only"
+    },
+    "environment_limits": "Earlier ChatGPT runs were partial (89/91, 57/73); exact independent review resolves those environmental failures. F38 NOT_TESTED before PR."
+  },
+  "security": {
+    "record_checked_at": "2026-11-29T13:24:09Z",
+    "valid_until": "2026-12-02T00:00:00Z",
+    "scope_review": "reviewer accepted delta within existing record; no renewal; no new external downloads/tools/privileged permissions",
+    "record_expiry": "hard HOLD before merge if expired or trigger changes",
+    "target_event_policy": "GitHub Dec 2 default block; official applicability and effective repository setting must be checked before successor integration PR; reviewer did not independently verify announcement; no settings change authorized by this Decision"
+  },
+  "merge_gates": [
+    "Exact main PR Safety FULL, independent Terraform offline CI, Offline Contracts latest successful attempts; F38 fixed address witness; all required hosted receipts and exact tested tree, no new drift, valid security record and postmerge checks.",
+    "Main PR cannot exercise integration-only wrapper. Its hosted identity, referenced_workflows, actual callee job name, concurrency and Full/premerge receipt remain NOT_TESTED until an authorized integration PR. Do not claim native successor Full route accepted before that witness.",
+    "No concurrent Full workflows; cancel/skip is not success.",
+    "Keep old integration/step3 intact; successor creation only after CI-QUAL main acceptance and exact protected-ref Decision. INT-00 HOLD retained until then. G-PROOF P6-b retained as risk acceptance; no new waiver.",
+    "No actual AWS, state, apply/destroy; OD-08–13, B-05/V-01/D-04-EX01 remain blocked; no OD-HO-06/FU authorization."
+  ],
+  "pr_budget": "One main CI-QUAL PR added to 16 remaining baseline; revised 17 pending, subsequent synchronization count conditional"
+}

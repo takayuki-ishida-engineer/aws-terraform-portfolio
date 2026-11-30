@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CIQUAL-FULL-ROUTE-PREPR-20261130-PUB",
+  "prior_evidence": "f0be370b0969176cda3bb6f0f109e8285b139520",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "CIQUAL_PrePR_Qualification.json",
+      "sha256": "c94418ee17f50cebe0e408a315c2bbcd1816b029cbe8b742fb33a902cc3d0e3f"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "7d7062839f67b663ca83771bd6cf5911069d9803b3c68a5773599e4a2acc9d58"
+    }
+  ]
+}
