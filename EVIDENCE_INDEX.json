@@ -1528,6 +1528,28 @@
       "redistribution_inventory_sha256": "a4550b3376ec65d4fa19a90ab65a56f7af25b53dcab924802028c49c520ade01",
       "manifest_path": "M1/GUARD-01/20261130/C6/MANIFEST.json",
       "manifest_sha256": "55220adcf7f5dabd3fdb86a2b547314125170602d63efdd18d98a1d831366d6c"
+    },
+    {
+      "artifact_id": "OD-EXA-11-20261130",
+      "task_id": "EXA-11",
+      "artifact_type": "guard-squash-and-catalog-acceptance",
+      "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+      "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+      "original_filename": "GUARD01_EXA11_Acceptance.json",
+      "repository_relative_path": "M1/EXA-11/20261130/GUARD01_EXA11_Acceptance.json",
+      "size_bytes": 4193,
+      "sha256": "ad108f99d63d837110a030c2fc9020451f4d428d24fb510d2833977daf2337ff",
+      "authority": "OD-DELEGATION-01; standing and current Owner delegation for ordinary Git/evidence operations; no new risk or witness waiver",
+      "owner_authorization_sha256": "1f77c1bb6d9838a3b0058a33cf179c8d80be5e6f4eebf8cf30bec23f82f5b960",
+      "owner_publication_decision_id": "OD-EXA-11-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C5_RETAINED_C6_EXACT_READBACK_POSTMERGE_CLI_PASS_CATALOG_MATCH",
+      "redistribution_inventory_path": "M1/EXA-11/20261130/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "a2c7d94d1f6b7d2e8a6cadcb654d9947e4e2b6131a6177273c157792fce753fc",
+      "manifest_path": "M1/EXA-11/20261130/MANIFEST.json",
+      "manifest_sha256": "0eb5731c18eb14c2a9a778ce99f4e401eba5b969d0cfeb4b66d323bb7dd3eca5"
     }
   ]
 }

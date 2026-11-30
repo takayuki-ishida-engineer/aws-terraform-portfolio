@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-EXA-11-20261130",
+  "guard_acceptance_decision_id": "OD-GUARD-01-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-EXA-11-20261130-PUB",
+  "authority": "OD-DELEGATION-01; standing and current Owner delegation for ordinary Git/evidence operations; no new risk or witness waiver",
+  "decision_date_utc": "2026-11-30",
+  "policy": "MASTER POLICY v15.6 + v15.7 supplement; GUARD-01, EXA-11; C5/C6 exact evidence",
+  "status": "GUARD_01_ACCEPTED_SCOPED; EXA_11_ACCEPTED",
+  "prior_evidence": "e1889d6bbeb3b7a4d760ecc13e85f629de8ecfc4",
+  "c5_evidence": "8ce8b06b241f3d578e2457f0f643e20c947caa9c",
+  "pr": 114,
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "reviewed_head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+  "squash": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "tree": "4a215e837023442976197fc983a90beb33779632",
+  "merge_date_utc": "2026-11-30T17:58:13Z",
+  "postmerge": {
+    "command": "python3 scripts/ci/merge_check.py --squash 2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a --reviewed-head 7c748b9946385e0e05600f5f2bfb2093a01eafb3 --base dfe6a0216c65f76e82ffb9f7902b16d6e77056f3 --verified-tree 4a215e837023442976197fc983a90beb33779632 --evidence pull_request",
+    "source_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+    "exit_code": 0,
+    "result": {
+      "status": "passed",
+      "squash": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+      "parent": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "reviewed_head": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+      "tree": "4a215e837023442976197fc983a90beb33779632",
+      "evidence": "pull_request"
+    },
+    "method": "Exact source hash verified; isolated bare repo with actual SHA-verified reconstructed commit/root tree objects retrieved through GitHub. Native git merge-tree and real merge_check.py CLI, not a full clone. Direct network git fetch unavailable.",
+    "main_protected": true,
+    "offline": {
+      "run": 46479152470,
+      "job": 142061405827,
+      "attempt": 1,
+      "head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+      "event": "push",
+      "conclusion": "success",
+      "app": 15368,
+      "completed_at_utc": "2026-11-30T17:58:35Z",
+      "decoded_log_sha256": "d08c4fdd0d9ab6bf141878268f93d05e09f96e3e444aef6a32609f9facce1bc3"
+    },
+    "rehearsal": "NOT_TRIGGERED: GUARD-only diff not matched by unchanged path filter; exact main run list has only Offline Contracts; no actual Emulator run/ledger entry",
+    "full_ci_repeated": false
+  },
+  "catalog": {
+    "path": "scripts/local-workflow/root_catalog.json",
+    "blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+    "file_sha256": "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7",
+    "canonical_sha256": "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4",
+    "roots": 20,
+    "legacy_roots": 7,
+    "preflight_constants_match": true,
+    "main_exact": true
+  },
+  "address_witness": {
+    "sha256": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+    "hosted_recomputed_from_both_F38_runs": true,
+    "active_normalized": 97,
+    "instances": 122,
+    "definitions": 101,
+    "historical_moved": 6,
+    "future_moved_not_executed": 4,
+    "definitions_and_moved_basis": "C5 exact-tree source witness; not independently printed by hosted per-root summary"
+  },
+  "review": {
+    "source": "C5 split independent review; final Claude pre-PR exact readback PASS",
+    "hosted": "C6 direct ChatGPT evidence evaluation, not a new Claude post-CI review; unchanged tree",
+    "status": "scoped acceptance"
+  },
+  "limits": [
+    "Nonempty provider lock serialization NOT_TESTED; live Apply/Destroy BLOCKED OD-08–13; no blanket safety guarantee or new AWS authorization.",
+    "SYNC-GUARD and X01–04 TA, INT-00, OD-HO-06 and M1 completion remain separate gates.",
+    "Security Record valid_until 2026-12-02T00:00:00Z; no renewal by this decision.",
+    "GUARD writer expires for this task; no follow-on implementation or extra PR authorized by EXA-11."
+  ],
+  "next": "SYNC-GUARD only by delayed branch creation from exact main SHA with unchanged ruleset, no protection bypass; separate readback and Decision."
+}

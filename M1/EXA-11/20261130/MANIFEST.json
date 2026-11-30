@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-EXA-11-20261130-PUB",
+  "prior_evidence": "e1889d6bbeb3b7a4d760ecc13e85f629de8ecfc4",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "GUARD01_EXA11_Acceptance.json",
+      "sha256": "ad108f99d63d837110a030c2fc9020451f4d428d24fb510d2833977daf2337ff"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "a2c7d94d1f6b7d2e8a6cadcb654d9947e4e2b6131a6177273c157792fce753fc"
+    }
+  ]
+}
