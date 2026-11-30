@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-SUCCESSOR-CREATE-20261130",
+  "prior_evidence": "3190aca44beaff6a063a70e4e5dae7e2d5605e88",
+  "authority": "OD-DELEGATION-01; successor ref creation only, no protected ref update or risk waiver",
+  "status": "AUTHORIZE_EXACT_NEW_PROTECTED_BASE_CREATION_ONLY; PR_USE_HOLD",
+  "base_ref": "integration/step3-v2",
+  "exact_base": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "exact_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "old_ref": "integration/step3",
+  "old_ref_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "ruleset": {
+    "name": "integration-c1",
+    "enforcement": "active",
+    "scope": "integration/**",
+    "bypass_actors": 0,
+    "required_checks": [
+      "PR Safety CI",
+      "static-contracts",
+      "Integration trusted premerge"
+    ],
+    "creation": "required status checks not enforced on creation; no bypass requested"
+  },
+  "design_readback": {
+    "annex_manifest_size_sha256_matches": 4,
+    "phases": 37,
+    "edges": 92,
+    "interfaces": 33,
+    "predicates": 66,
+    "profiles": 8,
+    "graph_cycle": false,
+    "edge_reference_errors": 0,
+    "open_key_consumers": 15,
+    "writer_paths": 14,
+    "ci_contract_blob": "05289f5ee10babbc6b439ce8862802dbdb72ac0a",
+    "guard_catalog_blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+    "guard_catalog_read_only": true
+  },
+  "event_policy": {
+    "official_change": "2026-12-02 public repo pull_request_target default block unless applicable policy allows",
+    "source": "https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/",
+    "effective_repository_policy": "UNKNOWN; connector rejects policy endpoint",
+    "required_before_pr_use": true
+  },
+  "conditions": [
+    "Create absent successor at exact accepted main SHA only; confirm ref absent and main and old ref unchanged immediately before operation.",
+    "Read back exact branch SHA/tree and applicable active ruleset immediately after creation.",
+    "No updates to old ref, no protection/policy edits, no PR or implementation push until effective event policy and applicable gates confirmed.",
+    "No claim of successor Full receipt, trusted premerge, or OD-HO-06 acceptance."
+  ]
+}

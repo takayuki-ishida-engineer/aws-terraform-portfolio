@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-INT00-SUCCESSOR-CREATE-20261130",
+  "files": [
+    {
+      "path": "INT00_Successor_Create_Decision.json",
+      "sha256": "d5f015bc41d78421d807f64702c9b65a9d26e91ed0a4e7e8b32c9c9294c79de2",
+      "size_bytes": 2236,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private design annex bytes",
+    "Credentials",
+    "Real state",
+    "Raw CI logs"
+  ],
+  "review": "Derived public metadata only."
+}

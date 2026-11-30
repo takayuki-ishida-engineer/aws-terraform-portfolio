@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-ACCEPT-CORRECTION-20261130",
+  "supersedes_claim": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130 merge.merge_check execution chronology only",
+  "prior_evidence": "3190aca44beaff6a063a70e4e5dae7e2d5605e88",
+  "correction": "The earlier record prematurely described actual native execution. Native execution was not established at its publication time. Do not treat the earlier timestamp as the execution timestamp.",
+  "actual_execution_utc": "2026-11-30T21:18:11Z",
+  "actual_verification": {
+    "git_version": "2.47.3",
+    "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+    "head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+    "squash": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+    "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+    "commit_objects_verified": 3,
+    "root_tree_objects_verified": 2,
+    "script_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+    "script_sha256": "59ad6c20d7cff0e84d6744f9d1f1c3825cd49245c168f0df342295fabe08a4dd",
+    "native_merge_tree": "PASS",
+    "merge_check_exit": 0,
+    "method": "Isolated scratch repository with exact remotely read commit and root-tree objects; base marked shallow; no user workstation or remote Git write in check."
+  },
+  "status": "MAIN_CI_QUAL_ACCEPTED_SCOPED_FROM_ACTUAL_VERIFICATION; SUCCESSOR_ROUTE_NOT_TESTED",
+  "limits": [
+    "Historical evidence retained unchanged.",
+    "No new source changes, CI runs, risk waiver, or independent review.",
+    "Existing hosted CI and F38 acceptance retained."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CIQUAL-ACCEPT-CORRECTION-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_Acceptance_Correction.json",
+      "sha256": "7d3dce9ca16654a2dbe78c78b0507bc4c0f31049a21e8bb89a64f37e23cb8a2e",
+      "size_bytes": 1545,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private design annex bytes",
+    "Credentials",
+    "Real state",
+    "Raw CI logs"
+  ],
+  "review": "Derived public metadata only."
+}

@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CIQUAL-ACCEPT-CORRECTION-20261130-PUB",
+  "prior_evidence": "3190aca44beaff6a063a70e4e5dae7e2d5605e88",
+  "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "files": [
+    {
+      "path": "CIQUAL_Acceptance_Correction.json",
+      "sha256": "7d3dce9ca16654a2dbe78c78b0507bc4c0f31049a21e8bb89a64f37e23cb8a2e"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "62876fb3fbdf1c250d8b30273fb90e1c1029ac1f7210ec9349e0608c8d084bb3"
+    }
+  ]
+}
