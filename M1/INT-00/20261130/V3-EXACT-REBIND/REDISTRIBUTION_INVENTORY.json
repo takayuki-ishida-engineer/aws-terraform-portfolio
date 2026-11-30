@@ -1,0 +1,21 @@
+{
+  "record_id": "OD-INT00-V3-EXACT-REBIND-20261130",
+  "files": [
+    {
+      "path": "INT00_V3_Exact_Rebind.json",
+      "sha256": "0b028367b4f39143a024c479bb019ba05e6c34a371da373b0356681b23e9cf0e",
+      "size_bytes": 7536,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private inputs",
+    "Review logs",
+    "Bundle",
+    "Patch",
+    "ZIP",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public decision and digest metadata only."
+}

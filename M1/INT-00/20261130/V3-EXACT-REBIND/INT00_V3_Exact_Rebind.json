@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V3-EXACT-REBIND-20261130",
+  "publication_decision_id": "OD-INT00-V3-EXACT-REBIND-20261130-PUB",
+  "authority": "OD-DELEGATION-01; exact scope source publication and ordinary PR qualification; no waiver",
+  "checked_at_utc": "2026-11-30T23:22:43.864Z",
+  "status": "V3_PROTECTED_REF_READBACK_PASS; EXACT_CANDIDATE_REBIND_PASS; AUTHORIZED_EXACT_IMPL_REF_CREATION_AND_14_SOURCE_PUBLICATION; PR_REQUIRES_REMOTE_READBACK",
+  "prior_evidence": "9af38040ce91e71bb5e64a08ee89e71b650a8836",
+  "base_ref": "integration/step3-v3",
+  "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "base_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "head_ref": "impl/int-00",
+  "reviewed_projection": {
+    "head": "82d9cc252d9cfd1254d9adbd8f50f61856f9d2bf",
+    "parent": "01f8627b6cd6d7e6b3d74422fa25a10e0cc3c172",
+    "parent_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+    "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+    "independent_source": "Owner-relayed Claude final remediation review; CI Policy 73/97, CI-INT 91/63, Local Workflow 59, Python 12/12, closure PASS; disputed local native run not counted as mandatory acceptance"
+  },
+  "private_rebound": {
+    "head": "fa6b3b13e69c969d8e3b4d5bfd185ca1d1a1d20f",
+    "parent": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+    "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+    "blob_sha256_size_mode": "14/14",
+    "delta": "14 additions only",
+    "fsck": "PASS",
+    "native_git_merge_tree": "PASS",
+    "method": "Verified reviewed bundle and exact source bytes in isolated scratch; actual accepted main parent object hash verified; no source changes."
+  },
+  "source_zip": {
+    "sha256": "14a8458f431e41ccbca20e1abacb6b66efbecdda7d09afa3312aafd3826a436d",
+    "size_bytes": 49965,
+    "contents": "14 reviewed public source paths only; no zip itself in repository"
+  },
+  "paths": [
+    {
+      "path": "infra/catalog/capabilities.json",
+      "blob": "c6c45fc46da963981285cde010dcbf3501a8baa2",
+      "sha256": "33464af1f8c966b804041763dc447098e3f25e0b17f3dbe416e93d3d8943a752",
+      "size_bytes": 11982,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/dependencies.json",
+      "blob": "e225fbe020c2b884e1eea8f7f147e323214faf38",
+      "sha256": "45ff9e50f24fd7896ac9f9feb81e52a7325065e4846614784275fc1a11ed00c8",
+      "size_bytes": 84981,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/directories.json",
+      "blob": "2cc6e2cc8ced14b54ec4a6be75e88669a20e2429",
+      "sha256": "568493fb2920feb367e4f8d1faf48b8dcefd2e98359ac3b599f0453317b3a37a",
+      "size_bytes": 55080,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/exclusions.json",
+      "blob": "c3bed90688dcc845987e6a403825245efe5d40f4",
+      "sha256": "7499cfd75fd5ac022c8f6dcef5f1d73f5f87af410d04da64c6caa1cecdcfefff",
+      "size_bytes": 1603,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/external_prerequisites.json",
+      "blob": "d90770fe6c3e39052fbe659239b06fa87ee18573",
+      "sha256": "74b47c53189841495163c7403acf4face98e4753d0a8a20a41be8ee2ac1f8857",
+      "size_bytes": 53272,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/interfaces/contracts.json",
+      "blob": "fd2621d1db8e18babf00102bfbe2f528bd9e8b6e",
+      "sha256": "c22815957ff6968aab68faca536e7f175b1c71d78b47463364cbd6844045808f",
+      "size_bytes": 76624,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/ownership.json",
+      "blob": "6699e321f6fa61de519726fad7dc782f547cbba2",
+      "sha256": "feaf6ff90537f14dbef246e3fa015663bd14801bba24a9aca35b005660ee813a",
+      "size_bytes": 130937,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/profiles/contracts.json",
+      "blob": "62d228063cc3323368b90ce4cb55291b7f86d46d",
+      "sha256": "291312faa46bbb35bf62eb4100f45d452b186752b58ade92146dac1651b35028",
+      "size_bytes": 60103,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/catalog/telemetry.json",
+      "blob": "14ce8be2bb58ceec665c52a3c1000bf5e8a3eb1b",
+      "sha256": "7b728b0ea019aaff11546aeb0d341ba32d6598cf26fab008a6c9978e14224aa2",
+      "size_bytes": 4609,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/modules/context/main.tf",
+      "blob": "ae371e4706e86657963d55cebe15f31318422231",
+      "sha256": "a4208976385cb28b2649f38abfb731e5adda9ef8bef8d46491242a07db52f7ca",
+      "size_bytes": 270,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/modules/context/outputs.tf",
+      "blob": "69d2232eeea57669ea0aeeeaefffe822ce876a73",
+      "sha256": "30d49e0b3ecac530f552c8a24cc8954a3a070c2910d2f3a82d6033889d230c4a",
+      "size_bytes": 368,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/modules/context/tests/context.tftest.hcl",
+      "blob": "294a94e21e17cc3940e402b7e103bbd9335c2166",
+      "sha256": "e9b3ee28ed00e1b290fee02477b217268297dadd16f4894ec5ac00f485fd794b",
+      "size_bytes": 843,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/modules/context/tests/test_int00_contracts.py",
+      "blob": "dbb46086b6023eb4224d812080791d55cdc5b323",
+      "sha256": "1e5defaa4b6cf1752ab6cac00914d29072165f60a2e628111d63b06879831975",
+      "size_bytes": 25833,
+      "mode": "100644",
+      "status": "A"
+    },
+    {
+      "path": "infra/modules/context/variables.tf",
+      "blob": "fe03a8897925eee76f105f2792f2b8cb7b96ad3a",
+      "sha256": "a796955d76c5e1d72ec18bffdb534a83fa85d799813c51856d28acaf272e09d1",
+      "size_bytes": 936,
+      "mode": "100644",
+      "status": "A"
+    }
+  ],
+  "manifest_decision": "OD-INT00-NARROW-20261129",
+  "full_route": "FULL_REQUIRED",
+  "test_expectations": {
+    "python_test_ids": [
+      "test_catalog_inventory",
+      "test_context_scope",
+      "test_dependency_cycles",
+      "test_interface_ids",
+      "test_legacy_contract",
+      "test_missing_producer",
+      "test_open_consumers_block",
+      "test_owner_single_writer",
+      "test_profile_expectation",
+      "test_region_fail_closed",
+      "test_root_catalog_digest",
+      "test_state_key_contract"
+    ],
+    "terraform_test_ids": [
+      "context_valid",
+      "context_invalid_scope"
+    ]
+  },
+  "ruleset": {
+    "id": 28391004,
+    "active": true,
+    "protected": true,
+    "bypass_actors": 0,
+    "required_checks": [
+      "PR Safety CI",
+      "static-contracts",
+      "Integration trusted premerge"
+    ],
+    "ref_scope": "refs/heads/integration/**"
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "record": "existing; no renewal",
+    "event_policy": "configured per Owner report; hosted behavior unverified"
+  },
+  "conditions": [
+    "Create absent impl/int-00 exactly from v3. Publish only the 14 byte-identical reviewed source files, single commit parent exact base; verify actual remote tree, blobs, paths, mode and parent before PR. No source edits.",
+    "Native test from reviewer is retained as conditional evidence; only authorized hosted gate satisfies mandatory native acceptance. No retry of denied local operation, no waiver.",
+    "Verify reusable caller, referenced_workflows, concurrency, exact trusted premerge receipt, Full CI, F38, all required status and actual event policy before squash. No real AWS or protected ref mutation, no OD-HO-06 until accepted."
+  ]
+}

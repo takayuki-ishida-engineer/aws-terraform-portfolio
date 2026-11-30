@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-INT00-V3-EXACT-REBIND-20261130-PUB",
+  "prior_evidence": "9af38040ce91e71bb5e64a08ee89e71b650a8836",
+  "source_baseline_head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "source_baseline_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "files": [
+    {
+      "path": "INT00_V3_Exact_Rebind.json",
+      "sha256": "0b028367b4f39143a024c479bb019ba05e6c34a371da373b0356681b23e9cf0e"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "5a978254c3c205cc21b273965091710358de0bf1d75213aacb7c8f4b5f90ecca"
+    }
+  ]
+}
