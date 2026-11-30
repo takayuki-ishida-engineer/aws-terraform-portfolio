@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CIQUAL-INT00-COUNT-ACCEPT-20261130-PUB",
+  "prior_evidence": "3df0239c1fe146102ed9e3867bbd8bae754c67ad",
+  "source_baseline_head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "source_baseline_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "files": [
+    {
+      "path": "CIQUAL_INT00_Count_Acceptance.json",
+      "sha256": "7fc1e837ade135df75a052729bea703286c710c9245b92037f99b9c37714d867"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "72a10cd0b156d4b788420deaa45c3bae3cb097b5f584df719b2c7d17b39ffe29"
+    }
+  ]
+}

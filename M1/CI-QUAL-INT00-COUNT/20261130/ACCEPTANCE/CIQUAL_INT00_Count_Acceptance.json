@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-INT00-COUNT-ACCEPT-20261130",
+  "publication_decision_id": "OD-CIQUAL-INT00-COUNT-ACCEPT-20261130-PUB",
+  "authority": "OD-DELEGATION-01; delegated exact technical decision; no waiver",
+  "checked_at_utc": "2026-11-30T23:19:08.887Z",
+  "prior_evidence": "3df0239c1fe146102ed9e3867bbd8bae754c67ad",
+  "status": "MAIN_CI_REMEDIATION_ACCEPTED_SCOPED; INT00_NOT_ACCEPTED",
+  "pr": 116,
+  "squash": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "reviewed_head": "8809151af2cc799d69b9c1054d8ae1c6f011106f",
+  "parent": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "merged_at": "2026-11-30T23:17:39Z",
+  "github_signature_verified": true,
+  "main_protected": true,
+  "merge_check": {
+    "actual_execution_utc": "2026-11-30T23:18:24.600640Z",
+    "rc": 0,
+    "native_merge_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+    "script_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+    "script_sha256": "59ad6c20d7cff0e84d6744f9d1f1c3825cd49245c168f0df342295fabe08a4dd",
+    "method": "Exact reviewed private bundle cloned to isolated scratch; remote HEAD and squash reconstructed and hash-verified against GitHub objects; actual native merge-tree and script run. No user workstation or remote Git writes in check."
+  },
+  "postmerge": {
+    "run": 46535309436,
+    "job": 142259554454,
+    "event": "push",
+    "attempt": 1,
+    "head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+    "conclusion": "success",
+    "all_steps_success": true,
+    "scope": "Offline static contracts, no emulator runtime"
+  },
+  "security_valid_until": "2026-12-02T00:00:00Z",
+  "limits": [
+    "No new Full rerun on identical squash tree. No native INT acceptance, successor route or OD-HO-06 release.",
+    "No risk waiver or real AWS."
+  ],
+  "pr_plan": {
+    "before": 17,
+    "remaining": 16,
+    "m1_remaining": 1,
+    "open": 0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-INT00-V3-CREATE-20261130",
+  "files": [
+    {
+      "path": "INT00_V3_Create_Decision.json",
+      "sha256": "117fdb65580a8e11b33bd70e9c7755e0aad652b043c82f8cf0ef68762c75bdd0",
+      "size_bytes": 1453,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw logs",
+    "Private packet",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public metadata only."
+}

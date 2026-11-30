@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CIQUAL-INT00-COUNT-ACCEPT-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_INT00_Count_Acceptance.json",
+      "sha256": "7fc1e837ade135df75a052729bea703286c710c9245b92037f99b9c37714d867",
+      "size_bytes": 1929,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw logs",
+    "Private packet",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public metadata only."
+}

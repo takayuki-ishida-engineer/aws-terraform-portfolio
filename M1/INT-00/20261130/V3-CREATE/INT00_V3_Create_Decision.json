@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V3-CREATE-20261130",
+  "publication_decision_id": "OD-INT00-V3-CREATE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; delegated exact technical decision; no waiver",
+  "checked_at_utc": "2026-11-30T23:19:08.897Z",
+  "prior_evidence": "3df0239c1fe146102ed9e3867bbd8bae754c67ad",
+  "status": "AUTHORIZE_EXACT_PROTECTED_SUCCESSOR_CREATION_ONLY",
+  "acceptance_decision": "OD-CIQUAL-INT00-COUNT-ACCEPT-20261130",
+  "base_ref": "integration/step3-v3",
+  "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "observed_absent": true,
+  "retained_refs": {
+    "integration/step3": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+    "integration/step3-v2": "dac45f70c7303a00453ba4321d98cf8b085cfcad"
+  },
+  "ruleset": {
+    "id": 28391004,
+    "enforcement": "active",
+    "scope": "refs/heads/integration/**",
+    "bypass": 0,
+    "required_checks": [
+      "PR Safety CI",
+      "static-contracts",
+      "Integration trusted premerge"
+    ],
+    "do_not_enforce_on_create": true
+  },
+  "limits": [
+    "Creation only at exact accepted main. Readback before PR; no existing protected ref changes.",
+    "Event policy owner-reported configured; actual trusted premerge and reusable workflow to be measured on INT-00 PR.",
+    "INT-00 official parent/tree, 14-path publication and mandatory gate requirements remain separate. No Section 27-A waiver."
+  ]
+}
