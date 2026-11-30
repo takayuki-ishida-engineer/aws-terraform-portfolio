@@ -90,10 +90,222 @@ class PreflightError(Exception):
     """A check could not be run (for example, an uninitialized root)."""
 
 
+import hashlib
+from datetime import datetime, timezone
+
+class Rejected(PreflightError, ValueError): pass
+
+def require(ok, why):
+    if not ok: raise Rejected(why)
+
+def canonical(obj):
+    return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+
+def timestamp(v):
+    require(isinstance(v,str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ',v), 'timestamp')
+    return datetime.fromisoformat(v.replace('Z','+00:00'))
+
+def check_catalog(catalog, expected_digest):
+    require(canonical(catalog)==expected_digest,'catalog_digest')
+    require(catalog.get('version')==1 and len(catalog.get('roots',[]))==20, 'catalog_inventory')
+    roots={r['root_id']:r for r in catalog['roots']}
+    require(len(roots)==20 and sum(r['legacy'] is True for r in roots.values())==7,'catalog_inventory')
+    return roots
+
+def verify_plan_binding(*, catalog, catalog_digest, approval, expected_approval_digest, observed, now):
+    """Exact saved-plan and state readback equality. No apply/destroy invocation."""
+    roots=check_catalog(catalog,catalog_digest)
+    require(canonical(approval)==expected_approval_digest,'approval_anchor')
+    require(approval['status']=='APPROVED' and approval['approval_id']==observed['approval_id'] and approval['operation_id']==observed['operation_id'], 'approval_scope')
+    require(isinstance(now,datetime) and now.tzinfo is not None,'trusted_clock')
+    require(timestamp(approval['issued_at'])<=timestamp(observed['retrieved_at'])<=now<=timestamp(approval['expires_at']), 'approval_freshness')
+    root=approval['root']; require(root in roots,'unknown_root')
+    require(approval['action'] in ('apply','destroy') and approval['action']==observed['action'],'operation_mismatch')
+    require(approval['backend_kind'] in roots[root]['backend_modes'], 'backend_mode')
+    scope=approval['scope']
+    require(set(scope)=={'project','environment','partition','account_id','region'} and isinstance(scope['project'],str) and re.fullmatch(r'[a-z]([a-z0-9-]{0,8}[a-z0-9])?',scope['project']) and not any(x in scope['project'] for x in ('aws','amazon','cognito')) and scope['environment'] in ('dev','stg','prod') and scope['partition']=='aws' and re.fullmatch(r'\d{12}',scope['account_id']) and scope['region'] in ('ca-central-1','us-east-1','us-east-2'), 'scope_schema')
+    for k in ('root','scope','backend_kind','backend_identity','state_presence','state_lineage','state_serial','plan_sha256','effective_input_sha256','provider_lock_sha256','source_commit','source_tree','addresses_sha256'):
+        require(approval[k]==observed[k], 'binding:'+k)
+    for k in ('plan_sha256','effective_input_sha256','provider_lock_sha256','addresses_sha256'):
+        require(isinstance(approval[k],str) and re.fullmatch(r'[a-f0-9]{64}',approval[k]), 'digest:'+k)
+    for k in ('source_commit','source_tree'):
+        require(isinstance(approval[k],str) and re.fullmatch(r'[a-f0-9]{40}',approval[k]), 'git:'+k)
+    if approval['backend_kind']=='S3':
+        pattern=roots[root]['s3_key_template'];require(isinstance(pattern,str),'s3_backend_forbidden')
+        key=pattern.format(**scope)
+        m=re.fullmatch(r's3://([a-z0-9.-]{3,63})/([A-Za-z0-9._/-]+)\?region=([a-z0-9-]+)&owner=(\d{12})',approval['backend_identity'])
+        require(m and m.group(2)==key and m.group(3)==scope['region'] and m.group(4)==scope['account_id'], 'backend_key_scope')
+    else:
+        require(re.fullmatch(r'local:[A-Za-z0-9._/-]{1,240}',approval['backend_identity']) and '..' not in approval['backend_identity'].split('/'), 'local_backend')
+    require(approval['state_presence'] in ('PRESENT','ABSENT'), 'state_presence')
+    if approval['state_presence']=='PRESENT':
+        require(isinstance(approval['state_lineage'],str) and bool(approval['state_lineage']) and type(approval['state_serial']) is int and approval['state_serial']>=0,'state_metadata')
+    else:
+        require(approval['state_lineage'] is None and approval['state_serial'] is None,'absent_state_metadata')
+    require(observed['plan_verification']=='PASS','plan_not_verified')
+    return 'STATE_BINDING_MATCH'
+
+
+ROOT_CATALOG_FILE_SHA256 = "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7"
+ROOT_CATALOG_CANONICAL_SHA256 = "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4"
+
+
+def load_root_catalog(path=None):
+    """Load only the byte-for-byte approved catalog; no candidate-derived expectation."""
+    path = Path(__file__).with_name("root_catalog.json") if path is None else Path(path)
+    require(path.is_file() and not path.is_symlink(), "catalog_path")
+    raw = path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == ROOT_CATALOG_FILE_SHA256, "catalog_file_digest")
+    catalog = json.loads(raw)
+    check_catalog(catalog, ROOT_CATALOG_CANONICAL_SHA256)
+    return catalog
+
+
 def root_directory(name, services=SERVICES):
-    if name not in ENVIRONMENT_INPUTS:
+    roots = check_catalog(load_root_catalog(), ROOT_CATALOG_CANONICAL_SHA256)
+    if name not in roots or name not in ENVIRONMENT_INPUTS or roots[name]["legacy"] is not True:
         raise PreflightError("unknown_root:" + name)
     return Path(services) / name
+
+
+# Terraform subprocesses receive only the explicitly supported workstation inputs.
+# No arbitrary CLI arguments, alternate data directory, profile, or endpoint.
+_TF_HOST_ENV = frozenset(("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP",
+    "SYSTEMROOT", "SystemRoot", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "SSL_CERT_FILE", "SSL_CERT_DIR",
+    "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
+    "CHECKPOINT_DISABLE"))
+_TF_AWS_ENV = frozenset(("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+    "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_EC2_METADATA_DISABLED", "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE"))
+
+
+def terraform_environment(root, env=None, *, offline_copy=False):
+    source = dict(os.environ if env is None else env)
+    root = Path(root).resolve()
+    # The F38 committed-values copy uses the default data directory explicitly.
+    # Only the credential-free offline copy may retain the qualified CI cache.
+    offline = (offline_copy and source.get("AWS_SHARED_CREDENTIALS_FILE") == "/dev/null" and
+               source.get("AWS_CONFIG_FILE") == "/dev/null" and
+               source.get("AWS_EC2_METADATA_DISABLED") == "true" and
+               not any(source.get(k) for k in CREDENTIAL_VARIABLES))
+    allowed = _TF_HOST_ENV | _TF_AWS_ENV | {"TF_INPUT", "TF_IN_AUTOMATION"}
+    for key in source:
+        if key == "TF_DATA_DIR" and offline and Path(source[key]).resolve() == root / ".terraform":
+            continue
+        if key == "TF_PLUGIN_CACHE_DIR" and offline and source.get("RUNNER_TEMP") and Path(source[key]).resolve() == Path(source["RUNNER_TEMP"]).resolve() / "terraform-plugin-cache":
+            allowed = allowed | {key}
+            continue
+        require(not (key.startswith(("TF_", "AWS_")) and key not in allowed), "terraform_environment_override:" + key)
+    for key in ("AWS_REGION", "AWS_DEFAULT_REGION"):
+        require(key not in source or source[key] == REGION, "terraform_environment_region")
+    for key in ("AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"):
+        require(key not in source or source[key] == "/dev/null", "terraform_environment_credential_path")
+    # TF_DATA_DIR is deliberately omitted: the qualified copy uses the default.
+    result = {k: v for k, v in source.items() if k in allowed}
+    result["TF_INPUT"] = "false"
+    return result
+
+
+def pre_init_backend(root_name, root):
+    """Refuse unapproved backend files before init, not after provider execution."""
+    root = Path(root)
+    for name in (BACKEND_OVERRIDE, BACKEND_CONFIG, ".terraform", "terraform.tfstate"):
+        require(not (root / name).is_symlink(), "unsafe_backend_path:" + name)
+    for path in root.glob("*_override.tf*"):
+        if path.name.endswith((".tf", ".tf.json")):
+            require(path.name == BACKEND_OVERRIDE, "unexpected_backend_override")
+    for name in ("override.tf", "override.tf.json"):
+        require(not (root / name).exists() and not (root / name).is_symlink(), "unexpected_backend_override")
+    backend, findings = backend_state(root_name, root, local_value(root, "project"))
+    require(not findings, "backend_preinit:" + ",".join(findings))
+    return backend
+
+
+def git_identity(root, env):
+    def read(*args):
+        process = subprocess.run(["git", *args], cwd=root, env=env, capture_output=True, text=True, check=False)
+        require(process.returncode == 0, "source_readback_failed")
+        return process.stdout.strip()
+    require(not read("status", "--porcelain", "--untracked-files=normal"), "source_worktree_dirty")
+    commit, tree = read("rev-parse", "HEAD"), read("rev-parse", "HEAD^{tree}")
+    require(all(re.fullmatch(r"[0-9a-f]{40}", x) for x in (commit, tree)), "source_identity")
+    return commit, tree
+
+
+def current_state(root, terraform, env, backend):
+    """Read only state metadata. Never emit the state or conflate read failure with absence."""
+    path = root / "terraform.tfstate"
+    require(not path.is_symlink(), "state_symlink")
+    p = subprocess.run([terraform, "state", "pull"], cwd=root, env=terraform_environment(root, env),
+                       capture_output=True, text=True, check=False)
+    require(p.returncode == 0, "state_readback_failed")
+    if not p.stdout.strip():
+        # The default local state path is independently observable. A blank S3
+        # response does not prove absence, so the candidate refuses that case.
+        require(backend is None and not path.exists(), "state_presence_unproven")
+        return ("ABSENT", None, None)
+    try:
+        state = json.loads(p.stdout)
+        lineage, serial = state["lineage"], state["serial"]
+    except (TypeError, KeyError, ValueError):
+        raise Rejected("state_metadata") from None
+    require(isinstance(lineage, str) and bool(lineage) and type(serial) is int and serial >= 0,
+                      "state_metadata")
+    return ("PRESENT", lineage, serial)
+
+
+def verified_backend(root, name, values, env):
+    """Bind the actual initialized backend, not only the proposed override file."""
+    backend, findings = backend_state(name, root, values["project"])
+    require(not findings, "backend_readback_refused")
+    metadata = root / ".terraform" / "terraform.tfstate"
+    require(not metadata.is_symlink(), "backend_metadata_symlink")
+    if metadata.is_file():
+        info = json.loads(metadata.read_text(encoding="utf-8")).get("backend")
+        require(isinstance(info, dict) and isinstance(info.get("config"), dict), "backend_metadata")
+        config = info["config"]
+        if backend is None:
+            require(info.get("type") == "local" and config.get("path") in (None, "", "terraform.tfstate"),
+                              "backend_metadata_mismatch")
+        else:
+            require(info.get("type") == "s3" and all(config.get(k) == v for k, v in backend.items()),
+                              "backend_metadata_mismatch")
+    else:
+        require(backend is None and not metadata.exists(), "backend_metadata_missing")
+    workspace = root / ".terraform" / "environment"
+    require(not workspace.is_symlink() and (not workspace.exists() or
+                      (workspace.is_file() and workspace.read_text(encoding="utf-8").strip() == "default")),
+                      "nondefault_workspace")
+    if backend is None:
+        identity = "local:" + str((root / "terraform.tfstate").resolve())
+        require(re.fullmatch(r"local:[A-Za-z0-9._/-]{1,240}", identity), "local_backend")
+        return backend, "LOCAL", identity
+    identity = f"s3://{backend['bucket']}/{backend['key']}?region={backend['region']}&owner={values['aws_account_id']}"
+    return backend, "S3", identity
+
+
+def trusted_network_origin(root, terraform, env):
+    """Derive network State and Git origin, never accept a caller-supplied identity."""
+    root = Path(root)
+    require(not automation_refusal(env), "live_handoff_refused")
+    env = terraform_environment(root, env)
+    roots = check_catalog(load_root_catalog(), ROOT_CATALOG_CANONICAL_SHA256)
+    require(root.resolve() == (REPOSITORY / roots["network"]["dev_path"]).resolve(), "network_root_path")
+    commit, tree = git_identity(root, env)
+    require(not local_file_findings("network", root), "network_origin_inputs")
+    pre_init_backend("network", root)
+    local = {key: local_value(root, key) for key in ("project", "aws_account_id")}
+    backend, kind, identity = verified_backend(root, "network", local, env)
+    values = effective_values(root, terraform, env)
+    require(all(values.get(key) == value for key, value in local.items()) and
+            not value_findings("network", values), "network_origin_values")
+    presence, lineage, serial = current_state(root, terraform, env, backend)
+    require(presence == "PRESENT", "network_state_absent")
+    require(re.fullmatch(r"[0-9a-f-]{36}", lineage), "network_state_lineage")
+    state = {"root": "network", "backend_kind": kind, "state_key": backend["key"] if backend else "terraform.tfstate",
+             "lineage": lineage}
+    # The published binding has exactly four State identity fields. Keep the
+    # serial and backend identity in the private before/after readback.
+    return state, commit, tree, {"project": values["project"], "account_id": values["aws_account_id"]}, serial, identity
 
 
 def declared_variables(root):
@@ -109,7 +321,7 @@ def effective_values(root, terraform="terraform", env=None):
     """Return every root variable's effective value as Terraform evaluates it."""
     names = declared_variables(root)
     expression = "base64encode(jsonencode({" + ", ".join(f'"{name}" = var.{name}' for name in names) + "}))\n"
-    process = subprocess.run([terraform, "console", "-no-color"], cwd=root, env=env, input=expression,
+    process = subprocess.run([terraform, "console", "-no-color"], cwd=root, env=terraform_environment(root, env, offline_copy=True), input=expression,
                              capture_output=True, text=True, check=False)
     output = process.stdout.strip()
     if process.returncode != 0 or not re.fullmatch(r'"[A-Za-z0-9+/=]+"', output):
@@ -342,6 +554,10 @@ def preflight(root_name, terraform="terraform", aws="aws", live=False, services=
     default = root_directory(root_name, services)
     root = default if root is None else Path(root)
     findings = local_file_findings(root_name, root)
+    if live and not findings:
+        refusal = automation_refusal(os.environ if env is None else env)
+        if refusal:
+            return {"root": root_name, "mode": "live", "status": "failed", "findings": [refusal]}
     values = effective_values(root, terraform, env)
     findings += value_findings(root_name, values)
     backend, backend_issues = backend_state(root_name, root, values.get("project"))

@@ -32,17 +32,26 @@ def aws_json(aws, arguments, env):
     return json.loads(process.stdout) if process.stdout.strip() else {}
 
 
-def object_versions(aws, bucket, env):
+def object_versions(aws, bucket, account, env):
     """All (Key, VersionId) pairs of object versions and delete markers."""
-    items, arguments = [], ["s3api", "list-object-versions", "--bucket", bucket]
+    items, seen, markers = [], set(), set()
+    base = ["s3api", "list-object-versions", "--bucket", bucket, "--expected-bucket-owner", account, "--no-paginate"]
+    arguments = base
     while True:
         page = aws_json(aws, arguments, env)
         for field in ("Versions", "DeleteMarkers"):
-            items += [{"Key": item["Key"], "VersionId": item["VersionId"]} for item in page.get(field) or []]
-        if not page.get("IsTruncated"):
+            for item in page.get(field) or []:
+                pair = (item["Key"], item["VersionId"])
+                preflight.require(all(isinstance(x, str) and x for x in pair) and pair not in seen, "version_inventory")
+                seen.add(pair)
+                items.append({"Key": pair[0], "VersionId": pair[1]})
+        preflight.require(type(page.get("IsTruncated")) is bool, "version_pagination")
+        if not page["IsTruncated"]:
             return items
-        arguments = ["s3api", "list-object-versions", "--bucket", bucket,
-                     "--key-marker", page["NextKeyMarker"], "--version-id-marker", page["NextVersionIdMarker"]]
+        marker = (page["NextKeyMarker"], page["NextVersionIdMarker"])
+        preflight.require(all(isinstance(x, str) and x for x in marker) and marker not in markers, "version_pagination")
+        markers.add(marker)
+        arguments = base + ["--key-marker", marker[0], "--version-id-marker", marker[1]]
 
 
 def empty_bucket(bucket, aws="aws", services=preflight.SERVICES, env=None, confirm=input, out=print):
@@ -55,16 +64,26 @@ def empty_bucket(bucket, aws="aws", services=preflight.SERVICES, env=None, confi
     if not match:
         out("Refused: only <project>-dev-s3-artifact or <project>-dev-s3-tfstate buckets are emptied.")
         return 1
-    root = Path(services) / ROOT_BY_PURPOSE[match.group(3)]
+    root = preflight.root_directory(ROOT_BY_PURPOSE[match.group(3)], services)
     project, account = preflight.local_value(root, "project"), preflight.local_value(root, "aws_account_id")
-    if project != match.group(1) or project in preflight.PLACEHOLDER_PROJECTS:
+    if (project != match.group(1) or project in preflight.PLACEHOLDER_PROJECTS or
+            any(word in project for word in ("aws", "amazon", "cognito")) or
+            not isinstance(account, str) or not re.fullmatch(r"[0-9]{12}", account) or
+            account in preflight.PLACEHOLDER_ACCOUNTS):
         out("Refused: the bucket does not belong to the project in " + str(root / preflight.LOCAL_FILE))
         return 1
     caller = preflight.caller_findings(account, aws, environment)
     if caller:
         out("Refused: " + ", ".join(caller))
         return 1
-    items = object_versions(aws, bucket, environment)
+    items = object_versions(aws, bucket, account, environment)
+    # M1 contract: never purge a nonempty State bucket. A future, separately
+    # authorized teardown must prove every registered root State is ABSENT,
+    # 90-day noncurrent version retention, and a fresh Owner approval bound to
+    # the actual inventory digest. No such execution path exists in M1.
+    if match.group(3) == "tfstate" and items:
+        out("Refused: protected State bucket requires separate verified teardown approval.")
+        return 1
     if not items:
         out(bucket + " is already empty.")
         return 0
@@ -72,9 +91,14 @@ def empty_bucket(bucket, aws="aws", services=preflight.SERVICES, env=None, confi
     if answer.strip() != bucket:
         out("Not confirmed; nothing was deleted.")
         return 1
+    current = object_versions(aws, bucket, account, environment)
+    pairs = lambda rows: {(row["Key"], row["VersionId"]) for row in rows}
+    if pairs(current) != pairs(items):
+        out("Refused: bucket version inventory changed after confirmation.")
+        return 1
     for start in range(0, len(items), 1000):
         batch = {"Objects": items[start:start + 1000], "Quiet": True}
-        result = aws_json(aws, ["s3api", "delete-objects", "--bucket", bucket, "--delete", json.dumps(batch)], environment)
+        result = aws_json(aws, ["s3api", "delete-objects", "--bucket", bucket, "--expected-bucket-owner", account, "--delete", json.dumps(batch)], environment)
         if result.get("Errors"):
             out("Some deletions failed; rerun after checking: " + json.dumps(result["Errors"][:3]))
             return 1

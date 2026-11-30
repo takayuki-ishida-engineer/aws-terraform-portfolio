@@ -371,6 +371,16 @@
       "reason": "Claude Code governance, permissions, hooks and agent instructions. Always-on CI policy includes harness regression checks. High-risk: Full CI required. Existing infrastructure test selection is unchanged."
     },
     {
+      "id": "local-root-catalog",
+      "paths": [
+        "scripts/local-workflow/root_catalog.json"
+      ],
+      "steps": [
+        "committed_values"
+      ],
+      "reason": "GUARD-01 shared root catalog changes select the existing F38 committed-values step."
+    },
+    {
       "id": "integration-contract-targets",
       "paths": [
         "infra/modules/context/**",
