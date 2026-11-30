@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CIQUAL-INT00-COUNT-PREPR-20261130-PUB",
+  "prior_evidence": "e5b0a87e23b67d05b727dc66fb0ec1ba7653e54e",
+  "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "files": [
+    {
+      "path": "CIQUAL_INT00_Count_PrePR.json",
+      "sha256": "ee2aa90c3f26a024750d647aeb08fec62fb85837dfb2accef94c0c07e6bed5e7"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "f8e0d6cb230a5160da9d68223bb90a6667c826cf8d4620c726284ef956ac1aa3"
+    }
+  ]
+}

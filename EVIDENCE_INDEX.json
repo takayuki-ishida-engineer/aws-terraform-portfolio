@@ -1814,6 +1814,28 @@
       "redistribution_inventory_sha256": "7f241be9e0a5346e7f65bdcad96fa7d215b3d3aca04d24840d5780e7c6cb993b",
       "manifest_path": "M1/INT-00/20261130/REVIEW-HOLD-REMEDIATION/MANIFEST.json",
       "manifest_sha256": "5c12f033a4f53e4152971886f81da11fc75c353fdc54a45ea0e1de2503716a98"
+    },
+    {
+      "artifact_id": "OD-CIQUAL-INT00-COUNT-PREPR-20261130",
+      "task_id": "CI-QUAL-INT00-COUNT",
+      "artifact_type": "exact-independent-prepr-qualification",
+      "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+      "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+      "original_filename": "CIQUAL_INT00_Count_PrePR.json",
+      "repository_relative_path": "M1/CI-QUAL-INT00-COUNT/20261130/PREPR/CIQUAL_INT00_Count_PrePR.json",
+      "size_bytes": 6713,
+      "sha256": "ee2aa90c3f26a024750d647aeb08fec62fb85837dfb2accef94c0c07e6bed5e7",
+      "authority": "OD-DELEGATION-01; exact technical decision and evidence; no risk acceptance or waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-CIQUAL-INT00-COUNT-PREPR-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "CLAUDE_REPORTED_FINAL_PREPR_PASS_CI_ONLY; PROJECTION_RETAINED; HOSTED_PENDING",
+      "redistribution_inventory_path": "M1/CI-QUAL-INT00-COUNT/20261130/PREPR/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "f8e0d6cb230a5160da9d68223bb90a6667c826cf8d4620c726284ef956ac1aa3",
+      "manifest_path": "M1/CI-QUAL-INT00-COUNT/20261130/PREPR/MANIFEST.json",
+      "manifest_sha256": "79fcc9bad0f88dd11ba0c29af176790d2b3b6a645573ab052cdfd2a5aa5367c8"
     }
   ]
 }

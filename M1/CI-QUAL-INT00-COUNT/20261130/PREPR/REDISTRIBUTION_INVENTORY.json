@@ -1,0 +1,20 @@
+{
+  "record_id": "OD-CIQUAL-INT00-COUNT-PREPR-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_INT00_Count_PrePR.json",
+      "sha256": "ee2aa90c3f26a024750d647aeb08fec62fb85837dfb2accef94c0c07e6bed5e7",
+      "size_bytes": 6713,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private inputs",
+    "Raw review logs",
+    "Git bundles",
+    "Patches",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived technical decision and digest summary only."
+}

@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-INT00-COUNT-PREPR-20261130",
+  "publication_decision_id": "OD-CIQUAL-INT00-COUNT-PREPR-20261130-PUB",
+  "authority": "OD-DELEGATION-01; ordinary exact pre-PR authorization only; no new risk waiver",
+  "checked_at_utc": "2026-11-30T22:40:00Z",
+  "status": "CI_REMEDIATION_MAIN_PR_AUTHORIZED_EXACT_REVIEWED_TREE_ONLY; HOSTED_PENDING; INT00_PROJECTION_NOT_AUTHORIZED_FOR_PR",
+  "prior_evidence": "e5b0a87e23b67d05b727dc66fb0ec1ba7653e54e",
+  "base": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "base_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "base_ref": "main",
+  "head_ref": "impl/ciqual-int00-count",
+  "review_head": "01f8627b6cd6d7e6b3d74422fa25a10e0cc3c172",
+  "reviewed_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "paths": [
+    {
+      "path": ".github/workflows/integration-full-ci.yml",
+      "blob": "e5b59f76bfa88080b4d557a4e8059f9434e6f5d1",
+      "sha256": "efdfb3ea2261943f309603f8c481afb7b84501d569880f15a9817b1e2d67eb1b",
+      "size_bytes": 1473,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/README.md",
+      "blob": "ef03745c463376041256ded2225aff13dced23ec",
+      "sha256": "f19045d97cbf1bd7279231b271649f014cd690cbf9fd2ab84e80322a1caa84f5",
+      "size_bytes": 29947,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/full_ci_trigger.py",
+      "blob": "ba0f71db3cbd225f68eb546205b9d0c416c8de33",
+      "sha256": "cdeba6cc77f25515dec35470c59b799355655d03d406256a0b0ee43a9994fa37",
+      "size_bytes": 10475,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/integration_contract.json",
+      "blob": "befb2181e8efc5958dc66557542f0feb3a74df65",
+      "sha256": "81b88a25300a02dc034d2b71497d0746bc2499ce71ab31c11644bb9eb8baa5a9",
+      "size_bytes": 57565,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/integration_evidence.py",
+      "blob": "a66103f1214f7b833fb92ad9756b24dea136cfc3",
+      "sha256": "90a1daf061cb1fcb2c50b9918ddd9150aaa4ae62ca209ca858fd3882490e5085",
+      "size_bytes": 25420,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/integration_full_route.py",
+      "blob": "1dd43dd5da7da2e4e9a920dbd3d479fd2750f02b",
+      "sha256": "cd453a9f1a8b0fbbc109e2b0e39e8de7f8a09513004f9005282cb706a6ec3782",
+      "size_bytes": 9195,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/integration_premerge.py",
+      "blob": "1a90f5326ead85a1150cf459a4e22dc97a429d9f",
+      "sha256": "efd8110eba768f8f886f4601dc061a62c7f0fdc57a1061f98b44b2630f94d4b1",
+      "size_bytes": 27373,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/safety_checks.py",
+      "blob": "3dfbf76aa9988fd891e009f98adc70ba87dc3498",
+      "sha256": "8c5bd0ed2da29f952eee532b1e9a3e5928707ab576aa0958d0139754c7d25191",
+      "size_bytes": 21888,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/test_ci.py",
+      "blob": "8460cfc9b4aa07b909f5cc6ea3d06f50537a0b13",
+      "sha256": "2582c05ef1bdde3873b3da1a21d2c43cf3232fe8cdd83bdb55e39f1d27aa02c4",
+      "size_bytes": 111565,
+      "mode": "100644",
+      "status": "M"
+    },
+    {
+      "path": "scripts/ci/test_ci_integration.py",
+      "blob": "6e9a93ec24f5aaecb998a8b071dd167fe872c194",
+      "sha256": "1710073d29668aae3bdd622ff76dafee3db26e5b4e8297065441ab32bdcb7b23",
+      "size_bytes": 61495,
+      "mode": "100644",
+      "status": "M"
+    }
+  ],
+  "packet": {
+    "sha256": "ae162173082fbcf583c56987c1a6b76f72a14bbea45f542e46dde3b53c1af15d",
+    "manifest_sha256": "ac9faede211e17d7a6745cebbee2aa5a4c3126149db6b8fc212c292669c01f3f",
+    "bundle_sha256": "6761a201e7a51a23cebba472ca7fb9a236c586211c0a8c8a8ce87d8e34aba138",
+    "checksums": "46/46 direct packet verification; private bundle and input bytes not published"
+  },
+  "review": {
+    "source": "Owner-relayed Claude final independent review; reported measurements, not direct ChatGPT rerun",
+    "findings": "All 3 previous findings resolved; no mandatory CI correction",
+    "ci": {
+      "configurations": 22,
+      "closure": "PASS 93 paths; 10 current changes; unknown 0; downloads 9",
+      "ci_policy": "73/97 PASS",
+      "ci_integration": "91/63 PASS including T26/T33",
+      "local_workflow": "59 PASS",
+      "public_scope": "CI 10 modified files only"
+    },
+    "projection": {
+      "head": "82d9cc252d9cfd1254d9adbd8f50f61856f9d2bf",
+      "parent": "01f8627b6cd6d7e6b3d74422fa25a10e0cc3c172",
+      "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+      "configurations": 23,
+      "closure": "PASS current changes 0; unknown 0",
+      "ci_policy": "73/97 PASS",
+      "ci_integration": "91/63 PASS",
+      "local_workflow": "59 PASS",
+      "python": "12/12 PASS",
+      "native_report": "fmt/init/validate rc0, 2/2 tests and 10 supplemental checks reported",
+      "native_acceptance": "NOT_TESTED for mandatory acceptance due to unresolved Section 27-A retry classification; do not use disputed local native evidence as formal gate. Use already authorized hosted Full CI as independent evidence, no retry of denied local operation.",
+      "public_scope": "14 additions only, corrected profiles and roots, no private originals"
+    }
+  },
+  "security": {
+    "existing_valid_until": "2026-12-02T00:00:00Z",
+    "review_checked_at": "2026-11-30T22:37:00Z",
+    "review_scope": "No new tools, actions, downloads or privileges. Reviewer no new trigger found via search summaries; not full database verification.",
+    "direct_release_readback": [
+      "https://github.com/hashicorp/terraform/releases/tag/v1.17.1",
+      "https://github.com/hashicorp/terraform/releases/tag/v1.17.2",
+      "https://ubuntu.com/security/notices/USN-8720-1"
+    ],
+    "limits": "No formal renewal. GHSA pages unavailable via web direct read. Reassess triggers and validity before merge. No pin change or waiver."
+  },
+  "conditions": [
+    "Publish only exact reviewed CI source tree via new implementation branch; no protected ref write. Verify main unchanged, one parent, all 10 paths and blobs, hosted Full/F38/PR Safety/offline and exact run/attempt/tree, no active queue or unresolved review before squash.",
+    "No INT-00 PR until main acceptance, exact new protected v3 creation Decision, projected tree and actual parent readback, and remaining applicable gates. Old v2 retained.",
+    "No raw logs, private inputs, bundle or patches published. No real AWS/state/credentials, bypass, protection or security waiver. OD-HO-06 remains blocked."
+  ],
+  "pr_plan": {
+    "remaining": 17,
+    "m1_remaining": 2,
+    "additional": 1
+  }
+}
