@@ -1,0 +1,16 @@
+{
+  "record_id": "OD-PROOF-P5-P6-PARTIAL-20261130",
+  "files": [
+    {
+      "path": "P5_P6_Partial_Actual.json",
+      "sha256": "3cc4597a254e3f40b1c24a855dacfde0ef8bb4466d9e18a23d5696f0ca934cb3",
+      "size_bytes": 5066,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git protection and CI procedure metadata only."
+}

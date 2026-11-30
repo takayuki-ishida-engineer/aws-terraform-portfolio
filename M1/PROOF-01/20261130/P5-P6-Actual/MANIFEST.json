@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-PROOF-P5-P6-PARTIAL-20261130-PUB",
+  "prior_evidence": "03331489be1548f2bb29bfd11115d8a309f69393",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "P5_P6_Partial_Actual.json",
+      "sha256": "3cc4597a254e3f40b1c24a855dacfde0ef8bb4466d9e18a23d5696f0ca934cb3"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "930acc7cf13752023312e0bf49881119e554f951d4e050dfd79a49bf8204044b"
+    }
+  ]
+}

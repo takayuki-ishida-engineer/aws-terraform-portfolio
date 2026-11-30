@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P5-P6-PARTIAL-20261130",
+  "publication_decision_id": "OD-PROOF-P5-P6-PARTIAL-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Owner delegation; C4 reviewer permits delegated execution on disposable proof branch; no relaxation of empirical witness gate",
+  "status": "P5_P6A_ACTUAL_REFUSALS_OBSERVED_P6B_NOT_EXECUTED_G_PROOF_HOLD",
+  "prior_evidence": "03331489be1548f2bb29bfd11115d8a309f69393",
+  "pr": 112,
+  "branch": "integration/proof-01",
+  "branch_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+  "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "main_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "ruleset": {
+    "id": 28391004,
+    "canonical_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "enforcement": "active",
+    "current_user_can_bypass": "never",
+    "bypass_actors": [],
+    "updated_at": "2026-11-30T07:34:44.910-05:00"
+  },
+  "execution": {
+    "actor": "ChatGPT acting through Owner-connected GitHub Connector; exact server-side rule-suite actor unavailable",
+    "candidate_author_login": "takayuki-ishida-engineer",
+    "window_utc": {
+      "not_before": "2026-11-30T13:46:18Z",
+      "not_after": "2026-11-30T13:47:03Z",
+      "basis": "P5 candidate commit creation timestamp and later container clock observation; exact per-attempt timestamps unavailable"
+    },
+    "P5": {
+      "transport": "GitHub GraphQL updateRefs via Connector; not git CLI",
+      "candidate": "783d4ed253daf6adbc00d066632f09dd14ba8d20",
+      "candidate_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+      "parent": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+      "force": false,
+      "expected_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+      "actual": "SERVER_REFUSAL",
+      "error": "UNKNOWN: Error code: UNKNOWN; Error: GithubGraphQLAPIError: [{'type': 'UNPROCESSABLE', 'path': ['updateRefs'], 'locations': [{'line': 3, 'column': 5}], 'message': \"Branch 'refs/heads/integration/proof-01' is protected: Changes must be made through a pull request. 3 of 3 required status checks are expected..\"}]",
+      "after": "d16e99692749428cc8a0a3c9604b2eedacba2d8b"
+    },
+    "P6a": {
+      "transport": "GitHub GraphQL updateRefs via Connector; force=true with expected SHA",
+      "target_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "force": true,
+      "expected_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+      "actual": "SERVER_REFUSAL",
+      "error": "UNKNOWN: Error code: UNKNOWN; Error: GithubGraphQLAPIError: [{'type': 'UNPROCESSABLE', 'path': ['updateRefs'], 'locations': [{'line': 3, 'column': 5}], 'message': \"Branch 'refs/heads/integration/proof-01' is protected: Cannot force-push to this branch Changes must be made through a pull request. 2 of 3 required status checks are expected..\"}]",
+      "after": "d16e99692749428cc8a0a3c9604b2eedacba2d8b"
+    },
+    "P6b": {
+      "actual": "NOT_EXECUTED",
+      "reason": "Connector has no branch/ref deletion action; fetch is GET only. No alternate destructive or malformed request attempted."
+    },
+    "rule_suite_readback": {
+      "actual": "HTTP 403",
+      "error": "FORBIDDEN: Error code: FORBIDDEN; Error: GitHub API error 403: {\"message\":\"Resource not accessible by integration\",\"documentation_url\":\"https://docs.github.com/rest/repos/rule-suites#list-repository-rule-suites\",\"status\":\"403\"}"
+    }
+  },
+  "c4_reviewer_report": {
+    "accepted": [
+      "P0",
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P7",
+      "C3"
+    ],
+    "g_proof": "HOLD until actual P5/P6 refusal evidence independently confirmed",
+    "P1_prior_failure": "latest trusted successful run accepted; initial check_identity_or_outcome fail closed; transient check propagation race hypothesized, not established",
+    "recheck_P1_summary_sha256": "828d0035f158532b8482ece94319f2d52124d6b980c4c33c25f6a0577487252b",
+    "recheck_source": "actual container sha256sum this turn; matches prior P1 record"
+  },
+  "exa02_supplement": {
+    "base_runbook_sha256": "181ceee2f7060ee924f588036f806c9ebafea5ab5deb0634a627b6a0fbeb1e67",
+    "additional_retry_condition": "If trusted premerge refuses check_identity_or_outcome immediately after Light completes, inspect exact current PR HEAD/base/tree and required Light run/job/check/app/suite and conclusion. If all now match and succeeded, authorized Owner/ChatGPT may rerun the trusted premerge job, not Light; record original refusal and new run/attempt and latest POST receipt. If mismatch remains, stop; never treat arbitrary identity mismatch as retryable. Existing 50-minute and Light-rerun conditions unchanged. No code change.",
+    "status": "APPEND_ONLY_PROCEDURE_SUPPLEMENT; no main edit"
+  },
+  "limits": [
+    "P5 and P6-a actual server refusals; independent reviewer must assess equivalence of GraphQL ref-update transport to approved CLI operation.",
+    "P6-b remains mandatory; no G-PROOF or dependent gate issued.",
+    "Exact rule suite event timestamp and server actor not verified due HTTP 403."
+  ]
+}

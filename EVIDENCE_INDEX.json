@@ -1418,6 +1418,28 @@
       "redistribution_inventory_sha256": "12466f54fd4f044b7664086ad8929b182f77cf25d6ada1e3820bcc194154c46b",
       "manifest_path": "M1/PROOF-01/20261130/P5-P6/MANIFEST.json",
       "manifest_sha256": "6a49ae284d0c9d17c8e9a1fdb5465c6ad1cccf8840fb201a9cd309cd360d0742"
+    },
+    {
+      "artifact_id": "OD-PROOF-P5-P6-PARTIAL-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p5-p6a-actual-refusal-p6b-hold",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P5_P6_Partial_Actual.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P5-P6-Actual/P5_P6_Partial_Actual.json",
+      "size_bytes": 5066,
+      "sha256": "3cc4597a254e3f40b1c24a855dacfde0ef8bb4466d9e18a23d5696f0ca934cb3",
+      "authority": "OD-DELEGATION-01; Owner delegation; C4 reviewer permits delegated execution on disposable proof branch; no relaxation of empirical witness gate",
+      "owner_authorization_sha256": "302d2e2825c5d99a3979683624da5f4e742793759d7322c608255f67cddea399",
+      "owner_publication_decision_id": "OD-PROOF-P5-P6-PARTIAL-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "P5_P6A_ACTUAL_REFUSAL_OBSERVED; P6B_NOT_EXECUTED; C4_FINAL_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P5-P6-Actual/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "930acc7cf13752023312e0bf49881119e554f951d4e050dfd79a49bf8204044b",
+      "manifest_path": "M1/PROOF-01/20261130/P5-P6-Actual/MANIFEST.json",
+      "manifest_sha256": "864a04d09e931b62d6af1655fa89fb4ef0b39aed97a2252f36e994e9def50096"
     }
   ]
 }
