@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-CI-FIX-2-PREQUALIFICATION-20261130",
+  "files": [
+    {
+      "path": "CI_FIX_2_Qualification.json",
+      "sha256": "4732863723df68bd96eb927367f9ff4bf4bce882b427fade9fb1a5c14ca0479d",
+      "size_bytes": 4048,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw private reviewer output",
+    "Private policy/contracts",
+    "Credentials and state"
+  ],
+  "review": "Public Git identifiers and derived test-result metadata only."
+}

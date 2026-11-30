@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-2-PREQUALIFICATION-20261130",
+  "publication_decision_id": "OD-CI-FIX-2-PREQUALIFICATION-20261130-PUB",
+  "authority": "OD-DELEGATION-01; user standing delegation; independent pre-commit and committed-HEAD reviewer approval supplied by Owner",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "candidate": "d2a51f7ad21008919c38e7bea701d27188266be2",
+  "base": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+  "tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "contract_blob": "9e3fac8ba0a458040db0b8076448261adfa50eaf",
+  "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+  "prior_evidence": "50a1e735f844fb13320826d952d0ba6564137442",
+  "security_record": {
+    "checked_at": "2026-11-29T13:24:09+00:00",
+    "valid_until": "2026-12-02T00:00:00+00:00",
+    "readback": {
+      "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+      "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+      "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+      "dispositions": {
+        "NOT_AFFECTED_SCOPED": 33,
+        "NONBLOCKING_RESIDUAL_RISK": 55,
+        "UNDER_INVESTIGATION": 0
+      },
+      "trigger_events": []
+    },
+    "limits": "Independent reviewer readback 2026-11-29: KEV v2026.11.27 no closure match; no new advisory/fixed release for Terraform 1.17.0, gpg 2.4.4-2ubuntu17.6, actions/checkout@3d3c42e5, setup-terraform@dfe3c3f8. New CI-FIX elements: pull_request_target with Owner-approved read scopes plus statuses:write, api.github.com REST, git/terraform subprocess; no new tool/version/download/action. valid_until bounded by GitHub pull_request_target checkout enforcement on 2026-12-02; reassess then. Not a fresh CORE scan; no risk acceptance renewal."
+  },
+  "approved_blobs": {
+    "scripts/ci/integration_catalog.py": "ddd644b71ca0628df69966abe473e8d2c71fae7d",
+    "scripts/ci/integration_contract.json": "9e3fac8ba0a458040db0b8076448261adfa50eaf",
+    "scripts/ci/integration_premerge.py": "465900803a97003640feb034f0faa13da7960681",
+    "scripts/ci/test_ci_integration.py": "4345cbef671d82cf98ab0e6be79ded8e81cd4411"
+  },
+  "qualification": {
+    "reviewer": "Claude",
+    "source": "Owner-relayed independent committed-HEAD qualification; raw logs not supplied",
+    "classification": "INDEPENDENTLY_REPRODUCED_REVIEWER_REPORTED_TO_CHATGPT",
+    "reviewer_verdict": "PUSH_PERMITTED_AFTER_QUALIFICATION_EVIDENCE",
+    "precommit_review": "PASS exact four-file patch including C-2",
+    "tests": {
+      "ci_policy": {
+        "expected_total": 73,
+        "reported_outcome": "OK; failures 0",
+        "observed_total": null,
+        "observed_mutations": 97,
+        "limitation": "Execution count line not retrieved; do not claim observed 73/73."
+      },
+      "ci_int_contract": {
+        "passed": 77,
+        "total": 77,
+        "mutations": 53,
+        "T26": "PASS",
+        "T33": "PASS"
+      }
+    },
+    "checks": {
+      "file_scope": 4,
+      "closure": "passed_finite_scope",
+      "comparison_base": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+      "unknown": 0,
+      "security_status": "FIXED_RECORD_BOUND",
+      "impact": "PASS",
+      "impact_files": 452,
+      "impact_configurations": 22,
+      "generator": "PASS",
+      "git_diff_check_rc": 0,
+      "suites": 39,
+      "metrics": 156,
+      "selectable": 35,
+      "always": 8
+    },
+    "local_limitation": "ChatGPT verified exact remote candidate and contract SHA256, did not execute reviewer tests; qualifying Terraform 1.17.0 real init/test deferred to INT-00 CI."
+  },
+  "limits": [
+    "One publication of exact candidate; no new implementation commit",
+    "All Hosted CI, C2 exact readback and squash must finish before 2026-12-02T00:00:00Z; stop if expired",
+    "PR 112 stays draft on P0 HOLD pending accepted fix and FF sync",
+    "Not Hosted CI acceptance, G-PROOF, GUARD TA, M1 completion or M2 release"
+  ]
+}

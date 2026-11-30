@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CI-FIX-2-PREQUALIFICATION-20261130-PUB",
+  "prior_evidence": "50a1e735f844fb13320826d952d0ba6564137442",
+  "source_baseline_head": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+  "source_baseline_tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+  "files": [
+    {
+      "path": "CI_FIX_2_Qualification.json",
+      "sha256": "4732863723df68bd96eb927367f9ff4bf4bce882b427fade9fb1a5c14ca0479d"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "d542d46327f470f23db603c7152037be32b1b158a4817b2b194c95ac90f99e88"
+    }
+  ]
+}

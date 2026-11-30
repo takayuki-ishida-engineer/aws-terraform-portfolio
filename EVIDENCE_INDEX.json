@@ -1198,6 +1198,28 @@
       "redistribution_inventory_sha256": "439615390ed1756800b63b6451ff643a72513e1795be327729d74bfc58c06dd3",
       "manifest_path": "M1/PROOF-01/20261130/P0/MANIFEST.json",
       "manifest_sha256": "5f0b493b5eefe87dce4ff730f5b81be8b67ed5c6264404dd0070e74a2abe1f83"
+    },
+    {
+      "artifact_id": "OD-CI-FIX-2-PREQUALIFICATION-20261130",
+      "task_id": "CI-FIX-2",
+      "artifact_type": "exact-candidate-prequalification",
+      "source_baseline_head": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+      "source_baseline_tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+      "original_filename": "CI_FIX_2_Qualification.json",
+      "repository_relative_path": "M1/CI-FIX-2/20261130/CI_FIX_2_Qualification.json",
+      "size_bytes": 4048,
+      "sha256": "4732863723df68bd96eb927367f9ff4bf4bce882b427fade9fb1a5c14ca0479d",
+      "authority": "OD-DELEGATION-01; user standing delegation; independent pre-commit and committed-HEAD reviewer approval supplied by Owner",
+      "owner_authorization_sha256": "2998be07c9ec2e929dc604e73257c08d546ccfd84a365ef00e47722def5afe49",
+      "owner_publication_decision_id": "OD-CI-FIX-2-PREQUALIFICATION-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PUSH_PERMITTED; CI_POLICY_COUNT_LINE_NOT_RETRIEVED; CI_INT_77_PASS",
+      "redistribution_inventory_path": "M1/CI-FIX-2/20261130/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "d542d46327f470f23db603c7152037be32b1b158a4817b2b194c95ac90f99e88",
+      "manifest_path": "M1/CI-FIX-2/20261130/MANIFEST.json",
+      "manifest_sha256": "d7680e9ee42751c81a4c1f4e464c5184d5b71173e8611d31090766705c70d303"
     }
   ]
 }
