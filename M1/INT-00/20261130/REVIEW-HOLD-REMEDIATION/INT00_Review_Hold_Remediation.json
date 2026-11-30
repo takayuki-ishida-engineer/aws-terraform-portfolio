@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-REVIEW-HOLD-REMEDIATION-20261130",
+  "publication_decision_id": "OD-INT00-REVIEW-HOLD-REMEDIATION-20261130-PUB",
+  "authority": "OD-DELEGATION-01; exact remediation scope and ordinary technical Decisions; no new risk acceptance or waiver",
+  "checked_at_utc": "2026-11-30T22:27:05.006Z",
+  "status": "ORIGINAL_INT00_PR_HOLD; PRIVATE_MAIN_CI_REMEDIATION_AND_PROJECTED_INT00_QUALIFICATION_AUTHORIZED",
+  "prior_evidence": "01e060bf8d20bec5052ea832b831a5214a2d3a8b",
+  "base": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "independent_review": {
+    "source": "Owner-relayed final Claude review",
+    "head": "4d8c032410e6c65de42d6ecf02410b3fd537d070",
+    "tree": "d2bc908ad51ca265459efcb77df53ba1b875adca",
+    "disposition": "PR_NOT_AUTHORIZED",
+    "identity": "PASS; all 14 additions and 49 packet files verified",
+    "ci_policy": "72/73 FAIL; 97 mutations NOT_CONFIRMED",
+    "ci_integration": "91/91 and 63 negatives PASS on original tree",
+    "closure": "PASS on original tree",
+    "local_workflow": "59 PASS on original tree",
+    "native": "NOT_TESTED; guard denied ambiguous redirect, no bypass or retry",
+    "findings": [
+      "Hardcoded 22 Terraform configurations fails with registered context (23).",
+      "Profile scopes and notes were normalized/dropped.",
+      "Six root fields were omitted."
+    ],
+    "limitations": "Reviewer reports one HashiCorp checkpoint connection; no AWS. Original source/publication review not a qualification of changed bytes."
+  },
+  "remediation": {
+    "ci": {
+      "task": "CI-QUAL-INT00-COUNT",
+      "base_ref": "main",
+      "head_ref": "impl/ciqual-int00-count",
+      "paths": [
+        ".github/workflows/integration-full-ci.yml",
+        "scripts/ci/README.md",
+        "scripts/ci/full_ci_trigger.py",
+        "scripts/ci/integration_contract.json",
+        "scripts/ci/integration_evidence.py",
+        "scripts/ci/integration_full_route.py",
+        "scripts/ci/integration_premerge.py",
+        "scripts/ci/safety_checks.py",
+        "scripts/ci/test_ci.py",
+        "scripts/ci/test_ci_integration.py"
+      ],
+      "planned_prs": 1,
+      "local_candidate_head": "01f8627b6cd6d7e6b3d74422fa25a10e0cc3c172",
+      "local_candidate_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+      "reason": "Trusted integration base prohibits scripts/ci and .github paths; exact INT-00 manifest has only 14 paths. Correct CI test with fixed floor and registered optional configurations; preserve test identities/counts, add positive and negative fixture assertions within existing case. New exact successor ref and wrapper pin in same main CI PR. No policy/ruleset change."
+    },
+    "successor": {
+      "old_ref": "integration/step3-v2",
+      "old_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+      "old_ref_retained": true,
+      "proposed_new_ref": "integration/step3-v3",
+      "observed_absent": true,
+      "creation_authorization": "NOT_YET_AUTHORIZED; separate exact postmerge Decision required; accepted main only",
+      "ruleset": 28391004
+    },
+    "int00": {
+      "target_after_acceptance": "integration/step3-v3",
+      "head_ref": "impl/int-00",
+      "writer_manifest": "OD-INT00-NARROW-20261129",
+      "paths_unchanged": 14,
+      "corrected_paths": [
+        "infra/catalog/profiles/contracts.json",
+        "infra/catalog/directories.json",
+        "infra/modules/context/tests/test_int00_contracts.py"
+      ],
+      "source_row_digests": {
+        "profiles": "65f055c015857ac501b7de8d75aecaea905313eb83f75d48dd67f31a8a4fd627",
+        "roots": "10273688a88cb05b371861687ed7a43538a9a50cecaa0aa3e0903d95c0f8b9a6"
+      },
+      "projected_local_head": "82d9cc252d9cfd1254d9adbd8f50f61856f9d2bf",
+      "projected_local_tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+      "projection_only": true,
+      "pr_use": "HOLD until new main accepted, new base created, actual parent/tree readback, independent scope review and required qualification"
+    }
+  },
+  "local_observed": {
+    "fixed_count_regression": "PASS both 22 and 23, optional context add/absent and missing/unknown cases",
+    "corrected_int00_python": "12/12 PASS",
+    "static": "Impact 455/455 and 469/469; workflow generator and seven workflow safety checks pass on both; 15 guards and hygiene pass; 10 and 14 change checks pass",
+    "ci_integration_subset": "89/89 each, 63 negatives each; T26/T33 NOT_TESTED_LOCAL_GPG_PIN_MISMATCH",
+    "full_ci_policy": "PENDING LOCAL RUN; no full PASS asserted"
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "record": "unchanged; fresh independent security review of delta required; do not infer renewal",
+    "no_new_tool_version_or_external_action_or_download": true
+  },
+  "pr_budget": {
+    "prior_remaining": 16,
+    "planned_remaining": 17,
+    "m1_prior": 1,
+    "m1_planned": 2,
+    "open": 0,
+    "extra_prs": 1,
+    "reason": "Unavoidable main CI correction outside fixed INT-00 scope; no extra PR for catalog correction, successor creation or evidence."
+  },
+  "limits": [
+    "No remote implementation commit/branch/PR, protection change, force, bypass, AWS operation, or security waiver.",
+    "Existing v2 remains unchanged and unused; no new successor until accepted main and exact creation Decision.",
+    "No hosted integration receipt or OD-HO-06 release. B-05/V-01/D-04-EX01/OD-08-13 remain blocked.",
+    "Independent review must address actual changed closure, security and source; formal PR use remains gated."
+  ]
+}

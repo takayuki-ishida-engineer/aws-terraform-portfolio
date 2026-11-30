@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-INT00-REVIEW-HOLD-REMEDIATION-20261130-PUB",
+  "prior_evidence": "01e060bf8d20bec5052ea832b831a5214a2d3a8b",
+  "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "files": [
+    {
+      "path": "INT00_Review_Hold_Remediation.json",
+      "sha256": "5ac9557e909d976454f4e42cf59a0b4a7f4bf1917dfc0606bc6e196841f6dfe5"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "7f241be9e0a5346e7f65bdcad96fa7d215b3d3aca04d24840d5780e7c6cb993b"
+    }
+  ]
+}

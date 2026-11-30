@@ -1,0 +1,19 @@
+{
+  "record_id": "OD-INT00-REVIEW-HOLD-REMEDIATION-20261130",
+  "files": [
+    {
+      "path": "INT00_Review_Hold_Remediation.json",
+      "sha256": "5ac9557e909d976454f4e42cf59a0b4a7f4bf1917dfc0606bc6e196841f6dfe5",
+      "size_bytes": 5568,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Original private review logs",
+    "Private input archives",
+    "Git bundles",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived decision and technical readback summary only."
+}
