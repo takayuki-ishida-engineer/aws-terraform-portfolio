@@ -1616,6 +1616,28 @@
       "redistribution_inventory_sha256": "3f27e7e9aac142ee1eeabab5778986d7e51ae7209106d9127b34477bf6bf5474",
       "manifest_path": "M1/INT-00/20261130/START/MANIFEST.json",
       "manifest_sha256": "52bea3e8eb58ae9720808f55a467ea1e6ea1522817740927f5d8ccba09276200"
+    },
+    {
+      "artifact_id": "OD-INT00-HOLD-FULL-ROUTE-20261130",
+      "task_id": "INT-00",
+      "artifact_type": "mandatory-gate-conflict-hold",
+      "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+      "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+      "original_filename": "INT00_Full_Route_Hold.json",
+      "repository_relative_path": "M1/INT-00/20261130/FULL-ROUTE-HOLD/INT00_Full_Route_Hold.json",
+      "size_bytes": 2699,
+      "sha256": "6635082d2a2815a90ef7151323ef286639b96f68473bc9c48be2528efc5eb3bc",
+      "authority": "OD-DELEGATION-01; stop on incompatible mandatory gates, no waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-INT00-HOLD-FULL-ROUTE-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "STATIC_READBACK_HOLD; NO_CLAUDE_REVIEW_REQUESTED",
+      "redistribution_inventory_path": "M1/INT-00/20261130/FULL-ROUTE-HOLD/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "527547543ab579fe30052f98bc3be02d61acf3a1031fc57a5e684dd8979c2bc6",
+      "manifest_path": "M1/INT-00/20261130/FULL-ROUTE-HOLD/MANIFEST.json",
+      "manifest_sha256": "0f6f0295240015846675a3e3f6835ff4de50991b182b5d97e9481e50803eb469"
     }
   ]
 }

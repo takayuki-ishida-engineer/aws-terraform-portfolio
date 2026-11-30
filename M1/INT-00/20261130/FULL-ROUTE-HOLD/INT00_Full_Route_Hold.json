@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-HOLD-FULL-ROUTE-20261130",
+  "status": "HOLD_AFFECTED_INT00_IMPLEMENTATION; C7_TA_RETAINED",
+  "authority": "OD-DELEGATION-01; stop on incompatible mandatory gates, no waiver",
+  "policy": "MASTER POLICY v15.6 sections 02/18/18-I; v15.7 supplement; INT-00 exact task contract",
+  "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "tree": "4a215e837023442976197fc983a90beb33779632",
+  "prior_evidence": "265e136eeb9001db678897706349f980fc1775e1",
+  "prior_start": "OD-INT00-START-20261130",
+  "scope": "14-path INT-00 cannot presently qualify its required native semantic scope validation through Light-only integration route",
+  "readback": {
+    "impact_map_blob": "cd1420d8a3ff84e1ae8132e9a7cebff4efe3f0d7",
+    "impact_blob": "20bad9341e6cc78d48eeb749447e12ade3fcc1c0",
+    "trusted_premerge_blob": "465900803a97003640feb034f0faa13da7960681",
+    "full_trigger_blob": "9f4e26373cfa0b45b086cadc90aa1a3e702d58b8",
+    "sample": "condition = can(regex(\"^[0-9]{12}$\", var.scope.account_id))",
+    "matched": "condition",
+    "scoped_file": "infra/modules/context/variables.tf",
+    "method": "Direct GitHub exact source readback and static regex match; not a native Terraform execution or a whole-tree impact run.",
+    "gate": "integration_full_required",
+    "fixture_premerge_mode": "IMPACT only",
+    "old_full_dispatch": "main-target only"
+  },
+  "required_resolution": [
+    "Retain semantic scope validation and all 12 Python/2 native IDs, no count reduction.",
+    "Preserve high-risk detection; provide trusted exact Full acceptance on integration for required high-risk changes.",
+    "Do not weaken existing protection, write directly to protected refs, delete/reuse branch, forge status or suppress validation.",
+    "Qualify any CI change on main under separately exact Writer/Security/closure gates, and establish an approved protected integration baseline without using old trusted-base protected-path exceptions or bypass.",
+    "Assess whether a new protected successor branch from the accepted main is necessary because the existing protected integration/step3 base cannot accept unregistered CI changes; exact ref and policy amendment are design decisions not yet authorized by this HOLD record.",
+    "Keep Light for eligible ordinary changes; preserve G-PROOF/P6-b scope and require exact source/CI identity readback."
+  ],
+  "limitations": [
+    "No new PR or source commit in this record. INT-00 implementation and native test execution not performed.",
+    "No new risk acceptance, no release of OD-HO-06, FU, live operations or unresolved gates. No claim of complete CI route design or settled extra PR count."
+  ]
+}

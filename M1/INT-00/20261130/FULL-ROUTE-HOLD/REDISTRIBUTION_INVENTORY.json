@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-INT00-HOLD-FULL-ROUTE-20261130",
+  "files": [
+    {
+      "path": "INT00_Full_Route_Hold.json",
+      "sha256": "6635082d2a2815a90ef7151323ef286639b96f68473bc9c48be2528efc5eb3bc",
+      "size_bytes": 2699,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private source annex",
+    "Raw logs",
+    "Credentials",
+    "State"
+  ]
+}

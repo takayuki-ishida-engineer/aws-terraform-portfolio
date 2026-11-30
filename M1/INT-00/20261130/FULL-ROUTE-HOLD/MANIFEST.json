@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-INT00-HOLD-FULL-ROUTE-20261130-PUB",
+  "prior_evidence": "265e136eeb9001db678897706349f980fc1775e1",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "INT00_Full_Route_Hold.json",
+      "sha256": "6635082d2a2815a90ef7151323ef286639b96f68473bc9c48be2528efc5eb3bc"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "527547543ab579fe30052f98bc3be02d61acf3a1031fc57a5e684dd8979c2bc6"
+    }
+  ]
+}
