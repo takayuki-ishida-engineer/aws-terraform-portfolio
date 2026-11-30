@@ -1396,6 +1396,28 @@
       "redistribution_inventory_sha256": "92210a64b82ed54154046d5f63ffa25e48bd2b954601505d8161dcd2cde54082",
       "manifest_path": "M1/PROOF-01/20261130/P1/MANIFEST.json",
       "manifest_sha256": "20707c449e71d3a9bb02c003315ffd8b0ec72723586763b1c8844247733a35c6"
+    },
+    {
+      "artifact_id": "OD-PROOF-P5-P6-HOLD-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p5-p6-read-only-protection-hold",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P5_P6_Readback_Hold.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P5-P6/P5_P6_Readback_Hold.json",
+      "size_bytes": 3144,
+      "sha256": "c26491f5a739525ce75b9ed65fcfdcbc58632b0e882efb9ad9a8fa454e2260d4",
+      "authority": "OD-DELEGATION-01; Owner requests continued execution without further technical judgment; evidence recording only, no amendment of Owner-only execution or G-PROOF criteria",
+      "owner_authorization_sha256": "cdc2cb0ae6cef8059266f7c643b06d5079296e5ca48b5063d8a5d7d576cb3a87",
+      "owner_publication_decision_id": "OD-PROOF-P5-P6-HOLD-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "P5_P6_NOT_EXECUTED; C4_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P5-P6/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "12466f54fd4f044b7664086ad8929b182f77cf25d6ada1e3820bcc194154c46b",
+      "manifest_path": "M1/PROOF-01/20261130/P5-P6/MANIFEST.json",
+      "manifest_sha256": "6a49ae284d0c9d17c8e9a1fdb5465c6ad1cccf8840fb201a9cd309cd360d0742"
     }
   ]
 }

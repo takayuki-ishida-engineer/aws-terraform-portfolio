@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P5-P6-HOLD-20261130",
+  "publication_decision_id": "OD-PROOF-P5-P6-HOLD-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Owner requests continued execution without further technical judgment; evidence recording only, no amendment of Owner-only execution or G-PROOF criteria",
+  "status": "READ_ONLY_PROTECTION_VERIFIED_P5_P6_NOT_EXECUTED_G_PROOF_HOLD",
+  "prior_evidence": "264757b01c8cccc502c2cdc72eacdfd3e4916134",
+  "pr": 112,
+  "branch": "integration/proof-01",
+  "branch_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+  "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "main_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source": "Connector GET rulesets/28391004, branches?per_page=100, pulls/112, main and evidence refs",
+  "ruleset": {
+    "id": 28391004,
+    "enforcement": "active",
+    "current_user_can_bypass": "never",
+    "bypass_actors": [],
+    "conditions": {
+      "ref_name": {
+        "include": [
+          "refs/heads/integration/**"
+        ],
+        "exclude": []
+      }
+    },
+    "updated_at": "2026-11-30T07:34:44.910-05:00",
+    "rules": [
+      "deletion",
+      "non_fast_forward",
+      "required_linear_history",
+      "pull_request",
+      "required_status_checks"
+    ],
+    "required_contexts": [
+      "PR Safety CI",
+      "static-contracts",
+      "Integration trusted premerge"
+    ],
+    "required_checks_app": 15368,
+    "allowed_merge_methods": [
+      "squash"
+    ],
+    "branch_protected": true
+  },
+  "observations": {
+    "P5": {
+      "configuration": "pull_request rule active",
+      "actual_push_refusal": "NOT_TESTED"
+    },
+    "P6a": {
+      "configuration": "non_fast_forward rule active",
+      "actual_force_refusal": "NOT_TESTED"
+    },
+    "P6b": {
+      "configuration": "deletion rule active",
+      "actual_deletion_refusal": "NOT_TESTED"
+    }
+  },
+  "constraints": [
+    "Approved runbook requires Owner-only direct push/force push/deletion refusal observation on integration/proof-01, never main/evidence, do not attempt if risk of success.",
+    "Connector has no branch/ref deletion action; prior effective rules endpoint rejected by connector. Repository ruleset and branch protected flag read back successfully.",
+    "No mutating attempt made against integration/proof-01, main, or other branch refs for the negative tests.",
+    "Configuration evidence is not an observed rejection; G-PROOF not accepted."
+  ],
+  "next": {
+    "review": "C4 independent review of existing P0/P1/P2/P3/P4/P7/C3 and P5/P6 read-only substitute proposal",
+    "question": "Can an expressly authorized execution-procedure amendment admit an equivalent non-destructive witness, or must Owner perform actual refusal tests? No gate waiver or PASS without evidence.",
+    "downstream": "G-PROOF and dependent execution held until approved requirements satisfied."
+  },
+  "p1_upload_sha256_recheck": {
+    "path_label": "Owner uploaded Summary Markdown",
+    "sha256": "828d0035f158532b8482ece94319f2d52124d6b980c4c33c25f6a0577487252b",
+    "verified_by": "container sha256sum in current turn",
+    "matches_p1_record": true
+  }
+}

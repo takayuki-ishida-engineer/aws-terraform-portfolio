@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-PROOF-P5-P6-HOLD-20261130-PUB",
+  "prior_evidence": "264757b01c8cccc502c2cdc72eacdfd3e4916134",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "P5_P6_Readback_Hold.json",
+      "sha256": "c26491f5a739525ce75b9ed65fcfdcbc58632b0e882efb9ad9a8fa454e2260d4"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "12466f54fd4f044b7664086ad8929b182f77cf25d6ada1e3820bcc194154c46b"
+    }
+  ]
+}
