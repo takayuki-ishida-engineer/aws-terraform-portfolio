@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P6B-UI-OBSERVATION-20261130",
+  "publication_decision_id": "OD-PROOF-P6B-UI-OBSERVATION-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Owner browser observation; ChatGPT readback; no waiver of actual server refusal requirement",
+  "status": "P6B_BROWSER_PROTECTION_OBSERVED_SERVER_DELETE_REFUSAL_NOT_ESTABLISHED_G_PROOF_HOLD",
+  "prior_evidence": "990781f2269961844f3b800b4f3a61b15a18ccc8",
+  "pr": 112,
+  "branch": "integration/proof-01",
+  "branch_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+  "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "main_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "ruleset": {
+    "id": 28391004,
+    "canonical_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "enforcement": "active",
+    "current_user_can_bypass": "never",
+    "bypass_actors": [],
+    "updated_at": "2026-11-30T07:34:44.910-05:00",
+    "protected": true
+  },
+  "observation": {
+    "source": "Owner copied browser Branches page text in chat",
+    "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/branches/all",
+    "search": "integration/proof-01",
+    "message": "You can't delete this protected branch.",
+    "actor": "Owner-reported browser session; server audit actor not verified",
+    "screenshot_provided": false,
+    "server_delete_request_sent": "NOT_ESTABLISHED",
+    "server_refusal_response": "NOT_OBSERVED",
+    "actual": "UI deletion prevention reported",
+    "after_readback": {
+      "branch": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+      "main": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "pr_merged": true,
+      "evidence": "990781f2269961844f3b800b4f3a61b15a18ccc8"
+    }
+  },
+  "prior_p5_p6a": {
+    "evidence": "990781f2269961844f3b800b4f3a61b15a18ccc8",
+    "actual_graphql_refusal_observed": true,
+    "independent_transport_equivalence_review_pending": true
+  },
+  "limits": [
+    "UI prevention is distinct from a server DELETE or git push deletion refusal. C4 required empirical refusal; G-PROOF remains HOLD pending actual refusal or explicit independent acceptance of UI witness.",
+    "No branch mutation performed this turn.",
+    "Exact UI observation time and server response not established."
+  ],
+  "p1_summary_hash_recheck": {
+    "sha256": "828d0035f158532b8482ece94319f2d52124d6b980c4c33c25f6a0577487252b",
+    "source": "Actual container sha256sum of previously uploaded Markdown in current turn",
+    "matches_prior_record": true
+  }
+}

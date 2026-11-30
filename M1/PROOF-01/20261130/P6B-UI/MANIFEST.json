@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-PROOF-P6B-UI-OBSERVATION-20261130-PUB",
+  "prior_evidence": "990781f2269961844f3b800b4f3a61b15a18ccc8",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "P6B_UI_Observation.json",
+      "sha256": "234d51ede5b5e810e413732fb6712e8bb212e83fe419c73ba863eb3f821b55e7"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "015bcb7944afba6a6b8f20034287b131c3fabcc9578a62089e9c19848ff8a907"
+    }
+  ]
+}

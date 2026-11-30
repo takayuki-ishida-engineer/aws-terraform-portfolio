@@ -1440,6 +1440,28 @@
       "redistribution_inventory_sha256": "930acc7cf13752023312e0bf49881119e554f951d4e050dfd79a49bf8204044b",
       "manifest_path": "M1/PROOF-01/20261130/P5-P6-Actual/MANIFEST.json",
       "manifest_sha256": "864a04d09e931b62d6af1655fa89fb4ef0b39aed97a2252f36e994e9def50096"
+    },
+    {
+      "artifact_id": "OD-PROOF-P6B-UI-OBSERVATION-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p6b-browser-ui-observation-hold",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P6B_UI_Observation.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P6B-UI/P6B_UI_Observation.json",
+      "size_bytes": 2521,
+      "sha256": "234d51ede5b5e810e413732fb6712e8bb212e83fe419c73ba863eb3f821b55e7",
+      "authority": "OD-DELEGATION-01; Owner browser observation; ChatGPT readback; no waiver of actual server refusal requirement",
+      "owner_authorization_sha256": "b2eff2076b61775ee0c6e0bc23f82e104d11e238c7d9edec33ebb94405e09605",
+      "owner_publication_decision_id": "OD-PROOF-P6B-UI-OBSERVATION-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "OWNER_UI_PREVENTION_REPORTED; SERVER_REFUSAL_NOT_ESTABLISHED; C4_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P6B-UI/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "015bcb7944afba6a6b8f20034287b131c3fabcc9578a62089e9c19848ff8a907",
+      "manifest_path": "M1/PROOF-01/20261130/P6B-UI/MANIFEST.json",
+      "manifest_sha256": "7d6142504a9fd8c3c4dd0ac87dd19d674ea6ab2a5c1aee9ac1f75b46fe489e09"
     }
   ]
 }

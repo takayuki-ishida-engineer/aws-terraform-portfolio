@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-P6B-UI-OBSERVATION-20261130",
+  "files": [
+    {
+      "path": "P6B_UI_Observation.json",
+      "sha256": "234d51ede5b5e810e413732fb6712e8bb212e83fe419c73ba863eb3f821b55e7",
+      "size_bytes": 2521,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw browser page",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public protection metadata only."
+}
