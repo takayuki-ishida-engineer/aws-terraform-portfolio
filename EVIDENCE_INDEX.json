@@ -1550,6 +1550,28 @@
       "redistribution_inventory_sha256": "a2c7d94d1f6b7d2e8a6cadcb654d9947e4e2b6131a6177273c157792fce753fc",
       "manifest_path": "M1/EXA-11/20261130/MANIFEST.json",
       "manifest_sha256": "0eb5731c18eb14c2a9a778ce99f4e401eba5b969d0cfeb4b66d323bb7dd3eca5"
+    },
+    {
+      "artifact_id": "OD-SYNC-GUARD-20261130",
+      "task_id": "SYNC-GUARD",
+      "artifact_type": "exact-delayed-branch-creation-acceptance",
+      "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+      "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+      "original_filename": "SYNC_GUARD_Decision.json",
+      "repository_relative_path": "M1/SYNC-GUARD/20261130/SYNC_GUARD_Decision.json",
+      "size_bytes": 4646,
+      "sha256": "ef8c84a5853f93dc49dc66eecdd9da25cdfb9b55aa2cdc57d11ecef1bee57565",
+      "authority": "OD-DELEGATION-01 and explicit Owner confirmation of the requested one-field Ruleset change and instruction to resume; D-6 delayed creation; no new risk acceptance or waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-SYNC-GUARD-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "DIRECT_GITHUB_RULESET_AND_EXACT_BRANCH_READBACK_PASS_SCOPED",
+      "redistribution_inventory_path": "M1/SYNC-GUARD/20261130/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "4e34c2c0e8d9b4704acb8726901d0b96ea6fb9e56f9fecc9038b4a03fb326e25",
+      "manifest_path": "M1/SYNC-GUARD/20261130/MANIFEST.json",
+      "manifest_sha256": "ae03a2cf8410ad7118df2d8f0eecac82471066dfaad48edd41b2767d7e3df58d"
     }
   ]
 }

@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-SYNC-GUARD-20261130",
+  "publication_decision_id": "OD-SYNC-GUARD-20261130-PUB",
+  "authority": "OD-DELEGATION-01 and explicit Owner confirmation of the requested one-field Ruleset change and instruction to resume; D-6 delayed creation; no new risk acceptance or waiver",
+  "decision_date_utc": "2026-11-30",
+  "status": "SYNC_GUARD_ACCEPTED_SCOPED",
+  "task_id": "SYNC-GUARD",
+  "prior_evidence": "4de62825c78e8f388c71f6838e98ab18ec84942c",
+  "dependencies": {
+    "exa11": "4de62825c78e8f388c71f6838e98ab18ec84942c",
+    "g_proof": "4ff614d5e9f477cbf40f9cf961c73f8e8fec8e00"
+  },
+  "branch": "integration/step3",
+  "creation_method": "GitHub create ref at exact accepted main commit; no commit or PR, no force, no bypass",
+  "main_sha": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "branch_sha": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "main_tree": "4a215e837023442976197fc983a90beb33779632",
+  "branch_tree": "4a215e837023442976197fc983a90beb33779632",
+  "protected": true,
+  "catalog": {
+    "blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+    "file_sha256": "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7",
+    "canonical_sha256": "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4",
+    "roots": 20,
+    "legacy": 7
+  },
+  "ruleset": {
+    "id": 28391004,
+    "name": "integration-c1",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "exclude": [],
+        "include": [
+          "refs/heads/integration/**"
+        ]
+      }
+    },
+    "bypass_actors": [],
+    "current_user_can_bypass": "never",
+    "updated_at": "2026-11-30T13:10:12.711-05:00",
+    "rules": [
+      {
+        "type": "deletion"
+      },
+      {
+        "type": "non_fast_forward"
+      },
+      {
+        "type": "required_linear_history"
+      },
+      {
+        "type": "pull_request",
+        "parameters": {
+          "required_approving_review_count": 0,
+          "dismiss_stale_reviews_on_push": true,
+          "required_reviewers": [],
+          "require_code_owner_review": false,
+          "require_last_push_approval": false,
+          "required_review_thread_resolution": true,
+          "require_extra_approval_for_unattributed_changes": true,
+          "allowed_merge_methods": [
+            "squash"
+          ]
+        }
+      },
+      {
+        "type": "required_status_checks",
+        "parameters": {
+          "strict_required_status_checks_policy": true,
+          "do_not_enforce_on_create": true,
+          "required_status_checks": [
+            {
+              "context": "PR Safety CI",
+              "integration_id": 15368
+            },
+            {
+              "context": "static-contracts",
+              "integration_id": 15368
+            },
+            {
+              "context": "Integration trusted premerge",
+              "integration_id": 15368
+            }
+          ]
+        }
+      }
+    ],
+    "canonical_readback_sha256": "94fa7628f844a73e161990a729e087bb294861197be83ea32d92e9da81706c56",
+    "change": {
+      "field": "required_status_checks.parameters.do_not_enforce_on_create",
+      "before": false,
+      "after": true,
+      "prior_updated_at": "2026-11-30T07:34:44.910-05:00",
+      "other_rule_parameters": "unchanged against preceding API readback"
+    },
+    "prior_rejection": "HTTP 422 Reference update failed; exact server reason unavailable",
+    "result": "creation succeeded after Owner applied creation-only exemption",
+    "effect": "Exempts status checks at creation for matching refs, not only this branch. Future ref creation constrained by D-6 exact approved base policy. Existing-ref updates and PR merges remain subject to unchanged checks."
+  },
+  "proof": {
+    "branch": "integration/proof-01",
+    "sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+    "original_g_proof": "Retained for previously measured existing-branch controls; P6-b remains Owner risk acceptance, not empirical PASS. No re-test of rejection cases after creation-only amendment."
+  },
+  "limitations": [
+    "Effective rules endpoint unavailable through connector; branch protected=true and matching active Ruleset readback support scoped acceptance. Legacy branch-protection object is not the Ruleset.",
+    "X01-X04 TA and C7 independent witness replay remain separate; INT-00 not authorized by this Decision alone.",
+    "Live AWS and Apply/Destroy remain BLOCKED; nonempty provider lock serialization NOT_TESTED. No change to these constraints.",
+    "No new PR or source commit for SYNC-GUARD."
+  ],
+  "next": "Prepare X01-X04 independent acceptance inputs; C7 and formal TA before INT-00."
+}

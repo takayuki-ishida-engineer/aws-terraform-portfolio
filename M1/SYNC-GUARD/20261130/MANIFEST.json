@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-SYNC-GUARD-20261130-PUB",
+  "prior_evidence": "4de62825c78e8f388c71f6838e98ab18ec84942c",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "SYNC_GUARD_Decision.json",
+      "sha256": "ef8c84a5853f93dc49dc66eecdd9da25cdfb9b55aa2cdc57d11ecef1bee57565"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "4e34c2c0e8d9b4704acb8726901d0b96ea6fb9e56f9fecc9038b4a03fb326e25"
+    }
+  ]
+}

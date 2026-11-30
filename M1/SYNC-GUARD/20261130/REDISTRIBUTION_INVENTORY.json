@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-SYNC-GUARD-20261130",
+  "files": [
+    {
+      "path": "SYNC_GUARD_Decision.json",
+      "sha256": "ef8c84a5853f93dc49dc66eecdd9da25cdfb9b55aa2cdc57d11ecef1bee57565",
+      "size_bytes": 4646,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private source",
+    "Raw logs",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Public repository identity, Ruleset metadata and decision scope."
+}
