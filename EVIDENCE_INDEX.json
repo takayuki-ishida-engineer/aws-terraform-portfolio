@@ -1286,6 +1286,28 @@
       "redistribution_inventory_sha256": "261de75906d93da72c4b98fa3fe7ee59ad7d0d88694e9729fd074ff203d070b5",
       "manifest_path": "M1/PROOF-01/20261130/C3/MANIFEST.json",
       "manifest_sha256": "705bd8c48748d67be37f7db9f4984a632b3dc0f87af5a5a8e614d8058c35b980"
+    },
+    {
+      "artifact_id": "OD-PROOF-P2-ACCEPTANCE-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p2-negative-witness-acceptance",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P2_Acceptance.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P2/P2_Acceptance.json",
+      "size_bytes": 4653,
+      "sha256": "5d1a812c56f5549883dd73697f81867082d724d2d72b7ad2f742c2c5c25fc6fe",
+      "authority": "OD-DELEGATION-01; independent P2 acceptance and Summary/API reconciliation supplied by Owner",
+      "owner_authorization_sha256": "33db96d5d405937c93bfaaf490630802b45612e693778417af383da1e54db220",
+      "owner_publication_decision_id": "OD-PROOF-P2-ACCEPTANCE-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "P2_PASS; SUMMARY_MATCH_REVIEWER_REPORTED; REVERT_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P2/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "ba3ebd01a5466c464fa8949173e49805c98d7dda5d4f495de871eb56ee2218cb",
+      "manifest_path": "M1/PROOF-01/20261130/P2/MANIFEST.json",
+      "manifest_sha256": "e93a3cd890c6cf2a2ee729e834e68d581352de9de403c22f920fbc1729856997"
     }
   ]
 }

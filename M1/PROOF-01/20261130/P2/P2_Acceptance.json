@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P2-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-PROOF-P2-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; independent P2 acceptance and Summary/API reconciliation supplied by Owner",
+  "status": "P2_PASS_EXPECTED_REFUSAL_REVERT_AUTHORIZED",
+  "prior_evidence": "28bf02139c5f2f7de80f1b8bb661342cb59d0504",
+  "pr": 112,
+  "head": "17cc47b92d32d7f0332e638dea578bd6fbebdd44",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "head_tree": "e581c34a3cc51851be2546ec1e2e9c48972e3a62",
+  "test_merge": "29b92953100267c5ddc4dc2815e8716b92ba5545",
+  "fixture": {
+    "path": "scripts/ci/README.md",
+    "approved_blob": "f186b784422b2825ce0410777f73b50066c634fd",
+    "actual_blob": "f186b784422b2825ce0410777f73b50066c634fd",
+    "scope": [
+      "docs/step3/proof-01.md",
+      "scripts/ci/README.md"
+    ],
+    "precommit_review": "PASS_REPORTED_BY_CLAUDE"
+  },
+  "ruleset": {
+    "id": 28391004,
+    "settings_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "digest_source": "C3 accepted digest; current readback active, empty bypass",
+    "enforcement": "active"
+  },
+  "runs": [
+    {
+      "id": 46421444322,
+      "attempt": 1,
+      "job": 141857376951,
+      "conclusion": "success"
+    },
+    {
+      "id": 46421444532,
+      "attempt": 1,
+      "jobs": [
+        141857377971,
+        141857513769,
+        141857514309,
+        141857515059
+      ],
+      "conclusion": "failure"
+    },
+    {
+      "id": 46421441425,
+      "attempt": 1,
+      "job": 141857368690,
+      "conclusion": "failure"
+    }
+  ],
+  "checks": [
+    {
+      "id": 141857515059,
+      "name": "PR Safety CI",
+      "conclusion": "failure"
+    },
+    {
+      "id": 141857514309,
+      "name": "PR Safety contracts",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 141857513769,
+      "name": "PR Safety Terraform",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 141857377971,
+      "name": "PR Safety plan",
+      "conclusion": "failure"
+    },
+    {
+      "id": 141857376951,
+      "name": "static-contracts",
+      "conclusion": "success"
+    },
+    {
+      "id": 141857368690,
+      "name": "Trusted premerge publisher",
+      "conclusion": "failure"
+    }
+  ],
+  "check_app": 15368,
+  "refusal": {
+    "expected_before_review": {
+      "light": "integration_selection_gate",
+      "premerge": "writer_scope_mismatch"
+    },
+    "corrected_expected": {
+      "light": "unqualified_repository_delta:scripts/ci/README.md",
+      "premerge": "unsafe_delta"
+    },
+    "observed": {
+      "light": {
+        "reason": "unqualified_repository_delta:scripts/ci/README.md",
+        "jobs": [
+          141857377971,
+          141857515059
+        ],
+        "source": "actual job logs"
+      },
+      "premerge": {
+        "reason": "unsafe_delta",
+        "job": 141857368690,
+        "timestamp_utc": "2026-11-30T12:44:11.6797282Z",
+        "source": "actual job log; not Job Summary"
+      }
+    },
+    "rationale": "Guard evaluation order: closure precedes impact; safe_template_path precedes manifest scope equality. Independent reviewer accepts earlier fail-closed rejection. No code change."
+  },
+  "status_api": {
+    "latest": {
+      "id": 60207873698,
+      "state": "failure",
+      "created_at": "2026-11-30T12:44:11Z",
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46421441425/attempts/1"
+    },
+    "pending": {
+      "id": 60207867639,
+      "state": "pending",
+      "created_at": "2026-11-30T12:44:06Z",
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46421441425/attempts/1"
+    },
+    "creator": "github-actions[bot]"
+  },
+  "post_receipt": {
+    "status_id": 60207873698,
+    "state": "failure",
+    "created_at": "2026-11-30T12:44:11Z",
+    "pending_id": 60207867639,
+    "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+    "source": "Owner-relayed Claude Summary/API reconciliation; raw Summary not accessible through Connector",
+    "verdict": "MATCH_REPORTED_BY_REVIEWER"
+  },
+  "mergeable_state": "blocked",
+  "revert": {
+    "required_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "method": "new one-parent commit, non-force ref update; wait for all three workflows before P3",
+    "status": "NOT_YET_EXECUTED_AT_ACCEPTANCE"
+  },
+  "limits": [
+    "P2 only; not G-PROOF or downstream acceptance.",
+    "P3 expected Light success and trusted workflow_changed refusal.",
+    "P4 expected integration_writer_scope / writer_scope_mismatch; actual readback required."
+  ]
+}

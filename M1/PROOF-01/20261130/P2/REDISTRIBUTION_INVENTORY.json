@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-P2-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "P2_Acceptance.json",
+      "sha256": "5d1a812c56f5549883dd73697f81867082d724d2d72b7ad2f742c2c5c25fc6fe",
+      "size_bytes": 4653,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer and Job Summary content",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git, CI and refusal metadata only."
+}

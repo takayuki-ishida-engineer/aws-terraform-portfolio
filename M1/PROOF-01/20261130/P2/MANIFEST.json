@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-PROOF-P2-ACCEPTANCE-20261130-PUB",
+  "prior_evidence": "28bf02139c5f2f7de80f1b8bb661342cb59d0504",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "P2_Acceptance.json",
+      "sha256": "5d1a812c56f5549883dd73697f81867082d724d2d72b7ad2f742c2c5c25fc6fe"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "ba3ebd01a5466c464fa8949173e49805c98d7dda5d4f495de871eb56ee2218cb"
+    }
+  ]
+}
