@@ -295,7 +295,8 @@ def verify_status_history(api, pr, run_id, attempt):
         require(match is not None, "wrong_status_url")
         rid, att = map(int, match.groups())
         source = api.get(f"/actions/runs/{rid}/attempts/{att}")
-        require(source["id"] == rid and source["run_attempt"] == att and source["path"] == TRUSTED_PATH and source["event"] == "pull_request_target" and source["head_sha"] == pr["base"] and source["repository"]["id"] == pr["repo_id"], "wrong_status_origin")
+        require(source["id"] == rid and source["run_attempt"] == att and source["path"] == TRUSTED_PATH and source["event"] == "pull_request_target" and source["head_sha"] == pr["head"] and source["head_branch"] == pr["branch"] and source["repository"]["id"] == pr["repo_id"], "wrong_status_origin")
+        require(not source["pull_requests"] or any(row["number"] == pr["number"] for row in source["pull_requests"]), "wrong_status_origin")
         # Historical runs may have an empty pull_requests array. Verify their
         # trusted origin here; latest status ID is bound to the POST receipt
         # in the independent pre-merge readback.
