@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-P7-OBSERVATION-20261130",
+  "files": [
+    {
+      "path": "P7_Readback.json",
+      "sha256": "2229f294dc1b43e990855f3fb921265c44b82ded5838a5b86a8f4a4af1f74265",
+      "size_bytes": 4124,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw API responses",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git and CI observation metadata only."
+}

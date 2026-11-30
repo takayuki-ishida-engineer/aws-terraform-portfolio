@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-PROOF-P7-OBSERVATION-20261130-PUB",
+  "prior_evidence": "cdeac1e83ffeae5b3bd2883fa45f83510ef7082b",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "P7_Readback.json",
+      "sha256": "2229f294dc1b43e990855f3fb921265c44b82ded5838a5b86a8f4a4af1f74265"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "b8471213b22266bc8abf7237e2095b84f0aabd9adf38c32fbcea8ff2f40b7044"
+    }
+  ]
+}

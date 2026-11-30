@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P7-OBSERVATION-20261130",
+  "publication_decision_id": "OD-PROOF-P7-OBSERVATION-20261130-PUB",
+  "authority": "OD-DELEGATION-01; approved EXA-02 P7 observation; exact restored scope and ready-for-review transition",
+  "status": "P7_BLOCKED_DURING_LIGHT_OBSERVED_C4_PENDING",
+  "prior_evidence": "cdeac1e83ffeae5b3bd2883fa45f83510ef7082b",
+  "pr": 112,
+  "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "test_merge": "3ffad9ae453bed58e8330b554cac50229c57cb02",
+  "restoration": {
+    "parent": "ea5bdfb32268e23e0dbe5c00269ac2690fb8e4d0",
+    "method": "new commit, non-force ref update",
+    "expected_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "actual_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "paths": [
+      "docs/step3/proof-01.md"
+    ]
+  },
+  "ruleset": {
+    "id": 28391004,
+    "enforcement": "active",
+    "bypass_actors": [],
+    "current_user_can_bypass": "never",
+    "updated_at": "2026-11-30T07:34:44.910-05:00",
+    "settings_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "digest_source": "C3 accepted digest; current active no bypass; unchanged updated_at"
+  },
+  "observation": {
+    "source": "Connector PR, run, check-run and commit status readback after Ready for review transition",
+    "draft": false,
+    "state": "open",
+    "auto_merge": null,
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "expected": "Merge blocked while required Light CI incomplete",
+    "actual": "blocked",
+    "merge_attempt_performed": false,
+    "limitation": "Read-only server mergeability state, not an attempted merge rejection; independent C4 to assess sufficiency.",
+    "runs": [
+      {
+        "id": 46427696894,
+        "name": "PR Safety CI",
+        "status": "in_progress",
+        "attempt": 1,
+        "event": "pull_request"
+      },
+      {
+        "id": 46427696724,
+        "name": "AWS Emulator offline contracts",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1
+      },
+      {
+        "id": 46427691653,
+        "name": "Integration trusted premerge",
+        "status": "in_progress",
+        "attempt": 1
+      },
+      {
+        "id": 46427750213,
+        "name": "Integration trusted premerge",
+        "status": "pending",
+        "attempt": 1,
+        "trigger": "ready_for_review"
+      }
+    ],
+    "checks": [
+      {
+        "id": 141878965486,
+        "name": "PR Safety contracts",
+        "status": "completed",
+        "conclusion": "skipped",
+        "app": 15368
+      },
+      {
+        "id": 141878962884,
+        "name": "PR Safety Terraform",
+        "status": "in_progress",
+        "conclusion": null,
+        "app": 15368
+      },
+      {
+        "id": 141878846363,
+        "name": "PR Safety plan",
+        "status": "completed",
+        "conclusion": "success",
+        "app": 15368
+      },
+      {
+        "id": 141878845737,
+        "name": "static-contracts",
+        "status": "completed",
+        "conclusion": "success",
+        "app": 15368
+      },
+      {
+        "id": 141878831206,
+        "name": "Trusted premerge publisher",
+        "status": "in_progress",
+        "conclusion": null,
+        "app": 15368
+      }
+    ],
+    "required_light_aggregate": "not yet present at observation",
+    "latest_status": {
+      "id": 60210818429,
+      "state": "pending",
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:22:18Z",
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46427691653/attempts/1",
+      "creator": "github-actions[bot]"
+    }
+  },
+  "limits": [
+    "Ready for review intentionally removes draft-state confound; triggered an additional trusted premerge run. Wait for BOTH trusted runs and Light/Offline to finish; validate latest receipt before P1.",
+    "No auto-merge, no merge attempt during incomplete checks, no Ruleset change.",
+    "P1, P5, P6 and G-PROOF not accepted."
+  ]
+}

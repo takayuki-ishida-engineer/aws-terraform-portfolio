@@ -1352,6 +1352,28 @@
       "redistribution_inventory_sha256": "5711711743565301289fc654c3290798116743a881775ec70118fb93bd5e815f",
       "manifest_path": "M1/PROOF-01/20261130/P4/MANIFEST.json",
       "manifest_sha256": "d48eaf1d8abb72e6548eabd417a43a503b873b4b1476b3e83da5751c064d00a1"
+    },
+    {
+      "artifact_id": "OD-PROOF-P7-OBSERVATION-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p7-blocked-during-light-readback",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P7_Readback.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P7/P7_Readback.json",
+      "size_bytes": 4124,
+      "sha256": "2229f294dc1b43e990855f3fb921265c44b82ded5838a5b86a8f4a4af1f74265",
+      "authority": "OD-DELEGATION-01; approved EXA-02 P7 observation; exact restored scope and ready-for-review transition",
+      "owner_authorization_sha256": "a9d3c7a65b5931a45e12caab420201a8b161477d317fcf775190d52de76013ee",
+      "owner_publication_decision_id": "OD-PROOF-P7-OBSERVATION-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "P7_EXPECTED_BLOCKED_STATE_OBSERVED; C4_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P7/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "b8471213b22266bc8abf7237e2095b84f0aabd9adf38c32fbcea8ff2f40b7044",
+      "manifest_path": "M1/PROOF-01/20261130/P7/MANIFEST.json",
+      "manifest_sha256": "130b97e20352e29eb68a7eb082103a84896e6d16c40d8801460d52a4cacc9e22"
     }
   ]
 }
