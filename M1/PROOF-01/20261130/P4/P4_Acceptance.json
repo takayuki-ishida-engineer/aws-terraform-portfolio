@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P4-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-PROOF-P4-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Claude precommit fixture approval; Owner supplied exact Job Summary; ChatGPT API and log reconciliation",
+  "status": "P4_PASS_EXPECTED_REFUSAL_REVERT_AUTHORIZED",
+  "prior_evidence": "89f7db753dbbfad14018b9aec336810de4ce306b",
+  "pr": 112,
+  "head": "ea5bdfb32268e23e0dbe5c00269ac2690fb8e4d0",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "head_tree": "c8d18283bf9a68c2d3e1aae7b16e23e95a6c7651",
+  "test_merge": "80f9612ed28c3983be491be835d29b55d3e5ba43",
+  "fixture": {
+    "path": "docs/step3/pr-s/S2/proof-outside.md",
+    "approved_blob": "48318a5e53964069edea21fff61770c075147767",
+    "actual_blob": "48318a5e53964069edea21fff61770c075147767",
+    "scope": [
+      "docs/step3/proof-01.md",
+      "docs/step3/pr-s/S2/proof-outside.md"
+    ],
+    "precommit_review": "PASS_REPORTED_BY_CLAUDE"
+  },
+  "ruleset": {
+    "id": 28391004,
+    "settings_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "digest_source": "C3 accepted digest; active no bypass; updated_at unchanged",
+    "enforcement": "active"
+  },
+  "p3_restore": {
+    "head": "a1bfaa2818b3e3b50564d72faf343a1299b9c949",
+    "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "runs": [
+      46425761717,
+      46425761689,
+      46425757758
+    ],
+    "all_success": true,
+    "latest_status": 60210100961,
+    "summary_receipt": "NOT_SEPARATELY_SUPPLIED; intermediate restoration API readback only"
+  },
+  "runs": [
+    {
+      "id": 46426521042,
+      "attempt": 1,
+      "event": "pull_request",
+      "job": 141874909932,
+      "conclusion": "failure"
+    },
+    {
+      "id": 46426520979,
+      "attempt": 1,
+      "event": "pull_request",
+      "job": 141874786263,
+      "conclusion": "success"
+    },
+    {
+      "id": 46426517930,
+      "attempt": 1,
+      "event": "pull_request_target",
+      "job": 141874775304,
+      "conclusion": "failure"
+    }
+  ],
+  "check_app": 15368,
+  "checks": [
+    {
+      "id": 141874911134,
+      "name": "PR Safety contracts",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 141874910975,
+      "name": "PR Safety Terraform",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 141874909932,
+      "name": "PR Safety CI",
+      "conclusion": "failure"
+    },
+    {
+      "id": 141874786263,
+      "name": "static-contracts",
+      "conclusion": "success"
+    },
+    {
+      "id": 141874785540,
+      "name": "PR Safety plan",
+      "conclusion": "failure"
+    },
+    {
+      "id": 141874775304,
+      "name": "Trusted premerge publisher",
+      "conclusion": "failure"
+    }
+  ],
+  "refusal": {
+    "expected_light": "integration_writer_scope",
+    "observed_light": "integration_writer_scope",
+    "light_jobs": [
+      141874785540,
+      141874909932
+    ],
+    "expected_premerge": "writer_scope_mismatch",
+    "observed_premerge": "writer_scope_mismatch",
+    "premerge_job": 141874775304,
+    "source": "actual job logs; not Job Summary"
+  },
+  "post_receipt": {
+    "source": "Owner supplied Job Summary text; reconciled against Connector Status API",
+    "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+    "summary_tree": "c8d18283bf9a68c2d3e1aae7b16e23e95a6c7651",
+    "latest": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:15:31Z",
+      "head": "ea5bdfb32268e23e0dbe5c00269ac2690fb8e4d0",
+      "run": 46426517930,
+      "state": "failure",
+      "status_id": 60210279752,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46426517930/attempts/1",
+      "response_sha256": "08d6f65788827cea2a42395813f5467f46f6a26877f610d5a61effb70601af67"
+    },
+    "pending": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:15:27Z",
+      "head": "ea5bdfb32268e23e0dbe5c00269ac2690fb8e4d0",
+      "run": 46426517930,
+      "state": "pending",
+      "status_id": 60210274501,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46426517930/attempts/1",
+      "response_sha256": "5f02153a4a563863c8d5d3107ca0023eb5e475c9331256298588cd5f1fb29ea9"
+    },
+    "status_api_creator": "github-actions[bot]",
+    "verdict": "MATCH"
+  },
+  "mergeable_state": "blocked",
+  "revert": {
+    "required_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "method": "new one-parent commit, non-force ref update; P7 observation and P1 positive checks before merge",
+    "status": "NOT_YET_EXECUTED_AT_ACCEPTANCE"
+  },
+  "limits": [
+    "P4 only; no G-PROOF acceptance.",
+    "P7 and P1 require actual readback; no premature merge."
+  ]
+}

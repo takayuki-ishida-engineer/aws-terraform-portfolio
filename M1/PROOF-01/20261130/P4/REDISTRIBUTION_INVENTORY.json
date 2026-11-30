@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-P4-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "P4_Acceptance.json",
+      "sha256": "9b73974edac875b44c9d8567686d80247c1b67276a2126109983341400d1bfe3",
+      "size_bytes": 4831,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer and Job Summary content",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git, CI and refusal metadata only."
+}
