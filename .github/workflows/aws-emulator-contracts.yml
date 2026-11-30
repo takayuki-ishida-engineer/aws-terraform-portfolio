@@ -1,7 +1,7 @@
 name: AWS Emulator offline contracts
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "integration/**"]
   push:
     branches: [main]
 permissions:

@@ -429,9 +429,218 @@ class ClosureRegressionTests(unittest.TestCase):
                           self.checked, self.until, False, now=self.after)
 
 
+# Fixed T37-T77 from R1 and approved M-1; appended to test_ci_integration.py.
+import copy
+import os
+from types import SimpleNamespace
+from unittest.mock import patch
+import integration_premerge as premerge
+
+
+class CIFixAPI:
+    repo = "fixture/portfolio"
+    def __init__(self):
+        self.base, self.head, self.merge = "a"*40, "b"*40, "c"*40
+        self.bt, self.ht = "d"*40, "e"*40
+        self.path = "docs/step3/proof-01.md"
+        self.base_ref, self.branch = "integration/proof-01", "impl/proof-01"
+        self.repo_data = {"id": 123, "full_name": self.repo}
+        self.raw = {"number":7,"state":"open","base":{"ref":self.base_ref,"sha":self.base,"repo":self.repo_data},"head":{"ref":self.branch,"sha":self.head,"repo":self.repo_data},"merge_commit_sha":self.merge,"changed_files":1}
+        self.event = {"number":7,"action":"opened","repository":self.repo_data,"pull_request":copy.deepcopy(self.raw)}
+        self.rows = {"/pulls/7":self.raw,"/git/ref/heads/"+self.base_ref:{"ref":"refs/heads/"+self.base_ref,"object":{"sha":self.base}},
+            "/compare/"+self.base+"..."+self.head:{"behind_by":0,"merge_base_commit":{"sha":self.base}},
+            "/git/commits/"+self.base:{"sha":self.base,"tree":{"sha":self.bt},"parents":[]},
+            "/git/commits/"+self.head:{"sha":self.head,"tree":{"sha":self.ht},"parents":[{"sha":self.base}]},
+            "/git/commits/"+self.merge:{"sha":self.merge,"tree":{"sha":self.ht},"parents":[{"sha":self.base},{"sha":self.head}]},
+            "/git/trees/"+self.bt+"?recursive=1":{"sha":self.bt,"truncated":False,"tree":[]},
+            "/git/trees/"+self.ht+"?recursive=1":{"sha":self.ht,"truncated":False,"tree":[{"path":self.path,"mode":"100644","type":"blob","sha":"f"*40}]}}
+        self.runs, self.jobs, self.checks = {}, {}, {}
+        for i,(name,(wf,_)) in enumerate(premerge.CHECKS.items(),1):
+            rid,jid,suite = 100+i,200+i,300+i
+            run = {"id":rid,"run_attempt":1,"path":wf,"event":"pull_request","head_sha":self.head,"head_branch":self.branch,"repository":self.repo_data,"head_repository":self.repo_data,"status":"completed","conclusion":"success","check_suite_id":suite,"created_at":"2026-11-29T10:00:00Z","pull_requests":[]}
+            job = {"id":jid,"name":name,"run_id":rid,"run_attempt":1,"head_sha":self.head,"status":"completed","conclusion":"success","check_run_url":f"https://api.github.com/repos/{self.repo}/check-runs/{jid}"}
+            check = {"id":jid,"name":name,"app":{"id":15368},"check_suite":{"id":suite},"head_sha":self.head,"status":"completed","conclusion":"success","details_url":f"https://github.com/{self.repo}/actions/runs/{rid}/job/{jid}"}
+            self.runs[name],self.jobs[name],self.checks[name] = run,[job],[check]
+            self.rows[f"/actions/runs/{rid}"]=copy.deepcopy(run)
+        self.statuses=[]
+        self.contract={"integration_manifests":{"OD-PROOF-FIXTURE":{"base_ref":self.base_ref,"head_ref":self.branch,"paths":[self.path],"one_shot":True}}}
+    def get(self,path):
+        import urllib.parse
+        if path in self.rows:return copy.deepcopy(self.rows[path])
+        q=urllib.parse.urlsplit(path);query=urllib.parse.parse_qs(q.query); route=q.path
+        if route.startswith("/actions/workflows/"):
+            rows=[x for x in self.runs.values() if x["path"].rsplit("/",1)[1] == route.split("/")[3]]
+            # A wrong path is still delivered by the known requested workflow endpoint.
+            if not rows:
+                name=next(k for k,(p,_) in premerge.CHECKS.items() if p.rsplit("/",1)[1]==route.split("/")[3]);rows=[self.runs[name]]
+            return {"total_count":len(rows),"workflow_runs":copy.deepcopy(rows)}
+        if route.endswith("/jobs"):
+            rid=int(route.split("/")[3]);rows=next(v for k,v in self.jobs.items() if self.runs[k]["id"]==rid)
+            return {"total_count":len(rows),"jobs":copy.deepcopy(rows)}
+        if route.endswith("/check-runs"):
+            rows=self.checks[query["check_name"][0]];return {"total_count":len(rows),"check_runs":copy.deepcopy(rows)}
+        if route.endswith("/statuses"):return copy.deepcopy(self.statuses)
+        if route=="/pulls":return []
+        raise AssertionError("unexpected fixture API path "+path)
+
+
+class CIFixTests(unittest.TestCase):
+    def setUp(self):
+        self.api=CIFixAPI()
+        self.pr,self.delta=premerge.bind_pull(self.api,self.api.event,self.api.base)
+    def bind(self,**kw):
+        return premerge.bind_template(self.api.contract,**({"pr":self.pr,"delta":self.delta,"current_base":self.api.base,"expected_repo":self.api.repo,"history":[]}|kw))
+    def ci(self,name="PR Safety CI"):
+        return premerge.latest_ci_run(self.api,self.pr,name,premerge.CHECKS[name][0])
+    def reject(self,reason,fn,*args,**kw):
+        with self.assertRaisesRegex(premerge.Refusal,reason):fn(*args,**kw)
+    def test_T37_exact(self):
+        self.assertEqual(self.bind()["tree"],self.api.ht)
+        self.assertEqual(self.ci()["app"],15368)
+        self.assertEqual(self.ci("static-contracts")["tree"],self.api.ht)
+        self.assertTrue(premerge.verify_status_history(self.api,self.pr,901,1))
+    def test_T38_ci_path(self):
+        self.delta["entries"][0]["path"]="scripts/ci/impact.py";self.reject("unsafe_delta",self.bind)
+    def test_T39_workflow_path(self):
+        self.delta["entries"][0]["path"]=".github/workflows/fake.yml";self.reject("unsafe_delta",self.bind)
+        self.api.rows["/git/trees/"+self.api.ht+"?recursive=1"]["tree"][0]["path"]=".github/workflows/fake.yml"
+        self.reject("workflow_changed",premerge.bind_pull,self.api,self.api.event,self.api.base)
+    def test_T40_hygiene_path(self):
+        self.delta["entries"][0]["path"]="scripts/repository-hygiene/new.py";self.reject("unsafe_delta",self.bind)
+    def test_T41_foreign_suite(self):
+        self.api.checks["PR Safety CI"].append({**self.api.checks["PR Safety CI"][0],"id":999,"check_suite":{"id":999}});self.reject("foreign_check_suite_or_app",self.ci)
+    def test_T42_foreign_app(self):
+        self.api.checks["PR Safety CI"][0]["app"]["id"]=9;self.reject("foreign_check_suite_or_app",self.ci)
+    def test_T43_wrong_workflow(self):
+        self.api.runs["PR Safety CI"]["path"]=".github/workflows/fake.yml";self.reject("run_identity",self.ci)
+    def test_T44_wrong_event(self):
+        self.api.runs["PR Safety CI"]["event"]="workflow_dispatch";self.reject("run_identity",self.ci)
+    def test_T45_strict_ancestor(self):
+        self.api.rows["/compare/"+self.api.base+"..."+self.api.head]["behind_by"]=1;self.reject("base_not_ancestor",premerge.bind_pull,self.api,self.api.event,self.api.base)
+    def test_T46_stale_base(self):
+        self.api.rows["/git/ref/heads/"+self.api.base_ref]["object"]["sha"]="f"*40;self.reject("stale_base",premerge.bind_pull,self.api,self.api.event,self.api.base)
+    def test_T47_foreign_base(self):
+        self.api.raw["base"]["ref"]="integration/other";self.reject("invalid_pr",premerge.current_pr,self.api,self.api.event,self.api.base)
+    def test_T48_exact_manifest_and_reuse(self):
+        self.api.contract["integration_manifests"]["OD-PROOF-FIXTURE"]["paths"].append("docs/foreign.md");self.reject("writer_scope_mismatch",self.bind)
+        self.api.contract["integration_manifests"]["OD-PROOF-FIXTURE"]["paths"].pop();self.reject("branch_reuse",self.bind,history=[{"merged_at":"2026-11-29T10:00:00Z"}])
+    def test_T49_writer(self):
+        self.delta["entries"][0]["path"]="docs/foreign.md";self.reject("writer_scope_mismatch",self.bind)
+    def test_T50_truncated_tree(self):
+        self.api.rows["/git/trees/"+self.api.ht+"?recursive=1"]["truncated"]=True;self.reject("incomplete_git_tree",premerge.bind_pull,self.api,self.api.event,self.api.base)
+    def test_T51_300_ceiling(self):
+        self.delta["total"]=301;self.reject("incomplete_diff",self.bind)
+    def test_T52_full_mode(self):
+        now=datetime.now(timezone.utc);pr=self.pr
+        manifest={"pr":pr["number"],"base_ref":pr["base_ref"],"head_ref":pr["branch"],"base":pr["base"],"paths":[self.api.path]}
+        base_readback={"repo":self.api.repo,"base":pr["base"],"tested_tree":pr["tree"],"merge_tree":pr["tree"],"strict":True,"active_runs":0,"unresolved_threads":0,"retrieved_at":now.isoformat()}
+        runs=[];checks=[]
+        for i,(name,(workflow,event)) in enumerate(premerge.CHECKS.items(),1):
+            runs.append({"id":i,"app_id":15368,"head_sha":pr["head"],"base_sha":pr["base"],"tested_tree":pr["tree"],"repo":self.api.repo,"pr":pr["number"],"workflow":workflow,"event":event,"attempt":1,"latest_attempt":1,"status":"completed","conclusion":"success","mode":"IMPACT","full_selected":name=="PR Safety CI"})
+            checks.append({"name":name,"app_id":15368,"run_id":i,"head_sha":pr["head"],"attempt":1,"status":"completed","conclusion":"success"})
+        self.reject("integration_full_selection",premerge.check_premerge,pr=pr,base_readback=base_readback,manifest=manifest,expected_manifest_digest=premerge.canonical(manifest),diff=self.delta,runs=runs,checks=checks,now=now)
+    def test_T53_canceled(self):
+        self.api.runs["PR Safety CI"]["conclusion"]="cancelled";self.reject("ci_not_success",self.ci)
+    def test_T54_attempt(self):
+        self.api.rows["/actions/runs/101"]["run_attempt"]=2;self.reject("stale_attempt",self.ci)
+    def test_T55_head(self):
+        self.api.runs["PR Safety CI"]["head_sha"]="f"*40;self.reject("run_identity",self.ci)
+    def test_T56_delete(self):
+        self.reject("unsupported_change:delete",premerge.exact_diff,{"docs/a.md":("100644","blob","a"*40)},{})
+    def lock(self,**kw):
+        path="infra/services/dev/ca-central-1/kms/.terraform.lock.hcl";blob="8ec623b3780c4dda5764511fa1d06aea96eba3c2"
+        return premerge.qualified_lock_reuse(**({"path":path,"old_blob":None,"new_blob":blob,"approved_lock_blobs":[blob],"manifest_paths":[path]}|kw))
+    def test_T57_known_lock(self):self.assertEqual(self.lock(),"EXACT_QUALIFIED_BYTES_ONLY")
+    def test_T58_unknown_lock(self):self.reject("unknown_lock_bytes",self.lock,new_blob="f"*40)
+    def test_T59_unregistered_lock(self):self.reject("lock_path_not_registered",self.lock,manifest_paths=[])
+    def test_T60_removed_lock(self):self.reject("lock_removed_or_invalid",self.lock,new_blob=None)
+    def test_T61_foreign_lock(self):self.reject("lock_path_not_registered",self.lock,path="kubernetes/images.lock.json",manifest_paths=["kubernetes/images.lock.json"])
+    def test_T62_unknown_old_lock(self):self.reject("unqualified_old_lock",self.lock,old_blob="f"*40)
+    def test_T63_traversal(self):self.delta["entries"][0]["path"]="docs/../scripts/ci/impact.py";self.reject("unsafe_delta",self.bind)
+    def test_T64_symlink(self):self.delta["entries"][0]["mode"]="120000";self.reject("unsafe_delta",self.bind)
+    def fragment(self):
+        c=CatalogTests();c.setUp();c.verification["checks"][0]["step"]="integration_contracts";c.bind();return c
+    def fragment_check(self,c):return validate_fragments(c.contract,c.documents,c.paths,["integration_contracts"],{"ci_policy"})
+    def test_T65_registered_fragment(self):self.assertIn("S1",self.fragment_check(self.fragment())["registrations"])
+    def test_T66_missing_registration(self):
+        c=self.fragment();c.contract["registrations"]={}
+        with self.assertRaisesRegex(CatalogError,"unknown_or_missing_fragment"):self.fragment_check(c)
+    def test_T67_digest(self):
+        c=self.fragment();c.documents["tests/verification.d/S1.json"]+=" "
+        with self.assertRaisesRegex(CatalogError,"fragment_source_digest_mismatch"):self.fragment_check(c)
+    def test_T68_step(self):
+        c=self.fragment();c.verification["checks"][0]["step"]="foreign";c.bind()
+        with self.assertRaisesRegex(CatalogError,"unknown_verification_step"):self.fragment_check(c)
+    def test_T69_generated_trigger_matrix(self):
+        import impact,pr_safety_workflow,safety_checks
+        root=Path(__file__).resolve().parents[2];path=root/".github/workflows"
+        self.assertEqual(pr_safety_workflow.generate(),(path/"pr-safety-ci.yml").read_text())
+        for name in ("pr-safety-ci.yml","aws-emulator-contracts.yml"):
+            on=safety_checks.triggers(impact.yaml.safe_load((path/name).read_text()));self.assertEqual(on["pull_request"]["branches"],["main","integration/**"])
+        self.assertEqual(safety_checks.triggers(impact.yaml.safe_load((path/"terraform-offline-ci.yml").read_text()))["pull_request"]["branches"],["main"])
+    def test_T70_trusted_workflow_tamper(self):
+        import safety_checks,impact
+        root=Path(__file__).resolve().parents[2];text=(root/".github/workflows/integration-premerge.yml").read_text();mapping=impact.load_map(impact.Tree())
+        self.assertEqual(safety_checks.check_workflow("integration-premerge.yml",text,mapping),[])
+        for a,b in (("statuses: write","contents: write"),("actions: read","actions: write"),("checks: read","checks: write"),("integration-premerge-${{ github.event.pull_request.number }}","${{ github.workflow }}"),("pull_request.base.sha","pull_request.head.sha"),("python3 scripts/ci/integration_premerge.py","python3 untrusted.py")):
+            self.assertIn("integration-premerge.yml:trusted-publisher-exact-contract",safety_checks.check_workflow("integration-premerge.yml",text.replace(a,b),mapping))
+    def base_case(self,ref,foreign=False):
+        from integration_evidence import comparison_base
+        base,head,merge="a"*40,"b"*40,"c"*40;repo="fixture/portfolio"
+        payload={"pull_request":{"base":{"ref":ref,"sha":base,"repo":{"full_name":repo}},"head":{"sha":head,"repo":{"full_name":"foreign/portfolio" if foreign else repo}}}}
+        with tempfile.TemporaryDirectory() as folder:
+            file=Path(folder)/"event.json";file.write_text(json.dumps(payload))
+            env={"GITHUB_EVENT_NAME":"pull_request","GITHUB_EVENT_PATH":str(file),"GITHUB_SHA":merge,"GITHUB_REPOSITORY":repo}
+            def git(args,**kw):
+                rows={("rev-parse","HEAD"):merge,("rev-list","--parents","-n","1","HEAD"):f"{merge} {base} {head}"}
+                return SimpleNamespace(stdout=rows[tuple(args[1:])]+"\n")
+            with patch.dict(os.environ,env,clear=True),patch("subprocess.run",side_effect=git):return comparison_base(Path(folder))
+    def test_T71_exact_integration_base(self):
+        for ref in ("integration/proof-01","integration/step3"):self.assertEqual(self.base_case(ref),"a"*40)
+    def test_T72_other_or_foreign_base(self):
+        with self.assertRaisesRegex(EvidenceError,"closure_pr_base_mismatch"):self.base_case("integration/other")
+        with self.assertRaisesRegex(EvidenceError,"closure_foreign_repository"):self.base_case("integration/step3",True)
+    def test_T73_full_required_rejected(self):
+        import impact
+        with self.assertRaisesRegex(impact.ImpactError,"integration_full_required"):impact.integration_selection_gate("integration/step3","impl/int-00",None,[],{"full_ci_required":True})
+    def test_T74_integration_step_reachable(self):
+        import impact
+        a=impact.Analysis(impact.Tree());self.assertGreater(a.coverage(),0)
+        for path in ("infra/modules/context/main.tf","infra/catalog/dependencies.json","docs/step3/pr-c/C1/test_contract.py","tests/verification.d/C1.json","scripts/ci/integration_catalog.py"):
+            self.assertIn("integration_contracts",a.map_file(path)[0])
+    def test_T75_not_registered(self):
+        from integration_catalog import contract_target
+        with self.assertRaisesRegex(CatalogError,"NOT_REGISTERED"):contract_target({},["docs/step3/pr-c/C1/test_contract.py"])
+    def test_T76_main_regression(self):
+        import impact
+        old=impact.Tree("947ef4090332deb6f05cfc8ba52d3aa222723e1b");a=impact.Analysis(old,old);b=impact.Analysis(impact.Tree(),old)
+        for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
+            x=a.select([("M",path)]);y=b.select([("M",path)])
+            for key in ("selected","full_ci_required","high_risk"):self.assertEqual(x[key],y[key],(path,key))
+    def test_T77_forged_status_origin(self):
+        s={"id":1,"context":premerge.CONTEXT,"creator":{"login":"github-actions[bot]"},"target_url":"https://github.com/fixture/portfolio/actions/runs/901/attempts/1"};self.api.statuses=[s]
+        self.api.rows["/actions/runs/901/attempts/1"]={"id":901,"run_attempt":1,"path":premerge.TRUSTED_PATH,"event":"pull_request_target","head_sha":self.api.base,"repository":{"id":123},"pull_requests":[]}
+        self.assertTrue(premerge.verify_status_history(self.api,self.pr,901,1))
+        self.assertTrue(premerge.verify_status_history(self.api,self.pr,902,1))
+        with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as summary:
+            publisher=premerge.GitHub(self.api.repo,"fixture-token",summary)
+            receipt={"id":73,"created_at":"2026-11-29T10:01:00Z"}
+            with patch.object(publisher,"request",return_value=receipt) as post:
+                self.assertEqual(publisher.status(self.pr["head"],"success",902,1),receipt)
+                post.assert_called_once_with("/statuses/"+self.pr["head"],{"context":premerge.CONTEXT,"state":"success","target_url":"https://github.com/fixture/portfolio/actions/runs/902/attempts/1","description":"Trusted exact-HEAD premerge success"})
+            summary.seek(0)
+            self.assertEqual(json.loads(summary.read()),{"status_id":73,"created_at":receipt["created_at"],"head":self.pr["head"],"state":"success","context":premerge.CONTEXT,"target_url":"https://github.com/fixture/portfolio/actions/runs/902/attempts/1","run":902,"attempt":1})
+            with patch.object(publisher,"request",return_value={"id":0,"created_at":receipt["created_at"]}):
+                self.reject("invalid_status_receipt",publisher.status,self.pr["head"],"success",902,1)
+        self.api.checks["PR Safety CI"][0]["details_url"]="https://example.com/fake"
+        self.reject("check_identity_or_outcome",self.ci)
+        self.api.rows["/actions/runs/901/attempts/1"]["path"]=".github/workflows/fake.yml";self.reject("wrong_status_origin",premerge.verify_status_history,self.api,self.pr,901,1)
+        s["target_url"]="https://example.com/fake";self.reject("wrong_status_url",premerge.verify_status_history,self.api,self.pr,901,1)
+
+
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36"))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77'))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -450,7 +659,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 37)}
+    expected_ids = {"T%02d" % i for i in range(1, 78)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):

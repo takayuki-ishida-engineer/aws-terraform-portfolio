@@ -362,8 +362,13 @@ class Terraform:
     def __init__(self, tree, mapping):
         self.configurations = sorted({posixpath.dirname(name) for name in tree.files
                                       if name.startswith("infra/") and name.endswith(".tf")})
-        require(self.configurations == sorted(mapping["configurations"]),
-                "configurations_do_not_match_map:" + ",".join(sorted(set(self.configurations) ^ set(mapping["configurations"]))))
+        fixed = mapping["configurations"]
+        planned = mapping.get("planned_configurations", {})
+        require(not set(fixed) & set(planned), "duplicate_planned_configuration")
+        actual = set(self.configurations)
+        require(set(fixed) <= actual <= set(fixed) | set(planned),
+                "configurations_do_not_match_map:" + ",".join(sorted((set(fixed) - actual) | (actual - set(fixed) - set(planned)))))
+        self.config_steps = {name: (fixed[name] if name in fixed else planned[name]) for name in self.configurations}
         self.dependents = collections.defaultdict(set)
         for config in self.configurations:
             for name in tree.under(config):
@@ -469,6 +474,7 @@ class Analysis:
         references = list(mapping["companions"]) + [item for items in mapping["companions"].values() for item in items]
         references += list(mapping["prerequisites"]) + [item for items in mapping["prerequisites"].values() for item in items]
         references += [item for items in mapping["configurations"].values() for item in items]
+        references += [item for items in mapping.get("planned_configurations", {}).values() for item in items]
         references += [item for rule in mapping["rules"] for item in rule["steps"]]
         require(set(references) <= known, "map_references_unknown_step:" + ",".join(sorted(set(references) - known)))
         position = {step_id: number for number, step_id in enumerate(self.steps.order)}
@@ -514,11 +520,11 @@ class Analysis:
         steps, reasons = set(), []
         config = self.terraform.configuration_of(path)
         if config and not path.endswith(".md"):
-            steps.update(self.mapping["configurations"][config])
+            steps.update(self.terraform.config_steps[config])
             reasons.append("configuration " + config)
             if terraform_relevant(config, path):
                 for dependent in sorted(self.terraform.all_dependents(config)):
-                    steps.update(self.mapping["configurations"][dependent])
+                    steps.update(self.terraform.config_steps[dependent])
                     reasons.append("sourced by " + dependent)
         if path == COUNTS_FILE:
             reasons.append("expected counts: the steps that load each changed suite")
@@ -761,6 +767,25 @@ def verify_job_results(report, needs, mapping):
             "outcomes": {name: needs[name]["result"] for name in groups}}
 
 
+def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
+    """Integration Light fails closed; main is governed by unchanged Full policy."""
+    if base_ref == "main":
+        return
+    from integration_premerge import BASES, safe_template_path
+    require(base_ref in BASES, "integration_base_not_allowed")
+    require(not report["full_ci_required"], "integration_full_required")
+    require(base_tree is not None and integration_catalog.CONTRACT_PATH in base_tree.fileset,
+            "NOT_REGISTERED:integration_base")
+    contract = integration_catalog.strict_json(base_tree.read(integration_catalog.CONTRACT_PATH))
+    rows = [v for v in contract.get("integration_manifests", {}).values()
+            if v.get("base_ref") == base_ref and v.get("head_ref") == head_ref and v.get("one_shot") is True]
+    require(len(rows) == 1, "NOT_REGISTERED:integration_manifest")
+    paths = rows[0]["paths"]
+    require(paths and len(paths) == len(set(paths)) and all(safe_template_path(p) for p in paths), "integration_manifest_paths")
+    require(all(status in ("A", "M") and safe_template_path(path) for status, path in changes) and
+            len(changes) == len(paths) and {path for _, path in changes} == set(paths), "integration_writer_scope")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -768,6 +793,8 @@ def main(argv=None):
     select.add_argument("--event-head", help="pull_request.head.sha; HEAD must be its merge commit")
     select.add_argument("--base", help="explicit base revision (local use)")
     select.add_argument("--head", help="explicit head revision (local use)")
+    select.add_argument("--base-ref", help="explicit target ref for local integration prediction")
+    select.add_argument("--head-ref", help="explicit source ref for local integration prediction")
     select.add_argument("--report", required=True)
     select.add_argument("--github", action="store_true", help="write GITHUB_OUTPUT and the job summary")
     select.add_argument("--sharded", action="store_true", help="select verified shard jobs and Full mode")
@@ -789,9 +816,18 @@ def main(argv=None):
                 head = git("rev-parse", "--verify", args.head + "^{commit}").strip()
             else:
                 base, head = merge_changes(args.event_head)
-            analysis = Analysis(Tree(head), Tree(base))
+            base_tree = Tree(base)
+            analysis = Analysis(Tree(head), base_tree)
             tested_tree = git("rev-parse", "--verify", head + "^{tree}").strip()
-            report = {"base": base, "head": head, "tested_tree": tested_tree, **analysis.select(diff(base, head))}
+            changes = diff(base, head)
+            report = {"base": base, "head": head, "tested_tree": tested_tree, **analysis.select(changes)}
+            if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" and not args.base:
+                pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
+                require(pull["base"]["sha"] == base and pull["head"]["sha"] == args.event_head, "integration_event_parent_mismatch")
+                integration_selection_gate(pull["base"]["ref"], pull["head"]["ref"], base_tree, changes, report)
+            elif args.base_ref or args.head_ref:
+                require(args.base and args.head and args.base_ref and args.head_ref, "integration_prediction_needs_refs")
+                integration_selection_gate(args.base_ref, args.head_ref, base_tree, changes, report)
             if args.sharded:
                 report = sharded_report(analysis.mapping, report)
             Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

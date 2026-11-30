@@ -1,7 +1,49 @@
 {
   "schema": 1,
-  "shard_partition": {"shard_terraform":["dev","storage_after_first_init","root_integration","network","platform","eks_platform","private_ingress","vpc","secrets","account_policies","iam","cloudwatch_logs","reference","self_tests","lambda_workload","artifact_bucket","http_api","r1_r2_guards","kubernetes_runtime","kubernetes_runtime_plan","kubernetes_certificates","image_mirror","cognito","api","rest_core","tfstate","registry","developer_access","committed_values","toolkit"],"shard_contracts":["emulator_contracts_unit","emulator_contracts_rehearsal","emulator_contracts_ledger_tests","emulator_contracts_ledger_check"]},
-  "required_shards": ["shard_terraform"],
+  "shard_partition": {
+    "shard_terraform": [
+      "dev",
+      "storage_after_first_init",
+      "root_integration",
+      "network",
+      "platform",
+      "eks_platform",
+      "private_ingress",
+      "vpc",
+      "secrets",
+      "account_policies",
+      "iam",
+      "cloudwatch_logs",
+      "reference",
+      "self_tests",
+      "lambda_workload",
+      "artifact_bucket",
+      "http_api",
+      "r1_r2_guards",
+      "kubernetes_runtime",
+      "kubernetes_runtime_plan",
+      "kubernetes_certificates",
+      "image_mirror",
+      "cognito",
+      "api",
+      "rest_core",
+      "tfstate",
+      "registry",
+      "developer_access",
+      "committed_values",
+      "toolkit",
+      "integration_contracts"
+    ],
+    "shard_contracts": [
+      "emulator_contracts_unit",
+      "emulator_contracts_rehearsal",
+      "emulator_contracts_ledger_tests",
+      "emulator_contracts_ledger_check"
+    ]
+  },
+  "required_shards": [
+    "shard_terraform"
+  ],
   "comment": "PR Safety CI impact map (Owner decision 2026-11-23). Changed files select Full CI steps by Terraform configuration, module sources, step inputs (paths, imports and path literals) and the explicit rules below. A changed file that nothing maps fails closed. Editing this file is a CI change: high-risk, Full CI required.",
   "max_changed_files": 300,
   "full_ci": {
@@ -77,7 +119,8 @@
       "emulator_contracts_unit",
       "emulator_contracts_rehearsal",
       "emulator_contracts_ledger_tests",
-      "emulator_contracts_ledger_check"
+      "emulator_contracts_ledger_check",
+      "integration_contracts"
     ]
   },
   "companions": {
@@ -222,15 +265,20 @@
       "paths": [
         "scripts/ci/**",
         ".github/workflows/terraform-offline-ci.yml",
-        ".github/workflows/pr-safety-ci.yml"
+        ".github/workflows/pr-safety-ci.yml",
+        ".github/workflows/integration-premerge.yml"
       ],
       "steps": [],
       "reason": "Covered by the always-on ci_policy step (CI tooling tests, generated-workflow drift, workflow safety, secret scan, real-operation guards); changed Full CI step definitions are selected separately. High-risk: Full CI runs on the pull request."
     },
     {
       "id": "runtime-test-runner",
-      "paths": ["scripts/ci/runtime_test_runner.py"],
-      "steps": ["kubernetes_runtime_plan"],
+      "paths": [
+        "scripts/ci/runtime_test_runner.py"
+      ],
+      "steps": [
+        "kubernetes_runtime_plan"
+      ],
       "reason": "Changes to the offline receipt/apply runner must execute the complete runtime test step and its prerequisite, as well as always-on CI policy tests. Full CI remains mandatory."
     },
     {
@@ -321,6 +369,21 @@
       ],
       "steps": [],
       "reason": "Claude Code governance, permissions, hooks and agent instructions. Always-on CI policy includes harness regression checks. High-risk: Full CI required. Existing infrastructure test selection is unchanged."
+    },
+    {
+      "id": "integration-contract-targets",
+      "paths": [
+        "infra/modules/context/**",
+        "infra/catalog/**",
+        "tests/verification.d/**",
+        "tests/expected-counts.d/**",
+        "docs/step3/pr-*/**",
+        "scripts/ci/integration_catalog.py"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "Execute only the exact registered integration target; unregistered targets fail closed."
     }
   ],
   "high_risk": {
@@ -394,5 +457,10 @@
       "scripts/local-workflow/test_*.py"
     ],
     "guard_diff_keywords": "automation_refusal|live_refused|CI_MARKERS|CLOUD_SESSION_MARKERS|operation_not_approved|check_operation|refuse_operation|GateError|APPROVED_OPERATIONS|subprocess|Popen|os\\.system|os\\.exec|os\\.spawn|\\bsocket\\b|urllib|http\\.client|\\brequests\\b|[\\\"'](?:kubectl|aws|skopeo|terraform|helm|openssl|session-manager-plugin)[\\\"']|--execute"
+  },
+  "planned_configurations": {
+    "infra/modules/context": [
+      "integration_contracts"
+    ]
   }
 }

@@ -38,6 +38,7 @@ ALLOWED_TRIGGERS = {
     "aws-emulator-contracts.yml": {"pull_request", "push"},
     "aws-emulator-rehearsal.yml": {"push", "workflow_dispatch"},
     "aws-emulator-verification.yml": {"workflow_dispatch"},
+    "integration-premerge.yml": {"pull_request_target"},
 }
 REHEARSAL_PATHS = [
     "infra/**",
@@ -129,10 +130,24 @@ def triggers(data):
     return value
 
 
+TRUSTED_PREMERGE_WORKFLOW = 'name: Integration trusted premerge\non:\n  pull_request_target:\n    branches: ["integration/**"]\n    types: [opened, synchronize, reopened, ready_for_review]\npermissions:\n  contents: read\nconcurrency:\n  group: integration-premerge-${{ github.event.pull_request.number }}\n  cancel-in-progress: false\njobs:\n  trusted-status:\n    name: Trusted premerge publisher\n    runs-on: ubuntu-24.04\n    timeout-minutes: 60\n    permissions:\n      contents: read\n      pull-requests: read\n      actions: read\n      checks: read\n      statuses: write\n    env:\n      PYTHONDONTWRITEBYTECODE: "1"\n    steps:\n      - name: Check out the trusted base only\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          ref: ${{ github.event.pull_request.base.sha }}\n          persist-credentials: false\n          submodules: false\n          lfs: false\n      - name: Bind exact HEAD status from trusted readback\n        env:\n          PREMERGE_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 scripts/ci/integration_premerge.py\n'
+
+
+def trusted_premerge_problems(data, text):
+    """The only exception to read-only/no target trigger is exact reviewed publisher.
+    Comparing parsed YAML and exact source prevents a different privileged command,
+    extra step, new environment value, candidate checkout, or extra permission.
+    """
+    expected = yaml.safe_load(TRUSTED_PREMERGE_WORKFLOW)
+    return [] if data == expected and text == TRUSTED_PREMERGE_WORKFLOW else ["integration-premerge.yml:trusted-publisher-exact-contract"]
+
+
 def check_workflow(name, text, impact_map):
     """Problems in one workflow file (an empty list means it is safe)."""
     problems = []
     for pattern, label in FORBIDDEN_TEXT:
+        if name == "integration-premerge.yml" and label in ("github-token", "privileged-trigger"):
+            continue  # exact trusted workflow check below, never a general exception
         if pattern.search(text):
             problems.append(name + ":" + label)
     try:
@@ -141,6 +156,8 @@ def check_workflow(name, text, impact_map):
         return problems + [name + ":unparsable"]
     if not isinstance(data, dict):
         return problems + [name + ":not-a-mapping"]
+    if name == "integration-premerge.yml":
+        return problems + trusted_premerge_problems(data, text)
     on = triggers(data)
     if name not in ALLOWED_TRIGGERS:
         problems.append(name + ":unreviewed-workflow")
@@ -223,8 +240,11 @@ def check_workflow(name, text, impact_map):
         if any(item.get("env") != EXPECTED_JOB_ENV for item in jobs.values() if isinstance(item, dict)):
             problems.append(name + ":shard-job-env")
         pull = on.get("pull_request") or {}
-        if pull != {"branches": ["main"]}:
+        if pull != {"branches": ["main", "integration/**"]}:
             problems.append(name + ":pr-safety-must-run-on-every-pull-request")
+    if name == "aws-emulator-contracts.yml":
+        if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
+            problems.append(name + ":offline-contracts-triggers")
     if name == "aws-emulator-rehearsal.yml":
         push = on.get("push") or {}
         if push.get("branches") != ["main"] or push.get("paths") != REHEARSAL_PATHS:

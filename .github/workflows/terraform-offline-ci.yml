@@ -1554,6 +1554,12 @@ jobs:
             --bundle "$RUNNER_TEMP/policy-validation-bundle" \
             --output-dir "$RUNNER_TEMP/policy-validation-results"
 
+      - name: Execute registered integration contracts (offline)
+        id: integration_contracts
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_catalog.py run-contracts
+
       - name: Summarize actual validation results
         id: summary
         if: ${{ always() }}
