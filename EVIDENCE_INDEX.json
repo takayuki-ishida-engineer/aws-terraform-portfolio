@@ -1462,6 +1462,28 @@
       "redistribution_inventory_sha256": "015bcb7944afba6a6b8f20034287b131c3fabcc9578a62089e9c19848ff8a907",
       "manifest_path": "M1/PROOF-01/20261130/P6B-UI/MANIFEST.json",
       "manifest_sha256": "7d6142504a9fd8c3c4dd0ac87dd19d674ea6ab2a5c1aee9ac1f75b46fe489e09"
+    },
+    {
+      "artifact_id": "OD-G-PROOF-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "g-proof-owner-risk-acceptance-decision",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "G_PROOF_Decision.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/G-PROOF/G_PROOF_Decision.json",
+      "size_bytes": 3686,
+      "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb",
+      "authority": "Explicit Owner decision 2026-11-30; user-reported C4 independent review and Owner risk acceptance; OD-DELEGATION-01 for recording",
+      "owner_authorization_sha256": "31946ef2920d9b3052276cf1384fbbbb8d1fcb9591138de38e5d48b6722112d5",
+      "owner_publication_decision_id": "OD-G-PROOF-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C4_ACCEPTED_OTHER_CASES; P6B_NOT_EMPIRICALLY_VERIFIED; OWNER_RISK_ACCEPTANCE",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/G-PROOF/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "3e9f2ef250638d033f45434a3f2cc33ad873b0a80c161b3e94150416c280d8a3",
+      "manifest_path": "M1/PROOF-01/20261130/G-PROOF/MANIFEST.json",
+      "manifest_sha256": "e2ae32d0bffe22aa7996e19056f3ab4d7e8a71c8acf9bcd82bf465af5c033a43"
     }
   ]
 }

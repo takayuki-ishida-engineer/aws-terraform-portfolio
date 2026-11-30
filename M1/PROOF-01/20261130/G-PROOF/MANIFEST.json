@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-G-PROOF-20261130-PUB",
+  "prior_evidence": "4b705b1baed346bdf78fa9b227df6b0be9f13653",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "G_PROOF_Decision.json",
+      "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "3e9f2ef250638d033f45434a3f2cc33ad873b0a80c161b3e94150416c280d8a3"
+    }
+  ]
+}

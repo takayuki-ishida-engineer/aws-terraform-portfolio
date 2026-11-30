@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-G-PROOF-20261130",
+  "publication_decision_id": "OD-G-PROOF-20261130-PUB",
+  "authority": "Explicit Owner decision 2026-11-30; user-reported C4 independent review and Owner risk acceptance; OD-DELEGATION-01 for recording",
+  "decision_date_utc": "2026-11-30",
+  "status": "G_PROOF_ACCEPTED_WITH_OWNER_RISK_ACCEPTANCE_P6B",
+  "prior_evidence": "4b705b1baed346bdf78fa9b227df6b0be9f13653",
+  "pr": 112,
+  "branch": "integration/proof-01",
+  "branch_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+  "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "main_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "review": {
+    "source": "Owner-provided C4 report in conversation",
+    "independently_accepted": [
+      "P0",
+      "C3",
+      "P2",
+      "P3",
+      "P4",
+      "P7",
+      "P1",
+      "P5",
+      "P6-a"
+    ],
+    "P6b_independent_result": "NOT_EMPIRICALLY_VERIFIED_SERVER_REFUSAL",
+    "P1_prior_failure": "fail-closed; latest trusted successful receipt accepted",
+    "evidence": {
+      "P0": "a5d1b129b905597aedf7776871e64dd9a10bd64b",
+      "C3": "28bf02139c5f2f7de80f1b8bb661342cb59d0504",
+      "P2": "44d72af902867205388cc9d21a85ebb31f908718",
+      "P3": "89f7db753dbbfad14018b9aec336810de4ce306b",
+      "P4": "cdeac1e83ffeae5b3bd2883fa45f83510ef7082b",
+      "P7": "4a2d97788fe4bd3be15e705942a7be875fae7008",
+      "P1": "264757b01c8cccc502c2cdc72eacdfd3e4916134",
+      "P5_P6a": "990781f2269961844f3b800b4f3a61b15a18ccc8",
+      "P6b_UI": "4b705b1baed346bdf78fa9b227df6b0be9f13653"
+    }
+  },
+  "owner_risk_acceptance": {
+    "decision_maker": "Owner (explicit user decision)",
+    "classification": "OWNER_RISK_ACCEPTANCE",
+    "scope": "P6-b only, integration/proof-01 only",
+    "basis": "Owner observed browser message You can't delete this protected branch.; active deletion rule; protected=true; unchanged proof branch and main",
+    "server_deletion_request": "NOT_SENT_TO_GITHUB_SERVER",
+    "server_deletion_refusal": "NOT_EMPIRICALLY_VERIFIED",
+    "connector_attempt": {
+      "requested_zero_oid": true,
+      "started_at_utc": "2026-11-30T14:01:56.494Z",
+      "returned_at_utc": "2026-11-30T14:01:58.559Z",
+      "error": "UNKNOWN: Error code: UNKNOWN; Error: InvalidInputException: update_ref cannot delete a branch",
+      "classification": "CONNECTOR_INPUT_REJECTION_NOT_RULESET_REFUSAL"
+    },
+    "residual_risk": "Server deletion denial is not directly demonstrated; Owner explicitly accepts this gap. No general waiver of empirical gates or future branch protection tests."
+  },
+  "readback": {
+    "ruleset_id": 28391004,
+    "canonical_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "enforcement": "active",
+    "bypass_actors": [],
+    "current_user_can_bypass": "never",
+    "updated_at": "2026-11-30T07:34:44.910-05:00",
+    "protected": true,
+    "branch_sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+    "main_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+    "pr_merged": true
+  },
+  "downstream": {
+    "GUARD_01": "C5_PRECOMMIT_QUALIFICATION_AND_REVIEW_REQUIRED",
+    "EXA_11": "AFTER_GUARD_MERGE_AND_C6",
+    "SYNC_GUARD": "AFTER_EXA11; integration/step3 exact main SHA; protected at creation",
+    "security_record_expiry": "2026-12-02T00:00:00Z",
+    "security_record_policy": "New Security Record required before GUARD push at or after expiry."
+  },
+  "limits": [
+    "No claim that P6-b server refusal passed independent testing.",
+    "No changes to main, integration/proof-01, ruleset or workflow policy; only append-only evidence publication.",
+    "This Decision does not accept GUARD, EXA-11, SYNC-GUARD, TA or INT-00."
+  ]
+}

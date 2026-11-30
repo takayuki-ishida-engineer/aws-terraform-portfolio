@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-G-PROOF-20261130",
+  "files": [
+    {
+      "path": "G_PROOF_Decision.json",
+      "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb",
+      "size_bytes": 3686,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer text",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git protection and Owner Decision metadata only."
+}
