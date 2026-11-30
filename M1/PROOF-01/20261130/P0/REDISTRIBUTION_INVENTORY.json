@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-P0-HOLD-20261130",
+  "files": [
+    {
+      "path": "P0_Readback_Hold.json",
+      "sha256": "55c9f3b9e1d73e5d1168ae6bc142de647a444cf55bc5d88468501e38e5ef9225",
+      "size_bytes": 2391,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw runner logs",
+    "Authentication and personal data",
+    "Private contracts"
+  ],
+  "review": "Public Git identifiers, status results and one refusal code only."
+}

@@ -1176,6 +1176,28 @@
       "redistribution_inventory_sha256": "817d913460da42f77282c3549a3e93d43604fbdd9b7902034f96a6b4516b4c5b",
       "manifest_path": "M1/CI-FIX-EXA-02/20261130/MANIFEST.json",
       "manifest_sha256": "593e13614c2ab0ac308d0af1b339dd03934eee2a84ae5d78ea646683a5d86638"
+    },
+    {
+      "artifact_id": "OD-PROOF-P0-HOLD-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p0-observed-blocker",
+      "source_baseline_head": "5e62f208db639b4b32aa1752fe77ed3d45c0bb57",
+      "source_baseline_tree": "7212b3da6876ef89935eb42c6e1acc5ede5b6cd1",
+      "original_filename": "P0_Readback_Hold.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P0/P0_Readback_Hold.json",
+      "size_bytes": 2391,
+      "sha256": "55c9f3b9e1d73e5d1168ae6bc142de647a444cf55bc5d88468501e38e5ef9225",
+      "authority": "OD-DELEGATION-01; EXA-02 mandatory P0 stop condition",
+      "owner_authorization_sha256": "1db746996aab450ade60aa2f80e6938e1d94d92c9980042b4edb37eb68c1ffd0",
+      "owner_publication_decision_id": "OD-PROOF-P0-HOLD-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "P0_FAILED; HOLD; INDEPENDENT_REMEDIATION_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P0/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "439615390ed1756800b63b6451ff643a72513e1795be327729d74bfc58c06dd3",
+      "manifest_path": "M1/PROOF-01/20261130/P0/MANIFEST.json",
+      "manifest_sha256": "5f0b493b5eefe87dce4ff730f5b81be8b67ed5c6264404dd0070e74a2abe1f83"
     }
   ]
 }
