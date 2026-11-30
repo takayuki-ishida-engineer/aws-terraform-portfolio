@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-GUARD-01-C5-PREQUALIFICATION-20261130",
+  "files": [
+    {
+      "path": "GUARD01_C5_Qualification.json",
+      "sha256": "f9ea52a27dd7ee0245f0242d8108921407d8c405d430f3b0f0c992def8d528e2",
+      "size_bytes": 10010,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer text",
+    "Private ZIP, patch, raw logs or private source",
+    "Credentials, real Terraform state or personal data"
+  ],
+  "review": "Only public repository identifiers, derived approved-scope hashes, execution result summaries, bounded security evidence and explicit limitations; no raw private material."
+}

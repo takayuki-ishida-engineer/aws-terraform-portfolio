@@ -1484,6 +1484,28 @@
       "redistribution_inventory_sha256": "3e9f2ef250638d033f45434a3f2cc33ad873b0a80c161b3e94150416c280d8a3",
       "manifest_path": "M1/PROOF-01/20261130/G-PROOF/MANIFEST.json",
       "manifest_sha256": "e2ae32d0bffe22aa7996e19056f3ab4d7e8a71c8acf9bcd82bf465af5c033a43"
+    },
+    {
+      "artifact_id": "OD-GUARD-01-C5-PREQUALIFICATION-20261130",
+      "task_id": "GUARD-01",
+      "artifact_type": "exact-candidate-prequalification",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "GUARD01_C5_Qualification.json",
+      "repository_relative_path": "M1/GUARD-01/20261130/C5/GUARD01_C5_Qualification.json",
+      "size_bytes": 10010,
+      "sha256": "f9ea52a27dd7ee0245f0242d8108921407d8c405d430f3b0f0c992def8d528e2",
+      "authority": "OD-DELEGATION-01; standing delegation and explicit current Owner direction to create formal commit and complete preparation without individual approvals; no waiver of required independent review or safety gates",
+      "owner_authorization_sha256": "1f77c1bb6d9838a3b0058a33cf179c8d80be5e6f4eebf8cf30bec23f82f5b960",
+      "owner_publication_decision_id": "OD-GUARD-01-C5-PREQUALIFICATION-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C5_SOURCE_AND_EVIDENCE_PASS; EXACT_COMMITTED_OBJECT_READBACK_PASS; FINAL_PRE_PR_REVIEW_PENDING",
+      "redistribution_inventory_path": "M1/GUARD-01/20261130/C5/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "5190005fce98deb3b27eec3758c4b9218d502ee77aa4c087f7bb5df31010d7a1",
+      "manifest_path": "M1/GUARD-01/20261130/C5/MANIFEST.json",
+      "manifest_sha256": "30d5dfcd425f0448dd4300937e2bed53a0aa0193846cb6a3ac58a4c41af96a60"
     }
   ]
 }

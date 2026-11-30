@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-GUARD-01-C5-PREQUALIFICATION-20261130",
+  "c5_decision_id": "OD-GUARD-01-C5-20261130",
+  "publication_decision_id": "OD-GUARD-01-C5-PREQUALIFICATION-20261130-PUB",
+  "authority": "OD-DELEGATION-01; standing delegation and explicit current Owner direction to create formal commit and complete preparation without individual approvals; no waiver of required independent review or safety gates",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "status": "C5_PRECOMMIT_ACCEPTED_SCOPED; EXACT_COMMITTED_OBJECT_READBACK_PASS; FINAL_PRE_PR_REVIEW_PENDING",
+  "repository": "takayuki-ishida-engineer/aws-terraform-portfolio",
+  "prior_evidence": "4ff614d5e9f477cbf40f9cf961c73f8e8fec8e00",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "base_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "candidate": "7c748b9946385e0e05600f5f2bfb2093a01eafb3",
+  "tree": "4a215e837023442976197fc983a90beb33779632",
+  "commit_created_at_utc": "2026-11-30T16:51:57Z",
+  "creation_method": "GitHub Git Object API; exact approved 11 blobs, single parent; no implementation branch ref moved at record creation",
+  "verification_only_commit": "5ed04a945a9f829b697d68bca72c8d211a421a74",
+  "candidate_zip_sha256": "6b948ab2e38ee90a4226ffedca843c9e61ef62f0d822524be21b3f25bec0fe91",
+  "approved_paths": {
+    "scripts/ci/impact_map.json": {
+      "blob": "cd1420d8a3ff84e1ae8132e9a7cebff4efe3f0d7",
+      "sha256": "cb490d829960eea6b3010147582637602f16815d7829e99af718af548db828a4"
+    },
+    "scripts/ci/integration_contract.json": {
+      "blob": "7f67fdba8165bd9ccd7115663f95fbb5cdf745fa",
+      "sha256": "a4dfdb349e8202c9c9bba32cbddf85cf5f7993ba661a0fcc71913233d2b5c02a"
+    },
+    "scripts/ci/test_ci_integration.py": {
+      "blob": "e9ccaee3a953690cfe15fdba56ae5a101cb63972",
+      "sha256": "e56d83f5a3c61ff7c9a9c568833782097185f7e30618faa848e039c4d6d1b2aa"
+    },
+    "scripts/local-workflow/README.md": {
+      "blob": "fb782aa9ac560d0ae0eb0eec32919ca1fdf546c8",
+      "sha256": "c0a4d7d593c02998f7c9b01f6871503b37d3ca08ef20dd834d8d3525afe9d3b3"
+    },
+    "scripts/local-workflow/check_committed_values.py": {
+      "blob": "a9495898499a29c5e168279a3d7e67707c53d119",
+      "sha256": "ce47cfe1c8d4f69ccbc9d9417f4bd2142b2dbad0bc8726d18a7a14c16d350d3e"
+    },
+    "scripts/local-workflow/empty_bucket.py": {
+      "blob": "8ef5e74fb69c45c39b307e8d9518d26f98ca1eed",
+      "sha256": "8507084ae87c38ec3ca66953116d703be8a6519ca0179e088848a654226fb682"
+    },
+    "scripts/local-workflow/handoff.py": {
+      "blob": "972f9053a6e1192ff4e83cabc5ccabf29f2a272e",
+      "sha256": "b8704e7209b6b46b380c759a2e259f2d1c00f1bd6250890f04ab695a30a7d3b7"
+    },
+    "scripts/local-workflow/preflight.py": {
+      "blob": "470011729905a0419ea9f844810c6f43707bc462",
+      "sha256": "cfa8093006c6dad8bf326b912fb2c21dac69569b3e90060a6d855f820c86f3d7"
+    },
+    "scripts/local-workflow/root_catalog.json": {
+      "blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+      "sha256": "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7"
+    },
+    "scripts/local-workflow/run.py": {
+      "blob": "cc5bd1e96e700702a35a63fe9840abe4ce596dd0",
+      "sha256": "990c56d75df4ff75fc0e9b8b80a822c66a8a83983ef42f0c72a7a82e73edd283"
+    },
+    "scripts/local-workflow/test_local_workflow.py": {
+      "blob": "43072db23d1da3f4f9dc326a66206d874b310d96",
+      "sha256": "7d6e555b8995aa4229fe4635d673058a0430fc0fd9d639bfe592afc6e87494a9"
+    }
+  },
+  "scope_amendment": {
+    "add": "scripts/ci/test_ci_integration.py",
+    "exclude": "tests/expected-counts.json",
+    "reason": "T76 compatibility with GUARD changes; unchanged production impact logic; exact 11 paths; no separate CI-FIX-3 PR"
+  },
+  "independent_review": {
+    "reviewer": "ChatGPT (review of Claude-authored corrections and supplied evidence)",
+    "scope": "run.py, CI-13 fixture and T76; ZIP integrity, exact blobs, patch and AST review, supplied logs, GitHub baseline and native Git tree reconstruction",
+    "classification": "SOURCE_AND_EVIDENCE_REVIEW_WITH_INDEPENDENT_TREE_RECONSTRUCTION",
+    "zip_checks": "38/38",
+    "candidate_blob_checks": "11/11",
+    "tree_reconstruction": "Native git mktree --missing from read-only GitHub base tree entries and actual ZIP bytes; base and changed subtree hashes verified; exact candidate root matches. No full repository checkout or full test rerun.",
+    "execution_evidence_source": "Claude disposable checkout exact-tree logs; Owner independent synthetic builtin-provider Probe",
+    "qualification": {
+      "test_local_workflow": "Ran 59, OK",
+      "test_ci": "Ran 73, OK; MUTATIONS 97",
+      "test_ci_integration": "Ran 77, OK; run_contract 77 / 53 fixed negatives; suites 39 metrics 156",
+      "closure": "passed_finite_scope, unknown 0, FIXED_RECORD_BOUND, comparison_base dfe6a02, contract_sha256 a4dfdb34, 10 closure changes",
+      "impact_check": "passed (453 tracked files mapped incl. root_catalog.json; 35 selectable / 8 always)",
+      "generator_check": "passed",
+      "git_diff_check": "rc 0",
+      "worktree_clean": true,
+      "f38": "rc 0; output sha256 ba1ae5f65dd948e2b9ec10bef490c4b7d371062aad3aed075b4918b86c2bfd3a; definitions 101 / active normalized 97 / instances 122 / historical moved 6 / future moved 4; addresses_sha256 6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4; aws_api_calls 0"
+    }
+  },
+  "committed_object_readback": {
+    "reviewer": "ChatGPT",
+    "classification": "DIRECT_GITHUB_OBJECT_READBACK; exact tree comparison against fixed qualified tree; not a rerun on a different commit SHA",
+    "parent_count": 1,
+    "path_count": 11,
+    "changed_path_and_mode_and_blob_match": "PASS",
+    "tracked_files": 453,
+    "patch_sha256": "ab8ce9f5d420be114bd38eddb2f23ed14ff8b900690f37210a375810de6e120f",
+    "main_sha": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+    "main_protected": true,
+    "ruleset_id": 28391004,
+    "ruleset_enforcement": "active",
+    "ruleset_updated_at": "2026-11-30T07:34:44.910-05:00",
+    "main_offline_run": {
+      "id": 46412870275,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "check_id": 141827997607
+    }
+  },
+  "security": {
+    "record": {
+      "checked_at": "2026-11-29T13:24:09+00:00",
+      "valid_until": "2026-12-02T00:00:00+00:00",
+      "readback": {
+        "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+        "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+        "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+        "dispositions": {
+          "NOT_AFFECTED_SCOPED": 33,
+          "NONBLOCKING_RESIDUAL_RISK": 55,
+          "UNDER_INVESTIGATION": 0
+        },
+        "trigger_events": []
+      },
+      "limits": "Independent reviewer readback 2026-11-29: KEV v2026.11.27 no closure match; no new advisory/fixed release for Terraform 1.17.0, gpg 2.4.4-2ubuntu17.6, actions/checkout@3d3c42e5, setup-terraform@dfe3c3f8. New CI-FIX elements: pull_request_target with Owner-approved read scopes plus statuses:write, api.github.com REST, git/terraform subprocess; no new tool/version/download/action. valid_until bounded by GitHub pull_request_target checkout enforcement on 2026-12-02; reassess then. Not a fresh CORE scan; no risk acceptance renewal."
+    },
+    "latest_recheck": "Claude-reported 2026-11-30 KEV/advisory/fixed-release review; no new trigger identified. ChatGPT directly checked tagged Terraform v1.17.0 CHANGELOG and go.mod confirming Go 1.26.10 listed at v1.17.0; v1.17.2 changelog lists no security fix. Not a new full security scan.",
+    "sources": [
+      "https://github.com/hashicorp/terraform/blob/v1.17.0/CHANGELOG.md",
+      "https://github.com/hashicorp/terraform/blob/v1.17.0/go.mod",
+      "https://github.com/hashicorp/terraform/blob/v1.17.2/CHANGELOG.md"
+    ],
+    "expiry_utc": "2026-12-02T00:00:00Z",
+    "stop": "If expired, base/scope/tree differs, or security trigger occurs: HOLD and obtain new Security Record/required requalification before proceeding."
+  },
+  "prerequisites": {
+    "main": "direct GitHub readback matches base; PR #113 merged",
+    "exa02": "evidence index records approved runbook",
+    "root_catalog_review": "evidence index records catalog review PASS, implementation gate separate",
+    "g_proof": "accepted with limited Owner risk acceptance for P6-b only; evidence 4ff614d5e9f477cbf40f9cf961c73f8e8fec8e00",
+    "ruleset_id": 28391004,
+    "ruleset_enforcement": "active",
+    "ruleset_updated_at": "2026-11-30T07:34:44.910-05:00"
+  },
+  "limitations": {
+    "nonempty_provider_lock": "NOT_TESTED; synthetic archive hash checks and F38 readonly locks do not establish real saved-plan nonempty lock serialization; fail-closed on hash mismatch only; no general safety guarantee. Not a waiver of mandatory witness; required before live operation authorization.",
+    "real_aws_apply_destroy": "BLOCKED OD-08–13",
+    "hosted_ci_c6_merge_exa11_sync_guard": "NOT_YET_ACCEPTED",
+    "publication": "Derived public metadata only; no raw private ZIP or logs. Publication does not constitute Hosted CI or C6 acceptance.",
+    "independent_final_review": "One consolidated read-only pre-PR review remains pending. No PR before review. No fresh full test run on formal commit: identical tree qualification and direct committed object readback; new Hosted exact HEAD runs required."
+  },
+  "next": "Final pre-PR review; publish implementation ref impl/guard-01 only under the reviewed exact identity and security expiry; one main-target PR; required Hosted CI, C6, squash and postmerge acceptance.",
+  "prohibitions": [
+    "No real AWS, real State, apply, destroy, unauthorized tool or scope change",
+    "No false PASS, no mandatory witness waiver",
+    "No raw ZIP/publication of private sources",
+    "No direct main update, force push, bypass, delete or auto-merge; no PR before final review"
+  ]
+}
