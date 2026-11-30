@@ -1,0 +1,34 @@
+{
+  "decision_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130",
+  "status": "FIXED_EXPECTATION_PENDING_C7_NOT_TA",
+  "authority": "OD-DELEGATION-01; independent reviewer directed replacement of unrecoverable original",
+  "supersedes": {
+    "evidence": "ccd549af9a2a0ec1d5ba59cff04940bf09de7dbc",
+    "old_sha256_prefix": "50472418",
+    "reason": "Original byte sequence could not be recovered by independent reviewer; prior evidence remains immutable."
+  },
+  "canonical_sha256": "c6058eb289a58f146973e77944add6ec070f10734c05bea50c528dc65f583376",
+  "size_bytes": 152181,
+  "predicate_rows": 528,
+  "profile_rows": 8,
+  "edge_rows": 736,
+  "source_sha256": "95cdc7d63519e65c9bc55b7c96dc8a9385e09d1f94acb27d6896e5b6769efa78",
+  "source_predicate_rows_sha256": "bd080c07e3aba96829bc0c1c153a1c3b3c8cccb5128598ff6a88b8b81a94506e",
+  "source_profile_phase_rows_sha256": "55cfd65ab1a31db917e12ecff46868c239cb56a078c81840a1ecde2612af5206",
+  "predicate_distribution": {
+    "FALSE": 264,
+    "TRUE": 208,
+    "BLOCKED": 56
+  },
+  "edge_distribution": {
+    "REQUIRED_SELECTED": 358,
+    "INACTIVE": 321,
+    "BLOCKED_PREDICATE": 56,
+    "BLOCKED_MISSING_PRODUCER": 1
+  },
+  "normalization": "UTF-8 JSON, sort_keys=true, separators=(comma,colon), ensure_ascii=false, no trailing newline; arrays ordered by profile_id and predicate_id/edge_id",
+  "independent_evaluator_output_used": false,
+  "original_location": "Private owner-held M1_X01_Expectation_Replacement_20261130.zip, X01/expected_table.canonical.json",
+  "limits": "Fixed expectation, not technical acceptance; C7 independent replay and prior gates required; source data stays private.",
+  "publication_decision_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130-PUB"
+}

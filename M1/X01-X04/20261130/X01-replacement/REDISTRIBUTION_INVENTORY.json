@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130",
+  "files": [
+    {
+      "path": "X01_Expectation_Replacement.json",
+      "sha256": "f1156dbb4140d16bb45e1aa02434a46573f9875aa14b2b20227f3d0f0bf60818",
+      "size_bytes": 1718,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private raw design specification",
+    "Private expected table bytes",
+    "Raw reviewer material"
+  ],
+  "review": "Hashes and aggregate counts only; no private originals."
+}

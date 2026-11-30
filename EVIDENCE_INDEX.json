@@ -1110,6 +1110,28 @@
       "redistribution_inventory_sha256": "e8428d94c9a50c4c6deac90f9bb066e1a7fa4e62af58282a00300a5521b5c63a",
       "manifest_path": "M1/CI-FIX/20261130/MANIFEST.json",
       "manifest_sha256": "6acbd9f827e340e61ea0f7246bb5b889e292950110ceac4686c6271e9d7c1feb"
+    },
+    {
+      "artifact_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130",
+      "task_id": "X01-X04",
+      "artifact_type": "expectation-hash-supersession",
+      "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+      "source_baseline_tree": "ca208e1955df96fffb4c1c3f8a34c4147a30466a",
+      "original_filename": "X01_Expectation_Replacement.json",
+      "repository_relative_path": "M1/X01-X04/20261130/X01-replacement/X01_Expectation_Replacement.json",
+      "size_bytes": 1718,
+      "sha256": "f1156dbb4140d16bb45e1aa02434a46573f9875aa14b2b20227f3d0f0bf60818",
+      "authority": "OD-DELEGATION-01; independent reviewer directed replacement of unrecoverable original",
+      "owner_authorization_sha256": "d60a6a9c71daac620931ad96cfc087779be5d62b58c5a7dd30a5d7d05fe60ce9",
+      "owner_publication_decision_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "EXPECTATION_FIXED_PENDING_C7; NOT_TECHNICAL_ACCEPTANCE",
+      "redistribution_inventory_path": "M1/X01-X04/20261130/X01-replacement/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "4dc611c3a69464ed50ac5fbe56de313b7774bdeba4427047a6afbc5f84a16f57",
+      "manifest_path": "M1/X01-X04/20261130/X01-replacement/MANIFEST.json",
+      "manifest_sha256": "91f2cd871a80580cc845ed50888faedd311eb6290ce7fa056f1f28265d6e8089"
     }
   ]
 }

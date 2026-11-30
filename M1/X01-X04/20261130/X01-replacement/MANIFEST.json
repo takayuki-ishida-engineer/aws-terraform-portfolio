@@ -1,0 +1,16 @@
+{
+  "decision_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130",
+  "publication_decision_id": "OD-X01-EXPECTATION-REPLACEMENT-20261130-PUB",
+  "prior_evidence": "fe2431d8e9ee1a0c42ac41417e6673d7c2f181f4",
+  "source_baseline_head": "947ef4090332deb6f05cfc8ba52d3aa222723e1b",
+  "files": [
+    {
+      "path": "X01_Expectation_Replacement.json",
+      "sha256": "f1156dbb4140d16bb45e1aa02434a46573f9875aa14b2b20227f3d0f0bf60818"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "4dc611c3a69464ed50ac5fbe56de313b7774bdeba4427047a6afbc5f84a16f57"
+    }
+  ]
+}
