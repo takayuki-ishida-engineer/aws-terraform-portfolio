@@ -349,7 +349,12 @@ def run_contracts():
     require(sorted(ids) == sorted(expectation["python_test_ids"]) and len(ids) == len(set(ids)), "INT_test_inventory")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     require(result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses and result.testsRun == len(ids), "INT_test_outcome")
-    native = subprocess.run(["terraform", "test", "-json", "-no-color", "-test-directory=tests"], cwd=root / "infra/modules/context", capture_output=True, text=True, check=False)
+    context = root / "infra/modules/context"
+    require(not (context / ".terraform.lock.hcl").exists(), "INT_native_lock_unexpected")
+    init = subprocess.run(["terraform", "init", "-backend=false", "-input=false", "-no-color"], cwd=context, capture_output=True, text=True, check=False)
+    require(init.returncode == 0, "INT_native_init_failed")
+    require(not (context / ".terraform.lock.hcl").exists(), "INT_native_lock_unexpected")
+    native = subprocess.run(["terraform", "test", "-json", "-no-color", "-test-directory=tests"], cwd=context, capture_output=True, text=True, check=False)
     require(native.returncode == 0 and not native.stderr.strip(), "INT_native_test_failed")
     events = [strict_json(line) for line in native.stdout.splitlines() if line.startswith("{")]
     runs = [e["test_run"] for e in events if e.get("type") == "test_run" and "status" in e.get("test_run", {})]

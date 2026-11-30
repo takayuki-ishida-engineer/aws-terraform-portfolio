@@ -619,7 +619,18 @@ class CIFixTests(unittest.TestCase):
             for key in ("selected","full_ci_required","high_risk"):self.assertEqual(x[key],y[key],(path,key))
     def test_T77_forged_status_origin(self):
         s={"id":1,"context":premerge.CONTEXT,"creator":{"login":"github-actions[bot]"},"target_url":"https://github.com/fixture/portfolio/actions/runs/901/attempts/1"};self.api.statuses=[s]
-        self.api.rows["/actions/runs/901/attempts/1"]={"id":901,"run_attempt":1,"path":premerge.TRUSTED_PATH,"event":"pull_request_target","head_sha":self.api.base,"repository":{"id":123},"pull_requests":[]}
+        route="/actions/runs/901/attempts/1"
+        source={"id":901,"run_attempt":1,"path":premerge.TRUSTED_PATH,"event":"pull_request_target","head_sha":self.api.head,"head_branch":self.api.branch,"repository":{"id":123},"pull_requests":[]}
+        self.api.rows[route]=source
+        for prs in ([], [{"number":7}]):
+            with self.subTest(pull_requests=prs):
+                source["pull_requests"]=prs
+                self.assertTrue(premerge.verify_status_history(self.api,self.pr,901,1))
+        for key,value in (("head_sha",self.api.base),("head_branch","impl/other"),("pull_requests",[{"number":8}])):
+            with self.subTest(field=key):
+                self.api.rows[route]={**source,key:value}
+                self.reject("wrong_status_origin",premerge.verify_status_history,self.api,self.pr,901,1)
+        self.api.rows[route]=source
         self.assertTrue(premerge.verify_status_history(self.api,self.pr,901,1))
         self.assertTrue(premerge.verify_status_history(self.api,self.pr,902,1))
         with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as summary:
