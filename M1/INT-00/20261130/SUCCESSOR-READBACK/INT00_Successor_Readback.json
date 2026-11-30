@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-SUCCESSOR-READBACK-20261130",
+  "prior_evidence": "86ab0d5ea373a4e758ab7795e55770a436dcf94e",
+  "creation_authorization": "OD-INT00-SUCCESSOR-CREATE-20261130",
+  "readback_utc": "2026-11-30T21:22:54Z",
+  "status": "PROTECTED_SUCCESSOR_CREATED_AND_EXACT_READBACK_PASS; INT00_PR_USE_HOLD",
+  "successor": {
+    "ref": "integration/step3-v2",
+    "head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+    "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+    "protected": true
+  },
+  "main": {
+    "head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+    "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+    "protected": true
+  },
+  "old_ref": {
+    "ref": "integration/step3",
+    "head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+    "tree": "4a215e837023442976197fc983a90beb33779632",
+    "protected": true,
+    "unchanged": true
+  },
+  "ruleset": {
+    "id": 28391004,
+    "name": "integration-c1",
+    "enforcement": "active",
+    "scope": "refs/heads/integration/**",
+    "bypass_actors": 0,
+    "required_checks": [
+      {
+        "context": "PR Safety CI",
+        "integration_id": 15368
+      },
+      {
+        "context": "static-contracts",
+        "integration_id": 15368
+      },
+      {
+        "context": "Integration trusted premerge",
+        "integration_id": 15368
+      }
+    ],
+    "strict": true,
+    "do_not_enforce_on_create": true,
+    "required_linear_history": true,
+    "required_review_thread_resolution": true,
+    "allowed_merge_methods": [
+      "squash"
+    ],
+    "deletion_prohibited": true,
+    "non_fast_forward_prohibited": true
+  },
+  "event_policy": "UNKNOWN_EFFECTIVE_REPOSITORY_POLICY; official change verified, connector endpoint unavailable",
+  "limits": [
+    "No implementation commit, push or PR authorized by creation decision.",
+    "No change to ruleset, repository event policy, main or old integration ref.",
+    "No claim of successor-specific Full or trusted premerge receipt.",
+    "INT-00 implementation and final independent review not yet completed."
+  ],
+  "pr_plan": {
+    "remaining": 16,
+    "m1_remaining": 1,
+    "open": 0,
+    "added": 0
+  }
+}

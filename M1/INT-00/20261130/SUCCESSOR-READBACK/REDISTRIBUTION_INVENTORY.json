@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-INT00-SUCCESSOR-READBACK-20261130",
+  "files": [
+    {
+      "path": "INT00_Successor_Readback.json",
+      "sha256": "79670eec30a6bcb0023bb85e6c24a411ac3441385f0489a1e927d74e478b07af",
+      "size_bytes": 2164,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private design annex bytes",
+    "Credentials",
+    "Real state",
+    "Raw CI logs"
+  ],
+  "review": "Derived public Git and ruleset metadata only."
+}

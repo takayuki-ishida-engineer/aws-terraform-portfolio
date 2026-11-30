@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-INT00-SUCCESSOR-READBACK-20261130-PUB",
+  "prior_evidence": "86ab0d5ea373a4e758ab7795e55770a436dcf94e",
+  "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "files": [
+    {
+      "path": "INT00_Successor_Readback.json",
+      "sha256": "79670eec30a6bcb0023bb85e6c24a411ac3441385f0489a1e927d74e478b07af"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "b857d24ca4dbdd94d055f5a0bac6a7d5ce4426886f69eceb313701417a0aed34"
+    }
+  ]
+}

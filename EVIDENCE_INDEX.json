@@ -1748,6 +1748,28 @@
       "redistribution_inventory_sha256": "9bff0175003ad6f0a213c2821eff8322d89229674d21adbf60317347bf6b4c7b",
       "manifest_path": "M1/INT-00/20261130/SUCCESSOR-CREATE/MANIFEST.json",
       "manifest_sha256": "0336655182d8a1ea31cf7d62780239c119a95df4382f21623b6cf2bf560e2096"
+    },
+    {
+      "artifact_id": "OD-INT00-SUCCESSOR-READBACK-20261130",
+      "task_id": "INT-00",
+      "artifact_type": "successor-protected-ref-readback",
+      "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+      "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+      "original_filename": "INT00_Successor_Readback.json",
+      "repository_relative_path": "M1/INT-00/20261130/SUCCESSOR-READBACK/INT00_Successor_Readback.json",
+      "size_bytes": 2164,
+      "sha256": "79670eec30a6bcb0023bb85e6c24a411ac3441385f0489a1e927d74e478b07af",
+      "authority": "OD-DELEGATION-01; exact technical decision and evidence; no risk acceptance or waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-INT00-SUCCESSOR-READBACK-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "DIRECT_GITHUB_READBACK_PASS; FINAL_INT00_REVIEW_PENDING",
+      "redistribution_inventory_path": "M1/INT-00/20261130/SUCCESSOR-READBACK/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "b857d24ca4dbdd94d055f5a0bac6a7d5ce4426886f69eceb313701417a0aed34",
+      "manifest_path": "M1/INT-00/20261130/SUCCESSOR-READBACK/MANIFEST.json",
+      "manifest_sha256": "31f60a801bc15e3f9b5868ef855b7138488d98c682519e774a3951f374fcad68"
     }
   ]
 }
