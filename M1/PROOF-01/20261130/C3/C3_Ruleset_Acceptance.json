@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-C3-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-PROOF-C3-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; independent C3 acceptance supplied by Owner; Owner imported exact C-1 ruleset",
+  "status": "C3_PASS_PROOF_NEGATIVE_CASES_PERMITTED",
+  "prior_evidence": "a5d1b129b905597aedf7776871e64dd9a10bd64b",
+  "pr": 112,
+  "head": "5ff0bab21e1e5519a41d4ed0865ce12898e99fba",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "ruleset_id": 28391004,
+  "settings": {
+    "name": "integration-c1",
+    "target": "branch",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "exclude": [],
+        "include": [
+          "refs/heads/integration/**"
+        ]
+      }
+    },
+    "rules": [
+      {
+        "type": "deletion"
+      },
+      {
+        "type": "non_fast_forward"
+      },
+      {
+        "type": "required_linear_history"
+      },
+      {
+        "type": "pull_request",
+        "parameters": {
+          "required_approving_review_count": 0,
+          "dismiss_stale_reviews_on_push": true,
+          "required_reviewers": [],
+          "require_code_owner_review": false,
+          "require_last_push_approval": false,
+          "required_review_thread_resolution": true,
+          "require_extra_approval_for_unattributed_changes": true,
+          "allowed_merge_methods": [
+            "squash"
+          ]
+        }
+      },
+      {
+        "type": "required_status_checks",
+        "parameters": {
+          "strict_required_status_checks_policy": true,
+          "do_not_enforce_on_create": false,
+          "required_status_checks": [
+            {
+              "context": "PR Safety CI",
+              "integration_id": 15368
+            },
+            {
+              "context": "static-contracts",
+              "integration_id": 15368
+            },
+            {
+              "context": "Integration trusted premerge",
+              "integration_id": 15368
+            }
+          ]
+        }
+      }
+    ],
+    "bypass_actors": []
+  },
+  "canonicalization": "UTF-8 JSON sorted keys recursively, compact separators, array order preserved",
+  "settings_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+  "reviewer_raw_sha256": "28b04cd6d1ebecd6bf218d6950f9f2736769de5b40c45ff472bd4a7d77646b9b",
+  "connector_response_sha256": "9b0d02c5cc780623cea161376e20a9728250af047e12f898a3dd817e2e7cdfbd",
+  "raw_response_note": "Raw representation may differ by client; canonical settings digest matched independent reviewer.",
+  "current_user_can_bypass": "never",
+  "reviewer": "Claude; Owner-relayed C3 PASS; C-1 fields missing 0, different 0",
+  "additional_parameters": {
+    "required_reviewers": [],
+    "require_extra_approval_for_unattributed_changes": true,
+    "disposition": "Retain defaults; possible extra approval at P1 is a stop/review condition, never bypass; only Owner may amend after documented supplement."
+  },
+  "limits": [
+    "P2 then revert, P3 then revert, P4 then revert, P7 then P1; each run completes before next push; exact fixture precommit review required.",
+    "P5/P6 Owner only; do not attempt if potentially destructive.",
+    "No ruleset changes, main changes or G-PROOF acceptance by this record."
+  ]
+}

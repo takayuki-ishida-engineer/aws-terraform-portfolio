@@ -1264,6 +1264,28 @@
       "redistribution_inventory_sha256": "4fe4c1c66eaae70b07da7c3f578695ac69dc706337fd9542cf6e83d021b8f8f0",
       "manifest_path": "M1/PROOF-01/20261130/P0-Retry/MANIFEST.json",
       "manifest_sha256": "daeba3244b6046d54de616ab8ec9543c5c44044a48491372ec604ef7d15cc597"
+    },
+    {
+      "artifact_id": "OD-PROOF-C3-ACCEPTANCE-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "c3-ruleset-acceptance",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "C3_Ruleset_Acceptance.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/C3/C3_Ruleset_Acceptance.json",
+      "size_bytes": 3353,
+      "sha256": "e63c4146fd5e266fb1fedf10d9c50706dacda8324650aab723d8c7bd8a63feed",
+      "authority": "OD-DELEGATION-01; independent C3 acceptance supplied by Owner; Owner imported exact C-1 ruleset",
+      "owner_authorization_sha256": "7da4b0cf33ec9367dd267195a534b7a953541422dd91b28257c029822afcad3d",
+      "owner_publication_decision_id": "OD-PROOF-C3-ACCEPTANCE-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "C3_PASS",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/C3/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "261de75906d93da72c4b98fa3fe7ee59ad7d0d88694e9729fd074ff203d070b5",
+      "manifest_path": "M1/PROOF-01/20261130/C3/MANIFEST.json",
+      "manifest_sha256": "705bd8c48748d67be37f7db9f4984a632b3dc0f87af5a5a8e614d8058c35b980"
     }
   ]
 }

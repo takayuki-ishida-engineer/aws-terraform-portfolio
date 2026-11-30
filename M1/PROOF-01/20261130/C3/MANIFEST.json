@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-PROOF-C3-ACCEPTANCE-20261130-PUB",
+  "prior_evidence": "a5d1b129b905597aedf7776871e64dd9a10bd64b",
+  "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+  "files": [
+    {
+      "path": "C3_Ruleset_Acceptance.json",
+      "sha256": "e63c4146fd5e266fb1fedf10d9c50706dacda8324650aab723d8c7bd8a63feed"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "261de75906d93da72c4b98fa3fe7ee59ad7d0d88694e9729fd074ff203d070b5"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-C3-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "C3_Ruleset_Acceptance.json",
+      "sha256": "e63c4146fd5e266fb1fedf10d9c50706dacda8324650aab723d8c7bd8a63feed",
+      "size_bytes": 3353,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw private reviewer output",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Public repository ruleset settings and derived evidence metadata only."
+}
