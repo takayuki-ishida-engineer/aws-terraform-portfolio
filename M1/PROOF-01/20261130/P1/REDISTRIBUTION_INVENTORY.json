@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-PROOF-P1-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "P1_Acceptance.json",
+      "sha256": "5a5dcb067c3d6b3b0c5a041a72b0996a28a8a33ebf56d86a1a65824264b3bbeb",
+      "size_bytes": 7453,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw user-uploaded Job Summary",
+    "Raw API responses",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git and CI observation metadata only."
+}

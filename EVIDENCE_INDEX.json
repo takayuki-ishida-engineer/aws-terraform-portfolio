@@ -1374,6 +1374,28 @@
       "redistribution_inventory_sha256": "b8471213b22266bc8abf7237e2095b84f0aabd9adf38c32fbcea8ff2f40b7044",
       "manifest_path": "M1/PROOF-01/20261130/P7/MANIFEST.json",
       "manifest_sha256": "130b97e20352e29eb68a7eb082103a84896e6d16c40d8801460d52a4cacc9e22"
+    },
+    {
+      "artifact_id": "OD-PROOF-P1-ACCEPTANCE-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p1-positive-witness-squash-acceptance",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P1_Acceptance.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P1/P1_Acceptance.json",
+      "size_bytes": 7453,
+      "sha256": "5a5dcb067c3d6b3b0c5a041a72b0996a28a8a33ebf56d86a1a65824264b3bbeb",
+      "authority": "OD-DELEGATION-01; Claude precommit fixture approval; Owner supplied Job Summary; ChatGPT independent API/log reconciliation and authorized squash",
+      "owner_authorization_sha256": "a64223d8016acafa241975b0471993b1dc198c4088e8f5b9bc2129259c2a6d5a",
+      "owner_publication_decision_id": "OD-PROOF-P1-ACCEPTANCE-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PRECOMMIT_PASS; P1_RECEIPT_AND_POSTMERGE_MATCH; C4_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P1/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "92210a64b82ed54154046d5f63ffa25e48bd2b954601505d8161dcd2cde54082",
+      "manifest_path": "M1/PROOF-01/20261130/P1/MANIFEST.json",
+      "manifest_sha256": "20707c449e71d3a9bb02c003315ffd8b0ec72723586763b1c8844247733a35c6"
     }
   ]
 }

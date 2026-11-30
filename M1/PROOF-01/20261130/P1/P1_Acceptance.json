@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P1-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-PROOF-P1-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Claude precommit fixture approval; Owner supplied Job Summary; ChatGPT independent API/log reconciliation and authorized squash",
+  "status": "P1_SQUASH_MERGED_POSTMERGE_READBACK_PASS_C4_PENDING",
+  "prior_evidence": "4a2d97788fe4bd3be15e705942a7be875fae7008",
+  "pr": 112,
+  "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "head_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "test_merge": "3ffad9ae453bed58e8330b554cac50229c57cb02",
+  "fixture": {
+    "path": "docs/step3/proof-01.md",
+    "blob": "2df67ac2ac41627b893356cb93f101a2a27e30ac",
+    "scope": [
+      "docs/step3/proof-01.md"
+    ],
+    "precommit_review": "PASS_REPORTED_BY_CLAUDE",
+    "negative_fixtures_absent": true
+  },
+  "ruleset": {
+    "id": 28391004,
+    "enforcement": "active",
+    "bypass_actors": [],
+    "current_user_can_bypass": "never",
+    "updated_at": "2026-11-30T07:34:44.910-05:00",
+    "settings_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "digest_source": "C3 accepted digest; current readback settings unchanged"
+  },
+  "runs": [
+    {
+      "id": 46427696894,
+      "attempt": 1,
+      "event": "pull_request",
+      "job": 141880694778,
+      "suite": 125577040818,
+      "conclusion": "success"
+    },
+    {
+      "id": 46427696724,
+      "attempt": 1,
+      "event": "pull_request",
+      "job": 141878845737,
+      "suite": 125577040472,
+      "conclusion": "success"
+    },
+    {
+      "id": 46427691653,
+      "attempt": 1,
+      "event": "pull_request_target",
+      "job": 141878831206,
+      "suite": 125577026741,
+      "conclusion": "failure",
+      "reason": "check_identity_or_outcome",
+      "log_timestamp": "2026-11-30T13:25:36.9607766Z"
+    },
+    {
+      "id": 46427750213,
+      "attempt": 1,
+      "event": "pull_request_target",
+      "job": 141880842417,
+      "suite": 125577188032,
+      "conclusion": "success"
+    }
+  ],
+  "light_aggregate": {
+    "job": 141880694778,
+    "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+    "head": "3ffad9ae453bed58e8330b554cac50229c57cb02",
+    "mode": "IMPACT",
+    "outcomes": {
+      "shard_contracts": "skipped",
+      "shard_terraform": "success"
+    },
+    "selected_shards": [
+      "shard_terraform"
+    ],
+    "status": "passed",
+    "tested_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a"
+  },
+  "summary": {
+    "source": "Owner uploaded copied Job Summary; SHA256 of uploaded Markdown bytes (not raw GitHub HTTP response)",
+    "uploaded_markdown_sha256": "828d0035f158532b8482ece94319f2d52124d6b980c4c33c25f6a0577487252b",
+    "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+    "binding": {
+      "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "decision": "OD-PROOF-01-20261129",
+      "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+      "paths": [
+        "docs/step3/proof-01.md"
+      ],
+      "pr": 112,
+      "template_sha256": "1872c19cc0ead7bc0c53b7d8b2adb148c8449c0704362f1fde1727911b026e9e",
+      "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a"
+    },
+    "required_runs": [
+      {
+        "app": 15368,
+        "attempt": 1,
+        "check": 141880694778,
+        "current_base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+        "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+        "job": 141880694778,
+        "run": 46427696894,
+        "suite": 125577040818,
+        "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+        "tree_basis": "strict_ancestor_equal_tree_and_trusted_workflow",
+        "workflow": ".github/workflows/pr-safety-ci.yml"
+      },
+      {
+        "app": 15368,
+        "attempt": 1,
+        "check": 141878845737,
+        "current_base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+        "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+        "job": 141878845737,
+        "run": 46427696724,
+        "suite": 125577040472,
+        "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+        "tree_basis": "strict_ancestor_equal_tree_and_trusted_workflow",
+        "workflow": ".github/workflows/aws-emulator-contracts.yml"
+      }
+    ],
+    "result": "success",
+    "run": 46427750213,
+    "attempt": 1,
+    "latest": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:26:05Z",
+      "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+      "run": 46427750213,
+      "state": "success",
+      "status_id": 60211116181,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46427750213/attempts/1",
+      "response_sha256": "2a4e21a26e7d396332206b122a087675262af8f3c7915c2f96534715c49d8366"
+    },
+    "pending": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:25:51Z",
+      "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+      "run": 46427750213,
+      "state": "pending",
+      "status_id": 60211097378,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46427750213/attempts/1",
+      "response_sha256": "0dc852d507caf1246e7c18a7255d74c3e28132c9bdbac9ce5dcfb07a1a37912a"
+    },
+    "receipt_api_match": true
+  },
+  "status_history": {
+    "creator": "github-actions[bot]",
+    "prior_failure": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:25:36Z",
+      "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+      "run": 46427691653,
+      "state": "failure",
+      "status_id": 60211077864,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46427691653/attempts/1"
+    },
+    "prior_pending": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:22:18Z",
+      "head": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+      "run": 46427691653,
+      "state": "pending",
+      "status_id": 60210818429,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46427691653/attempts/1"
+    },
+    "same_head_trusted_source": true,
+    "limit": "Earlier refusal retained; underlying failed predicate not established from logs. Latest trusted successful receipt used, no cancellation or bypass."
+  },
+  "merge": {
+    "method": "squash",
+    "expected_head_sha": "b9b8e0d4499e64688154c39d3fb8d008fa4e1210",
+    "premerge_state": "clean",
+    "auto_merge": null,
+    "merged": true,
+    "sha": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+    "merged_at": "2026-11-30T13:34:24Z",
+    "parent": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+    "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "signature_verified": true,
+    "signature_reason": "valid",
+    "integration_ref": "d16e99692749428cc8a0a3c9604b2eedacba2d8b",
+    "main_ref": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+    "delta": [
+      "docs/step3/proof-01.md"
+    ],
+    "postmerge_readback": "PASS"
+  },
+  "limits": [
+    "P1 completed; P5/P6 Owner only; C4 independent G-PROOF acceptance remains pending.",
+    "Initial premerge failed closed, exact failed subpredicate unknown; latest distinct Ready-for-review run independently passed. Preserve both histories; C4 to evaluate."
+  ]
+}
