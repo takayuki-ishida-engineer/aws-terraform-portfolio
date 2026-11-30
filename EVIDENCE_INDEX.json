@@ -1242,6 +1242,28 @@
       "redistribution_inventory_sha256": "3a86092e6d98baf665da869e50857826c9d53f699678541d79b427ab10121e79",
       "manifest_path": "M1/CI-FIX-2/20261130/Acceptance/MANIFEST.json",
       "manifest_sha256": "c7465c3dcd5ca2e664cfcd066f00cc45cd018986bbc95b130fbbc2599a6e2d32"
+    },
+    {
+      "artifact_id": "OD-PROOF-P0-ACCEPTANCE-20261130",
+      "task_id": "PROOF-01",
+      "artifact_type": "p0-acceptance-and-actions-policy-readback",
+      "source_baseline_head": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+      "source_baseline_tree": "46df026ea0fa97613538aa9698287e4d0831ab1e",
+      "original_filename": "P0_Acceptance.json",
+      "repository_relative_path": "M1/PROOF-01/20261130/P0-Retry/P0_Acceptance.json",
+      "size_bytes": 3707,
+      "sha256": "22f56d23088d19919532ced3e19b77c7c7f657a993bce62154040032042612ac",
+      "authority": "OD-DELEGATION-01; independent P0 acceptance reported by Owner; Owner-created Actions Policy screenshot",
+      "owner_authorization_sha256": "e20142389eeee963cfc5de36732082839acefcf9e9c2ad9cab5b2ea8b9598a74",
+      "owner_publication_decision_id": "OD-PROOF-P0-ACCEPTANCE-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "P0_PASS_REVIEWER_REPORTED; ACTIONS_POLICY_UI_READBACK; C3_PENDING",
+      "redistribution_inventory_path": "M1/PROOF-01/20261130/P0-Retry/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "4fe4c1c66eaae70b07da7c3f578695ac69dc706337fd9542cf6e83d021b8f8f0",
+      "manifest_path": "M1/PROOF-01/20261130/P0-Retry/MANIFEST.json",
+      "manifest_sha256": "daeba3244b6046d54de616ab8ec9543c5c44044a48491372ec604ef7d15cc597"
     }
   ]
 }

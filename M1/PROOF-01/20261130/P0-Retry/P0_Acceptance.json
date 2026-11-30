@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P0-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-PROOF-P0-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; independent P0 acceptance reported by Owner; Owner-created Actions Policy screenshot",
+  "status": "P0_FORMAL_ACCEPTANCE_RULESET_PENDING",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "prior_failure_evidence": "50a1e735f844fb13320826d952d0ba6564137442",
+  "ci_fix_2_acceptance": "6f48f792eb3550ccc302ec3c27a113d35db31be8",
+  "pr": 112,
+  "head": "5ff0bab21e1e5519a41d4ed0865ce12898e99fba",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "test_merge": "55b817100b22a34d287d46b13643962eeb4efb29",
+  "tested_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+  "contract_blob": "9e3fac8ba0a458040db0b8076448261adfa50eaf",
+  "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+  "proof_decision": "OD-PROOF-01-20261129",
+  "paths": [
+    "docs/step3/proof-01.md"
+  ],
+  "runs": [
+    {
+      "id": 46414481178,
+      "attempt": 1,
+      "job": 141833565020,
+      "event": "pull_request_target",
+      "path": ".github/workflows/integration-premerge.yml",
+      "head": "5ff0bab21e1e5519a41d4ed0865ce12898e99fba",
+      "conclusion": "success"
+    },
+    {
+      "id": 46414481256,
+      "attempt": 1,
+      "job": 141834924812,
+      "app": 15368,
+      "mode": "IMPACT",
+      "selected_shards": [
+        "shard_terraform"
+      ],
+      "nonselected_shards": [
+        "shard_contracts"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 46414481209,
+      "attempt": 1,
+      "job": 141833559546,
+      "app": 15368,
+      "conclusion": "success"
+    }
+  ],
+  "status_api": {
+    "latest": {
+      "id": 60204847830,
+      "state": "success",
+      "created_at": "2026-11-30T12:04:08Z",
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46414481178/attempts/1"
+    },
+    "pending": {
+      "id": 60204597749,
+      "state": "pending",
+      "created_at": "2026-11-30T12:00:43Z",
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46414481178/attempts/1"
+    },
+    "creator": "github-actions[bot]"
+  },
+  "post_receipt": {
+    "status_id": 60204847830,
+    "state": "success",
+    "created_at": "2026-11-30T12:04:08Z",
+    "source": "Owner-relayed independent Summary/API comparison; exact receipt values matched API readback; ChatGPT connector cannot retrieve Job Summary itself",
+    "verdict": "MATCH_REPORTED_BY_REVIEWER"
+  },
+  "actions_policy": {
+    "name": "integration-trusted-premerge",
+    "enforcement": "active",
+    "workflow_include": [
+      ".github/workflows/integration-premerge.yml"
+    ],
+    "restrict_actors": true,
+    "allowed_actors": [
+      "takayuki-ishida-engineer"
+    ],
+    "restrict_events": true,
+    "allowed_events": [
+      "pull_request_target"
+    ],
+    "require_lockfile": false,
+    "readback": "Owner screenshot shows Policy created and Active; visual settings match; no API readback available in Connector",
+    "screenshot_sha256": "73142fec4ecc823fc75de64cb54d79d7a854cace47091e67029ac2e413f778e6",
+    "screenshot_publication": "EXCLUDED; owner-held original only",
+    "runtime_after_policy": "NOT_YET_VERIFIED"
+  },
+  "rulesets_before_apply": 0,
+  "security_valid_until": "2026-12-02T00:00:00Z",
+  "limits": [
+    "P0 only; C3 Ruleset application and independent JSON readback required before P2-P7/P1.",
+    "Actions Policy does not extend Security Record validity.",
+    "No Ruleset creation or other settings change by ChatGPT.",
+    "No G-PROOF, M1 completion, or M2 release."
+  ]
+}

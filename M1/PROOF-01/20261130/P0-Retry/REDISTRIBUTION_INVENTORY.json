@@ -1,0 +1,19 @@
+{
+  "record_id": "OD-PROOF-P0-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "P0_Acceptance.json",
+      "sha256": "22f56d23088d19919532ced3e19b77c7c7f657a993bce62154040032042612ac",
+      "size_bytes": 3707,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw Job Summary",
+    "Raw reviewer report",
+    "Owner screenshot",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git/CI and settings metadata only."
+}
