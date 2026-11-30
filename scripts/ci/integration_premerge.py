@@ -14,7 +14,7 @@ def require(ok,msg):
 def canonical(x): return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 SHA=re.compile(r'[0-9a-f]{40}\Z')
 ROOT_LOCK = re.compile(r"infra/services/[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+/\.terraform\.lock\.hcl\Z")
-BASES={'integration/proof-01','integration/step3'}
+BASES={'integration/proof-01','integration/step3','integration/step3-v2'}
 CHECKS={
     'PR Safety CI':('.github/workflows/pr-safety-ci.yml','pull_request'),
     'static-contracts':('.github/workflows/aws-emulator-contracts.yml','pull_request'),
@@ -191,7 +191,12 @@ def bind_template(contract, *, pr, delta, current_base, expected_repo, history):
         require(set(entry) == {"path", "status", "mode", "blob"} and safe_template_path(entry["path"]) and entry["status"] in ("A", "M") and entry["mode"] == "100644" and SHA.fullmatch(entry["blob"]), "unsafe_delta")
         observed.append(entry["path"])
     require(len(observed) == len(set(observed)) and set(observed) == set(paths), "writer_scope_mismatch")
-    return {"decision": decision, "template_sha256": canonical(template), "pr": pr["number"], "base": current_base, "head": pr["head"], "tree": pr["tree"], "paths": sorted(paths)}
+    from integration_full_route import route_mode, RouteError
+    try:
+        mode = route_mode(contract, decision, pr["base_ref"])
+    except RouteError as exc:
+        raise Refusal(str(exc)) from exc
+    return {"decision": decision, "template_sha256": canonical(template), "pr": pr["number"], "base": current_base, "head": pr["head"], "tree": pr["tree"], "paths": sorted(paths), "mode": mode}
 
 
 def tree_readback(api, commit):
@@ -286,6 +291,61 @@ def latest_ci_run(api, pr, name, path):
     return {"run": rid, "attempt": attempt, "job": jid, "check": jid, "suite": run["check_suite_id"], "app": 15368, "workflow": path, "head": pr["head"], "current_base": pr["base"], "tree": pr["tree"], "tree_basis": "strict_ancestor_equal_tree_and_trusted_workflow"}
 
 
+def latest_wrapper_readback(api, pr, mode, other_run_ids):
+    """Read only the trusted GitHub API; never consume a proposed-code receipt."""
+    from integration_full_route import WRAPPER, PLAN_JOB, CALL_JOB, FULL_JOB, verify_wrapper_readback, RouteError
+    workflow = WRAPPER.rsplit('/', 1)[1]
+    runs = pages(api, f"/actions/workflows/{workflow}/runs?head_sha={pr['head']}&event=pull_request", "workflow_runs")
+    if not runs:
+        raise NotReady("full_route_run_not_created")
+    latest = max(runs, key=lambda r: (r['created_at'], r['id']))
+    if latest['status'] != 'completed':
+        raise NotReady("full_route_run_pending")
+    rid, attempt = latest['id'], latest['run_attempt']
+    require(type(rid) is int and rid > 0 and type(attempt) is int and attempt > 0, "full_run_identity")
+    current = api.get(f"/actions/runs/{rid}")
+    attempted = api.get(f"/actions/runs/{rid}/attempts/{attempt}")
+    jobs = pages(api, f"/actions/runs/{rid}/attempts/{attempt}/jobs", "jobs")
+    names = [j.get("name") for j in jobs]
+    require(len(names) == 2 and all(isinstance(n, str) for n in names)
+            and (set(names) == {PLAN_JOB, FULL_JOB} or
+                 (mode == "IMPACT" and set(names) == {PLAN_JOB, CALL_JOB})), "full_job_inventory")
+    checks = {}
+    for job in jobs:
+        name = job['name']
+        require(isinstance(name, str) and name not in checks, "full_job_inventory")
+        checks[name] = pages(api, f"/commits/{pr['head']}/check-runs?check_name={urllib.parse.quote(name, safe='')}&filter=all", "check_runs")
+    try:
+        return verify_wrapper_readback(pr=pr, repository=api.repo, mode=mode, latest=latest,
+            current=current, attempt_record=attempted, jobs=jobs, checks_by_name=checks,
+            other_run_ids=other_run_ids)
+    except RouteError as exc:
+        raise Refusal(str(exc)) from exc
+
+
+def required_route_runs(api, pr, binding):
+    """Existing two checks are mandatory for all; successor has a separate wrapper receipt."""
+    from integration_full_route import SUCCESSOR
+    runs = [latest_ci_run(api, pr, name, path) for name, (path, _) in CHECKS.items()]
+    require(len({r['run'] for r in runs}) == len(runs), 'duplicate_required_run')
+    if pr['base_ref'] == SUCCESSOR:
+        mode = binding['mode']
+        if mode == 'FULL':
+            # An aggregate success alone is not a witness that all Full-mode
+            # shards ran. Bind each successful job to the same latest attempt.
+            safety = runs[0]
+            shards = [latest_ci_run(api, pr, name, CHECKS['PR Safety CI'][0])
+                      for name in ('PR Safety plan', 'PR Safety contracts', 'PR Safety Terraform')]
+            identity = ('run', 'attempt', 'suite', 'app', 'workflow', 'head', 'current_base', 'tree')
+            require(all(all(row[k] == safety[k] for k in identity) for row in shards)
+                    and len({row['job'] for row in [safety, *shards]}) == 4,
+                    'full_pr_safety_shard_identity')
+            safety = {**safety, 'full_shards': shards}
+            runs[0] = safety
+        runs.append(latest_wrapper_readback(api, pr, mode, {r['run'] for r in runs}))
+    return runs
+
+
 def verify_status_history(api, pr, run_id, attempt):
     statuses = pages(api, f"/commits/{pr['head']}/statuses")
     for status in statuses:
@@ -333,12 +393,12 @@ def main():
                     base_query = urllib.parse.quote(pr["base_ref"], safe="")
                     history = pages(api, f"/pulls?state=all&head={head_query}&base={base_query}")
                     binding = bind_template(contract, pr=pr, delta=delta, current_base=base, expected_repo=api.repo, history=history)
-                    runs = [latest_ci_run(api, pr, name, path) for name, (path, _) in CHECKS.items()]
+                    runs = required_route_runs(api, pr, binding)
                     verify_status_history(api, pr, run, attempt)
                     # Re-read current PR and required run identities immediately before success.
                     current, current_delta = bind_pull(api, event, base)
                     require(current == pr and current_delta == delta, "pr_changed_during_readback")
-                    require(runs == [latest_ci_run(api, pr, name, path) for name, (path, _) in CHECKS.items()], "ci_changed_during_readback")
+                    require(runs == required_route_runs(api, pr, binding), "ci_changed_during_readback")
                     summary.write(json.dumps({"binding": binding, "required_runs": runs, "result": "success", "run": run, "attempt": attempt}, sort_keys=True) + "\n")
                     summary.flush()
                     result = "success"

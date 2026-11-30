@@ -18,6 +18,7 @@ Nothing here calls AWS, Kubernetes or any network service.
 """
 import argparse
 import ast
+import hashlib
 import json
 import os
 import re
@@ -33,7 +34,8 @@ import yaml  # noqa: E402
 WORKFLOWS = ".github/workflows"
 PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
 ALLOWED_TRIGGERS = {
-    "terraform-offline-ci.yml": {"pull_request", "workflow_dispatch"},
+    "terraform-offline-ci.yml": {"pull_request", "workflow_dispatch", "workflow_call"},
+    "integration-full-ci.yml": {"pull_request"},
     "pr-safety-ci.yml": {"pull_request"},
     "aws-emulator-contracts.yml": {"pull_request", "push"},
     "aws-emulator-rehearsal.yml": {"push", "workflow_dispatch"},
@@ -158,6 +160,10 @@ def check_workflow(name, text, impact_map):
         return problems + [name + ":not-a-mapping"]
     if name == "integration-premerge.yml":
         return problems + trusted_premerge_problems(data, text)
+    if name == "integration-full-ci.yml":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "b18a8a5d939f50cccc822b094c762f8cf761a951949df0fdeae9e6613fb6c129":
+            problems.append(name + ":full-route-exact-contract")
+        return problems
     on = triggers(data)
     if name not in ALLOWED_TRIGGERS:
         problems.append(name + ":unreviewed-workflow")
@@ -210,6 +216,8 @@ def check_workflow(name, text, impact_map):
         expected = [pattern for patterns in impact_map["high_risk"].values() for pattern in patterns]
         if pull.get("branches") != ["main"] or pull.get("paths") != expected:
             problems.append(name + ":high-risk-paths-differ-from-impact-map")
+        if "workflow_call" not in on or on["workflow_call"] is not None or concurrency.get("group") != "Terraform offline CI":
+            problems.append(name + ":full-route-reuse-contract")
         inputs = (on.get("workflow_dispatch") or {}).get("inputs") or {}
         if sorted(inputs) != ["expected_head_sha", "pull_request_number", "reason"] or any(not inputs[key].get("required") for key in inputs):
             problems.append(name + ":dispatch-inputs")

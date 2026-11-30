@@ -51,6 +51,7 @@ on:
       - infra/services/dev/ca-central-1/developer-access/main.tf
       - CLAUDE.md
       - .claude/**
+  workflow_call:
   workflow_dispatch:
     inputs:
       pull_request_number:
@@ -79,7 +80,7 @@ permissions:
 # older *pending* run in the same group, so never start a run while another run of
 # this workflow is queued or in progress.
 concurrency:
-  group: ${{ github.workflow }}
+  group: Terraform offline CI
   cancel-in-progress: false
 
 jobs:
@@ -241,6 +242,9 @@ jobs:
           INPUT_PR: ${{ inputs.pull_request_number }}
           INPUT_SHA: ${{ inputs.expected_head_sha }}
           INPUT_REASON: ${{ inputs.reason }}
+          FULL_JOB_WORKFLOW_REF: ${{ job.workflow_ref }}
+          FULL_JOB_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          FULL_JOB_WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
         run: |
           set -euo pipefail
           python3 scripts/ci/full_ci_trigger.py
