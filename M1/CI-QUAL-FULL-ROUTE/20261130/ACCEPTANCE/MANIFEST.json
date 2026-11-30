@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130-PUB",
+  "prior_evidence": "ba5fb89e28add691e33ce82550c4ab7ff53078f6",
+  "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "files": [
+    {
+      "path": "CIQUAL_Acceptance.json",
+      "sha256": "b716b2d9c9798803f3ddab873b900276ff6b64eecd126510d82061c7d5e5a36d"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "8ff38bc5be86c7ab557011959f9b932bada570d21684b2d2792d45450a843f0f"
+    }
+  ]
+}

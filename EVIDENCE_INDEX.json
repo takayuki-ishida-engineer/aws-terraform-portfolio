@@ -1682,6 +1682,28 @@
       "redistribution_inventory_sha256": "330b28693c3930b465dafa752e89b7d5d192d6182941bb29310e334cc4b4daeb",
       "manifest_path": "M1/CI-QUAL-FULL-ROUTE/20261130/HOSTED/MANIFEST.json",
       "manifest_sha256": "aec84e7c7c4a205dfd36fc0cb305da6aec4e02759605358f748af4ce816f36b5"
+    },
+    {
+      "artifact_id": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130",
+      "task_id": "CI-QUAL-FULL-ROUTE",
+      "artifact_type": "exact-postmerge-technical-acceptance",
+      "source_baseline_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+      "source_baseline_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+      "original_filename": "CIQUAL_Acceptance.json",
+      "repository_relative_path": "M1/CI-QUAL-FULL-ROUTE/20261130/ACCEPTANCE/CIQUAL_Acceptance.json",
+      "size_bytes": 3622,
+      "sha256": "b716b2d9c9798803f3ddab873b900276ff6b64eecd126510d82061c7d5e5a36d",
+      "authority": "OD-DELEGATION-01; delegated exact implementation, Decision, evidence and PR; no new risk acceptance or waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130-PUB",
+      "publication_date_utc": "2026-11-30",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PREPR_REVIEW_RETAINED; EXACT_POSTMERGE_READBACK_PASS",
+      "redistribution_inventory_path": "M1/CI-QUAL-FULL-ROUTE/20261130/ACCEPTANCE/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "8ff38bc5be86c7ab557011959f9b932bada570d21684b2d2792d45450a843f0f",
+      "manifest_path": "M1/CI-QUAL-FULL-ROUTE/20261130/ACCEPTANCE/MANIFEST.json",
+      "manifest_sha256": "ad057e3760be26a7366d643087630c9885e5315b30138c85fcd30b5711615427"
     }
   ]
 }

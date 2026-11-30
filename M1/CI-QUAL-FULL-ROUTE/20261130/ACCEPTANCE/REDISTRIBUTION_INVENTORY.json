@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130",
+  "files": [
+    {
+      "path": "CIQUAL_Acceptance.json",
+      "sha256": "b716b2d9c9798803f3ddab873b900276ff6b64eecd126510d82061c7d5e5a36d",
+      "size_bytes": 3622,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw CI logs",
+    "Private archive/bundle",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public Git and CI identity, digest and acceptance summaries only."
+}

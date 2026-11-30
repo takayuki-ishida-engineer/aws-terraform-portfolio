@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130",
+  "publication_decision_id": "OD-CIQUAL-FULL-ROUTE-ACCEPT-20261130-PUB",
+  "authority": "OD-DELEGATION-01; delegated exact CI-QUAL technical acceptance; no risk waiver",
+  "policy": "MASTER POLICY v15.6 + v15.7; CI-QUAL exact PrePR and hosted decisions",
+  "task_id": "CI-QUAL-FULL-ROUTE",
+  "status": "MAIN_CI_QUAL_ACCEPTED_SCOPED; SUCCESSOR_INTEGRATION_ROUTE_NOT_YET_ACCEPTED",
+  "checked_at_utc": "2026-11-30T21:07:30.470Z",
+  "prior_evidence": "ba5fb89e28add691e33ce82550c4ab7ff53078f6",
+  "pull_request": 115,
+  "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "reviewed_head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+  "squash": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+  "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+  "merged_at_utc": "2026-11-30T21:04:34Z",
+  "security_record_valid_until_utc": "2026-12-02T00:00:00Z",
+  "merge": {
+    "method": "squash",
+    "parents": [
+      "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a"
+    ],
+    "main_head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+    "main_tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+    "protected": true,
+    "required_check": "PR Safety CI",
+    "required_app": 15368,
+    "merge_check": {
+      "status": "passed",
+      "squash": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+      "parent": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+      "reviewed_head": "4b696f667a9e5b305dc955f7ee7706ac5cc8da12",
+      "tree": "6787cd0ffe46d768e8e3f57ce29bda5341d83d41",
+      "evidence": "pull_request",
+      "script_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+      "method": "GitHub remote readback of three exact commit objects and two root trees; all five Git object IDs verified; isolated scratch bare repository with reviewed base marked shallow, no full clone, native git merge-tree and exact blob-verified merge_check.py executed exit 0; no user workstation or remote Git writes in check."
+    }
+  },
+  "postmerge_ci": {
+    "id": 46512840068,
+    "name": "AWS Emulator offline contracts",
+    "event": "push",
+    "head": "dac45f70c7303a00453ba4321d98cf8b085cfcad",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "job_id": 142180467196,
+    "job": "static-contracts",
+    "steps": [
+      "Offline unit negative and mutation contracts only",
+      "Step 2 rehearsal gate tests (offline; never starts the emulator)",
+      "Evidence ledger tests (offline negative, mutation and tamper)",
+      "Evidence ledger check (schema, safety, index, reconciliation)"
+    ],
+    "all_steps_success": true
+  },
+  "scope": {
+    "ci_qual_main": "PASS",
+    "integration_only_full_route": "NOT_TESTED",
+    "od_ho_06": "NOT_AUTHORIZED",
+    "int_00": "HOLD pending successor exact protected-ref decision and event-policy confirmation"
+  },
+  "limits": [
+    "No new source changes, Claude review, waiver, live AWS or protection change.",
+    "Full CI not rerun on identical squash tree; premerge exact F38 and all three hosted workflows retained.",
+    "GitHub pull_request_target policy and effective settings must be checked before successor use; successor creation only under separate exact Decision.",
+    "Reusable workflow referenced_workflows, callee job/context, concurrency and trusted premerge receipt remain NOT_TESTED until successor INT-00 PR.",
+    "No actual emulator runtime claim; postmerge workflow is offline static contracts only."
+  ],
+  "pr_budget": {
+    "before": 17,
+    "after": 16,
+    "m1_remaining": 1,
+    "open": 0,
+    "basis": "planned count conditional; no new PR for evidence"
+  }
+}
