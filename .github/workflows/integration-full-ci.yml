@@ -1,0 +1,44 @@
+# Exact read-only integration caller; no proposed-code execution in trusted publisher.
+name: Integration Full CI
+on:
+  pull_request:
+    branches: ["integration/step3-v2"]
+permissions:
+  contents: read
+concurrency:
+  group: integration-full-route
+  cancel-in-progress: false
+jobs:
+  plan:
+    name: Integration Full route plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      full: ${{ steps.route.outputs.full_ci_required }}
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check out merge commit with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Resolve exact trusted-base route
+        id: route
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/integration-full-route.json" --github --sharded
+  full:
+    name: Integration Full validation
+    needs: [plan]
+    if: ${{ needs.plan.outputs.full == 'true' }}
+    uses: ./.github/workflows/terraform-offline-ci.yml

@@ -596,7 +596,7 @@ class CIFixTests(unittest.TestCase):
                 return SimpleNamespace(stdout=rows[tuple(args[1:])]+"\n")
             with patch.dict(os.environ,env,clear=True),patch("subprocess.run",side_effect=git):return comparison_base(Path(folder))
     def test_T71_exact_integration_base(self):
-        for ref in ("integration/proof-01","integration/step3"):self.assertEqual(self.base_case(ref),"a"*40)
+        for ref in ("integration/proof-01","integration/step3","integration/step3-v2"):self.assertEqual(self.base_case(ref),"a"*40)
     def test_T72_other_or_foreign_base(self):
         with self.assertRaisesRegex(EvidenceError,"closure_pr_base_mismatch"):self.base_case("integration/other")
         with self.assertRaisesRegex(EvidenceError,"closure_foreign_repository"):self.base_case("integration/step3",True)
@@ -661,9 +661,198 @@ class CIFixTests(unittest.TestCase):
         s["target_url"]="https://example.com/fake";self.reject("wrong_status_url",premerge.verify_status_history,self.api,self.pr,901,1)
 
 
+class FullRouteTests(unittest.TestCase):
+    """T78–T91: append-only route and raw GitHub receipt contracts."""
+    def setUp(self):
+        import integration_full_route as fr
+        self.fr = fr
+        self.repo = 'fixture/portfolio'
+        self.base, self.head, self.merge, self.tree = (x * 40 for x in 'abcd')
+        self.path = 'infra/modules/context/main.tf'
+        self.pr = {'number':7, 'base_ref':fr.SUCCESSOR, 'branch':'impl/int-00', 'base':self.base,
+                   'head':self.head, 'merge':self.merge, 'tree':self.tree, 'parents':[self.base,self.head],
+                   'head_repo':self.repo, 'base_repo':self.repo, 'repo_id':123}
+        self.manifest = {'base_ref':fr.SUCCESSOR, 'head_ref':'impl/int-00', 'one_shot':True,'paths':[self.path]}
+        self.contract = {'integration_manifests':{'OD-INT00':self.manifest}, 'integration_full_routes':{'OD-INT00':'FULL_REQUIRED'}}
+        run = {'id':901,'run_attempt':1,'check_suite_id':902,'path':fr.WRAPPER,'event':'pull_request',
+               'head_sha':self.head,'head_branch':'impl/int-00','repository':{'id':123},'head_repository':{'id':123},
+               'created_at':'2026-11-30T00:00:00Z','status':'completed','conclusion':'success',
+               'pull_requests':[{'number':7,'head':{'sha':self.head},'base':{'sha':self.base}}],
+               'referenced_workflows':[{'path':self.repo+'/'+fr.BODY+'@refs/pull/7/merge','sha':self.merge,'ref':'refs/pull/7/merge'}]}
+        self.receipt = {'pr':self.pr,'repository':self.repo,'mode':'FULL','latest':copy.deepcopy(run),
+                        'current':copy.deepcopy(run),'attempt_record':copy.deepcopy(run),
+                        'other_run_ids':{100,101},'jobs':[],'checks_by_name':{}}
+        for n,name in enumerate((fr.PLAN_JOB,fr.FULL_JOB), 903):
+            self.receipt['jobs'].append({'id':n,'name':name,'run_id':901,'run_attempt':1,'head_sha':self.head,
+                'status':'completed','conclusion':'success','check_run_url':f'https://api.github.com/repos/{self.repo}/check-runs/{n}'})
+            self.receipt['checks_by_name'][name] = [{'id':n,'name':name,'app':{'id':15368},'check_suite':{'id':902},
+                'head_sha':self.head,'status':'completed','conclusion':'success','details_url':f'https://github.com/{self.repo}/actions/runs/901/job/{n}'}]
+
+    def reject(self, why, candidate):
+        with self.assertRaisesRegex(self.fr.RouteError, why):
+            self.fr.verify_wrapper_readback(**candidate)
+
+    def test_T78_full_mode_registered(self):
+        self.assertEqual(self.fr.route_mode(self.contract,'OD-INT00',self.fr.SUCCESSOR),'FULL')
+        self.assertTrue(self.fr.enforce_risk('FULL',False))
+        self.assertTrue(self.fr.enforce_risk('FULL',True))
+
+    def test_T79_invalid_route_catalog(self):
+        for routes in ({'OD-OTHER':'FULL_REQUIRED'}, {'OD-INT00':True}, {'OD-INT00':'IMPACT'}):
+            with self.subTest(routes=routes), self.assertRaisesRegex(self.fr.RouteError,'invalid_full_route'):
+                self.fr.route_mode({**self.contract,'integration_full_routes':routes},'OD-INT00',self.fr.SUCCESSOR)
+        with self.assertRaisesRegex(self.fr.RouteError,'route_manifest_mismatch'):
+            self.fr.route_mode(self.contract,'OD-INT00','integration/proof-01')
+
+    def test_T80_light_refuses_high_risk(self):
+        mode = self.fr.route_mode({**self.contract,'integration_full_routes':{}},'OD-INT00',self.fr.SUCCESSOR)
+        self.assertFalse(self.fr.enforce_risk(mode,False))
+        with self.assertRaisesRegex(self.fr.RouteError,'integration_full_required'):
+            self.fr.enforce_risk(mode,True)
+
+    def test_T81_impact_base_route(self):
+        import impact
+        tree = SimpleNamespace(fileset={'scripts/ci/integration_contract.json'},read=lambda _:json.dumps(self.contract))
+        for risk in (False,True):
+            report={'full_ci_required':risk}
+            impact.integration_selection_gate(self.fr.SUCCESSOR,'impl/int-00',tree,[('A',self.path)],report)
+            self.assertEqual(report['integration_mode'],'FULL')
+            self.assertTrue(report['full_ci_required'])
+            self.assertFalse(report['owner_dispatch_required'])
+        with self.assertRaisesRegex(impact.ImpactError,'integration_writer_scope'):
+            impact.integration_selection_gate(self.fr.SUCCESSOR,'impl/int-00',tree,[],{'full_ci_required':False})
+
+    def test_T82_full_raw_receipt(self):
+        row=self.fr.verify_wrapper_readback(**self.receipt)
+        self.assertEqual(row['called_workflow_sha'],self.merge)
+        self.assertEqual(row['mode'],'FULL')
+        self.assertEqual(len(row['jobs']),2)
+        # The actual trusted adapter reads run, latest attempt, jobs and checks.
+        from urllib.parse import urlsplit,parse_qs
+        data=self.receipt
+        class API:
+            repo=self.repo
+            def get(_,path):
+                u=urlsplit(path); q=parse_qs(u.query)
+                if u.path.startswith('/actions/workflows/'):
+                    return {'total_count':1,'workflow_runs':[copy.deepcopy(data['latest'])]}
+                if u.path=='/actions/runs/901': return copy.deepcopy(data['current'])
+                if u.path=='/actions/runs/901/attempts/1': return copy.deepcopy(data['attempt_record'])
+                if u.path=='/actions/runs/901/attempts/1/jobs': return {'total_count':2,'jobs':copy.deepcopy(data['jobs'])}
+                if u.path.endswith('/check-runs'):
+                    rows=copy.deepcopy(data['checks_by_name'][q['check_name'][0]])
+                    return {'total_count':len(rows),'check_runs':rows}
+                raise AssertionError(path)
+        self.assertEqual(premerge.latest_wrapper_readback(API(),self.pr,'FULL',{100,101}),row)
+        # The production aggregator must require the independent wrapper AND
+        # all PR Safety Full jobs, not just the two legacy aggregate checks.
+        receipts = self.safety_receipts()
+        with patch.object(premerge,'latest_ci_run',side_effect=lambda api,pr,name,path:copy.deepcopy(receipts[name])) as latest, patch.object(premerge,'latest_wrapper_readback',return_value=row) as wrapper:
+            result=premerge.required_route_runs(API(),self.pr,{'mode':'FULL'})
+            self.assertEqual(result[2],row)
+            self.assertEqual(result[0]['full_shards'],[receipts[name] for name in ('PR Safety plan','PR Safety contracts','PR Safety Terraform')])
+            self.assertEqual({call.args[2] for call in latest.call_args_list},set(receipts))
+            wrapper.assert_called_once_with(unittest.mock.ANY,self.pr,'FULL',{100,101})
+
+    def safety_receipts(self):
+        names=('PR Safety CI','static-contracts','PR Safety plan','PR Safety contracts','PR Safety Terraform')
+        return {name:{'run':101 if name=='static-contracts' else 100,'attempt':1,'job':200+i,'check':200+i,
+                      'suite':301 if name=='static-contracts' else 300,'app':15368,
+                      'workflow':premerge.CHECKS['static-contracts' if name=='static-contracts' else 'PR Safety CI'][0],
+                      'head':self.head,'current_base':self.base,'tree':self.tree} for i,name in enumerate(names)}
+
+    def test_T83_wrong_subject(self):
+        for field,value in (('head_sha','e'*40),('event','workflow_dispatch'),('head_branch','impl/other')):
+            with self.subTest(field=field):
+                r=copy.deepcopy(self.receipt);r['current'][field]=value;self.reject('full_run_identity',r)
+        r=copy.deepcopy(self.receipt);r['attempt_record']['pull_requests'][0]['base']['sha']='e'*40;self.reject('full_pr_identity',r)
+        r=copy.deepcopy(self.receipt);r['pr']['parents']=[self.head,self.base];self.reject('full_route_identity',r)
+
+    def test_T84_full_must_execute(self):
+        for outcome in ('skipped','failure','cancelled'):
+            with self.subTest(outcome=outcome):
+                r=copy.deepcopy(self.receipt);r['jobs'][1]['conclusion']=outcome;self.reject('full_job_not_expected_outcome',r)
+        r=copy.deepcopy(self.receipt);r['jobs'].pop();self.reject('full_job_inventory',r)
+        r=copy.deepcopy(self.receipt);r['jobs'][1]['id']=r['jobs'][0]['id'];self.reject('full_job_inventory',r)
+        # A stale, missing or skipped shard cannot be hidden by the aggregate.
+        receipts=self.safety_receipts()
+        receipts['PR Safety Terraform']['attempt']=2
+        with patch.object(premerge,'latest_ci_run',side_effect=lambda api,pr,name,path:copy.deepcopy(receipts[name])), patch.object(premerge,'latest_wrapper_readback') as wrapper:
+            with self.assertRaisesRegex(premerge.Refusal,'full_pr_safety_shard_identity'):
+                premerge.required_route_runs(None,self.pr,{'mode':'FULL'})
+            wrapper.assert_not_called()
+        receipts['PR Safety Terraform']['attempt']=1
+        def failed_shard(api,pr,name,path):
+            if name=='PR Safety Terraform':raise premerge.Refusal('job_identity_or_outcome')
+            return copy.deepcopy(receipts[name])
+        with patch.object(premerge,'latest_ci_run',side_effect=failed_shard), patch.object(premerge,'latest_wrapper_readback') as wrapper:
+            with self.assertRaisesRegex(premerge.Refusal,'job_identity_or_outcome'):
+                premerge.required_route_runs(None,self.pr,{'mode':'FULL'})
+            wrapper.assert_not_called()
+        with patch.object(premerge,'latest_ci_run',side_effect=lambda api,pr,name,path:copy.deepcopy(receipts[name])), patch.object(premerge,'latest_wrapper_readback',side_effect=premerge.NotReady('full_route_run_not_created')):
+            with self.assertRaisesRegex(premerge.NotReady,'full_route_run_not_created'):
+                premerge.required_route_runs(None,self.pr,{'mode':'FULL'})
+
+    def test_T85_foreign_check(self):
+        for field, value in (('app',{'id':42}),('check_suite',{'id':1})):
+            with self.subTest(field=field):
+                r=copy.deepcopy(self.receipt);r['checks_by_name'][self.fr.FULL_JOB][0][field]=value;self.reject('full_foreign_check',r)
+        r=copy.deepcopy(self.receipt);r['checks_by_name'][self.fr.FULL_JOB][0]['conclusion']='failure';self.reject('full_check_identity_or_outcome',r)
+
+    def test_T86_stale_attempt_and_duplicate_run(self):
+        r=copy.deepcopy(self.receipt);r['current']['run_attempt']=2;self.reject('full_stale_attempt',r)
+        r=copy.deepcopy(self.receipt);r['jobs'][1]['run_attempt']=2;self.reject('full_job_identity',r)
+        r=copy.deepcopy(self.receipt);r['other_run_ids'].add(901);self.reject('full_run_identity',r)
+
+    def test_T87_wrong_reusable_workflow(self):
+        for key,value in (('sha',self.head),('path',self.repo+'/.github/workflows/other.yml@refs/pull/7/merge'),('ref','refs/heads/main')):
+            with self.subTest(key=key):
+                r=copy.deepcopy(self.receipt);r['attempt_record']['referenced_workflows'][0][key]=value;self.reject('full_reference_identity',r)
+        r=copy.deepcopy(self.receipt);r['attempt_record']['referenced_workflows']=[];self.reject('full_reference_inventory',r)
+
+    def test_T88_light_requires_skip(self):
+        r=copy.deepcopy(self.receipt);r['mode']='IMPACT';self.reject('full_job_not_expected_outcome',r)
+        r['jobs'][1]['conclusion']='skipped';r['checks_by_name'][self.fr.FULL_JOB][0]['conclusion']='skipped'
+        r['attempt_record']['referenced_workflows']=[]
+        self.assertEqual(self.fr.verify_wrapper_readback(**r)['mode'],'IMPACT')
+        r['attempt_record']['pull_requests']=[];self.reject('full_route_pr_unbound',r)
+
+    def test_T89_wrapper_workflow_tamper(self):
+        import impact,safety_checks
+        root=Path(__file__).resolve().parents[2]
+        source=(root/self.fr.WRAPPER).read_text();mapping=impact.load_map(impact.Tree())
+        name=self.fr.WRAPPER.rsplit('/',1)[1]
+        self.assertEqual(safety_checks.check_workflow(name,source,mapping),[])
+        for old,new in (('contents: read','contents: write'),('cancel-in-progress: false','cancel-in-progress: true'),
+                        ('./.github/workflows/terraform-offline-ci.yml','./.github/workflows/other.yml'),
+                        ("needs.plan.outputs.full == 'true'","always()"),('integration/step3-v2','integration/**')):
+            self.assertIn(name+':full-route-exact-contract',safety_checks.check_workflow(name,source.replace(old,new),mapping))
+
+    def caller(self):
+        ref='refs/pull/7/merge'
+        pr={'number':7,'base':{'ref':self.fr.SUCCESSOR,'repo':{'full_name':self.repo}},'head':{'repo':{'full_name':self.repo}}}
+        env={'GITHUB_WORKFLOW_REF':self.repo+'/'+self.fr.WRAPPER+'@'+ref,
+             'FULL_JOB_WORKFLOW_REF':self.repo+'/'+self.fr.BODY+'@'+ref,
+             'FULL_JOB_WORKFLOW_SHA':self.merge,'FULL_JOB_WORKFLOW_REPOSITORY':self.repo}
+        return env,pr
+
+    def test_T90_caller_refusals(self):
+        env,pr=self.caller()
+        for key,value in (('GITHUB_WORKFLOW_REF','other'),('FULL_JOB_WORKFLOW_SHA',self.head),('FULL_JOB_WORKFLOW_REF','other')):
+            with self.subTest(key=key),self.assertRaises(self.fr.RouteError):
+                self.fr.validate_caller({**env,key:value},pr,self.merge,self.repo)
+        with self.assertRaisesRegex(self.fr.RouteError,'full_wrong_direct_caller'):
+            self.fr.validate_direct_caller({**env,'GITHUB_REPOSITORY':self.repo})
+
+    def test_T91_caller_exact(self):
+        env,pr=self.caller()
+        self.fr.validate_caller(env,pr,self.merge,self.repo)
+        self.fr.validate_direct_caller({'GITHUB_REPOSITORY':self.repo,'GITHUB_WORKFLOW_REF':self.repo+'/'+self.fr.BODY+'@refs/pull/7/merge'})
+
+
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77'))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90'))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -682,7 +871,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 78)}
+    expected_ids = {"T%02d" % i for i in range(1, 92)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):

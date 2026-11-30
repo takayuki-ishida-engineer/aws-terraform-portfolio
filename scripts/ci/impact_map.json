@@ -266,7 +266,8 @@
         "scripts/ci/**",
         ".github/workflows/terraform-offline-ci.yml",
         ".github/workflows/pr-safety-ci.yml",
-        ".github/workflows/integration-premerge.yml"
+        ".github/workflows/integration-premerge.yml",
+        ".github/workflows/integration-full-ci.yml"
       ],
       "steps": [],
       "reason": "Covered by the always-on ci_policy step (CI tooling tests, generated-workflow drift, workflow safety, secret scan, real-operation guards); changed Full CI step definitions are selected separately. High-risk: Full CI runs on the pull request."

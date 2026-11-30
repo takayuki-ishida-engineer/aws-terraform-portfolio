@@ -440,3 +440,7 @@ on it.
   the binding is NOT_VERIFIED_BY_WORKFLOW and depends on the manual GitHub check.
 - `infra/README.md` still describes the old Full CI triggers. It was not edited here,
   because any `infra/**` change starts the Emulator rehearsal on merge.
+
+## Registered Integration Full route
+
+Only an exact one-shot manifest on the approved successor base may register FULL_REQUIRED. The existing high-risk rules are unchanged; unregistered high-risk integration changes fail closed. The read-only Integration Full caller invokes the existing Full validation body from the same commit. PR Safety FULL is not independent Full CI. Trusted premerge reads the exact latest attempt, jobs, checks and reusable-workflow identity from GitHub; a skipped, failed, ambiguous or stale Full receipt is refused. Existing main automatic and Owner-only dispatch routes are retained. The old step3 ref is retained, not rewritten. No real operation is released by CI qualification.

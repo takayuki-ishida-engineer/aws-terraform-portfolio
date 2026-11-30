@@ -684,7 +684,7 @@ def verdict(report):
     if not report["full_ci_required"]:
         return ("Full CI verdict: NOT REQUIRED by the impact map. PR Safety CI PASS suffices unless the Owner or reviewer "
                 "designates a milestone or a high-risk change.")
-    categories = ", ".join(report["high_risk"])
+    categories = ", ".join(report["high_risk"]) or "registered integration Full route"
     if report["owner_dispatch_required"]:
         return ("Full CI verdict: **REQUIRED - OWNER DISPATCH NEEDED** (" + categories + "). The path filter does not start Full "
                 "CI for this change: the Owner dispatches it for this exact HEAD, and merge approval waits for Full CI PASS.")
@@ -768,22 +768,37 @@ def verify_job_results(report, needs, mapping):
 
 
 def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
-    """Integration Light fails closed; main is governed by unchanged Full policy."""
+    """Full is forbidden unless the exact trusted-base manifest registers the route."""
     if base_ref == "main":
         return
     from integration_premerge import BASES, safe_template_path
+    from integration_full_route import SUCCESSOR, route_mode, enforce_risk, RouteError
     require(base_ref in BASES, "integration_base_not_allowed")
-    require(not report["full_ci_required"], "integration_full_required")
+    if base_ref != SUCCESSOR:
+        require(not report["full_ci_required"], "integration_full_required")
     require(base_tree is not None and integration_catalog.CONTRACT_PATH in base_tree.fileset,
             "NOT_REGISTERED:integration_base")
     contract = integration_catalog.strict_json(base_tree.read(integration_catalog.CONTRACT_PATH))
-    rows = [v for v in contract.get("integration_manifests", {}).values()
+    rows = [(k, v) for k, v in contract.get("integration_manifests", {}).items()
             if v.get("base_ref") == base_ref and v.get("head_ref") == head_ref and v.get("one_shot") is True]
     require(len(rows) == 1, "NOT_REGISTERED:integration_manifest")
-    paths = rows[0]["paths"]
+    decision, row = rows[0]
+    paths = row["paths"]
     require(paths and len(paths) == len(set(paths)) and all(safe_template_path(p) for p in paths), "integration_manifest_paths")
     require(all(status in ("A", "M") and safe_template_path(path) for status, path in changes) and
             len(changes) == len(paths) and {path for _, path in changes} == set(paths), "integration_writer_scope")
+    try:
+        mode = route_mode(contract, decision, base_ref)
+        full = enforce_risk(mode, report["full_ci_required"])
+    except RouteError as exc:
+        raise ImpactError(str(exc)) from exc
+    report["integration_mode"] = mode
+    if full:
+        # No change to the original risk classification; explicitly register the
+        # independent Full route even if no risk keyword happens to be present.
+        report["full_ci_required"] = True
+        report["full_ci_automatic"] = True
+        report["owner_dispatch_required"] = False
 
 
 def main(argv=None):
