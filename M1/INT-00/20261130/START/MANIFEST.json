@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-INT00-START-20261130-PUB",
+  "prior_evidence": "eb223b61e662bd73a867edc7e1b98d15fac2e6c5",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "INT00_Start_Decision.json",
+      "sha256": "386a88ec57d0b440a80169fd0df3bf6abea05c2ec28bc3beda056be72fc7fbb5"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "3f27e7e9aac142ee1eeabab5778986d7e51ae7209106d9127b34477bf6bf5474"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-X01-X04-C7-TA-20261130",
+  "files": [
+    {
+      "path": "C7_TA_Decision.json",
+      "sha256": "3296fd710cb7bafd6cdae50e0e5d100484878a26b06a2088a64b17f0b8d5de12",
+      "size_bytes": 2812,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private ZIP/source",
+    "Raw review or logs",
+    "Credentials",
+    "State"
+  ]
+}

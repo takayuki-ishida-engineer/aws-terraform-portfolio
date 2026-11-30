@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-START-20261130",
+  "status": "AUTHORIZED_EXACT_SCOPE_SOURCE_OFFLINE_PRE_OD_HO_06",
+  "authority": "OD-DELEGATION-01; Owner delegated ordinary Decision, commit, evidence and PR operations; no new risk acceptance or waiver",
+  "scope_decision": "OD-INT00-NARROW-20261129",
+  "task": "INT-00",
+  "base_ref": "integration/step3",
+  "head_ref": "impl/int-00",
+  "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "tree": "4a215e837023442976197fc983a90beb33779632",
+  "prerequisites": {
+    "SYNC_GUARD": "eb223b61e662bd73a867edc7e1b98d15fac2e6c5",
+    "G_PROOF": "4ff614d5e9f477cbf40f9cf961c73f8e8fec8e00",
+    "EXA11": "4de62825c78e8f388c71f6838e98ab18ec84942c",
+    "TA": "OD-X01-X04-C7-TA-20261130",
+    "TA_sha256": "3296fd710cb7bafd6cdae50e0e5d100484878a26b06a2088a64b17f0b8d5de12"
+  },
+  "paths": [
+    "infra/catalog/capabilities.json",
+    "infra/catalog/dependencies.json",
+    "infra/catalog/directories.json",
+    "infra/catalog/exclusions.json",
+    "infra/catalog/external_prerequisites.json",
+    "infra/catalog/interfaces/contracts.json",
+    "infra/catalog/ownership.json",
+    "infra/catalog/profiles/contracts.json",
+    "infra/catalog/telemetry.json",
+    "infra/modules/context/main.tf",
+    "infra/modules/context/outputs.tf",
+    "infra/modules/context/tests/context.tftest.hcl",
+    "infra/modules/context/tests/test_int00_contracts.py",
+    "infra/modules/context/variables.tf"
+  ],
+  "scope_sha256": "2707889373a1f046fb259e3bd47feccf4e0a3187af215b95c6128280987117a2",
+  "ci": "Light IMPACT + Offline Contracts + trusted premerge; fail closed if Full required",
+  "guard_catalog": {
+    "blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+    "canonical_sha256": "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4",
+    "read_only": true
+  },
+  "requirements": {
+    "python_test_ids": [
+      "test_catalog_inventory",
+      "test_context_scope",
+      "test_dependency_cycles",
+      "test_interface_ids",
+      "test_legacy_contract",
+      "test_missing_producer",
+      "test_open_consumers_block",
+      "test_owner_single_writer",
+      "test_profile_expectation",
+      "test_region_fail_closed",
+      "test_root_catalog_digest",
+      "test_state_key_contract"
+    ],
+    "terraform_test_ids": [
+      "context_valid",
+      "context_invalid_scope"
+    ],
+    "counts": "37 phases/92 edges/33 interfaces/66 predicates/8 profiles; preserve legacy and all CI count contracts"
+  },
+  "limits": [
+    "Separate start decision only; no OD-HO-06 or FU registration.",
+    "No provider/module dependency or new tool/version; no real AWS, state, apply/destroy; no high-risk filter weakening.",
+    "s3_secure_bucket deferred to INT-01. No private original bytes in public Git.",
+    "Exact candidate qualification and one final independent pre-PR review required; stop on scope, security, identity or gate drift. No direct protected ref update."
+  ]
+}

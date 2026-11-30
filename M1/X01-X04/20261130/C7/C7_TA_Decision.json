@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-X01-X04-C7-TA-20261130",
+  "status": "TECHNICAL_ACCEPTANCE_SCOPED_SOURCE_OFFLINE",
+  "authority": "OD-DELEGATION-01; Owner delegated ordinary Decision, commit, evidence and PR operations; no new risk acceptance or waiver",
+  "policy": "MASTER POLICY v15.6 + v15.7; X01-X04 pre-INT-00 shared contracts",
+  "base": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "tree": "4a215e837023442976197fc983a90beb33779632",
+  "prior_evidence": "eb223b61e662bd73a867edc7e1b98d15fac2e6c5",
+  "review": "Owner-relayed Claude C7 delta independent review accepts scoped TA. Independent reviewer reviewed X04 expectation before executing additional cases; ChatGPT replayed reviewed candidate after review. No raw private materials published.",
+  "packet_sha256": "769572e9ffc4b5dbf37004d61784efef04a8919d41cdecae92239ac9139f6f2b",
+  "manifest_sha256": "b324acc651d54a85f1712372afcd92992e9707fe28608ac04d9b30307929741b",
+  "expected_x01_sha256": "c6058eb289a58f146973e77944add6ec070f10734c05bea50c528dc65f583376",
+  "results": {
+    "archive": 31,
+    "tests": {
+      "prior": 26,
+      "conditional": 149,
+      "additional": 3,
+      "total": 178
+    },
+    "X01": {
+      "predicates": 528,
+      "edges": 736,
+      "profiles": 8,
+      "all_four_columns_match": true,
+      "registry": "design selection restricted; E023 execution BLOCKED B-05/V-01; existing AES256 unchanged",
+      "minimal_E005": "BLOCKED_MISSING_PRODUCER"
+    },
+    "X02": {
+      "definitions": 101,
+      "active": 97,
+      "instances": 122,
+      "existing_moved": 6,
+      "future_moved": 4,
+      "addresses_sha256": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+      "basis": "prior exact-tree F38/EXA11 readback, no new Terraform"
+    },
+    "X03": {
+      "source_create_rows": 112,
+      "existing_disabled": "synthetic fixtures only"
+    },
+    "X04": {
+      "open_consumers_blocked": 15,
+      "additional": "three scoped fixtures pass; domain synthetic and not validated against allowed domain registry"
+    },
+    "adapter": {
+      "mapping": [
+        "CI-12/G04",
+        "CI-12/G06",
+        "CI-12/G07",
+        "CI-13/G09",
+        "T05",
+        "T32",
+        "T46",
+        "T53"
+      ],
+      "T53": "cancelled only; reject non-success by code",
+      "OPS_STORE": "outside M1"
+    },
+    "boundaries": {
+      "rows": 32,
+      "source": "catalogs.current_design.fields / section 23",
+      "individual_execution": "NOT_TESTED; retain original gates"
+    }
+  },
+  "limits": [
+    "G-PROOF P6-b remains explicit Owner risk acceptance, not measured PASS.",
+    "D-04-EX01, B-05, V-01 and OD-08–13 remain blocked. Nonempty provider lock NOT_TESTED.",
+    "No AWS or production CI count changes. No FU release. No source files changed by this Decision."
+  ]
+}

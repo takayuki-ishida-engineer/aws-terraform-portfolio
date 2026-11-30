@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-X01-X04-C7-TA-20261130-PUB",
+  "prior_evidence": "eb223b61e662bd73a867edc7e1b98d15fac2e6c5",
+  "source_baseline_head": "2f328847b85b2ba5ab7574f1d2ac44e2ce8c243a",
+  "source_baseline_tree": "4a215e837023442976197fc983a90beb33779632",
+  "files": [
+    {
+      "path": "C7_TA_Decision.json",
+      "sha256": "3296fd710cb7bafd6cdae50e0e5d100484878a26b06a2088a64b17f0b8d5de12"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "dd8f77adc289c27c966c21e4fc5212334ab5330255dd3527ae68a04182719eb5"
+    }
+  ]
+}

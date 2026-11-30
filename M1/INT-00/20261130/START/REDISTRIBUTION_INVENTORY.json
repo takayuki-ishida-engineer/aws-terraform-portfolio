@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-INT00-START-20261130",
+  "files": [
+    {
+      "path": "INT00_Start_Decision.json",
+      "sha256": "386a88ec57d0b440a80169fd0df3bf6abea05c2ec28bc3beda056be72fc7fbb5",
+      "size_bytes": 2943,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Private ZIP/source",
+    "Raw review or logs",
+    "Credentials",
+    "State"
+  ]
+}
