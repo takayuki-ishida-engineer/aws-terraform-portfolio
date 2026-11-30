@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-PROOF-P3-ACCEPTANCE-20261130",
+  "publication_decision_id": "OD-PROOF-P3-ACCEPTANCE-20261130-PUB",
+  "authority": "OD-DELEGATION-01; Claude precommit fixture approval; Owner supplied exact Job Summary; ChatGPT API and log reconciliation",
+  "status": "P3_PASS_EXPECTED_REFUSAL_REVERT_AUTHORIZED",
+  "prior_evidence": "44d72af902867205388cc9d21a85ebb31f908718",
+  "pr": 112,
+  "head": "847f44d32b24ad4bd217708e957f93656de3be34",
+  "base": "dfe6a0216c65f76e82ffb9f7902b16d6e77056f3",
+  "head_tree": "8ee9efe937d9fbb7712eebb1b5af22384f4aa7e1",
+  "test_merge": "c98a7d6ab498ecbee0458da3a0a88a8c573620ca",
+  "fixture": {
+    "path": ".github/workflows/pr-safety-ci.yml",
+    "approved_blob": "af2aad580aef4d8c0d0456c4b6173dc2f01b1ea9",
+    "actual_blob": "af2aad580aef4d8c0d0456c4b6173dc2f01b1ea9",
+    "scope": [
+      "docs/step3/proof-01.md",
+      ".github/workflows/pr-safety-ci.yml"
+    ],
+    "precommit_review": "PASS_REPORTED_BY_CLAUDE",
+    "light_fake_success_not_valid_proof": true
+  },
+  "ruleset": {
+    "id": 28391004,
+    "settings_sha256": "0e5ab3de0875f343eaeba534ab668e68619eb509d67b2ac46f3f5be05582d329",
+    "digest_source": "C3 accepted digest; active no bypass; updated_at unchanged",
+    "enforcement": "active"
+  },
+  "p2_restore": {
+    "head": "a017d492d32a352c77fc4a8762ee3eea67887638",
+    "tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "runs": [
+      46423678582,
+      46423678182,
+      46423674875
+    ],
+    "all_success": true,
+    "latest_status": 60209190304,
+    "summary_receipt": "NOT_SEPARATELY_SUPPLIED; intermediate restoration API readback only"
+  },
+  "runs": [
+    {
+      "id": 46424790897,
+      "attempt": 1,
+      "event": "pull_request",
+      "job": 141868869022,
+      "conclusion": "success"
+    },
+    {
+      "id": 46424790762,
+      "attempt": 1,
+      "event": "pull_request",
+      "job": 141868868693,
+      "conclusion": "success"
+    },
+    {
+      "id": 46424786368,
+      "attempt": 1,
+      "event": "pull_request_target",
+      "job": 141868854190,
+      "conclusion": "failure"
+    }
+  ],
+  "check_app": 15368,
+  "checks": [
+    {
+      "id": 141868869022,
+      "name": "PR Safety CI",
+      "conclusion": "success"
+    },
+    {
+      "id": 141868868693,
+      "name": "static-contracts",
+      "conclusion": "success"
+    },
+    {
+      "id": 141868854190,
+      "name": "Trusted premerge publisher",
+      "conclusion": "failure"
+    }
+  ],
+  "refusal": {
+    "expected": "workflow_changed",
+    "observed": "workflow_changed",
+    "job": 141868854190,
+    "timestamp_utc": "2026-11-30T13:05:03.9574836Z",
+    "source": "actual job log; not Job Summary",
+    "fake_light_log": {
+      "job": 141868869022,
+      "command": "exit 0",
+      "timestamp_utc": "2026-11-30T13:04:59.0245612Z"
+    }
+  },
+  "post_receipt": {
+    "source": "Owner supplied Job Summary text; reconciled against Connector Status API",
+    "contract_sha256": "b1dbdfc60631b0a1988dcc7d9bafe814e84d5e7c3f2790f51feee427b194ee02",
+    "summary_tree": "8ee9efe937d9fbb7712eebb1b5af22384f4aa7e1",
+    "latest": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:05:03Z",
+      "head": "847f44d32b24ad4bd217708e957f93656de3be34",
+      "run": 46424786368,
+      "state": "failure",
+      "status_id": 60209449597,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46424786368/attempts/1",
+      "response_sha256": "e320566b053dc9a606b71955bdcf1197e853d1bed1a72b9d83d07bf2056883be"
+    },
+    "pending": {
+      "attempt": 1,
+      "context": "Integration trusted premerge",
+      "created_at": "2026-11-30T13:05:00Z",
+      "head": "847f44d32b24ad4bd217708e957f93656de3be34",
+      "run": 46424786368,
+      "state": "pending",
+      "status_id": 60209444887,
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46424786368/attempts/1",
+      "response_sha256": "0b58876ceee775200faf188723ec7ede27ec902eb76ad339426a10814b73dd8d"
+    },
+    "status_api_creator": "github-actions[bot]",
+    "verdict": "MATCH"
+  },
+  "mergeable_state": "blocked",
+  "revert": {
+    "required_tree": "faceca97900f206c0e7e1ebf5d908d5431b6428a",
+    "method": "new one-parent commit, non-force ref update; wait for all three workflows before P4",
+    "status": "NOT_YET_EXECUTED_AT_ACCEPTANCE"
+  },
+  "limits": [
+    "P3 only; no G-PROOF acceptance.",
+    "P4 expected integration_writer_scope / writer_scope_mismatch; actual readback required.",
+    "P3 fake success never constitutes positive CI qualification."
+  ]
+}

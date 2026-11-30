@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-PROOF-P3-ACCEPTANCE-20261130",
+  "files": [
+    {
+      "path": "P3_Acceptance.json",
+      "sha256": "9470e51a3e14d5ec532da30818316ee5157f0d300cac7a64b0ddac73a073b425",
+      "size_bytes": 4641,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer and Job Summary content",
+    "Private source",
+    "Credentials and State"
+  ],
+  "review": "Derived public Git, CI and refusal metadata only."
+}
