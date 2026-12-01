@@ -464,6 +464,48 @@ def local_fu_release(root, contract, target, base):
     return validate_fu_release(contract, target, anchor, raw, base_tree=git_tree(root,base),initial_tree=git_tree(root,v4),reg_tree=git_tree(root,reg),initial_commit=initial,now=datetime.now(timezone.utc))
 
 
+def require_fu_activation(contract):
+    """Registered FU revisions are never executable without the exact activation config."""
+    cfg = contract.get("fu_activation")
+    require(isinstance(cfg, dict) and set(cfg) == {"decision_id", "plan_sha256", "anchor_path", "evidence_path",
+                                                   "projection_id", "source_ref", "base_ref"}, "fu_activation_missing")
+    return cfg
+
+
+def validate_anchor_record(contract, anchor, raw, *, initial_tree, reg_tree, initial_commit, now):
+    """Data-only anchor PR: exact record, projection and time checks before any FU is selected."""
+    revisions = approved_revisions(contract)
+    require(revisions, "fu_revision_catalog_empty")
+    target = sorted(revisions)[0]
+    return validate_fu_release(contract, target, anchor, raw, base_tree=initial_tree, initial_tree=initial_tree,
+                               reg_tree=reg_tree, initial_commit=initial_commit, now=now)
+
+
+def validate_release_anchor_change(root, contract, head_rev="HEAD"):
+    """Read fetched Git objects only; the anchor bytes come from the PR merge result."""
+    import subprocess
+    from datetime import datetime, timezone
+    from integration_evidence import git_tree
+    cfg = require_fu_activation(contract)
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True).stdout
+    def read_text(rev, path):
+        inv = git_tree(root, rev)
+        require(path in inv and inv[path][:2] == ("100644", "blob"), "fu_release_missing_or_unsafe")
+        return git("show", rev + ":" + path).decode("utf-8")
+    anchor = release_anchor(contract, strict_json(read_text(head_rev, cfg["anchor_path"])))
+    raw = read_text(anchor["evidence_commit"], cfg["evidence_path"])
+    record = strict_json(raw)
+    v4, reg = record.get("v4_head"), record.get("reg_main")
+    require(all(isinstance(x, str) and HEX40.fullmatch(x) for x in (v4, reg)), "fu_release_git_identity")
+    git("merge-base", "--is-ancestor", reg, head_rev)
+    require(git("rev-parse", reg + "^{tree}").decode().strip() == record["reg_main_tree"], "fu_release_reg_tree")
+    initial = {"sha": v4, "tree": {"sha": git("rev-parse", v4 + "^{tree}").decode().strip()},
+               "parents": [{"sha": x} for x in git("show", "-s", "--format=%P", v4).decode().split()]}
+    return validate_anchor_record(contract, anchor, raw, initial_tree=git_tree(root, v4), reg_tree=git_tree(root, reg),
+                                  initial_commit=initial, now=datetime.now(timezone.utc))
+
+
 def run_fu_fixture(root, tree, fu, record, count):
     """Unprivileged offline runner only. Exact checkout path; never publisher."""
     import sys
@@ -552,6 +594,11 @@ def base_fragments(base, head, mapping, counts):
 def contract_target(base_contract, changed_paths):
     """Known integration targets only. Unknown selected targets fail, not skip/pass."""
     from integration_premerge import safe_template_path
+    activation = base_contract.get("fu_activation")
+    anchor_path = activation.get("anchor_path") if isinstance(activation, dict) else None
+    if anchor_path and anchor_path in changed_paths:
+        require(set(changed_paths) == {anchor_path}, "fu_anchor_not_isolated")
+        return "FU-RELEASE-ANCHOR"
     relevant = {p for p in changed_paths if p.startswith(("infra/modules/context/", "infra/catalog/", "tests/verification.d/", "tests/expected-counts.d/", "docs/step3/pr-"))}
     if not relevant:
         return None
@@ -560,6 +607,7 @@ def contract_target(base_contract, changed_paths):
     if relevant == set(expected) and expected and all(safe_template_path(p) for p in expected):
         return "INT-00"
     if base_contract.get("fu_revisions"):
+        require_fu_activation(base_contract)
         matches = [fu for fu, row in approved_revisions(base_contract).items()
                    if set(changed_paths) == set(row["current"]["identities"])]
         if len(matches) == 1:
@@ -587,6 +635,10 @@ def run_contracts():
     target = contract_target(approved, [path for _, path in changes])
     if target is None:
         print("integration_contracts: NO_ELIGIBLE_INT_TARGET; inventory checked; no FU acceptance")
+        return 0
+    if target == "FU-RELEASE-ANCHOR":
+        anchor_result = validate_release_anchor_change(root, approved, "HEAD")
+        print(json.dumps({"integration_contracts": target, "fu_release_anchor": anchor_result, "status": "passed"}, sort_keys=True))
         return 0
     if target != "INT-00":
         head_tree = impact.Tree("HEAD")
