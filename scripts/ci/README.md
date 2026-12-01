@@ -18,7 +18,7 @@ AWS service-reference downloads that the existing Full CI steps already make.
 | `full_ci_trigger.py` | First Full CI step after checkout: refuses any trigger except a high-risk pull request or an Owner milestone dispatch for an exact HEAD |
 | `merge_check.py` | Post-merge tree check: squash parent is the reviewed base and the squash tree equals the tree CI verified |
 | `safety_checks.py` | `workflows`, `secrets`, `guards` (always-on) and `changed` (syntax and `git diff --check` of the changed files) |
-| `test_ci.py` | 73 unit and negative tests and 97 source mutations, run in the `ci_policy` step |
+| `test_ci.py` | 74 unit and negative tests and 100 source mutations, run in the `ci_policy` step |
 | `runtime_test_runner.py` | Adopted CI-PERF-01B runner (OD-PERF-02): bounded Linux fork-per-task execution of offline receipt/apply tests |
 
 ## Adopted runtime test runner (CI-PERF-01B, OD-PERF-02)
@@ -114,7 +114,7 @@ environment as Full CI. Steps:
 6. **Verify**: exactly the selected and always-on steps succeeded and every other copied
    step was skipped (`impact.py verify` over `toJSON(steps)`).
 
-`ci_policy` runs `test_ci.py` (24 → 31 → 65 → 72 → 73 tests and 47 → 73 → 90 → 97 mutations, pinned in `tests/expected-counts.json`),
+`ci_policy` runs `test_ci.py` (24 → 31 → 65 → 72 → 73 → 74 tests and 47 → 73 → 90 → 97 → 100 mutations, pinned in `tests/expected-counts.json`),
 `pr_safety_workflow.py --check`, `impact.py check`, and `safety_checks.py workflows`,
 `secrets` and `guards`:
 
@@ -285,13 +285,23 @@ runtime behaviour, verified separately in a fresh session; CI never runs Claude 
 
 ## High-risk determination and merge approval
 
-PR Safety CI prints one verdict line, also repeated by its last step:
+- inside PR Safety CI in FULL mode (OD-CI-CONS-01): on a pull request that changes a
+  high-risk path (CI, credential prevention, IAM, RBAC and the Kubernetes supply chain,
+  security boundaries, provider, State, backend or account settings, and every
+  Terraform file that declares a security-boundary resource; `high_risk` in the map)
+  or security-sensitive lines, PR Safety CI runs every selectable and FULL-mode step in
+  the required check, and the Full CI workflow is not started by `pull_request`;
 
-| Verdict | When | Before merge approval |
-| --- | --- | --- |
-| NOT REQUIRED | No high-risk path, content or changed line | PR Safety CI PASS (unless the Owner designates a milestone) |
-| REQUIRED - STARTED AUTOMATICALLY | A changed path is in Full CI's path filter | Full CI PASS on this exact HEAD |
-| REQUIRED - OWNER DISPATCH NEEDED | High-risk content the path filter cannot see | The Owner dispatches Full CI for this HEAD; Full CI PASS |
+- **PR Safety CI PASS**: PR Safety CI completed successfully on the exact pull request
+  HEAD. In IMPACT mode it is never reported as Full CI PASS. In FULL mode (the aggregate
+  verified mode FULL, attempt 1) it is the Full CI PASS for that change (OD-CI-CONS-01);
+  report the run ID, attempt and mode.
+
+- PR Safety CI prints a Full CI verdict: NOT REQUIRED (IMPACT mode), REQUIRED - FULL
+  MODE - HIGH-RISK PATHS, or REQUIRED - FULL MODE - SECURITY-SENSITIVE LINES
+  (security-sensitive Terraform lines, real-operation guard lines or a recorded count
+  decrease). Both REQUIRED verdicts run Full CI inside that PR Safety CI run
+  (OD-CI-CONS-01). Fake-only implementation and count increases are NOT REQUIRED.
 
 Sources of high risk:
 

@@ -1,56 +1,19 @@
 name: Terraform offline CI
 
-# Full CI (Owner decision 2026-11-23). Every pull request runs PR Safety CI
-# (.github/workflows/pr-safety-ci.yml, impact-scoped). Full CI runs only:
-# - automatically on a pull request that changes a high-risk path below (CI, credential
-#   prevention, IAM, RBAC and the Kubernetes supply chain, security boundaries, provider,
-#   State, backend and account settings, and every Terraform file that declares a
-#   security-boundary resource); this list equals "high_risk" in
-#   scripts/ci/impact_map.json, which the ci_policy step checks. Security-sensitive
-#   changed lines elsewhere are reported by PR Safety CI as needing an Owner dispatch;
+# Full CI (Owner decision 2026-11-23, consolidated by OD-CI-CONS-01). Every pull request
+# runs PR Safety CI (.github/workflows/pr-safety-ci.yml). When the impact map requires
+# Full CI (a high-risk path or security-sensitive changed lines; "high_risk" in
+# scripts/ci/impact_map.json), PR Safety CI runs in FULL mode: every selectable step and
+# every FULL-mode step of this workflow, inside the required check. This workflow is
+# therefore never started by pull_request. It runs only:
 # - by an Owner workflow_dispatch for a designated milestone (Claude's designated final
 #   task, Codex Root completion, an Owner milestone or a high-risk change), on the pull
-#   request branch at its exact HEAD.
+#   request branch at its exact HEAD;
+# - through workflow_call from the integration Full route frozen on an existing
+#   integration branch (that branch's own integration-full-ci.yml).
 # It never runs on a push to main: a squash merge of a verified HEAD is checked by tree
 # equality instead (scripts/ci/merge_check.py). The trigger step refuses anything else.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - .github/**
-      - scripts/ci/**
-      - scripts/repository-hygiene/**
-      - .gitignore
-      - infra/modules/iam_access/**
-      - infra/modules/iam_account_policies/**
-      - infra/**/iam.tf
-      - infra/**/policies.tf
-      - scripts/aws-policy-validation/**
-      - kubernetes/**
-      - infra/**/access.tf
-      - infra/**/security.tf
-      - scripts/local-workflow/preflight.py
-      - infra/**/providers.tf
-      - infra/**/versions.tf
-      - infra/**/backend.tf
-      - infra/**/.terraform.lock.hcl
-      - infra/**/*.example
-      - infra/modules/api_gateway_http/main.tf
-      - infra/modules/api_gateway_rest/main.tf
-      - infra/modules/cognito_auth/main.tf
-      - infra/modules/developer_access/main.tf
-      - infra/modules/ecr_repository/main.tf
-      - infra/modules/eks_platform/cluster.tf
-      - infra/modules/private_ingress/main.tf
-      - infra/modules/s3_artifact_bucket/main.tf
-      - infra/modules/secrets_manager/main.tf
-      - infra/modules/tfstate_bucket/main.tf
-      - infra/modules/vpc/endpoints.tf
-      - infra/modules/vpc/main.tf
-      - infra/modules/vpc/routing.tf
-      - infra/services/dev/ca-central-1/developer-access/main.tf
-      - CLAUDE.md
-      - .claude/**
   workflow_call:
   workflow_dispatch:
     inputs:

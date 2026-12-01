@@ -34,7 +34,7 @@ import yaml  # noqa: E402
 WORKFLOWS = ".github/workflows"
 PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
 ALLOWED_TRIGGERS = {
-    "terraform-offline-ci.yml": {"pull_request", "workflow_dispatch", "workflow_call"},
+    "terraform-offline-ci.yml": {"workflow_dispatch", "workflow_call"},
     "integration-full-ci.yml": {"pull_request"},
     "pr-safety-ci.yml": {"pull_request"},
     "aws-emulator-contracts.yml": {"pull_request", "push"},
@@ -42,6 +42,9 @@ ALLOWED_TRIGGERS = {
     "aws-emulator-verification.yml": {"workflow_dispatch"},
     "integration-premerge.yml": {"pull_request_target"},
 }
+# OD-CI-CONS-01: the reviewed workflow set is closed. A new workflow file needs its own
+# decision, an ALLOWED_TRIGGERS entry, a closure requalification and a raised budget here.
+WORKFLOW_BUDGET = 7
 REHEARSAL_PATHS = [
     "infra/**",
     "scripts/emulator-rehearsal/**",
@@ -212,10 +215,8 @@ def check_workflow(name, text, impact_map):
             problems.append(name + ":full-ci-check-name-or-timeout")
         if job.get("env") != EXPECTED_JOB_ENV:
             problems.append(name + ":job-env")
-        pull = on.get("pull_request") or {}
-        expected = [pattern for patterns in impact_map["high_risk"].values() for pattern in patterns]
-        if pull.get("branches") != ["main"] or pull.get("paths") != expected:
-            problems.append(name + ":high-risk-paths-differ-from-impact-map")
+        if "pull_request" in on:
+            problems.append(name + ":full-ci-must-not-run-on-pull-request")
         if "workflow_call" not in on or on["workflow_call"] is not None or concurrency.get("group") != "Terraform offline CI":
             problems.append(name + ":full-route-reuse-contract")
         inputs = (on.get("workflow_dispatch") or {}).get("inputs") or {}
@@ -266,6 +267,8 @@ def check_workflows(root=REPO):
     problems = []
     if names != sorted(ALLOWED_TRIGGERS):
         problems.append("workflow-set:" + ",".join(names))
+    if len(ALLOWED_TRIGGERS) > WORKFLOW_BUDGET or len(names) > WORKFLOW_BUDGET:
+        problems.append("workflow-budget-exceeded:%d>%d" % (max(len(names), len(ALLOWED_TRIGGERS)), WORKFLOW_BUDGET))
     job_names = {}
     for name in names:
         text = (root / WORKFLOWS / name).read_text(encoding="utf-8")

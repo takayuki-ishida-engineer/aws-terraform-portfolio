@@ -452,7 +452,7 @@ The Owner changed how CI runs; the checks themselves are unchanged. History abov
 | Workflow | Check name | Runs | Content |
 | --- | --- | --- | --- |
 | PR Safety CI (`pr-safety-ci.yml`, generated) | `PR Safety CI` | Every pull request to `main`, no path filter | Always-on: hygiene, credential and secret scan, `terraform fmt`, workflow and CI execution safety, CI tooling tests, real AWS/EKS operation guards, syntax of changed files. Impact-selected Full CI steps, copied byte for byte, with prerequisites |
-| Full CI (`terraform-offline-ci.yml`) | `Credential-free Terraform validation` | A pull request changing a high-risk path; an Owner `workflow_dispatch` for a milestone. Never a push to `main` | Every check, count, mutation, security check and evidence contract; 60-minute timeout |
+| Full CI (`terraform-offline-ci.yml`) | `Credential-free Terraform validation` | Owner `workflow_dispatch` for a milestone or integration `workflow_call`. Never a pull request or push to `main` | Every check, count, mutation, security check and evidence contract; 60-minute timeout |
 | AWS Emulator offline contracts | `static-contracts` | Unchanged: every pull request and push to `main` | Offline emulator, rehearsal-gate and evidence-ledger contracts |
 
 **Impact map.** `scripts/ci/impact.py` maps each changed file to Full CI steps through
@@ -469,18 +469,30 @@ steps of the changed suites and needs no workflow change; missing, unknown or in
 values fail closed; a decrease needs an `approved_reductions` record and is high-risk;
 values are never generated from observed run counts.
 
-**Full CI verdict.** PR Safety CI reports NOT REQUIRED, REQUIRED - STARTED
-AUTOMATICALLY (a high-risk path, including every Terraform file that declares a
-security-boundary resource) or REQUIRED - OWNER DISPATCH NEEDED (security-sensitive
-Terraform lines, real-operation guard lines or a recorded count decrease). For both
-REQUIRED verdicts, merge approval waits for Full CI PASS on the exact HEAD.
+- inside PR Safety CI in FULL mode (OD-CI-CONS-01): on a pull request that changes a
+  high-risk path (CI, credential prevention, IAM, RBAC and the Kubernetes supply chain,
+  security boundaries, provider, State, backend or account settings, and every
+  Terraform file that declares a security-boundary resource; `high_risk` in the map)
+  or security-sensitive lines, PR Safety CI runs every selectable and FULL-mode step in
+  the required check, and the Full CI workflow is not started by `pull_request`;
+
+- **PR Safety CI PASS**: PR Safety CI completed successfully on the exact pull request
+  HEAD. In IMPACT mode it is never reported as Full CI PASS. In FULL mode (the aggregate
+  verified mode FULL, attempt 1) it is the Full CI PASS for that change (OD-CI-CONS-01);
+  report the run ID, attempt and mode.
+
+- PR Safety CI prints a Full CI verdict: NOT REQUIRED (IMPACT mode), REQUIRED - FULL
+  MODE - HIGH-RISK PATHS, or REQUIRED - FULL MODE - SECURITY-SENSITIVE LINES
+  (security-sensitive Terraform lines, real-operation guard lines or a recorded count
+  decrease). Both REQUIRED verdicts run Full CI inside that PR Safety CI run
+  (OD-CI-CONS-01). Fake-only implementation and count increases are NOT REQUIRED.
 
 **Statuses.** They are never interchangeable.
 
 | Status | Meaning |
 | --- | --- |
-| PR Safety CI PASS | PR Safety CI completed successfully on the exact pull request HEAD (its merge commit with current `main`), and its last step confirmed that exactly the selected and always-on steps ran. Never reported as Full CI PASS |
-| Full CI PASS | Full CI completed successfully on the exact pull request HEAD, through the high-risk path filter or an Owner dispatch for that HEAD. A result for an earlier HEAD is never reused; cancelled, skipped, pending or running is not success |
+| PR Safety CI PASS | PR Safety CI completed successfully on the exact pull request HEAD (its merge commit with current `main`), and the aggregate confirmed the selected scope. IMPACT mode is not Full CI PASS. FULL mode on exact HEAD, attempt 1, is Full CI PASS |
+| Full CI PASS | Full CI completed successfully on the exact pull request HEAD, through verified PR Safety CI FULL mode or an Owner dispatch for that HEAD. A result for an earlier HEAD is never reused; cancelled, skipped, pending or running is not success |
 | FULL CI NOT RUN | Full CI did not run on the exact HEAD; reports say so in these words |
 
 **Milestone completion.** Claude's Owner-designated final task, Codex Root completion
