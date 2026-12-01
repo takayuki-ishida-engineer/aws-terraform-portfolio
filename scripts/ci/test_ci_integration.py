@@ -1090,10 +1090,42 @@ class RegRemediationTests(unittest.TestCase):
         with patch('integration_catalog.tree_identities',return_value={}):
             with self.assertRaisesRegex(CatalogError,'fu_execution_identity'):
                 run_fu_fixture(Path('/tmp'),None,'C1',self.record,1)
+    def test_T137_activation_config_required(self):
+        import copy
+        contract=copy.deepcopy(self.contract)
+        del contract['fu_activation']
+        with self.assertRaisesRegex(premerge.Refusal,'fu_activation_missing_for_registered_revisions'):
+            premerge.trusted_fu_release(object(),contract,{'base_ref':'integration/step3-v4'},{'decision':'OD-TEST-ONLY'})
+    def test_T138_contract_target_activation_required(self):
+        import copy
+        from integration_catalog import contract_target
+        contract=copy.deepcopy(self.contract)
+        del contract['fu_activation']
+        with self.assertRaisesRegex(CatalogError,'fu_activation_missing'):
+            contract_target(contract,list(self.identities))
+    def test_T139_anchor_target(self):
+        from integration_catalog import contract_target
+        self.assertEqual(contract_target(self.contract,['docs/evidence/test.json']),'FU-RELEASE-ANCHOR')
+    def test_T140_anchor_not_isolated(self):
+        from integration_catalog import contract_target
+        with self.assertRaisesRegex(CatalogError,'fu_anchor_not_isolated'):
+            contract_target(self.contract,['docs/evidence/test.json','docs/evidence/other.json'])
+    def test_T141_anchor_record_exact(self):
+        from integration_catalog import validate_anchor_record
+        raw=json.dumps(self.record_doc)
+        anchor={'schema':1,'decision_id':'OD-HO-06-TEST','evidence_commit':'a'*40,'evidence_sha256':sha256_text(raw),'evidence_path':'M1/TEST/decision.json'}
+        result=validate_anchor_record(self.contract,anchor,raw,initial_tree=self.initial_tree,reg_tree={},initial_commit=self.initial,now=self.now)
+        self.assertEqual(result['decision_id'],'OD-HO-06-TEST')
+    def test_T142_anchor_record_digest(self):
+        from integration_catalog import validate_anchor_record
+        raw=json.dumps(self.record_doc)
+        anchor={'schema':1,'decision_id':'OD-HO-06-TEST','evidence_commit':'a'*40,'evidence_sha256':'0'*64,'evidence_path':'M1/TEST/decision.json'}
+        with self.assertRaisesRegex(CatalogError,'fu_release_digest'):
+            validate_anchor_record(self.contract,anchor,raw,initial_tree=self.initial_tree,reg_tree={},initial_commit=self.initial,now=self.now)
 
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136'))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136', "T137", "T138", "T140", "T142"))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -1112,7 +1144,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 137)}
+    expected_ids = {"T%02d" % i for i in range(1, 143)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):

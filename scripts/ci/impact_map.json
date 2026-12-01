@@ -395,6 +395,16 @@
         "integration_contracts"
       ],
       "reason": "Execute only the exact registered integration target; unregistered targets fail closed."
+    },
+    {
+      "id": "fu-release-anchor",
+      "paths": [
+        "docs/evidence/REG_V4_OD_HO_06_Anchor.json"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "The OD-HO-06 release anchor must be a one-path change; integration_contracts validates its schema, the exact immutable evidence commit/path/SHA-256 and the v4/REG binding before merge."
     }
   ],
   "high_risk": {

@@ -278,6 +278,7 @@ def trusted_fu_release(api, contract, pr, binding, *, now=None):
     import base64
     cfg = contract.get("fu_activation")
     if not cfg:
+        require(not contract.get("fu_revisions"), "fu_activation_missing_for_registered_revisions")
         return None
     targets = [fu for fu,row in approved_revisions(contract).items() if row["current"]["decision"] == binding["decision"]]
     if not targets:
