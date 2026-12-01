@@ -29,6 +29,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'emulator-rehearsal'))
+import scenario_criteria  # noqa: E402
+
 SCHEMA = 'emulator-run-ledger/1'
 REPOSITORY = 'takayuki-ishida-engineer/aws-terraform-portfolio'
 RUN_URL = 'https://github.com/' + REPOSITORY + '/actions/runs/'
@@ -89,7 +92,7 @@ KNOWN_HARNESSES = {
         },
     },
     # PR #75: one run rehearses several roots (multi-root summary-record).
-    '6c3b18caa2409cbd10128144788f9751bf0dea605fc90ef65b5ce66e0fe6260f': {
+    scenario_criteria.HARNESS_SHA256: {
         'kind': 'step2-rehearsal', 'format': 'step2-multi-root-v2', 'operations': STEP2_BASE_OPERATIONS,
         'records_counts': True, 'root_controls': True,
         'scenarios': {
@@ -384,7 +387,7 @@ def validate(entry, filename=None):
 
 # ---------------------------------------------------------------- log parsing
 
-def parse_rows(text):
+def parse_rows(text, *, current_parity=False):
     """Structured gate rows emitted by the harness (timestamped JSON lines only)."""
     data = text.encode()
     require(len(data) <= MAX_LOG_BYTES, 'log-too-large')
@@ -397,7 +400,8 @@ def parse_rows(text):
             continue
         require(len(line.encode()) <= MAX_ROW_BYTES, 'row-too-large')
         try:
-            row = json.loads(match.group(2))
+            row = (json.loads(match.group(2), object_pairs_hook=scenario_criteria.json_object)
+                   if current_parity else json.loads(match.group(2)))
         except ValueError:
             raise Invalid('row-not-json')
         require(isinstance(row, dict) and isinstance(row.get('gate'), str) and row.get('status') in STATUSES,
@@ -697,12 +701,13 @@ PROBE_KEYS = {'egress_rules', 'ingress_rules', 'ip_permissions_egress', 'revoke_
               'revoke_without_ports', 'egress_rules_after', 'stored_default_rule', 'interface_endpoint'}
 
 
-def harvest_step2_record(entry, meta, rows, repo):
+def harvest_step2_record(entry, meta, rows, repo, *, current_parity=False):
     run = meta['run']
     records = [r for r in rows if r['gate'] == 'summary-record']
     require(len(records) == 1, 'summary-record-count')
     record = records[0].get('record')
     multi = isinstance(record, dict) and 'roots' in record
+    require(not current_parity or multi, 'summary-current-root-record-required')
     require(isinstance(record, dict) and set(record) <= (V2_RECORD_KEYS if multi else RECORD_KEYS), 'summary-record-keys')
     execution = record.get('execution') or {}
     require(set(execution) <= EXECUTION_KEYS, 'summary-execution-keys')
@@ -724,6 +729,8 @@ def harvest_step2_record(entry, meta, rows, repo):
     require(harness is None or verified, 'summary-harness-hash-mismatch')
     if multi:
         harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harness if verified else None)
+        if current_parity:
+            apply_current_parity(entry, record, rows)
         return
     operations = record.get('operations')
     require(isinstance(operations, dict) and set(operations) <= set(STEP2_OPERATIONS)
@@ -1008,6 +1015,21 @@ def harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harn
             'cause': 'recorded by the harness summary record'}}
 
 
+def apply_current_parity(entry, record, rows):
+    # Structural parsing and Git/inventory verification above remain required.
+    # The shared verdict can withhold PASS; it cannot upgrade the existing result.
+    verdict, reasons = scenario_criteria.eligibility(record, rows, record.get('scenario_id'))
+    if verdict == 'PASS':
+        return
+    entry['evidence_gaps'].extend(reason for reason in reasons if reason not in entry['evidence_gaps'])
+    result = entry['result']
+    if result['overall'] == 'PASS' or (
+            result['overall'] == 'INSUFFICIENT_EVIDENCE' and verdict in SEVERITY):
+        result.update(overall=verdict, failure={
+            'step': first_failed_step(entry['job']), 'stage': 'evidence completeness',
+            'diagnostic': 'SCENARIO_PARITY', 'cause': 'the record cannot support PASS; see evidence_gaps'})
+
+
 REP_ROW_KEYS = {'gate', 'status', 'diagnostic', 'exit_code', 'resource_id', 'api', 'sha', 'run_id', 'emulator',
                 'terraform', 'awscli', 'provider', 'package_sha256', 'publisher', 'awscli_sha256', 'awscli_publisher',
                 'terraform_sha256', 'provider_lock_sha256', 'billing'}
@@ -1161,7 +1183,12 @@ def harvest_metadata_only(entry, meta, text):
 def build(meta, log_text, repo, harvested_at, registration='regular'):
     require(registration in ('regular', 'initial-backfill'), 'registration')
     check_meta(meta)
-    rows, lines = parse_rows(log_text) if log_text is not None else ([], 0)
+    kind = WORKFLOWS[meta['workflow']]['kind']
+    # The tested tree selects the criteria, so historical logs retain their
+    # original interpretation even when they share the current harness digest.
+    current_parity = (kind == 'step2-rehearsal' and log_text is not None and
+                      git_show(repo, meta['run']['head_sha'], scenario_criteria.SOURCE_PATH) is not None)
+    rows, lines = parse_rows(log_text, current_parity=current_parity) if log_text is not None else ([], 0)
     if log_text is not None:
         require(meta['log']['kind'] != 'unavailable', 'meta-log-kind-mismatch')
         if meta['log']['kind'] == 'full':
@@ -1171,11 +1198,10 @@ def build(meta, log_text, repo, harvested_at, registration='regular'):
         require(meta['log']['kind'] == 'unavailable', 'meta-log-missing')
     if meta['job'] is not None and repo is not None:
         step_names_in_workflow(repo, meta)
-    kind = WORKFLOWS[meta['workflow']]['kind']
     has_record = any(r['gate'] == 'summary-record' for r in rows)
     entry = base_entry(meta, harvested_at, meta['log']['kind'], meta['log']['lines'], rows, has_record, registration)
     if kind == 'step2-rehearsal' and has_record:
-        harvest_step2_record(entry, meta, rows, repo)
+        harvest_step2_record(entry, meta, rows, repo, current_parity=current_parity)
     elif kind == 'representative' and rows:
         harvest_representative_rows(entry, meta, rows, repo)
     else:

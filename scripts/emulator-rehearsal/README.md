@@ -117,3 +117,14 @@ STEP2_BASE=<same directory> TESTED_SHA=<merged main SHA> SCENARIO=all bash scrip
 
 Emulator success is never evidence of real AWS behavior, IAM enforcement,
 networking, cost or availability.
+
+### Current scenario evidence parity
+
+The standing workflow supplies the requested scenario as `SCENARIO`.
+`summarize.py` checks that selection against the pinned rehearsal record and
+uses `scenario_criteria.py` for PASS eligibility. For `all`, this requires
+exactly network and api, including API teardown, all applicable controls,
+independent create/update identities, matching plan and ownership counts, and
+resource, material, process and host cleanup. Missing, out-of-order or duplicate
+required evidence blocks PASS. Offline rendering of historical logs without
+the current workflow context retains its original reporting behavior.

@@ -806,5 +806,58 @@ class CommittedLedger(unittest.TestCase):
         self.assertNotIn('contents: write', text)
 
 
+class ParityHarvestTests(Harvest):
+    def test_current_all_matches_summary_verdict(self):
+        # Both commands read the same evidence from the same pinned harness.
+        import test_rehearse as summary_tests
+        import summarize
+        original = harvest.git_show
+        self.addCleanup(setattr, harvest, 'git_show', original)
+        harvest.git_show = lambda repo, sha, path: (
+            b'# approved scenario criteria present' if sha == SHA_V2 and path == harvest.scenario_criteria.SOURCE_PATH
+            else original(repo, sha, path))
+        env = dict(summary_tests.SUMMARY_ENV,
+                   SCENARIO='all', GITHUB_REPOSITORY=harvest.REPOSITORY,
+                   GITHUB_RUN_ID=str(RUN_ID), TARGET_SHA=SHA_V2)
+        for label, mutate in [('complete', lambda rows: None), *summary_tests.current_parity_cases()]:
+            with self.subTest(label=label):
+                rows = v2_rows()
+                root = None
+                for row in rows:
+                    if row['gate'] == 'root-start':
+                        root = row['root']
+                    if row['gate'] == 'plan':
+                        row['root'] = root
+                rows[-2]['record']['harness_sha256'] = harvest.scenario_criteria.HARNESS_SHA256
+                mutate(rows)
+                summary_pass = not summarize.evaluate(rows, env)[2]
+                try:
+                    entry = MultiRootBuild().build_v2(rows)
+                except Invalid:
+                    self.assertFalse(summary_pass)
+                    self.assertNotEqual(label, 'complete')
+                else:
+                    verdict = entry['result']['overall']
+                    self.assertEqual(verdict == 'PASS', summary_pass)
+                    if label in ('BLOCKED', 'FAIL', 'PARTIAL-SKIP'):
+                        self.assertEqual(verdict, label)
+                    if verdict != 'PASS':
+                        self.assertTrue(entry['evidence_gaps'] or entry['result']['failure'])
+                self.assertEqual(summary_pass, label == 'complete')
+
+    def test_historical_records_remain_byte_identical(self):
+        runs = (43688616793, 43693298675, 43693589574, 43698042624, 43703888134, 43715108794,
+                43723761085, 43733987794, 43741028022, 43778833950, 43786507720, 43791639228,
+                44279371023, 44279751946, 44664010985, 44765057461, 44859280239, 44988721098)
+        retained = [LEDGER / f'{run}-attempt-1.json' for run in runs]
+        inventory = ''.join(f'{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}\n' for p in retained)
+        self.assertEqual(hashlib.sha256(inventory.encode()).hexdigest(),
+                         'bceed7ec87686958088e52679efb14e7084ec6d957cc339d98578f1863cbb3ca')
+        entries, problems = harvest.check(LEDGER)
+        self.assertFalse(any(problems.values()), problems)
+        self.assertEqual(entries[(44279371023, 1)]['result']['overall'], 'BLOCKED')
+        self.assertEqual(entries[(43791639228, 1)]['result']['overall'], 'PASS')
+        self.assertEqual(entries[(44988721098, 1)]['result']['overall'], 'PASS')
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

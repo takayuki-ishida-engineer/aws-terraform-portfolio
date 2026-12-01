@@ -496,5 +496,97 @@ class SummaryTests(Quiet):
         self.assertIn('**Result: BLOCKED**', text)
 
 
+def current_summary_rows():
+    summary = record(harness_sha256=summarize.scenario_criteria.HARNESS_SHA256)
+    rows = []
+    for name, root in summary['roots'].items():
+        root['controls'] = dict.fromkeys(summarize.scenario_criteria.ROOT_CONTROLS, 'PASS')
+        resources = root['resources']
+        ids = ({'vpc_id': 'vpc-0000000000000009c'} if name == 'network'
+               else {'user_pool': 'ca-central-1_Fixture1', 'rest_api': 'exampleapi'})
+        rows.extend([
+            dict(gate='root-start', status='PASS', root=name, resources=resources),
+            dict(gate='plan', status='PASS', root=name, resources=resources),
+            dict(gate='api-identity-create', status='PASS', root=name, owned=resources, **ids),
+            dict(gate='api-identity-updated', status='PASS', root=name, owned=resources, **ids),
+            dict(gate='root-result', status='PASS', root=name, resource_cleanup='PASS'),
+        ])
+    return rows + [dict(gate='summary-record', status='PASS', record=summary),
+                   dict(gate='host-cleanup', status='PASS')]
+
+
+def current_parity_cases():
+    def root(name):
+        return lambda r: r[-2]['record']['roots'].pop(name)
+
+    def drop_row(rows, gate, name=None):
+        rows[:] = [r for r in rows if (r['gate'], r.get('root')) != (gate, name)]
+
+    def api_updated(rows):
+        return next(r for r in rows if r['gate'] == 'api-identity-updated' and r.get('root') == 'api')
+
+    def root_status(rows, status):
+        target = rows[-2]['record']['roots']['api']
+        target.update(status=status, failure={'operation': 'destroy', 'label': 'synthetic', 'api': None})
+        target['operations']['destroy'] = status
+
+    return [
+        ('missing network', root('network')),
+        ('missing api', root('api')),
+        ('extra root', lambda r: r[-2]['record']['roots'].update(platform=root_record())),
+        ('wrong scenario', lambda r: r[-2]['record'].update(scenario_id='network')),
+        ('unknown harness', lambda r: r[-2]['record'].update(harness_sha256='b' * 64)),
+        ('wrong tested SHA', lambda r: r[-2]['record'].update(tested_sha='b' * 40)),
+        ('wrong attempt', lambda r: r[-2]['record']['execution'].update(run_attempt='2')),
+        ('teardown', lambda r: r[-2]['record']['roots']['api']['operations'].pop('teardown')),
+        ('teardown plan', lambda r: r[-2]['record']['roots']['api']['operations'].pop('teardown_plan')),
+        ('unexpected operation', lambda r: r[-2]['record']['roots']['api']['operations'].update(extra='PASS')),
+        ('missing global control', lambda r: r[-2]['record']['controls'].pop('1')),
+        *[(f'missing root control {number}',
+           lambda r, n=number: r[-2]['record']['roots']['api']['controls'].pop(n))
+          for number in summarize.scenario_criteria.ROOT_CONTROLS],
+        ('missing plan evidence', lambda r: drop_row(r, 'plan', 'api')),
+        ('missing API ID', lambda r: api_updated(r).pop('rest_api')),
+        ('wrong API count', lambda r: api_updated(r).update(owned=6)),
+        ('mismatched API ID', lambda r: api_updated(r).update(rest_api='changed')),
+        ('duplicate API row', lambda r: r.insert(r.index(api_updated(r)), dict(api_updated(r)))),
+        ('duplicate root-start', lambda r: r.insert(0, dict(r[0]))),
+        ('duplicate host cleanup', lambda r: r.append(dict(r[-1]))),
+        ('resource cleanup', lambda r: r[-2]['record']['roots']['api'].update(resource_cleanup='FAIL')),
+        ('material cleanup', lambda r: r[-2]['record'].update(material_cleanup='FAIL')),
+        ('process cleanup', lambda r: r[-2]['record'].update(process_cleanup='FAIL')),
+        ('host cleanup', lambda r: r[-1].update(status='FAIL')),
+        ('unsupported API', lambda r: r[-2]['record']['roots']['api'].update(unsupported_apis=['CreateRestApi'])),
+        ('missing failure field', lambda r: r[-2]['record'].pop('failure')),
+        ('explicit failure', lambda r: r[-2]['record'].update(
+            failure={'operation': 'setup', 'label': 'synthetic', 'api': None})),
+        *[(state, lambda r, s=state: root_status(r, s)) for state in ('BLOCKED', 'FAIL', 'PARTIAL-SKIP')],
+    ]
+
+
+class ParitySummaryTests(Quiet):
+    env = dict(SUMMARY_ENV, SCENARIO='all', GITHUB_REPOSITORY='owner/repo')
+
+    def test_current_all_passes_only_complete_record(self):
+        rows = current_summary_rows()
+        record_, host, problems = summarize.evaluate(rows, self.env)
+        self.assertEqual(problems, [])
+        self.assertIn('**Result: PASS**', summarize.render(record_, host, problems, rows, self.env))
+        self.assertEqual(SummaryTests().run_summary(rows, self.env)[0], 0)
+
+    def test_current_all_refuses_incomplete_or_failed_record(self):
+        for label, mutate in current_parity_cases():
+            with self.subTest(label=label):
+                rows = current_summary_rows()
+                mutate(rows)
+                code, rendered = SummaryTests().run_summary(rows, self.env)
+                self.assertEqual(code, 1)
+                self.assertNotIn('**Result: PASS**', rendered)
+        missing_selection = dict(self.env, GITHUB_REPOSITORY=summarize.scenario_criteria.REPOSITORY)
+        missing_selection.pop('SCENARIO')
+        for env in (missing_selection, dict(self.env, SCENARIO=''), dict(self.env, GITHUB_RUN_ATTEMPT='2')):
+            with self.subTest(env=env):
+                self.assertEqual(SummaryTests().run_summary(current_summary_rows(), env)[0], 1)
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)
