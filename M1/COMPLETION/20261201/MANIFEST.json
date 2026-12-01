@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-M1-COMPLETE-20261201-PUB",
+  "prior_evidence": "78e35ccee7eed964da68d4ad911da9689c8a60c2",
+  "files": [
+    {
+      "path": "M1_Completion_Decision.json",
+      "sha256": "7ee572798d1c443556bcad9773c731f1318a99bdd02ffe22b14c29877c787bdb"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "567b18610c676ada8758b47cef776d3b766a13ad98c4c27420c587e0a2ee2f08"
+    }
+  ]
+}

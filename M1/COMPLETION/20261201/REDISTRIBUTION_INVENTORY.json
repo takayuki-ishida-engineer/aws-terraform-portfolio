@@ -1,0 +1,16 @@
+{
+  "record_id": "OD-M1-COMPLETE-20261201",
+  "files": [
+    {
+      "path": "M1_Completion_Decision.json",
+      "sha256": "7ee572798d1c443556bcad9773c731f1318a99bdd02ffe22b14c29877c787bdb",
+      "size_bytes": 8565,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "private logs",
+    "private paths"
+  ],
+  "authority": "OD-DELEGATION-01"
+}

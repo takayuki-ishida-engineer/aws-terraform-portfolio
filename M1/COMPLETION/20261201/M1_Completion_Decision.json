@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-M1-COMPLETE-20261201",
+  "publication_decision_id": "OD-M1-COMPLETE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T18:50:16.460Z",
+  "task": "M1 completion per M1 instruction Step 5 and policy section 08",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "05",
+    "06",
+    "07",
+    "08",
+    "23-P",
+    "32",
+    "33"
+  ],
+  "prior_evidence": "78e35ccee7eed964da68d4ad911da9689c8a60c2",
+  "exact_scope": {
+    "main": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "integration_ref": "integration/step3-v4",
+    "integration_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+    "integration_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+    "OD_HO_06": {
+      "E6": "78e35ccee7eed964da68d4ad911da9689c8a60c2",
+      "R6": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c",
+      "valid_until": "2026-12-04T16:25:00+00:00"
+    }
+  },
+  "status": "M1_COMPLETE",
+  "accepted_conditions": [
+    {
+      "condition": "M1-TOOLS CORE",
+      "decision_id": "M1-TOOLS-CORE-ACCEPTANCE-20261128",
+      "evidence_commit": "c867eb5f8d48af90cac47cc14db7c2ff62f46311",
+      "path": "M1/M1-TOOLS/M1-TOOLS-CORE-ACCEPTANCE/20261128/M1-TOOLS-CORE_Technical_Acceptance_20261128.zip",
+      "sha256": "c88f6171e46bf5d7103e2693314d51ac07908edf54bd70593bfc906233b62420"
+    },
+    {
+      "condition": "CI-INT-01",
+      "decision_id": "CI-INT-01-ACCEPTANCE-20261129",
+      "evidence_commit": "677b99075c43f7f7e9f6e759c8415a50901d257e",
+      "path": "M1/CI-INT-01/20261129/ACCEPTANCE/CI_INT_01_Scoped_Acceptance_20261129.zip",
+      "sha256": "92f8ec724660d2b61014a0b1ab01a56e8b28218c797acee68dd85949892dae8a"
+    },
+    {
+      "condition": "EXA-02",
+      "decision_id": "OD-EXA-02-20261130",
+      "evidence_commit": "d096edd4760b0578857917b5b37f166b48c59d5b",
+      "path": "M1/CI-FIX-EXA-02/20261130/EXA_02_Decision.json",
+      "sha256": "a2de92d2d6c46a9f7b2a8519a1b9400faf9764f85dc2fd89d12bfe86740211f3"
+    },
+    {
+      "condition": "RULESET",
+      "decision_id": "OD-PROOF-C3-ACCEPTANCE-20261130",
+      "evidence_commit": "28bf02139c5f2f7de80f1b8bb661342cb59d0504",
+      "path": "M1/PROOF-01/20261130/C3/C3_Ruleset_Acceptance.json",
+      "sha256": "e63c4146fd5e266fb1fedf10d9c50706dacda8324650aab723d8c7bd8a63feed"
+    },
+    {
+      "condition": "PROOF-01 / G-PROOF",
+      "decision_id": "OD-G-PROOF-20261130",
+      "evidence_commit": "4ff614d5e9f477cbf40f9cf961c73f8e8fec8e00",
+      "path": "M1/PROOF-01/20261130/G-PROOF/G_PROOF_Decision.json",
+      "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb"
+    },
+    {
+      "condition": "ROOT-CATALOG-REVIEW",
+      "decision_id": "ROOT-CATALOG-REVIEW-20261129",
+      "evidence_commit": "6f49bd3d68eead0fd9671370ebd72031e1d4c884",
+      "path": "M1/ROOT-CATALOG-REVIEW/20261129/Root_Catalog_Review_Decision_20261129.zip",
+      "sha256": "a011b4a5348f68a8cb8d327b5dd1982e7fba5678982765d75e8875daab6cdfd3"
+    },
+    {
+      "condition": "GUARD-01",
+      "decision_id": "OD-GUARD-01-C6-20261130",
+      "evidence_commit": "e1889d6bbeb3b7a4d760ecc13e85f629de8ecfc4",
+      "path": "M1/GUARD-01/20261130/C6/GUARD01_C6_Readback.json",
+      "sha256": "21019335d67c8778bceef89dd798728ae9d7cc5e388423a7e8d2c81262814e01"
+    },
+    {
+      "condition": "EXA-11",
+      "decision_id": "OD-EXA-11-20261130",
+      "evidence_commit": "4de62825c78e8f388c71f6838e98ab18ec84942c",
+      "path": "M1/EXA-11/20261130/GUARD01_EXA11_Acceptance.json",
+      "sha256": "ad108f99d63d837110a030c2fc9020451f4d428d24fb510d2833977daf2337ff"
+    },
+    {
+      "condition": "SYNC-GUARD",
+      "decision_id": "OD-SYNC-GUARD-20261130",
+      "evidence_commit": "eb223b61e662bd73a867edc7e1b98d15fac2e6c5",
+      "path": "M1/SYNC-GUARD/20261130/SYNC_GUARD_Decision.json",
+      "sha256": "ef8c84a5853f93dc49dc66eecdd9da25cdfb9b55aa2cdc57d11ecef1bee57565"
+    },
+    {
+      "condition": "X01-X04",
+      "decision_id": "OD-X01-X04-C7-TA-20261130",
+      "evidence_commit": "265e136eeb9001db678897706349f980fc1775e1",
+      "path": "M1/X01-X04/20261130/C7/C7_TA_Decision.json",
+      "sha256": "3296fd710cb7bafd6cdae50e0e5d100484878a26b06a2088a64b17f0b8d5de12"
+    },
+    {
+      "condition": "INT-00 v3",
+      "decision_id": "OD-INT00-V3-ACCEPT-20261201",
+      "evidence_commit": "59153c441eba477c7cf362fa34ca303b271b243d",
+      "path": "M1/INT-00/20261201/ACCEPTANCE/INT00_V3_Acceptance.json",
+      "sha256": "01c18a30479412dc2e9177989b1a16d5e76653f88151a95d3fa493e551770d43"
+    },
+    {
+      "condition": "INT-00 v4",
+      "decision_id": "OD-INT00-V4-ACCEPT-20261201",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M1/INT-00/20261201/V4-ACCEPTANCE/INT00_V4_Acceptance.json",
+      "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b"
+    },
+    {
+      "condition": "OD-HO-06",
+      "decision_id": "OD-HO-06-REG-V4",
+      "evidence_commit": "78e35ccee7eed964da68d4ad911da9689c8a60c2",
+      "path": "M1/OD-HO-06/REG-V4/OD_HO_06_Decision.json",
+      "sha256": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c"
+    },
+    {
+      "condition": "REG-R1",
+      "decision_id": "OD-CI-FIX-REG-R1-ACCEPT-20261201",
+      "evidence_commit": "da77f9cb465e40bf8094a4b4441b76cb1249edae",
+      "path": "M1/CI-FIX-REG/20261201/ACCEPT/REG_R1_Acceptance.json",
+      "sha256": "a022220026527820d5e3eaa170db0cb976d6a937d7ce81d298f42a567b1d9762"
+    },
+    {
+      "condition": "REG-R2",
+      "decision_id": "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+      "evidence_commit": "ca1289b96ffd6c8c7511a0dd35cfd2ace43877d8",
+      "path": "M1/CI-FIX-REG-R2/20261201/ACCEPT/REG_R2_Acceptance.json",
+      "sha256": "1a8457e2ea4a40c6f02470dbfecdd3a8e044ed34ec876d61767f5115e3719b51"
+    },
+    {
+      "condition": "M0-R1",
+      "decision_id": "OD-M0-R1-ISSUANCE-20261201",
+      "evidence_commit": "3d963ad7a2bb6a282d76cc5352036c314e7bc8bb",
+      "path": "M0/M0-R1/20261201/M0_R1_Issuance.json",
+      "sha256": "6cd6e711133b4cb5ec619b217d1161aa262ee93c232f9bd7416274cba12f1e8a"
+    }
+  ],
+  "independent_review": {
+    "source": "Owner supplied Claude Step 4-3-3 review in conversation on 2026-12-01",
+    "verdict": "PASS",
+    "blocking_findings": [],
+    "scope": "OD-HO-06 machine and approval records, Git state, publication, M1 completion requirements; existing evidence and offline comparison",
+    "historical_index_review_status": "PENDING_STEP_4_3_CLAUDE_CONFIRMATION retained as historical publication state; subsequent PASS recorded here",
+    "policy_hash_note": "Claude NOT VERIFIED resolved by sha256sum of exact Library v15.8 PDF; plan attachment 02_Implementation_Task_Contracts.json independently extracted and hashed; both match recorded hashes",
+    "independence_limit": "Claude is not a fully independent third party under section 33; no fresh full native rerun claimed"
+  },
+  "unreleased_blockers": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    "B-05",
+    "B-06",
+    "B-07",
+    "B-08",
+    "B-09",
+    "V-01",
+    "D-04-EX01",
+    "OD-08",
+    "OD-09",
+    "OD-10",
+    "OD-11",
+    "OD-12",
+    "OD-13"
+  ],
+  "gate_release_refs": [],
+  "residual_risks": [
+    "G-PROOF P6-b explicit Owner risk acceptance limited to server deletion refusal not empirically verified; no generalized waiver.",
+    "Hosted runner OS/Python not independently scanned; existing scoped security dispositions retained.",
+    "December 2 Actions event policy enforcement not yet observed.",
+    "FU files absent at H4 by design; M2 source/offline only and separately gated.",
+    "OD-HO-06 and REG-R2 record expire 2026-12-04T16:25:00Z; expiry is a stop condition, no extension implied."
+  ],
+  "conditions": [
+    "M1 complete only; Step 6 main one-path anchor is outside M1 and mandatory before M2.",
+    "CI-CONS-01 prioritized after anchor and before M2; no CI change in this decision.",
+    "No real AWS, paid resources, protection changes, bypass, force, direct main commits, or implicit gate release."
+  ],
+  "reason": "All section 08 M1 conditions accepted; exact v4 and OD-HO-06 publication reviewed PASS by Claude; fixed policy and plan digests independently checked.",
+  "remaining": [
+    "Step 6 Anchor PR and exact postmerge checks",
+    "CI-CONS-01 per existing instructions",
+    "M2 individual FU decisions after prerequisites"
+  ]
+}

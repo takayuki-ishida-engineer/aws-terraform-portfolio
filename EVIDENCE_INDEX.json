@@ -2342,6 +2342,28 @@
       "redistribution_inventory_sha256": "b977fcb495c23e7e4c457a3d44078a68910646faf837e56a2abcb97605513e19",
       "manifest_path": "M1/OD-HO-06/REG-V4/MANIFEST.json",
       "manifest_sha256": "d03f9bc05074103eab94220003f8982be5658d432db7a62e01d4f29fcbcaf83b"
+    },
+    {
+      "artifact_id": "OD-M1-COMPLETE-20261201",
+      "task_id": "M1-COMPLETE",
+      "artifact_type": "milestone-completion-decision",
+      "source_baseline_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+      "source_baseline_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+      "original_filename": "M1_Completion_Decision.json",
+      "repository_relative_path": "M1/COMPLETION/20261201/M1_Completion_Decision.json",
+      "size_bytes": 8565,
+      "sha256": "7ee572798d1c443556bcad9773c731f1318a99bdd02ffe22b14c29877c787bdb",
+      "authority": "OD-DELEGATION-01",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-M1-COMPLETE-20261201-PUB",
+      "publication_date_utc": "2026-12-01",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "CLAUDE_STEP_4_3_PASS_REPORTED_BY_OWNER; POLICY_DIGEST_VERIFIED",
+      "redistribution_inventory_path": "M1/COMPLETION/20261201/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "567b18610c676ada8758b47cef776d3b766a13ad98c4c27420c587e0a2ee2f08",
+      "manifest_path": "M1/COMPLETION/20261201/MANIFEST.json",
+      "manifest_sha256": "be858aad4942254b1eeac75544e6d0500a0545bf0e51195a3b1b4a4055295eac"
     }
   ]
 }
