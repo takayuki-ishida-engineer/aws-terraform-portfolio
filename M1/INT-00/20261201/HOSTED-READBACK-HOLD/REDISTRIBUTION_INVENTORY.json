@@ -1,0 +1,20 @@
+{
+  "record_id": "OD-INT00-V3-HOSTED-READBACK-HOLD-20261201",
+  "files": [
+    {
+      "path": "INT00_V3_Hosted_Readback_Hold.json",
+      "sha256": "a249afba3ff23e585fd2823c3de893a87f063913d48c77c3e251be39535b6f42",
+      "size_bytes": 6099,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw logs",
+    "Private inputs",
+    "Bundle",
+    "Patch",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public CI identity and readback only."
+}

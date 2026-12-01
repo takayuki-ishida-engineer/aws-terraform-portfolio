@@ -1946,6 +1946,28 @@
       "redistribution_inventory_sha256": "71386a122fc02ad09696e2de2a02c0ccaa84c95b237f3ef33ff80918aa3b7d0b",
       "manifest_path": "M1/INT-00/20261130/V3-PREPR/MANIFEST.json",
       "manifest_sha256": "c3f4c9872edfef7fd4e9b28cbfcc877f12ecef05d533ec031c31bda6e104d152"
+    },
+    {
+      "artifact_id": "OD-INT00-V3-HOSTED-READBACK-HOLD-20261201",
+      "task_id": "INT-00",
+      "artifact_type": "hosted-readback-with-explicit-receipt-hold",
+      "source_baseline_head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+      "source_baseline_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+      "original_filename": "INT00_V3_Hosted_Readback_Hold.json",
+      "repository_relative_path": "M1/INT-00/20261201/HOSTED-READBACK-HOLD/INT00_V3_Hosted_Readback_Hold.json",
+      "size_bytes": 6099,
+      "sha256": "a249afba3ff23e585fd2823c3de893a87f063913d48c77c3e251be39535b6f42",
+      "authority": "OD-DELEGATION-01; exact technical decision and evidence; no risk acceptance or waiver",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-INT00-V3-HOSTED-READBACK-HOLD-20261201-PUB",
+      "publication_date_utc": "2026-12-01",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "SOURCE_REVIEW_RETAINED; HOSTED_PASS; POST_RECEIPT_READBACK_PENDING",
+      "redistribution_inventory_path": "M1/INT-00/20261201/HOSTED-READBACK-HOLD/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "831bdd5e014a2d003b8a053cb8b88d9ae75bf438a4158432af19eb423a66d33d",
+      "manifest_path": "M1/INT-00/20261201/HOSTED-READBACK-HOLD/MANIFEST.json",
+      "manifest_sha256": "1ba30286a8138ed4fb6647bf5a74ccdbda3f8f7d2dcb8f6f325983289ddc1e68"
     }
   ]
 }

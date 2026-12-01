@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-INT00-V3-HOSTED-READBACK-HOLD-20261201-PUB",
+  "prior_evidence": "baf8799cb5683f6031244db5ff250901afce294e",
+  "source_baseline_head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "source_baseline_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "files": [
+    {
+      "path": "INT00_V3_Hosted_Readback_Hold.json",
+      "sha256": "a249afba3ff23e585fd2823c3de893a87f063913d48c77c3e251be39535b6f42"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "831bdd5e014a2d003b8a053cb8b88d9ae75bf438a4158432af19eb423a66d33d"
+    }
+  ]
+}

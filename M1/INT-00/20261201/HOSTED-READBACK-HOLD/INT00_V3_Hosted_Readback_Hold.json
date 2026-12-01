@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V3-HOSTED-READBACK-HOLD-20261201",
+  "publication_decision_id": "OD-INT00-V3-HOSTED-READBACK-HOLD-20261201-PUB",
+  "authority": "OD-DELEGATION-01; direct technical readback only; no waiver or merge authorization",
+  "checked_at_utc": "2026-12-01T00:19:59.281Z",
+  "status": "HOSTED_WORKFLOWS_PASS; INDEPENDENT_POST_RECEIPT_READBACK_PENDING; SQUASH_HOLD",
+  "prior_evidence": "baf8799cb5683f6031244db5ff250901afce294e",
+  "pr": 117,
+  "base_ref": "integration/step3-v3",
+  "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "base_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+  "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+  "synthetic_merge": "40be05e3f19c94504bdc2f025e7dd9317228f985",
+  "merge_parents": [
+    "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+    "5635adea458b113dabbb9bfb17ab57ef18e86f04"
+  ],
+  "changed_paths": 14,
+  "commits": 1,
+  "protected": true,
+  "mergeable_state": "clean",
+  "required_app": 15368,
+  "review_threads": [],
+  "runs": [
+    {
+      "id": 46536960654,
+      "name": "PR Safety CI",
+      "event": "pull_request",
+      "suite": 125870434303,
+      "jobs": [
+        142265335850,
+        142265471680,
+        142265473603,
+        142279984528
+      ],
+      "mode": "FULL",
+      "shards": [
+        "shard_contracts",
+        "shard_terraform"
+      ],
+      "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46536960631,
+      "name": "Integration Full CI",
+      "event": "pull_request",
+      "suite": 125870434183,
+      "jobs": [
+        142265335455,
+        142265474411
+      ],
+      "referenced_workflow": {
+        "path": "takayuki-ishida-engineer/aws-terraform-portfolio/.github/workflows/terraform-offline-ci.yml@40be05e3f19c94504bdc2f025e7dd9317228f985",
+        "sha": "40be05e3f19c94504bdc2f025e7dd9317228f985",
+        "ref": "refs/pull/117/merge"
+      },
+      "job_context": {
+        "workflow_ref": "takayuki-ishida-engineer/aws-terraform-portfolio/.github/workflows/terraform-offline-ci.yml@refs/pull/117/merge",
+        "workflow_sha": "40be05e3f19c94504bdc2f025e7dd9317228f985",
+        "workflow_repository": "takayuki-ishida-engineer/aws-terraform-portfolio"
+      },
+      "mode": "registered integration Full (same-commit reusable workflow)",
+      "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46536960606,
+      "name": "AWS Emulator offline contracts",
+      "event": "pull_request",
+      "jobs": [
+        142265335444
+      ],
+      "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46536960617,
+      "name": "Integration trusted premerge",
+      "event": "pull_request_target",
+      "suite": 125870434185,
+      "jobs": [
+        142265334916
+      ],
+      "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "check_runs": 8,
+  "all_listed_job_steps_success": true,
+  "ci": {
+    "policy": 73,
+    "policy_mutations": 97,
+    "integration": 91,
+    "local_workflow": 59,
+    "python": 12,
+    "native": 2,
+    "registered_contract_runner": "INT-00 passed in both Full jobs; independent hosted evidence, disputed local native result not used"
+  },
+  "closure": {
+    "status": "passed_finite_scope",
+    "paths": 93,
+    "current_changes": [],
+    "unknown": 0,
+    "locks": 9,
+    "security": "FIXED_RECORD_BOUND"
+  },
+  "terraform_provenance": {
+    "version": "1.17.0",
+    "binary_sha256": "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc",
+    "status": "passed in both jobs"
+  },
+  "f38": {
+    "roots": 7,
+    "normalized_addresses": 97,
+    "instances": 122,
+    "per_root_digest_matches": "7/7 each",
+    "aggregate_sha256": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+    "baseline_match": true,
+    "decoded_log_sha256": [
+      {
+        "job": 142265474411,
+        "sha256": "d04b549e11745cf5cc9900b27fff9320fbb2d783bda2892f0e93ff1c623f85a5"
+      },
+      {
+        "job": 142265471680,
+        "sha256": "96ed7775d5064122fa1eaa229fc4fa614f415731b4aa64359d55b34fded1e94d"
+      }
+    ]
+  },
+  "trusted_premerge": {
+    "base_checkout": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+    "run": 46536960617,
+    "attempt": 1,
+    "job": 142265334916,
+    "source_path": ".github/workflows/integration-premerge.yml",
+    "event": "pull_request_target",
+    "same_repo_id": 1449074183,
+    "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+    "creator": "github-actions[bot]",
+    "status_history": [
+      {
+        "id": 60268357400,
+        "state": "pending"
+      },
+      {
+        "id": 60271310551,
+        "state": "success"
+      }
+    ],
+    "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46536960617/attempts/1",
+    "latest_status_api_readback": "PASS",
+    "job_summary_post_receipt": "NOT_READ; connector run endpoint returns metadata, job page endpoint rejected, web fetch disabled. Need actual summary binding/required_runs/result and POST success receipt to compare ID, timestamp, head and run/attempt. Trusted code explicitly requires independent premerge POST receipt binding.",
+    "merge_authorization": "HOLD"
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "existing_record": "not renewed",
+    "event_policy": "pull_request_target actual run successful before Dec 2; post-Dec 2 behavior not proven"
+  },
+  "limits": [
+    "No squash, INT-00 acceptance, OD-HO-06, FU release or real AWS/emulator runtime claim.",
+    "Do not substitute check success or reconstructed receipt for actual Job Summary.",
+    "Fresh premerge recheck of exact refs, run identities, review threads, receipt, applicable security and concurrency required."
+  ]
+}
