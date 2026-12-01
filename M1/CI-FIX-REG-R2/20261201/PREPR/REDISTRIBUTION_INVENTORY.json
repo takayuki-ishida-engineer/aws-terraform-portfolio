@@ -1,0 +1,23 @@
+{
+  "record_id": "OD-CI-FIX-REG-R2-PREPR-20261201-PUB",
+  "files": [
+    {
+      "path": "REG_R2_PrePR_Decision.json",
+      "sha256": "6fe0c7de475323ebbf2cef1bc97728aef30187c02ce152fec20bb2e7476be63b",
+      "size_bytes": 5981,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    },
+    {
+      "path": "Security_Record_Original.json",
+      "sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056",
+      "size_bytes": 1741,
+      "origin": "EXACT_REVIEWED_SECURITY_RECORD"
+    }
+  ],
+  "excluded": [
+    "raw private review logs",
+    "private paths",
+    "credentials"
+  ],
+  "authority": "OD-DELEGATION-01"
+}

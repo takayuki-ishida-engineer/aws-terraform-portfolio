@@ -1,0 +1,18 @@
+{
+  "publication_decision_id": "OD-CI-FIX-REG-R2-PREPR-20261201-PUB",
+  "prior_evidence": "da77f9cb465e40bf8094a4b4441b76cb1249edae",
+  "files": [
+    {
+      "path": "REG_R2_PrePR_Decision.json",
+      "sha256": "6fe0c7de475323ebbf2cef1bc97728aef30187c02ce152fec20bb2e7476be63b"
+    },
+    {
+      "path": "Security_Record_Original.json",
+      "sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "7e01e66936673e046beb34774f3d2895853acc2b74db20e176a25719003fd8a3"
+    }
+  ]
+}

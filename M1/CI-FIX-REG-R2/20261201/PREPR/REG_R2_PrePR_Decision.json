@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-REG-R2-PREPR-20261201",
+  "security_decision_id": "OD-SECURITY-REG-R2-20261201",
+  "publication_decision_id": "OD-CI-FIX-REG-R2-PREPR-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T16:31:20Z",
+  "task": "CI-FIX REG-R2; two residual conditions only, before v4 creation",
+  "status": "SECURITY_RECORD_ISSUED_AND_EXACT_PREPR_AUTHORIZED_CONDITIONAL",
+  "policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "03",
+    "08",
+    "27-A",
+    "30",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    "OD-CI-FIX-REG-R1-ACCEPT-20261201",
+    "OD-CI-FIX-REG-R1-PREPR-20261201"
+  ],
+  "prior_evidence": "da77f9cb465e40bf8094a4b4441b76cb1249edae",
+  "base": {
+    "commit": "d6e6994e72768d55f077398957e60711d7e036ce",
+    "tree": "8eef4e417c1f984c1e4368fbf25e384da97c47ab"
+  },
+  "writer": {
+    "ref": "impl/ci-fix-reg-r2",
+    "base": "d6e6994e72768d55f077398957e60711d7e036ce",
+    "candidate_tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+    "pre_record_tree": "0f314e55b99147e04b2d6742cc47619270d028b8",
+    "exact_paths": {
+      "scripts/ci/README.md": "8adea4a25863c90e81f32a67633d223d6fff9522",
+      "scripts/ci/impact_map.json": "45be5f1f438971d676b2bb74396b0d422437cf0c",
+      "scripts/ci/integration_catalog.py": "0e55d8ea66c2cc852266046a1e0de379b44b0c92",
+      "scripts/ci/integration_contract.json": "db1d85db2c0423997bb109bf47dc6dcafba3861d",
+      "scripts/ci/integration_premerge.py": "f8502be9c29bbcd98876d4c2add0894e32e3c8a2",
+      "scripts/ci/test_ci_integration.py": "598cc3bdb2aa58c4ddc5db1f6ea7a4489cb7bf45",
+      "tests/expected-counts.json": "e4b6caa4044b84deb0cd7a7453b76e36fc87e1fe"
+    },
+    "mode": "100644",
+    "status": "M",
+    "commits": 1,
+    "target": "main"
+  },
+  "scope": [
+    "Missing fu_activation fails closed in trusted premerge and contract selection.",
+    "One-path anchor change routed to integration_contracts with schema and record binding validation.",
+    "Six additive tests T137-T142, mutation IDs T137/T138/T140/T142; existing IDs unchanged.",
+    "Closure pin/inventory/record updates and README only."
+  ],
+  "security": {
+    "decision_id": "OD-SECURITY-REG-R2-20261201",
+    "issued_without_byte_change": true,
+    "record_sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056",
+    "record_path": "M1/CI-FIX-REG-R2/20261201/PREPR/Security_Record_Original.json",
+    "checked_at": "2026-12-01T16:25:00+00:00",
+    "valid_until": "2026-12-04T16:25:00+00:00",
+    "trigger_events": [],
+    "contract_blob": "db1d85db2c0423997bb109bf47dc6dcafba3861d",
+    "contract_sha256": "93d2c457e1b54740d0f913fea978355af8a96ff69bfdef0d23ab3e04e1c0277d",
+    "contract_size": 76261,
+    "advisory_source": "Claude measured 2026-12-01T16:26Z, relayed by user; not independently re-run by issuer; existing DNS constraint",
+    "baseline": "2026-12-01T13:55:00Z",
+    "osv_new": 0,
+    "kev_version": "2026.11.30",
+    "kev_new_in_scope": 0,
+    "dispositions": {
+      "NOT_AFFECTED_SCOPED": 33,
+      "NONBLOCKING_RESIDUAL_RISK": 55,
+      "UNDER_INVESTIGATION": 0
+    },
+    "revoke_on": [
+      "closure/source/version/input change",
+      "new in-scope advisory/KEV/fixed release",
+      "GPG pin mismatch",
+      "expiry"
+    ]
+  },
+  "qualification": {
+    "issuer_measured": {
+      "prepr_packet_sha256": "c472ea9b24ea8b84850671e1c3cff9d803d425f047aca1327ec3735558923307",
+      "record_packet_sha256": "123f49f49972c4f707915595330baf7119b1c8046344305384f506ed082e2927",
+      "packet_checksums": "20/20 + 4/4",
+      "record_patch_sha256": "ca90d70adc6f14e827456cbe9d7291ff176af16da3ba760ca02f9f9b7fccae3a",
+      "replayed_tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+      "record_only_delta": "PASS",
+      "writer_scope": "7/7",
+      "local_corrected_gate": "138/142 before requalification, T26/T33 environment GPG pin mismatch; T35/T36 expected pending trigger; not full acceptance"
+    },
+    "reviewer_reported": {
+      "result": "PASS",
+      "same_final_tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+      "closure": "passed_finite_scope",
+      "security_status": "FIXED_RECORD_BOUND",
+      "unknown": 0,
+      "source_paths": 93,
+      "locks": 9,
+      "changed_paths": 7,
+      "downloads": 9,
+      "actions": 3,
+      "gpg": "qualified pins match",
+      "ci_int": [
+        142,
+        101
+      ],
+      "ci_policy": [
+        73,
+        97
+      ],
+      "fu_runner": [
+        41,
+        41
+      ],
+      "independence": "Claude authored instructions and fixes and measured candidate; not fully independent per section 33",
+      "hosted": "NOT_TESTED"
+    }
+  },
+  "release": {
+    "allowed": "one exact source commit on named branch and one PR to main after remote exact readback, before expiry and no new triggers",
+    "full_ci_required": true,
+    "merge": "NOT_AUTHORIZED; separate merge Decision after hosted CI and exact independent Pre-Merge review required",
+    "future": "No v4 creation, OD-HO-06, anchor, FU activation until subsequent gates"
+  },
+  "conditions": [
+    "No change beyond exact seven paths or record bytes; any scope/head/base/record drift requires stop.",
+    "No source changes after reviewed tree; no direct main write, force, automatic merge, bypass, protection changes, real AWS/state/paid operations.",
+    "Do not claim hosted runner Python/OS independently scanned.",
+    "Actual anchor PR validation and FU authorization not observed; event policy actual enforcement after Dec 2 not observed; check revocation before merge."
+  ],
+  "reason": "Reviewer reports all required exact-tree gates passed. Issuer independently reconstructed both patches and verified record, final contract and seven-path tree, while retaining reviewer-reported security and measurement limitations."
+}
