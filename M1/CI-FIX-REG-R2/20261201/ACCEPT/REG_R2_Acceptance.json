@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+  "publication_decision_id": "OD-CI-FIX-REG-R2-ACCEPT-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T17:22:26Z",
+  "recorded_utc_basis": "latest hosted run updated_at; publication commit carries actual publication time",
+  "task": "CI-FIX REG-R2 post-merge acceptance",
+  "status": "ACCEPTED_EXACT_REG_R2",
+  "policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "03",
+    "08",
+    "27-A",
+    "30",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    "OD-CI-FIX-REG-R2-PREPR-20261201",
+    "OD-SECURITY-REG-R2-20261201",
+    "OD-CI-FIX-REG-R2-MERGE-20261201"
+  ],
+  "merge_decision_evidence": "ca1406c43347a6cb8307d71057afcc4a27a99ddd",
+  "exact_scope": {
+    "pr": 119,
+    "base": "d6e6994e72768d55f077398957e60711d7e036ce",
+    "reviewed_head": "1aee46422658fcb965e60304a001c331802970dc",
+    "squash": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+    "parents": [
+      "d6e6994e72768d55f077398957e60711d7e036ce"
+    ],
+    "merged_at": "2026-12-01T17:21:59Z",
+    "changed_files": 7
+  },
+  "merge_check": {
+    "source": "issuer local execution of unchanged script against SHA-exact reconstructed Git objects from remote metadata and reviewed trees; initial signed-object serialization mismatch corrected using exact Git signature continuation format",
+    "rc": 0,
+    "result": {
+      "status": "passed",
+      "squash": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+      "parent": "d6e6994e72768d55f077398957e60711d7e036ce",
+      "reviewed_head": "1aee46422658fcb965e60304a001c331802970dc",
+      "tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+      "evidence": "pull_request"
+    }
+  },
+  "post_merge": {
+    "main": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "protected": true,
+    "workflow": "AWS Emulator offline contracts",
+    "run_id": 46702299681,
+    "attempt": 1,
+    "event": "push",
+    "head": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "conclusion": "success",
+    "job_id": 142838851608,
+    "job": "static-contracts",
+    "job_conclusion": "success"
+  },
+  "security": {
+    "record": "OD-SECURITY-REG-R2-20261201",
+    "valid_until": "2026-12-04T16:25:00Z",
+    "merge_recheck": "reviewer-reported OSV and KEV at 17:18Z; prior merge Decision binds results"
+  },
+  "reason": "Exact squash identity, merge_check actual PASS and same-head main Offline Contracts success. REG-R1 two residual findings closed in reviewed REG-R2 source; actual anchor and FU execution remain later gates.",
+  "conditions": [
+    "Next Step 3 requires separate v4 creation Decision; v4 exactly S2 and first commit only 14-path INT-00 squash.",
+    "No FU activation, OD-HO-06 issuance or M1 acceptance before subsequent gates.",
+    "No source modification, force, bypass, auto merge, real AWS/state operations or protection changes."
+  ],
+  "remaining": [
+    "Step 3 INT-00 v4 hosted qualification and independent merge review; actual event policy enforcement after Dec 2 not observed.",
+    "Hosted OS/Python not independently scanned; reviewer not fully independent under section 33."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+  "files": [
+    {
+      "path": "REG_R2_Acceptance.json",
+      "sha256": "1a8457e2ea4a40c6f02470dbfecdd3a8e044ed34ec876d61767f5115e3719b51",
+      "size_bytes": 3351,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "raw logs",
+    "private paths",
+    "review transcript"
+  ],
+  "authority": "OD-DELEGATION-01"
+}
