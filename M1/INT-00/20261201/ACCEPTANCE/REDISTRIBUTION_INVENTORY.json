@@ -1,0 +1,20 @@
+{
+  "record_id": "OD-INT00-V3-ACCEPT-20261201",
+  "files": [
+    {
+      "path": "INT00_V3_Acceptance.json",
+      "sha256": "01c18a30479412dc2e9177989b1a16d5e76653f88151a95d3fa493e551770d43",
+      "size_bytes": 2800,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw logs",
+    "Private inputs",
+    "Bundle",
+    "Patch",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public identity and scope metadata only."
+}

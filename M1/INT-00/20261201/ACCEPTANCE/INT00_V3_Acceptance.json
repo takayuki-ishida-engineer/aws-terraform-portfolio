@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V3-ACCEPT-20261201",
+  "publication_decision_id": "OD-INT00-V3-ACCEPT-20261201-PUB",
+  "authority": "OD-DELEGATION-01; scoped technical acceptance; no waiver",
+  "checked_at_utc": "2026-12-01T00:26:02.571Z",
+  "status": "INT00_ACCEPTED_SCOPED; OD_HO_06_AND_M1_COMPLETION_PENDING",
+  "prior_evidence": "2a736d0abf96232efd90467de8a7ace2686f7653",
+  "pr": 117,
+  "base_ref": "integration/step3-v3",
+  "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "reviewed_head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+  "squash": "c278488bf74585312961e2d85f8f684ee3237d1f",
+  "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+  "merged_at": "2026-12-01T00:22:46Z",
+  "github_signature_verified": true,
+  "protected": true,
+  "main_unchanged": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "previous_integration_refs_unchanged": true,
+  "scope": {
+    "writer": "OD-INT00-NARROW-20261129",
+    "additions": 14,
+    "context_providerless": true,
+    "python": 12,
+    "native": 2,
+    "closure_unknown": 0,
+    "F38_aggregate_sha256": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+    "hosted_qualification": "2a736d0abf96232efd90467de8a7ace2686f7653",
+    "receipt": 60271310551
+  },
+  "postmerge": {
+    "method": "isolated exact reviewed bundle; reconstructed actual signed base/head/squash from GitHub API and verified full Git SHA-1 before use; no user workstation or remote Git write",
+    "bundle_sha256": "6761a201e7a51a23cebba472ca7fb9a236c586211c0a8c8a8ce87d8e34aba138",
+    "commit_objects_verified": 3,
+    "native_merge_tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+    "script_blob": "57532511a351bd2eb118398c5a0a91fb5dbece17",
+    "script_sha256": "59ad6c20d7cff0e84d6744f9d1f1c3825cd49245c168f0df342295fabe08a4dd",
+    "executed_utc": "2026-12-01T00:25:15.898378Z",
+    "rc": 0,
+    "result": "passed",
+    "postmerge_push_workflow": "NOT_APPLICABLE; offline contracts push trigger main only, integration pull_request trigger passed on identical tree; no extra Full run on identical squash tree"
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "valid_at_merge": true,
+    "no_renewal": true
+  },
+  "limits": [
+    "No live AWS or emulator runtime; no full FU or 32 actual boundary executions accepted; P6-b risk acceptance not empirical PASS; registry B-05/V-01 and D-04-EX01/OD-08-13 remain blocked.",
+    "OD-HO-06 requires its own exact slice/Writer/manifest/expiry/independent C10 review and prerequisite readback. REG, SYNC-REG and FU PRs not authorized by INT-00 acceptance.",
+    "Actual Dec 2 event policy behavior not yet observed; do not claim beyond this run."
+  ],
+  "pr_plan": {
+    "previous_remaining": 16,
+    "remaining": 15,
+    "m1_remaining_prs": 0,
+    "open": 0
+  }
+}
