@@ -1,0 +1,483 @@
+{
+  "capability_groups": {
+    "automated_operations": [
+      "observability",
+      "ops-automation",
+      "backup"
+    ],
+    "core": [
+      "tfstate",
+      "network",
+      "platform",
+      "api",
+      "serverless-api",
+      "registry",
+      "developer-access",
+      "database",
+      "platform-addons",
+      "ec2-service"
+    ],
+    "data_platform": [
+      "data-warehouse"
+    ],
+    "edge": [
+      "edge"
+    ],
+    "pki": [
+      "security-baseline (capability, not a root)"
+    ],
+    "rule": "OD-R01: a capability is selected explicitly per profile; security contracts apply to every enabled resource; no group is unconditional and no implicit resource is created.",
+    "search_analytics": [
+      "data-warehouse (data.opensearch)"
+    ],
+    "security_baseline": [
+      "kms",
+      "access",
+      "security-baseline",
+      "network-protection"
+    ],
+    "streaming_platform": [
+      "data-streaming"
+    ]
+  },
+  "flags": {
+    "api.v7_backend": {
+      "defaults_dev_stg_prod": [
+        "none",
+        "private_nlb",
+        "private_nlb"
+      ],
+      "dependencies": [
+        "private_nlb => capability pki and platform",
+        "lambda => serverless-api and accepted explicit-serverless-ref"
+      ],
+      "source": "Rev5 P07; D-11",
+      "type": "enum",
+      "values": [
+        "none",
+        "private_nlb",
+        "lambda"
+      ]
+    },
+    "backup.air_gapped_vault": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "backup.vault_lock_mode": {
+      "defaults_dev_stg_prod": [
+        "governance",
+        "governance",
+        "governance"
+      ],
+      "dependencies": [
+        "compliance => strict + individual Owner approval (D-13)"
+      ],
+      "rev6_change": "PROD compliance only after the individual D-13 approval; fixture default governance.",
+      "source": "Rev5 P07; D-13",
+      "type": "enum",
+      "values": [
+        "governance",
+        "compliance"
+      ]
+    },
+    "certificate.origin_mtls_automation": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "edge.origin_mtls"
+      ],
+      "rev6_change": "Now depends on edge.origin_mtls (Rev5 had the reverse).",
+      "source": "X07; OD-R05",
+      "type": "bool"
+    },
+    "certificate.p0_02_exportable_public": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "custom domain (D-06)"
+      ],
+      "source": "Rev5 P07; X07",
+      "type": "bool"
+    },
+    "certificate.p0_03_rotation": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "capability pki"
+      ],
+      "source": "Rev5 P07; X08; OD-R05/06",
+      "type": "bool"
+    },
+    "compute.ec2_service": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "root ec2-service selected"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "data.glue_data_quality": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "capability data_platform"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "data.opensearch": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "capability search_analytics"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "database.backup_mode": {
+      "defaults_dev_stg_prod": [
+        "continuous",
+        "continuous",
+        "continuous"
+      ],
+      "dependencies": [
+        "one retention owner per mode (DP-20)"
+      ],
+      "source": "Rev5 P07; X02",
+      "type": "enum",
+      "values": [
+        "continuous",
+        "native"
+      ]
+    },
+    "database.engine": {
+      "defaults_dev_stg_prod": [
+        "rds",
+        "aurora",
+        "aurora"
+      ],
+      "dependencies": [
+        "engine change on populated state is a migration, never a moved block"
+      ],
+      "rev6_change": "STG default restored to aurora (MASTER_POLICY §06/§09).",
+      "source": "X02 policy alignment",
+      "type": "enum",
+      "values": [
+        "rds",
+        "aurora"
+      ]
+    },
+    "ebs_csi_persistence": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "explicit new-scope approval (OD-R07)",
+        "exact eksbuild (B-04/B-07)"
+      ],
+      "rev6_change": "Optional capability recommended by OD-R07; not selected until its scope is approved.",
+      "source": "OD-R07",
+      "type": "bool"
+    },
+    "edge.cloudfront": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "capability edge",
+        "custom domain + ACM us-east-1 input (D-08)",
+        "RX-01/RX-02"
+      ],
+      "source": "Rev5 P07; R10-02",
+      "type": "bool"
+    },
+    "edge.origin_mtls": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "edge.cloudfront",
+        "capability pki",
+        "valid imported certificate"
+      ],
+      "rev6_change": "X07: origin mTLS depends on edge+pki; automation depends on origin mTLS.",
+      "source": "X07 (Rev5 dependency direction reversed)",
+      "type": "bool"
+    },
+    "k8s.network_policy_mode": {
+      "activation_gate": [
+        "NP-2B approval",
+        "RT-01 merged and synced",
+        "webhook port alignment in np2b-v6"
+      ],
+      "defaults_desired_dev_stg_prod": [
+        "np1",
+        "np2b",
+        "np2b"
+      ],
+      "defaults_dev_stg_prod": [
+        "np1",
+        "np1",
+        "np1"
+      ],
+      "defaults_effective_dev_stg_prod": [
+        "np1",
+        "np1",
+        "np1"
+      ],
+      "dependencies": [
+        "np2b requires NP-2B approval and the RT-01 merge (PAUSED)"
+      ],
+      "rev6_change": "Effective default np1 everywhere while NP-2B is PAUSED; desired np2b recorded separately.",
+      "source": "Rev5 P07; X09; AGENTS.md (NP-2B PAUSED)",
+      "type": "enum",
+      "values": [
+        "np1",
+        "np2b"
+      ]
+    },
+    "k8s.vpc_cni_network_policy": {
+      "activation_gate": [
+        "NP-2B approval",
+        "RT-01 merged and synced",
+        "webhook port alignment in np2b-v6"
+      ],
+      "defaults_desired_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "defaults_effective_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "k8s.network_policy_mode=np2b",
+        "standard mode only",
+        "separate activation approval"
+      ],
+      "rev6_change": "Effective false everywhere until separately authorized (desired true for stg/prod only as request).",
+      "source": "Rev5 P07; X09",
+      "type": "bool"
+    },
+    "kms_mode": {
+      "defaults_dev_stg_prod": [
+        "aws_managed",
+        "customer_managed",
+        "customer_managed"
+      ],
+      "dependencies": [
+        "strict => customer_managed (DP-17)",
+        "typed per-resource exceptions (OD-R03)"
+      ],
+      "source": "DP-17; OD-R03",
+      "type": "enum",
+      "values": [
+        "aws_managed",
+        "customer_managed"
+      ]
+    },
+    "observability.amp": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        true
+      ],
+      "dependencies": [],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "observability.investigations": {
+      "defaults_dev_stg_prod": [
+        "OWNER_DECISION_PENDING",
+        true,
+        true
+      ],
+      "dependencies": [
+        "region capability catalog (B-04)"
+      ],
+      "rev6_change": "R1–R4 ca-central-1 desired=true; effective fail-closed OWNER_DECISION_PENDING. R5/R6 conditional evidence, minimal/serverless-only false. No E3 automatic.",
+      "source": "Rev5 P07; v0.7 P1",
+      "type": "bool"
+    },
+    "observability.profile": {
+      "defaults_dev_stg_prod": [
+        "aws_native",
+        "datadog",
+        "datadog"
+      ],
+      "dependencies": [
+        "datadog => security.network_firewall and reviewed FQDN allowlist (B-09)"
+      ],
+      "source": "Rev5 P07; X13",
+      "type": "enum",
+      "values": [
+        "aws_native",
+        "datadog"
+      ]
+    },
+    "observability.scheduled_queries": {
+      "defaults_dev_stg_prod": [
+        true,
+        true,
+        true
+      ],
+      "dependencies": [
+        "awscc (D-07)"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "observability.synthetics": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "D-14"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "security.cluster_signature_verification": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict => true (D-15)"
+      ],
+      "source": "Rev5 P07; OD-R08",
+      "type": "bool"
+    },
+    "security.exposure_findings_automation": {
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "securityhub_unified",
+        "Owner approval (D-10)"
+      ],
+      "source": "Rev5 P07; X14",
+      "type": "bool"
+    },
+    "security.macie": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict => true"
+      ],
+      "source": "Rev5 P07; D-14",
+      "type": "bool"
+    },
+    "security.network_firewall": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict => true"
+      ],
+      "source": "Rev5 P07; X05; OD-R04",
+      "type": "bool"
+    },
+    "security.securityhub_unified": {
+      "defaults_dev_stg_prod": [
+        true,
+        true,
+        true
+      ],
+      "dependencies": [
+        "requires CSPM enabled (D-10)"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    },
+    "security.waf_bot_control": {
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "D-14"
+      ],
+      "source": "Rev5 P07",
+      "type": "bool"
+    }
+  },
+  "key_consumers": {
+    "$comment": "B-05 typed per-resource key matrix. OPEN means: with kms_mode=customer_managed the predicate evaluates to BLOCKED (never silently false).",
+    "api": "OPEN",
+    "backup": "OPEN",
+    "data-streaming": "OPEN",
+    "data-warehouse": "OPEN",
+    "database": "OPEN",
+    "ec2-service": "OPEN",
+    "edge": "OPEN",
+    "network": "OPEN",
+    "network-protection": "OPEN",
+    "observability": "OPEN",
+    "ops-automation": "OPEN",
+    "platform": "OPEN",
+    "platform-addons": "OPEN",
+    "registry": "NEW_PURPOSES_ONLY (legacy 3 repositories stay AES256, OD-R03)",
+    "security-baseline": "OPEN",
+    "serverless-api": "OPEN"
+  },
+  "open_consumer_cases": {
+    "count": 15,
+    "expected": "BLOCKED",
+    "mode": "customer_managed"
+  },
+  "registry_execution": "BLOCKED_B-05_V-01; NEW_PURPOSES_ONLY; NO_LEGACY_AES256_CONVERSION",
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
+  "x04_contract": "Per resource encryption/delivery/retention/key owner typed matrix. tfstate SSE-S3 native lockfile 90d; legacy ECR AES256; ALB SSE-S3; Security Lake D-04-EX01 only; strict CMK where supported; no downgrade or auto-reencrypt. Retain old keys for data, snapshots, events. KMS deletion wait 30d design only; approval/audit no TTL; DEV CW 30d and raw/audit 400d; DB 7/14/35 PITR, snapshots 30/90/365 and DDB35 as approved candidate design. Exact identities/conditions before FU, undefined capability blocks."
+}

@@ -1,0 +1,1720 @@
+{
+  "legacy_contract": {
+    "backends": {
+      "api": "local",
+      "developer-access": "local",
+      "network": "local",
+      "platform": "local",
+      "registry": "local",
+      "serverless-api": "local",
+      "tfstate": "local"
+    },
+    "catalog": [
+      {
+        "address": "module.api_gateway_rest.aws_api_gateway_rest_api.this",
+        "instance_expr": null,
+        "module_call": "api_gateway_rest",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_rest",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.api_gateway_rest.aws_api_gateway_authorizer.this",
+        "instance_expr": null,
+        "module_call": "api_gateway_rest",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_rest",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.cognito_auth.aws_cognito_user_pool.this",
+        "instance_expr": null,
+        "module_call": "cognito_auth",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "cognito_auth",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.cognito_auth.aws_cognito_user_pool_domain.this",
+        "instance_expr": null,
+        "module_call": "cognito_auth",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "cognito_auth",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.cognito_auth.aws_cognito_resource_server.this",
+        "instance_expr": null,
+        "module_call": "cognito_auth",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "cognito_auth",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.cognito_auth.aws_cognito_user_pool_client.this",
+        "instance_expr": null,
+        "module_call": "cognito_auth",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "cognito_auth",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.cognito_auth.aws_cognito_managed_login_branding.this",
+        "instance_expr": null,
+        "module_call": "cognito_auth",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "cognito_auth",
+        "provider_meta": null,
+        "root": "api"
+      },
+      {
+        "address": "module.developer_access.aws_iam_role.this",
+        "instance_expr": null,
+        "module_call": "developer_access",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "developer_access",
+        "provider_meta": null,
+        "root": "developer-access"
+      },
+      {
+        "address": "module.developer_access.aws_iam_role_policy_attachment.ssm",
+        "instance_expr": null,
+        "module_call": "developer_access",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "developer_access",
+        "provider_meta": null,
+        "root": "developer-access"
+      },
+      {
+        "address": "module.developer_access.aws_iam_instance_profile.this",
+        "instance_expr": null,
+        "module_call": "developer_access",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "developer_access",
+        "provider_meta": null,
+        "root": "developer-access"
+      },
+      {
+        "address": "module.developer_access.aws_security_group.this",
+        "instance_expr": null,
+        "module_call": "developer_access",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "developer_access",
+        "provider_meta": null,
+        "root": "developer-access"
+      },
+      {
+        "address": "module.developer_access.aws_vpc_security_group_egress_rule.vpc_https",
+        "instance_expr": null,
+        "module_call": "developer_access",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "developer_access",
+        "provider_meta": null,
+        "root": "developer-access"
+      },
+      {
+        "address": "module.developer_access.aws_instance.this",
+        "instance_expr": null,
+        "module_call": "developer_access",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "developer_access",
+        "provider_meta": null,
+        "root": "developer-access"
+      },
+      {
+        "address": "module.network.aws_vpc_endpoint.gateway",
+        "instance_expr": [
+          "for_each",
+          "local.per_az ? var.gateway_endpoints : {}"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_security_group.endpoints",
+        "instance_expr": [
+          "count",
+          "length(local.interface_services) > 0 ? 1 : 0"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_vpc_security_group_ingress_rule.endpoints_https",
+        "instance_expr": [
+          "count",
+          "length(local.interface_services) > 0 ? 1 : 0"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_vpc_endpoint.interface",
+        "instance_expr": [
+          "for_each",
+          "local.interface_services"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_vpc.this",
+        "instance_expr": null,
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_subnet.private",
+        "instance_expr": [
+          "for_each",
+          "var.private_subnets"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_subnet.public",
+        "instance_expr": [
+          "for_each",
+          "var.public_subnets"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_internet_gateway.this",
+        "instance_expr": [
+          "count",
+          "local.public_enabled ? 1 : 0"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_route_table.private",
+        "instance_expr": [
+          "count",
+          "local.per_az ? 0 : 1"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_route_table.public",
+        "instance_expr": [
+          "count",
+          "local.public_enabled ? 1 : 0"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_route_table_association.private",
+        "instance_expr": [
+          "for_each",
+          "var.private_subnets"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_route_table_association.public",
+        "instance_expr": [
+          "for_each",
+          "var.public_subnets"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_route_table.private_by_az",
+        "instance_expr": [
+          "for_each",
+          "local.per_az ? local.private_azs : toset([])"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_eip.nat",
+        "instance_expr": [
+          "for_each",
+          "local.per_az ? local.nat_public_subnets : {}"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_nat_gateway.this",
+        "instance_expr": [
+          "for_each",
+          "local.per_az ? local.nat_public_subnets : {}"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.network.aws_route.private_nat",
+        "instance_expr": [
+          "for_each",
+          "local.nat_routes"
+        ],
+        "module_call": "network",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "vpc",
+        "provider_meta": null,
+        "root": "network"
+      },
+      {
+        "address": "module.private_ingress.aws_iam_role.controller",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_iam_role_policy.controller",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_lb.this",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_lb_target_group.gateway",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_lb_listener.https_passthrough",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_security_group.nlb",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_security_group.vpc_link_client",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_egress_rule.client_nlb",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_ingress_rule.nlb_clients",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_egress_rule.nlb_targets",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_targets",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_egress_rule.cluster_webhook",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_webhook",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_egress_rule.cluster_istio_webhook",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_istio_webhook",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_egress_rule.nodes_istiod",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_istiod",
+        "instance_expr": null,
+        "module_call": "private_ingress",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "private_ingress",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_access_entry.bootstrap",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_access_policy_association.bootstrap",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_access_entry.namespace",
+        "instance_expr": [
+          "for_each",
+          "var.namespace_access"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_access_policy_association.namespace",
+        "instance_expr": [
+          "for_each",
+          "var.namespace_access"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_addon.vpc_cni",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_addon.kube_proxy",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_addon.coredns",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_cloudwatch_log_group.cluster",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_cluster.this",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_launch_template.nodes",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_eks_node_group.this",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_role.cluster",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_role_policy.cluster",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_role.nodes",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_role_policy_attachment.nodes",
+        "instance_expr": [
+          "for_each",
+          "toset([\"AmazonEKSWorkerNodePolicy\", \"AmazonEC2ContainerRegistryPullOnly\"])"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_openid_connect_provider.cluster",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_role.cni",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_iam_role_policy_attachment.cni",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_security_group.cluster",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_security_group.nodes",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_ingress_rule.cluster_nodes",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_ingress_rule.cluster_clients",
+        "instance_expr": [
+          "for_each",
+          "var.api_client_cidrs"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_egress_rule.cluster_nodes",
+        "instance_expr": [
+          "for_each",
+          "{ https = { protocol = \"tcp\", port = 443 }, kubelet = { protocol = \"tcp\", port = 10250 }, dns_tcp = { protocol = \"tcp\", port = 53 }, dns_udp = { protocol = \"udp\", port = 53 } }"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_cluster",
+        "instance_expr": [
+          "for_each",
+          "{ https = { protocol = \"tcp\", port = 443 }, kubelet = { protocol = \"tcp\", port = 10250 }, dns_tcp = { protocol = \"tcp\", port = 53 }, dns_udp = { protocol = \"udp\", port = 53 } }"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_dns",
+        "instance_expr": [
+          "for_each",
+          "toset([\"tcp\", \"udp\"])"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_cluster",
+        "instance_expr": null,
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_dns",
+        "instance_expr": [
+          "for_each",
+          "toset([\"tcp\", \"udp\"])"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_https",
+        "instance_expr": [
+          "for_each",
+          "var.node_https_egress_cidrs"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_https_prefix_list",
+        "instance_expr": [
+          "for_each",
+          "var.node_https_egress_prefix_list_ids"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_peer_dns",
+        "instance_expr": [
+          "for_each",
+          "toset([\"tcp\", \"udp\"])"
+        ],
+        "module_call": "eks_platform",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "eks_platform",
+        "provider_meta": null,
+        "root": "platform"
+      },
+      {
+        "address": "module.repositories.aws_ecr_repository.this",
+        "instance_expr": [
+          "for_each",
+          "var.purposes"
+        ],
+        "module_call": "repositories",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "ecr_repository",
+        "provider_meta": null,
+        "root": "registry"
+      },
+      {
+        "address": "module.artifact_bucket.aws_s3_bucket.this",
+        "instance_expr": null,
+        "module_call": "artifact_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "s3_artifact_bucket",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.artifact_bucket.aws_s3_bucket_versioning.this",
+        "instance_expr": null,
+        "module_call": "artifact_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "s3_artifact_bucket",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.artifact_bucket.aws_s3_bucket_public_access_block.this",
+        "instance_expr": null,
+        "module_call": "artifact_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "s3_artifact_bucket",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.artifact_bucket.aws_s3_bucket_ownership_controls.this",
+        "instance_expr": null,
+        "module_call": "artifact_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "s3_artifact_bucket",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.artifact_bucket.aws_s3_bucket_server_side_encryption_configuration.this",
+        "instance_expr": null,
+        "module_call": "artifact_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "s3_artifact_bucket",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.artifact_bucket.aws_s3_bucket_policy.this",
+        "instance_expr": null,
+        "module_call": "artifact_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "s3_artifact_bucket",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.secret_metadata.aws_secretsmanager_secret.this",
+        "instance_expr": null,
+        "module_call": "secret_metadata",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "secrets_manager",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.lambda_workload.aws_iam_role.this",
+        "instance_expr": null,
+        "module_call": "lambda_workload",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "lambda_workload",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.lambda_workload.aws_iam_role_policy.this",
+        "instance_expr": null,
+        "module_call": "lambda_workload",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "lambda_workload",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.lambda_workload.aws_cloudwatch_log_group.this",
+        "instance_expr": null,
+        "module_call": "lambda_workload",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "lambda_workload",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.lambda_workload.aws_lambda_function.this",
+        "instance_expr": null,
+        "module_call": "lambda_workload",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "lambda_workload",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.http_api.aws_cloudwatch_log_group.this",
+        "instance_expr": null,
+        "module_call": "http_api",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_http",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.http_api.aws_apigatewayv2_api.this",
+        "instance_expr": null,
+        "module_call": "http_api",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_http",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.http_api.aws_apigatewayv2_integration.this",
+        "instance_expr": null,
+        "module_call": "http_api",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_http",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.http_api.aws_apigatewayv2_route.this",
+        "instance_expr": null,
+        "module_call": "http_api",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_http",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.http_api.aws_lambda_permission.this",
+        "instance_expr": null,
+        "module_call": "http_api",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_http",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.http_api.aws_apigatewayv2_stage.this",
+        "instance_expr": null,
+        "module_call": "http_api",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "api_gateway_http",
+        "provider_meta": null,
+        "root": "serverless-api"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket_versioning.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket_public_access_block.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket_ownership_controls.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket_server_side_encryption_configuration.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket_lifecycle_configuration.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      },
+      {
+        "address": "module.state_bucket.aws_s3_bucket_policy.this",
+        "instance_expr": null,
+        "module_call": "state_bucket",
+        "module_call_count": null,
+        "module_call_for_each": null,
+        "module_source": "tfstate_bucket",
+        "provider_meta": null,
+        "root": "tfstate"
+      }
+    ],
+    "future_moved_blocks_not_executed": [
+      {
+        "from": "module.artifact_bucket",
+        "to": "module.serverless_api.module.artifact_bucket"
+      },
+      {
+        "from": "module.secret_metadata",
+        "to": "module.serverless_api.module.secret_metadata"
+      },
+      {
+        "from": "module.lambda_workload",
+        "to": "module.serverless_api.module.lambda_workload"
+      },
+      {
+        "from": "module.http_api",
+        "to": "module.serverless_api.module.http_api"
+      }
+    ],
+    "guard_catalog": {
+      "canonical_sha256": "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4",
+      "file_sha256": "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7",
+      "path": "scripts/local-workflow/root_catalog.json",
+      "writer": "GUARD-01_READ_ONLY"
+    },
+    "historical_moved_blocks": [
+      {
+        "file": "infra/modules/vpc/main.tf",
+        "from": "aws_route_table.private",
+        "to": "aws_route_table.private[0]"
+      },
+      {
+        "file": "infra/services/dev/ca-central-1/serverless-api/moved.tf",
+        "from": "module.lambda_function.aws_lambda_function.this",
+        "to": "module.lambda_workload.aws_lambda_function.this"
+      },
+      {
+        "file": "infra/services/dev/ca-central-1/serverless-api/moved.tf",
+        "from": "module.lambda_execution_role.aws_iam_role.this",
+        "to": "module.lambda_workload.aws_iam_role.this"
+      },
+      {
+        "file": "infra/services/dev/ca-central-1/serverless-api/moved.tf",
+        "from": "module.lambda_execution_role.aws_iam_role_policy.this",
+        "to": "module.lambda_workload.aws_iam_role_policy.this"
+      },
+      {
+        "file": "infra/services/dev/ca-central-1/serverless-api/moved.tf",
+        "from": "module.lambda_logs.aws_cloudwatch_log_group.this",
+        "to": "module.lambda_workload.aws_cloudwatch_log_group.this"
+      },
+      {
+        "file": "infra/services/dev/ca-central-1/serverless-api/moved.tf",
+        "from": "module.api_access_logs.aws_cloudwatch_log_group.this",
+        "to": "module.http_api.aws_cloudwatch_log_group.this"
+      }
+    ],
+    "observed_f38": {
+      "active": 97,
+      "addresses_sha256": "6cf16fa8d2452e06a14812717e2625e7be33f81f93bf384a2fec523a5ccd64d4",
+      "classification": "ACCEPTED_PRIOR_MOCK_PLAN_READBACK_NOT_NEW_EXECUTION",
+      "definitions": 101,
+      "instances": 122,
+      "source_decision": "OD-X01-X04-C7-TA-20261130"
+    },
+    "providers": {
+      "api": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "\"ca-central-1\""
+      },
+      "developer-access": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "local.region"
+      },
+      "network": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "local.region"
+      },
+      "platform": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "local.region"
+      },
+      "registry": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "local.region"
+      },
+      "serverless-api": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "local.region"
+      },
+      "tfstate": {
+        "alias": null,
+        "default_tags": true,
+        "labels": [
+          "aws"
+        ],
+        "region": "local.region"
+      }
+    },
+    "registry_legacy_keys": [
+      "module.repositories.aws_ecr_repository.this[\"istio-pilot\"]",
+      "module.repositories.aws_ecr_repository.this[\"istio-proxy\"]",
+      "module.repositories.aws_ecr_repository.this[\"lbc\"]"
+    ]
+  },
+  "roots": [
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/tfstate",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "bootstrap"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "LR-TFSTATE",
+      "root_id": "tfstate",
+      "s3_key_template": null,
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/network",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "base",
+        "protected-routes",
+        "ready"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "C1",
+      "root_id": "network",
+      "s3_key_template": "{project}/{environment}/{region}/network/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/platform",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id",
+        "bootstrap_admin_role_arn",
+        "network_reference"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "C2",
+      "root_id": "platform",
+      "s3_key_template": "{project}/{environment}/{region}/platform/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/api",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id",
+        "callback_urls",
+        "logout_urls",
+        "default_redirect_uri"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "base",
+        "backend-ready"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "C4",
+      "root_id": "api",
+      "s3_key_template": "{project}/{environment}/{region}/api/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/serverless-api",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id",
+        "artifact_object_version"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-O",
+      "primary_fu": "LR-SAPI",
+      "root_id": "serverless-api",
+      "s3_key_template": "{project}/{environment}/{region}/serverless-api/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/registry",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-A",
+      "primary_fu": "A6",
+      "root_id": "registry",
+      "s3_key_template": "{project}/{environment}/{region}/registry/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/developer-access",
+      "identity_source_default": "existing_input",
+      "legacy": true,
+      "legacy_operator_inputs": [
+        "project",
+        "aws_account_id",
+        "network_reference"
+      ],
+      "legacy_zero_diff": true,
+      "new_input_contract_status": "FIXED_SOURCE (inputs/outputs exact) + SPECIFIED additive changes",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-O",
+      "primary_fu": "LR-DEV",
+      "root_id": "developer-access",
+      "s3_key_template": "{project}/{environment}/{region}/developer-access/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "security_baseline",
+      "dev_path": "infra/services/dev/ca-central-1/kms",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-S",
+      "primary_fu": "S1",
+      "root_id": "kms",
+      "s3_key_template": "{project}/{environment}/{region}/kms/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "security_baseline",
+      "dev_path": "infra/services/dev/ca-central-1/access",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-S",
+      "primary_fu": "S2",
+      "root_id": "access",
+      "s3_key_template": "{project}/{environment}/{region}/access/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "security_baseline",
+      "dev_path": "infra/services/dev/ca-central-1/security-baseline",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base",
+        "certificate-ready"
+      ],
+      "pr": "PR-S",
+      "primary_fu": "S3",
+      "root_id": "security-baseline",
+      "s3_key_template": "{project}/{environment}/{region}/security-baseline/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "security_baseline",
+      "dev_path": "infra/services/dev/ca-central-1/network-protection",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (3 open fields)",
+      "phases": [
+        "dns",
+        "firewall",
+        "ready"
+      ],
+      "pr": "PR-S",
+      "primary_fu": "S7",
+      "root_id": "network-protection",
+      "s3_key_template": "{project}/{environment}/{region}/network-protection/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "edge",
+      "dev_path": "infra/services/dev/ca-central-1/edge",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base",
+        "origin-ready"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "C4",
+      "root_id": "edge",
+      "s3_key_template": "{project}/{environment}/{region}/edge/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/database",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "resource",
+        "protected"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "C5",
+      "root_id": "database",
+      "s3_key_template": "{project}/{environment}/{region}/database/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "automated_operations",
+      "dev_path": "infra/services/dev/ca-central-1/observability",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base",
+        "signals"
+      ],
+      "pr": "PR-O",
+      "primary_fu": "O1",
+      "root_id": "observability",
+      "s3_key_template": "{project}/{environment}/{region}/observability/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "automated_operations",
+      "dev_path": "infra/services/dev/ca-central-1/ops-automation",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base",
+        "dispatch"
+      ],
+      "pr": "PR-O",
+      "primary_fu": "O4",
+      "root_id": "ops-automation",
+      "s3_key_template": "{project}/{environment}/{region}/ops-automation/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "automated_operations",
+      "dev_path": "infra/services/dev/ca-central-1/backup",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (1 open fields)",
+      "phases": [
+        "vault",
+        "association"
+      ],
+      "pr": "PR-O",
+      "primary_fu": "O6",
+      "root_id": "backup",
+      "s3_key_template": "{project}/{environment}/{region}/backup/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "streaming_platform",
+      "dev_path": "infra/services/dev/ca-central-1/data-streaming",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (4 open fields)",
+      "phases": [
+        "base",
+        "delivery"
+      ],
+      "pr": "PR-A",
+      "primary_fu": "A1",
+      "root_id": "data-streaming",
+      "s3_key_template": "{project}/{environment}/{region}/data-streaming/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "data_platform",
+      "dev_path": "infra/services/dev/ca-central-1/data-warehouse",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (5 open fields)",
+      "phases": [
+        "base",
+        "mwaa-ready",
+        "dag"
+      ],
+      "pr": "PR-A",
+      "primary_fu": "A3",
+      "root_id": "data-warehouse",
+      "s3_key_template": "{project}/{environment}/{region}/data-warehouse/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/platform-addons",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (3 open fields)",
+      "phases": [
+        "prerequisites",
+        "protected-bootstrap",
+        "argo-ready",
+        "workloads"
+      ],
+      "pr": "PR-C",
+      "primary_fu": "C2",
+      "root_id": "platform-addons",
+      "s3_key_template": "{project}/{environment}/{region}/platform-addons/terraform.tfstate",
+      "selection_default": false
+    },
+    {
+      "backend_default": "LOCAL",
+      "backend_modes": [
+        "LOCAL",
+        "S3"
+      ],
+      "capability_group": "core",
+      "dev_path": "infra/services/dev/ca-central-1/ec2-service",
+      "identity_source_default": "access_root",
+      "legacy": false,
+      "legacy_operator_inputs": null,
+      "legacy_zero_diff": false,
+      "new_input_contract_status": "SPECIFIED_WITH_FIELD_LEVEL_OPEN (2 open fields)",
+      "phases": [
+        "base"
+      ],
+      "pr": "PR-A",
+      "primary_fu": "A5",
+      "root_id": "ec2-service",
+      "s3_key_template": "{project}/{environment}/{region}/ec2-service/terraform.tfstate",
+      "selection_default": false
+    }
+  ],
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+}
