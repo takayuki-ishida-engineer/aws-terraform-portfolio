@@ -1,0 +1,18 @@
+{
+  "record_id": "OD-CI-FIX-REG-R2-MERGE-20261201",
+  "files": [
+    {
+      "path": "REG_R2_Merge_Decision.json",
+      "sha256": "65e67c9f53b87cbc4319067fa050f20ad30e50c5407cbba5840b70103037f8c4",
+      "size_bytes": 5528,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "raw logs",
+    "private paths",
+    "credentials",
+    "review transcript"
+  ],
+  "authority": "OD-DELEGATION-01"
+}

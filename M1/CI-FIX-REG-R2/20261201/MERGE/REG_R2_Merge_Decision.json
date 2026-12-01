@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-REG-R2-MERGE-20261201",
+  "publication_decision_id": "OD-CI-FIX-REG-R2-MERGE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T17:20:36Z",
+  "task": "CI-FIX REG-R2; exact PR 119 squash only",
+  "status": "MERGE_AUTHORIZED_EXACT_CONDITIONAL",
+  "policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "03",
+    "27-A",
+    "30",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    "OD-CI-FIX-REG-R1-ACCEPT-20261201",
+    "OD-CI-FIX-REG-R2-PREPR-20261201",
+    "OD-SECURITY-REG-R2-20261201"
+  ],
+  "prior_evidence": "a6a33faa7dd4bd7c2961d0dd9170d18f55018aea",
+  "exact_scope": {
+    "pr": 119,
+    "base_ref": "main",
+    "base": "d6e6994e72768d55f077398957e60711d7e036ce",
+    "head": "1aee46422658fcb965e60304a001c331802970dc",
+    "merge_candidate": "ce1de8c5ab91387e9f1dd0692764680c9508b7d1",
+    "tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+    "commits": 1,
+    "changed_files": 7,
+    "method": "squash",
+    "exact_paths": {
+      "scripts/ci/README.md": "8adea4a25863c90e81f32a67633d223d6fff9522",
+      "scripts/ci/impact_map.json": "45be5f1f438971d676b2bb74396b0d422437cf0c",
+      "scripts/ci/integration_catalog.py": "0e55d8ea66c2cc852266046a1e0de379b44b0c92",
+      "scripts/ci/integration_contract.json": "db1d85db2c0423997bb109bf47dc6dcafba3861d",
+      "scripts/ci/integration_premerge.py": "f8502be9c29bbcd98876d4c2add0894e32e3c8a2",
+      "scripts/ci/test_ci_integration.py": "598cc3bdb2aa58c4ddc5db1f6ea7a4489cb7bf45",
+      "tests/expected-counts.json": "e4b6caa4044b84deb0cd7a7453b76e36fc87e1fe"
+    }
+  },
+  "qualification": {
+    "review": "Claude Pre-Merge PASS reported by user, 2026-12-01T17:18Z; same tree; author of remediation instructions, not wholly independent under section 33; relies on issuer full log audit.",
+    "runs": [
+      {
+        "run": 46692892398,
+        "attempt": 1,
+        "conclusion": "success",
+        "jobs": [
+          142804845219,
+          142805031128,
+          142805031784,
+          142832476791
+        ]
+      },
+      {
+        "run": 46692891603,
+        "attempt": 1,
+        "conclusion": "success",
+        "jobs": [
+          142804841479
+        ]
+      },
+      {
+        "run": 46692892314,
+        "attempt": 1,
+        "conclusion": "success",
+        "jobs": [
+          142804844627
+        ]
+      }
+    ],
+    "check_app": 15368,
+    "log_job": 142804841479,
+    "log_lines": {
+      "trigger": 439,
+      "closure": 440,
+      "provenance": 597,
+      "policy": 851,
+      "ci_int": 852,
+      "full_evidence": 56102
+    },
+    "tested_tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+    "closure": {
+      "status": "passed_finite_scope",
+      "security_status": "FIXED_RECORD_BOUND",
+      "unknown": 0,
+      "source_paths": 93,
+      "locks": 9,
+      "qualified_gpg": [
+        "403e04c779ad9fab3895c405f8c53d35ab59fa8e3b8bbe3437f61bc41f468dd4",
+        "f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8"
+      ]
+    },
+    "ci_policy": [
+      73,
+      97
+    ],
+    "ci_int": [
+      142,
+      101
+    ],
+    "provenance": {
+      "method": "b",
+      "status": "passed",
+      "archive_sha256": "c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67",
+      "installed_binary_sha256": "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc"
+    },
+    "fu_runner_reviewer": [
+      41,
+      41
+    ]
+  },
+  "security": {
+    "record_sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056",
+    "valid_until": "2026-12-04T16:25:00+00:00",
+    "recheck_source": "Claude measurement relayed by user; not independently reproduced by issuer",
+    "recheck_start": "2026-12-01T17:18:11Z",
+    "recheck_end": "2026-12-01T17:18:13Z",
+    "baseline": "2026-12-01T16:25:00+00:00",
+    "osv": [
+      [
+        "stdlib",
+        "1.26.10",
+        [
+          "GO-2026-6859"
+        ]
+      ],
+      [
+        "golang.org/x/crypto",
+        "0.57.0",
+        [
+          "GO-2026-5932"
+        ]
+      ],
+      [
+        "golang.org/x/net",
+        "0.60.0",
+        [
+          "GO-2026-6860",
+          "GO-2026-6866"
+        ]
+      ],
+      [
+        "gnupg2",
+        "2.4.4-2ubuntu17.6",
+        [
+          "UBUNTU-CVE-2022-3219",
+          "UBUNTU-CVE-2026-105712"
+        ]
+      ]
+    ],
+    "new_or_modified_after_baseline": 0,
+    "kev_version": "2026.11.30",
+    "kev_count": 1810,
+    "new_in_scope": 0,
+    "trigger": "none observed at reported recheck; no guarantee of later state"
+  },
+  "conditions": [
+    "Exact HEAD/base/tree, protected main, current record, no new trigger, all latest checks success. Draft removal only.",
+    "No source changes, force, bypass, auto merge, direct main write, protection changes, real AWS/state/paid operations.",
+    "Post-merge merge_check and main Offline Contracts success before formal acceptance; no v4 before acceptance."
+  ],
+  "remaining": [
+    "Hosted OS/Python not independently scanned.",
+    "Actual December 2 pull_request_target event policy enforcement not observed.",
+    "Actual anchor PR validation and FU authorization not yet observed; no M1 or FU release here."
+  ],
+  "reason": "Exact hosted qualification and final reviewer PASS; two REG-R1 findings closed in reviewed candidate. Security delta reported clear; exact delegated squash only."
+}
