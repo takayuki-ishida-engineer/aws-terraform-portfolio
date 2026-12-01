@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-CI-CONS-01-ACCEPTANCE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "files": [
+    {
+      "path": "CI_CONS_01_Acceptance_Decision.json",
+      "sha256": "a7ea162ce7a376f34f1306ecffefdcf044e746596cbdefe1a0b4bcdca93fc3eb",
+      "size_bytes": 6092,
+      "origin": "DERIVED_PROJECT_ACCEPTANCE_METADATA"
+    }
+  ],
+  "excluded": [
+    "credentials",
+    "raw logs",
+    "private paths"
+  ]
+}

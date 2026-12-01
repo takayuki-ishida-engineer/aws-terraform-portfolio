@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-CONS-01-ACCEPTANCE-20261201",
+  "publication_decision_id": "OD-CI-CONS-01-ACCEPTANCE-20261201-PUB",
+  "authority": "OD-DELEGATION-01; delegated technical acceptance of CI-CONS-01, not a new Owner approval",
+  "recorded_date_utc": "2026-12-01",
+  "status": "PHASE_A_TECHNICAL_ACCEPTANCE_PASS_POSTMERGE_VERIFIED",
+  "task": "CI-CONS-01 Phase A",
+  "predecessor": {
+    "decision_id": "OD-CI-CONS-01-MERGE-20261201",
+    "evidence_commit": "2cafccbed57feda63b8b9b81186374c045a840c4",
+    "decision_sha256": "2d3de565ec4609bbd8af7c007f141dd6317e8ff6cd5e64c2d980dde7f59cff9c"
+  },
+  "scope": "Exact PR #122, technical acceptance under section 9.1 and immediate post-merge checks under section 8.4(1)-(3). Section 8.4(4) operational observation remains open; do not mark it complete.",
+  "pr": {
+    "number": 122,
+    "base": "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+    "head": "909c61505005c9805e31040b2eef77636b9675e3",
+    "squash": "9eaf64c91d5732add30ccd8f6ac728db5699c437",
+    "tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+    "merged_at": "2026-12-01T22:10:56Z",
+    "sole_parent": "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+    "manifest_modified": 13
+  },
+  "acceptance": {
+    "A1": {
+      "status": "PASS",
+      "basis": "Prior independent exact manifest and all 13 blobs readback; no added/deleted paths."
+    },
+    "A2": {
+      "status": "PASS",
+      "basis": "Previously accepted generated workflow --check and exact candidate review; no new execution claimed."
+    },
+    "A3": {
+      "status": "PASS",
+      "basis": "Previously accepted fixed floor and hosted evidence: CI policy 74/100, CI-INT 142/101, FU 41/41, INT-00 12/2 reused under existing decision."
+    },
+    "A4": {
+      "status": "PASS",
+      "basis": "Previously accepted workflow/secrets/guards and seven-workflow budget; hosted CI policy step success."
+    },
+    "A5": {
+      "status": "PASS",
+      "basis": "Issued exact original Record, hosted closure passed_finite_scope / FIXED_RECORD_BOUND, unknown 0. S2 procedural nonconformity remains recorded, not waived or reclassified."
+    },
+    "A6": {
+      "status": "PASS",
+      "runs": [
+        {
+          "id": 46742494915,
+          "attempt": 1,
+          "mode": "FULL",
+          "verified_steps": 43,
+          "storage_after_modules": "success",
+          "conclusion": "success"
+        },
+        {
+          "id": 46750474871,
+          "attempt": 1,
+          "event": "workflow_dispatch",
+          "conclusion": "success"
+        },
+        {
+          "id": 46742495087,
+          "attempt": 1,
+          "conclusion": "success"
+        }
+      ],
+      "tree": "3b71f862942a121e424c6b67e02db3709bf2121e"
+    },
+    "A7": {
+      "status": "PASS",
+      "main_pre_and_post": {
+        "strict": true,
+        "checks": [
+          {
+            "context": "PR Safety CI",
+            "app_id": 15368
+          }
+        ]
+      },
+      "source": "Owner authenticated CLI outputs supplied in conversation; GitHub connector independently confirms context/app/enforcement; strict endpoint unavailable to connector.",
+      "ruleset": 28391004
+    },
+    "A8": {
+      "status": "PASS",
+      "basis": "Exact 13-path manifest; W3-W7, frozen integration scripts and full_ci_trigger.py outside delta."
+    },
+    "A9": {
+      "status": "PASS",
+      "basis": "Prior merge decision and bounded independent review; actual merge_check.py output reported by Codex through Owner; exact object metadata independently corroborated."
+    },
+    "A10": {
+      "status": "PASS",
+      "v4_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+      "v4_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+      "ruleset": {
+        "id": 28391004,
+        "enforcement": "active",
+        "strict": true,
+        "required_checks": [
+          "PR Safety CI",
+          "static-contracts",
+          "Integration trusted premerge"
+        ],
+        "bypass_actors": [],
+        "updated_at": "2026-11-30T13:10:12.711-05:00"
+      }
+    }
+  },
+  "postmerge": {
+    "merge_check": {
+      "source": "Codex actual execution, stdout and exit code reported by Owner; issuer did not independently execute the script",
+      "exit_code": 0,
+      "stdout": {
+        "status": "passed",
+        "squash": "9eaf64c91d5732add30ccd8f6ac728db5699c437",
+        "parent": "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+        "reviewed_head": "909c61505005c9805e31040b2eef77636b9675e3",
+        "tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+        "evidence": "dispatch"
+      }
+    },
+    "static_contracts": {
+      "run": 46756987227,
+      "attempt": 1,
+      "event": "push",
+      "head": "9eaf64c91d5732add30ccd8f6ac728db5699c437",
+      "conclusion": "success"
+    },
+    "main_runs_for_squash": [
+      46756987227
+    ],
+    "rehearsal": "NOT_TRIGGERED",
+    "standalone_full": "NOT_TRIGGERED",
+    "protection_readback": "PASS"
+  },
+  "limits": {
+    "guard": "Preserve historical S2 nonconformity and evidence disposition in predecessor; no waiver.",
+    "security": "Existing scoped record and merge decision retained; no new complete independent scan; expiry 2026-12-04T20:27:00Z is not extended.",
+    "independence": "Claude participated in candidate construction; ChatGPT corroborates fixed GitHub metadata and hosted logs; user-relayed local execution is not an issuer rerun."
+  },
+  "open_observation": {
+    "id": "CI-CONS-01-POSTMERGE-OBS",
+    "status": "PENDING_FIRST_NATURAL_HIGH_RISK_MAIN_PR",
+    "require": [
+      "W2 no pull_request run",
+      "W1 FULL exact HEAD attempt 1, storage_after_modules success",
+      "record runner minutes and relevant timings"
+    ],
+    "no_extra_pr_or_ci_run_for_observation": true,
+    "baseline_pr122": {
+      "pr_safety_elapsed_seconds": 2578,
+      "standalone_full_elapsed_seconds": 1759,
+      "note": "Elapsed durations, not runner-minute totals. No claim that all optimization has been transferred."
+    }
+  },
+  "gate_release": "None; M2 and other gates require their own applicable decisions. Phase B/C not authorized."
+}

@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-CI-CONS-01-ACCEPTANCE-20261201-PUB",
+  "prior_evidence": "2cafccbed57feda63b8b9b81186374c045a840c4",
+  "files": [
+    {
+      "path": "CI_CONS_01_Acceptance_Decision.json",
+      "sha256": "a7ea162ce7a376f34f1306ecffefdcf044e746596cbdefe1a0b4bcdca93fc3eb"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "65a8f878c4f898c6d860f3da0d6986fd390a3bc86a2b8f5a8c62d8be57b95e1b"
+    }
+  ]
+}
