@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-CONS-01",
+  "publication_decision_id": "OD-CI-CONS-01-PREPR-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T20:38:33Z",
+  "task": "CI-CONS-01 Phase A: pre-PR scoped Security Record issuance only",
+  "status": "SECURITY_RECORD_ISSUED_CONDITIONAL_LOCAL_WRITER_ONLY",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "clauses": [
+    "02",
+    "03",
+    "05",
+    "06",
+    "18",
+    "18-I",
+    "20",
+    "27-A",
+    "28",
+    "30",
+    "32",
+    "33",
+    "CI-CONS-01 8.2",
+    "CI-CONS-01 9.2"
+  ],
+  "prior_evidence": "2c3def86168e8ab1cc208c5cc99978087838a324",
+  "dependencies": [
+    "OD-M1-COMPLETE-20261201",
+    "OD-HO-06-REG-V4",
+    "OD-CI-CONS-01-INVENTORY-REQUALIFICATION"
+  ],
+  "base": {
+    "commit": "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+    "tree": "3facc7397a245e757152c7cb154aa8609703f46a"
+  },
+  "writer": {
+    "ref": "impl/ci-cons-01",
+    "target": "main",
+    "candidate_tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+    "reported_scratch_commit": "da8385fe8a56a812b8563a8121a1e6a33ea71638",
+    "pre_record_tree": "7b0312edeb8b606d001f4533e1a4d621ae5dd1e2",
+    "exact_paths": {
+      ".github/workflows/pr-safety-ci.yml": "6535a6ca583769f23e776b539db8018ca99f0914",
+      ".github/workflows/terraform-offline-ci.yml": "483ee35237abd472082fc081c2b6c2e635aed7d7",
+      "AGENTS.md": "2c2e1d9d797202eb09266df517e5b2fe401bddeb",
+      "docs/portfolio-verification-policy.md": "c53b815c1a7609a4a4ca255c9da33742d77a9ff6",
+      "scripts/ci/README.md": "b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+      "scripts/ci/impact.py": "d3bb99b36a53400db400553621ea782684b2972e",
+      "scripts/ci/impact_map.json": "2f58d4babdc69e2edee5463e96ed444df19d5953",
+      "scripts/ci/integration_contract.json": "4d57971cb5649be69049be7f65c8983675c8ba7c",
+      "scripts/ci/pr_safety_workflow.py": "9583008f40f44dacf7ded555228853766dc758aa",
+      "scripts/ci/safety_checks.py": "12c06b62f610a47b47cf295cdba228badabd9c2a",
+      "scripts/ci/test_ci.py": "07dc59df7ad9b4c39d63a4b58e378e6c09a93634",
+      "scripts/ci/test_ci_integration.py": "83c4d4687e570625979e65b021aa0f4da6fc5a2b",
+      "tests/expected-counts.json": "09025bf42c9386842f7c62241474d8d519acd56d"
+    },
+    "mode": "100644",
+    "status": "M",
+    "source_commits_for_PR": 1
+  },
+  "inventory": {
+    "decision": "adopt B-prime exact line-number-only inventory requalification",
+    "executables": 69,
+    "imports": 282,
+    "changed_line_numbers": {
+      "executables": 9,
+      "imports": 40
+    },
+    "actions": 3,
+    "downloads": 9,
+    "locks": 9,
+    "repository_paths": 93,
+    "delta_blobs": 27,
+    "updated_blobs": 10,
+    "gpg_and_terraform_pins": "unchanged",
+    "validation": "Codex verified new line positions and all pins; issuer audited exact patch bytes, no gate relaxation"
+  },
+  "security": {
+    "record_path": "M1/CI-CONS-01/20261201/PREPR/Security_Record_Original.json",
+    "record_sha256": "b195f563794f334dbcb33c3be5a20dee8af897f49b2dfaa000cc669f601bb2b9",
+    "record_size_bytes": 1941,
+    "issued_without_byte_change": true,
+    "contract_sha256": "92a34de301259c886ca7a74dfc14a05173ea09dc5f985539b5c0c3d19586a5ab",
+    "contract_size_bytes": 76464,
+    "checked_at": "2026-12-01T20:27:00+00:00",
+    "valid_until": "2026-12-04T20:27:00+00:00",
+    "readback": {
+      "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+      "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+      "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+      "dispositions": {
+        "NOT_AFFECTED_SCOPED": 33,
+        "NONBLOCKING_RESIDUAL_RISK": 55,
+        "UNDER_INVESTIGATION": 0
+      },
+      "trigger_events": []
+    },
+    "advisory": "Claude reported OSV and KEV readback at 20:27Z, no new in-scope entries; issuer did not independently repeat network queries; no fresh complete scan",
+    "revoke_on": [
+      "closure/source/version/input change",
+      "new in-scope advisory/KEV/fixed release",
+      "GPG pin mismatch",
+      "expiry"
+    ]
+  },
+  "guard_review": {
+    "decision_id": "OD-CI-CONS-01-S2-EVIDENCE-DISPOSITION",
+    "status": "NONCONFORMITY_RETAINED_LIMITED_RESUMPTION_VIA_EXISTING_SEPARATELY_AUTHORIZED_EVIDENCE",
+    "incident_1": "Shell mutation denied, file-edit route expressly prescribed by guard and within scratch Record scope; reported no unexpected Ask or settings change. Accepted as correct separate route.",
+    "incident_2": "Denied compound validation command was split and re-executed. Procedural nonconformity; do not retroactively mark compliant. No reported change to candidate tree or settings. Do not rely on closure_C.log or closure_diff_C.json as direct issuance evidence.",
+    "alternative": "Section 27-A permits existing separately authorized evidence. Previously specified CI-INT suite in suites_C.log reports T26 and T33 pass (142/142, 101 negatives). T26 calls actual repository_closure(root,contract) and asserts unknown zero, not a mock. Unchanged repository_closure checks exact source pins, worktree bytes, GPG pins, all inventory and security_gate before returning. Candidate T26/T33 and verifier unchanged. For a fresh record with scoped delta, successful return entails FIXED_RECORD_BOUND. This is equivalent substantive gate evidence, not an assertion the denied CLI path was compliant or an independent issuer rerun.",
+    "direct_cli_evidence": "NOT_ACCEPTED_FOR_ISSUANCE; retained as historical record",
+    "limits": "No retry, no Guard bypass, no Risk Waiver, no third code correction. Mandatory hosted exact-tree closure and other gates remain pending."
+  },
+  "qualification": {
+    "issuer_measured": {
+      "candidate_zip_sha256": "e13193f7eda99f06f3338dca52e390af64352ed7ed5682a24fbba25876df8699",
+      "candidate_zip_bytes": 50355,
+      "packet_checksums": "14/14",
+      "reconstruction_zip_sha256": "7cf33623abbd14b2afa85bd96e7e3aca1bb3b5fc3ebc776eb304950ce13a2f78",
+      "record_patch_sha256": "07886a696ccf2fc92b30338d9d88061d456bffa93b325cbca5ec17acaf8fa654",
+      "base_to_c_patch_sha256": "f6cbc63f34769805abfb1ca99527f33c6a4e92231d3912479270427f11233783",
+      "suites_log_sha256": "ceb693f04278c5fa6e0486e1d5b225e1ee9c1cab9d0bbc8f510b1fa49cb70f6c",
+      "record_only_delta": [
+        "checked_at",
+        "valid_until",
+        "limits"
+      ],
+      "non_contract_patch_blocks_equal": 12,
+      "recomputed_tree_from_fixed_base_and_candidate_blob_ids": "3b71f862942a121e424c6b67e02db3709bf2121e",
+      "exact_paths": 13
+    },
+    "reviewer_reported": {
+      "ci_int": [
+        142,
+        101
+      ],
+      "ci_policy": [
+        74,
+        100
+      ],
+      "fu_runner": [
+        41,
+        41
+      ],
+      "impact": "FULL, high_risk ci, selected 35",
+      "static_checks": "PASS, workflow budget 7",
+      "run_contracts": "PASS NO_ELIGIBLE_INT_TARGET on main",
+      "independence": "Claude reconstructed B and prepared C; not fully independent. Codex independently verified B and B-prime artifacts; ChatGPT inspected artifacts and source, not full local execution."
+    },
+    "int00": {
+      "status": "REUSED_NOT_EXECUTABLE_ON_MAIN",
+      "run": 46703357381,
+      "job": 142842808704,
+      "attempt": 1,
+      "python_tests": 12,
+      "native_tests": 2,
+      "v4_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+      "v4_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+      "source": "issuer read GitHub job log; v4 unchanged"
+    },
+    "hosted": "NOT_TESTED"
+  },
+  "release": {
+    "allowed": "Local exact-tree reproduction and one local source commit only. No push or PR until separate exact pre-PR authorization and readback.",
+    "merge": "NOT_AUTHORIZED",
+    "pending": [
+      "strict required-check readback (S-9)",
+      "hosted PR Safety FULL exact HEAD attempt 1 with storage_after_modules success",
+      "Owner dispatch Full exact HEAD after PR Safety completed",
+      "static-contracts success",
+      "independent review and merge Decision",
+      "post-merge merge_check and lightweight readback",
+      "first natural high-risk PR effect measurement"
+    ],
+    "forbidden": [
+      "additional implementation",
+      "new PR beyond one CI-CONS-01 PR",
+      "force or direct main write",
+      "change protections, GPG pins or safety gates",
+      "real AWS/state/paid operations",
+      "M2 or other gate release"
+    ]
+  }
+}

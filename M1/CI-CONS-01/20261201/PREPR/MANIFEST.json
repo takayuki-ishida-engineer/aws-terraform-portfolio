@@ -1,0 +1,18 @@
+{
+  "publication_decision_id": "OD-CI-CONS-01-PREPR-20261201-PUB",
+  "prior_evidence": "2c3def86168e8ab1cc208c5cc99978087838a324",
+  "files": [
+    {
+      "path": "CI_CONS_01_PrePR_Decision.json",
+      "sha256": "2215a97c9e5ae7be31efd0f203c206258a4e0ed9f42092118e56426b6cdebe63"
+    },
+    {
+      "path": "Security_Record_Original.json",
+      "sha256": "b195f563794f334dbcb33c3be5a20dee8af897f49b2dfaa000cc669f601bb2b9"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "8883d894be63ae802f0b3a47c180d4b3b64ccaba49ca5e008b6f4b596cb99d37"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-12-01T20:27:00+00:00",
+  "valid_until": "2026-12-04T20:27:00+00:00",
+  "readback": {
+    "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+    "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+    "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+    "dispositions": {
+      "NOT_AFFECTED_SCOPED": 33,
+      "NONBLOCKING_RESIDUAL_RISK": 55,
+      "UNDER_INVESTIGATION": 0
+    },
+    "trigger_events": []
+  },
+  "limits": "PROSPECTIVE CANDIDATE (Claude technical requalification proposal; formal issuance by delegated ChatGPT Decision OD-CI-CONS-01 only). Scope: CI-CONS-01 tree 7b0312ed on base 8488fa22 (adopted by OD-CI-CONS-01-INVENTORY-REQUALIFICATION; REG-R2 record superseded for this delta, not extended); fixed historical core/finding index unchanged (33/55/0). closure: 10 reviewed source blobs (Full CI pull_request trigger removed; PR Safety FULL mode runs storage_after_modules; workflow budget 7); inventory delta = 49 executables/imports rows with line numbers only (path, text, order and count unchanged); actions 3, downloads 9, locks 9 unchanged; no new Action/download/version/tool/subprocess. trust: unchanged REG-R2 model; required check, trusted premerge bytes and Emulator workflows unchanged. Advisory readback 2026-12-01T20:27Z: OSV Go stdlib 1.26.10 / x/crypto 0.57.0 / x/net 0.60.0 / gnupg2 2.4.4-2ubuntu17.6 no entries modified after 2026-12-01T16:25Z (existing GO-2026-6859/5932/6860/6866 and UBUNTU-CVE-2022-3219/2026-105712 dispositions unchanged; GO-2026-6809 fixed in Terraform 1.17.0 go1.26.10); KEV 2026.11.30 no additions in scope; gpg/gpgv equal qualified pins. Not a fresh full closure scan; hosted runner Python/OS not independently scanned. Revoke on any closure/source/version/input change, new advisory/KEV/fixed release for scope, GPG pin mismatch, or expiry."
+}
