@@ -1,0 +1,16 @@
+{
+  "record_id": "OD-SYNC-REG-INT00-V4-MERGE-CORRECTION-20261201",
+  "files": [
+    {
+      "path": "SYNC_REG_INT00_V4_Merge_Correction.json",
+      "sha256": "f3f7d4893e93934bf33a044f6d53580802abccb8c102ddd5f815608c4831a0a1",
+      "size_bytes": 2595,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "private logs",
+    "private paths"
+  ],
+  "authority": "OD-DELEGATION-01"
+}

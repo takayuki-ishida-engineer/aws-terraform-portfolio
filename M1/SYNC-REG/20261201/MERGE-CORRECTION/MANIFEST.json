@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-SYNC-REG-INT00-V4-MERGE-CORRECTION-20261201-PUB",
+  "prior_evidence": "ae24021924007cba6675fced2c8eaec9b5b3aaca",
+  "files": [
+    {
+      "path": "SYNC_REG_INT00_V4_Merge_Correction.json",
+      "sha256": "f3f7d4893e93934bf33a044f6d53580802abccb8c102ddd5f815608c4831a0a1"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "9ec778cec22962902700eeb6ede1b350a33169f9d0d00a1f4584c2eb4fb3f9d2"
+    }
+  ]
+}

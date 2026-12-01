@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-SYNC-REG-INT00-V4-MERGE-CORRECTION-20261201",
+  "publication_decision_id": "OD-SYNC-REG-INT00-V4-MERGE-CORRECTION-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T18:31:52.337Z",
+  "task": "SYNC-REG PR 120 exact merge evidence metadata correction only",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "clauses": [
+    "02",
+    "05",
+    "06",
+    "07",
+    "33"
+  ],
+  "prior_evidence": "ae24021924007cba6675fced2c8eaec9b5b3aaca",
+  "dependency_refs": [
+    "OD-SYNC-REG-INT00-V4-MERGE-20261201"
+  ],
+  "supersedes_claim": "REDISTRIBUTION_INVENTORY.json files[0].size_bytes only; original internal integrity PASS was premature",
+  "exact_scope": {
+    "pr": 120,
+    "base": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "head": "30f5f9620f3caf025c34eed7dbca862219ecd641",
+    "decision_path": "M1/SYNC-REG/20261201/MERGE/SYNC_REG_INT00_V4_Merge_Decision.json",
+    "inventory_path": "M1/SYNC-REG/20261201/MERGE/REDISTRIBUTION_INVENTORY.json",
+    "manifest_path": "M1/SYNC-REG/20261201/MERGE/MANIFEST.json"
+  },
+  "correction": {
+    "field": "files[0].size_bytes",
+    "previous": 7518,
+    "corrected": 7520,
+    "reason": "UTF-16 string length was used instead of UTF-8 byte length; the original decision bytes and SHA-256 are unchanged.",
+    "original_decision_sha256": "5f4fe5cfa69f6dd1ac513b71086664845083abff1665b0b6fb506a7ad8102fb8",
+    "original_inventory_sha256": "db9eda30c4b092789862d09640eef9fff8b5fc4085ce8460e8d76a8bdc36685a",
+    "original_manifest_sha256": "5162b134a0a5998fd2c7534d5bbdf749fb3c33d7672aadb9992d15bb3bc6b8e7",
+    "index_size_bytes": 7520
+  },
+  "verification": {
+    "method": "Readback from immutable GitHub commit; UTF-8 byte count and SHA-256 recomputation with known-answer check",
+    "all_three_registered_digests_match": true,
+    "decision_characters": 7518,
+    "decision_utf8_bytes": 7520
+  },
+  "status": "METADATA_CORRECTED_BY_APPEND_ONLY_DECISION; EXACT_MERGE_AUTHORITY_RETAINED_SUBJECT_TO_FINAL_GATES",
+  "conditions": [
+    "Use corrected size 7520 when interpreting the original inventory; retain every original blob and prior index entry unchanged.",
+    "No source, CI, protection, security, scope, independent review or risk waiver changes.",
+    "Recheck exact PR head/base/tree and latest hosted gates before squash."
+  ],
+  "remaining": [
+    "Remote readback of this correction publication",
+    "PR 120 final premerge verification and squash",
+    "INT-00 v4 postmerge acceptance"
+  ]
+}
