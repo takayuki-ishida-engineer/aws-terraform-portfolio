@@ -1,0 +1,48 @@
+{
+  "blocked_decisions": [
+    "D-04-EX01"
+  ],
+  "excluded_from_int00": [
+    "infra/modules/s3_secure_bucket"
+  ],
+  "regional_exceptions": [
+    {
+      "approval_ref": "D-08",
+      "basis": "APPROVED_DECISION",
+      "exception_id": "RX-01",
+      "provider_alias": "aws.us_east_1",
+      "purpose": "cloudfront_viewer_certificate",
+      "resource_region": "us-east-1",
+      "resource_type": "aws_acm_certificate",
+      "rule": "Only for CloudFront viewer certificates; one certificate per distribution; in a us-east-1 deployment the default provider is used and no duplicate is created (R5)."
+    },
+    {
+      "approval_ref": "D-14",
+      "basis": "APPROVED_DECISION",
+      "exception_id": "RX-02",
+      "provider_alias": "aws.us_east_1",
+      "purpose": "cloudfront_web_acl",
+      "resource_region": "us-east-1",
+      "resource_type": "aws_wafv2_web_acl",
+      "rule": "Only scope=CLOUDFRONT web ACLs; regional web ACLs stay in the deployment region."
+    },
+    {
+      "basis": "SERVICE_INHERENT_GLOBAL",
+      "exception_id": "RX-03",
+      "provider_alias": "aws",
+      "purpose": "cloudfront_distribution",
+      "resource_region": "global",
+      "resource_type": "aws_cloudfront_distribution"
+    },
+    {
+      "basis": "SERVICE_INHERENT_GLOBAL",
+      "exception_id": "RX-04",
+      "provider_alias": "aws",
+      "purpose": "global_iam",
+      "resource_region": "global",
+      "resource_type": "aws_iam_role",
+      "rule": "IAM roles/policies are global; names still carry project and environment."
+    }
+  ],
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+}

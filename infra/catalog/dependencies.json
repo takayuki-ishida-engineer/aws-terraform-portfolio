@@ -1,0 +1,3227 @@
+{
+  "phase_edges": [
+    {
+      "consumer": "network-protection:dns",
+      "edge_id": "E001",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network-protection:firewall",
+      "edge_id": "E002",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network-protection:firewall",
+      "edge_id": "E003",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "dns-policy-ref",
+      "on_missing": "BLOCK",
+      "producer": "network-protection:dns",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network-protection:ready",
+      "edge_id": "E004",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "firewall-ref",
+      "on_missing": "BLOCK",
+      "producer": "network-protection:firewall",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:protected-routes",
+      "edge_id": "E005",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "firewall-readiness",
+      "on_missing": "BLOCK",
+      "producer": "network-protection:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:protected-routes",
+      "edge_id": "E006",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:ready",
+      "edge_id": "E007",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:ready",
+      "edge_id": "E008",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "route-readiness",
+      "on_missing": "BLOCK",
+      "producer": "network:protected-routes",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "protected_network",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:base",
+      "edge_id": "E009",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v1",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "rev6_change": "R10-03: legacy consumer validates interface_version==1 (fixed source platform/variables.tf, developer-access/variables.tf, scripts/local-workflow/handoff.py). Bound to existing output \"network\"; migration to network-v2 is a separate E2 interface change.",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "developer-access:base",
+      "edge_id": "E010",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v1",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "rev6_change": "R10-03: legacy consumer validates interface_version==1 (fixed source platform/variables.tf, developer-access/variables.tf, scripts/local-workflow/handoff.py). Bound to existing output \"network\"; migration to network-v2 is a separate E2 interface change.",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:resource",
+      "edge_id": "E011",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ec2-service:base",
+      "edge_id": "E012",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:base",
+      "edge_id": "E013",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "vpc_data_streaming",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E014",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "vpc_data_warehouse",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:base",
+      "edge_id": "E015",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_network_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:base",
+      "edge_id": "E016",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_network_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:base",
+      "edge_id": "E017",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_platform_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:base",
+      "edge_id": "E018",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_platform_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:base",
+      "edge_id": "E019",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_api_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:base",
+      "edge_id": "E020",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_api_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "serverless-api:base",
+      "edge_id": "E021",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_serverless_api_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "serverless-api:base",
+      "edge_id": "E022",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_serverless_api_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "registry:base",
+      "edge_id": "E023",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_registry_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "registry:base",
+      "edge_id": "E024",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_registry_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:base",
+      "edge_id": "E025",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_security_baseline_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:base",
+      "edge_id": "E026",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_security_baseline_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network-protection:firewall",
+      "edge_id": "E027",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_network_protection_firewall",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network-protection:firewall",
+      "edge_id": "E028",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_network_protection_firewall",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:base",
+      "edge_id": "E029",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_edge_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:base",
+      "edge_id": "E030",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_edge_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:resource",
+      "edge_id": "E031",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_database_resource",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:resource",
+      "edge_id": "E032",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_database_resource",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E033",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_observability_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E034",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_observability_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:base",
+      "edge_id": "E035",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_ops_automation_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:base",
+      "edge_id": "E036",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_ops_automation_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "backup:vault",
+      "edge_id": "E037",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_backup_vault",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "backup:vault",
+      "edge_id": "E038",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_backup_vault",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:base",
+      "edge_id": "E039",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_data_streaming_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:base",
+      "edge_id": "E040",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_data_streaming_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E041",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_data_warehouse_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E042",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_data_warehouse_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:prerequisites",
+      "edge_id": "E043",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_platform_addons_prerequisites",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:prerequisites",
+      "edge_id": "E044",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_platform_addons_prerequisites",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ec2-service:base",
+      "edge_id": "E045",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_ec2_service_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ec2-service:base",
+      "edge_id": "E046",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_ec2_service_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:certificate-ready",
+      "edge_id": "E047",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "pki-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:backend-ready",
+      "edge_id": "E048",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "api-ref",
+      "on_missing": "BLOCK",
+      "producer": "api:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:backend-ready",
+      "edge_id": "E049",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "certificate-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:certificate-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "backend_mtls",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:backend-ready",
+      "edge_id": "E050",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "platform-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "api_eks_backend",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:backend-ready",
+      "edge_id": "E051",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "explicit-serverless-ref",
+      "on_missing": "BLOCK",
+      "producer": "serverless-api:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "api_explicit_serverless_dependency",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:origin-ready",
+      "edge_id": "E052",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "edge-ref",
+      "on_missing": "BLOCK",
+      "producer": "edge:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:origin-ready",
+      "edge_id": "E053",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "api-ref",
+      "on_missing": "BLOCK",
+      "producer": "api:backend-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "edge_rest_origin",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:origin-ready",
+      "edge_id": "E054",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "certificate-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:certificate-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "origin_mtls",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:prerequisites",
+      "edge_id": "E055",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "platform-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:prerequisites",
+      "edge_id": "E056",
+      "evidence_gate_ids": [
+        "B-02",
+        "B-03",
+        "B-07",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B02",
+        "B03",
+        "B07",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "artifact-ref",
+      "on_missing": "BLOCK",
+      "producer": "registry:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "addons_private_artifacts",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:protected-bootstrap",
+      "edge_id": "E057",
+      "evidence_gate_ids": [
+        "B-02",
+        "B-03",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B02",
+        "B03",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "bootstrap-input",
+      "on_missing": "BLOCK",
+      "producer": "platform-addons:prerequisites",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:argo-ready",
+      "edge_id": "E058",
+      "evidence_gate_ids": [
+        "B-04",
+        "V-01",
+        "V-02"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "V01",
+        "V02"
+      ],
+      "graph": "deploy",
+      "interface_id": "protected-bootstrap-evidence",
+      "on_missing": "BLOCK",
+      "producer": "platform-addons:protected-bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:workloads",
+      "edge_id": "E059",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "bootstrap-readiness",
+      "on_missing": "BLOCK",
+      "producer": "platform-addons:protected-bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:workloads",
+      "edge_id": "E060",
+      "evidence_gate_ids": [
+        "V-01",
+        "V-02"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "V02"
+      ],
+      "graph": "deploy",
+      "interface_id": "argo-readiness",
+      "on_missing": "BLOCK",
+      "producer": "platform-addons:argo-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "managed_argo",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:protected",
+      "edge_id": "E061",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "database-ref",
+      "on_missing": "BLOCK",
+      "producer": "database:resource",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "backup:association",
+      "edge_id": "E062",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "vault-ref",
+      "on_missing": "BLOCK",
+      "producer": "backup:vault",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "backup:association",
+      "edge_id": "E063",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backup-target-ref",
+      "on_missing": "BLOCK",
+      "producer": "database:resource",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "backup_database",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:protected",
+      "edge_id": "E064",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backup-coverage",
+      "on_missing": "BLOCK",
+      "producer": "backup:association",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "backup_database",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:signals",
+      "edge_id": "E065",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "telemetry-ref",
+      "on_missing": "BLOCK",
+      "producer": "observability:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:dispatch",
+      "edge_id": "E066",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "operations-ref",
+      "on_missing": "BLOCK",
+      "producer": "ops-automation:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:dispatch",
+      "edge_id": "E067",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "signal-ref",
+      "on_missing": "BLOCK",
+      "producer": "observability:signals",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "ops_observability",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:delivery",
+      "edge_id": "E068",
+      "evidence_gate_ids": [
+        "B-06",
+        "B-07",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B06",
+        "B07",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "stream-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-streaming:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:delivery",
+      "edge_id": "E069",
+      "evidence_gate_ids": [
+        "B-05",
+        "B-06",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "B06",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "data-sink-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "stream_warehouse_sink",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:mwaa-ready",
+      "edge_id": "E070",
+      "evidence_gate_ids": [
+        "B-01",
+        "B-04",
+        "B-07"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B01",
+        "B04",
+        "B07"
+      ],
+      "graph": "deploy",
+      "interface_id": "warehouse-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:dag",
+      "edge_id": "E071",
+      "evidence_gate_ids": [
+        "B-01",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B01",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "mwaa-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:mwaa-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:dag",
+      "edge_id": "E072",
+      "evidence_gate_ids": [
+        "B-01",
+        "B-05",
+        "B-07",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B01",
+        "B05",
+        "B07",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "dbt-execution-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform-addons:workloads",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "mwaa_dbt",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:dag",
+      "edge_id": "E073",
+      "evidence_gate_ids": [
+        "B-06",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B06",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "data-route-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-streaming:delivery",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "dag_stream_input",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network:base",
+      "edge_id": "E074",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_network",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:base",
+      "edge_id": "E075",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_platform",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:base",
+      "edge_id": "E076",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_api",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "serverless-api:base",
+      "edge_id": "E077",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_serverless_api",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "registry:base",
+      "edge_id": "E078",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_registry",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "developer-access:base",
+      "edge_id": "E079",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_developer_access",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "kms:base",
+      "edge_id": "E080",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_kms",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "access:base",
+      "edge_id": "E081",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_access",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:base",
+      "edge_id": "E082",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_security_baseline",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "network-protection:dns",
+      "edge_id": "E083",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_network_protection",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:base",
+      "edge_id": "E084",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_edge",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:resource",
+      "edge_id": "E085",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_database",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E086",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_observability",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:base",
+      "edge_id": "E087",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_ops_automation",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "backup:vault",
+      "edge_id": "E088",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_backup",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:base",
+      "edge_id": "E089",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_data_streaming",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E090",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_data_warehouse",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:prerequisites",
+      "edge_id": "E091",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_platform_addons",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ec2-service:base",
+      "edge_id": "E092",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_ec2_service",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    }
+  ],
+  "predicates": {
+    "access_api_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "api"
+          },
+          {
+            "eq": [
+              "identity_source:api",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_backup_vault": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "backup"
+          },
+          {
+            "eq": [
+              "identity_source:backup",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_data_streaming_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "data-streaming"
+          },
+          {
+            "eq": [
+              "identity_source:data-streaming",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_data_warehouse_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "data-warehouse"
+          },
+          {
+            "eq": [
+              "identity_source:data-warehouse",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_database_resource": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "database"
+          },
+          {
+            "eq": [
+              "identity_source:database",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_ec2_service_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "ec2-service"
+          },
+          {
+            "eq": [
+              "identity_source:ec2-service",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_edge_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "edge"
+          },
+          {
+            "eq": [
+              "identity_source:edge",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_network_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "network"
+          },
+          {
+            "eq": [
+              "identity_source:network",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_network_protection_firewall": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "network-protection"
+          },
+          {
+            "eq": [
+              "identity_source:network-protection",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_observability_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "observability"
+          },
+          {
+            "eq": [
+              "identity_source:observability",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_ops_automation_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "ops-automation"
+          },
+          {
+            "eq": [
+              "identity_source:ops-automation",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_platform_addons_prerequisites": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "platform-addons"
+          },
+          {
+            "eq": [
+              "identity_source:platform-addons",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_platform_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "platform"
+          },
+          {
+            "eq": [
+              "identity_source:platform",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_registry_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "registry"
+          },
+          {
+            "eq": [
+              "identity_source:registry",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_security_baseline_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "security-baseline"
+          },
+          {
+            "eq": [
+              "identity_source:security-baseline",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "access_serverless_api_base": {
+      "expr": {
+        "all": [
+          {
+            "sel": "access"
+          },
+          {
+            "sel": "serverless-api"
+          },
+          {
+            "eq": [
+              "identity_source:serverless-api",
+              "access_root"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R02; legacy roots default identity_source=existing_input (zero-diff)"
+    },
+    "addons_private_artifacts": {
+      "expr": {
+        "sel": "platform-addons"
+      },
+      "gates": [
+        "B-02",
+        "B-03",
+        "B-07"
+      ],
+      "note": "all non-AWS-managed add-on images come from the private mirror (F18, D-15)"
+    },
+    "api_eks_backend": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:api.v7_backend",
+              "private_nlb"
+            ]
+          },
+          {
+            "sel": "platform"
+          }
+        ]
+      },
+      "gates": [],
+      "note": "P0-01 NLB ARN from platform output private_ingress"
+    },
+    "api_explicit_serverless_dependency": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:api.v7_backend",
+              "lambda"
+            ]
+          },
+          {
+            "sel": "serverless-api"
+          },
+          {
+            "approved": "IFC:explicit-serverless-ref"
+          }
+        ]
+      },
+      "gates": [],
+      "note": "explicit-serverless-ref must be accepted at INT-00 review"
+    },
+    "backend_mtls": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:api.v7_backend",
+              "private_nlb"
+            ]
+          },
+          {
+            "cap": "pki"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "V7 private backend uses P0-03 client certificate"
+    },
+    "backup_database": {
+      "expr": {
+        "all": [
+          {
+            "sel": "backup"
+          },
+          {
+            "sel": "database"
+          },
+          {
+            "eq": [
+              "flag:database.backup_mode",
+              "continuous"
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-04",
+        "B-05"
+      ],
+      "note": "native mode: RDS PITR owns retention, no association edge"
+    },
+    "cmk_api_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "api"
+          },
+          {
+            "key_consumer": "api"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_backup_vault": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "backup"
+          },
+          {
+            "key_consumer": "backup"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_data_streaming_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "data-streaming"
+          },
+          {
+            "key_consumer": "data-streaming"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_data_warehouse_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "data-warehouse"
+          },
+          {
+            "key_consumer": "data-warehouse"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_database_resource": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "database"
+          },
+          {
+            "key_consumer": "database"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_ec2_service_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "ec2-service"
+          },
+          {
+            "key_consumer": "ec2-service"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_edge_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "edge"
+          },
+          {
+            "key_consumer": "edge"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_network_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "network"
+          },
+          {
+            "key_consumer": "network"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_network_protection_firewall": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "network-protection"
+          },
+          {
+            "key_consumer": "network-protection"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_observability_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "observability"
+          },
+          {
+            "key_consumer": "observability"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_ops_automation_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "ops-automation"
+          },
+          {
+            "key_consumer": "ops-automation"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_platform_addons_prerequisites": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "platform-addons"
+          },
+          {
+            "key_consumer": "platform-addons"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_platform_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "platform"
+          },
+          {
+            "key_consumer": "platform"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_registry_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "registry"
+          },
+          {
+            "key_consumer": "registry"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_security_baseline_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "security-baseline"
+          },
+          {
+            "key_consumer": "security-baseline"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "cmk_serverless_api_base": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:kms_mode",
+              "customer_managed"
+            ]
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "sel": "serverless-api"
+          },
+          {
+            "key_consumer": "serverless-api"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "OD-R03 typed per-resource key matrix; legacy tfstate SSE-S3 and ECR AES256 never converted"
+    },
+    "dag_stream_input": {
+      "expr": {
+        "all": [
+          {
+            "sel": "data-streaming"
+          },
+          {
+            "sel": "data-warehouse"
+          },
+          {
+            "route": "stream_to_dag"
+          }
+        ]
+      },
+      "gates": [
+        "B-06"
+      ],
+      "note": "route catalog"
+    },
+    "edge_rest_origin": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:edge.cloudfront",
+              true
+            ]
+          },
+          {
+            "sel": "api"
+          }
+        ]
+      },
+      "gates": [],
+      "note": ""
+    },
+    "managed_argo": {
+      "expr": {
+        "sel": "platform-addons"
+      },
+      "gates": [
+        "V-02"
+      ],
+      "note": "Argo CD EKS capability is the standard workload deployer (DP-04, OD-R07)"
+    },
+    "mwaa_dbt": {
+      "expr": {
+        "all": [
+          {
+            "sel": "data-warehouse"
+          },
+          {
+            "sel": "platform-addons"
+          }
+        ]
+      },
+      "gates": [
+        "B-01",
+        "B-05",
+        "B-07"
+      ],
+      "note": "dbt runs as an EKS Pod launched by MWAA (X15)"
+    },
+    "ops_observability": {
+      "expr": {
+        "all": [
+          {
+            "sel": "observability"
+          },
+          {
+            "sel": "ops-automation"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": ""
+    },
+    "origin_mtls": {
+      "expr": {
+        "all": [
+          {
+            "eq": [
+              "flag:edge.origin_mtls",
+              true
+            ]
+          },
+          {
+            "eq": [
+              "flag:edge.cloudfront",
+              true
+            ]
+          },
+          {
+            "cap": "pki"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "X07"
+    },
+    "protected_network": {
+      "expr": {
+        "all": [
+          {
+            "sel": "network-protection"
+          },
+          {
+            "eq": [
+              "flag:security.network_firewall",
+              true
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-04",
+        "B-05"
+      ],
+      "note": "X05 staged activation"
+    },
+    "s3_access": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "access"
+          },
+          {
+            "eq": [
+              "backend_mode:access",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_api": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "api"
+          },
+          {
+            "eq": [
+              "backend_mode:api",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_backup": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "backup"
+          },
+          {
+            "eq": [
+              "backend_mode:backup",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_data_streaming": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "data-streaming"
+          },
+          {
+            "eq": [
+              "backend_mode:data-streaming",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_data_warehouse": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "data-warehouse"
+          },
+          {
+            "eq": [
+              "backend_mode:data-warehouse",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_database": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "database"
+          },
+          {
+            "eq": [
+              "backend_mode:database",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_developer_access": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "developer-access"
+          },
+          {
+            "eq": [
+              "backend_mode:developer-access",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_ec2_service": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "ec2-service"
+          },
+          {
+            "eq": [
+              "backend_mode:ec2-service",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_edge": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "edge"
+          },
+          {
+            "eq": [
+              "backend_mode:edge",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_kms": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "kms"
+          },
+          {
+            "eq": [
+              "backend_mode:kms",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_network": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "network"
+          },
+          {
+            "eq": [
+              "backend_mode:network",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_network_protection": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "network-protection"
+          },
+          {
+            "eq": [
+              "backend_mode:network-protection",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_observability": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "observability"
+          },
+          {
+            "eq": [
+              "backend_mode:observability",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_ops_automation": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "ops-automation"
+          },
+          {
+            "eq": [
+              "backend_mode:ops-automation",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_platform": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "platform"
+          },
+          {
+            "eq": [
+              "backend_mode:platform",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_platform_addons": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "platform-addons"
+          },
+          {
+            "eq": [
+              "backend_mode:platform-addons",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_registry": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "registry"
+          },
+          {
+            "eq": [
+              "backend_mode:registry",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_security_baseline": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "security-baseline"
+          },
+          {
+            "eq": [
+              "backend_mode:security-baseline",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "s3_serverless_api": {
+      "expr": {
+        "all": [
+          {
+            "sel": "tfstate"
+          },
+          {
+            "sel": "serverless-api"
+          },
+          {
+            "eq": [
+              "backend_mode:serverless-api",
+              "S3"
+            ]
+          }
+        ]
+      },
+      "gates": [],
+      "note": "DEV default LOCAL; S3 only through untracked backend_override; STG/PROD remote backend is a later phase"
+    },
+    "stream_warehouse_sink": {
+      "expr": {
+        "all": [
+          {
+            "sel": "data-streaming"
+          },
+          {
+            "sel": "data-warehouse"
+          },
+          {
+            "route": "stream_to_warehouse"
+          }
+        ]
+      },
+      "gates": [
+        "B-05",
+        "B-06"
+      ],
+      "note": "route catalog"
+    },
+    "vpc_data_streaming": {
+      "expr": {
+        "all": [
+          {
+            "cap": "streaming_platform"
+          },
+          {
+            "sel": "data-streaming"
+          }
+        ]
+      },
+      "gates": [],
+      "note": ""
+    },
+    "vpc_data_warehouse": {
+      "expr": {
+        "all": [
+          {
+            "cap": "data_platform"
+          },
+          {
+            "sel": "data-warehouse"
+          }
+        ]
+      },
+      "gates": [],
+      "note": ""
+    }
+  },
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+}
