@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-CI-FIX-REG-R1-ACCEPT-20261201-PUB",
+  "prior_evidence": "352891929797b7b6eacc8e3e1c4fbd974fa701c9",
+  "files": [
+    {
+      "path": "REG_R1_Acceptance.json",
+      "sha256": "a022220026527820d5e3eaa170db0cb976d6a937d7ce81d298f42a567b1d9762"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "2267e1bd9da003174c151cadb207768577adcf85e2f6fee0ac28a0b4847bd165"
+    }
+  ]
+}
