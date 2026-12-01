@@ -2276,6 +2276,28 @@
       "redistribution_inventory_sha256": "9ec778cec22962902700eeb6ede1b350a33169f9d0d00a1f4584c2eb4fb3f9d2",
       "manifest_path": "M1/SYNC-REG/20261201/MERGE-CORRECTION/MANIFEST.json",
       "manifest_sha256": "636792532a6193ebbe96d5b1214875c3830becb235f877a9d9131bbf101898db"
+    },
+    {
+      "artifact_id": "OD-INT00-V4-ACCEPT-20261201",
+      "task_id": "INT-00",
+      "artifact_type": "exact-int00-v4-technical-acceptance",
+      "source_baseline_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+      "source_baseline_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+      "original_filename": "INT00_V4_Acceptance.json",
+      "repository_relative_path": "M1/INT-00/20261201/V4-ACCEPTANCE/INT00_V4_Acceptance.json",
+      "size_bytes": 4985,
+      "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b",
+      "authority": "OD-DELEGATION-01",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-INT00-V4-ACCEPT-20261201-PUB",
+      "publication_date_utc": "2026-12-01",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PRIOR_CLAUDE_PREMERGE_PASS; EXACT_POSTMERGE_READBACK_PASS",
+      "redistribution_inventory_path": "M1/INT-00/20261201/V4-ACCEPTANCE/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "e32c467d91c55414461f0403faed4e5e83c7985c0e7b64acc3cbbf5372e180e3",
+      "manifest_path": "M1/INT-00/20261201/V4-ACCEPTANCE/MANIFEST.json",
+      "manifest_sha256": "dcf89addabfd6a1c868a1531af7106c53848a9a56dca9cfbdc7c2ac4e2242968"
     }
   ]
 }

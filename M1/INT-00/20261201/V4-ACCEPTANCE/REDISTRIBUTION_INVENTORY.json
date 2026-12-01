@@ -1,0 +1,16 @@
+{
+  "record_id": "OD-INT00-V4-ACCEPT-20261201",
+  "files": [
+    {
+      "path": "INT00_V4_Acceptance.json",
+      "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b",
+      "size_bytes": 4985,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "private logs",
+    "private paths"
+  ],
+  "authority": "OD-DELEGATION-01"
+}

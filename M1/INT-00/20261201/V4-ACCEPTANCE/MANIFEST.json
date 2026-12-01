@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-INT00-V4-ACCEPT-20261201-PUB",
+  "prior_evidence": "02caa06fc3794ea59677f542aea660d23b4eedd7",
+  "files": [
+    {
+      "path": "INT00_V4_Acceptance.json",
+      "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "e32c467d91c55414461f0403faed4e5e83c7985c0e7b64acc3cbbf5372e180e3"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V4-ACCEPT-20261201",
+  "publication_decision_id": "OD-INT00-V4-ACCEPT-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T18:35:29.265Z",
+  "task": "M1 Step 3 INT-00 v4 exact reprojection technical acceptance",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "05",
+    "06",
+    "08",
+    "18",
+    "32",
+    "33"
+  ],
+  "prior_evidence": "02caa06fc3794ea59677f542aea660d23b4eedd7",
+  "dependency_refs": [
+    "OD-INT00-V3-ACCEPT-20261201",
+    "OD-SYNC-REG-V4-CREATE-20261201",
+    "OD-SYNC-REG-INT00-V4-MERGE-20261201",
+    "OD-SYNC-REG-INT00-V4-MERGE-CORRECTION-20261201"
+  ],
+  "exact_scope": {
+    "pr": 120,
+    "base_ref": "integration/step3-v4",
+    "S2": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "H4": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+    "T4": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+    "reviewed_head": "30f5f9620f3caf025c34eed7dbca862219ecd641",
+    "added_paths": {
+      "infra/catalog/capabilities.json": "c6c45fc46da963981285cde010dcbf3501a8baa2",
+      "infra/catalog/dependencies.json": "e225fbe020c2b884e1eea8f7f147e323214faf38",
+      "infra/catalog/directories.json": "2cc6e2cc8ced14b54ec4a6be75e88669a20e2429",
+      "infra/catalog/exclusions.json": "c3bed90688dcc845987e6a403825245efe5d40f4",
+      "infra/catalog/external_prerequisites.json": "d90770fe6c3e39052fbe659239b06fa87ee18573",
+      "infra/catalog/interfaces/contracts.json": "fd2621d1db8e18babf00102bfbe2f528bd9e8b6e",
+      "infra/catalog/ownership.json": "6699e321f6fa61de519726fad7dc782f547cbba2",
+      "infra/catalog/profiles/contracts.json": "62d228063cc3323368b90ce4cb55291b7f86d46d",
+      "infra/catalog/telemetry.json": "14ce8be2bb58ceec665c52a3c1000bf5e8a3eb1b",
+      "infra/modules/context/main.tf": "ae371e4706e86657963d55cebe15f31318422231",
+      "infra/modules/context/outputs.tf": "69d2232eeea57669ea0aeeeaefffe822ce876a73",
+      "infra/modules/context/tests/context.tftest.hcl": "294a94e21e17cc3940e402b7e103bbd9335c2166",
+      "infra/modules/context/tests/test_int00_contracts.py": "dbb46086b6023eb4224d812080791d55cdc5b323",
+      "infra/modules/context/variables.tf": "fe03a8897925eee76f105f2792f2b8cb7b96ad3a"
+    },
+    "mode": "100644"
+  },
+  "hosted": {
+    "runs": [
+      {
+        "id": 46703357190,
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      {
+        "id": 46703357723,
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      {
+        "id": 46703357381,
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      {
+        "id": 46703357195,
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      {
+        "id": 46716011576,
+        "attempt": 1,
+        "conclusion": "success"
+      }
+    ],
+    "latest_trusted_status": {
+      "id": 60355620472,
+      "creator": "github-actions[bot]",
+      "app": 15368,
+      "run": 46716011576,
+      "attempt": 1,
+      "state": "success"
+    },
+    "full_mode": "FULL",
+    "python_tests": 12,
+    "native_tests": 2,
+    "qualification_source": "prior Claude review and recorded exact-head hosted evidence; latest run/job/status metadata independently read back"
+  },
+  "post_merge": {
+    "merged_at": "2026-12-01T18:34:23Z",
+    "method": "squash",
+    "parents": [
+      "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9"
+    ],
+    "tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+    "branch_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+    "added": 14,
+    "modified": 0,
+    "deleted": 0,
+    "all_blob_pins_and_modes_match": true,
+    "base_tree_leaf_count": 455,
+    "result_tree_leaf_count": 469,
+    "method_of_verification": "GitHub commit, branch, compare and complete recursive tree readback; no native CLI execution claimed"
+  },
+  "security": {
+    "record_valid_until": "2026-12-04T16:25:00Z",
+    "scope": "prior exact qualification retained; no new source or security requalification"
+  },
+  "status": "TECHNICAL_ACCEPTANCE_PASS_EXACT_INT00_V4_SCOPE_ONLY",
+  "reason": "Merged v4 tree equals reviewed tested tree; sole parent S2 and exactly fourteen registered added blobs, no other changes.",
+  "conditions": [
+    "No CI-CONS-01 or new FU changes included; no gate release beyond INT-00 acceptance.",
+    "No real AWS, protection change, force, bypass or risk waiver."
+  ],
+  "remaining": [
+    "OD-HO-06 issuance and independent M1 confirmation",
+    "M1 COMPLETE",
+    "main Anchor PR",
+    "CI-CONS-01 after anchor",
+    "M2 gates remain pending"
+  ],
+  "limits": [
+    "Claude premerge review retained; reviewer not fully independent under section 33.",
+    "Latest publisher raw log endpoint unavailable through connector; status and check run independently read back.",
+    "No new native test execution or independent security scan claimed."
+  ]
+}
