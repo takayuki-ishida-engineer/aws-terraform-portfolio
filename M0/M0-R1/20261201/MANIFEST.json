@@ -1,0 +1,16 @@
+{
+  "publication_decision_id": "OD-M0-R1-ISSUANCE-20261201-PUB",
+  "prior_evidence": "59153c441eba477c7cf362fa34ca303b271b243d",
+  "source_baseline_head": "c278488bf74585312961e2d85f8f684ee3237d1f",
+  "source_baseline_tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+  "files": [
+    {
+      "path": "M0_R1_Issuance.json",
+      "sha256": "6cd6e711133b4cb5ec619b217d1161aa262ee93c232f9bd7416274cba12f1e8a"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "deba2ccbf4be503cd685390f5158fed133f8ae00ff0a12c960f78874e0a71c1f"
+    }
+  ]
+}

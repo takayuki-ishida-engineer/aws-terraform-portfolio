@@ -2012,6 +2012,28 @@
       "redistribution_inventory_sha256": "7f17612a33fbbe266f8c208811033af28592bd28bda3d87f013bb3a40bde9e4a",
       "manifest_path": "M1/INT-00/20261201/ACCEPTANCE/MANIFEST.json",
       "manifest_sha256": "930ab92cbd433b21f17a957b34af980cbeeb259446ce71aae49f9602f7f9a82c"
+    },
+    {
+      "artifact_id": "OD-M0-R1-ISSUANCE-20261201",
+      "task_id": "M0-POLICY",
+      "artifact_type": "prospective-plan-binding-delegated-issuance",
+      "source_baseline_head": "c278488bf74585312961e2d85f8f684ee3237d1f",
+      "source_baseline_tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+      "original_filename": "M0_R1_Issuance.json",
+      "repository_relative_path": "M0/M0-R1/20261201/M0_R1_Issuance.json",
+      "size_bytes": 6582,
+      "sha256": "6cd6e711133b4cb5ec619b217d1161aa262ee93c232f9bd7416274cba12f1e8a",
+      "authority": "OD-DELEGATION-01, policy section 02; delegated acceptance and publication, not a new Owner approval",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-M0-R1-ISSUANCE-20261201-PUB",
+      "publication_date_utc": "2026-12-01",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PLAN_REVIEW_PASS_REVIEWER_REPORTED; PUBLICATION_READBACK_PENDING",
+      "redistribution_inventory_path": "M0/M0-R1/20261201/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "deba2ccbf4be503cd685390f5158fed133f8ae00ff0a12c960f78874e0a71c1f",
+      "manifest_path": "M0/M0-R1/20261201/MANIFEST.json",
+      "manifest_sha256": "fdfde8eb22046cbca1f87bfe984eb9264142a3209a77d8ab0c1c828101f94855"
     }
   ]
 }

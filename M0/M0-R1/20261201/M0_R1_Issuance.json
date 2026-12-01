@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-M0-R1-ISSUANCE-20261201",
+  "publication_decision_id": "OD-M0-R1-ISSUANCE-20261201-PUB",
+  "recorded_utc": "2026-12-01T01:36:44Z",
+  "authority": "OD-DELEGATION-01, policy section 02; delegated acceptance and publication, not a new Owner approval",
+  "owner_approval": null,
+  "standing_authorization_reference": {
+    "evidence": "59153c441eba477c7cf362fa34ca303b271b243d",
+    "record": "OD-INT00-V3-ACCEPT-20261201",
+    "sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+    "meaning": "prior standing authorization reference, not a fresh approval"
+  },
+  "status": "M0_R1_PROSPECTIVE_PLAN_REVIEWED_DELEGATED_ACCEPTED_AND_ISSUED",
+  "task": "M0 prospective re-baseline; no historical approval reconstruction",
+  "version": "MASTER POLICY v15.7, unchanged",
+  "policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan": {
+    "filename": "02_Implementation_Task_Contracts.json",
+    "bytes": 717150,
+    "sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+    "encoding": "exact raw PDF attachment bytes",
+    "policy_bytes": 1354531
+  },
+  "attachments_sha256": {
+    "01": "95cdc7d63519e65c9bc55b7c96dc8a9385e09d1f94acb27d6896e5b6769efa78",
+    "02": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+    "03": "2825f981e51a17eb5188bb632cd92116afce18f7a9495076644fcb5d81f333d2",
+    "04": "01083d16817413050e465fdc62f6c70ba7d4f44d07e82177f4b6fcf0f5e0abaf",
+    "ANNEX_MANIFEST": "61ae6e75674a6f295c6330affb507559001b2665a2b72acdb2202b8b9644ba40",
+    "OD_PARALLEL_DRAFT": "376fbc890f5955ab9517a1149bf8d02d2c9eef5a367e516a9d70fae5dcea1bb3",
+    "FU_Draft_Packets": "308e337be9abc66527f81806db8554107e9fbf57b132ed52498fb8b4bb53c2a3"
+  },
+  "applicable_clauses": [
+    "02",
+    "03",
+    "08",
+    "08-DAG",
+    "24",
+    "25",
+    "26",
+    "32",
+    "33",
+    "A"
+  ],
+  "baseline": {
+    "main": {
+      "head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+      "tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+      "protected": true
+    },
+    "integration": {
+      "ref": "integration/step3-v3",
+      "head": "c278488bf74585312961e2d85f8f684ee3237d1f",
+      "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+      "protected": true
+    },
+    "prior_evidence": "59153c441eba477c7cf362fa34ca303b271b243d",
+    "open_prs": 0
+  },
+  "chain": [
+    {
+      "id": "M0-PLAN-R1",
+      "status": "FIXED_PROSPECTIVE_PLAN",
+      "original_missing": "M0-D01-D04 and historical approved plan digest unavailable; no backdating"
+    },
+    {
+      "id": "M0-REVIEW-R1",
+      "status": "PASS_REVIEWER_REPORTED",
+      "reviewed_utc": "2026-12-01T01:33:00Z",
+      "precision": "minute reported by reviewer",
+      "reviewer": "Claude, user-relayed report; partial prior design/measurement involvement, not wholly independent",
+      "results": {
+        "attachments": 7,
+        "manifest": 4,
+        "dag_nodes": 42,
+        "dag_dependencies": 56,
+        "acyclic": true,
+        "task_packets": 26,
+        "fu_packets": 27,
+        "shared_contracts": 4,
+        "prior_C7_annex_01_02": "reviewer reported exact bytes equal",
+        "source_projection": "NOT_TESTED; guard refusal respected"
+      }
+    },
+    {
+      "id": "M0-OWNER-R1",
+      "status": "DELEGATED_ACCEPTANCE",
+      "depends_on": "M0-REVIEW-R1",
+      "reason": "exact existing policy and annex, review PASS, no new scope or waiver"
+    },
+    {
+      "id": "M0-POLICY-R1",
+      "status": "ISSUED_PROSPECTIVELY",
+      "depends_on": "M0-OWNER-R1",
+      "scope": "existing plan binding only; no policy text amendment or historic reconstruction"
+    }
+  ],
+  "prior_gate_refs": [
+    {
+      "id": "OD-M1-OWNER-RATIFICATION-20261129",
+      "path": "M1/M1-OWNER-RATIFICATION/20261129/M1_Owner_Ratification_Public_20261129.zip",
+      "sha256": "41a27efda0d688449ddd4f16ec375dac11866481f51ec4c5a7f9dcd267c69ae9"
+    },
+    {
+      "id": "OD-EXA-02-20261130",
+      "path": "M1/CI-FIX-EXA-02/20261130/EXA_02_Decision.json",
+      "sha256": "a2de92d2d6c46a9f7b2a8519a1b9400faf9764f85dc2fd89d12bfe86740211f3"
+    },
+    {
+      "id": "OD-G-PROOF-20261130",
+      "path": "M1/PROOF-01/20261130/G-PROOF/G_PROOF_Decision.json",
+      "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb"
+    },
+    {
+      "id": "OD-X01-X04-C7-TA-20261130",
+      "path": "M1/X01-X04/20261130/C7/C7_TA_Decision.json",
+      "sha256": "3296fd710cb7bafd6cdae50e0e5d100484878a26b06a2088a64b17f0b8d5de12"
+    },
+    {
+      "id": "OD-INT00-V3-ACCEPT-20261201",
+      "path": "M1/INT-00/20261201/ACCEPTANCE/INT00_V3_Acceptance.json",
+      "sha256": "01c18a30479412dc2e9177989b1a16d5e76653f88151a95d3fa493e551770d43"
+    }
+  ],
+  "sequence": {
+    "reg": "CI-FIX actual CI defect; existing EXA-02 dependency; main scope; separate exact writer/security/start decision and Full CI, pre-PR and premerge review",
+    "sync_reg": "separate protected successor v4 decision and exact INT-00 projection/requalification; not SYNC-LAND",
+    "od_ho_06": "issue once after v4 exact acceptance and prerequisites, fixed fragment digests and security validity",
+    "fu": "separate exact scoped PRs; no release now"
+  },
+  "c10_r1": {
+    "fixture_tests": "41/41 reviewer reported; all five findings resolved; no new execution or full FU acceptance",
+    "independent_git_projection": "NOT_TESTED"
+  },
+  "exact_scope": "decision and public derived metadata only; no production files or branch protection changes",
+  "files": [
+    "M0/M0-R1/20261201/M0_R1_Issuance.json",
+    "M0/M0-R1/20261201/REDISTRIBUTION_INVENTORY.json",
+    "M0/M0-R1/20261201/MANIFEST.json",
+    "EVIDENCE_INDEX.json"
+  ],
+  "conditions": [
+    "Retain all original gates, control floors and blockers",
+    "No actual AWS/EKS, paid operation, unapproved version, real state, waiver, direct main commits, force, bypass or automatic merge",
+    "No security renewal; prior record ceiling 2026-12-02T00:00:00Z; new exact qualification required before REG start",
+    "No OD-HO-06, REG write, FU execution or hosted acceptance implied",
+    "No prior P6-b empirical PASS claim",
+    "No evidence-to-main merge"
+  ],
+  "unmet": [
+    "REG exact candidate and fresh Security Record",
+    "v4 protected successor and exact hosted INT-00 acceptance",
+    "exact FU code revisions, fragment hashes, approval refs, OD-HO-06"
+  ],
+  "publication_scope": "derived public identity/digest/decision metadata only; no private PDF, raw reviewer report, attachments, raw logs, credentials, state or bundle"
+}

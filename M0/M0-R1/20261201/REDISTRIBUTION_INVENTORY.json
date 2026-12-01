@@ -1,0 +1,21 @@
+{
+  "record_id": "OD-M0-R1-ISSUANCE-20261201",
+  "files": [
+    {
+      "path": "M0_R1_Issuance.json",
+      "sha256": "6cd6e711133b4cb5ec619b217d1161aa262ee93c232f9bd7416274cba12f1e8a",
+      "size_bytes": 6582,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw reviewer report",
+    "Private PDF and annex bytes",
+    "Raw logs",
+    "Bundle",
+    "Patch",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public identity, scope and digest metadata only. Delegated publication decision OD-M0-R1-ISSUANCE-20261201-PUB; no new Owner approval."
+}
