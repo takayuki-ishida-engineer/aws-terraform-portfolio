@@ -82,8 +82,10 @@
     "full_only": {
       "checkout": "PR Safety CI checks out the merge commit with full history in its own first step.",
       "trigger": "Verifies the Full CI event, target pull request and exact HEAD; PR Safety CI verifies its merge commit in the impact step.",
-      "storage_after_modules": "Asserts the complete twenty-two-configuration provider sharing contract, which only a Full CI run initializes.",
       "summary": "Full CI result table over every step; PR Safety CI writes its own impact and outcome summary."
+    },
+    "full_mode": {
+      "storage_after_modules": "Asserts the complete twenty-two-configuration provider sharing contract. PR Safety CI runs it only in FULL mode, after every Terraform configuration has been initialized (OD-CI-CONS-01)."
     },
     "selectable": [
       "dev",
@@ -460,7 +462,7 @@
     ]
   },
   "high_risk_content": {
-    "comment": "Content-based high-risk detection. Terraform files that declare a resource or data source of terraform_security_types (or a provider or backend block) are listed in high_risk.terraform-security-boundary, so the Full CI path filter starts Full CI for them; impact.py check keeps that list equal to the computed set. Changed lines matching the diff keywords in the scoped files are high-risk too, but the path filter cannot see them: PR Safety CI reports REQUIRED - OWNER DISPATCH NEEDED.",
+    "comment": "Content-based high-risk detection. Terraform files that declare a resource or data source of terraform_security_types (or a provider or backend block) are listed in high_risk.terraform-security-boundary, so PR Safety CI selects FULL mode for them; impact.py check keeps that list equal to the computed set. Changed lines matching the diff keywords in the scoped files are high-risk too, and PR Safety CI reports REQUIRED - FULL MODE - SECURITY-SENSITIVE LINES.",
     "terraform_security_types": "aws_iam_[a-z0-9_]+|aws_ssoadmin_[a-z0-9_]+|aws_organizations_[a-z0-9_]+|aws_security_group[a-z0-9_]*|aws_vpc_security_group_[a-z0-9_]+|aws_vpc|aws_subnet|aws_route[a-z0-9_]*|aws_nat_gateway|aws_internet_gateway|aws_egress_only_internet_gateway|aws_vpc_endpoint[a-z0-9_]*|aws_network_acl[a-z0-9_]*|aws_eip|aws_lb[a-z0-9_]*|aws_s3_bucket_policy|aws_s3_bucket_public_access_block|aws_s3_bucket_server_side_encryption_configuration|aws_s3_bucket_versioning|aws_s3_bucket_ownership_controls|aws_s3_account_public_access_block|aws_kms_[a-z0-9_]+|aws_secretsmanager_[a-z0-9_]+|aws_eks_access_[a-z0-9_]+|aws_eks_cluster|aws_eks_pod_identity_association|aws_lambda_permission|aws_api_gateway_authorizer|aws_apigatewayv2_authorizer|aws_cognito_user_pool[a-z0-9_]*|aws_ecr_[a-z0-9_]+|aws_cloudwatch_log_resource_policy|aws_ssm_[a-z0-9_]+",
     "terraform_diff_scope": [
       "infra/**/*.tf",

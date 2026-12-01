@@ -667,8 +667,8 @@ class RunnerBoundaryTests(unittest.TestCase):
             process.stdout.close()
 
 
-EXPECTED_TESTS = 73
-EXPECTED_MUTATIONS = 97
+EXPECTED_TESTS = 74
+EXPECTED_MUTATIONS = 100
 FULL = ".github/workflows/terraform-offline-ci.yml"
 # Claude Code harness guard fixtures, frozen before the guard was written (inert JSON; never executed).
 GUARD_FIXTURES = json.loads(r"""{
@@ -1599,7 +1599,8 @@ def probe_rehearsal(module):
 
 
 def probe_high_risk_paths(module):
-    probe_workflow(module, "terraform-offline-ci.yml", "      - .gitignore\n", "", "high-risk-paths-differ-from-impact-map")
+    probe_workflow(module, "terraform-offline-ci.yml", "on:\n  workflow_call:\n",
+                   "on:\n  pull_request:\n    branches: [main]\n  workflow_call:\n", "full-ci-must-not-run-on-pull-request")
 
 
 def probe_every_pr(module):
@@ -1658,10 +1659,49 @@ def probe_generator_full_only(module):
         text = module.generate()
     except impact.ImpactError as error:
         raise AssertionError("generation must succeed without Full-CI-only steps: " + str(error)) from error
-    assert "id: trigger\n" not in text and "id: storage_after_modules\n" not in text, "Full-CI-only step copied"
+    assert "id: trigger\n" not in text and "id: summary\n" not in text, "Full-CI-only step copied"
 
 
 TREE_V, TREE_X = "e" * 40, "f" * 40
+
+def probe_generator_full_mode(module):
+    text = module.generate()
+    assert ("      - name: Measure shared provider storage after all modules\n"
+            "        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}\n"
+            "        id: storage_after_modules\n") in text, "FULL-mode step not gated on FULL mode"
+
+
+def probe_verify_full_mode(module):
+    mapping = impact.load_map(impact.Tree())
+    workflow = impact.REPO / ".github/workflows/pr-safety-ci.yml"
+    report = {"selected": list(mapping["steps"]["selectable"]), "always": list(mapping["steps"]["always"]),
+              "mode": "FULL", "shards": impact.integration_catalog.shard_catalog(mapping),
+              "selected_shards": ["shard_contracts", "shard_terraform"]}
+    data = impact.yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    ids = [step["id"] for step in data["jobs"]["shard_terraform"]["steps"] if step.get("id")]
+    results = {step_id: {"outcome": "success"} for step_id in ids}
+    results["storage_after_modules"] = {"outcome": "skipped"}
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "report.json"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        try:
+            module.verify(str(path), str(workflow), results, "shard_terraform")
+        except module.ImpactError as error:
+            assert "storage_after_modules" in str(error), str(error)
+            return
+    raise AssertionError("FULL mode accepted a skipped FULL-mode step")
+
+
+def probe_workflow_budget(module):
+    original = {key: set(value) for key, value in module.ALLOWED_TRIGGERS.items()}
+    try:
+        module.ALLOWED_TRIGGERS["extra-ci.yml"] = {"pull_request"}
+        problems = module.check_workflows()
+    finally:
+        module.ALLOWED_TRIGGERS.clear()
+        module.ALLOWED_TRIGGERS.update(original)
+    assert any(problem.startswith("workflow-budget-exceeded") for problem in problems), "workflow budget not enforced"
+
 
 
 def probe_merge_parent(module):
@@ -1811,7 +1851,7 @@ def probe_count_selects_suite(module):
 
 def probe_verdict(module):
     report = {"full_ci_required": True, "owner_dispatch_required": True, "high_risk": {"x": []}}
-    assert "OWNER DISPATCH NEEDED" in module.verdict(report), "dispatch verdict missing"
+    assert "FULL MODE - SECURITY-SENSITIVE LINES" in module.verdict(report), "security-sensitive line verdict missing"
 
 
 def probe_hard_coded_count(module):
@@ -1853,7 +1893,7 @@ MUTATIONS = [
     (SAFETY_CHECKS, 'if not PINNED.match(uses):', 'if False:', probe_pinned),
     (SAFETY_CHECKS, 'elif set(on) != ALLOWED_TRIGGERS[name]:', 'elif False:', probe_triggers),
     (SAFETY_CHECKS, 'if push.get("branches") != ["main"] or push.get("paths") != REHEARSAL_PATHS:', 'if False:', probe_rehearsal),
-    (SAFETY_CHECKS, 'or pull.get("paths") != expected:', 'or False:', probe_high_risk_paths),
+    (SAFETY_CHECKS, 'if "pull_request" in on:', 'if False:', probe_high_risk_paths),
     (SAFETY_CHECKS, 'if pull != {"branches": ["main", "integration/**"]}:', 'if False:', probe_every_pr),
     (SAFETY_CHECKS, '.get("persist-credentials") is not False:', '.get("persist-credentials") is None and False:', probe_persist),
     (SAFETY_CHECKS, '        if pattern.search(text):', '        if False:', probe_forbidden),
@@ -1921,6 +1961,12 @@ MUTATIONS = [
     (RUNNER, '    if signum != signal.SIGKILL:', '    if True:', probe_runner_kill_status),
     (RUNNER, '        signal.pthread_sigmask(signal.SIG_UNBLOCK, {signum})', '        pass', probe_runner_blocked_signal_status),
     (RUNNER, '    return 128 + signum', '    return 0', probe_runner_signal_fallback),
+    (GENERATOR, "\"${{ steps.impact.outputs.full_ci_required == 'true' }}\"",
+     "\"${{ contains(fromJSON(steps.impact.outputs.selected), 'storage_after_modules') }}\"", probe_generator_full_mode),
+    (IMPACT, '    if report.get("mode") == "FULL":\n        expected |= full_mode', '    if False:\n        expected |= full_mode',
+     probe_verify_full_mode),
+    (SAFETY_CHECKS, 'if len(ALLOWED_TRIGGERS) > WORKFLOW_BUDGET or len(names) > WORKFLOW_BUDGET:', 'if False:',
+     probe_workflow_budget),
 ]
 
 
@@ -1999,8 +2045,11 @@ class ImpactTests(unittest.TestCase):
         self.assertIn("vpc", terraform["selected"])
         self.assertTrue(terraform["full_ci_required"])
         workflow = safety_checks.yaml.safe_load((REPO / FULL).read_text(encoding="utf-8"))
-        self.assertEqual(safety_checks.triggers(workflow)["pull_request"]["paths"],
+        self.assertEqual(set(safety_checks.triggers(workflow)), {"workflow_call", "workflow_dispatch"})
+        self.assertEqual(analysis().full_ci_paths(),
                          [p for patterns in mapping["high_risk"].values() for p in patterns])
+        for pattern in (p for patterns in mapping["high_risk"].values() for p in patterns):
+            self.assertTrue(impact.matches(pattern.replace("**", "x").replace("*", "x"), [pattern]), pattern)
         settings = json.loads((REPO / ".claude/settings.json").read_text(encoding="utf-8"))
         self.assertEqual(settings["effortLevel"], "medium")
         self.assertNotIn("allow", settings["permissions"])
@@ -2146,6 +2195,13 @@ class GeneratorTests(unittest.TestCase):
         probe_generator_full_only(pr_safety_workflow)
         self.assertLess(text.index("id: emulator_contracts_ledger_check"), text.index("id: storage_final"))
         self.assertIn("selectable_step_has_own_if", fails(pr_safety_workflow.with_condition, "      - name: x\n        if: always()", "c", "x"))
+
+    def test_full_mode_runs_full_mode_steps(self):
+        probe_generator_full_mode(pr_safety_workflow)
+        probe_verify_full_mode(impact)
+        probe_workflow_budget(safety_checks)
+        self.assertIn("FULL MODE - HIGH-RISK PATHS",
+                      impact.verdict({"full_ci_required": True, "owner_dispatch_required": False, "high_risk": {"ci": []}}))
 
 
 class TriggerTests(unittest.TestCase):

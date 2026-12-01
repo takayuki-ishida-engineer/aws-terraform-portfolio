@@ -4,7 +4,9 @@
 # PR Safety CI (Owner decision 2026-11-23) runs on every pull request to main or integration under the
 # fixed check name "PR Safety CI". The impact step maps the changed files to Full CI steps
 # (scripts/ci/impact_map.json) and fails closed on unmapped paths; selected steps run
-# exactly as in Full CI. PR Safety CI PASS is never Full CI PASS.
+# exactly as in Full CI. In FULL mode every selectable and FULL-mode step runs and PR Safety
+# CI PASS on the exact HEAD is the Full CI PASS for that change (OD-CI-CONS-01); in IMPACT
+# mode PR Safety CI PASS is never Full CI PASS.
 name: PR Safety CI
 
 on:
@@ -1591,6 +1593,13 @@ jobs:
           print("Committed DEV values and preflight:", json.dumps(roots, sort_keys=True))
           PY
           git status --porcelain --ignored -- infra/services/dev/ca-central-1 | { ! grep -E 'committed|no-tfvars|local\.auto\.tfvars$|\.tfplan|backend_override\.tf$|\.tfbackend$'; }
+
+      - name: Measure shared provider storage after all modules
+        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
+        id: storage_after_modules
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/provider-storage.py" after_modules
 
       - name: Test and export the offline AWS validation toolkit
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'toolkit') }}

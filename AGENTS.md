@@ -413,10 +413,12 @@ keeps every check, count, mutation, security check and evidence contract and its
 CIs through `scripts/ci/expected_counts.py`; a count change is data only, selects the
 steps of the changed suites, never comes from observed run counts, and a decrease
 needs an `approved_reductions` record and is high-risk. It runs only:
-- automatically on a pull request that changes a high-risk path: CI, credential
-  prevention, IAM, RBAC and the Kubernetes supply chain, security boundaries,
-  provider, State, backend or account settings, and every Terraform file that declares
-  a security-boundary resource (`high_risk` in the map);
+- inside PR Safety CI in FULL mode (OD-CI-CONS-01): on a pull request that changes a
+  high-risk path (CI, credential prevention, IAM, RBAC and the Kubernetes supply chain,
+  security boundaries, provider, State, backend or account settings, and every
+  Terraform file that declares a security-boundary resource; `high_risk` in the map)
+  or security-sensitive lines, PR Safety CI runs every selectable and FULL-mode step in
+  the required check, and the Full CI workflow is not started by `pull_request`;
 - by an Owner `workflow_dispatch` on the pull request branch, naming the pull request,
   its exact 40-hex HEAD SHA and the reason: Claude's Owner-designated final task, Codex
   Root completion, an Owner-designated milestone, or a high-risk change the Owner
@@ -425,22 +427,27 @@ needs an `approved_reductions` record and is high-risk. It runs only:
 It never runs on a push to `main`, and a squash-merged HEAD is not re-run. Statuses
 are never interchangeable:
 - **PR Safety CI PASS**: PR Safety CI completed successfully on the exact pull request
-  HEAD. It is never reported as Full CI PASS.
+  HEAD. In IMPACT mode it is never reported as Full CI PASS. In FULL mode (the aggregate
+  verified mode FULL, attempt 1) it is the Full CI PASS for that change (OD-CI-CONS-01);
+  report the run ID, attempt and mode.
 - **Full CI PASS**: Full CI completed successfully on the exact pull request HEAD. A
   result for an earlier HEAD is never reused; cancelled, skipped, pending or running
   is never success.
 - **FULL CI NOT RUN**: Full CI did not run on the exact HEAD; report it in these words.
 
 Rules:
-- PR Safety CI prints a Full CI verdict: NOT REQUIRED, REQUIRED - STARTED
-  AUTOMATICALLY, or REQUIRED - OWNER DISPATCH NEEDED (security-sensitive Terraform
-  lines, real-operation guard lines or a recorded count decrease, which the path filter
-  cannot see). Fake-only implementation and count increases are NOT REQUIRED.
+- PR Safety CI prints a Full CI verdict: NOT REQUIRED (IMPACT mode), REQUIRED - FULL
+  MODE - HIGH-RISK PATHS, or REQUIRED - FULL MODE - SECURITY-SENSITIVE LINES
+  (security-sensitive Terraform lines, real-operation guard lines or a recorded count
+  decrease). Both REQUIRED verdicts run Full CI inside that PR Safety CI run
+  (OD-CI-CONS-01). Fake-only implementation and count increases are NOT REQUIRED.
 - A normal pull request needs PR Safety CI PASS. A pull request whose verdict is
   REQUIRED also needs Full CI PASS on its exact HEAD; the reviewer does not approve and
   the Owner does not merge on PR Safety CI PASS alone. A milestone (Owner-designated, Claude's designated final task, Codex
   Root completion) is complete only with Full CI PASS and PR Safety CI PASS on its
   exact HEAD, Offline Contracts success, independent review and Owner approval.
+  Under OD-CI-CONS-01 that Full CI PASS is the FULL-mode PR Safety CI PASS on the same
+  exact HEAD; no separate Full CI run is started for it.
 - Reports name the pull request URL, exact HEAD SHA, the PR Safety CI result, the Full
   CI result or FULL CI NOT RUN, and the Offline Contracts result.
 - On a CI failure: stop, read the failed step and its logs, make the smallest

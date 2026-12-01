@@ -242,7 +242,7 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(check_floor(contract, impact.load_map(impact.Tree()), counts))
         self.assertEqual({suite: counts[suite] for suite in contract["baseline_counts"]},
                          contract["baseline_counts"])
-        self.assertEqual(counts["ci_policy"], {"tests": 73, "mutations": 97})
+        self.assertEqual(counts["ci_policy"], {"tests": 74, "mutations": 100})
 
     def test_T07_count_decrease(self):
         import expected_counts
@@ -577,7 +577,7 @@ class CIFixTests(unittest.TestCase):
         self.assertEqual(pr_safety_workflow.generate(),(path/"pr-safety-ci.yml").read_text())
         for name in ("pr-safety-ci.yml","aws-emulator-contracts.yml"):
             on=safety_checks.triggers(impact.yaml.safe_load((path/name).read_text()));self.assertEqual(on["pull_request"]["branches"],["main","integration/**"])
-        self.assertEqual(safety_checks.triggers(impact.yaml.safe_load((path/"terraform-offline-ci.yml").read_text()))["pull_request"]["branches"],["main"])
+        self.assertEqual(set(safety_checks.triggers(impact.yaml.safe_load((path/"terraform-offline-ci.yml").read_text()))),{"workflow_call","workflow_dispatch"})
     def test_T70_trusted_workflow_tamper(self):
         import safety_checks,impact
         root=Path(__file__).resolve().parents[2];text=(root/".github/workflows/integration-premerge.yml").read_text();mapping=impact.load_map(impact.Tree())
@@ -618,6 +618,14 @@ class CIFixTests(unittest.TestCase):
         # so a later approved change to a probed file cannot masquerade as a
         # selection regression (no dependency on the fixed tree's file bytes).
         old=impact.Tree("947ef4090332deb6f05cfc8ba52d3aa222723e1b");cur=impact.Tree()
+        # OD-CI-CONS-01 schema projection: the fixed tree predates steps.full_mode. The strict
+        # current validator still refuses it unprojected; only storage_after_modules (full_only
+        # there, never selectable) moves, so selection inputs are unchanged and compared below.
+        with self.assertRaisesRegex(impact.ImpactError,"full_mode_shape"):impact.Analysis(old,old)
+        legacy=json.loads(old.read("scripts/ci/impact_map.json"));steps=legacy["steps"]
+        self.assertNotIn("full_mode",steps);self.assertNotIn("storage_after_modules",steps["selectable"])
+        steps["full_mode"]={"storage_after_modules":steps["full_only"].pop("storage_after_modules")}
+        old=old.with_files({"scripts/ci/impact_map.json":json.dumps(legacy)})
         a=impact.Analysis(old,old);b=impact.Analysis(cur,cur)
         for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
             x=a.select([("M",path)]);y=b.select([("M",path)])

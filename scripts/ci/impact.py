@@ -465,8 +465,12 @@ class Analysis:
     def check_map(self):
         mapping, steps = self.mapping, self.mapping["steps"]
         always, full_only, selectable = steps["always"], steps["full_only"], steps["selectable"]
-        self.always, self.selectable = list(always), list(selectable)
-        classified = list(always) + list(full_only) + list(selectable)
+        full_mode = steps.get("full_mode")
+        require(isinstance(full_mode, dict) and full_mode and
+                all(isinstance(key, str) and isinstance(value, str) and value for key, value in full_mode.items()),
+                "full_mode_shape")
+        self.always, self.selectable, self.full_mode = list(always), list(selectable), list(full_mode)
+        classified = list(always) + list(full_only) + list(full_mode) + list(selectable)
         require(len(set(classified)) == len(classified), "step_classified_twice")
         require(set(classified) == set(self.steps.order), "steps_do_not_match_map:"
                 + ",".join(sorted(set(classified) ^ set(self.steps.order))))
@@ -682,14 +686,14 @@ def summary(report):
 def verdict(report):
     """One line a reviewer and the Owner act on before merge approval."""
     if not report["full_ci_required"]:
-        return ("Full CI verdict: NOT REQUIRED by the impact map. PR Safety CI PASS suffices unless the Owner or reviewer "
-                "designates a milestone or a high-risk change.")
+        return ("Full CI verdict: NOT REQUIRED by the impact map (IMPACT mode). PR Safety CI PASS suffices unless the Owner "
+                "designates a milestone, which uses the Owner Full CI dispatch on the exact HEAD.")
     categories = ", ".join(report["high_risk"]) or "registered integration Full route"
     if report["owner_dispatch_required"]:
-        return ("Full CI verdict: **REQUIRED - OWNER DISPATCH NEEDED** (" + categories + "). The path filter does not start Full "
-                "CI for this change: the Owner dispatches it for this exact HEAD, and merge approval waits for Full CI PASS.")
-    return ("Full CI verdict: **REQUIRED - STARTED AUTOMATICALLY** (" + categories + "). Merge approval waits for Full CI PASS "
-            "on this exact HEAD; PR Safety CI PASS is not Full CI PASS.")
+        return ("Full CI verdict: **REQUIRED - FULL MODE - SECURITY-SENSITIVE LINES** (" + categories + "). This PR Safety CI "
+                "run executes every selectable and FULL-mode step; its PASS on this exact HEAD is the Full CI PASS (OD-CI-CONS-01).")
+    return ("Full CI verdict: **REQUIRED - FULL MODE - HIGH-RISK PATHS** (" + categories + "). This PR Safety CI run executes "
+            "every selectable and FULL-mode step; its PASS on this exact HEAD is the Full CI PASS (OD-CI-CONS-01).")
 
 
 def verify(report_path, workflow_path, results, job_id=None):
@@ -698,6 +702,9 @@ def verify(report_path, workflow_path, results, job_id=None):
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
     data = yaml.safe_load(Path(workflow_path).read_text(encoding="utf-8"))
     expected = set(report["selected"]) | set(report["always"]) | set(PR_SAFETY_OWN_STEPS)
+    full_mode = set(load_map(Tree())["steps"]["full_mode"])
+    if report.get("mode") == "FULL":
+        expected |= full_mode
     if job_id is None:
         require("shards" not in report, "shard_job_identity_missing")
         generated = [step.get("id") for step in data["jobs"]["pr-safety"]["steps"] if step.get("id")]
@@ -707,7 +714,7 @@ def verify(report_path, workflow_path, results, job_id=None):
         require(report["shards"] == integration_catalog.shard_catalog(mapping), "foreign_shard_catalog")
         own = set(report["shards"][job_id]) | set(PR_SAFETY_OWN_STEPS)
         if job_id in mapping["required_shards"]:
-            own |= set(report["always"])
+            own |= set(report["always"]) | full_mode
         generated = [step.get("id") for step in data["jobs"][job_id]["steps"] if step.get("id")]
         require(set(generated) == own and len(generated) == len(own), "shard_step_inventory_mismatch")
         expected &= own
