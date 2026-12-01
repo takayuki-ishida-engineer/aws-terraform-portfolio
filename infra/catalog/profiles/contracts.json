@@ -1,0 +1,2096 @@
+{
+  "approved_deployment_regions": {
+    "ca-central-1": {
+      "use": [
+        "DEV actual (only existing environment)",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "minimal",
+        "serverless-only"
+      ]
+    },
+    "owner": "INT-00 (schema), Owner approval for additions (E3)",
+    "us-east-1": {
+      "use": [
+        "R5 fixture only"
+      ]
+    },
+    "us-east-2": {
+      "use": [
+        "R6 fixture only"
+      ]
+    }
+  },
+  "expectation_binding": {
+    "canonical_projection_sha256": {
+      "edges": "cbe9784b674f16d1c4f324da1f2a57781452c354db0df675e2d66399f9385a3b",
+      "predicates": "7c6effa6b3c3d74f1e3569b41552a58fe5d99d09273ec75034b66dd6c4b4c239",
+      "profiles": "25c245f535872ee50952a3d008b208a1ca68a0d47cd41ccf02eaec8dd365ba9d"
+    },
+    "classification": "SELECTION_ONLY_NOT_ACTIVATION",
+    "decision": "OD-X01-X04-C7-TA-20261130",
+    "table_sha256": "c6058eb289a58f146973e77944add6ec070f10734c05bea50c528dc65f583376"
+  },
+  "profile_fixture_note": "Exact synthetic scope and note from the accepted design; no activation authority.",
+  "profile_v2_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "backend_modes": {
+        "additionalProperties": {
+          "enum": [
+            "LOCAL",
+            "S3"
+          ]
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service"
+          ]
+        },
+        "type": "object"
+      },
+      "capabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "automated_operations": {
+            "type": "boolean"
+          },
+          "core": {
+            "type": "boolean"
+          },
+          "data_platform": {
+            "type": "boolean"
+          },
+          "edge": {
+            "type": "boolean"
+          },
+          "pki": {
+            "type": "boolean"
+          },
+          "search_analytics": {
+            "type": "boolean"
+          },
+          "security_baseline": {
+            "type": "boolean"
+          },
+          "streaming_platform": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "core",
+          "security_baseline",
+          "automated_operations",
+          "data_platform",
+          "streaming_platform",
+          "pki",
+          "edge",
+          "search_analytics"
+        ],
+        "type": "object"
+      },
+      "desired_flags": {
+        "additionalProperties": false,
+        "properties": {
+          "api.v7_backend": {
+            "enum": [
+              "none",
+              "private_nlb",
+              "lambda"
+            ]
+          },
+          "backup.air_gapped_vault": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "backup.vault_lock_mode": {
+            "enum": [
+              "governance",
+              "compliance"
+            ]
+          },
+          "certificate.origin_mtls_automation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "certificate.p0_02_exportable_public": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "certificate.p0_03_rotation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "compute.ec2_service": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "data.glue_data_quality": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "data.opensearch": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "database.backup_mode": {
+            "enum": [
+              "continuous",
+              "native"
+            ]
+          },
+          "database.engine": {
+            "enum": [
+              "rds",
+              "aurora"
+            ]
+          },
+          "ebs_csi_persistence": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "edge.cloudfront": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "edge.origin_mtls": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "k8s.network_policy_mode": {
+            "enum": [
+              "np1",
+              "np2b"
+            ]
+          },
+          "k8s.vpc_cni_network_policy": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "kms_mode": {
+            "enum": [
+              "aws_managed",
+              "customer_managed"
+            ]
+          },
+          "observability.amp": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "observability.investigations": {
+            "enum": [
+              true,
+              false,
+              "OWNER_DECISION_PENDING"
+            ]
+          },
+          "observability.profile": {
+            "enum": [
+              "aws_native",
+              "datadog"
+            ]
+          },
+          "observability.scheduled_queries": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "observability.synthetics": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.cluster_signature_verification": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.exposure_findings_automation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.macie": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.network_firewall": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.securityhub_unified": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.waf_bot_control": {
+            "enum": [
+              true,
+              false
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "flags": {
+        "additionalProperties": false,
+        "properties": {
+          "api.v7_backend": {
+            "enum": [
+              "none",
+              "private_nlb",
+              "lambda"
+            ]
+          },
+          "backup.air_gapped_vault": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "backup.vault_lock_mode": {
+            "enum": [
+              "governance",
+              "compliance"
+            ]
+          },
+          "certificate.origin_mtls_automation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "certificate.p0_02_exportable_public": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "certificate.p0_03_rotation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "compute.ec2_service": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "data.glue_data_quality": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "data.opensearch": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "database.backup_mode": {
+            "enum": [
+              "continuous",
+              "native"
+            ]
+          },
+          "database.engine": {
+            "enum": [
+              "rds",
+              "aurora"
+            ]
+          },
+          "ebs_csi_persistence": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "edge.cloudfront": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "edge.origin_mtls": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "k8s.network_policy_mode": {
+            "enum": [
+              "np1",
+              "np2b"
+            ]
+          },
+          "k8s.vpc_cni_network_policy": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "kms_mode": {
+            "enum": [
+              "aws_managed",
+              "customer_managed"
+            ]
+          },
+          "observability.amp": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "observability.investigations": {
+            "enum": [
+              true,
+              false,
+              "OWNER_DECISION_PENDING"
+            ]
+          },
+          "observability.profile": {
+            "enum": [
+              "aws_native",
+              "datadog"
+            ]
+          },
+          "observability.scheduled_queries": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "observability.synthetics": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.cluster_signature_verification": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.exposure_findings_automation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.macie": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.network_firewall": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.securityhub_unified": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.waf_bot_control": {
+            "enum": [
+              true,
+              false
+            ]
+          }
+        },
+        "required": [
+          "api.v7_backend",
+          "backup.air_gapped_vault",
+          "backup.vault_lock_mode",
+          "certificate.origin_mtls_automation",
+          "certificate.p0_02_exportable_public",
+          "certificate.p0_03_rotation",
+          "compute.ec2_service",
+          "data.glue_data_quality",
+          "data.opensearch",
+          "database.backup_mode",
+          "database.engine",
+          "ebs_csi_persistence",
+          "edge.cloudfront",
+          "edge.origin_mtls",
+          "k8s.network_policy_mode",
+          "k8s.vpc_cni_network_policy",
+          "kms_mode",
+          "observability.amp",
+          "observability.investigations",
+          "observability.profile",
+          "observability.scheduled_queries",
+          "observability.synthetics",
+          "security.cluster_signature_verification",
+          "security.exposure_findings_automation",
+          "security.macie",
+          "security.network_firewall",
+          "security.securityhub_unified",
+          "security.waf_bot_control"
+        ],
+        "type": "object"
+      },
+      "identity_sources": {
+        "additionalProperties": {
+          "enum": [
+            "existing_input",
+            "access_root"
+          ]
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service"
+          ]
+        },
+        "type": "object"
+      },
+      "note": {
+        "type": "string"
+      },
+      "owner_approvals": {
+        "additionalProperties": {
+          "pattern": "^AP-[A-Z0-9-]{3,60}$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "enum": [
+            "D-10",
+            "D-13",
+            "NP-2B",
+            "OD-R07-EBS"
+          ]
+        },
+        "type": "object"
+      },
+      "predicates": {
+        "additionalProperties": {
+          "type": [
+            "boolean",
+            "string"
+          ]
+        },
+        "type": "object"
+      },
+      "profile_id": {
+        "pattern": "^[A-Za-z0-9-]{1,40}$",
+        "type": "string"
+      },
+      "root_modes": {
+        "additionalProperties": {
+          "enum": [
+            "create",
+            "existing",
+            "disabled"
+          ]
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service"
+          ]
+        },
+        "type": "object"
+      },
+      "roots_selected": {
+        "items": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service"
+          ]
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "routes": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      },
+      "security_profile": {
+        "enum": [
+          "baseline",
+          "strict"
+        ]
+      },
+      "selected_phases": {
+        "items": {
+          "enum": [
+            "access:base",
+            "api:backend-ready",
+            "api:base",
+            "backup:association",
+            "backup:vault",
+            "data-streaming:base",
+            "data-streaming:delivery",
+            "data-warehouse:base",
+            "data-warehouse:dag",
+            "data-warehouse:mwaa-ready",
+            "database:protected",
+            "database:resource",
+            "developer-access:base",
+            "ec2-service:base",
+            "edge:base",
+            "edge:origin-ready",
+            "kms:base",
+            "network-protection:dns",
+            "network-protection:firewall",
+            "network-protection:ready",
+            "network:base",
+            "network:protected-routes",
+            "network:ready",
+            "observability:base",
+            "observability:signals",
+            "ops-automation:base",
+            "ops-automation:dispatch",
+            "platform-addons:argo-ready",
+            "platform-addons:prerequisites",
+            "platform-addons:protected-bootstrap",
+            "platform-addons:workloads",
+            "platform:base",
+            "registry:base",
+            "security-baseline:base",
+            "security-baseline:certificate-ready",
+            "serverless-api:base",
+            "tfstate:bootstrap"
+          ]
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "profile_id",
+      "scope",
+      "security_profile",
+      "roots_selected",
+      "capabilities",
+      "flags",
+      "identity_sources",
+      "backend_modes",
+      "root_modes"
+    ],
+    "type": "object"
+  },
+  "profiles": [
+    {
+      "backend_modes": {
+        "access": "LOCAL",
+        "api": "LOCAL",
+        "backup": "LOCAL",
+        "data-streaming": "LOCAL",
+        "data-warehouse": "LOCAL",
+        "database": "LOCAL",
+        "developer-access": "LOCAL",
+        "network": "LOCAL",
+        "network-protection": "LOCAL",
+        "observability": "LOCAL",
+        "ops-automation": "LOCAL",
+        "platform": "LOCAL",
+        "platform-addons": "LOCAL",
+        "registry": "LOCAL",
+        "security-baseline": "LOCAL",
+        "serverless-api": "LOCAL"
+      },
+      "capabilities": {
+        "automated_operations": true,
+        "core": true,
+        "data_platform": true,
+        "edge": false,
+        "pki": true,
+        "search_analytics": false,
+        "security_baseline": true,
+        "streaming_platform": true
+      },
+      "desired_flags": {
+        "observability.investigations": true
+      },
+      "flags": {
+        "api.v7_backend": "none",
+        "backup.air_gapped_vault": false,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": false,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": false,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "rds",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": false,
+        "edge.origin_mtls": false,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "aws_managed",
+        "observability.amp": false,
+        "observability.investigations": "OWNER_DECISION_PENDING",
+        "observability.profile": "aws_native",
+        "observability.scheduled_queries": true,
+        "observability.synthetics": false,
+        "security.cluster_signature_verification": false,
+        "security.exposure_findings_automation": false,
+        "security.macie": false,
+        "security.network_firewall": false,
+        "security.securityhub_unified": true,
+        "security.waf_bot_control": false
+      },
+      "identity_sources": {
+        "access": "access_root",
+        "api": "existing_input",
+        "backup": "access_root",
+        "data-streaming": "access_root",
+        "data-warehouse": "access_root",
+        "database": "access_root",
+        "developer-access": "existing_input",
+        "network": "existing_input",
+        "network-protection": "access_root",
+        "observability": "access_root",
+        "ops-automation": "access_root",
+        "platform": "existing_input",
+        "platform-addons": "access_root",
+        "registry": "existing_input",
+        "security-baseline": "access_root",
+        "serverless-api": "existing_input",
+        "tfstate": "existing_input"
+      },
+      "investigations_disposition": "FAIL_CLOSED_OD-R6-01",
+      "investigations_source": "OWNER_DECISION_PENDING",
+      "note": "DEV defaults; disabled selections create 0 resources",
+      "phases_selected_from_root_rows": [
+        "tfstate:bootstrap",
+        "network:base",
+        "network:protected-routes",
+        "network:ready",
+        "platform:base",
+        "api:base",
+        "api:backend-ready",
+        "serverless-api:base",
+        "registry:base",
+        "developer-access:base",
+        "access:base",
+        "security-baseline:base",
+        "security-baseline:certificate-ready",
+        "network-protection:dns",
+        "network-protection:firewall",
+        "network-protection:ready",
+        "database:resource",
+        "database:protected",
+        "observability:base",
+        "observability:signals",
+        "ops-automation:base",
+        "ops-automation:dispatch",
+        "backup:vault",
+        "backup:association",
+        "data-streaming:base",
+        "data-streaming:delivery",
+        "data-warehouse:base",
+        "data-warehouse:mwaa-ready",
+        "data-warehouse:dag",
+        "platform-addons:prerequisites",
+        "platform-addons:protected-bootstrap",
+        "platform-addons:argo-ready",
+        "platform-addons:workloads"
+      ],
+      "profile_id": "R1",
+      "root_modes": {
+        "access": "create",
+        "api": "create",
+        "backup": "create",
+        "data-streaming": "create",
+        "data-warehouse": "create",
+        "database": "create",
+        "developer-access": "create",
+        "network": "create",
+        "network-protection": "create",
+        "observability": "create",
+        "ops-automation": "create",
+        "platform": "create",
+        "platform-addons": "create",
+        "registry": "create",
+        "security-baseline": "create",
+        "serverless-api": "create",
+        "tfstate": "create"
+      },
+      "roots_selected": [
+        "access",
+        "api",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "database",
+        "developer-access",
+        "network",
+        "network-protection",
+        "observability",
+        "ops-automation",
+        "platform",
+        "platform-addons",
+        "registry",
+        "security-baseline",
+        "serverless-api",
+        "tfstate"
+      ],
+      "scope": {
+        "account_id": "000000000000",
+        "environment": "dev",
+        "partition": "aws",
+        "project": "project-a",
+        "region": "ca-central-1"
+      },
+      "security_profile": "baseline"
+    },
+    {
+      "backend_modes": {
+        "access": "S3",
+        "api": "S3",
+        "backup": "S3",
+        "data-streaming": "S3",
+        "data-warehouse": "S3",
+        "database": "S3",
+        "developer-access": "S3",
+        "edge": "S3",
+        "kms": "S3",
+        "network": "S3",
+        "network-protection": "S3",
+        "observability": "S3",
+        "ops-automation": "S3",
+        "platform": "S3",
+        "platform-addons": "S3",
+        "registry": "S3",
+        "security-baseline": "S3",
+        "serverless-api": "S3"
+      },
+      "capabilities": {
+        "automated_operations": true,
+        "core": true,
+        "data_platform": true,
+        "edge": true,
+        "pki": true,
+        "search_analytics": false,
+        "security_baseline": true,
+        "streaming_platform": true
+      },
+      "desired_flags": {
+        "observability.investigations": true
+      },
+      "flags": {
+        "api.v7_backend": "private_nlb",
+        "backup.air_gapped_vault": true,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": true,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": true,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "aurora",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": true,
+        "edge.origin_mtls": true,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "customer_managed",
+        "observability.amp": false,
+        "observability.investigations": "OWNER_DECISION_PENDING",
+        "observability.profile": "datadog",
+        "observability.scheduled_queries": true,
+        "observability.synthetics": true,
+        "security.cluster_signature_verification": true,
+        "security.exposure_findings_automation": false,
+        "security.macie": true,
+        "security.network_firewall": true,
+        "security.securityhub_unified": true,
+        "security.waf_bot_control": true
+      },
+      "identity_sources": {
+        "access": "access_root",
+        "api": "existing_input",
+        "backup": "access_root",
+        "data-streaming": "access_root",
+        "data-warehouse": "access_root",
+        "database": "access_root",
+        "developer-access": "existing_input",
+        "edge": "access_root",
+        "kms": "access_root",
+        "network": "existing_input",
+        "network-protection": "access_root",
+        "observability": "access_root",
+        "ops-automation": "access_root",
+        "platform": "existing_input",
+        "platform-addons": "access_root",
+        "registry": "existing_input",
+        "security-baseline": "access_root",
+        "serverless-api": "existing_input",
+        "tfstate": "existing_input"
+      },
+      "investigations_disposition": "FAIL_CLOSED_OD-R6-01",
+      "investigations_source": "OWNER_DECISION_PENDING",
+      "note": "strict enforcement (NFW, Macie, signature)",
+      "phases_selected_from_root_rows": [
+        "tfstate:bootstrap",
+        "network:base",
+        "network:protected-routes",
+        "network:ready",
+        "platform:base",
+        "api:base",
+        "api:backend-ready",
+        "serverless-api:base",
+        "registry:base",
+        "developer-access:base",
+        "kms:base",
+        "access:base",
+        "security-baseline:base",
+        "security-baseline:certificate-ready",
+        "network-protection:dns",
+        "network-protection:firewall",
+        "network-protection:ready",
+        "edge:base",
+        "edge:origin-ready",
+        "database:resource",
+        "database:protected",
+        "observability:base",
+        "observability:signals",
+        "ops-automation:base",
+        "ops-automation:dispatch",
+        "backup:vault",
+        "backup:association",
+        "data-streaming:base",
+        "data-streaming:delivery",
+        "data-warehouse:base",
+        "data-warehouse:mwaa-ready",
+        "data-warehouse:dag",
+        "platform-addons:prerequisites",
+        "platform-addons:protected-bootstrap",
+        "platform-addons:argo-ready",
+        "platform-addons:workloads"
+      ],
+      "profile_id": "R2",
+      "root_modes": {
+        "access": "create",
+        "api": "create",
+        "backup": "create",
+        "data-streaming": "create",
+        "data-warehouse": "create",
+        "database": "create",
+        "developer-access": "create",
+        "edge": "create",
+        "kms": "create",
+        "network": "create",
+        "network-protection": "create",
+        "observability": "create",
+        "ops-automation": "create",
+        "platform": "create",
+        "platform-addons": "create",
+        "registry": "create",
+        "security-baseline": "create",
+        "serverless-api": "create",
+        "tfstate": "create"
+      },
+      "roots_selected": [
+        "access",
+        "api",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "database",
+        "developer-access",
+        "edge",
+        "kms",
+        "network",
+        "network-protection",
+        "observability",
+        "ops-automation",
+        "platform",
+        "platform-addons",
+        "registry",
+        "security-baseline",
+        "serverless-api",
+        "tfstate"
+      ],
+      "scope": {
+        "account_id": "000000000000",
+        "environment": "stg",
+        "partition": "aws",
+        "project": "project-a",
+        "region": "ca-central-1"
+      },
+      "security_profile": "strict"
+    },
+    {
+      "backend_modes": {
+        "access": "S3",
+        "api": "S3",
+        "backup": "S3",
+        "data-streaming": "S3",
+        "data-warehouse": "S3",
+        "database": "S3",
+        "developer-access": "S3",
+        "edge": "S3",
+        "kms": "S3",
+        "network": "S3",
+        "network-protection": "S3",
+        "observability": "S3",
+        "ops-automation": "S3",
+        "platform": "S3",
+        "platform-addons": "S3",
+        "registry": "S3",
+        "security-baseline": "S3",
+        "serverless-api": "S3"
+      },
+      "capabilities": {
+        "automated_operations": true,
+        "core": true,
+        "data_platform": true,
+        "edge": true,
+        "pki": true,
+        "search_analytics": false,
+        "security_baseline": true,
+        "streaming_platform": true
+      },
+      "desired_flags": {
+        "observability.investigations": true
+      },
+      "flags": {
+        "api.v7_backend": "private_nlb",
+        "backup.air_gapped_vault": true,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": true,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": true,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "aurora",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": true,
+        "edge.origin_mtls": true,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "customer_managed",
+        "observability.amp": true,
+        "observability.investigations": "OWNER_DECISION_PENDING",
+        "observability.profile": "datadog",
+        "observability.scheduled_queries": true,
+        "observability.synthetics": true,
+        "security.cluster_signature_verification": true,
+        "security.exposure_findings_automation": false,
+        "security.macie": true,
+        "security.network_firewall": true,
+        "security.securityhub_unified": true,
+        "security.waf_bot_control": true
+      },
+      "identity_sources": {
+        "access": "access_root",
+        "api": "existing_input",
+        "backup": "access_root",
+        "data-streaming": "access_root",
+        "data-warehouse": "access_root",
+        "database": "access_root",
+        "developer-access": "existing_input",
+        "edge": "access_root",
+        "kms": "access_root",
+        "network": "existing_input",
+        "network-protection": "access_root",
+        "observability": "access_root",
+        "ops-automation": "access_root",
+        "platform": "existing_input",
+        "platform-addons": "access_root",
+        "registry": "existing_input",
+        "security-baseline": "access_root",
+        "serverless-api": "existing_input",
+        "tfstate": "existing_input"
+      },
+      "investigations_disposition": "FAIL_CLOSED_OD-R6-01",
+      "investigations_source": "OWNER_DECISION_PENDING",
+      "note": "Multi-AZ, deletion protection, Aurora, AMP; vault lock governance until D-13 approval",
+      "phases_selected_from_root_rows": [
+        "tfstate:bootstrap",
+        "network:base",
+        "network:protected-routes",
+        "network:ready",
+        "platform:base",
+        "api:base",
+        "api:backend-ready",
+        "serverless-api:base",
+        "registry:base",
+        "developer-access:base",
+        "kms:base",
+        "access:base",
+        "security-baseline:base",
+        "security-baseline:certificate-ready",
+        "network-protection:dns",
+        "network-protection:firewall",
+        "network-protection:ready",
+        "edge:base",
+        "edge:origin-ready",
+        "database:resource",
+        "database:protected",
+        "observability:base",
+        "observability:signals",
+        "ops-automation:base",
+        "ops-automation:dispatch",
+        "backup:vault",
+        "backup:association",
+        "data-streaming:base",
+        "data-streaming:delivery",
+        "data-warehouse:base",
+        "data-warehouse:mwaa-ready",
+        "data-warehouse:dag",
+        "platform-addons:prerequisites",
+        "platform-addons:protected-bootstrap",
+        "platform-addons:argo-ready",
+        "platform-addons:workloads"
+      ],
+      "profile_id": "R3",
+      "root_modes": {
+        "access": "create",
+        "api": "create",
+        "backup": "create",
+        "data-streaming": "create",
+        "data-warehouse": "create",
+        "database": "create",
+        "developer-access": "create",
+        "edge": "create",
+        "kms": "create",
+        "network": "create",
+        "network-protection": "create",
+        "observability": "create",
+        "ops-automation": "create",
+        "platform": "create",
+        "platform-addons": "create",
+        "registry": "create",
+        "security-baseline": "create",
+        "serverless-api": "create",
+        "tfstate": "create"
+      },
+      "roots_selected": [
+        "access",
+        "api",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "database",
+        "developer-access",
+        "edge",
+        "kms",
+        "network",
+        "network-protection",
+        "observability",
+        "ops-automation",
+        "platform",
+        "platform-addons",
+        "registry",
+        "security-baseline",
+        "serverless-api",
+        "tfstate"
+      ],
+      "scope": {
+        "account_id": "000000000000",
+        "environment": "prod",
+        "partition": "aws",
+        "project": "project-a",
+        "region": "ca-central-1"
+      },
+      "security_profile": "strict"
+    },
+    {
+      "backend_modes": {
+        "access": "LOCAL",
+        "api": "LOCAL",
+        "backup": "LOCAL",
+        "data-streaming": "LOCAL",
+        "data-warehouse": "LOCAL",
+        "database": "LOCAL",
+        "developer-access": "LOCAL",
+        "network": "LOCAL",
+        "network-protection": "LOCAL",
+        "observability": "LOCAL",
+        "ops-automation": "LOCAL",
+        "platform": "LOCAL",
+        "platform-addons": "LOCAL",
+        "registry": "LOCAL",
+        "security-baseline": "LOCAL",
+        "serverless-api": "LOCAL"
+      },
+      "capabilities": {
+        "automated_operations": true,
+        "core": true,
+        "data_platform": true,
+        "edge": false,
+        "pki": true,
+        "search_analytics": false,
+        "security_baseline": true,
+        "streaming_platform": true
+      },
+      "desired_flags": {
+        "observability.investigations": true
+      },
+      "flags": {
+        "api.v7_backend": "none",
+        "backup.air_gapped_vault": false,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": false,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": false,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "rds",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": false,
+        "edge.origin_mtls": false,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "aws_managed",
+        "observability.amp": false,
+        "observability.investigations": "OWNER_DECISION_PENDING",
+        "observability.profile": "aws_native",
+        "observability.scheduled_queries": true,
+        "observability.synthetics": false,
+        "security.cluster_signature_verification": false,
+        "security.exposure_findings_automation": false,
+        "security.macie": false,
+        "security.network_firewall": false,
+        "security.securityhub_unified": true,
+        "security.waf_bot_control": false
+      },
+      "identity_sources": {
+        "access": "access_root",
+        "api": "existing_input",
+        "backup": "access_root",
+        "data-streaming": "access_root",
+        "data-warehouse": "access_root",
+        "database": "access_root",
+        "developer-access": "existing_input",
+        "network": "existing_input",
+        "network-protection": "access_root",
+        "observability": "access_root",
+        "ops-automation": "access_root",
+        "platform": "existing_input",
+        "platform-addons": "access_root",
+        "registry": "existing_input",
+        "security-baseline": "access_root",
+        "serverless-api": "existing_input",
+        "tfstate": "existing_input"
+      },
+      "investigations_disposition": "FAIL_CLOSED_OD-R6-01",
+      "investigations_source": "OWNER_DECISION_PENDING",
+      "note": "naming/tags/bucket/ARN account parts",
+      "phases_selected_from_root_rows": [
+        "tfstate:bootstrap",
+        "network:base",
+        "network:protected-routes",
+        "network:ready",
+        "platform:base",
+        "api:base",
+        "api:backend-ready",
+        "serverless-api:base",
+        "registry:base",
+        "developer-access:base",
+        "access:base",
+        "security-baseline:base",
+        "security-baseline:certificate-ready",
+        "network-protection:dns",
+        "network-protection:firewall",
+        "network-protection:ready",
+        "database:resource",
+        "database:protected",
+        "observability:base",
+        "observability:signals",
+        "ops-automation:base",
+        "ops-automation:dispatch",
+        "backup:vault",
+        "backup:association",
+        "data-streaming:base",
+        "data-streaming:delivery",
+        "data-warehouse:base",
+        "data-warehouse:mwaa-ready",
+        "data-warehouse:dag",
+        "platform-addons:prerequisites",
+        "platform-addons:protected-bootstrap",
+        "platform-addons:argo-ready",
+        "platform-addons:workloads"
+      ],
+      "profile_id": "R4",
+      "root_modes": {
+        "access": "create",
+        "api": "create",
+        "backup": "create",
+        "data-streaming": "create",
+        "data-warehouse": "create",
+        "database": "create",
+        "developer-access": "create",
+        "network": "create",
+        "network-protection": "create",
+        "observability": "create",
+        "ops-automation": "create",
+        "platform": "create",
+        "platform-addons": "create",
+        "registry": "create",
+        "security-baseline": "create",
+        "serverless-api": "create",
+        "tfstate": "create"
+      },
+      "roots_selected": [
+        "access",
+        "api",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "database",
+        "developer-access",
+        "network",
+        "network-protection",
+        "observability",
+        "ops-automation",
+        "platform",
+        "platform-addons",
+        "registry",
+        "security-baseline",
+        "serverless-api",
+        "tfstate"
+      ],
+      "scope": {
+        "account_id": "111111111111",
+        "environment": "dev",
+        "partition": "aws",
+        "project": "project-b",
+        "region": "ca-central-1"
+      },
+      "security_profile": "baseline"
+    },
+    {
+      "backend_modes": {
+        "access": "S3",
+        "api": "S3",
+        "backup": "S3",
+        "data-streaming": "S3",
+        "data-warehouse": "S3",
+        "database": "S3",
+        "developer-access": "S3",
+        "edge": "S3",
+        "kms": "S3",
+        "network": "S3",
+        "network-protection": "S3",
+        "observability": "S3",
+        "ops-automation": "S3",
+        "platform": "S3",
+        "platform-addons": "S3",
+        "registry": "S3",
+        "security-baseline": "S3",
+        "serverless-api": "S3"
+      },
+      "capabilities": {
+        "automated_operations": true,
+        "core": true,
+        "data_platform": true,
+        "edge": true,
+        "pki": true,
+        "search_analytics": false,
+        "security_baseline": true,
+        "streaming_platform": true
+      },
+      "flags": {
+        "api.v7_backend": "private_nlb",
+        "backup.air_gapped_vault": true,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": true,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": true,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "aurora",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": true,
+        "edge.origin_mtls": true,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "customer_managed",
+        "observability.amp": true,
+        "observability.investigations": true,
+        "observability.profile": "datadog",
+        "observability.scheduled_queries": true,
+        "observability.synthetics": true,
+        "security.cluster_signature_verification": true,
+        "security.exposure_findings_automation": false,
+        "security.macie": true,
+        "security.network_firewall": true,
+        "security.securityhub_unified": true,
+        "security.waf_bot_control": true
+      },
+      "identity_sources": {
+        "access": "access_root",
+        "api": "existing_input",
+        "backup": "access_root",
+        "data-streaming": "access_root",
+        "data-warehouse": "access_root",
+        "database": "access_root",
+        "developer-access": "existing_input",
+        "edge": "access_root",
+        "kms": "access_root",
+        "network": "existing_input",
+        "network-protection": "access_root",
+        "observability": "access_root",
+        "ops-automation": "access_root",
+        "platform": "existing_input",
+        "platform-addons": "access_root",
+        "registry": "existing_input",
+        "security-baseline": "access_root",
+        "serverless-api": "existing_input",
+        "tfstate": "existing_input"
+      },
+      "investigations_disposition": "CONDITIONAL",
+      "investigations_source": true,
+      "note": "us-east-1: no duplicate CloudFront certificate (RX-01 same region)",
+      "phases_selected_from_root_rows": [
+        "tfstate:bootstrap",
+        "network:base",
+        "network:protected-routes",
+        "network:ready",
+        "platform:base",
+        "api:base",
+        "api:backend-ready",
+        "serverless-api:base",
+        "registry:base",
+        "developer-access:base",
+        "kms:base",
+        "access:base",
+        "security-baseline:base",
+        "security-baseline:certificate-ready",
+        "network-protection:dns",
+        "network-protection:firewall",
+        "network-protection:ready",
+        "edge:base",
+        "edge:origin-ready",
+        "database:resource",
+        "database:protected",
+        "observability:base",
+        "observability:signals",
+        "ops-automation:base",
+        "ops-automation:dispatch",
+        "backup:vault",
+        "backup:association",
+        "data-streaming:base",
+        "data-streaming:delivery",
+        "data-warehouse:base",
+        "data-warehouse:mwaa-ready",
+        "data-warehouse:dag",
+        "platform-addons:prerequisites",
+        "platform-addons:protected-bootstrap",
+        "platform-addons:argo-ready",
+        "platform-addons:workloads"
+      ],
+      "profile_id": "R5",
+      "root_modes": {
+        "access": "create",
+        "api": "create",
+        "backup": "create",
+        "data-streaming": "create",
+        "data-warehouse": "create",
+        "database": "create",
+        "developer-access": "create",
+        "edge": "create",
+        "kms": "create",
+        "network": "create",
+        "network-protection": "create",
+        "observability": "create",
+        "ops-automation": "create",
+        "platform": "create",
+        "platform-addons": "create",
+        "registry": "create",
+        "security-baseline": "create",
+        "serverless-api": "create",
+        "tfstate": "create"
+      },
+      "roots_selected": [
+        "access",
+        "api",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "database",
+        "developer-access",
+        "edge",
+        "kms",
+        "network",
+        "network-protection",
+        "observability",
+        "ops-automation",
+        "platform",
+        "platform-addons",
+        "registry",
+        "security-baseline",
+        "serverless-api",
+        "tfstate"
+      ],
+      "scope": {
+        "account_id": "111111111111",
+        "environment": "prod",
+        "partition": "aws",
+        "project": "project-b",
+        "region": "us-east-1"
+      },
+      "security_profile": "strict"
+    },
+    {
+      "backend_modes": {
+        "access": "S3",
+        "api": "S3",
+        "backup": "S3",
+        "data-streaming": "S3",
+        "data-warehouse": "S3",
+        "database": "S3",
+        "developer-access": "S3",
+        "edge": "S3",
+        "kms": "S3",
+        "network": "S3",
+        "network-protection": "S3",
+        "observability": "S3",
+        "ops-automation": "S3",
+        "platform": "S3",
+        "platform-addons": "S3",
+        "registry": "S3",
+        "security-baseline": "S3",
+        "serverless-api": "S3"
+      },
+      "capabilities": {
+        "automated_operations": true,
+        "core": true,
+        "data_platform": true,
+        "edge": true,
+        "pki": true,
+        "search_analytics": false,
+        "security_baseline": true,
+        "streaming_platform": true
+      },
+      "flags": {
+        "api.v7_backend": "private_nlb",
+        "backup.air_gapped_vault": true,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": true,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": true,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "aurora",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": true,
+        "edge.origin_mtls": true,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "customer_managed",
+        "observability.amp": true,
+        "observability.investigations": true,
+        "observability.profile": "datadog",
+        "observability.scheduled_queries": true,
+        "observability.synthetics": true,
+        "security.cluster_signature_verification": true,
+        "security.exposure_findings_automation": false,
+        "security.macie": true,
+        "security.network_firewall": true,
+        "security.securityhub_unified": true,
+        "security.waf_bot_control": true
+      },
+      "identity_sources": {
+        "access": "access_root",
+        "api": "existing_input",
+        "backup": "access_root",
+        "data-streaming": "access_root",
+        "data-warehouse": "access_root",
+        "database": "access_root",
+        "developer-access": "existing_input",
+        "edge": "access_root",
+        "kms": "access_root",
+        "network": "existing_input",
+        "network-protection": "access_root",
+        "observability": "access_root",
+        "ops-automation": "access_root",
+        "platform": "existing_input",
+        "platform-addons": "access_root",
+        "registry": "existing_input",
+        "security-baseline": "access_root",
+        "serverless-api": "existing_input",
+        "tfstate": "existing_input"
+      },
+      "investigations_disposition": "CONDITIONAL",
+      "investigations_source": true,
+      "note": "no hardcoded account; RX-01 via aws.us_east_1",
+      "phases_selected_from_root_rows": [
+        "tfstate:bootstrap",
+        "network:base",
+        "network:protected-routes",
+        "network:ready",
+        "platform:base",
+        "api:base",
+        "api:backend-ready",
+        "serverless-api:base",
+        "registry:base",
+        "developer-access:base",
+        "kms:base",
+        "access:base",
+        "security-baseline:base",
+        "security-baseline:certificate-ready",
+        "network-protection:dns",
+        "network-protection:firewall",
+        "network-protection:ready",
+        "edge:base",
+        "edge:origin-ready",
+        "database:resource",
+        "database:protected",
+        "observability:base",
+        "observability:signals",
+        "ops-automation:base",
+        "ops-automation:dispatch",
+        "backup:vault",
+        "backup:association",
+        "data-streaming:base",
+        "data-streaming:delivery",
+        "data-warehouse:base",
+        "data-warehouse:mwaa-ready",
+        "data-warehouse:dag",
+        "platform-addons:prerequisites",
+        "platform-addons:protected-bootstrap",
+        "platform-addons:argo-ready",
+        "platform-addons:workloads"
+      ],
+      "profile_id": "R6",
+      "root_modes": {
+        "access": "create",
+        "api": "create",
+        "backup": "create",
+        "data-streaming": "create",
+        "data-warehouse": "create",
+        "database": "create",
+        "developer-access": "create",
+        "edge": "create",
+        "kms": "create",
+        "network": "create",
+        "network-protection": "create",
+        "observability": "create",
+        "ops-automation": "create",
+        "platform": "create",
+        "platform-addons": "create",
+        "registry": "create",
+        "security-baseline": "create",
+        "serverless-api": "create",
+        "tfstate": "create"
+      },
+      "roots_selected": [
+        "access",
+        "api",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "database",
+        "developer-access",
+        "edge",
+        "kms",
+        "network",
+        "network-protection",
+        "observability",
+        "ops-automation",
+        "platform",
+        "platform-addons",
+        "registry",
+        "security-baseline",
+        "serverless-api",
+        "tfstate"
+      ],
+      "scope": {
+        "account_id": "222222222222",
+        "environment": "prod",
+        "partition": "aws",
+        "project": "project-b",
+        "region": "us-east-2"
+      },
+      "security_profile": "strict"
+    },
+    {
+      "backend_modes": {
+        "network": "LOCAL"
+      },
+      "capabilities": {
+        "automated_operations": false,
+        "core": true,
+        "data_platform": false,
+        "edge": false,
+        "pki": false,
+        "search_analytics": false,
+        "security_baseline": false,
+        "streaming_platform": false
+      },
+      "flags": {
+        "api.v7_backend": "none",
+        "backup.air_gapped_vault": false,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": false,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": false,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "rds",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": false,
+        "edge.origin_mtls": false,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "aws_managed",
+        "observability.amp": false,
+        "observability.investigations": false,
+        "observability.profile": "aws_native",
+        "observability.scheduled_queries": false,
+        "observability.synthetics": false,
+        "security.cluster_signature_verification": false,
+        "security.exposure_findings_automation": false,
+        "security.macie": false,
+        "security.network_firewall": false,
+        "security.securityhub_unified": false,
+        "security.waf_bot_control": false
+      },
+      "identity_sources": {
+        "network": "existing_input"
+      },
+      "investigations_disposition": "DISABLED",
+      "investigations_source": false,
+      "note": "network only; no implicit KMS/IAM/security/ops/EKS/DB",
+      "phases_selected_from_root_rows": [
+        "network:base",
+        "network:protected-routes",
+        "network:ready"
+      ],
+      "profile_id": "minimal",
+      "root_modes": {
+        "network": "create"
+      },
+      "roots_selected": [
+        "network"
+      ],
+      "scope": {
+        "account_id": "000000000000",
+        "environment": "dev",
+        "partition": "aws",
+        "project": "project-a",
+        "region": "ca-central-1"
+      },
+      "security_profile": "baseline"
+    },
+    {
+      "backend_modes": {
+        "serverless-api": "LOCAL"
+      },
+      "capabilities": {
+        "automated_operations": false,
+        "core": true,
+        "data_platform": false,
+        "edge": false,
+        "pki": false,
+        "search_analytics": false,
+        "security_baseline": false,
+        "streaming_platform": false
+      },
+      "flags": {
+        "api.v7_backend": "none",
+        "backup.air_gapped_vault": false,
+        "backup.vault_lock_mode": "governance",
+        "certificate.origin_mtls_automation": false,
+        "certificate.p0_02_exportable_public": false,
+        "certificate.p0_03_rotation": false,
+        "compute.ec2_service": false,
+        "data.glue_data_quality": false,
+        "data.opensearch": false,
+        "database.backup_mode": "continuous",
+        "database.engine": "rds",
+        "ebs_csi_persistence": false,
+        "edge.cloudfront": false,
+        "edge.origin_mtls": false,
+        "k8s.network_policy_mode": "np1",
+        "k8s.vpc_cni_network_policy": false,
+        "kms_mode": "aws_managed",
+        "observability.amp": false,
+        "observability.investigations": false,
+        "observability.profile": "aws_native",
+        "observability.scheduled_queries": false,
+        "observability.synthetics": false,
+        "security.cluster_signature_verification": false,
+        "security.exposure_findings_automation": false,
+        "security.macie": false,
+        "security.network_firewall": false,
+        "security.securityhub_unified": false,
+        "security.waf_bot_control": false
+      },
+      "identity_sources": {
+        "serverless-api": "existing_input"
+      },
+      "investigations_disposition": "DISABLED",
+      "investigations_source": false,
+      "note": "serverless-api only; no VPC/EKS/DB/stream/ops",
+      "phases_selected_from_root_rows": [
+        "serverless-api:base"
+      ],
+      "profile_id": "serverless-only",
+      "root_modes": {
+        "serverless-api": "create"
+      },
+      "roots_selected": [
+        "serverless-api"
+      ],
+      "scope": {
+        "account_id": "000000000000",
+        "environment": "dev",
+        "partition": "aws",
+        "project": "project-a",
+        "region": "ca-central-1"
+      },
+      "security_profile": "baseline"
+    }
+  ],
+  "reserved_project_terms": {
+    "source": "RC-01 scope-v2 (Cognito domain prefix restriction)",
+    "substrings": [
+      "aws",
+      "amazon",
+      "cognito"
+    ]
+  },
+  "route_catalog_selection": {
+    "stream_to_dag": [
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6"
+    ],
+    "stream_to_warehouse": [
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6"
+    ]
+  },
+  "scope_legacy_v1_schema": {
+    "additionalProperties": false,
+    "description": "Exact legacy network v1 scope projection (no project field), fixed source infra/services/dev/ca-central-1/network/outputs.tf.",
+    "properties": {
+      "account_id": {
+        "pattern": "^[0-9]{12}$",
+        "type": "string"
+      },
+      "environment": {
+        "enum": [
+          "dev",
+          "stg",
+          "prod"
+        ]
+      },
+      "partition": {
+        "const": "aws"
+      },
+      "region": {
+        "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "partition",
+      "region",
+      "account_id"
+    ],
+    "type": "object"
+  },
+  "scope_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "account_id": {
+        "pattern": "^[0-9]{12}$",
+        "type": "string"
+      },
+      "environment": {
+        "enum": [
+          "dev",
+          "stg",
+          "prod"
+        ]
+      },
+      "partition": {
+        "const": "aws"
+      },
+      "project": {
+        "not": {
+          "pattern": "aws|amazon|cognito"
+        },
+        "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+        "type": "string"
+      },
+      "region": {
+        "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+        "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project",
+      "environment",
+      "partition",
+      "account_id",
+      "region"
+    ],
+    "type": "object"
+  },
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
+  "validity_rules": [
+    {
+      "id": "PV-01",
+      "rule": "strict => security.network_firewall, security.macie, security.cluster_signature_verification true and kms_mode=customer_managed",
+      "source": "Rev5 P07, DP-17"
+    },
+    {
+      "id": "PV-02",
+      "rule": "security.exposure_findings_automation => securityhub_unified and an Owner approval ref",
+      "source": "D-10, X14"
+    },
+    {
+      "id": "PV-03",
+      "rule": "edge.origin_mtls => edge.cloudfront and capability pki",
+      "source": "X07"
+    },
+    {
+      "id": "PV-04",
+      "rule": "certificate.origin_mtls_automation => edge.origin_mtls",
+      "source": "X07"
+    },
+    {
+      "id": "PV-05",
+      "rule": "certificate.p0_03_rotation => capability pki",
+      "source": "Rev5 P07"
+    },
+    {
+      "id": "PV-06",
+      "rule": "observability.profile=datadog => security.network_firewall and B-09 closed",
+      "source": "D-09, B-09"
+    },
+    {
+      "id": "PV-07",
+      "rule": "effective k8s.network_policy_mode=np1 and k8s.vpc_cni_network_policy=false while NP-2B/NP-3 are PAUSED",
+      "source": "X09, AGENTS.md"
+    },
+    {
+      "id": "PV-08",
+      "rule": "database.engine dev=rds, stg=aurora, prod=aurora; a change on populated state is a migration (rejected as a profile change)",
+      "source": "X02"
+    },
+    {
+      "id": "PV-09",
+      "rule": "api.v7_backend=private_nlb => capability pki and root platform",
+      "source": "D-11"
+    },
+    {
+      "id": "PV-10",
+      "rule": "api.v7_backend=lambda => root serverless-api and accepted explicit-serverless-ref",
+      "source": "RC-01 E051"
+    },
+    {
+      "id": "PV-11",
+      "rule": "backup.vault_lock_mode=compliance => strict and individual Owner approval",
+      "source": "D-13"
+    },
+    {
+      "id": "PV-12",
+      "rule": "backup.air_gapped_vault => strict",
+      "source": "Rev5 P07"
+    },
+    {
+      "id": "PV-13",
+      "rule": "observability.investigations=true requires the region capability DOCUMENTED; OWNER_DECISION_PENDING blocks",
+      "source": "B-04"
+    },
+    {
+      "id": "PV-14",
+      "rule": "data.glue_data_quality => capability data_platform; data.opensearch <=> capability search_analytics; compute.ec2_service <=> root ec2-service",
+      "source": "Rev5 P07"
+    },
+    {
+      "id": "PV-15",
+      "rule": "edge.cloudfront => capability edge and typed regional exceptions RX-01/RX-02",
+      "source": "D-08, R10-02"
+    },
+    {
+      "id": "PV-16",
+      "rule": "no selected consumer phase may depend on an unselected producer; no implicit root selection",
+      "source": "OD-R01, X01"
+    },
+    {
+      "id": "PV-17",
+      "rule": "ebs_csi_persistence => explicit scope approval ref",
+      "source": "OD-R07"
+    }
+  ]
+}
