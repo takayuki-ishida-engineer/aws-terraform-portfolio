@@ -851,9 +851,249 @@ class FullRouteTests(unittest.TestCase):
         self.fr.validate_direct_caller({'GITHUB_REPOSITORY':self.repo,'GITHUB_WORKFLOW_REF':self.repo+'/'+self.fr.BODY+'@refs/pull/7/merge'})
 
 
+
+class RegDesignTests(unittest.TestCase):
+    def setUp(self):
+        from integration_catalog import sha256_text
+        self.fu = "C1"
+        self.code = "docs/step3/pr-c/C1/draft_network_contract.py"
+        self.paths = [self.code, "tests/verification.d/C1.json", "tests/expected-counts.d/C1.json"]
+        self.identities = {p: {"mode":"100644", "blob":str(i+1)*40,"sha256":str(i+1)*64} for i,p in enumerate(self.paths)}
+        self.record = {"version":1,"decision":"OD-TEST-ONLY", "identities":self.identities,
+                       "test_ids":["Draft.test_C1_D01_example"], "registration":{"source_revision":"a"*40,"approval_ref":"AP-TEST-ONLY", "verification_sha256":"2"*64,"counts_sha256":"3"*64,"paths":[self.code],"roots":["network"]}}
+        self.contract = {"fu_roots":{"C1":["network"]},"fu_revisions":{"C1":{"current":self.record,"previous":None}}, "integration_manifests":{"OD-TEST-ONLY":{"one_shot":True,"base_ref":"integration/step3-v4","head_ref":"fixture/c1","paths":self.paths}},"exact_manifest_blobs":{"OD-TEST-ONLY":{p:i["blob"] for p,i in self.identities.items()}}}
+    def transition(self, before, after):
+        from integration_catalog import revision_transition
+        return revision_transition(self.contract,before,after)
+    def test_T92_pending(self):
+        self.assertEqual(self.transition({},{}),({},None))
+    def test_T93_exact_add(self):
+        self.assertEqual(self.transition({},self.identities)[1],"C1")
+    def test_T94_active(self):
+        self.assertEqual(self.transition(self.identities,self.identities)[1],None)
+    def test_T95_partial(self):
+        with self.assertRaisesRegex(CatalogError,"partial"):
+            self.transition({}, {self.code:self.identities[self.code]})
+    def test_T96_drifted_base(self):
+        with self.assertRaisesRegex(CatalogError,"drifted_base"):
+            self.transition({self.code:self.identities[self.code]},self.identities)
+    def test_T97_active_delete(self):
+        with self.assertRaisesRegex(CatalogError,"active_changed"):
+            self.transition(self.identities,{})
+    def test_T98_unapproved(self):
+        self.contract["integration_manifests"]={}
+        with self.assertRaisesRegex(CatalogError,"authorization_manifest"):
+            self.transition({},self.identities)
+    def test_T99_wrong_blob_binding(self):
+        self.contract["exact_manifest_blobs"]={}
+        with self.assertRaisesRegex(CatalogError,"authorization_blobs"):
+            self.transition({},self.identities)
+    def test_T100_unknown_path(self):
+        with self.assertRaisesRegex(CatalogError,"unknown_identity"):
+            self.transition({}, {"other":self.identities[self.code]})
+    def test_T101_v4_route(self):
+        from integration_full_route import route_mode
+        self.contract["integration_full_routes"]={"OD-TEST-ONLY":"FULL_REQUIRED"}
+        self.assertEqual(route_mode(self.contract,"OD-TEST-ONLY","integration/step3-v4"),"FULL")
+    def test_T102_v4_base(self):
+        from integration_premerge import BASES
+        self.assertIn("integration/step3-v4",BASES)
+        self.assertNotIn("integration/step3-v5",BASES)
+    def test_T103_wrong_mode(self):
+        self.identities[self.code]["mode"]="120000"
+        with self.assertRaisesRegex(CatalogError,"fu_identity"):
+            self.transition({},self.identities)
+    def test_T104_version_gap(self):
+        self.record["version"]=2
+        with self.assertRaisesRegex(CatalogError,"initial_version"):
+            self.transition({},self.identities)
+    def test_T105_replacement(self):
+        import copy
+        old=copy.deepcopy(self.record)
+        old["decision"]="OD-PREVIOUS"
+        old["registration"]["approval_ref"]="AP-PREVIOUS"
+        old["identities"]={p:{"mode":"100644","blob":"f"*40,"sha256":"e"*64} for p in self.paths}
+        old["registration"].update(verification_sha256="e"*64,counts_sha256="e"*64)
+        self.record["version"]=2
+        self.contract["fu_revisions"]["C1"]["previous"]=old
+        self.assertEqual(self.transition(old["identities"],self.identities)[1],"C1")
+
+
+    def v4_binding(self, pin=None):
+        api = CIFixAPI()
+        pr, delta = premerge.bind_pull(api, api.event, api.base)
+        pr["base_ref"] = "integration/step3-v4"
+        key = "OD-PROOF-FIXTURE"
+        api.contract["integration_manifests"][key]["base_ref"] = pr["base_ref"]
+        if pin is not None:
+            api.contract["exact_manifest_blobs"] = {key:{api.path:pin}}
+        return premerge.bind_template(api.contract, pr=pr, delta=delta, current_base=api.base, expected_repo=api.repo, history=[])
+    def test_T106_v4_pin_required(self):
+        with self.assertRaisesRegex(premerge.Refusal,"v4_manifest_blob_pin_missing"):
+            self.v4_binding()
+    def test_T107_v4_pin_mismatch(self):
+        with self.assertRaisesRegex(premerge.Refusal,"exact_manifest_blob_mismatch"):
+            self.v4_binding("e"*40)
+    def test_T108_v4_exact_pin(self):
+        self.assertEqual(self.v4_binding("f"*40)["mode"],"IMPACT")
+    def test_T109_no_implicit_fu_activation(self):
+        from integration_catalog import contract_target
+        with self.assertRaisesRegex(CatalogError,"NOT_REGISTERED"):
+            contract_target({"fu_revisions":{}},self.paths)
+
+
+class RegRemediationTests(unittest.TestCase):
+    # Inherit fixture setup only, not the old test methods (fixed IDs).
+    def setUp(self):
+        RegDesignTests.setUp(self)
+        import copy
+        self.other=copy.deepcopy(self.record)
+        self.other['decision']='OD-S2-TEST'
+        self.other['registration']['approval_ref']='AP-S2-TEST'
+        self.other['registration']['roots']=['access']
+        self.other['registration']['paths']=['docs/step3/pr-s/S2/draft_access_contract.py']
+        self.other['identities']={p.replace('/pr-c/C1/draft_network_contract.py','/pr-s/S2/draft_access_contract.py').replace('/C1.json','/S2.json'):i for p,i in self.other['identities'].items()}
+        self.other['test_ids']=['Draft.test_S2_D01_example']
+        self.contract['fu_roots']['S2']=['access']
+        self.contract['fu_revisions']['S2']={'current':self.other,'previous':None}
+        self.contract['integration_manifests']['OD-S2-TEST']={'one_shot':True,'base_ref':'integration/step3-v4','head_ref':'fixture/s2','paths':list(self.other['identities'])}
+        self.contract['exact_manifest_blobs']['OD-S2-TEST']={p:i['blob'] for p,i in self.other['identities'].items()}
+        self.contract['fu_activation']={'decision_id':'OD-HO-06-TEST','plan_sha256':'f'*64,'anchor_path':'docs/evidence/test.json','evidence_path':'M1/TEST/decision.json','projection_id':'OD-INT00-TEST','source_ref':'main','base_ref':'integration/step3-v4'}
+        self.contract['exact_manifest_blobs']['OD-INT00-TEST']={'infra/catalog/example.json':'f'*40}
+        self.initial_tree={'infra/catalog/example.json':('100644','blob','f'*40)}
+        self.initial={'sha':'b'*40,'tree':{'sha':'c'*40},'parents':[{'sha':'d'*40}]}
+        self.now=datetime(2026,12,1,12,tzinfo=timezone.utc)
+        self.record_doc={'schema':1,'decision_id':'OD-HO-06-TEST','status':'ISSUED','plan_sha256':'f'*64,'base_ref':'integration/step3-v4','v4_head':'b'*40,'v4_tree':'c'*40,'reg_main':'d'*40,'reg_main_tree':'e'*40,'issued_at':'2026-12-01T10:00:00+00:00','valid_until':'2026-12-01T14:00:00+00:00','fu_revisions':{fu:row['current'] for fu,row in self.contract['fu_revisions'].items()}}
+    def transition(self, before, after):
+        return RegDesignTests.transition(self,before,after)
+    def activate(self, *, mutate=None, anchor_mutate=None, base=None, target='C1', now=None):
+        from integration_catalog import validate_fu_release
+        import copy
+        record=copy.deepcopy(self.record_doc)
+        if mutate: mutate(record)
+        raw=json.dumps(record)
+        anchor={'schema':1,'decision_id':'OD-HO-06-TEST','evidence_commit':'a'*40,'evidence_sha256':sha256_text(raw),'evidence_path':'M1/TEST/decision.json'}
+        if anchor_mutate: anchor_mutate(anchor)
+        return validate_fu_release(self.contract,target,anchor,raw,base_tree=self.initial_tree if base is None else base,initial_tree=self.initial_tree,reg_tree={},initial_commit=self.initial,now=now or self.now)
+    def test_T110_multi_fu(self):
+        with self.assertRaisesRegex(CatalogError,'fu_exact_transition'):
+            self.transition({}, {**self.identities,**self.other['identities']})
+    def test_T111_shared_writer_defense(self):
+        from unittest.mock import patch
+        from integration_catalog import approved_revisions
+        # Real revision_record path scope already prevents cross-FU sharing;
+        # test the redundant shared-writer guard in isolation.
+        with patch('integration_catalog.revision_record',return_value=self.identities):
+            with self.assertRaisesRegex(CatalogError,'fu_shared_writer'):
+                approved_revisions(self.contract)
+    def test_T112_mixed_schema(self):
+        from integration_catalog import base_fragments
+        from types import SimpleNamespace
+        self.contract.update(schema=1,registrations={'C1':{}})
+        base=SimpleNamespace(fileset={'scripts/ci/integration_contract.json'},read=lambda p:json.dumps(self.contract))
+        head=SimpleNamespace(files=[])
+        with self.assertRaisesRegex(CatalogError,'fu_mixed_registration_schema'):
+            base_fragments(base,head,{}, {})
+    def test_T113_tree_byte_mismatch(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from integration_catalog import tree_identities
+        t=SimpleNamespace(cwd=Path('/tmp'),rev='HEAD',fileset={self.code},read=lambda p:'different bytes')
+        with patch('integration_evidence.git_tree',return_value={self.code:('100644','blob','a'*40)}):
+            with self.assertRaisesRegex(CatalogError,'fu_tree_byte_mismatch'):
+                tree_identities(t,{self.code})
+    def test_T114_activation_exact(self):
+        self.assertEqual(self.activate()['decision_id'],'OD-HO-06-TEST')
+    def test_T115_activation_missing(self):
+        from integration_catalog import release_anchor
+        with self.assertRaisesRegex(CatalogError,'fu_release_anchor:fields'):
+            release_anchor(self.contract,{})
+    def test_T116_activation_expired(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_time'):
+            self.activate(now=self.now+timedelta(hours=3))
+    def test_T117_activation_wrong_id(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_identity'):
+            self.activate(mutate=lambda d:d.update(decision_id='OD-OTHER'))
+    def test_T118_activation_wrong_blob(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_exact_scope'):
+            self.activate(mutate=lambda d:d['fu_revisions']['C1']['identities'][self.code].update(blob='e'*40))
+    def test_T119_activation_wrong_digest(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_digest'):
+            self.activate(anchor_mutate=lambda d:d.update(evidence_sha256='0'*64))
+    def test_T120_activation_wrong_plan(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_identity'):
+            self.activate(mutate=lambda d:d.update(plan_sha256='0'*64))
+    def test_T121_activation_wrong_v4(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_v4_acceptance'):
+            self.activate(mutate=lambda d:d.update(v4_tree='0'*40))
+    def test_T122_activation_prior_fu_allowed(self):
+        base={**self.initial_tree,**{p:('100644','blob',i['blob']) for p,i in self.other['identities'].items()}}
+        self.assertEqual(self.activate(base=base)['v4_head'],'b'*40)
+    def test_T123_activation_partial_prior(self):
+        p,i=next(iter(self.other['identities'].items()))
+        with self.assertRaisesRegex(CatalogError,'fu_release_partial_base'):
+            self.activate(base={**self.initial_tree,p:('100644','blob',i['blob'])})
+    def test_T124_activation_replay(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_replay'):
+            self.activate(base={**self.initial_tree,**{p:('100644','blob',i['blob']) for p,i in self.identities.items()}})
+    def test_T125_activation_base_drift(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_base_drift'):
+            self.activate(base={**self.initial_tree,'other':('100644','blob','a'*40)})
+    def test_T126_main_unprotected(self):
+        class API:
+            def get(self,path):
+                self.path=path
+                return {'name':'main','protected':False}
+        with self.assertRaisesRegex(premerge.Refusal,'fu_release_main_not_protected'):
+            premerge.trusted_fu_release(API(),self.contract,{'base_ref':'integration/step3-v4'},{'decision':'OD-TEST-ONLY'})
+    def fixture(self, source, *, count=1, digest=None, symlink=False, ids=None):
+        from integration_catalog import fixture_child
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d).resolve()/'fixture.py';path.write_text(source)
+            if symlink:
+                link=path.with_name('linked.py');link.symlink_to(path);path=link
+            return fixture_child({'path':str(path),'sha256':digest or sha256_text(source),'count':count,'test_ids':ids or ['Draft.test_case']})
+    def test_T127_runner_child_identity(self):
+        with self.assertRaisesRegex(CatalogError,'fu_checkout_digest'):
+            self.fixture('not executed',digest='0'*64)
+    def test_T128_runner_child_symlink(self):
+        with self.assertRaisesRegex(CatalogError,'fu_checkout_path'):
+            self.fixture('not executed',symlink=True)
+    def test_T129_runner_child_count(self):
+        with self.assertRaisesRegex(CatalogError,'fu_test_inventory'):
+            self.fixture('import unittest\nclass Draft(unittest.TestCase):\n def test_case(self): pass\n',count=2)
+    def test_T130_runner_child_skip(self):
+        with self.assertRaisesRegex(CatalogError,'fu_test_outcome'):
+            self.fixture('import unittest\nclass Draft(unittest.TestCase):\n def test_case(self): self.skipTest("fixture")\n')
+    def test_T131_runner_child_fail(self):
+        with self.assertRaisesRegex(CatalogError,'fu_test_outcome'):
+            self.fixture('import unittest\nclass Draft(unittest.TestCase):\n def test_case(self): self.fail("fixture")\n')
+    def test_T132_runner_child_wrong_id(self):
+        with self.assertRaisesRegex(CatalogError,'fu_test_inventory'):
+            self.fixture('import unittest\nclass Draft(unittest.TestCase):\n def test_case(self): pass\n',ids=['Draft.test_other'])
+    def test_T133_runner_child_positive(self):
+        self.assertEqual(self.fixture('import unittest\nclass Draft(unittest.TestCase):\n def test_case(self): pass\n'),1)
+    def test_T134_projection_registered(self):
+        c=strict_json((Path(__file__).parent/'integration_contract.json').read_text())
+        cfg=c['fu_activation'];k=cfg['projection_id'];m=c['integration_manifests'][k]
+        self.assertEqual(m['base_ref'],'integration/step3-v4')
+        self.assertEqual(len(m['paths']),14)
+        self.assertEqual(set(m['paths']),set(c['exact_manifest_blobs'][k]))
+        from integration_full_route import route_mode
+        self.assertEqual(route_mode(c,k,m['base_ref']),'FULL')
+    def test_T135_activation_revoked(self):
+        with self.assertRaisesRegex(CatalogError,'fu_release_identity'):
+            self.activate(mutate=lambda d:d.update(status='REVOKED'))
+    def test_T136_runner_parent_tree_identity(self):
+        from unittest.mock import patch
+        from integration_catalog import run_fu_fixture
+        with patch('integration_catalog.tree_identities',return_value={}):
+            with self.assertRaisesRegex(CatalogError,'fu_execution_identity'):
+                run_fu_fixture(Path('/tmp'),None,'C1',self.record,1)
+
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90'))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136'))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -872,7 +1112,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 92)}
+    expected_ids = {"T%02d" % i for i in range(1, 137)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):

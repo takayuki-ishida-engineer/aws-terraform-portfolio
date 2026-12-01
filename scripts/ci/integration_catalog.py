@@ -278,6 +278,257 @@ def check_generated(expected, observed):
     return True
 
 
+
+# REG v2: approved revision records are accepted only from a trusted base.
+# A missing authorization is deliberately not a pending executable target.
+def revision_record(fu, record, roots):
+    fields(record, {"version", "decision", "registration", "identities", "test_ids"}, "fu_revision")
+    require(type(record["version"]) is int and record["version"] > 0, "fu_version")
+    require(isinstance(record["decision"], str) and re.fullmatch(r"OD-[A-Z0-9-]+", record["decision"]), "fu_decision")
+    reg = record["registration"]
+    fields(reg, {"source_revision", "approval_ref", "verification_sha256", "counts_sha256", "paths", "roots"}, "registration")
+    require(isinstance(reg["source_revision"], str) and HEX40.fullmatch(reg["source_revision"]) and
+            isinstance(reg["approval_ref"], str) and re.fullmatch(r"AP-[A-Z0-9-]+", reg["approval_ref"]), "registration_source")
+    require(unique_strings(reg["roots"], "approved_roots") == set(roots), "registration_roots")
+    code = unique_strings(reg["paths"], "approved_paths")
+    require(len(code) == 1, "fu_code_count")
+    path = next(iter(code))
+    require(safe_path(path) and re.fullmatch(r"docs/step3/pr-" + fu[0].lower() + "/" + fu + r"/[a-z][a-z0-9_]*\.py", path), "fu_code_path")
+    ids = record["identities"]
+    require(isinstance(ids, dict) and set(ids) == code | {d + fu + ".json" for d in FRAGMENT_DIRS}, "fu_exact_three")
+    for identity in ids.values():
+        fields(identity, {"mode", "blob", "sha256"}, "fu_identity")
+        require(identity["mode"] == "100644" and isinstance(identity["blob"], str) and HEX40.fullmatch(identity["blob"]) and
+                isinstance(identity["sha256"], str) and HEX64.fullmatch(identity["sha256"]), "fu_identity")
+    require(ids[FRAGMENT_DIRS[0] + fu + ".json"]["sha256"] == reg["verification_sha256"] and
+            ids[FRAGMENT_DIRS[1] + fu + ".json"]["sha256"] == reg["counts_sha256"], "fu_fragment_identity")
+    test_ids = unique_strings(record["test_ids"], "fu_test_ids")
+    require(test_ids and all(re.fullmatch(r"Draft\.test_" + fu + r"_D[0-9]{2}_[a-z0-9_]+", t) for t in test_ids), "fu_test_ids")
+    return ids
+
+
+def approved_revisions(contract):
+    revisions = contract.get("fu_revisions", {})
+    require(isinstance(revisions, dict), "fu_revision_catalog")
+    seen = set()
+    for fu, row in revisions.items():
+        require(fu in contract["fu_roots"] and FU_ID.fullmatch(fu), "unknown_fu")
+        fields(row, {"current", "previous"}, "fu_revision_pair")
+        cur = row["current"]
+        ids = revision_record(fu, cur, contract["fu_roots"][fu])
+        require(not seen.intersection(ids), "fu_shared_writer")
+        seen.update(ids)
+        manifest = contract.get("integration_manifests", {}).get(cur["decision"], {})
+        require(manifest.get("one_shot") is True and manifest.get("base_ref") == "integration/step3-v4" and
+                set(manifest.get("paths", [])) == set(ids), "fu_authorization_manifest")
+        require(contract.get("exact_manifest_blobs", {}).get(cur["decision"]) == {p: i["blob"] for p, i in ids.items()}, "fu_authorization_blobs")
+        old = row["previous"]
+        if old is None:
+            require(cur["version"] == 1, "fu_initial_version")
+        else:
+            prev = revision_record(fu, old, contract["fu_roots"][fu])
+            require(cur["version"] == old["version"] + 1 and set(ids) == set(prev) and
+                    all(ids[p] != prev[p] for p in ids) and cur["decision"] != old["decision"] and
+                    cur["registration"]["approval_ref"] != old["registration"]["approval_ref"] and
+                    set(old["test_ids"]) <= set(cur["test_ids"]), "fu_replacement_version")
+    return revisions
+
+
+def revision_transition(contract, before, after):
+    """Identity maps derive from Git trees; only a single exact approved transition."""
+    revisions = approved_revisions(contract)
+    known = {p for row in revisions.values() for p in row["current"]["identities"]}
+    require(set(before) <= known and set(after) <= known, "fu_unknown_identity")
+    expected, effective, selected = dict(before), {}, []
+    for fu, row in revisions.items():
+        cur, old = row["current"], row["previous"]
+        ids = cur["identities"]
+        previous = {p: before[p] for p in ids if p in before}
+        observed = {p: after[p] for p in ids if p in after}
+        if previous == ids:
+            require(observed == ids, "fu_active_changed")
+            effective[fu] = cur
+        elif (not previous and old is None) or (old is not None and previous == old["identities"]):
+            if observed == ids:
+                selected.append(fu)
+                expected.update(ids)
+                effective[fu] = cur
+            else:
+                require(observed == previous, "fu_partial_or_unapproved_transition")
+                if old is not None:
+                    effective[fu] = old
+        else:
+            raise CatalogError("fu_partial_or_drifted_base")
+    require(len(selected) <= 1 and after == expected, "fu_exact_transition")
+    return effective, selected[0] if selected else None
+
+
+def tree_identities(tree, paths):
+    from integration_evidence import git_tree
+    inventory = git_tree(tree.cwd, tree.rev or "HEAD")
+    result = {}
+    for path in sorted(set(paths) & tree.fileset):
+        entry = inventory.get(path)
+        require(entry is not None and entry[:2] == ("100644", "blob"), "fu_unsafe_tree_mode")
+        raw = tree.read(path).encode("utf-8")
+        digest = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        require(digest == entry[2], "fu_tree_byte_mismatch")
+        result[path] = {"mode": entry[0], "blob": digest, "sha256": hashlib.sha256(raw).hexdigest()}
+    return result
+
+
+def registered_transition(contract, base, head):
+    revisions = approved_revisions(contract)
+    paths = {p for row in revisions.values() for p in row["current"]["identities"]}
+    return revision_transition(contract, tree_identities(base, paths), tree_identities(head, paths))
+
+
+def release_anchor(contract, anchor):
+    """Anchor bytes must be acquired from protected main, never the proposed head."""
+    cfg = contract["fu_activation"]
+    fields(anchor, {"schema", "decision_id", "evidence_commit", "evidence_sha256", "evidence_path"}, "fu_release_anchor")
+    require(type(anchor["schema"]) is int and anchor["schema"] == 1 and anchor["decision_id"] == cfg["decision_id"] and anchor["evidence_path"] == cfg["evidence_path"], "fu_release_anchor_identity")
+    require(isinstance(anchor["evidence_commit"], str) and HEX40.fullmatch(anchor["evidence_commit"]) and isinstance(anchor["evidence_sha256"], str) and HEX64.fullmatch(anchor["evidence_sha256"]), "fu_release_anchor_digest")
+    return anchor
+
+
+def validate_fu_release(contract, target, anchor, raw, *, base_tree, initial_tree, reg_tree, initial_commit, now):
+    """Validate exact signed-off data after independent ref/commit readback.
+
+    The initial v4 acceptance is fixed once. Subsequent v4 base trees may add
+    only exact registered FU identities. No change outside that set is trusted.
+    The caller separately checks actual ancestry and protected main readback.
+    """
+    from datetime import datetime, timezone
+    cfg = contract["fu_activation"]
+    anchor = release_anchor(contract, anchor)
+    require(sha256_text(raw) == anchor["evidence_sha256"], "fu_release_digest")
+    record = strict_json(raw)
+    fields(record, {"schema", "decision_id", "status", "plan_sha256", "base_ref", "v4_head", "v4_tree", "reg_main", "reg_main_tree", "issued_at", "valid_until", "fu_revisions"}, "fu_release_record")
+    require(type(record["schema"]) is int and record["schema"] == 1 and record["decision_id"] == cfg["decision_id"] and record["status"] == "ISSUED" and record["plan_sha256"] == cfg["plan_sha256"] and record["base_ref"] == cfg["base_ref"], "fu_release_identity")
+    require(all(isinstance(record[k], str) and HEX40.fullmatch(record[k]) for k in ("v4_head", "v4_tree", "reg_main", "reg_main_tree")), "fu_release_git_identity")
+    require(initial_commit["sha"] == record["v4_head"] and initial_commit["tree"]["sha"] == record["v4_tree"] and [x["sha"] for x in initial_commit["parents"]] == [record["reg_main"]], "fu_release_v4_acceptance")
+    try:
+        issued, until = (datetime.fromisoformat(record[k]) for k in ("issued_at", "valid_until"))
+        require(issued.utcoffset() == until.utcoffset() == timezone.utc.utcoffset(now) and issued <= now < until, "fu_release_expired_or_not_yet_valid")
+    except (ValueError, TypeError) as exc:
+        raise CatalogError("fu_release_time") from exc
+    revisions = approved_revisions(contract)
+    require(record["fu_revisions"] == {fu: row["current"] for fu,row in revisions.items()} and target in revisions, "fu_release_exact_scope")
+    projection = contract["exact_manifest_blobs"][cfg["projection_id"]]
+    delta = {p for p in set(reg_tree) | set(initial_tree) if reg_tree.get(p) != initial_tree.get(p)}
+    require(delta == set(projection) and all(initial_tree.get(p) == ("100644", "blob", b) for p,b in projection.items()), "fu_release_projection")
+    known = {p:i["blob"] for row in revisions.values() for p,i in row["current"]["identities"].items()}
+    require(not (set(initial_tree) & set(known)), "fu_release_initial_not_empty")
+    changes = {p for p in set(initial_tree) | set(base_tree) if initial_tree.get(p) != base_tree.get(p)}
+    require(changes <= set(known) and all(base_tree.get(p) == ("100644", "blob", known[p]) for p in changes), "fu_release_base_drift")
+    for fu,row in revisions.items():
+        paths = set(row["current"]["identities"])
+        require(not (changes & paths) or paths <= changes, "fu_release_partial_base")
+        if fu == target:
+            require(not (changes & paths), "fu_release_replay")
+    return {"decision_id": record["decision_id"], "anchor_sha256": canonical_release(anchor), "record_sha256": anchor["evidence_sha256"], "v4_head": record["v4_head"], "valid_until": record["valid_until"]}
+
+
+def canonical_release(value):
+    return sha256_text(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+
+
+def local_fu_release(root, contract, target, base):
+    """Read fetched Git objects only; no new network, token or candidate data.
+
+    Native trusted premerge additionally verifies live protected-main readback.
+    Missing remote refs, anchor, evidence object or ancestry fail closed.
+    """
+    import subprocess
+    from datetime import datetime, timezone
+    from integration_evidence import git_tree
+    cfg = contract["fu_activation"]
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+    def read_text(rev, path):
+        inv = git_tree(root, rev)
+        require(path in inv and inv[path][:2] == ("100644", "blob"), "fu_release_missing_or_unsafe")
+        return subprocess.run(["git", "show", rev + ":" + path], cwd=root, check=True, capture_output=True).stdout.decode("utf-8")
+    main = git("rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
+    anchor = release_anchor(contract, strict_json(read_text(main, cfg["anchor_path"])))
+    raw = read_text(anchor["evidence_commit"], cfg["evidence_path"])
+    require(sha256_text(raw) == anchor["evidence_sha256"], "fu_release_digest")
+    record = strict_json(raw)
+    v4, reg = record["v4_head"], record["reg_main"]
+    require(all(isinstance(x,str) and HEX40.fullmatch(x) for x in (v4,reg)), "fu_release_git_identity")
+    git("merge-base", "--is-ancestor", reg, main)
+    git("merge-base", "--is-ancestor", v4, base)
+    require(git("rev-parse", reg + "^{tree}") == record["reg_main_tree"], "fu_release_reg_tree")
+    initial = {"sha":v4,"tree":{"sha":git("rev-parse",v4+"^{tree}")},"parents":[{"sha":x} for x in git("show","-s","--format=%P",v4).split()]}
+    return validate_fu_release(contract, target, anchor, raw, base_tree=git_tree(root,base),initial_tree=git_tree(root,v4),reg_tree=git_tree(root,reg),initial_commit=initial,now=datetime.now(timezone.utc))
+
+
+def run_fu_fixture(root, tree, fu, record, count):
+    """Unprivileged offline runner only. Exact checkout path; never publisher."""
+    import sys
+    from pathlib import Path
+    require(tree_identities(tree, record["identities"]) == record["identities"], "fu_execution_identity")
+    code, = record["registration"]["paths"]
+    path = root / code
+    require(path.is_file() and not path.is_symlink() and path.resolve() == path, "fu_checkout_path")
+    for relative, identity in record["identities"].items():
+        checkout = root / relative
+        require(checkout.is_file() and not checkout.is_symlink() and checkout.resolve() == checkout, "fu_checkout_path")
+        require(hashlib.sha256(checkout.read_bytes()).hexdigest() == identity["sha256"], "fu_checkout_digest")
+    import subprocess
+    request = json.dumps({"path": str(path), "sha256": record["identities"][code]["sha256"], "test_ids": record["test_ids"], "count": count})
+    result = subprocess.run([sys.executable, "-I", "-S", "-B", str(Path(__file__).resolve()), "run-fixture-child"],
+                            cwd=root, env={}, input=request, text=True, capture_output=True, timeout=120)
+    if result.stderr:
+        print(result.stderr, file=sys.stderr, end="")
+    require(result.returncode == 0 and result.stdout == json.dumps({"passed": count}) + "\n", "fu_test_outcome")
+    return count
+
+
+def fixture_child(request):
+    import unittest
+    import importlib.util
+    import sys
+    from pathlib import Path
+    fields(request, {"path", "sha256", "test_ids", "count"}, "fu_child_request")
+    path = Path(request["path"])
+    require(path.is_absolute() and path.is_file() and not path.is_symlink() and path.resolve() == path, "fu_checkout_path")
+    raw = path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == request["sha256"], "fu_checkout_digest")
+    count = request["count"]
+    record = {"test_ids": request["test_ids"]}
+    fu = path.parent.name
+    # Inventory before executing the suite; module is already an exact approved byte stream.
+    spec = importlib.util.spec_from_file_location("registered_fu_" + fu.lower(), path)
+    require(spec is not None and spec.loader is not None, "fu_loader")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    # Compile exact read-back bytes; never load an unverified cached .pyc.
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    suite = unittest.TestLoader().loadTestsFromModule(module)
+    def ids(group):
+        for test in group:
+            if isinstance(test, unittest.TestSuite):
+                yield from ids(test)
+            else:
+                yield type(test).__name__ + "." + test._testMethodName
+    actual = list(ids(suite))
+    wanted = record["test_ids"]
+    require(type(count) is int and count == len(wanted) == len(actual) and len(set(actual)) == len(actual) and set(actual) == set(wanted), "fu_test_inventory")
+    class Result(unittest.TextTestResult):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.passed = []
+        def addSuccess(self, test):
+            super().addSuccess(test)
+            self.passed.append(type(test).__name__ + "." + test._testMethodName)
+    result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
+    require(result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses and
+            result.testsRun == count and sorted(result.passed) == sorted(wanted), "fu_test_outcome")
+    return count
+
+
 def base_fragments(base, head, mapping, counts):
     """Git object readback boundary for normal PRs; bootstrap must have no FU fragments."""
     documents = {path: head.read(path) for path in head.files
@@ -290,6 +541,10 @@ def base_fragments(base, head, mapping, counts):
     approved = checked_contract(approved_text, sha256_text(approved_text))
     # Per-metric reductions are evaluated by the existing count_changes guard.
     # The CI-INT-01 fixed floor is independently enforced by T06/T07 at ci_policy.
+    if approved.get("fu_revisions"):
+        require(not approved["registrations"], "fu_mixed_registration_schema")
+        effective, selected = registered_transition(approved, base, head)
+        approved = {**approved, "registrations": {fu: row["registration"] for fu, row in effective.items()}}
     return validate_fragments(approved, documents, head.files,
                               mapping["steps"]["selectable"], set(counts))
 
@@ -304,8 +559,12 @@ def contract_target(base_contract, changed_paths):
     expected = manifest.get("paths", [])
     if relevant == set(expected) and expected and all(safe_template_path(p) for p in expected):
         return "INT-00"
-    # M2 registrations must bind exact file and check digests before execution.
-    # No M2 registration or arbitrary command is released by CI-FIX.
+    if base_contract.get("fu_revisions"):
+        matches = [fu for fu, row in approved_revisions(base_contract).items()
+                   if set(changed_paths) == set(row["current"]["identities"])]
+        if len(matches) == 1:
+            return matches[0]
+    # Unregistered targets are never executable.
     raise CatalogError("NOT_REGISTERED:integration_contract_target")
 
 
@@ -329,6 +588,19 @@ def run_contracts():
     if target is None:
         print("integration_contracts: NO_ELIGIBLE_INT_TARGET; inventory checked; no FU acceptance")
         return 0
+    if target != "INT-00":
+        head_tree = impact.Tree("HEAD")
+        effective, selected = registered_transition(approved, base_tree, head_tree)
+        require(selected == target, "fu_not_newly_authorized_transition")
+        counts = strict_json(head_tree.read(FRAGMENT_DIRS[1] + target + ".json"))["suites"]
+        require(set(counts) == {"fu_" + target.lower() + "_fixture"}, "fu_count_suite")
+        metrics = counts["fu_" + target.lower() + "_fixture"]
+        require(set(metrics) == {"tests"}, "fu_count_metrics")
+        release = local_fu_release(root, approved, target, base)
+        print(json.dumps({"fu_release": release}, sort_keys=True))
+        passed = run_fu_fixture(root, head_tree, target, effective[target], metrics["tests"])
+        print(json.dumps({"integration_contracts": target, "python_tests": passed, "status": "passed"}, sort_keys=True))
+        return 0
     expectation = approved.get("integration_test_expectations", {}).get(target)
     require(isinstance(expectation, dict), "NOT_REGISTERED:INT_expectations")
     relative = "infra/modules/context/tests/test_int00_contracts.py"
@@ -339,7 +611,7 @@ def run_contracts():
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
-    suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+    suite = unittest.TestLoader().loadTestsFromModule(module)
     ids = []
     def enumerate_tests(group):
         for test in group:
@@ -368,9 +640,14 @@ def run_contracts():
 
 if __name__ == "__main__":
     import sys
+    import subprocess
     try:
+        if sys.argv[1:] == ["run-fixture-child"]:
+            request = strict_json(sys.stdin.read(100_001))
+            print(json.dumps({"passed": fixture_child(request)}))
+            sys.exit(0)
         require(sys.argv[1:] == ["run-contracts"], "unknown_catalog_command")
         sys.exit(run_contracts())
-    except (CatalogError, ValueError, KeyError, OSError) as exc:
+    except (CatalogError, ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
         print("Integration contracts failed closed:", str(exc), file=sys.stderr)
         sys.exit(1)

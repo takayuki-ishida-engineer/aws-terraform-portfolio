@@ -14,7 +14,7 @@ def require(ok,msg):
 def canonical(x): return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 SHA=re.compile(r'[0-9a-f]{40}\Z')
 ROOT_LOCK = re.compile(r"infra/services/[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+/\.terraform\.lock\.hcl\Z")
-BASES={'integration/proof-01','integration/step3','integration/step3-v3'}
+BASES={'integration/proof-01','integration/step3','integration/step3-v3','integration/step3-v4'}
 CHECKS={
     'PR Safety CI':('.github/workflows/pr-safety-ci.yml','pull_request'),
     'static-contracts':('.github/workflows/aws-emulator-contracts.yml','pull_request'),
@@ -191,6 +191,12 @@ def bind_template(contract, *, pr, delta, current_base, expected_repo, history):
         require(set(entry) == {"path", "status", "mode", "blob"} and safe_template_path(entry["path"]) and entry["status"] in ("A", "M") and entry["mode"] == "100644" and SHA.fullmatch(entry["blob"]), "unsafe_delta")
         observed.append(entry["path"])
     require(len(observed) == len(set(observed)) and set(observed) == set(paths), "writer_scope_mismatch")
+    pinned = contract.get("exact_manifest_blobs", {}).get(decision)
+    require(pr["base_ref"] != "integration/step3-v4" or pinned is not None, "v4_manifest_blob_pin_missing")
+    if pinned is not None:
+        require(isinstance(pinned, dict) and set(pinned) == set(paths) and
+                all(isinstance(blob, str) and SHA.fullmatch(blob) for blob in pinned.values()) and
+                pinned == {entry["path"]: entry["blob"] for entry in delta["entries"]}, "exact_manifest_blob_mismatch")
     from integration_full_route import route_mode, RouteError
     try:
         mode = route_mode(contract, decision, pr["base_ref"])
@@ -262,6 +268,79 @@ def bind_pull(api, event, checkout):
     return {"state": "open", "number": raw["number"], "base_ref": base["ref"], "head_repo": api.repo, "base_repo": api.repo, "branch": head["ref"], "repo_id": base["repo"]["id"], "base": base["sha"], "head": head["sha"], "tree": h["tree"]["sha"], "merge": merge, "parents": [base["sha"], head["sha"]]}, delta
 
 
+def trusted_fu_release(api, contract, pr, binding, *, now=None):
+    """Current protected-main anchor authenticates immutable evidence bytes.
+
+    Mutable/unprotected evidence HEAD is not an authorization. Main pointer
+    must have been introduced by a separately reviewed data-only main PR.
+    """
+    from integration_catalog import approved_revisions, strict_json, release_anchor, validate_fu_release, CatalogError
+    import base64
+    cfg = contract.get("fu_activation")
+    if not cfg:
+        return None
+    targets = [fu for fu,row in approved_revisions(contract).items() if row["current"]["decision"] == binding["decision"]]
+    if not targets:
+        return None
+    require(len(targets) == 1 and pr["base_ref"] == cfg["base_ref"], "fu_release_target")
+    def read_blob(commit, path):
+        _, entries = tree_readback(api, commit)
+        require(path in entries and entries[path][:2] == ("100644", "blob"), "fu_release_missing_or_unsafe")
+        oid = entries[path][2]
+        response = api.get("/git/blobs/" + oid)
+        require(response.get("sha") == oid and response.get("encoding") == "base64" and type(response.get("size")) is int and 0 < response["size"] <= 100000, "fu_release_blob_metadata")
+        try:
+            raw = base64.b64decode(response["content"].replace("\n", ""), validate=True)
+            require(len(raw) == response["size"] and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == oid, "fu_release_blob_mismatch")
+            return raw.decode("utf-8")
+        except (ValueError, TypeError) as exc:
+            raise Refusal("fu_release_blob_encoding") from exc
+    try:
+        main = api.get("/branches/main")
+        require(main.get("name") == "main" and main.get("protected") is True and main.get("protection", {}).get("enabled") is True, "fu_release_main_not_protected")
+        required = main["protection"].get("required_status_checks", {})
+        require(required.get("enforcement_level") == "everyone" and {"context":"PR Safety CI","app_id":15368} in required.get("checks",[]), "fu_release_main_required_check")
+        main_sha = main["commit"]["sha"]
+        require(SHA.fullmatch(main_sha), "fu_release_main_identity")
+        # Bind the most recent change of the pointer to an actual merged,
+        # one-path main PR. Direct commits or unknown provenance are refused.
+        changes = api.get("/commits?sha="+main_sha+"&path="+urllib.parse.quote(cfg["anchor_path"],safe="")+"&per_page=1")
+        require(isinstance(changes,list) and len(changes)==1 and SHA.fullmatch(changes[0]["sha"]), "fu_release_anchor_history")
+        anchor_commit = changes[0]["sha"]
+        prs = pages(api,"/commits/"+anchor_commit+"/pulls")
+        matches = [row for row in prs if row.get("merge_commit_sha")==anchor_commit and row.get("base",{}).get("ref")=="main" and row.get("base",{}).get("repo",{}).get("full_name")==api.repo and row.get("merged_at")]
+        require(len(matches)==1 and type(matches[0].get("number")) is int,"fu_release_anchor_pr")
+        authority_pr = api.get("/pulls/"+str(matches[0]["number"]))
+        require(authority_pr.get("merged") is True and authority_pr.get("merge_commit_sha")==anchor_commit and authority_pr.get("changed_files")==1 and authority_pr.get("base",{}).get("ref")=="main" and authority_pr.get("base",{}).get("repo",{}).get("full_name")==api.repo,"fu_release_anchor_pr")
+        origin,origin_tree=tree_readback(api,anchor_commit)
+        require(len(origin["parents"])==1,"fu_release_anchor_squash")
+        _,parent_tree=tree_readback(api,origin["parents"][0]["sha"])
+        anchor_delta=exact_diff(parent_tree,origin_tree)
+        require(anchor_delta["total"]==1 and anchor_delta["entries"][0]["path"]==cfg["anchor_path"],"fu_release_anchor_scope")
+        _,main_tree=tree_readback(api,main_sha)
+        require(main_tree.get(cfg["anchor_path"])==origin_tree.get(cfg["anchor_path"]),"fu_release_anchor_drift")
+        anchor = release_anchor(contract, strict_json(read_blob(main_sha,cfg["anchor_path"])))
+        raw = read_blob(anchor["evidence_commit"],cfg["evidence_path"])
+        require(hashlib.sha256(raw.encode()).hexdigest() == anchor["evidence_sha256"], "fu_release_digest")
+        record = strict_json(raw)
+        v4, reg = record["v4_head"], record["reg_main"]
+        require(all(isinstance(x,str) and SHA.fullmatch(x) for x in (v4,reg)), "fu_release_git_identity")
+        for ancestor,descendant in ((reg,main_sha),(anchor_commit,main_sha),(v4,pr["base"])):
+            compare = api.get("/compare/"+ancestor+"..."+descendant)
+            require(compare.get("behind_by") == 0 and compare.get("merge_base_commit",{}).get("sha") == ancestor, "fu_release_ancestry")
+        initial,initial_tree = tree_readback(api,v4)
+        reg_commit,reg_tree = tree_readback(api,reg)
+        _,base_tree = tree_readback(api,pr["base"])
+        require(reg_commit["tree"]["sha"] == record["reg_main_tree"], "fu_release_reg_tree")
+        result = validate_fu_release(contract,targets[0],anchor,raw,base_tree=base_tree,initial_tree=initial_tree,reg_tree=reg_tree,initial_commit=initial,now=now or datetime.now(timezone.utc))
+        current = api.get("/branches/main")
+        require(current.get("protected") is True and current.get("protection") == main.get("protection") and current["commit"]["sha"] == main_sha, "fu_release_main_changed")
+        return {**result,"main_anchor_head":main_sha,"anchor_commit":anchor_commit,"anchor_pr":authority_pr["number"],"evidence_commit":anchor["evidence_commit"]}
+    except (CatalogError, KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc,Refusal): raise
+        raise Refusal("fu_release_invalid:"+str(exc)) from exc
+
+
 def latest_ci_run(api, pr, name, path):
     workflow = path.rsplit("/", 1)[1]
     runs = pages(api, f"/actions/workflows/{workflow}/runs?head_sha={pr['head']}&event=pull_request", "workflow_runs")
@@ -325,10 +404,10 @@ def latest_wrapper_readback(api, pr, mode, other_run_ids):
 
 def required_route_runs(api, pr, binding):
     """Existing two checks are mandatory for all; successor has a separate wrapper receipt."""
-    from integration_full_route import SUCCESSOR
+    from integration_full_route import SUCCESSORS
     runs = [latest_ci_run(api, pr, name, path) for name, (path, _) in CHECKS.items()]
     require(len({r['run'] for r in runs}) == len(runs), 'duplicate_required_run')
-    if pr['base_ref'] == SUCCESSOR:
+    if pr['base_ref'] in SUCCESSORS:
         mode = binding['mode']
         if mode == 'FULL':
             # An aggregate success alone is not a witness that all Full-mode
@@ -393,13 +472,15 @@ def main():
                     base_query = urllib.parse.quote(pr["base_ref"], safe="")
                     history = pages(api, f"/pulls?state=all&head={head_query}&base={base_query}")
                     binding = bind_template(contract, pr=pr, delta=delta, current_base=base, expected_repo=api.repo, history=history)
+                    release = trusted_fu_release(api, contract, pr, binding)
                     runs = required_route_runs(api, pr, binding)
                     verify_status_history(api, pr, run, attempt)
                     # Re-read current PR and required run identities immediately before success.
                     current, current_delta = bind_pull(api, event, base)
                     require(current == pr and current_delta == delta, "pr_changed_during_readback")
                     require(runs == required_route_runs(api, pr, binding), "ci_changed_during_readback")
-                    summary.write(json.dumps({"binding": binding, "required_runs": runs, "result": "success", "run": run, "attempt": attempt}, sort_keys=True) + "\n")
+                    require(release == trusted_fu_release(api, contract, pr, binding), "fu_release_changed_during_readback")
+                    summary.write(json.dumps({"binding": binding, "fu_release": release, "required_runs": runs, "result": "success", "run": run, "attempt": attempt}, sort_keys=True) + "\n")
                     summary.flush()
                     result = "success"
                     break

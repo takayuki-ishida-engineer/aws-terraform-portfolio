@@ -89,12 +89,12 @@ def bind_pull_request(pull, repository, number, branch, expected):
 def verify_integration_full(env, parents, record, runner):
     """Reuse the existing Full body only for an exact registered successor PR."""
     from pathlib import Path
-    from integration_full_route import SUCCESSOR, RouteError, validate_caller
+    from integration_full_route import SUCCESSORS, RouteError, validate_caller
     import impact
     try:
         payload = json.loads(Path(env['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
         pr = payload['pull_request']
-        require(pr['number'] == record['pull_request'] and pr['base']['ref'] == SUCCESSOR
+        require(pr['number'] == record['pull_request'] and pr['base']['ref'] in SUCCESSORS
                 and pr['base']['sha'] == parents[1] and pr['head']['sha'] == parents[2],
                 'integration_full_event_identity')
         require(record['tested_tree'] == record['head_tree'] and
@@ -105,13 +105,13 @@ def verify_integration_full(env, parents, record, runner):
         analysis = impact.Analysis(impact.Tree(parents[0]), base_tree)
         changes = impact.diff(parents[1], parents[0])
         report = analysis.select(changes)
-        impact.integration_selection_gate(SUCCESSOR, pr['head']['ref'], base_tree, changes, report)
+        impact.integration_selection_gate(pr['base']['ref'], pr['head']['ref'], base_tree, changes, report)
         require(report.get('integration_mode') == 'FULL' and report['full_ci_required'],
                 'integration_full_not_registered')
     except (RouteError, impact.ImpactError, KeyError, OSError, ValueError) as exc:
         raise TriggerError('integration_full_route_refused:' + str(exc)) from exc
     record.update(mode='registered integration Full (same-commit reusable workflow)',
-                  base_ref=SUCCESSOR, base_sha=parents[1])
+                  base_ref=pr['base']['ref'], base_sha=parents[1])
 
 
 def verify(env, runner=run_git, fetch=fetch_pull):
@@ -127,7 +127,7 @@ def verify(env, runner=run_git, fetch=fetch_pull):
     require(head == run_sha, "checkout_is_not_the_run_commit")
     record = {"event": event, "run_sha": run_sha, "run_attempt": env.get("RUN_ATTEMPT", "")}
     if event == "pull_request":
-        require(env.get("BASE_REF") in ("main", "integration/step3-v3"), "pull_request_base_not_main")
+        require(env.get("BASE_REF") in ("main", "integration/step3-v3", "integration/step3-v4"), "pull_request_base_not_main")
         number, event_head = env.get("PR_NUMBER", ""), env.get("PR_HEAD_SHA", "")
         require(NUMBER.match(number) and SHA.match(event_head), "pull_request_event_fields_invalid")
         parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
@@ -137,7 +137,7 @@ def verify(env, runner=run_git, fetch=fetch_pull):
                       base_main_sha=parents[1], tested_tree=git("rev-parse", "HEAD^{tree}"),
                       head_tree=git("rev-parse", event_head + "^{tree}"), evidence="pull_request",
                       pull_request_binding="EVENT_PAYLOAD (pull_request event for this HEAD)")
-        if env.get("BASE_REF") == "integration/step3-v3":
+        if env.get("BASE_REF") in ("integration/step3-v3", "integration/step3-v4"):
             verify_integration_full(env, parents, record, runner)
     elif event == "workflow_dispatch":
         owner = env.get("OWNER", "")
@@ -166,7 +166,7 @@ def verify(env, runner=run_git, fetch=fetch_pull):
 def main():
     from integration_full_route import RouteError, validate_direct_caller
     try:
-        if not (os.environ.get("EVENT_NAME") == "pull_request" and os.environ.get("BASE_REF") == "integration/step3-v3"):
+        if not (os.environ.get("EVENT_NAME") == "pull_request" and os.environ.get("BASE_REF") in ("integration/step3-v3", "integration/step3-v4")):
             validate_direct_caller(os.environ)
         record = verify(os.environ)
     except (TriggerError, RouteError) as error:
