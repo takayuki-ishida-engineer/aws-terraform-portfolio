@@ -1,0 +1,17 @@
+{
+  "record_id": "OD-CI-CONS-01-MERGE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "files": [
+    {
+      "path": "CI_CONS_01_Merge_Decision.json",
+      "sha256": "2d3de565ec4609bbd8af7c007f141dd6317e8ff6cd5e64c2d980dde7f59cff9c",
+      "size_bytes": 5672,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "raw logs",
+    "private paths",
+    "credentials"
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-CONS-01-MERGE-20261201",
+  "publication_decision_id": "OD-CI-CONS-01-MERGE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T22:09:26Z",
+  "task": "CI-CONS-01 Phase A, exact reviewed PR 122 squash merge authorization",
+  "status": "AUTHORIZED_EXACT_SQUASH_MERGE",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "clauses": [
+    "02",
+    "05",
+    "06",
+    "18",
+    "18-I",
+    "20",
+    "27-A",
+    "30",
+    "32",
+    "33",
+    "CI-CONS-01 7",
+    "8.3",
+    "8.4",
+    "9"
+  ],
+  "predecessor": {
+    "decision_id": "OD-CI-CONS-01",
+    "evidence_commit": "d91034a0cf9be460ad7296dfed7fb63968637480",
+    "decision_sha256": "2215a97c9e5ae7be31efd0f203c206258a4e0ed9f42092118e56426b6cdebe63"
+  },
+  "pr": {
+    "number": 122,
+    "branch": "impl/ci-cons-01",
+    "base": "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+    "head": "909c61505005c9805e31040b2eef77636b9675e3",
+    "tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+    "merge_ref": "d8058f3ae1d74972f295d8267a2e95ffb0774e4a",
+    "merge_ref_parents": [
+      "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+      "909c61505005c9805e31040b2eef77636b9675e3"
+    ],
+    "commits": 1,
+    "modified_paths": 13,
+    "manifest": "matches every approved blob",
+    "method": "squash",
+    "unresolved_threads": 0
+  },
+  "ci": {
+    "publisher_app_id": 15368,
+    "pr_safety": {
+      "run": 46742494915,
+      "attempt": 1,
+      "conclusion": "success",
+      "mode": "FULL",
+      "verified_steps": 43,
+      "storage_after_modules": "success",
+      "aggregate_job": 143011546905,
+      "tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+      "elapsed_seconds": 2578
+    },
+    "static_contracts": {
+      "run": 46742495087,
+      "attempt": 1,
+      "conclusion": "success"
+    },
+    "owner_dispatch": {
+      "run": 46750474871,
+      "job": 143011883557,
+      "attempt": 1,
+      "conclusion": "success",
+      "event": "workflow_dispatch",
+      "reason": "high-risk-change",
+      "pull_request": 122,
+      "head": "909c61505005c9805e31040b2eef77636b9675e3",
+      "tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+      "base": "8488fa2262b4aa25ff9150e47d58914086c6abf0",
+      "trigger_binding": "VERIFIED_BY_PUBLIC_API",
+      "started_after_pr_safety": true,
+      "elapsed_seconds": 1759,
+      "all_job_steps": "success",
+      "closure": "passed_finite_scope / FIXED_RECORD_BOUND",
+      "unknown": 0,
+      "ci_int": [
+        142,
+        101
+      ],
+      "ci_policy": [
+        74,
+        100
+      ]
+    },
+    "active_runs": 0
+  },
+  "protection": {
+    "main": {
+      "strict": true,
+      "checks": [
+        {
+          "context": "PR Safety CI",
+          "app_id": 15368
+        }
+      ],
+      "source": "Owner authenticated CLI output relayed in conversation; connector confirmed check and enforcement but cannot retrieve strict (403)"
+    },
+    "ruleset": {
+      "id": 28391004,
+      "enforcement": "active",
+      "strict": true,
+      "checks": [
+        "PR Safety CI",
+        "static-contracts",
+        "Integration trusted premerge"
+      ],
+      "bypass_actors": [],
+      "unchanged": true
+    },
+    "v4_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+    "v4_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2"
+  },
+  "security": {
+    "record_sha256": "b195f563794f334dbcb33c3be5a20dee8af897f49b2dfaa000cc669f601bb2b9",
+    "contract_sha256": "92a34de301259c886ca7a74dfc14a05173ea09dc5f985539b5c0c3d19586a5ab",
+    "checked_at": "2026-12-01T20:27:00Z",
+    "valid_until": "2026-12-04T20:27:00Z",
+    "trigger_events": [],
+    "review": "Retain recent scoped OSV/KEV readback reported by Claude and issued record; exact closure unchanged since qualification. No new trigger identified in available evidence. Issuer supplementary public checks partially unavailable (KEV 403 and some OSV timeouts); not a new complete network reassessment, no claim of independently verified absence of all advisories. Existing bounded qualification remains applicable.",
+    "guard": "S2 nonconformity retained as recorded in OD-CI-CONS-01; hosted exact-tree closure and successful CI independently read back."
+  },
+  "review": {
+    "claude": "Conditional PASS, zero blocking findings; full CI condition now fulfilled. Claim that pre-PR issuance and S2 disposition were missing contradicted by fixed evidence predecessor; no reissuance.",
+    "independence": "Claude participated in candidate construction; ChatGPT independently reviewed GitHub exact identities, logs, diff blobs and existing evidence, not an independent full execution or full security scan."
+  },
+  "performance": {
+    "scope": "Remove redundant standalone full PR trigger without weakening checks; performance comparison is observation, not a new acceptance gate.",
+    "observed_pr_safety_seconds": 2578,
+    "observed_standalone_full_seconds": 1759,
+    "remaining": "Compare existing optimizations and measure first natural high-risk PR; no new PR or CI rerun solely for measurement."
+  },
+  "conditions": [
+    "Only exact HEAD and base, one squash merge, before Security Record expiry; stop on drift or identified new trigger.",
+    "No protection change, force, bypass, new commit, real AWS or paid operation.",
+    "Post-merge merge_check.py actual execution, static-contracts success, main strict readback and rehearsal absence remain pending.",
+    "First natural subsequent high-risk main PR must record no W2 pull_request run and W1 FULL storage success; no separate measurement-only PR.",
+    "No M2 or other gate release in this decision."
+  ]
+}

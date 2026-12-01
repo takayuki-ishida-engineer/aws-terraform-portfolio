@@ -2408,6 +2408,28 @@
       "redistribution_inventory_sha256": "8883d894be63ae802f0b3a47c180d4b3b64ccaba49ca5e008b6f4b596cb99d37",
       "manifest_path": "M1/CI-CONS-01/20261201/PREPR/MANIFEST.json",
       "manifest_sha256": "7b920e02deec1f49d36ef02ec67f081c1a4191e19e7734992141d5b357ebf40e"
+    },
+    {
+      "artifact_id": "OD-CI-CONS-01-MERGE-20261201",
+      "task_id": "CI-CONS-01",
+      "artifact_type": "exact-pr-merge-decision",
+      "source_baseline_head": "909c61505005c9805e31040b2eef77636b9675e3",
+      "source_baseline_tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+      "original_filename": "CI_CONS_01_Merge_Decision.json",
+      "repository_relative_path": "M1/CI-CONS-01/20261201/MERGE/CI_CONS_01_Merge_Decision.json",
+      "size_bytes": 5672,
+      "sha256": "2d3de565ec4609bbd8af7c007f141dd6317e8ff6cd5e64c2d980dde7f59cff9c",
+      "authority": "OD-DELEGATION-01",
+      "owner_authorization_sha256": "50ff6ae4c8dd717d214834c1e9ea3fae0cd9b6f1c4a32b76049a941adf0c057c",
+      "owner_publication_decision_id": "OD-CI-CONS-01-MERGE-20261201-PUB",
+      "publication_date_utc": "2026-12-01",
+      "confidentiality_review_status": "DERIVED_PUBLIC_SUMMARY_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "CLAUDE_CONDITIONAL_PASS; EXACT_HOSTED_CI_PASS_READBACK; POSTMERGE_PENDING",
+      "redistribution_inventory_path": "M1/CI-CONS-01/20261201/MERGE/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "334fb66b97dd6ea7edebce96b88db35cdd770ac4f97f0cc458412b60f46e5c6c",
+      "manifest_path": "M1/CI-CONS-01/20261201/MERGE/MANIFEST.json",
+      "manifest_sha256": "b3fefaa8e6a53f1ed605aa585df15b57dfc003ce019350032248a1e974f71948"
     }
   ]
 }
