@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-CI-FIX-REG-R1-MERGE-20261201-PUB",
+  "prior_evidence": "bd076115b4c901b4b206b83e118234d289ca51c6",
+  "files": [
+    {
+      "path": "REG_R1_Merge_Decision.json",
+      "sha256": "7234a69c969b477dabb159384e1d847df63a89ee6605bd79e1fe3905777e2f37"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "87687f6494deb00120fbed98e5ee35960c273bfa27384500db831b52eade57bf"
+    }
+  ]
+}
