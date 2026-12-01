@@ -772,9 +772,9 @@ def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
     if base_ref == "main":
         return
     from integration_premerge import BASES, safe_template_path
-    from integration_full_route import SUCCESSOR, route_mode, enforce_risk, RouteError
+    from integration_full_route import SUCCESSORS, route_mode, enforce_risk, RouteError
     require(base_ref in BASES, "integration_base_not_allowed")
-    if base_ref != SUCCESSOR:
+    if base_ref not in SUCCESSORS:
         require(not report["full_ci_required"], "integration_full_required")
     require(base_tree is not None and integration_catalog.CONTRACT_PATH in base_tree.fileset,
             "NOT_REGISTERED:integration_base")

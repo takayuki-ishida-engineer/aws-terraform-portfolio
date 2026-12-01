@@ -321,7 +321,7 @@
     ]
   },
   "registrations": {},
-  "registration_rule": "Reviewed base or independently authenticated approval; no candidate can register itself. No FU has been released by CI-INT-01.",
+  "registration_rule": "Reserved identities are PENDING, not approval. FU requires exact OD-HO-06 bytes pinned by a reviewed data-only PR on protected main, verified from trusted refs; never trust candidate HEAD or mutable evidence ref. Versioned FIX requires new exact review and authorization.",
   "baseline_step_floor": 42,
   "core": {
     "decision": "OD-M1-TOOLS-CORE-ACCEPTANCE-20261128",
@@ -348,7 +348,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "PROPOSED-CIQUAL-INT00-COUNT-20261130",
+      "decision": "PROPOSED-CI-FIX-REG-R1-20261201",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -432,33 +432,33 @@
       ],
       "baseline_path_blob_sha256": "c989d846d190270a8f92865a2bfebb479f825e73e34d54eb0864add74d9d6b07",
       "delta_blobs": {
+        ".github/workflows/aws-emulator-contracts.yml": "3581fa19f29f3b53465f99fd27e1d5bed4759803",
+        ".github/workflows/integration-full-ci.yml": "0ad43e569a4266a1b2929d65e997a138529546ac",
+        ".github/workflows/integration-premerge.yml": "3fbdcb00c7854d3607018efe7745af510d4696cb",
         ".github/workflows/pr-safety-ci.yml": "bf57d182e4a057ef45759e799935a50d31dbb55c",
         ".github/workflows/terraform-offline-ci.yml": "8384658ed9daae31c43867ce9db0db34e904e2ab",
+        "scripts/ci/README.md": "d335269210559ce718380e710b2d1e90169feb04",
         "scripts/ci/expected_counts.py": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
-        "scripts/ci/impact.py": "40f3416f01e6a24f009ceb5505f79ea4445e31ca",
+        "scripts/ci/full_ci_trigger.py": "f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+        "scripts/ci/impact.py": "93b26912db71e3d06e40081affb7ee0723e22d3f",
         "scripts/ci/impact_map.json": "b4ae03bb0d500d5429cc9ec1dbb9455dc7c66adf",
-        "scripts/ci/integration_catalog.py": "ddd644b71ca0628df69966abe473e8d2c71fae7d",
-        "scripts/ci/integration_evidence.py": "a66103f1214f7b833fb92ad9756b24dea136cfc3",
+        "scripts/ci/integration_catalog.py": "34e66f95ca24235f16a40a315b557309e7ba3500",
+        "scripts/ci/integration_evidence.py": "4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+        "scripts/ci/integration_full_route.py": "0c840850630fd3500add61f739b46d6227d3905f",
+        "scripts/ci/integration_premerge.py": "697574d6588c8ff6496218102e7fdcb570883fe1",
         "scripts/ci/integration_provenance.py": "8f134e537e30c90705e7949d210e65ed749eb556",
         "scripts/ci/pr_safety_workflow.py": "e94d20ab8e2c6d277e08dfa77e86d3e883f68c37",
-        "scripts/ci/safety_checks.py": "3dfbf76aa9988fd891e009f98adc70ba87dc3498",
+        "scripts/ci/safety_checks.py": "f1642d0a4e7a260313511951a08a4a41a5b9a888",
         "scripts/ci/test_ci.py": "8460cfc9b4aa07b909f5cc6ea3d06f50537a0b13",
-        "scripts/ci/test_ci_integration.py": "6e9a93ec24f5aaecb998a8b071dd167fe872c194",
-        "tests/expected-counts.json": "de15ab94f3793c81b661b7beb420077a60bfac4b",
-        ".github/workflows/aws-emulator-contracts.yml": "3581fa19f29f3b53465f99fd27e1d5bed4759803",
-        ".github/workflows/integration-premerge.yml": "3fbdcb00c7854d3607018efe7745af510d4696cb",
-        "scripts/ci/integration_premerge.py": "1a90f5326ead85a1150cf459a4e22dc97a429d9f",
-        "scripts/local-workflow/preflight.py": "470011729905a0419ea9f844810c6f43707bc462",
-        "scripts/local-workflow/run.py": "cc5bd1e96e700702a35a63fe9840abe4ce596dd0",
-        "scripts/local-workflow/handoff.py": "972f9053a6e1192ff4e83cabc5ccabf29f2a272e",
-        "scripts/local-workflow/empty_bucket.py": "8ef5e74fb69c45c39b307e8d9518d26f98ca1eed",
+        "scripts/ci/test_ci_integration.py": "05a7144d108d2068465647b4698f80e474b4c72a",
         "scripts/local-workflow/check_committed_values.py": "a9495898499a29c5e168279a3d7e67707c53d119",
-        "scripts/local-workflow/test_local_workflow.py": "43072db23d1da3f4f9dc326a66206d874b310d96",
+        "scripts/local-workflow/empty_bucket.py": "8ef5e74fb69c45c39b307e8d9518d26f98ca1eed",
+        "scripts/local-workflow/handoff.py": "972f9053a6e1192ff4e83cabc5ccabf29f2a272e",
+        "scripts/local-workflow/preflight.py": "470011729905a0419ea9f844810c6f43707bc462",
         "scripts/local-workflow/root_catalog.json": "e62592792dfd9b0af3d6647c55f32671786c65cd",
-        "scripts/ci/full_ci_trigger.py": "ba0f71db3cbd225f68eb546205b9d0c416c8de33",
-        "scripts/ci/README.md": "ef03745c463376041256ded2225aff13dced23ec",
-        ".github/workflows/integration-full-ci.yml": "e5b59f76bfa88080b4d557a4e8059f9434e6f5d1",
-        "scripts/ci/integration_full_route.py": "1dd43dd5da7da2e4e9a920dbd3d479fd2750f02b"
+        "scripts/local-workflow/run.py": "cc5bd1e96e700702a35a63fe9840abe4ce596dd0",
+        "scripts/local-workflow/test_local_workflow.py": "43072db23d1da3f4f9dc326a66206d874b310d96",
+        "tests/expected-counts.json": "df94f995298d7032553acc37b919c59f6785538f"
       },
       "inventory": {
         "executables": [
@@ -466,15 +466,19 @@
           "/usr/bin/gpgv=f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8",
           "scripts/ci/full_ci_trigger.py:52:process = subprocess.run([\"git\", *args], capture_output=True, text=True, check=False)",
           "scripts/ci/impact.py:70:process = subprocess.run([\"git\", *args], cwd=cwd, capture_output=True, check=False)",
-          "scripts/ci/integration_catalog.py:354:init = subprocess.run([\"terraform\", \"init\", \"-backend=false\", \"-input=false\", \"-no-color\"], cwd=context, capture_output=True, text=True, check=False)",
-          "scripts/ci/integration_catalog.py:357:native = subprocess.run([\"terraform\", \"test\", \"-json\", \"-no-color\", \"-test-directory=tests\"], cwd=context, capture_output=True, text=True, check=False)",
+          "scripts/ci/integration_catalog.py:448:return subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()",
+          "scripts/ci/integration_catalog.py:452:return subprocess.run([\"git\", \"show\", rev + \":\" + path], cwd=root, check=True, capture_output=True).stdout.decode(\"utf-8\")",
+          "scripts/ci/integration_catalog.py:481:result = subprocess.run([sys.executable, \"-I\", \"-S\", \"-B\", str(Path(__file__).resolve()), \"run-fixture-child\"],",
+          "scripts/ci/integration_catalog.py:626:init = subprocess.run([\"terraform\", \"init\", \"-backend=false\", \"-input=false\", \"-no-color\"], cwd=context, capture_output=True, text=True, check=False)",
+          "scripts/ci/integration_catalog.py:629:native = subprocess.run([\"terraform\", \"test\", \"-json\", \"-no-color\", \"-test-directory=tests\"], cwd=context, capture_output=True, text=True, check=False)",
+          "scripts/ci/integration_catalog.py:651:except (CatalogError, ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:",
           "scripts/ci/integration_evidence.py:212:data = subprocess.run([\"git\", \"ls-tree\", \"-r\", \"-z\", \"--full-tree\", revision], cwd=root,",
           "scripts/ci/integration_evidence.py:240:if \"subprocess.\" in line:",
           "scripts/ci/integration_evidence.py:267:return subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True,",
           "scripts/ci/integration_evidence.py:329:raw = subprocess.run([\"git\", \"show\", current_base + \":scripts/ci/integration_contract.json\"], cwd=root, check=True, capture_output=True).stdout",
-          "scripts/ci/integration_premerge.py:368:checkout = subprocess.run([\"git\", \"rev-parse\", \"HEAD\"], check=True, capture_output=True, text=True).stdout.strip()",
-          "scripts/ci/integration_premerge.py:370:content = subprocess.run([\"git\", \"show\", base + \":\" + CONTRACT], check=True, capture_output=True).stdout",
-          "scripts/ci/integration_premerge.py:422:except (Refusal, KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError):",
+          "scripts/ci/integration_premerge.py:447:checkout = subprocess.run([\"git\", \"rev-parse\", \"HEAD\"], check=True, capture_output=True, text=True).stdout.strip()",
+          "scripts/ci/integration_premerge.py:449:content = subprocess.run([\"git\", \"show\", base + \":\" + CONTRACT], check=True, capture_output=True).stdout",
+          "scripts/ci/integration_premerge.py:503:except (Refusal, KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError):",
           "scripts/ci/integration_provenance.py:102:result = subprocess.run([\"/usr/bin/gpgv\", \"--status-fd\", \"1\", \"--keyring\", keyring,",
           "scripts/ci/integration_provenance.py:128:except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:",
           "scripts/ci/integration_provenance.py:99:subprocess.run([\"/usr/bin/gpg\", \"--batch\", \"--no-tty\", \"--no-options\", \"--output\", keyring,",
@@ -556,7 +560,7 @@
           "scripts/ci/full_ci_trigger.py:29:import urllib.error",
           "scripts/ci/full_ci_trigger.py:30:import urllib.request",
           "scripts/ci/full_ci_trigger.py:91:from pathlib import Path",
-          "scripts/ci/full_ci_trigger.py:92:from integration_full_route import SUCCESSOR, RouteError, validate_caller",
+          "scripts/ci/full_ci_trigger.py:92:from integration_full_route import SUCCESSORS, RouteError, validate_caller",
           "scripts/ci/full_ci_trigger.py:93:import impact",
           "scripts/ci/impact.py:25:import argparse",
           "scripts/ci/impact.py:26:import ast",
@@ -574,19 +578,32 @@
           "scripts/ci/impact.py:44:import expected_counts  # noqa: E402",
           "scripts/ci/impact.py:45:import integration_catalog  # noqa: E402",
           "scripts/ci/impact.py:774:from integration_premerge import BASES, safe_template_path",
-          "scripts/ci/impact.py:775:from integration_full_route import SUCCESSOR, route_mode, enforce_risk, RouteError",
+          "scripts/ci/impact.py:775:from integration_full_route import SUCCESSORS, route_mode, enforce_risk, RouteError",
           "scripts/ci/integration_catalog.py:140:import hashlib",
           "scripts/ci/integration_catalog.py:141:import json",
           "scripts/ci/integration_catalog.py:142:from pathlib import PurePosixPath",
-          "scripts/ci/integration_catalog.py:299:from integration_premerge import safe_template_path",
-          "scripts/ci/integration_catalog.py:316:import subprocess",
-          "scripts/ci/integration_catalog.py:317:import sys",
-          "scripts/ci/integration_catalog.py:318:import unittest",
-          "scripts/ci/integration_catalog.py:319:import importlib.util",
-          "scripts/ci/integration_catalog.py:320:from pathlib import Path",
-          "scripts/ci/integration_catalog.py:321:import impact",
-          "scripts/ci/integration_catalog.py:322:from integration_evidence import comparison_base",
-          "scripts/ci/integration_catalog.py:370:import sys",
+          "scripts/ci/integration_catalog.py:367:from integration_evidence import git_tree",
+          "scripts/ci/integration_catalog.py:402:from datetime import datetime, timezone",
+          "scripts/ci/integration_catalog.py:443:import subprocess",
+          "scripts/ci/integration_catalog.py:444:from datetime import datetime, timezone",
+          "scripts/ci/integration_catalog.py:445:from integration_evidence import git_tree",
+          "scripts/ci/integration_catalog.py:469:import sys",
+          "scripts/ci/integration_catalog.py:470:from pathlib import Path",
+          "scripts/ci/integration_catalog.py:479:import subprocess",
+          "scripts/ci/integration_catalog.py:490:import unittest",
+          "scripts/ci/integration_catalog.py:491:import importlib.util",
+          "scripts/ci/integration_catalog.py:492:import sys",
+          "scripts/ci/integration_catalog.py:493:from pathlib import Path",
+          "scripts/ci/integration_catalog.py:554:from integration_premerge import safe_template_path",
+          "scripts/ci/integration_catalog.py:575:import subprocess",
+          "scripts/ci/integration_catalog.py:576:import sys",
+          "scripts/ci/integration_catalog.py:577:import unittest",
+          "scripts/ci/integration_catalog.py:578:import importlib.util",
+          "scripts/ci/integration_catalog.py:579:from pathlib import Path",
+          "scripts/ci/integration_catalog.py:580:import impact",
+          "scripts/ci/integration_catalog.py:581:from integration_evidence import comparison_base",
+          "scripts/ci/integration_catalog.py:642:import sys",
+          "scripts/ci/integration_catalog.py:643:import subprocess",
           "scripts/ci/integration_catalog.py:7:import re",
           "scripts/ci/integration_evidence.py:10:import os",
           "scripts/ci/integration_evidence.py:11:import sys",
@@ -605,10 +622,12 @@
           "scripts/ci/integration_evidence.py:8:import hashlib",
           "scripts/ci/integration_evidence.py:9:import json",
           "scripts/ci/integration_full_route.py:6:import re",
-          "scripts/ci/integration_premerge.py:194:from integration_full_route import route_mode, RouteError",
-          "scripts/ci/integration_premerge.py:296:from integration_full_route import WRAPPER, PLAN_JOB, CALL_JOB, FULL_JOB, verify_wrapper_readback, RouteError",
-          "scripts/ci/integration_premerge.py:328:from integration_full_route import SUCCESSOR",
-          "scripts/ci/integration_premerge.py:371:from integration_catalog import strict_json",
+          "scripts/ci/integration_premerge.py:200:from integration_full_route import route_mode, RouteError",
+          "scripts/ci/integration_premerge.py:277:from integration_catalog import approved_revisions, strict_json, release_anchor, validate_fu_release, CatalogError",
+          "scripts/ci/integration_premerge.py:278:import base64",
+          "scripts/ci/integration_premerge.py:375:from integration_full_route import WRAPPER, PLAN_JOB, CALL_JOB, FULL_JOB, verify_wrapper_readback, RouteError",
+          "scripts/ci/integration_premerge.py:407:from integration_full_route import SUCCESSORS",
+          "scripts/ci/integration_premerge.py:450:from integration_catalog import strict_json",
           "scripts/ci/integration_premerge.py:5:from __future__ import annotations",
           "scripts/ci/integration_premerge.py:6:import hashlib,json,re",
           "scripts/ci/integration_premerge.py:7:from datetime import datetime,timezone,timedelta",
@@ -669,7 +688,14 @@
           "scripts/ci/test_ci.py:34:import io",
           "scripts/ci/test_ci.py:35:import signal",
           "scripts/ci/test_ci.py:36:import time",
+          "scripts/ci/test_ci_integration.py:1000:from integration_catalog import tree_identities",
+          "scripts/ci/test_ci_integration.py:1008:from integration_catalog import release_anchor",
+          "scripts/ci/test_ci_integration.py:1050:from integration_catalog import fixture_child",
+          "scripts/ci/test_ci_integration.py:1082:from integration_full_route import route_mode",
+          "scripts/ci/test_ci_integration.py:1088:from unittest.mock import patch",
+          "scripts/ci/test_ci_integration.py:1089:from integration_catalog import run_fu_fixture",
           "scripts/ci/test_ci_integration.py:10:from integration_catalog import (CatalogError, select_shards, shard_catalog, verify_shards,",
+          "scripts/ci/test_ci_integration.py:1125:from expected_counts import load",
           "scripts/ci/test_ci_integration.py:124:import impact",
           "scripts/ci/test_ci_integration.py:12:from integration_evidence import (EvidenceError, SOURCES, capture, target, verify,",
           "scripts/ci/test_ci_integration.py:136:import impact",
@@ -704,8 +730,22 @@
           "scripts/ci/test_ci_integration.py:732:from urllib.parse import urlsplit,parse_qs",
           "scripts/ci/test_ci_integration.py:7:import unittest",
           "scripts/ci/test_ci_integration.py:822:import impact,safety_checks",
-          "scripts/ci/test_ci_integration.py:885:from expected_counts import load",
+          "scripts/ci/test_ci_integration.py:857:from integration_catalog import sha256_text",
+          "scripts/ci/test_ci_integration.py:866:from integration_catalog import revision_transition",
+          "scripts/ci/test_ci_integration.py:895:from integration_full_route import route_mode",
+          "scripts/ci/test_ci_integration.py:899:from integration_premerge import BASES",
           "scripts/ci/test_ci_integration.py:8:from pathlib import Path",
+          "scripts/ci/test_ci_integration.py:911:import copy",
+          "scripts/ci/test_ci_integration.py:940:from integration_catalog import contract_target",
+          "scripts/ci/test_ci_integration.py:949:import copy",
+          "scripts/ci/test_ci_integration.py:970:from integration_catalog import validate_fu_release",
+          "scripts/ci/test_ci_integration.py:971:import copy",
+          "scripts/ci/test_ci_integration.py:982:from unittest.mock import patch",
+          "scripts/ci/test_ci_integration.py:983:from integration_catalog import approved_revisions",
+          "scripts/ci/test_ci_integration.py:990:from integration_catalog import base_fragments",
+          "scripts/ci/test_ci_integration.py:991:from types import SimpleNamespace",
+          "scripts/ci/test_ci_integration.py:998:from unittest.mock import patch",
+          "scripts/ci/test_ci_integration.py:999:from types import SimpleNamespace",
           "scripts/local-workflow/check_committed_values.py:28:import argparse",
           "scripts/local-workflow/check_committed_values.py:29:import hashlib",
           "scripts/local-workflow/check_committed_values.py:30:import json",
@@ -785,7 +825,7 @@
         "repository_paths": [
           ".claude/hooks/pre_tool_guard.py=27e9921da8bccebedcdfeed9db4df7db01b1c4ab",
           ".github/workflows/aws-emulator-contracts.yml=3581fa19f29f3b53465f99fd27e1d5bed4759803",
-          ".github/workflows/integration-full-ci.yml=e5b59f76bfa88080b4d557a4e8059f9434e6f5d1",
+          ".github/workflows/integration-full-ci.yml=0ad43e569a4266a1b2929d65e997a138529546ac",
           ".github/workflows/integration-premerge.yml=3fbdcb00c7854d3607018efe7745af510d4696cb",
           ".github/workflows/pr-safety-ci.yml=bf57d182e4a057ef45759e799935a50d31dbb55c",
           ".github/workflows/terraform-offline-ci.yml=8384658ed9daae31c43867ce9db0db34e904e2ab",
@@ -831,22 +871,22 @@
           "scripts/aws-policy-validation/tests/test_guardrails.py=931f12c4db4cdfe87ed4b676cc5f6ac11b372f1f",
           "scripts/aws-policy-validation/tests/test_projection.py=11fe540262ba89946d540f4b6840204d9753289a",
           "scripts/aws-policy-validation/tests/test_toolkit.py=d918134fc276d7b082b5bc1b26ddbfcff014283e",
-          "scripts/ci/README.md=ef03745c463376041256ded2225aff13dced23ec",
+          "scripts/ci/README.md=d335269210559ce718380e710b2d1e90169feb04",
           "scripts/ci/expected_counts.py=254737fe87b5f05ca13d770743ebf7cad65c1a6d",
-          "scripts/ci/full_ci_trigger.py=ba0f71db3cbd225f68eb546205b9d0c416c8de33",
-          "scripts/ci/impact.py=40f3416f01e6a24f009ceb5505f79ea4445e31ca",
+          "scripts/ci/full_ci_trigger.py=f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+          "scripts/ci/impact.py=93b26912db71e3d06e40081affb7ee0723e22d3f",
           "scripts/ci/impact_map.json=b4ae03bb0d500d5429cc9ec1dbb9455dc7c66adf",
-          "scripts/ci/integration_catalog.py=ddd644b71ca0628df69966abe473e8d2c71fae7d",
-          "scripts/ci/integration_evidence.py=a66103f1214f7b833fb92ad9756b24dea136cfc3",
-          "scripts/ci/integration_full_route.py=1dd43dd5da7da2e4e9a920dbd3d479fd2750f02b",
-          "scripts/ci/integration_premerge.py=1a90f5326ead85a1150cf459a4e22dc97a429d9f",
+          "scripts/ci/integration_catalog.py=34e66f95ca24235f16a40a315b557309e7ba3500",
+          "scripts/ci/integration_evidence.py=4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+          "scripts/ci/integration_full_route.py=0c840850630fd3500add61f739b46d6227d3905f",
+          "scripts/ci/integration_premerge.py=697574d6588c8ff6496218102e7fdcb570883fe1",
           "scripts/ci/integration_provenance.py=8f134e537e30c90705e7949d210e65ed749eb556",
           "scripts/ci/merge_check.py=57532511a351bd2eb118398c5a0a91fb5dbece17",
           "scripts/ci/pr_safety_workflow.py=e94d20ab8e2c6d277e08dfa77e86d3e883f68c37",
           "scripts/ci/runtime_test_runner.py=c2401392f78adf1c0149f1fb068fa7be4ba33dfa",
-          "scripts/ci/safety_checks.py=3dfbf76aa9988fd891e009f98adc70ba87dc3498",
+          "scripts/ci/safety_checks.py=f1642d0a4e7a260313511951a08a4a41a5b9a888",
           "scripts/ci/test_ci.py=8460cfc9b4aa07b909f5cc6ea3d06f50537a0b13",
-          "scripts/ci/test_ci_integration.py=6e9a93ec24f5aaecb998a8b071dd167fe872c194",
+          "scripts/ci/test_ci_integration.py=05a7144d108d2068465647b4698f80e474b4c72a",
           "scripts/local-workflow/check_committed_values.py=a9495898499a29c5e168279a3d7e67707c53d119",
           "scripts/local-workflow/eks_tunnel.py=5cf6e8e702b81f492e1b42f3b7e319a75206c53e",
           "scripts/local-workflow/empty_bucket.py=8ef5e74fb69c45c39b307e8d9518d26f98ca1eed",
@@ -875,12 +915,12 @@
           "scripts/local-workflow/test_mirror_images.py=ab1441cf80e9735d358cf6b0ce84f3a42aa6e519",
           "scripts/repository-hygiene/check_tracked_files.py=97d3e6d8e25c20f1ca888210500a9c7fd38892f3",
           "scripts/terraform-testing/isolated_root.py=565fb360e774855c3ca04505297ce855cac9dfad",
-          "tests/expected-counts.json=de15ab94f3793c81b661b7beb420077a60bfac4b"
+          "tests/expected-counts.json=df94f995298d7032553acc37b919c59f6785538f"
         ]
       },
       "security_record": {
-        "checked_at": "2026-11-29T13:24:09+00:00",
-        "valid_until": "2026-12-02T00:00:00+00:00",
+        "checked_at": "2026-12-01T13:55:00+00:00",
+        "valid_until": "2026-12-04T13:55:00+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
           "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
@@ -892,11 +932,12 @@
           },
           "trigger_events": []
         },
-        "limits": "Independent reviewer readback 2026-11-29: KEV v2026.11.27 no closure match; no new advisory/fixed release for Terraform 1.17.0, gpg 2.4.4-2ubuntu17.6, actions/checkout@3d3c42e5, setup-terraform@dfe3c3f8. New CI-FIX elements: pull_request_target with Owner-approved read scopes plus statuses:write, api.github.com REST, git/terraform subprocess; no new tool/version/download/action. valid_until bounded by GitHub pull_request_target checkout enforcement on 2026-12-02; reassess then. Not a fresh CORE scan; no risk acceptance renewal."
+        "limits": "PROSPECTIVE CANDIDATE (Claude technical requalification proposal; formal issuance by delegated ChatGPT Decision only). Scope: REG-R1 tree ef80cfc1 closure delta, reg_scope_sha256 7654cdfe; fixed historical core/finding index unchanged (33/55/0). closure: 12 reviewed source blobs, no new Action/download/version/tool; new stdlib-only child runner (-I -S -B, empty env, not a sandbox) and read-only API/Git object readback. trust: FU activation only via protected-main one-path anchor to immutable evidence commit+SHA-256; fail-closed on missing/stale/revoked/drift. Advisory readback 2026-12-01: Terraform 1.17.0 binary 664b66cc built go1.26.10, GO-2026-6809/CVE-2026-111943 FIXED (fixed 1.26.10); GO-2026-6859, GO-2026-6860, GO-2026-6866 and GO-2026-5932 predate the 2026-11-29 fixed scope, scoped not reachable (no untrusted HTTP server/HTML input; x/crypto/openpgp not linked); KEV 2026.11.30 no scope match; gpg/gpgv equal qualified pins. Not a fresh full closure scan; hosted runner Python/OS not independently scanned. Revoke on any closure/source/version/input change, new advisory/KEV/fixed release for scope, GPG pin mismatch, or expiry."
       },
       "qualified_terraform_lock_blobs": [
         "8ec623b3780c4dda5764511fa1d06aea96eba3c2"
-      ]
+      ],
+      "reg_scope_sha256": "7654cdfe537c80eaf34cf027383316b16bcbbbc7228e55e9b007951a63d1959c"
     }
   },
   "integration_manifests": {
@@ -939,6 +980,67 @@
       "paths": [
         "docs/step3/proof-01.md"
       ]
+    },
+    "OD-SYNC-REG-INT00-V4": {
+      "base_ref": "integration/step3-v4",
+      "head_ref": "impl/sync-reg-int00",
+      "paths": [
+        "infra/catalog/capabilities.json",
+        "infra/catalog/dependencies.json",
+        "infra/catalog/directories.json",
+        "infra/catalog/exclusions.json",
+        "infra/catalog/external_prerequisites.json",
+        "infra/catalog/interfaces/contracts.json",
+        "infra/catalog/ownership.json",
+        "infra/catalog/profiles/contracts.json",
+        "infra/catalog/telemetry.json",
+        "infra/modules/context/main.tf",
+        "infra/modules/context/outputs.tf",
+        "infra/modules/context/tests/context.tftest.hcl",
+        "infra/modules/context/tests/test_int00_contracts.py",
+        "infra/modules/context/variables.tf"
+      ],
+      "one_shot": true
+    },
+    "OD-HO-06-REG-V4-C1": {
+      "base_ref": "integration/step3-v4",
+      "head_ref": "impl/fu-c1-r1",
+      "paths": [
+        "docs/step3/pr-c/C1/draft_network_contract.py",
+        "tests/expected-counts.d/C1.json",
+        "tests/verification.d/C1.json"
+      ],
+      "one_shot": true
+    },
+    "OD-HO-06-REG-V4-S2": {
+      "base_ref": "integration/step3-v4",
+      "head_ref": "impl/fu-s2-r1",
+      "paths": [
+        "docs/step3/pr-s/S2/draft_access_contract.py",
+        "tests/expected-counts.d/S2.json",
+        "tests/verification.d/S2.json"
+      ],
+      "one_shot": true
+    },
+    "OD-HO-06-REG-V4-O2": {
+      "base_ref": "integration/step3-v4",
+      "head_ref": "impl/fu-o2-r1",
+      "paths": [
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py",
+        "tests/expected-counts.d/O2.json",
+        "tests/verification.d/O2.json"
+      ],
+      "one_shot": true
+    },
+    "OD-HO-06-REG-V4-A6": {
+      "base_ref": "integration/step3-v4",
+      "head_ref": "impl/fu-a6-r1",
+      "paths": [
+        "docs/step3/pr-a/A6/draft_registry_invariants.py",
+        "tests/expected-counts.d/A6.json",
+        "tests/verification.d/A6.json"
+      ],
+      "one_shot": true
     }
   },
   "integration_test_expectations": {
@@ -978,6 +1080,253 @@
     }
   },
   "integration_full_routes": {
-    "OD-INT00-NARROW-20261129": "FULL_REQUIRED"
+    "OD-INT00-NARROW-20261129": "FULL_REQUIRED",
+    "OD-SYNC-REG-INT00-V4": "FULL_REQUIRED",
+    "OD-HO-06-REG-V4-C1": "FULL_REQUIRED",
+    "OD-HO-06-REG-V4-S2": "FULL_REQUIRED",
+    "OD-HO-06-REG-V4-O2": "FULL_REQUIRED",
+    "OD-HO-06-REG-V4-A6": "FULL_REQUIRED"
+  },
+  "fu_revisions": {
+    "C1": {
+      "current": {
+        "version": 1,
+        "decision": "OD-HO-06-REG-V4-C1",
+        "registration": {
+          "source_revision": "9c493c6d28fc2640e83e357433f48ef1ea642a4e",
+          "approval_ref": "AP-REG-V4-C1-R1",
+          "verification_sha256": "34a4c59629b0459e03d449ba2b134baf28f177ae6d5ba7b65a8b4eaa84db7348",
+          "counts_sha256": "709f19e6b1b4f5f0ec5352dbc8cff077ed9e9ff4991f74e9ba1c1e1e2473b6ec",
+          "paths": [
+            "docs/step3/pr-c/C1/draft_network_contract.py"
+          ],
+          "roots": [
+            "network"
+          ]
+        },
+        "identities": {
+          "docs/step3/pr-c/C1/draft_network_contract.py": {
+            "blob": "eb96176b87143cb53207448d9c54b6e1c86d12a4",
+            "mode": "100644",
+            "sha256": "09f12d5fb00731ca4bea5124f71b031c30578fb9bb99520771a6f6fb45673310"
+          },
+          "tests/expected-counts.d/C1.json": {
+            "blob": "6b28e0285037f9845946a4da2634e37e4d9872f4",
+            "mode": "100644",
+            "sha256": "709f19e6b1b4f5f0ec5352dbc8cff077ed9e9ff4991f74e9ba1c1e1e2473b6ec"
+          },
+          "tests/verification.d/C1.json": {
+            "blob": "f0339bef304e45fbd827545d3b34c87a4a7b0e3e",
+            "mode": "100644",
+            "sha256": "34a4c59629b0459e03d449ba2b134baf28f177ae6d5ba7b65a8b4eaa84db7348"
+          }
+        },
+        "test_ids": [
+          "Draft.test_C1_D01_legacy_projection",
+          "Draft.test_C1_D02_project_mismatch",
+          "Draft.test_C1_D03_route_change",
+          "Draft.test_C1_D04_binding_rejected",
+          "Draft.test_C1_D05_malformed_mappings",
+          "Draft.test_C1_D06_extra_az_binding",
+          "Draft.test_C1_D07_binding_shape",
+          "Draft.test_C1_D08_retained_schema_and_digest",
+          "Draft.test_C1_D09_invalid_legacy_types_and_enum",
+          "Draft.test_C1_D10_invalid_nested_v2_types"
+        ]
+      },
+      "previous": null
+    },
+    "S2": {
+      "current": {
+        "version": 1,
+        "decision": "OD-HO-06-REG-V4-S2",
+        "registration": {
+          "source_revision": "01e03b09fcbeea3db5d314cecc055672e7f00bfb",
+          "approval_ref": "AP-REG-V4-S2-R1",
+          "verification_sha256": "0b4f2ffa2a4b313348d6aede0075efc92852155331e92bcd9c702935c4fb6c64",
+          "counts_sha256": "ad372003cf3d288197cb7ffa568def432742659af03dfb3760dba55e467b0420",
+          "paths": [
+            "docs/step3/pr-s/S2/draft_access_contract.py"
+          ],
+          "roots": [
+            "access"
+          ]
+        },
+        "identities": {
+          "docs/step3/pr-s/S2/draft_access_contract.py": {
+            "blob": "4da8bf85bc6177c1623b80f50d1ded086213d542",
+            "mode": "100644",
+            "sha256": "ab8df0bc109534444a28fea47439cc96b2bacd4ae9fbf50002e8dfcaf07da660"
+          },
+          "tests/expected-counts.d/S2.json": {
+            "blob": "95e21013d0e006adb5e33155407140ebffae5fbf",
+            "mode": "100644",
+            "sha256": "ad372003cf3d288197cb7ffa568def432742659af03dfb3760dba55e467b0420"
+          },
+          "tests/verification.d/S2.json": {
+            "blob": "616c0847b2376a68dfe6ec27ac7f3c60a0acf44d",
+            "mode": "100644",
+            "sha256": "0b4f2ffa2a4b313348d6aede0075efc92852155331e92bcd9c702935c4fb6c64"
+          }
+        },
+        "test_ids": [
+          "Draft.test_S2_D01_existing_read_only",
+          "Draft.test_S2_D02_existing_disabled_change",
+          "Draft.test_S2_D03_multiple_writers",
+          "Draft.test_S2_D04_foreign_or_wildcard_principal",
+          "Draft.test_S2_D05_malformed_principal",
+          "Draft.test_S2_D06_blank_writer",
+          "Draft.test_S2_D07_duplicate_principal",
+          "Draft.test_S2_D08_scope_mismatch",
+          "Draft.test_S2_D09_invalid_mode",
+          "Draft.test_S2_D10_non_boolean_change",
+          "Draft.test_S2_D11_empty_principals"
+        ]
+      },
+      "previous": null
+    },
+    "O2": {
+      "current": {
+        "version": 1,
+        "decision": "OD-HO-06-REG-V4-O2",
+        "registration": {
+          "source_revision": "741180aa36b8776c67c43ecb498085d266574e5a",
+          "approval_ref": "AP-REG-V4-O2-R1",
+          "verification_sha256": "dd9b3de5e6a12e6c9c679a7504aba590b212f47cae585633fae4490248b7db13",
+          "counts_sha256": "dc15159277f355552098b124040ddd37b291cef2f84c330400a7591f7eaa0790",
+          "paths": [
+            "docs/step3/pr-o/O2/draft_alarm_event_contract.py"
+          ],
+          "roots": [
+            "observability"
+          ]
+        },
+        "identities": {
+          "docs/step3/pr-o/O2/draft_alarm_event_contract.py": {
+            "blob": "d9d85131a3e1ec0c3e7b344b167e9079041dae5e",
+            "mode": "100644",
+            "sha256": "cc393fc29e0beb44cffd127bc200770713989f9336672022a7e3ddead000d6be"
+          },
+          "tests/expected-counts.d/O2.json": {
+            "blob": "106704017188666c18bdb4b08e84550942f0a337",
+            "mode": "100644",
+            "sha256": "dc15159277f355552098b124040ddd37b291cef2f84c330400a7591f7eaa0790"
+          },
+          "tests/verification.d/O2.json": {
+            "blob": "2b8ed9bb2a72da0a49a87eb284ca7351cbb18d56",
+            "mode": "100644",
+            "sha256": "dd9b3de5e6a12e6c9c679a7504aba590b212f47cae585633fae4490248b7db13"
+          }
+        },
+        "test_ids": [
+          "Draft.test_O2_D01_exact_pattern",
+          "Draft.test_O2_D02_foreign_alarm",
+          "Draft.test_O2_D03_suppression",
+          "Draft.test_O2_D04_replay",
+          "Draft.test_O2_D05_malformed_event",
+          "Draft.test_O2_D06_foreign_account_or_state",
+          "Draft.test_O2_D07_untrusted_context",
+          "Draft.test_O2_D08_state_metadata",
+          "Draft.test_O2_D09_invalid_source_and_resource_shape",
+          "Draft.test_O2_D10_invalid_seen_ids"
+        ]
+      },
+      "previous": null
+    },
+    "A6": {
+      "current": {
+        "version": 1,
+        "decision": "OD-HO-06-REG-V4-A6",
+        "registration": {
+          "source_revision": "02dbe68efc0e1f0ceac80fcd7d604090e2e9e7d6",
+          "approval_ref": "AP-REG-V4-A6-R1",
+          "verification_sha256": "dac5ef0113fddf7cd86b3b5edb6aaf79ea847514cea28219d1b16e6aacfa55cc",
+          "counts_sha256": "a94344fd3585756db047bd7ab29413c98d463c11f786fa258368cde0117a7483",
+          "paths": [
+            "docs/step3/pr-a/A6/draft_registry_invariants.py"
+          ],
+          "roots": [
+            "registry"
+          ]
+        },
+        "identities": {
+          "docs/step3/pr-a/A6/draft_registry_invariants.py": {
+            "blob": "63d34bfdf88e2e035ce1c825295914296460ed7c",
+            "mode": "100644",
+            "sha256": "e4d1ee29aeb096c641855f4b6585dd16a4755f02f02c0304e6942fdfff99e5c2"
+          },
+          "tests/expected-counts.d/A6.json": {
+            "blob": "2d943f087562f9292ef2525eba8f4145b697a4fc",
+            "mode": "100644",
+            "sha256": "a94344fd3585756db047bd7ab29413c98d463c11f786fa258368cde0117a7483"
+          },
+          "tests/verification.d/A6.json": {
+            "blob": "bcc6d0c3e59dbd09e48bffdc3ec421371fd9ff3e",
+            "mode": "100644",
+            "sha256": "dac5ef0113fddf7cd86b3b5edb6aaf79ea847514cea28219d1b16e6aacfa55cc"
+          }
+        },
+        "test_ids": [
+          "Draft.test_A6_D01_existing_invariants",
+          "Draft.test_A6_D02_replacement_or_delete",
+          "Draft.test_A6_D03_missing_purpose",
+          "Draft.test_A6_D04_digest_drift",
+          "Draft.test_A6_D05_manifest_digest_and_platform",
+          "Draft.test_A6_D06_malformed_record",
+          "Draft.test_A6_D07_actual_retained_lock_and_manifests",
+          "Draft.test_A6_D08_malformed_manifest_types",
+          "Draft.test_A6_D09_duplicate_amd64_descriptor",
+          "Draft.test_A6_D10_tampered_retained_bytes"
+        ]
+      },
+      "previous": null
+    }
+  },
+  "exact_manifest_blobs": {
+    "OD-SYNC-REG-INT00-V4": {
+      "infra/catalog/capabilities.json": "c6c45fc46da963981285cde010dcbf3501a8baa2",
+      "infra/catalog/dependencies.json": "e225fbe020c2b884e1eea8f7f147e323214faf38",
+      "infra/catalog/directories.json": "2cc6e2cc8ced14b54ec4a6be75e88669a20e2429",
+      "infra/catalog/exclusions.json": "c3bed90688dcc845987e6a403825245efe5d40f4",
+      "infra/catalog/external_prerequisites.json": "d90770fe6c3e39052fbe659239b06fa87ee18573",
+      "infra/catalog/interfaces/contracts.json": "fd2621d1db8e18babf00102bfbe2f528bd9e8b6e",
+      "infra/catalog/ownership.json": "6699e321f6fa61de519726fad7dc782f547cbba2",
+      "infra/catalog/profiles/contracts.json": "62d228063cc3323368b90ce4cb55291b7f86d46d",
+      "infra/catalog/telemetry.json": "14ce8be2bb58ceec665c52a3c1000bf5e8a3eb1b",
+      "infra/modules/context/main.tf": "ae371e4706e86657963d55cebe15f31318422231",
+      "infra/modules/context/outputs.tf": "69d2232eeea57669ea0aeeeaefffe822ce876a73",
+      "infra/modules/context/tests/context.tftest.hcl": "294a94e21e17cc3940e402b7e103bbd9335c2166",
+      "infra/modules/context/tests/test_int00_contracts.py": "dbb46086b6023eb4224d812080791d55cdc5b323",
+      "infra/modules/context/variables.tf": "fe03a8897925eee76f105f2792f2b8cb7b96ad3a"
+    },
+    "OD-HO-06-REG-V4-C1": {
+      "docs/step3/pr-c/C1/draft_network_contract.py": "eb96176b87143cb53207448d9c54b6e1c86d12a4",
+      "tests/expected-counts.d/C1.json": "6b28e0285037f9845946a4da2634e37e4d9872f4",
+      "tests/verification.d/C1.json": "f0339bef304e45fbd827545d3b34c87a4a7b0e3e"
+    },
+    "OD-HO-06-REG-V4-S2": {
+      "docs/step3/pr-s/S2/draft_access_contract.py": "4da8bf85bc6177c1623b80f50d1ded086213d542",
+      "tests/expected-counts.d/S2.json": "95e21013d0e006adb5e33155407140ebffae5fbf",
+      "tests/verification.d/S2.json": "616c0847b2376a68dfe6ec27ac7f3c60a0acf44d"
+    },
+    "OD-HO-06-REG-V4-O2": {
+      "docs/step3/pr-o/O2/draft_alarm_event_contract.py": "d9d85131a3e1ec0c3e7b344b167e9079041dae5e",
+      "tests/expected-counts.d/O2.json": "106704017188666c18bdb4b08e84550942f0a337",
+      "tests/verification.d/O2.json": "2b8ed9bb2a72da0a49a87eb284ca7351cbb18d56"
+    },
+    "OD-HO-06-REG-V4-A6": {
+      "docs/step3/pr-a/A6/draft_registry_invariants.py": "63d34bfdf88e2e035ce1c825295914296460ed7c",
+      "tests/expected-counts.d/A6.json": "2d943f087562f9292ef2525eba8f4145b697a4fc",
+      "tests/verification.d/A6.json": "bcc6d0c3e59dbd09e48bffdc3ec421371fd9ff3e"
+    }
+  },
+  "fu_activation": {
+    "decision_id": "OD-HO-06-REG-V4",
+    "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+    "anchor_path": "docs/evidence/REG_V4_OD_HO_06_Anchor.json",
+    "evidence_path": "M1/OD-HO-06/REG-V4/OD_HO_06_Decision.json",
+    "projection_id": "OD-SYNC-REG-INT00-V4",
+    "source_ref": "main",
+    "base_ref": "integration/step3-v4"
   }
 }

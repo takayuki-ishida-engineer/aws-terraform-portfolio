@@ -6,6 +6,7 @@ not output provided by proposed code. It never performs network or Git writes.
 import re
 
 SUCCESSOR = "integration/step3-v3"
+SUCCESSORS = frozenset((SUCCESSOR, "integration/step3-v4"))
 WRAPPER = ".github/workflows/integration-full-ci.yml"
 BODY = ".github/workflows/terraform-offline-ci.yml"
 PLAN_JOB = "Integration Full route plan"
@@ -33,7 +34,7 @@ def route_mode(contract, decision, base_ref):
             "route_manifest_mismatch")
     for key, mode in routes.items():
         require(key in manifests and isinstance(manifests[key], dict)
-                and manifests[key].get("base_ref") == SUCCESSOR
+                and manifests[key].get("base_ref") in SUCCESSORS
                 and manifests[key].get("one_shot") is True and mode == "FULL_REQUIRED",
                 "invalid_full_route")
     return "FULL" if decision in routes else "IMPACT"
@@ -52,7 +53,7 @@ def validate_caller(env, pr, merge, repository):
     independently required unchanged by trusted premerge. Unexpected hosted
     context/ref formats are refused pending an exact readback.
     """
-    require(pr["base"]["ref"] == SUCCESSOR and type(pr["number"]) is int
+    require(pr["base"]["ref"] in SUCCESSORS and type(pr["number"]) is int
             and pr["number"] > 0 and isinstance(merge, str) and SHA.fullmatch(merge), "full_caller_identity")
     require(pr["base"]["repo"]["full_name"] == pr["head"]["repo"]["full_name"] == repository,
             "full_foreign_repository")
@@ -108,7 +109,7 @@ def verify_wrapper_readback(*, pr, repository, mode, latest, current, attempt_re
     ancestor, equal merge/head tree, exact manifest and immutable workflow bytes.
     Raw job names and referenced_workflows are deliberately exact and fail closed.
     """
-    require(pr["base_ref"] == SUCCESSOR and mode in ("FULL", "IMPACT"), "full_route_subject")
+    require(pr["base_ref"] in SUCCESSORS and mode in ("FULL", "IMPACT"), "full_route_subject")
     require(pr["head_repo"] == pr["base_repo"] == repository, "full_foreign_repository")
     require(all(isinstance(pr[k], str) and SHA.fullmatch(pr[k]) for k in ("base", "head", "merge", "tree"))
             and pr["parents"] == [pr["base"], pr["head"]], "full_route_identity")

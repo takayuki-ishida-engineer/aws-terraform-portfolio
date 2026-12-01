@@ -2,7 +2,7 @@
 name: Integration Full CI
 on:
   pull_request:
-    branches: ["integration/step3-v3"]
+    branches: ["integration/step3-v3", "integration/step3-v4"]
 permissions:
   contents: read
 concurrency:

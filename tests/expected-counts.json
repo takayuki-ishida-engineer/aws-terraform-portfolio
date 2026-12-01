@@ -7,8 +7,8 @@
       "mutations": 97
     },
     "ci_int_contract": {
-      "tests": 91,
-      "mutations": 63
+      "tests": 136,
+      "mutations": 97
     },
     "network_required_inputs": {
       "required_input_rejections": 7,
