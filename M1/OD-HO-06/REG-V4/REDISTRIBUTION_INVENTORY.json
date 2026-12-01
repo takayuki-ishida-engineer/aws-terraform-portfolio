@@ -1,0 +1,22 @@
+{
+  "record_id": "OD-HO-06-REG-V4",
+  "files": [
+    {
+      "path": "OD_HO_06_Decision.json",
+      "sha256": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c",
+      "size_bytes": 7839,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    },
+    {
+      "path": "OD_HO_06_Approval_Record.json",
+      "sha256": "75f0cd1516a82bb3b27871db2d4e3fa621071495e1292ad8acfc785aeb3026fc",
+      "size_bytes": 6507,
+      "origin": "DERIVED_PUBLIC_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "private logs",
+    "private paths"
+  ],
+  "authority": "OD-DELEGATION-01"
+}

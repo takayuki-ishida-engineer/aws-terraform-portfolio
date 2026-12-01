@@ -1,0 +1,18 @@
+{
+  "publication_decision_id": "OD-HO-06-REG-V4-PUB",
+  "prior_evidence": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+  "files": [
+    {
+      "path": "OD_HO_06_Decision.json",
+      "sha256": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c"
+    },
+    {
+      "path": "OD_HO_06_Approval_Record.json",
+      "sha256": "75f0cd1516a82bb3b27871db2d4e3fa621071495e1292ad8acfc785aeb3026fc"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "b977fcb495c23e7e4c457a3d44078a68910646faf837e56a2abcb97605513e19"
+    }
+  ]
+}

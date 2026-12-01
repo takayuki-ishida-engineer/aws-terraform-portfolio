@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-HO-06-REG-V4",
+  "publication_decision_id": "OD-HO-06-REG-V4-PUB",
+  "authority": "OD-DELEGATION-01",
+  "task": "M1 Step 4, initial four registered offline FU slices only",
+  "recorded_utc": "2026-12-01T18:38:48+00:00",
+  "status": "ISSUED",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "current_main_head": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+  "integration_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+  "integration_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+  "G_PROOF_evidence": {
+    "decision_id": "OD-G-PROOF-20261130",
+    "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+    "path": "M1/PROOF-01/20261130/G-PROOF/G_PROOF_Decision.json",
+    "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb",
+    "P6_b": "Owner risk acceptance only; server refusal not empirically verified"
+  },
+  "INT00_evidence": {
+    "decision_id": "OD-INT00-V4-ACCEPT-20261201",
+    "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+    "path": "M1/INT-00/20261201/V4-ACCEPTANCE/INT00_V4_Acceptance.json",
+    "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b"
+  },
+  "approved_FU_slices": [
+    {
+      "fu": "C1",
+      "pr": "PR-C",
+      "scope": "Legacy network v1/v2 interface and zero-diff tests; no NFW activation, new Endpoint or Route change"
+    },
+    {
+      "fu": "S2",
+      "pr": "PR-S",
+      "scope": "Typed access/ownership and exact fixture contract tests; no actual IAM grant or account/Identity Center modification"
+    },
+    {
+      "fu": "O2",
+      "pr": "PR-O",
+      "scope": "Alarm suppression/event-pattern contract fixtures; no Investigations Group, new collector or deploy"
+    },
+    {
+      "fu": "A6",
+      "pr": "PR-A",
+      "scope": "Existing ECR invariant/manifest and lock verification tests; no new Image build, registry operation or ECR settings change"
+    }
+  ],
+  "allowed_exact_paths": [
+    "docs/step3/pr-c/C1/draft_network_contract.py",
+    "tests/expected-counts.d/C1.json",
+    "tests/verification.d/C1.json",
+    "docs/step3/pr-s/S2/draft_access_contract.py",
+    "tests/expected-counts.d/S2.json",
+    "tests/verification.d/S2.json",
+    "docs/step3/pr-o/O2/draft_alarm_event_contract.py",
+    "tests/expected-counts.d/O2.json",
+    "tests/verification.d/O2.json",
+    "docs/step3/pr-a/A6/draft_registry_invariants.py",
+    "tests/expected-counts.d/A6.json",
+    "tests/verification.d/A6.json"
+  ],
+  "gate_release_refs": [],
+  "prohibited_scopes": [
+    "unreleased blockers",
+    "NP-2B/NP-3 activation",
+    "real AWS/EKS",
+    "paid resource",
+    "unapproved version/E3"
+  ],
+  "owner_approval": null,
+  "expires_at": "2026-12-04T16:25:00+00:00",
+  "merge_requires_exact_head_review": true,
+  "machine_record_sha256": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c",
+  "machine_record_path": "M1/OD-HO-06/REG-V4/OD_HO_06_Decision.json",
+  "clauses": [
+    "02",
+    "05",
+    "06",
+    "08",
+    "21",
+    "23-P",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    {
+      "decision_id": "OD-G-PROOF-20261130",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M1/PROOF-01/20261130/G-PROOF/G_PROOF_Decision.json",
+      "sha256": "32b0d6808fe59f8c029b4ac4b7cd277bd26232a78feb41a215c0d1f68a172edb"
+    },
+    {
+      "decision_id": "OD-INT00-V4-ACCEPT-20261201",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M1/INT-00/20261201/V4-ACCEPTANCE/INT00_V4_Acceptance.json",
+      "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b"
+    },
+    {
+      "decision_id": "OD-M0-R1-ISSUANCE-20261201",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M0/M0-R1/20261201/M0_R1_Issuance.json",
+      "sha256": "6cd6e711133b4cb5ec619b217d1161aa262ee93c232f9bd7416274cba12f1e8a"
+    },
+    {
+      "decision_id": "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M1/CI-FIX-REG-R2/20261201/ACCEPT/REG_R2_Acceptance.json",
+      "sha256": "1a8457e2ea4a40c6f02470dbfecdd3a8e044ed34ec876d61767f5115e3719b51"
+    },
+    {
+      "decision_id": "OD-SECURITY-REG-R2-20261201",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M1/CI-FIX-REG-R2/20261201/PREPR/Security_Record_Original.json",
+      "sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056"
+    }
+  ],
+  "exact_scope": {
+    "base_ref": "integration/step3-v4",
+    "registered_revision": 1,
+    "fu_decisions": {
+      "C1": "OD-HO-06-REG-V4-C1",
+      "S2": "OD-HO-06-REG-V4-S2",
+      "O2": "OD-HO-06-REG-V4-O2",
+      "A6": "OD-HO-06-REG-V4-A6"
+    },
+    "allowed_files": 12,
+    "source_offline_only": true
+  },
+  "evidence_verification": {
+    "policy_and_plan": "Exact Library PDF and embedded task contract SHA-256 independently recomputed",
+    "dependency_raw_bytes": "5/5 SHA-256 and size match",
+    "parent": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+    "security_record": {
+      "decision_id": "OD-SECURITY-REG-R2-20261201",
+      "evidence_commit": "ec2bf760e1a30490217d9d6ed8ece46af6591f8d",
+      "path": "M1/CI-FIX-REG-R2/20261201/PREPR/Security_Record_Original.json",
+      "sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056"
+    }
+  },
+  "conditions": [
+    "Independent Claude Step 4-3 review and M1 COMPLETE Decision pending; no FU activation until exact single-path main anchor PR accepted.",
+    "Each FU requires separate exact HEAD review and Decision; no production Writer or other gate released.",
+    "B-01 through B-09, V-01, D-04-EX01 and OD-08 through OD-13 remain unreleased."
+  ],
+  "reason": "M1 instructions Step 4; exact v4 postmerge acceptance and registered FU source/offline scope, existing M0 and G-PROOF evidence, valid REG-R2 security record.",
+  "remaining": [
+    "Claude independent OD-HO-06/M1 confirmation",
+    "M1 COMPLETE Decision",
+    "main Anchor PR and postmerge verification",
+    "CI-CONS-01",
+    "M2 separate FU Decisions"
+  ],
+  "limits": [
+    "No new independent review or risk waiver claimed; existing P6-b Owner risk acceptance remains exact-scope only.",
+    "No source, workflow, protection or real operation changes."
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "decision_id": "OD-HO-06-REG-V4",
+  "status": "ISSUED",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "base_ref": "integration/step3-v4",
+  "v4_head": "9b130ead1d272b63f8831a36eaec89ed46ea8a43",
+  "v4_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+  "reg_main": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+  "reg_main_tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+  "issued_at": "2026-12-01T18:38:48+00:00",
+  "valid_until": "2026-12-04T16:25:00+00:00",
+  "fu_revisions": {
+    "C1": {
+      "version": 1,
+      "decision": "OD-HO-06-REG-V4-C1",
+      "registration": {
+        "source_revision": "9c493c6d28fc2640e83e357433f48ef1ea642a4e",
+        "approval_ref": "AP-REG-V4-C1-R1",
+        "verification_sha256": "34a4c59629b0459e03d449ba2b134baf28f177ae6d5ba7b65a8b4eaa84db7348",
+        "counts_sha256": "709f19e6b1b4f5f0ec5352dbc8cff077ed9e9ff4991f74e9ba1c1e1e2473b6ec",
+        "paths": [
+          "docs/step3/pr-c/C1/draft_network_contract.py"
+        ],
+        "roots": [
+          "network"
+        ]
+      },
+      "identities": {
+        "docs/step3/pr-c/C1/draft_network_contract.py": {
+          "blob": "eb96176b87143cb53207448d9c54b6e1c86d12a4",
+          "mode": "100644",
+          "sha256": "09f12d5fb00731ca4bea5124f71b031c30578fb9bb99520771a6f6fb45673310"
+        },
+        "tests/expected-counts.d/C1.json": {
+          "blob": "6b28e0285037f9845946a4da2634e37e4d9872f4",
+          "mode": "100644",
+          "sha256": "709f19e6b1b4f5f0ec5352dbc8cff077ed9e9ff4991f74e9ba1c1e1e2473b6ec"
+        },
+        "tests/verification.d/C1.json": {
+          "blob": "f0339bef304e45fbd827545d3b34c87a4a7b0e3e",
+          "mode": "100644",
+          "sha256": "34a4c59629b0459e03d449ba2b134baf28f177ae6d5ba7b65a8b4eaa84db7348"
+        }
+      },
+      "test_ids": [
+        "Draft.test_C1_D01_legacy_projection",
+        "Draft.test_C1_D02_project_mismatch",
+        "Draft.test_C1_D03_route_change",
+        "Draft.test_C1_D04_binding_rejected",
+        "Draft.test_C1_D05_malformed_mappings",
+        "Draft.test_C1_D06_extra_az_binding",
+        "Draft.test_C1_D07_binding_shape",
+        "Draft.test_C1_D08_retained_schema_and_digest",
+        "Draft.test_C1_D09_invalid_legacy_types_and_enum",
+        "Draft.test_C1_D10_invalid_nested_v2_types"
+      ]
+    },
+    "S2": {
+      "version": 1,
+      "decision": "OD-HO-06-REG-V4-S2",
+      "registration": {
+        "source_revision": "01e03b09fcbeea3db5d314cecc055672e7f00bfb",
+        "approval_ref": "AP-REG-V4-S2-R1",
+        "verification_sha256": "0b4f2ffa2a4b313348d6aede0075efc92852155331e92bcd9c702935c4fb6c64",
+        "counts_sha256": "ad372003cf3d288197cb7ffa568def432742659af03dfb3760dba55e467b0420",
+        "paths": [
+          "docs/step3/pr-s/S2/draft_access_contract.py"
+        ],
+        "roots": [
+          "access"
+        ]
+      },
+      "identities": {
+        "docs/step3/pr-s/S2/draft_access_contract.py": {
+          "blob": "4da8bf85bc6177c1623b80f50d1ded086213d542",
+          "mode": "100644",
+          "sha256": "ab8df0bc109534444a28fea47439cc96b2bacd4ae9fbf50002e8dfcaf07da660"
+        },
+        "tests/expected-counts.d/S2.json": {
+          "blob": "95e21013d0e006adb5e33155407140ebffae5fbf",
+          "mode": "100644",
+          "sha256": "ad372003cf3d288197cb7ffa568def432742659af03dfb3760dba55e467b0420"
+        },
+        "tests/verification.d/S2.json": {
+          "blob": "616c0847b2376a68dfe6ec27ac7f3c60a0acf44d",
+          "mode": "100644",
+          "sha256": "0b4f2ffa2a4b313348d6aede0075efc92852155331e92bcd9c702935c4fb6c64"
+        }
+      },
+      "test_ids": [
+        "Draft.test_S2_D01_existing_read_only",
+        "Draft.test_S2_D02_existing_disabled_change",
+        "Draft.test_S2_D03_multiple_writers",
+        "Draft.test_S2_D04_foreign_or_wildcard_principal",
+        "Draft.test_S2_D05_malformed_principal",
+        "Draft.test_S2_D06_blank_writer",
+        "Draft.test_S2_D07_duplicate_principal",
+        "Draft.test_S2_D08_scope_mismatch",
+        "Draft.test_S2_D09_invalid_mode",
+        "Draft.test_S2_D10_non_boolean_change",
+        "Draft.test_S2_D11_empty_principals"
+      ]
+    },
+    "O2": {
+      "version": 1,
+      "decision": "OD-HO-06-REG-V4-O2",
+      "registration": {
+        "source_revision": "741180aa36b8776c67c43ecb498085d266574e5a",
+        "approval_ref": "AP-REG-V4-O2-R1",
+        "verification_sha256": "dd9b3de5e6a12e6c9c679a7504aba590b212f47cae585633fae4490248b7db13",
+        "counts_sha256": "dc15159277f355552098b124040ddd37b291cef2f84c330400a7591f7eaa0790",
+        "paths": [
+          "docs/step3/pr-o/O2/draft_alarm_event_contract.py"
+        ],
+        "roots": [
+          "observability"
+        ]
+      },
+      "identities": {
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py": {
+          "blob": "d9d85131a3e1ec0c3e7b344b167e9079041dae5e",
+          "mode": "100644",
+          "sha256": "cc393fc29e0beb44cffd127bc200770713989f9336672022a7e3ddead000d6be"
+        },
+        "tests/expected-counts.d/O2.json": {
+          "blob": "106704017188666c18bdb4b08e84550942f0a337",
+          "mode": "100644",
+          "sha256": "dc15159277f355552098b124040ddd37b291cef2f84c330400a7591f7eaa0790"
+        },
+        "tests/verification.d/O2.json": {
+          "blob": "2b8ed9bb2a72da0a49a87eb284ca7351cbb18d56",
+          "mode": "100644",
+          "sha256": "dd9b3de5e6a12e6c9c679a7504aba590b212f47cae585633fae4490248b7db13"
+        }
+      },
+      "test_ids": [
+        "Draft.test_O2_D01_exact_pattern",
+        "Draft.test_O2_D02_foreign_alarm",
+        "Draft.test_O2_D03_suppression",
+        "Draft.test_O2_D04_replay",
+        "Draft.test_O2_D05_malformed_event",
+        "Draft.test_O2_D06_foreign_account_or_state",
+        "Draft.test_O2_D07_untrusted_context",
+        "Draft.test_O2_D08_state_metadata",
+        "Draft.test_O2_D09_invalid_source_and_resource_shape",
+        "Draft.test_O2_D10_invalid_seen_ids"
+      ]
+    },
+    "A6": {
+      "version": 1,
+      "decision": "OD-HO-06-REG-V4-A6",
+      "registration": {
+        "source_revision": "02dbe68efc0e1f0ceac80fcd7d604090e2e9e7d6",
+        "approval_ref": "AP-REG-V4-A6-R1",
+        "verification_sha256": "dac5ef0113fddf7cd86b3b5edb6aaf79ea847514cea28219d1b16e6aacfa55cc",
+        "counts_sha256": "a94344fd3585756db047bd7ab29413c98d463c11f786fa258368cde0117a7483",
+        "paths": [
+          "docs/step3/pr-a/A6/draft_registry_invariants.py"
+        ],
+        "roots": [
+          "registry"
+        ]
+      },
+      "identities": {
+        "docs/step3/pr-a/A6/draft_registry_invariants.py": {
+          "blob": "63d34bfdf88e2e035ce1c825295914296460ed7c",
+          "mode": "100644",
+          "sha256": "e4d1ee29aeb096c641855f4b6585dd16a4755f02f02c0304e6942fdfff99e5c2"
+        },
+        "tests/expected-counts.d/A6.json": {
+          "blob": "2d943f087562f9292ef2525eba8f4145b697a4fc",
+          "mode": "100644",
+          "sha256": "a94344fd3585756db047bd7ab29413c98d463c11f786fa258368cde0117a7483"
+        },
+        "tests/verification.d/A6.json": {
+          "blob": "bcc6d0c3e59dbd09e48bffdc3ec421371fd9ff3e",
+          "mode": "100644",
+          "sha256": "dac5ef0113fddf7cd86b3b5edb6aaf79ea847514cea28219d1b16e6aacfa55cc"
+        }
+      },
+      "test_ids": [
+        "Draft.test_A6_D01_existing_invariants",
+        "Draft.test_A6_D02_replacement_or_delete",
+        "Draft.test_A6_D03_missing_purpose",
+        "Draft.test_A6_D04_digest_drift",
+        "Draft.test_A6_D05_manifest_digest_and_platform",
+        "Draft.test_A6_D06_malformed_record",
+        "Draft.test_A6_D07_actual_retained_lock_and_manifests",
+        "Draft.test_A6_D08_malformed_manifest_types",
+        "Draft.test_A6_D09_duplicate_amd64_descriptor",
+        "Draft.test_A6_D10_tampered_retained_bytes"
+      ]
+    }
+  }
+}
