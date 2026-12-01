@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-INT00-V3-HOSTED-QUALIFIED-20261201",
+  "publication_decision_id": "OD-INT00-V3-HOSTED-QUALIFIED-20261201-PUB",
+  "authority": "OD-DELEGATION-01; exact reviewed tree, technical acceptance gate and conditional squash authorization; no waiver",
+  "checked_at_utc": "2026-12-01T00:22:19.251Z",
+  "status": "HOSTED_AND_INDEPENDENT_RECEIPT_READBACK_PASS; SQUASH_AUTHORIZED_SUBJECT_TO_FRESH_PREFLIGHT",
+  "supersedes_hold": "edf8d3c1e0a8f8bb3706665ae86a105f46b53f97",
+  "pr": 117,
+  "base_ref": "integration/step3-v3",
+  "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+  "base_tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38",
+  "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+  "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+  "merge": "40be05e3f19c94504bdc2f025e7dd9317228f985",
+  "manifest": {
+    "base_ref": "integration/step3-v3",
+    "head_ref": "impl/int-00",
+    "one_shot": true,
+    "paths": [
+      "infra/catalog/capabilities.json",
+      "infra/catalog/dependencies.json",
+      "infra/catalog/directories.json",
+      "infra/catalog/exclusions.json",
+      "infra/catalog/external_prerequisites.json",
+      "infra/catalog/interfaces/contracts.json",
+      "infra/catalog/ownership.json",
+      "infra/catalog/profiles/contracts.json",
+      "infra/catalog/telemetry.json",
+      "infra/modules/context/main.tf",
+      "infra/modules/context/outputs.tf",
+      "infra/modules/context/tests/context.tftest.hcl",
+      "infra/modules/context/tests/test_int00_contracts.py",
+      "infra/modules/context/variables.tf"
+    ]
+  },
+  "receipt": {
+    "source": "Owner-provided browser Job Summary Markdown, independently compared to live GitHub API; not direct raw summary retrieval",
+    "source_sha256": "c33f657c68a4fc25389afca79dad547231ef208581c7f5350b768656fb3aece0",
+    "source_bytes": 137115,
+    "source_lines": 734,
+    "summary_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46536960617#summary-142265334916",
+    "summary_result": "success",
+    "contract_sha256": "81b88a25300a02dc034d2b71497d0746bc2499ce71ab31c11644bb9eb8baa5a9",
+    "template_sha256": "ae1a65e83db997fb8a85472a41c69aa7b655c78c82420b8ab0b1b48a578e5c3d",
+    "run": 46536960617,
+    "attempt": 1,
+    "mode": "FULL",
+    "pending_status": 60268357400,
+    "success_status": 60271310551,
+    "success_created_at": "2026-12-01T00:11:36Z",
+    "creator": "github-actions[bot]",
+    "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46536960617/attempts/1",
+    "post_response_sha256_reported": "b7f63be963c7b52314d6de0107b228f90a474086bcd994e5010b0163cb3eb686",
+    "required_runs": [
+      {
+        "run": 46536960654,
+        "suite": 125870434303,
+        "checks": [
+          142279984528,
+          142265335850,
+          142265473603,
+          142265471680
+        ],
+        "attempt": 1,
+        "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+        "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+        "app": 15368
+      },
+      {
+        "run": 46536960606,
+        "suite": 125870434157,
+        "checks": [
+          142265335444
+        ],
+        "attempt": 1,
+        "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+        "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+        "app": 15368
+      },
+      {
+        "run": 46536960631,
+        "suite": 125870434183,
+        "checks": [
+          142265335455,
+          142265474411
+        ],
+        "called_workflow_sha": "40be05e3f19c94504bdc2f025e7dd9317228f985",
+        "attempt": 1,
+        "head": "5635adea458b113dabbb9bfb17ab57ef18e86f04",
+        "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9",
+        "app": 15368
+      }
+    ],
+    "comparison": "All binding, status, run, check, suite, tree and workflow identities match; browser Markdown URL link formatting normalized only, raw response digests reported not independently recomputed"
+  },
+  "security": {
+    "valid_until": "2026-12-02T00:00:00Z",
+    "existing_record": "unchanged; same closure and tools, no new trigger identified in prior qualification; prior advisory verification limits retained"
+  },
+  "conditions": [
+    "Fresh exact PR/head/base, required checks, status IDs, active ruleset, no unresolved reviews, no active run and valid security before squash.",
+    "No bypass, main modification, protected direct update or live AWS. Postmerge exact tree and acceptance evidence required before OD-HO-06."
+  ]
+}

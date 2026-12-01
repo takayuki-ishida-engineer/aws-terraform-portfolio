@@ -1,0 +1,19 @@
+{
+  "record_id": "OD-INT00-V3-HOSTED-QUALIFIED-20261201",
+  "files": [
+    {
+      "path": "INT00_V3_Hosted_Qualified.json",
+      "sha256": "27e2e447887ff916f563818570d204a4c73bd25d7fe9744b63ea42dee243d0a8",
+      "size_bytes": 4518,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw summary Markdown",
+    "Raw logs",
+    "Private inputs",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Derived public run identity and technical decision only."
+}
