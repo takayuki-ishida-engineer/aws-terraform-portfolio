@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-SYNC-REG-V4-CREATE-20261201",
+  "publication_decision_id": "OD-SYNC-REG-V4-CREATE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T17:24:28Z",
+  "task": "SYNC-REG: create protected integration/step3-v4 at exact accepted REG-R2 S2 and one-shot INT-00 reprojection preparation",
+  "status": "AUTHORIZED_EXACT_V4_CREATE_AND_PROJECTION_PR_CONDITIONAL",
+  "policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "03",
+    "08",
+    "27-A",
+    "30",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+    "OD-INT00-V3-ACCEPT-20261201",
+    "OD-SECURITY-REG-R2-20261201"
+  ],
+  "acceptance_evidence": "ca1289b96ffd6c8c7511a0dd35cfd2ace43877d8",
+  "exact_scope": {
+    "base_commit": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "base_tree": "d872e577b0481bce6fd89c957d8148671a6cd422",
+    "create_ref": "integration/step3-v4",
+    "retain_frozen_v3": {
+      "commit": "c278488bf74585312961e2d85f8f684ee3237d1f",
+      "tree": "b58a3755ce1d064f23acdfe7318f98af4cda48a9"
+    },
+    "projection_id": "OD-SYNC-REG-INT00-V4",
+    "writer_ref": "impl/sync-reg-int00",
+    "exact_additions": {
+      "infra/catalog/capabilities.json": "c6c45fc46da963981285cde010dcbf3501a8baa2",
+      "infra/catalog/dependencies.json": "e225fbe020c2b884e1eea8f7f147e323214faf38",
+      "infra/catalog/directories.json": "2cc6e2cc8ced14b54ec4a6be75e88669a20e2429",
+      "infra/catalog/exclusions.json": "c3bed90688dcc845987e6a403825245efe5d40f4",
+      "infra/catalog/external_prerequisites.json": "d90770fe6c3e39052fbe659239b06fa87ee18573",
+      "infra/catalog/interfaces/contracts.json": "fd2621d1db8e18babf00102bfbe2f528bd9e8b6e",
+      "infra/catalog/ownership.json": "6699e321f6fa61de519726fad7dc782f547cbba2",
+      "infra/catalog/profiles/contracts.json": "62d228063cc3323368b90ce4cb55291b7f86d46d",
+      "infra/catalog/telemetry.json": "14ce8be2bb58ceec665c52a3c1000bf5e8a3eb1b",
+      "infra/modules/context/main.tf": "ae371e4706e86657963d55cebe15f31318422231",
+      "infra/modules/context/outputs.tf": "69d2232eeea57669ea0aeeeaefffe822ce876a73",
+      "infra/modules/context/tests/context.tftest.hcl": "294a94e21e17cc3940e402b7e103bbd9335c2166",
+      "infra/modules/context/tests/test_int00_contracts.py": "dbb46086b6023eb4224d812080791d55cdc5b323",
+      "infra/modules/context/variables.tf": "fe03a8897925eee76f105f2792f2b8cb7b96ad3a"
+    },
+    "mode": "100644",
+    "status": "A",
+    "commits": 1,
+    "route": "FULL_REQUIRED",
+    "one_shot": true
+  },
+  "ruleset": {
+    "id": 28391004,
+    "enforcement": "active",
+    "include": [
+      "refs/heads/integration/**"
+    ],
+    "bypass": [],
+    "required_checks": [
+      {
+        "context": "PR Safety CI",
+        "integration_id": 15368
+      },
+      {
+        "context": "static-contracts",
+        "integration_id": 15368
+      },
+      {
+        "context": "Integration trusted premerge",
+        "integration_id": 15368
+      }
+    ],
+    "strict": true
+  },
+  "qualification": {
+    "reg_r2_accepted": true,
+    "projection_v3_blob_readback": "14/14 exact",
+    "all_paths_absent_in_s2": true,
+    "previous_v3_acceptance_ref": "OD-INT00-V3-ACCEPT-20261201",
+    "security_record": "OD-SECURITY-REG-R2-20261201",
+    "valid_until": "2026-12-04T16:25:00+00:00"
+  },
+  "conditions": [
+    "Create v4 exactly at S2; verify protected true and effective ruleset before writer commit.",
+    "One writer commit with 14 exact additions only; no other initial v4 commit; create one PR after exact tree and remote compare readback.",
+    "Hosted PR Safety, static-contracts, Integration Full CI FULL_REQUIRED, trusted premerge status and exact independent review required before separate merge Decision.",
+    "No changes to source bytes, main, v3, protection, force, bypass, auto merge, real AWS or state.",
+    "Stop on security trigger, expiry, drift, missing trusted premerge or CI failure."
+  ],
+  "remaining": [
+    "Actual v4 branch creation/readback and projected PR hosted qualification pending.",
+    "OD-HO-06, M1 completion and anchor/FU release not authorized.",
+    "Actual Dec 2 event policy enforcement not observed; hosted OS/Python not independently scanned."
+  ],
+  "reason": "Accepted REG-R2 S2 and existing accepted v3 source pins support exact one-shot reprojection; the branch and projection are already registered in reviewed contract. This authorizes creation and PR, not merge."
+}

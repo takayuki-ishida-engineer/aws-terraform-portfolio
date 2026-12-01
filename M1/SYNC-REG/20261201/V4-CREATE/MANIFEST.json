@@ -1,0 +1,14 @@
+{
+  "publication_decision_id": "OD-SYNC-REG-V4-CREATE-20261201-PUB",
+  "prior_evidence": "ca1289b96ffd6c8c7511a0dd35cfd2ace43877d8",
+  "files": [
+    {
+      "path": "SYNC_REG_V4_Create_Decision.json",
+      "sha256": "2a937f03b292220aa30cca9d9a0e924081b1ddee0eda1dfaf1a9ac9212f34344"
+    },
+    {
+      "path": "REDISTRIBUTION_INVENTORY.json",
+      "sha256": "718a4c64d0442ce0e47fd1c35e813b5417591cb160976b778d48104a60b02eee"
+    }
+  ]
+}
