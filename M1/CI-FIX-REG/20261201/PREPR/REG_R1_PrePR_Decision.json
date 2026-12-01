@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-CI-FIX-REG-R1-PREPR-20261201",
+  "publication_decision_id": "OD-CI-FIX-REG-R1-PREPR-20261201-PUB",
+  "security_decision_id": "OD-SECURITY-REG-R1-20261201",
+  "recorded_utc": "2026-12-01T14:40:12Z",
+  "authority": "OD-DELEGATION-01; delegated exact technical issuance and publication, not new Owner approval",
+  "owner_approval": null,
+  "task": "CI-FIX (REG), actual CI defect only",
+  "status": "SECURITY_RECORD_ISSUED_AND_EXACT_PREPR_AUTHORIZED_CONDITIONAL",
+  "policy": "AWS_Terraform_Portfolio_MASTER_POLICY_20261128_v15_7.pdf",
+  "policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "03",
+    "18-I",
+    "27-A",
+    "28",
+    "30",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    "OD-M0-R1-ISSUANCE-20261201",
+    "OD-EXA-02-20261130",
+    "OD-INT00-V3-ACCEPT-20261201"
+  ],
+  "base": {
+    "ref": "main",
+    "head": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+    "tree": "be3d8d6960639f7664c9411c841df74b0bdd3b38"
+  },
+  "integration_v3": "c278488bf74585312961e2d85f8f684ee3237d1f",
+  "prior_evidence": "3d963ad7a2bb6a282d76cc5352036c314e7bc8bb",
+  "writer": {
+    "ref": "impl/ci-fix-reg",
+    "base": "8c72dc08cbf2ad334d7a57601e580a676d9c9914",
+    "exact_paths": {
+      ".github/workflows/integration-full-ci.yml": "0ad43e569a4266a1b2929d65e997a138529546ac",
+      "scripts/ci/README.md": "d335269210559ce718380e710b2d1e90169feb04",
+      "scripts/ci/full_ci_trigger.py": "f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+      "scripts/ci/impact.py": "93b26912db71e3d06e40081affb7ee0723e22d3f",
+      "scripts/ci/integration_catalog.py": "34e66f95ca24235f16a40a315b557309e7ba3500",
+      "scripts/ci/integration_contract.json": "e4493498624fabbbc732edeb4696cb2d677a0c31",
+      "scripts/ci/integration_evidence.py": "4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+      "scripts/ci/integration_full_route.py": "0c840850630fd3500add61f739b46d6227d3905f",
+      "scripts/ci/integration_premerge.py": "697574d6588c8ff6496218102e7fdcb570883fe1",
+      "scripts/ci/safety_checks.py": "f1642d0a4e7a260313511951a08a4a41a5b9a888",
+      "scripts/ci/test_ci_integration.py": "05a7144d108d2068465647b4698f80e474b4c72a",
+      "tests/expected-counts.json": "df94f995298d7032553acc37b919c59f6785538f"
+    },
+    "allowed_modes": [
+      "100644"
+    ],
+    "status": "M",
+    "candidate_tree": "8eef4e417c1f984c1e4368fbf25e384da97c47ab",
+    "one_commit": true
+  },
+  "security_record": {
+    "path": "M1/CI-FIX-REG/20261201/PREPR/Security_Record_Original.json",
+    "sha256": "39f97c4da783eb8bdb570ef06b7931a21fc16971be2d108b89979ad9b759e026",
+    "bytes": 1708,
+    "checked_at": "2026-12-01T13:55:00+00:00",
+    "valid_until": "2026-12-04T13:55:00+00:00",
+    "issued_without_byte_change": true,
+    "reg_scope_sha256": "7654cdfe537c80eaf34cf027383316b16bcbbbc7228e55e9b007951a63d1959c",
+    "prior_record": "retained in history; not date extension",
+    "reason": "User-relayed independent requalification on exact candidate, original record and patch reproduced byte-for-byte; Go DB range confirms GO-2026-6809 fixed in 1.26.10; other specified affected packages and publication dates corroborated; finite CI scope and existing dispositions retained. No new risk waiver.",
+    "source_urls": [
+      "https://pkg.go.dev/vuln/GO-2026-6809",
+      "https://pkg.go.dev/vuln/GO-2026-6859",
+      "https://pkg.go.dev/vuln/GO-2026-6860",
+      "https://pkg.go.dev/vuln/GO-2026-6866",
+      "https://pkg.go.dev/vuln/GO-2026-5932",
+      "https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/"
+    ],
+    "independent_limits": "Claude performed design and measurements, not wholly independent; binary build info, GPG and test results reviewer-reported, not rerun by issuer; hosted OS/Python not independently scanned. No full security scan or new risk acceptance claimed. Reassess any scope/version/input/trust/advisory/KEV change, expiry or pin mismatch. Event policy setup previously owner-reported; actual December 2 enforcement not observed; stop if change or trusted route fails."
+  },
+  "source_identity": {
+    "prior_packet_sha256": "a1283d76628258933b4df560ff056295d491a4c45ab5c047548ddc7057c65ec3",
+    "transport_sha256": "9bbf89137e68c8ff14d801dfcd482d727f501cfd028a15b5faff774ebd2fcbb6",
+    "record_patch_sha256": "243952490605ca785a7f2b5795b79dfa0a59e96e32581879e18a4863b0b42b7b",
+    "pre_record_tree": "ef80cfc1f3a977bf113bc75be4805562555f861b",
+    "final_tree": "8eef4e417c1f984c1e4368fbf25e384da97c47ab",
+    "contract_blob": "e4493498624fabbbc732edeb4696cb2d677a0c31",
+    "contract_sha256": "96759fe10cde307ba64b091f57e3fd843701d2b90c579f14ad30d2917bc8af48",
+    "contract_bytes": 75192,
+    "issuer_observed": "44/44 plus 4/4 checksums; local independent bundle base tree, both supplied patches, resulting exact tree and record-only semantic change; diff check pass. No guard bypass in Claude environment."
+  },
+  "qualification": {
+    "review": "Claude technical pre-PR conditional PASS, user-relayed; condition satisfied by exact record issuance",
+    "findings": "R-1 through R-6 PASS, R-3 design only",
+    "actual_on_final_tree_reviewer_reported": {
+      "closure": "passed_finite_scope, FIXED_RECORD_BOUND",
+      "unknown": 0,
+      "repository_paths": 93,
+      "locks": 9,
+      "ci_int": 136,
+      "ci_int_negative": 97,
+      "ci_policy": 73,
+      "ci_policy_negative": 97,
+      "fu_fixture": 41,
+      "supplementary_api_fixture": 6
+    },
+    "hosted": "NOT_RUN",
+    "real_authorization": "NOT_TESTED"
+  },
+  "release": {
+    "allowed": "one exact commit on named branch and one PR to main after readback of exact tree/base/path set, before security expiry and with all triggers clear",
+    "full_ci_required": true,
+    "merge": "NOT_AUTHORIZED; hosted full CI and PR Safety plus exact HEAD/base/tree independent merge review and separate Decision required",
+    "future": "No v4 creation, INT00 reprojection, OD-HO-06, anchor or FU activation authorized here"
+  },
+  "open_conditions": [
+    "Anchor path security classification/schema validation must be resolved before anchor PR; no waiver",
+    "fu_revisions without fu_activation fail-closed must be resolved before FU activation",
+    "Recheck revocation and trusted route immediately before merge; no stale success reuse",
+    "No claim of actual December 2 policy enforcement",
+    "If any change to candidate bytes, base, scope or security trigger, stop and rebind"
+  ],
+  "exclusions": [
+    "No main direct commit, automatic merge, force, bypass, protection changes, actual AWS/API/state, paid ops, risk waiver",
+    "No public raw private reviewer report, logs, bundle or patches"
+  ]
+}

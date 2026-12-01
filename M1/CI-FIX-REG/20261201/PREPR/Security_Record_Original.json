@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-12-01T13:55:00+00:00",
+  "valid_until": "2026-12-04T13:55:00+00:00",
+  "readback": {
+    "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+    "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
+    "m1_m2_sha256": "f252b2b309a8eab31567ce1badd90ca749e558998b945e96760fe592bfc5486c",
+    "dispositions": {
+      "NOT_AFFECTED_SCOPED": 33,
+      "NONBLOCKING_RESIDUAL_RISK": 55,
+      "UNDER_INVESTIGATION": 0
+    },
+    "trigger_events": []
+  },
+  "limits": "PROSPECTIVE CANDIDATE (Claude technical requalification proposal; formal issuance by delegated ChatGPT Decision only). Scope: REG-R1 tree ef80cfc1 closure delta, reg_scope_sha256 7654cdfe; fixed historical core/finding index unchanged (33/55/0). closure: 12 reviewed source blobs, no new Action/download/version/tool; new stdlib-only child runner (-I -S -B, empty env, not a sandbox) and read-only API/Git object readback. trust: FU activation only via protected-main one-path anchor to immutable evidence commit+SHA-256; fail-closed on missing/stale/revoked/drift. Advisory readback 2026-12-01: Terraform 1.17.0 binary 664b66cc built go1.26.10, GO-2026-6809/CVE-2026-111943 FIXED (fixed 1.26.10); GO-2026-6859, GO-2026-6860, GO-2026-6866 and GO-2026-5932 predate the 2026-11-29 fixed scope, scoped not reachable (no untrusted HTTP server/HTML input; x/crypto/openpgp not linked); KEV 2026.11.30 no scope match; gpg/gpgv equal qualified pins. Not a fresh full closure scan; hosted runner Python/OS not independently scanned. Revoke on any closure/source/version/input change, new advisory/KEV/fixed release for scope, GPG pin mismatch, or expiry."
+}

@@ -1,0 +1,26 @@
+{
+  "record_id": "OD-CI-FIX-REG-R1-PREPR-20261201",
+  "files": [
+    {
+      "path": "REG_R1_PrePR_Decision.json",
+      "sha256": "bf747f4be23c3d2aecf596ec1526b613441c2d10f37d5841ef725d2010fcf570",
+      "size_bytes": 6814,
+      "origin": "NEW_DERIVED_PROJECT_METADATA"
+    },
+    {
+      "path": "Security_Record_Original.json",
+      "sha256": "39f97c4da783eb8bdb570ef06b7931a21fc16971be2d108b89979ad9b759e026",
+      "size_bytes": 1708,
+      "origin": "EXACT_REVIEWED_PUBLIC_SAFE_SECURITY_METADATA"
+    }
+  ],
+  "excluded": [
+    "Raw logs",
+    "Private inputs",
+    "Bundle",
+    "Patch",
+    "Credentials",
+    "Real state"
+  ],
+  "review": "Record is exact metadata embedded in intended public source; no private paths or secrets. Publication delegated under section 02; no new Owner approval."
+}
