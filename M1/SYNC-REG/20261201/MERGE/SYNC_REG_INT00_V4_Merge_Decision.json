@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "decision_id": "OD-SYNC-REG-INT00-V4-MERGE-20261201",
+  "publication_decision_id": "OD-SYNC-REG-INT00-V4-MERGE-20261201-PUB",
+  "authority": "OD-DELEGATION-01",
+  "owner_approval": null,
+  "recorded_utc": "2026-12-01T18:22:22Z",
+  "task": "SYNC-REG v4 exact INT-00 reprojection PR 120 squash only",
+  "status": "MERGE_AUTHORIZED_EXACT_CONDITIONAL",
+  "policy_sha256": "273514b88204b60d722998724beca61ff5bba473790d816c776f9dac9b5b8ebf",
+  "m1_instruction_policy_sha256": "24e8ffec41c6300b2d08878b18eed1238065bd1374d6105a19eb2d5c350e4c78",
+  "plan_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "clauses": [
+    "02",
+    "03",
+    "08",
+    "27-A",
+    "30",
+    "32",
+    "33"
+  ],
+  "dependency_refs": [
+    "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+    "OD-SYNC-REG-V4-CREATE-20261201",
+    "OD-INT00-V3-ACCEPT-20261201",
+    "OD-SECURITY-REG-R2-20261201"
+  ],
+  "prior_evidence": "5f2de19ddc8c0d9456ad63dd4c54206a6949b8c5",
+  "exact_scope": {
+    "pr": 120,
+    "base_ref": "integration/step3-v4",
+    "base": "0bbf1a15d8c61af24282ec745ebab4fe290bc9e9",
+    "head": "30f5f9620f3caf025c34eed7dbca862219ecd641",
+    "merge_candidate": "67a36b68eae91f7a10e2d02d1e02bdacc931a7f6",
+    "tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+    "method": "squash",
+    "commits": 1,
+    "added_paths": {
+      "infra/catalog/capabilities.json": "c6c45fc46da963981285cde010dcbf3501a8baa2",
+      "infra/catalog/dependencies.json": "e225fbe020c2b884e1eea8f7f147e323214faf38",
+      "infra/catalog/directories.json": "2cc6e2cc8ced14b54ec4a6be75e88669a20e2429",
+      "infra/catalog/exclusions.json": "c3bed90688dcc845987e6a403825245efe5d40f4",
+      "infra/catalog/external_prerequisites.json": "d90770fe6c3e39052fbe659239b06fa87ee18573",
+      "infra/catalog/interfaces/contracts.json": "fd2621d1db8e18babf00102bfbe2f528bd9e8b6e",
+      "infra/catalog/ownership.json": "6699e321f6fa61de519726fad7dc782f547cbba2",
+      "infra/catalog/profiles/contracts.json": "62d228063cc3323368b90ce4cb55291b7f86d46d",
+      "infra/catalog/telemetry.json": "14ce8be2bb58ceec665c52a3c1000bf5e8a3eb1b",
+      "infra/modules/context/main.tf": "ae371e4706e86657963d55cebe15f31318422231",
+      "infra/modules/context/outputs.tf": "69d2232eeea57669ea0aeeeaefffe822ce876a73",
+      "infra/modules/context/tests/context.tftest.hcl": "294a94e21e17cc3940e402b7e103bbd9335c2166",
+      "infra/modules/context/tests/test_int00_contracts.py": "dbb46086b6023eb4224d812080791d55cdc5b323",
+      "infra/modules/context/variables.tf": "fe03a8897925eee76f105f2792f2b8cb7b96ad3a"
+    },
+    "mode": "100644",
+    "status": "A"
+  },
+  "qualification": {
+    "review": "Claude Pre-Merge PASS at 2026-12-01T18:14Z; reviewer authored instructions, limited independence under section 33",
+    "ci_mode": "FULL_REQUIRED",
+    "runs": [
+      {
+        "id": 46703357190,
+        "name": "AWS Emulator offline contracts",
+        "attempt": 1,
+        "event": "pull_request",
+        "conclusion": "success"
+      },
+      {
+        "id": 46703357723,
+        "name": "PR Safety CI",
+        "attempt": 1,
+        "event": "pull_request",
+        "conclusion": "success"
+      },
+      {
+        "id": 46703357195,
+        "name": "Integration trusted premerge",
+        "attempt": 1,
+        "event": "pull_request_target",
+        "conclusion": "success"
+      },
+      {
+        "id": 46703357381,
+        "name": "Integration Full CI",
+        "attempt": 1,
+        "event": "pull_request",
+        "conclusion": "success"
+      }
+    ],
+    "jobs": [
+      {
+        "id": 142874087195,
+        "name": "PR Safety CI",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842881735,
+        "name": "PR Safety Terraform",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842881692,
+        "name": "PR Safety contracts",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842808704,
+        "name": "Integration Full validation / Credential-free Terraform validation",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842668848,
+        "name": "PR Safety plan",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842667639,
+        "name": "Integration Full route plan",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842667067,
+        "name": "static-contracts",
+        "app": 15368,
+        "conclusion": "success"
+      },
+      {
+        "id": 142842666658,
+        "name": "Trusted premerge publisher",
+        "app": 15368,
+        "conclusion": "success"
+      }
+    ],
+    "aggregate": {
+      "job": 142874087195,
+      "line": 367,
+      "mode": "FULL",
+      "selected_shards": [
+        "shard_contracts",
+        "shard_terraform"
+      ],
+      "status": "passed",
+      "tested_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2"
+    },
+    "full": {
+      "job": 142842808704,
+      "lines": {
+        "trigger": 442,
+        "closure": 443,
+        "provenance": 600,
+        "int00": 56003,
+        "evidence": 56122
+      },
+      "tested_tree": "a1e0d9d9cc33bee90634a522e502ff05c491cdc2",
+      "python_tests": 12,
+      "native_tests": 2,
+      "status": "passed",
+      "closure_status": "passed_finite_scope",
+      "unknown": 0,
+      "security_status": "FIXED_RECORD_BOUND",
+      "gpg": "qualified pins matched",
+      "terraform_provenance": "method b passed"
+    },
+    "trusted_status": {
+      "id": 60353568154,
+      "creator": "github-actions[bot]",
+      "state": "success",
+      "target_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/46703357195/attempts/1",
+      "event": "pull_request_target"
+    },
+    "ruleset": {
+      "id": 28391004,
+      "protected": true,
+      "required_checks": [
+        {
+          "context": "PR Safety CI",
+          "integration_id": 15368
+        },
+        {
+          "context": "static-contracts",
+          "integration_id": 15368
+        },
+        {
+          "context": "Integration trusted premerge",
+          "integration_id": 15368
+        }
+      ],
+      "bypass": []
+    }
+  },
+  "security": {
+    "record": "OD-SECURITY-REG-R2-20261201",
+    "contract_sha256": "93d2c457e1b54740d0f913fea978355af8a96ff69bfdef0d23ab3e04e1c0277d",
+    "valid_until": "2026-12-04T16:25:00+00:00",
+    "closure_delta": [],
+    "last_reported_advisory_recheck": "2026-12-01T17:18:11Z–17:18:13Z (REG-R2 reviewer; not freshly queried in this step)",
+    "reviewer_gate": "PASS, no blocker reported; stop on any new trigger or expiry"
+  },
+  "conditions": [
+    "Recheck exact HEAD/base/merge tree and all latest runs before squash; draft removal only.",
+    "H4 must be first and sole squash from S2, 14 additions only, exact tree; acceptance before OD-HO-06.",
+    "No source changes, protection changes, direct main or v4 push, bypass, force, auto merge, real AWS/state.",
+    "CI-CONS-01 not started; no change to frozen v4 CI."
+  ],
+  "remaining": [
+    "INT-00 v4 postmerge acceptance, OD-HO-06 and independent M1 confirmation pending.",
+    "Actual December 2 event-policy enforcement not observed; current pull_request_target run succeeded December 1.",
+    "Hosted OS/Python not independently scanned."
+  ],
+  "reason": "All required hosted checks and exact full log evidence match accepted INT-00 pins and reviewer PASS. Only exact delegated squash authorized."
+}
