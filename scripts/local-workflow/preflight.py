@@ -475,11 +475,20 @@ def value_findings(root_name, values):
     return findings
 
 
+def aws_cli_environment(env, arguments):
+    """Ignore profile endpoint settings and refuse explicit alternate endpoint arguments."""
+    require(not any(key == "AWS_ENDPOINT_URL" or key.startswith("AWS_ENDPOINT_URL_") for key in env),
+            "aws_cli_environment_endpoint")
+    require(not any(arg.partition("=")[0] in ("--endpoint-url","--no-verify-ssl") for arg in arguments),
+            "aws_cli_argument_endpoint")
+    return dict(env, AWS_IGNORE_CONFIGURED_ENDPOINT_URLS="true")
+
+
 def run_aws(aws, arguments, env):
     if tuple(arguments[:2]) not in READ_ONLY_AWS:
         raise PreflightError("aws_command_not_read_only:" + " ".join(arguments[:2]))
-    process = subprocess.run([aws] + arguments + ["--region", REGION, "--output", "json"], env=env,
-                             capture_output=True, text=True, check=False)
+    process = subprocess.run([aws] + arguments + ["--region", REGION, "--output", "json"],
+                             env=aws_cli_environment(env, arguments), capture_output=True, text=True, check=False)
     if process.returncode != 0:
         return None
     return json.loads(process.stdout)

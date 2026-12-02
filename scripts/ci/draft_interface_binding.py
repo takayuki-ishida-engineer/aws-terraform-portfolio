@@ -362,3 +362,28 @@ def bind_b05_profile(fu, scope, inputs, *, review_bytes, review_sha256, now):
             "b05-review-decision")
     return {"status": "BOUND_OFFLINE", "activation": "BLOCKED", "design": dict(design),
             "operator_inputs": dict(inputs)}
+
+
+def bind_effective_b05(fu, scope, inputs, *, review_bytes, review_sha256, now,
+                       observation_bytes, observation_sha256):
+    """Require a distinct service observation before calling a slice effectively bound."""
+    profile = bind_b05_profile(fu, scope, inputs, review_bytes=review_bytes, review_sha256=review_sha256, now=now)
+    if profile["status"] != "BOUND_OFFLINE":
+        return profile
+    require(isinstance(observation_bytes, bytes) and len(observation_bytes) <= 32768
+            and hashlib.sha256(observation_bytes).hexdigest() == observation_sha256,
+            "b05-observation-digest")
+    observed = strict_json(observation_bytes.decode("utf-8"))
+    expected = {key: profile["operator_inputs"][key] for key, (service, _) in B05_PROFILES[fu][1].items() if service}
+    require(isinstance(observed, dict) and set(observed) == {"fu","scope","issued_at","expires_at","review_sha256",
+            "effective_design","effective_inputs","resource_identities","existing_mutation","unresolved"},
+            "b05-observation-shape")
+    require(observed["fu"] == fu and observed["scope"] == scope and observed["review_sha256"] == review_sha256
+            and observed["effective_design"] == profile["design"]
+            and digest(observed["effective_design"]) == digest(profile["design"])
+            and digest(observed["effective_inputs"]) == digest(inputs)
+            and observed["resource_identities"] == expected and observed["existing_mutation"] is False,
+            "b05-effective-binding")
+    require(instant(observed["issued_at"]) <= now < instant(observed["expires_at"])
+            and observed["unresolved"] == [], "b05-observation-open")
+    return profile | {"status":"EFFECTIVE_OFFLINE", "observation_sha256":observation_sha256}

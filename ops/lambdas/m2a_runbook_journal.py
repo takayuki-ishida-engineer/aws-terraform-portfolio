@@ -245,6 +245,21 @@ class Journal:
         finally:
             db.close()  # Also rolls back any incomplete transaction.
 
+    def record_relay_alarm(self, event, receipt, *, observed_route, expected_route_sha256, approved_path, now):
+        """Bind independently observed hops to the alarm; never dispatch replay or DLQ."""
+        check(isinstance(observed_route,dict)
+              and set(observed_route) == {"event_sha256","delivery_id","channel","hops"}
+              and is_digest(expected_route_sha256) and digest(observed_route) == expected_route_sha256,
+              "alarm-relay-receipt")
+        check(isinstance(receipt,AlarmReceipt)
+              and (observed_route["event_sha256"],observed_route["delivery_id"],observed_route["channel"]) ==
+                  (receipt.envelope_sha256,receipt.delivery_id,receipt.channel), "alarm-relay-subject")
+        hops = observed_route["hops"]
+        check(isinstance(hops,list) and 2 <= len(hops) <= 8 and all(is_id(hop) for hop in hops)
+              and len(set(hops)) == len(hops), "alarm-relay-loop")
+        check(isinstance(approved_path,tuple) and tuple(hops) == approved_path, "alarm-relay-path")
+        return self.record_alarm(event, receipt, now=now)
+
     def record_alarm(self, event, receipt, *, now):
         """Record a bounded, authenticated offline envelope. No action dispatcher."""
         check(isinstance(receipt, AlarmReceipt) and receipt.account_id == "000000000000"

@@ -767,13 +767,33 @@ class EmptyBucketTests(unittest.TestCase):
         return code, messages
 
     def test_deletes_every_version_and_marker_after_confirmation(self):
-        services = self.services()
-        code, messages = self.empty(services)
-        self.assertEqual(code, 0)
-        delete = [c for c in services.calls() if c[1:3] == ["s3api", "delete-objects"]][0]
-        batch = json.loads(delete[delete.index("--delete") + 1])
-        self.assertEqual(sorted(o["VersionId"] for o in batch["Objects"]), ["m1", "v1", "v2"])
-        self.assertIn("Deleted 3", messages[-1])
+        from unittest.mock import patch
+        original = empty_bucket.aws_json
+        for remaining in ([], [self.VERSIONS["DeleteMarkers"][0]]):
+            with self.subTest(remaining=bool(remaining)):
+                services = self.services()
+                lists = 0
+                observed = []
+
+                def readback(aws, args, env):
+                    nonlocal lists
+                    observed.append(args)
+                    if args[:2] == ["s3api", "list-object-versions"]:
+                        lists += 1
+                        if lists == 3:
+                            return {"IsTruncated": False, "DeleteMarkers": remaining}
+                    return original(aws, args, env)
+
+                with patch.object(empty_bucket, "aws_json", side_effect=readback):
+                    code, messages = self.empty(services)
+                self.assertEqual(lists, 3)
+                self.assertEqual(code, int(bool(remaining)))
+                for args in observed:
+                    self.assertEqual(args[args.index("--expected-bucket-owner") + 1], ACCOUNT)
+                delete, = [c for c in services.calls() if c[1:3] == ["s3api", "delete-objects"]]
+                batch = json.loads(delete[delete.index("--delete") + 1])
+                self.assertEqual(sorted(o["VersionId"] for o in batch["Objects"]), ["m1", "v1", "v2"])
+                self.assertIn("still contains" if remaining else "Deleted 3", messages[-1])
 
     def test_refusals_delete_nothing(self):
         for bucket, answer, env_extra in [("other-bucket", "other-bucket", {}), ("other-dev-s3-artifact", "other-dev-s3-artifact", {}),
