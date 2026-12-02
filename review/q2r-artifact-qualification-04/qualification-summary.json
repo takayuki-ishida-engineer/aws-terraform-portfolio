@@ -1,0 +1,51 @@
+{
+  "decision": "OD-Q2R-ARTIFACT-QUALIFICATION-04",
+  "base": "3e31dead96db31a640b8a9a7ae7553ec22c87e55",
+  "scope_status": "PARTIAL_REVIEW_CANDIDATE",
+  "formal_gate_releases": 0,
+  "grype": {
+    "publisher_positive_negative": [
+      1,
+      3
+    ],
+    "release_age_eligible_utc": "2026-12-02T14:14:20Z",
+    "disposition_candidate": "NOT_AFFECTED_SCOPED for digest-pinned SPDX with no raw input and fixed fallback controls",
+    "unproved_or_reachable_scope": "HOLD",
+    "expected_sha256": "fe7338f62f44e66a1e36219a5950dec23540e82e498fba433414ee1f14cefea0"
+  },
+  "db": {
+    "unique_artifact_count": 1,
+    "metadata_listing_reused": true,
+    "latest_listing_refetched": false
+  },
+  "jdk": {
+    "age": "PASS",
+    "publisher_signature": "retained verified exact primary",
+    "publisher_signer_fingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+    "static_archive_receipt_sha256": "df5bfeab2c1a22fbb26abbe0d6d577f84a6e38b887af34cbf49733b1fed3d88b",
+    "security_lineage_receipt_sha256": "e542605f690caef2a7f3e017d02ee56036e67a54ba375f491d5cac8344f3150d",
+    "qualified_scope": "JDK tools version smoke only",
+    "managed_worker": "NOT_TESTED"
+  },
+  "charts": {
+    "expected": 12,
+    "static_archives_verified": 11
+  },
+  "oci": {
+    "expected": 21,
+    "at_least_one_manifest_rehashed": 19,
+    "full_qualification": 0
+  },
+  "policy": {
+    "b01": "HOLD retained",
+    "b06_live_witness": "retained",
+    "existing_impl_unmodified": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349"
+  },
+  "counts": {
+    "formal_gate_changes": 0,
+    "pushes": 0,
+    "pr": 0,
+    "hosted_ci": 0,
+    "real_aws_calls": 0
+  }
+}

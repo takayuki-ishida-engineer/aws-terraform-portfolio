@@ -1,0 +1,3 @@
+0b3badbdd7f5d0fedc2c749fb5bce26e6a80e2fb9ffbae71650b6ea28fbc32c7  records/scan-expected.json
+0a9ccb89f554845ad95b5bb9ed17af56aa1b9382bd380c20282b150a56dd25cb  records/sbom-only.py
+affb103cc02ed214a45c08244847ab77518846b3af6bca873a40af18a40d276f  records/scan.py

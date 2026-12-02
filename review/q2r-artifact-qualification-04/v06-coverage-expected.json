@@ -1,0 +1,17 @@
+{
+ "decision":"OD-Q2R-ARTIFACT-QUALIFICATION-04",
+ "matrix_provenance":"The immutable initial eleven-row matrix is v06-coverage-matrix.json at 3e31dead96db31a640b8a9a7ae7553ec22c87e55. scan-expected.json was frozen before the measured execution. The non-executed rows below specify their entry conditions.",
+ "cases":{
+  "COV-GO":"Fix exact Grype amd64 ELF and Cosign 3.1.4 ELF identities. Report detected Go modules separately from vulnerable symbol matching. Hold raw binaries unless explicit safe cataloger scope is proved.",
+  "COV-OS":"CVE-2024-6387 positive calibration requires a pinned Ubuntu 24.04 noble amd64 openssh-server 1:9.6p1-3ubuntu13.2 inventory; qualify that rootfs or read-only package inventory before execution. Confirm distro and package version in result. No host OS substitution.",
+  "COV-PY":"Use exact existing DAG lock and 29-package Sigstore ledger. Bring pinned installed package inventory and advisory mappings for PyJWT 2.13.0 and aiohttp 3.14.3, then evaluate matched output against the current DB. No inherited zero-finding outcome.",
+  "COV-ACTION":"Bind both workflow SHA pins at the implementation commit to bundled Node dependency inventories and advisory applicability through the retained Action qualification route. SHA allowlisting alone is insufficient.",
+  "COV-JAR":"Use fixed Glue 2.0.2 and Lenses 11.7.3 existing static inventories. Require nested artifact identity, Kafka 3.9.2 and Connect API mapping, and real vulnerability matching. Unidentified wrapper or unknown matching holds.",
+  "COV-OCI":"Use a fixed and individually eligible qualification-only OCI subject. V07 formal adoption is not a prerequisite. Require exact index, child, config, every layer, a safe package inventory route, and matching across relevant packages without traversing raw .deb/ar.",
+  "COV-SBOM":"Use Cosign SPDX pin in scan-expected.json. Require common package identities and finding sets against COV-GO; report missing symbol evidence. sbom-only matching is a subcase.",
+  "NEG-INPUT":"Existing invalid/missing and malformed archive controls apply. Reject raw ar/DEB, nested archive, malformed or unrecognized SBOM and unpinned SBOM before invoking scanner.",
+  "NEG-DB-MISSING":"An empty DB root must fail nonzero with a database-specific error; automatic updates disabled.",
+  "NEG-DB-EXPIRED":"Fixed DB with one-second maximum built age must fail nonzero with an age-specific reason and no fallback.",
+  "REPRO":"Full case requires COV-GO and COV-PY repeated result identities. Scoped SBOM comparison uses fixed input and the same DB twice and only compares sorted package-version-finding tuples."
+ }
+}

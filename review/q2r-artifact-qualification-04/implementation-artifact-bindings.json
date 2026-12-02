@@ -1,0 +1,127 @@
+{
+  "implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+  "bindings": [
+    {
+      "path": "kubernetes/addons/adot/m2a-selection.json",
+      "sha256": "6f1be5f57afa2c0cbb55905b92dd2ae00eb65cc61ab499616c5fa08d97f70ce5",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/cert-manager/m2a-selection.json",
+      "sha256": "a293bf3adc22a7e0a7f7c7828c32e174e92f54f7d1f9166949a67699f861495d",
+      "fu": "S6",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/cloudwatch-observability/m2a-selection.json",
+      "sha256": "1f0624b37703be6a03336ce17fd41c0fc9d768f970f6ef74f54df886ba5811b8",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/datadog/m2a-selection.json",
+      "sha256": "35aaef997d4b1a3201a673ee27493e9e73e59b045b9c1918011d828efa2dc30e",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/grafana/m2a-selection.json",
+      "sha256": "4165d6f9ec6cb5c1378b51655ccffa42e9d8431ceb9f728ebfb8a89361e83858",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/k8s-events/m2a-selection.json",
+      "sha256": "bc95d5e99414f21fa1749d4b91001db57cded119c2b084e64c20009dcd2d45cb",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/metrics-server/m2a-selection.json",
+      "sha256": "db674dd6103ed8834ef7c3ec75961b810da5f729abcbf041a2f4e82ca01c60da",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/policy-controller/m2a-selection.json",
+      "sha256": "9423c3dbb95e619af49d89db05bd2665b8cb8ded5ef74b4389e14178d0d02c4a",
+      "fu": "S8",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/privateca-issuer/m2a-selection.json",
+      "sha256": "b62cefdf99ef9f0545ceac43d0d6222cad1875133c2b8975e681f41b71e7aaed",
+      "fu": "S6",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/addons/prometheus/m2a-selection.json",
+      "sha256": "f3a3eaffa0cbb0fbce7889315cc2f0887b0c68740a7e0f88ab1b35aad13c7e23",
+      "fu": "O1",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "kubernetes/gitops/karpenter/m2a-selection.json",
+      "sha256": "48239b7e7dae0392c22b51610048e0175a884348d3347d571c688b43212d65d9",
+      "fu": "C2",
+      "status": "BLOCKED",
+      "install": false,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    },
+    {
+      "path": "scripts/supply-chain/m2a-image-contract.json",
+      "sha256": "65d8d38d83009822cec4794f482aa1100f5dce4f89762d8f37bb0848c21e4a8a",
+      "fu": "A6",
+      "status": "BLOCKED",
+      "install": null,
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null,
+      "new_image_digest_population": 0
+    }
+  ],
+  "note": "Architecture/FU references are conditional. No release authorization or hash pin is inferred from these drafts."
+}

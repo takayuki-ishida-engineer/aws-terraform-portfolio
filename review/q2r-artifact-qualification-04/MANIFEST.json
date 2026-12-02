@@ -1,0 +1,204 @@
+{
+  "decision": "OD-Q2R-ARTIFACT-QUALIFICATION-04",
+  "parent": "3e31dead96db31a640b8a9a7ae7553ec22c87e55",
+  "scope": "review/q2r-artifact-qualification-04",
+  "entries": [
+    {
+      "path": "chart-extra.py",
+      "bytes": 4184,
+      "sha256": "ed8183709ba045ae548cafa33603ce75db5b03a7d5ad63f9914042b1e9cb8191",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "chart-oci-ledger.json",
+      "bytes": 155991,
+      "sha256": "b5315e1b23a56d2a15c43815bb264451fe8c212cb966b7bce0870ea799d4323e",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "db-expected.json",
+      "bytes": 1277,
+      "sha256": "c8896e26e93d46fb1502ca17cdfc5ad0fa764bb45d87abe862fc99091d197d43",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "db-result.json",
+      "bytes": 311,
+      "sha256": "c10f7deab8ab47f5c4046c04dce2e79ff7ba33ba9ceb4f21bcf6ce5ae0a7478f",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "db-stream.py",
+      "bytes": 1937,
+      "sha256": "73bc2eeff9b00fd43ff27e9154b9e023689556e8c922cf293cd8462b518339d6",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "fixed-source-sha256.txt",
+      "bytes": 862,
+      "sha256": "5223b12256b8022de4b235c2186fc5333117c6fa4144ee01853646d5182c2bc1",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "grype-expected.json",
+      "bytes": 469,
+      "sha256": "fe7338f62f44e66a1e36219a5950dec23540e82e498fba433414ee1f14cefea0",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "grype-freeze.txt",
+      "bytes": 174,
+      "sha256": "821ab02eb96b2af30c709f5899812e67a569039333ffe67117255820b1d8fe55",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "grype-result.json",
+      "bytes": 1099,
+      "sha256": "c6fae20c6c300ea319b4c72dcc59ae425c68040329e77f8152e45c5310281655",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "grype-verification.py",
+      "bytes": 3292,
+      "sha256": "93f5fa2c9a50cba8b5c1faad5ae332ccdcf6172e5ac47933002d2f1ba7cb3164",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "implementation-artifact-bindings.json",
+      "bytes": 4398,
+      "sha256": "250f7bdb7a51b2db5192e3fe52dd4dea4db7c8199d4c1347a167058ac876ceb2",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "jdk-result.json",
+      "bytes": 652,
+      "sha256": "fbd185a03a6d1f66e4d5b337b7213fb291553dc3aabce4971daf44c077b49795",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "jdk-verification.py",
+      "bytes": 2715,
+      "sha256": "d9b4f30d7a87350234e0a930194838ba70b9f7fe867aa8393cfbe47ad47e615c",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "oci-check.py",
+      "bytes": 7952,
+      "sha256": "7bcdb02f266627112921582e41028f844fb5156e45d1fbab24b426677084ba6f",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "qualification-summary.json",
+      "bytes": 1633,
+      "sha256": "e6806489678f39ebb924c69279b45231505f0f94ab22fc56afbe533e03e4589c",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "reproduction.md",
+      "bytes": 2224,
+      "sha256": "31b5a5bb3bbe5a9db28aaa025a6dfcff2adfff0af40fbec1ff736eeca23301cb",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "sbom-only.py",
+      "bytes": 736,
+      "sha256": "0a9ccb89f554845ad95b5bb9ed17af56aa1b9382bd380c20282b150a56dd25cb",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "scan-expected.json",
+      "bytes": 975,
+      "sha256": "0b3badbdd7f5d0fedc2c749fb5bce26e6a80e2fb9ffbae71650b6ea28fbc32c7",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "scan-freeze.txt",
+      "bytes": 238,
+      "sha256": "f23dd1048473bf6904a9d6a80ae746024754ea878295e231d458a2b1a32ed9d3",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "scan-pre-hydration-freeze.txt",
+      "bytes": 262,
+      "sha256": "9de02408b4aa0a04a134012ef7e5cbdc4a6ed733b8285066759c773af1b9102c",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "scan-pre-hydration-results.jsonl",
+      "bytes": 531,
+      "sha256": "ad688fbe5e76e8eceb87b7ada14c225fb5370217ddb982d5d585b75cf1fadfd1",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "scan-pre-hydration.py",
+      "bytes": 5730,
+      "sha256": "affb103cc02ed214a45c08244847ab77518846b3af6bca873a40af18a40d276f",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "scan-results.jsonl",
+      "bytes": 1426,
+      "sha256": "27b87847128a9d223ff4fa0ccf8a2cf6df01e7da3320524f844c1d85c263e4fe",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "scan.py",
+      "bytes": 6373,
+      "sha256": "d9d2066b2c8776be04f2d52a2c1fe7dca0e4384b21f27938c60d7fd7fd44b0b8",
+      "mode": "100644",
+      "classification": "authored harness"
+    },
+    {
+      "path": "scope-and-trust.md",
+      "bytes": 5642,
+      "sha256": "a8617b37459cb9577a114031845d6e862cd1a48682639d7f106f4505ff9c4f66",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "self-review.md",
+      "bytes": 1380,
+      "sha256": "8b11e19c278ffbd1aa5d5892c65163126f0ee80f4dd8728d219e9a8a54be0445",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "v06-coverage-expected.json",
+      "bytes": 2639,
+      "sha256": "b1bf1affc1065afd7222cda75bb979baae82f1fefad74e42608fc984b1a8df9a",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    },
+    {
+      "path": "v06-coverage-result.json",
+      "bytes": 3497,
+      "sha256": "d5ea6ee545d48bde6c8db41d5cdaf39052c33e04d5f8b6eb406d6aa5fa937f4e",
+      "mode": "100644",
+      "classification": "authored evidence or fixed reference"
+    }
+  ],
+  "excluded": "Third-party original bodies, trust material, archives, tools, DB, credentials"
+}

@@ -1,0 +1,2 @@
+{"isolation": {"network": "none", "interfaces": ["lo"], "ipv4_routes": 0, "external_socket": "denied", "inherited_environment_keys": 0, "effective_caps": 0, "docker_socket": "absent"}, "guard_rejections": {"DEB": "INPUT_FORMAT_REJECTED", "NESTED": "INPUT_FORMAT_REJECTED", "RAW_FALLBACK": "SBOM_DECODE_REJECTED", "UNKNOWN_PROFILE": "SPDX_PROFILE_REJECTED", "WRONG_DIGEST": "INPUT_DIGEST_REJECTED"}, "scanner_launches_for_guard_cases": 0}
+{"neg_db_missing": {"exit": 1, "expected_reason_match": true, "reason": "database control"}}

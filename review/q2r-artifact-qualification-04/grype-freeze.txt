@@ -1,0 +1,2 @@
+fe7338f62f44e66a1e36219a5950dec23540e82e498fba433414ee1f14cefea0  grype-expected.json
+93f5fa2c9a50cba8b5c1faad5ae332ccdcf6172e5ac47933002d2f1ba7cb3164  grype-verification.py

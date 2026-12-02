@@ -1,0 +1,84 @@
+{
+  "status": "HOLD",
+  "cases": {
+    "COV-GO": {
+      "status": "NOT_TESTED",
+      "evidence_or_reason": "Raw cataloging excluded by \u00a730. SPDX showed the x/crypto module advisory; vulnerable symbols and binary parity remain open."
+    },
+    "COV-OS": {
+      "status": "NOT_TESTED",
+      "evidence_or_reason": "No qualified pinned openssh-server 1:9.6p1-3ubuntu13.2 Ubuntu noble inventory was available in the retained scope."
+    },
+    "COV-PY": {
+      "status": "NOT_TESTED",
+      "evidence_or_reason": "Existing 29-package inventory reused for verifier scope. No new DB match for the installed DAG/Python closure or zero-finding control was asserted."
+    },
+    "COV-ACTION": {
+      "status": "HOLD",
+      "evidence_or_reason": "Both implementation pins match retained Source/lock investigation. Complete Node bundle-to-lock correspondence, advisories and reachability are unresolved."
+    },
+    "COV-JAR": {
+      "status": "HOLD",
+      "evidence_or_reason": "Existing Glue and Lenses nested identities only partially closed. No Scanner raw nested archive route and no exact Snappy wrapper identity."
+    },
+    "COV-OCI": {
+      "status": "HOLD",
+      "evidence_or_reason": "Pinned descriptor evidence advances independently. No complete image archive identity and approved package/scan route available from this run."
+    },
+    "COV-SBOM": {
+      "status": "PARTIAL",
+      "evidence_or_reason": "Fixed SPDX scan executed with current pinned DB. 9 normalized matches and GO-2026-5932 observed; binary-side equivalence and symbol reachability remain open."
+    },
+    "NEG-INPUT": {
+      "status": "PARTIAL",
+      "evidence_or_reason": "Five prelaunch controls passed. Truncated archive semantics are rejected by the input boundary; old missing-path and Scanner-side archive diagnostics are not measured."
+    },
+    "NEG-DB-MISSING": {
+      "status": "PASS",
+      "evidence_or_reason": "Exit 1 with expected database reason under no-update settings."
+    },
+    "NEG-DB-EXPIRED": {
+      "status": "PASS",
+      "evidence_or_reason": "Exit 1 with expected age reason and max built age 1s."
+    },
+    "REPRO": {
+      "status": "PARTIAL",
+      "evidence_or_reason": "Two fixed SPDX scans produced identical normalized sets. COV-GO/COV-PY prerequisites remain open."
+    }
+  },
+  "scanner_exit": 0,
+  "retained_action_receipt_sha256": "6f7fb951031a3b763fbe0112f4711928897ea228923c88ea084cb2c25dc07f1d",
+  "observed_action_pins": {
+    "checkout": {
+      "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "verification": {
+        "verified": true,
+        "reason": "valid"
+      },
+      "tree": "150e70ecad5ebf06a559a01ea3a56d9a3236d2b1"
+    },
+    "setup": {
+      "sha": "dfe3c3f87815947d99a8997f908cb6525fc44e9e",
+      "verification": {
+        "verified": false,
+        "reason": "unsigned"
+      },
+      "tree": "8768bb8a231bb06813d42e2540ed313d8f9e5a10"
+    }
+  },
+  "known_B06_advisory": {
+    "id": "GHSA-5qcv-4rpc-jp93",
+    "cve": "CVE-2026-35554",
+    "severity": "high",
+    "vulnerable_ranges": [
+      ">= 2.8.0, < 3.9.2",
+      ">= 4.0.0, < 4.0.2",
+      ">= 4.1.0, < 4.1.2"
+    ],
+    "conclusion": "OUTSIDE_AFFECTED_RANGE_FOR_EMBEDDED_3_9_2",
+    "effective_managed_worker_classpath": "NOT_TESTED"
+  },
+  "jdk_classpath_runs": 0,
+  "retained_B06_static_sha256": "e38d79adeddf00eee938b095654407106e0620e473d07854ae5155bc0a188d26",
+  "retained_B06_corrected_sha256": "b10e3fbc4b6b1eb9864ea27d3e05693300f00d0832cdb65ec3cad061a171d0ca"
+}

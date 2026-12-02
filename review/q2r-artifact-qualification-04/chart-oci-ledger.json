@@ -1,0 +1,3139 @@
+[
+  {
+    "identity": "public.ecr.aws/karpenter/karpenter:1.15.2",
+    "fixed_root_digest": "fe0155bd92b9c491afce246e7ec600d56e03fe8c04a2bd92becaf4c960b72c90",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/karpenter/manifests/sha256:fe0155bd92b9c491afce246e7ec600d56e03fe8c04a2bd92becaf4c960b72c90",
+        "expected_sha256": "fe0155bd92b9c491afce246e7ec600d56e03fe8c04a2bd92becaf4c960b72c90",
+        "expected_size": null,
+        "origin": "retained",
+        "actual_sha256": "fe0155bd92b9c491afce246e7ec600d56e03fe8c04a2bd92becaf4c960b72c90",
+        "actual_size": 1372,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/karpenter/blobs/sha256:fafd648cf878b8280e96db21a4d9c5417b571709f1f852d8483f5217e2101568",
+        "expected_sha256": "fafd648cf878b8280e96db21a4d9c5417b571709f1f852d8483f5217e2101568",
+        "expected_size": 1071,
+        "origin": "retained",
+        "actual_sha256": "fafd648cf878b8280e96db21a4d9c5417b571709f1f852d8483f5217e2101568",
+        "actual_size": 1071,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/karpenter/blobs/sha256:ba0b5e555e79abb2254e89ecea9aad318b7f2061644413003f2af045ae29dbd0",
+        "expected_sha256": "ba0b5e555e79abb2254e89ecea9aad318b7f2061644413003f2af045ae29dbd0",
+        "expected_size": 38293,
+        "origin": "retained",
+        "actual_sha256": "ba0b5e555e79abb2254e89ecea9aad318b7f2061644413003f2af045ae29dbd0",
+        "actual_size": 38293,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "ba0b5e555e79abb2254e89ecea9aad318b7f2061644413003f2af045ae29dbd0",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [
+          {
+            "name": "karpenter/crds/autoscaling.x-k8s.io_capacitybuffers.yaml",
+            "bytes": 12380,
+            "sha256": "66fd5680b902b38fb9657ad2b432196a06c42b37d078e53be2e39909200a6342"
+          },
+          {
+            "name": "karpenter/crds/karpenter.k8s.aws_ec2nodeclasses.yaml",
+            "bytes": 50859,
+            "sha256": "6c7e7c1785149a3c512d625d2f99375e2731a2c8d80f88fe708464257a62e935"
+          },
+          {
+            "name": "karpenter/crds/karpenter.sh_nodeclaims.yaml",
+            "bytes": 22076,
+            "sha256": "d1409d900c6250b77f8f6c105f6431c8eced9cece204d153b9822982d5373f3b"
+          },
+          {
+            "name": "karpenter/crds/karpenter.sh_nodeoverlays.yaml",
+            "bytes": 12880,
+            "sha256": "b88bd98f19f98d470b21953e0c55459326b3f83f17a31c0e4dfdb91ba5d35e7d"
+          },
+          {
+            "name": "karpenter/crds/karpenter.sh_nodepools.yaml",
+            "bytes": 35573,
+            "sha256": "f93038f695635eeaca2106906dad09a16283664ae54596756580721d29b566ac"
+          }
+        ],
+        "nested_archives": [],
+        "members": 23
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED",
+    "release_lineage_age": {
+      "publication": "2026-11-12T19:03:04Z",
+      "earliest_14_days": "2026-11-26T19:03:04+00:00",
+      "result": "PASS_RELEASE_AGE_ONLY",
+      "retained_release_metadata_sha256": "1da94fd98041691aba99f810254d0472df7ffcff7dd524489ed9bd9b84f5ad09"
+    }
+  },
+  {
+    "identity": "public.ecr.aws/karpenter/karpenter-crd:1.15.2",
+    "fixed_root_digest": "51c0f66de3a1af2da916f3c6aba9cfac9badde9a0efc348c615bb2412c1f3287",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/karpenter-crd/manifests/sha256:51c0f66de3a1af2da916f3c6aba9cfac9badde9a0efc348c615bb2412c1f3287",
+        "expected_sha256": "51c0f66de3a1af2da916f3c6aba9cfac9badde9a0efc348c615bb2412c1f3287",
+        "expected_size": null,
+        "origin": "retained",
+        "actual_sha256": "51c0f66de3a1af2da916f3c6aba9cfac9badde9a0efc348c615bb2412c1f3287",
+        "actual_size": 750,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/karpenter-crd/blobs/sha256:acedb6dca6417261b4dbec08f081507017022826bf334c4699c7bb27740b87eb",
+        "expected_sha256": "acedb6dca6417261b4dbec08f081507017022826bf334c4699c7bb27740b87eb",
+        "expected_size": 434,
+        "origin": "retained",
+        "actual_sha256": "acedb6dca6417261b4dbec08f081507017022826bf334c4699c7bb27740b87eb",
+        "actual_size": 434,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/karpenter-crd/blobs/sha256:2ff16945fb0a951439b53f394488d783bfe8c8642453f3796b428a2c5372e069",
+        "expected_sha256": "2ff16945fb0a951439b53f394488d783bfe8c8642453f3796b428a2c5372e069",
+        "expected_size": 23540,
+        "origin": "retained",
+        "actual_sha256": "2ff16945fb0a951439b53f394488d783bfe8c8642453f3796b428a2c5372e069",
+        "actual_size": 23540,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "2ff16945fb0a951439b53f394488d783bfe8c8642453f3796b428a2c5372e069",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [],
+        "nested_archives": [],
+        "members": 11
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED",
+    "release_lineage_age": {
+      "publication": "2026-11-12T19:03:04Z",
+      "earliest_14_days": "2026-11-26T19:03:04+00:00",
+      "result": "PASS_RELEASE_AGE_ONLY",
+      "retained_release_metadata_sha256": "1da94fd98041691aba99f810254d0472df7ffcff7dd524489ed9bd9b84f5ad09"
+    }
+  },
+  {
+    "identity": "public.ecr.aws/karpenter/controller:1.15.2",
+    "fixed_root_digest": "4a7dc37f85ad8987ece1cf5df55e607aa17a879a6faa76f5258c5bf182fbdfff",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/controller/manifests/sha256:4a7dc37f85ad8987ece1cf5df55e607aa17a879a6faa76f5258c5bf182fbdfff",
+        "expected_sha256": "4a7dc37f85ad8987ece1cf5df55e607aa17a879a6faa76f5258c5bf182fbdfff",
+        "expected_size": null,
+        "origin": "retained",
+        "actual_sha256": "4a7dc37f85ad8987ece1cf5df55e607aa17a879a6faa76f5258c5bf182fbdfff",
+        "actual_size": 730,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/controller/manifests/sha256:e724af79c6630a5633219425f4d51edb60e6f71d548e973606e786e2e604db30",
+        "expected_sha256": "e724af79c6630a5633219425f4d51edb60e6f71d548e973606e786e2e604db30",
+        "expected_size": 960,
+        "origin": "retained",
+        "actual_sha256": "e724af79c6630a5633219425f4d51edb60e6f71d548e973606e786e2e604db30",
+        "actual_size": 960,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:62b89a39b75b6704ddc4fef2a658a7c953659fd9e202b7ae61f78ad9eb9f6bc4",
+        "expected_sha256": "62b89a39b75b6704ddc4fef2a658a7c953659fd9e202b7ae61f78ad9eb9f6bc4",
+        "expected_size": 1350,
+        "origin": "retained",
+        "actual_sha256": "62b89a39b75b6704ddc4fef2a658a7c953659fd9e202b7ae61f78ad9eb9f6bc4",
+        "actual_size": 1350,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:5bb0d38130d9b5c614b88c33f2e0e688a119c053ab56364649114b07b6dc2413",
+        "expected_sha256": "5bb0d38130d9b5c614b88c33f2e0e688a119c053ab56364649114b07b6dc2413",
+        "expected_size": 2651670,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+        "expected_sha256": "dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+        "expected_size": 16644,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:2d5bf6e7303a76e170bdf309c3b51a4ba40fd2871a581d75deada0642f871a2a",
+        "expected_sha256": "2d5bf6e7303a76e170bdf309c3b51a4ba40fd2871a581d75deada0642f871a2a",
+        "expected_size": 36559962,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE",
+    "release_lineage_age": {
+      "publication": "2026-11-12T19:03:04Z",
+      "earliest_14_days": "2026-11-26T19:03:04+00:00",
+      "result": "PASS_RELEASE_AGE_ONLY",
+      "retained_release_metadata_sha256": "1da94fd98041691aba99f810254d0472df7ffcff7dd524489ed9bd9b84f5ad09"
+    }
+  },
+  {
+    "identity": "quay.io/jetstack/charts/cert-manager:v1.21.3",
+    "fixed_root_digest": "e482675aec32862d323a9218293ff7de81192337998615e4378c56498473f240",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/jetstack/charts/cert-manager/manifests/sha256:e482675aec32862d323a9218293ff7de81192337998615e4378c56498473f240",
+        "expected_sha256": "e482675aec32862d323a9218293ff7de81192337998615e4378c56498473f240",
+        "expected_size": 1312,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "e482675aec32862d323a9218293ff7de81192337998615e4378c56498473f240",
+        "actual_size": 1312,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/charts/cert-manager/blobs/sha256:5d9a7cb1db4cda0a50b6511df81376cd428a7a179206a9bf579af485dbcc5e57",
+        "expected_sha256": "5d9a7cb1db4cda0a50b6511df81376cd428a7a179206a9bf579af485dbcc5e57",
+        "expected_size": 907,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "5d9a7cb1db4cda0a50b6511df81376cd428a7a179206a9bf579af485dbcc5e57",
+        "actual_size": 907,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/charts/cert-manager/blobs/sha256:92c767331c38926678a4951a9444da3f04c8e4845aa74504072846ba1984e89c",
+        "expected_sha256": "92c767331c38926678a4951a9444da3f04c8e4845aa74504072846ba1984e89c",
+        "expected_size": 1840,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "92c767331c38926678a4951a9444da3f04c8e4845aa74504072846ba1984e89c",
+        "actual_size": 1840,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/charts/cert-manager/blobs/sha256:9ec67938b2981d8b333af61b3fcf53e26b4f6f5deb7ccda3de4ea116bb373a17",
+        "expected_sha256": "9ec67938b2981d8b333af61b3fcf53e26b4f6f5deb7ccda3de4ea116bb373a17",
+        "expected_size": 153406,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "9ec67938b2981d8b333af61b3fcf53e26b4f6f5deb7ccda3de4ea116bb373a17",
+        "actual_size": 153406,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "9ec67938b2981d8b333af61b3fcf53e26b4f6f5deb7ccda3de4ea116bb373a17",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [
+          {
+            "name": "cert-manager/templates/crd-acme.cert-manager.io_challenges.yaml",
+            "bytes": 268992,
+            "sha256": "e1671ac0f25849fb96155b4086f7f2bdc46a918952a72a9fa08224d80a6fec65"
+          },
+          {
+            "name": "cert-manager/templates/crd-acme.cert-manager.io_orders.yaml",
+            "bytes": 13545,
+            "sha256": "1e2a7c1010042a5616e7e2e21b2a90078b3d885c04bbb93604f6c2cef96c775e"
+          },
+          {
+            "name": "cert-manager/templates/crd-cert-manager.io_certificaterequests.yaml",
+            "bytes": 14281,
+            "sha256": "1f7446c49ba48b2183eae0b484b8675860faa4150fe0bbf3459b72dc898632ca"
+          },
+          {
+            "name": "cert-manager/templates/crd-cert-manager.io_certificates.yaml",
+            "bytes": 48403,
+            "sha256": "88991754c7bf4c1cd498ad38b286f18fc62e880b9b957c41a58db74a55052b27"
+          },
+          {
+            "name": "cert-manager/templates/crd-cert-manager.io_clusterissuers.yaml",
+            "bytes": 325618,
+            "sha256": "7a11332bcc0070db7bb94d65d5cb3afe438946510a777872817acb30301102ff"
+          },
+          {
+            "name": "cert-manager/templates/crd-cert-manager.io_issuers.yaml",
+            "bytes": 325487,
+            "sha256": "e3db1d63c89d7fc825054bc012cfe975af9461c59ae2fd28a71ba17ea69bcb37"
+          }
+        ],
+        "nested_archives": [],
+        "members": 54
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "quay.io/jetstack/cert-manager-controller:v1.21.3",
+    "fixed_root_digest": "9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/manifests/sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc",
+        "expected_sha256": "9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc",
+        "expected_size": 1728,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc",
+        "actual_size": 1728,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/manifests/sha256:9b262e9493ab3e0daebc2c9cfbddc6df68b9ac91afc036a759584f3d49d607e5",
+        "expected_sha256": "9b262e9493ab3e0daebc2c9cfbddc6df68b9ac91afc036a759584f3d49d607e5",
+        "expected_size": 3648,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "9b262e9493ab3e0daebc2c9cfbddc6df68b9ac91afc036a759584f3d49d607e5",
+        "actual_size": 3648,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:25f8df3be27654a78b2e9f5e11bb777a700c58c97e8e911bc71f1ca8567caabf",
+        "expected_sha256": "25f8df3be27654a78b2e9f5e11bb777a700c58c97e8e911bc71f1ca8567caabf",
+        "expected_size": 3628,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "25f8df3be27654a78b2e9f5e11bb777a700c58c97e8e911bc71f1ca8567caabf",
+        "actual_size": 3628,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_sha256": "b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_size": 124173,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_sha256": "5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_size": 12777,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_sha256": "7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_size": 295208,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_sha256": "bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_size": 264054,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_sha256": "9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_size": 31908,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_sha256": "0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_size": 75,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_sha256": "d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_size": 193,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_sha256": "d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_size": 130,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_sha256": "68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_size": 168,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_sha256": "0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_size": 84,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_sha256": "efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_size": 358,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_sha256": "411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_size": 316,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_sha256": "0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_size": 141259,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:f4e5def801fa662bf4116db28a5eb23e8c45d762f62f6959cf6d86ea37fe0ed5",
+        "expected_sha256": "f4e5def801fa662bf4116db28a5eb23e8c45d762f62f6959cf6d86ea37fe0ed5",
+        "expected_size": 24106504,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:43e526542789d561be10c135106a33c335d787a380e776ce7971f2538b60342e",
+        "expected_sha256": "43e526542789d561be10c135106a33c335d787a380e776ce7971f2538b60342e",
+        "expected_size": 633,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-controller/blobs/sha256:9b7c1fd57e5847384619427cad037b3ddcb6e192fa212c27ec55bfa36eca4e10",
+        "expected_sha256": "9b7c1fd57e5847384619427cad037b3ddcb6e192fa212c27ec55bfa36eca4e10",
+        "expected_size": 269,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/jetstack/cert-manager-webhook:v1.21.3",
+    "fixed_root_digest": "055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/manifests/sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458",
+        "expected_sha256": "055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458",
+        "expected_size": 1728,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458",
+        "actual_size": 1728,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/manifests/sha256:fc2845cc042ab57c8b98c5ff62462d50dcd5d8d3302f9e6875cd05042ce1020b",
+        "expected_sha256": "fc2845cc042ab57c8b98c5ff62462d50dcd5d8d3302f9e6875cd05042ce1020b",
+        "expected_size": 3648,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "fc2845cc042ab57c8b98c5ff62462d50dcd5d8d3302f9e6875cd05042ce1020b",
+        "actual_size": 3648,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:bc48c0f9725728e67b00fc72d2b63aa6db96fcf5c3092dd836f4e85ba6f1b777",
+        "expected_sha256": "bc48c0f9725728e67b00fc72d2b63aa6db96fcf5c3092dd836f4e85ba6f1b777",
+        "expected_size": 3608,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "bc48c0f9725728e67b00fc72d2b63aa6db96fcf5c3092dd836f4e85ba6f1b777",
+        "actual_size": 3608,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_sha256": "b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_size": 124173,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_sha256": "5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_size": 12777,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_sha256": "7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_size": 295208,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_sha256": "bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_size": 264054,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_sha256": "9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_size": 31908,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_sha256": "0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_size": 75,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_sha256": "d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_size": 193,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_sha256": "d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_size": 130,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_sha256": "68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_size": 168,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_sha256": "0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_size": 84,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_sha256": "efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_size": 358,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_sha256": "411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_size": 316,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_sha256": "0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_size": 141259,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:3fd17d10fa5eba637b7941d869b84bf9eae0980c190e2da324850c5f2257bab9",
+        "expected_sha256": "3fd17d10fa5eba637b7941d869b84bf9eae0980c190e2da324850c5f2257bab9",
+        "expected_size": 19037620,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:e60f25fd2465631e3c28e42eef5dca82a8f207d452e9c4190aa23fafcd4728b7",
+        "expected_sha256": "e60f25fd2465631e3c28e42eef5dca82a8f207d452e9c4190aa23fafcd4728b7",
+        "expected_size": 633,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-webhook/blobs/sha256:d429618867099d69bb91df68280001f02edc2b2f99d1757eec6c03a3fb065746",
+        "expected_sha256": "d429618867099d69bb91df68280001f02edc2b2f99d1757eec6c03a3fb065746",
+        "expected_size": 269,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/jetstack/cert-manager-cainjector:v1.21.3",
+    "fixed_root_digest": "083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/manifests/sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f",
+        "expected_sha256": "083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f",
+        "expected_size": 1728,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f",
+        "actual_size": 1728,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/manifests/sha256:165691f631d61931a27e4fbbb82bbed8205431d0446b3c14d170081aeff75f0a",
+        "expected_sha256": "165691f631d61931a27e4fbbb82bbed8205431d0446b3c14d170081aeff75f0a",
+        "expected_size": 3648,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "165691f631d61931a27e4fbbb82bbed8205431d0446b3c14d170081aeff75f0a",
+        "actual_size": 3648,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:b6ed72fd9725ac0724bb1337643d420556f7c58bd1b6b340e453c7a9f0124643",
+        "expected_sha256": "b6ed72fd9725ac0724bb1337643d420556f7c58bd1b6b340e453c7a9f0124643",
+        "expected_size": 3628,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "b6ed72fd9725ac0724bb1337643d420556f7c58bd1b6b340e453c7a9f0124643",
+        "actual_size": 3628,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_sha256": "b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_size": 124173,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_sha256": "5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_size": 12777,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_sha256": "7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_size": 295208,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_sha256": "bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_size": 264054,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_sha256": "9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_size": 31908,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_sha256": "0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_size": 75,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_sha256": "d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_size": 193,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_sha256": "d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_size": 130,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_sha256": "68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_size": 168,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_sha256": "0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_size": 84,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_sha256": "efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_size": 358,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_sha256": "411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_size": 316,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_sha256": "0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_size": 141259,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:7482581e9e9b948cfee0b72222ccb3743f5df85ba5c4452482e77e7ddebeea54",
+        "expected_sha256": "7482581e9e9b948cfee0b72222ccb3743f5df85ba5c4452482e77e7ddebeea54",
+        "expected_size": 11601120,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:43e526542789d561be10c135106a33c335d787a380e776ce7971f2538b60342e",
+        "expected_sha256": "43e526542789d561be10c135106a33c335d787a380e776ce7971f2538b60342e",
+        "expected_size": 633,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-cainjector/blobs/sha256:9b7c1fd57e5847384619427cad037b3ddcb6e192fa212c27ec55bfa36eca4e10",
+        "expected_sha256": "9b7c1fd57e5847384619427cad037b3ddcb6e192fa212c27ec55bfa36eca4e10",
+        "expected_size": 269,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/jetstack/cert-manager-acmesolver:v1.21.3",
+    "fixed_root_digest": "c8c1225bb2fe8ab37a330b77f0d8c2ee6a41210fcb54fc07ca606ab9a022b8b7",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/manifests/sha256:c8c1225bb2fe8ab37a330b77f0d8c2ee6a41210fcb54fc07ca606ab9a022b8b7",
+        "expected_sha256": "c8c1225bb2fe8ab37a330b77f0d8c2ee6a41210fcb54fc07ca606ab9a022b8b7",
+        "expected_size": 1728,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "c8c1225bb2fe8ab37a330b77f0d8c2ee6a41210fcb54fc07ca606ab9a022b8b7",
+        "actual_size": 1728,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/manifests/sha256:5d9c98380d108c34fba252ce675857a9b63e00271ecb64ecfa7f58626723dac0",
+        "expected_sha256": "5d9c98380d108c34fba252ce675857a9b63e00271ecb64ecfa7f58626723dac0",
+        "expected_size": 3647,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "5d9c98380d108c34fba252ce675857a9b63e00271ecb64ecfa7f58626723dac0",
+        "actual_size": 3647,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:c3b99f0ee2b69e17c86089868185304510d27221a9b323f36657a9770e1132ee",
+        "expected_sha256": "c3b99f0ee2b69e17c86089868185304510d27221a9b323f36657a9770e1132ee",
+        "expected_size": 3629,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "c3b99f0ee2b69e17c86089868185304510d27221a9b323f36657a9770e1132ee",
+        "actual_size": 3629,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_sha256": "b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_size": 124173,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_sha256": "5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_size": 12777,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_sha256": "7e7bfd057be8b284ab3ec164ef5667119d00b3ac0beff3fe52eb7a4a4255fff4",
+        "expected_size": 295208,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_sha256": "bf8083c5c1ec791cb9b3d44a2e69f8cc7e53e05bc65996aa6f2481da26579a25",
+        "expected_size": 264054,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_sha256": "9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_size": 31908,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_sha256": "0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_size": 75,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_sha256": "d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_size": 193,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_sha256": "d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_size": 130,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_sha256": "68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_size": 168,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_sha256": "0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_size": 84,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_sha256": "efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_size": 358,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_sha256": "411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_size": 316,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_sha256": "0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_size": 141259,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:2596fb547409b9b1125fab95f3ca8813f6f0be891a066dba75bd74c372e60a81",
+        "expected_sha256": "2596fb547409b9b1125fab95f3ca8813f6f0be891a066dba75bd74c372e60a81",
+        "expected_size": 5782900,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:10bf6dbfbc0d0962bf922f48fef9464a9df89d02142755e01553f2c351331604",
+        "expected_sha256": "10bf6dbfbc0d0962bf922f48fef9464a9df89d02142755e01553f2c351331604",
+        "expected_size": 632,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/jetstack/cert-manager-acmesolver/blobs/sha256:d29122adce986824dfe59be64383e29fcbaf7723fb61f65025dcc08093fb531d",
+        "expected_sha256": "d29122adce986824dfe59be64383e29fcbaf7723fb61f65025dcc08093fb531d",
+        "expected_size": 269,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "aws-privateca-issuer v1.12.0 \uff08index\uff09",
+    "fixed_root_digest": "063f5a5c46a9a01c47d71132d9c2e05dff14b6b5f484c209e97ef6a65579fd39",
+    "artifacts": [
+      {
+        "url": "https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-1.12.0.tgz",
+        "expected_sha256": "063f5a5c46a9a01c47d71132d9c2e05dff14b6b5f484c209e97ef6a65579fd39",
+        "expected_size": 9379,
+        "preflight_http": 404,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer:v1.12.0",
+    "fixed_root_digest": "3891985ffeb87a471ad467ed045c07441153c68b1e096bac5f02051f153dc2f4",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/manifests/sha256:3891985ffeb87a471ad467ed045c07441153c68b1e096bac5f02051f153dc2f4",
+        "expected_sha256": "3891985ffeb87a471ad467ed045c07441153c68b1e096bac5f02051f153dc2f4",
+        "expected_size": 1609,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "3891985ffeb87a471ad467ed045c07441153c68b1e096bac5f02051f153dc2f4",
+        "actual_size": 1609,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/manifests/sha256:b2b2441cc8e60071c75a57836fde95fcc41de34b15d53aaab35223b3be3a314f",
+        "expected_sha256": "b2b2441cc8e60071c75a57836fde95fcc41de34b15d53aaab35223b3be3a314f",
+        "expected_size": 2940,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "b2b2441cc8e60071c75a57836fde95fcc41de34b15d53aaab35223b3be3a314f",
+        "actual_size": 2940,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:06592ba9491bfd62cda5b552b3f018eb0b18ab939ec11929672cd1ff5644dc60",
+        "expected_sha256": "06592ba9491bfd62cda5b552b3f018eb0b18ab939ec11929672cd1ff5644dc60",
+        "expected_size": 3635,
+        "preflight_http": 401,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:2cc7ee286bf3a9e6af5f71756d7fc8e22e23ce65fec9047d774511ffcef79fa8",
+        "expected_sha256": "2cc7ee286bf3a9e6af5f71756d7fc8e22e23ce65fec9047d774511ffcef79fa8",
+        "expected_size": 124525,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_sha256": "c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_size": 12675,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262",
+        "expected_sha256": "fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262",
+        "expected_size": 290159,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503",
+        "expected_sha256": "777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503",
+        "expected_size": 257706,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_sha256": "d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_size": 32093,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_sha256": "2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_size": 67,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_sha256": "7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_size": 188,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_sha256": "3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_size": 123,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_sha256": "52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_size": 162,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_sha256": "dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_size": 80,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_sha256": "b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_size": 351,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_sha256": "ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_size": 311,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0",
+        "expected_sha256": "ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0",
+        "expected_size": 142002,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/k1n1h4h4/cert-manager-aws-privateca-issuer/blobs/sha256:86ff68434c4ed70d5fe13e99e3360324eebfe0e90a32de16e1eb54ede369d183",
+        "expected_sha256": "86ff68434c4ed70d5fe13e99e3360324eebfe0e90a32de16e1eb54ede369d183",
+        "expected_size": 24687408,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "policy-controller-0.10.8",
+    "fixed_root_digest": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+    "artifacts": [
+      {
+        "url": "https://sigstore.github.io/helm-charts/policy-controller-0.10.8.tgz",
+        "expected_sha256": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+        "expected_size": 9379,
+        "preflight_http": 404,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://github.com/sigstore/helm-charts/releases/download/policy-controller-0.10.8/policy-controller-0.10.8.tgz",
+        "expected_sha256": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+        "expected_size": 23395,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+        "actual_size": 23395,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [
+          {
+            "name": "policy-controller/templates/crds/clusterimagepolicy.yaml",
+            "bytes": 46363,
+            "sha256": "9502450dc9e66f5a150e44748d128d347fce02ac3db84acc388271f670a0da1f"
+          },
+          {
+            "name": "policy-controller/templates/crds/trustroots.yaml",
+            "bytes": 9442,
+            "sha256": "aeda3d8b1399fc41f23d2fd00a5aa34fabe9b9f56bb273129035d7ce51672155"
+          }
+        ],
+        "nested_archives": [],
+        "members": 29
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "ghcr.io/sigstore/policy-controller/policy-controller:v0.13.1",
+    "fixed_root_digest": "0bcd60beb93f4427c29cf3a669743caf58490e98ded4380c33c09f092734a6ab",
+    "artifacts": [
+      {
+        "url": "https://ghcr.io/v2/sigstore/policy-controller/policy-controller/manifests/sha256:0bcd60beb93f4427c29cf3a669743caf58490e98ded4380c33c09f092734a6ab",
+        "expected_sha256": "0bcd60beb93f4427c29cf3a669743caf58490e98ded4380c33c09f092734a6ab",
+        "expected_size": 694,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "0bcd60beb93f4427c29cf3a669743caf58490e98ded4380c33c09f092734a6ab",
+        "actual_size": 694,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://ghcr.io/v2/sigstore/policy-controller/policy-controller/manifests/sha256:f3392ba1adfc6ebb353747ea97f15969b12d7c326968c88546e54eb30df5bc59",
+        "expected_sha256": "f3392ba1adfc6ebb353747ea97f15969b12d7c326968c88546e54eb30df5bc59",
+        "expected_size": 1340,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "f3392ba1adfc6ebb353747ea97f15969b12d7c326968c88546e54eb30df5bc59",
+        "actual_size": 1340,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://ghcr.io/v2/sigstore/policy-controller/policy-controller/blobs/sha256:d7eacd74317ec46e0ce538e8287e476bf959a6da3ea7c1873bb45156d53bd535",
+        "expected_sha256": "d7eacd74317ec46e0ce538e8287e476bf959a6da3ea7c1873bb45156d53bd535",
+        "expected_size": 1496,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "d7eacd74317ec46e0ce538e8287e476bf959a6da3ea7c1873bb45156d53bd535",
+        "actual_size": 1496,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://ghcr.io/v2/sigstore/policy-controller/policy-controller/blobs/sha256:59b34ce0532f011950c3e51cd19f924aaa4dc9fdb722448610a0e3e47ea1138b",
+        "expected_sha256": "59b34ce0532f011950c3e51cd19f924aaa4dc9fdb722448610a0e3e47ea1138b",
+        "expected_size": 628231,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://ghcr.io/v2/sigstore/policy-controller/policy-controller/blobs/sha256:acf86d02d2aee214a5649590ef383cdfc98cd6f1dbe3fbb0b2f0dac84ba9de92",
+        "expected_sha256": "acf86d02d2aee214a5649590ef383cdfc98cd6f1dbe3fbb0b2f0dac84ba9de92",
+        "expected_size": 516217,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://ghcr.io/v2/sigstore/policy-controller/policy-controller/blobs/sha256:0a03e3e504d648e88a4c96df240327bad4d242aa4303b5a8e43ea2da6c530e3d",
+        "expected_sha256": "0a03e3e504d648e88a4c96df240327bad4d242aa4303b5a8e43ea2da6c530e3d",
+        "expected_size": 60254633,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "amazon-cloudwatch-observability-7.0.1 \uff08index\uff09",
+    "fixed_root_digest": "182030acd221dfb3ae28adedd0f7b750027ffb437cb3c8b595dd00d4b8c99f7d",
+    "artifacts": [
+      {
+        "url": "https://aws.github.io/eks-charts/amazon-cloudwatch-observability-7.0.1.tgz",
+        "expected_sha256": "182030acd221dfb3ae28adedd0f7b750027ffb437cb3c8b595dd00d4b8c99f7d",
+        "expected_size": 9379,
+        "preflight_http": 404,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://github.com/aws-observability/helm-charts/releases/download/amazon-cloudwatch-observability-7.0.1/amazon-cloudwatch-observability-7.0.1.tgz",
+        "expected_sha256": "182030acd221dfb3ae28adedd0f7b750027ffb437cb3c8b595dd00d4b8c99f7d",
+        "expected_size": 210301,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "182030acd221dfb3ae28adedd0f7b750027ffb437cb3c8b595dd00d4b8c99f7d",
+        "actual_size": 210301,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "182030acd221dfb3ae28adedd0f7b750027ffb437cb3c8b595dd00d4b8c99f7d",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [
+          {
+            "name": "amazon-cloudwatch-observability/crds/cloudwatch.aws.amazon.com_amazoncloudwatchagents.yaml",
+            "bytes": 646915,
+            "sha256": "412d1cd7bbd23eed39bcaae45bfcba1476e32408f26352ba3f47050f8afeaf76"
+          },
+          {
+            "name": "amazon-cloudwatch-observability/crds/cloudwatch.aws.amazon.com_dcgmexporters.yaml",
+            "bytes": 229433,
+            "sha256": "3b7482794a10cf9e5b2ceb7f904bbf92e017ac552328a3c2aeecfc8f7b47bf08"
+          },
+          {
+            "name": "amazon-cloudwatch-observability/crds/cloudwatch.aws.amazon.com_instrumentations.yaml",
+            "bytes": 135756,
+            "sha256": "a78703718b85d78e2c8fdf418aacebb0b46f11e726055ce780d89f755ac656a6"
+          },
+          {
+            "name": "amazon-cloudwatch-observability/crds/cloudwatch.aws.amazon.com_neuronmonitors.yaml",
+            "bytes": 230465,
+            "sha256": "c7c2506198541476f38e426a7400e9181bd8a1bc8abc65268a1c3a4b60806322"
+          }
+        ],
+        "nested_archives": [],
+        "members": 59
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "metrics-server-3.14.0 \uff08index\uff09",
+    "fixed_root_digest": "c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1",
+    "artifacts": [
+      {
+        "url": "https://kubernetes-sigs.github.io/metrics-server/metrics-server-3.14.0.tgz",
+        "expected_sha256": "c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1",
+        "expected_size": 9379,
+        "preflight_http": 404,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://github.com/kubernetes-sigs/metrics-server/releases/download/metrics-server-helm-chart-3.14.0/metrics-server-3.14.0.tgz",
+        "expected_sha256": "c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1",
+        "expected_size": 14677,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1",
+        "actual_size": 14677,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [],
+        "nested_archives": [],
+        "members": 29
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "kube-prometheus-stack-93.2.2 \uff08index\uff09",
+    "fixed_root_digest": "9d3457242690f6dfac64833482766c293d5ed767c15b73e5fe4d9eec609a237d",
+    "artifacts": [
+      {
+        "url": "https://github.com/prometheus-community/helm-charts/releases/download/kube-prometheus-stack-93.2.2/kube-prometheus-stack-93.2.2.tgz",
+        "expected_sha256": "9d3457242690f6dfac64833482766c293d5ed767c15b73e5fe4d9eec609a237d",
+        "expected_size": 987207,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "9d3457242690f6dfac64833482766c293d5ed767c15b73e5fe4d9eec609a237d",
+        "actual_size": 987207,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "9d3457242690f6dfac64833482766c293d5ed767c15b73e5fe4d9eec609a237d",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [
+          {
+            "name": "kube-prometheus-stack/charts/crds/Chart.yaml",
+            "bytes": 41,
+            "sha256": "ea2ba1c07b238c2b983685b23c31db6dd0d210877e6775b0bc7c832f71ad949d"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/values.yaml",
+            "bytes": 118,
+            "sha256": "9edf73692a7052a101fc6470a78dce0954d457ca85373ac5e14ec1d724593c66"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/templates/_helpers.tpl",
+            "bytes": 993,
+            "sha256": "ef2c97b9126ba64cfcd72a242c8ac2f88f3e25da9ae8f8cf69b3990695b7a32c"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/templates/upgrade/clusterrole.yaml",
+            "bytes": 852,
+            "sha256": "d0a0d6a1615a8ef81653b3c66780f4e1326cc3c1643496b931e2c4ae2c842601"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/templates/upgrade/clusterrolebinding.yaml",
+            "bytes": 842,
+            "sha256": "474d33d1184c3418ce0ef0096682984b89824dfdaee10fe9da6c81ef00a97c3f"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/templates/upgrade/crds.yaml",
+            "bytes": 565,
+            "sha256": "b94c539b28988c4041acc75cf4775efbb8bd05d4d53a9764665aa4cf43a65689"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/templates/upgrade/job.yaml",
+            "bytes": 5718,
+            "sha256": "1c5cbdbd89e6f185e693cbdc8df632882503f82e18421435d1c124c50c3c1c72"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/templates/upgrade/serviceaccount.yaml",
+            "bytes": 860,
+            "sha256": "46706c9a4f92137c254dca169746575f53dd5f0cb425735e208f67346360479d"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/README.md",
+            "bytes": 153,
+            "sha256": "21c8109bd39b44aeb244d6dcefbdee8a02bd04d6894a28f5f9b0374015ae1767"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-alertmanagerconfigs.yaml",
+            "bytes": 815951,
+            "sha256": "366a68de645bb32d7a76f637d66cbea3e5e57c88085a7c89e0bfa913165a0274"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-alertmanagers.yaml",
+            "bytes": 648197,
+            "sha256": "f7e9d42525cb4ef08760f08981572ae5c1225b95c507790722c7eec560fbd204"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-podmonitors.yaml",
+            "bytes": 75340,
+            "sha256": "db3525c3ee4397286d96aabc4ff5e243ba6111742937b1073e80356b630120a1"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-probes.yaml",
+            "bytes": 72725,
+            "sha256": "5c473bb8643d98e49611ef29d4bbfa06f38ed80768482404edacfa690cc41e2d"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-prometheusagents.yaml",
+            "bytes": 727146,
+            "sha256": "6e106da9a199c059cc80770a1f67691fa68fe14a94d8f2743a06d4ce2599517a"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-prometheuses.yaml",
+            "bytes": 858805,
+            "sha256": "f954251933a18570b249d3c16793c1acd4bc22c20da21f053c40234bd06f6d8f"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-prometheusrules.yaml",
+            "bytes": 13269,
+            "sha256": "4767d007b32f9a389330486fc6e19763da246a4fdbed8cb6b0c9f80ed79048d1"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-scrapeconfigs.yaml",
+            "bytes": 733529,
+            "sha256": "a2db645755c6cb991bb9222a8a7bbdbf0256b8b30fa2aa066c74cb082a466a28"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-servicemonitors.yaml",
+            "bytes": 76949,
+            "sha256": "355fa811104a0b0b0366814b7d2df952a10a47549dd16989f245f4de20a3f649"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/crds/crd-thanosrulers.yaml",
+            "bytes": 621462,
+            "sha256": "0307be639eaa7d58c70380e883f0580fd343b18790c75bd908f7136133f15fb4"
+          },
+          {
+            "name": "kube-prometheus-stack/charts/crds/files/crds.bz2",
+            "bytes": 219700,
+            "sha256": "30a5b3332c9331893a8a1b9788ec521d3a076ed06df9694fe571ee8ec53b9552"
+          }
+        ],
+        "nested_archives": [],
+        "members": 326
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "kube-state-metrics-9.0.1 \uff08index\uff09",
+    "fixed_root_digest": "1a06f8bb44c545ade532f26ed11d8ae84753220e8c02e93c129618d9157420a5",
+    "artifacts": [
+      {
+        "url": "https://github.com/prometheus-community/helm-charts/releases/download/kube-state-metrics-9.0.1/kube-state-metrics-9.0.1.tgz",
+        "expected_sha256": "1a06f8bb44c545ade532f26ed11d8ae84753220e8c02e93c129618d9157420a5",
+        "expected_size": 23013,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "1a06f8bb44c545ade532f26ed11d8ae84753220e8c02e93c129618d9157420a5",
+        "actual_size": 23013,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "1a06f8bb44c545ade532f26ed11d8ae84753220e8c02e93c129618d9157420a5",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [],
+        "nested_archives": [],
+        "members": 38
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "grafana-14.4.1 \uff08grafana-community\uff09",
+    "fixed_root_digest": "08fcc1f997fa8545c7e6132242c57fba902d103c9d5ebbe42063beafa00ed3df",
+    "artifacts": [
+      {
+        "url": "https://github.com/grafana-community/helm-charts/releases/download/grafana-14.4.1/grafana-14.4.1.tgz",
+        "expected_sha256": "08fcc1f997fa8545c7e6132242c57fba902d103c9d5ebbe42063beafa00ed3df",
+        "expected_size": 60644,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "08fcc1f997fa8545c7e6132242c57fba902d103c9d5ebbe42063beafa00ed3df",
+        "actual_size": 60644,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "08fcc1f997fa8545c7e6132242c57fba902d103c9d5ebbe42063beafa00ed3df",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [],
+        "nested_archives": [],
+        "members": 51
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "public.ecr.aws/cloudwatch-agent/cloudwatch-agent-operator:3.8.1",
+    "fixed_root_digest": "11fd221f39d7c6936830042a4109d50e1086ae89b4f53842a8ca6f2e9be67499",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/manifests/sha256:11fd221f39d7c6936830042a4109d50e1086ae89b4f53842a8ca6f2e9be67499",
+        "expected_sha256": "11fd221f39d7c6936830042a4109d50e1086ae89b4f53842a8ca6f2e9be67499",
+        "expected_size": 685,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "11fd221f39d7c6936830042a4109d50e1086ae89b4f53842a8ca6f2e9be67499",
+        "actual_size": 685,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/manifests/sha256:232c325d3b704a93e70ceaa4ed36bc10c53c5dd69df7a2d360cac4c0b4105b86",
+        "expected_sha256": "232c325d3b704a93e70ceaa4ed36bc10c53c5dd69df7a2d360cac4c0b4105b86",
+        "expected_size": 3234,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "232c325d3b704a93e70ceaa4ed36bc10c53c5dd69df7a2d360cac4c0b4105b86",
+        "actual_size": 3234,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:bb8bb7d6bd83a25d7c3c0812b41bf49ae29a01583ad3f2415aa8db82c65e7fe9",
+        "expected_sha256": "bb8bb7d6bd83a25d7c3c0812b41bf49ae29a01583ad3f2415aa8db82c65e7fe9",
+        "expected_size": 3067,
+        "preflight_http": 401,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_sha256": "b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_size": 124173,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_sha256": "5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_size": 12777,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:08d5687b2bdea2b14fd8f099ff6439326f44985fca7f1b6fd5fc8b19297176a1",
+        "expected_sha256": "08d5687b2bdea2b14fd8f099ff6439326f44985fca7f1b6fd5fc8b19297176a1",
+        "expected_size": 298386,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:451a64956ffd53fbe7a58b9a168b4ccebbeb2b037c23154be12119aa203faadb",
+        "expected_sha256": "451a64956ffd53fbe7a58b9a168b4ccebbeb2b037c23154be12119aa203faadb",
+        "expected_size": 266527,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_sha256": "9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_size": 31908,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_sha256": "0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_size": 75,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_sha256": "d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_size": 193,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_sha256": "d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_size": 130,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_sha256": "68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_size": 168,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_sha256": "0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_size": 84,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_sha256": "efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_size": 358,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_sha256": "411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_size": 316,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_sha256": "0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_size": 141259,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent-operator/blobs/sha256:4ff0b22390f4cdbf1da1cb645f2e73f1a2f94c78a634421510ba99bca944f33e",
+        "expected_sha256": "4ff0b22390f4cdbf1da1cb645f2e73f1a2f94c78a634421510ba99bca944f33e",
+        "expected_size": 71211613,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "public.ecr.aws/cloudwatch-agent/cloudwatch-agent:1.300074.1b2005",
+    "fixed_root_digest": "f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent/manifests/sha256:f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+        "expected_sha256": "f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+        "expected_size": 1333,
+        "preflight_http": 200,
+        "status": "HOLD",
+        "reason": "GET failed",
+        "curl_exit": 22
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.6",
+    "fixed_root_digest": "18d825003ed02cf336fb33c9a1319e4f21381ad0140acc2e1707e04d636341fc",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/aws-observability/aws-for-fluent-bit/manifests/sha256:18d825003ed02cf336fb33c9a1319e4f21381ad0140acc2e1707e04d636341fc",
+        "expected_sha256": "18d825003ed02cf336fb33c9a1319e4f21381ad0140acc2e1707e04d636341fc",
+        "expected_size": 772,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "18d825003ed02cf336fb33c9a1319e4f21381ad0140acc2e1707e04d636341fc",
+        "actual_size": 772,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/aws-observability/aws-for-fluent-bit/manifests/sha256:5375e665ea2590261dd1a87344ff8b68e4c31ba15a683be118da0cf84d3b933e",
+        "expected_sha256": "5375e665ea2590261dd1a87344ff8b68e4c31ba15a683be118da0cf84d3b933e",
+        "expected_size": 3243,
+        "preflight_http": 200,
+        "status": "HOLD",
+        "reason": "GET failed",
+        "curl_exit": 22
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "registry.k8s.io/metrics-server/metrics-server:v0.9.0",
+    "fixed_root_digest": "d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0",
+    "artifacts": [
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/manifests/sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0",
+        "expected_sha256": "d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0",
+        "expected_size": 1728,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0",
+        "actual_size": 1728,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/manifests/sha256:25d291fde59974547bac6f07fa9d6cf6f5bedd1f19d60c893311c5e741e0a42f",
+        "expected_sha256": "25d291fde59974547bac6f07fa9d6cf6f5bedd1f19d60c893311c5e741e0a42f",
+        "expected_size": 3233,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "25d291fde59974547bac6f07fa9d6cf6f5bedd1f19d60c893311c5e741e0a42f",
+        "actual_size": 3233,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:d7b01abacd67fcd2cd2f61b87cb46c850c4f090e77d3d5ae0878b9894e0fcd0f",
+        "expected_sha256": "d7b01abacd67fcd2cd2f61b87cb46c850c4f090e77d3d5ae0878b9894e0fcd0f",
+        "expected_size": 2972,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "d7b01abacd67fcd2cd2f61b87cb46c850c4f090e77d3d5ae0878b9894e0fcd0f",
+        "actual_size": 2972,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:47de5dd0b812c573630914955e26abda537e09b5286a824c96e22e3854d4dd53",
+        "expected_sha256": "47de5dd0b812c573630914955e26abda537e09b5286a824c96e22e3854d4dd53",
+        "expected_size": 85845,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_sha256": "c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_size": 12675,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:99515e7b4d35e0652d3b0fde571b6ec269222ecacc506f026e1758d6261e9109",
+        "expected_sha256": "99515e7b4d35e0652d3b0fde571b6ec269222ecacc506f026e1758d6261e9109",
+        "expected_size": 288536,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:99ba982a9142213c751a1709dcf088e63d8601f03b3f211bae037be698fef270",
+        "expected_sha256": "99ba982a9142213c751a1709dcf088e63d8601f03b3f211bae037be698fef270",
+        "expected_size": 254453,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_sha256": "d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_size": 32093,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_sha256": "2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_size": 67,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_sha256": "7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_size": 188,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_sha256": "3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_size": 123,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_sha256": "52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_size": 162,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_sha256": "dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_size": 80,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_sha256": "b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_size": 351,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_sha256": "ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_size": 311,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:bdfd7f7e5bf6fc27e70b59101db21c3d8284d283884419dd5fe7020583bb79ca",
+        "expected_sha256": "bdfd7f7e5bf6fc27e70b59101db21c3d8284d283884419dd5fe7020583bb79ca",
+        "expected_size": 136993,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/metrics-server/metrics-server/blobs/sha256:df6128ae8232f7b3bb6ecc560e1e474a6f7e764158e9b4f593f15549888432fa",
+        "expected_sha256": "df6128ae8232f7b3bb6ecc560e1e474a6f7e764158e9b4f593f15549888432fa",
+        "expected_size": 22438618,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0",
+    "fixed_root_digest": "955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+    "artifacts": [
+      {
+        "url": "https://public.ecr.aws/v2/aws-observability/aws-otel-collector/manifests/sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+        "expected_sha256": "955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+        "expected_size": 66,
+        "preflight_http": 429,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/prometheus-operator/prometheus-operator:v0.95.2",
+    "fixed_root_digest": "7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-operator/manifests/sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29",
+        "expected_sha256": "7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29",
+        "expected_size": 3888,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29",
+        "actual_size": 3888,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-operator/manifests/sha256:68b7961414d440d8561504bfbaa02b1c74f3422b6d280ae90dcf25a2d37ae034",
+        "expected_sha256": "68b7961414d440d8561504bfbaa02b1c74f3422b6d280ae90dcf25a2d37ae034",
+        "expected_size": 864,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "68b7961414d440d8561504bfbaa02b1c74f3422b6d280ae90dcf25a2d37ae034",
+        "actual_size": 864,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-operator/blobs/sha256:d7bbe72b9ec8ba7d6249fb87a6ccf65cc445fcf89127c2a70105819d0a1eac03",
+        "expected_sha256": "d7bbe72b9ec8ba7d6249fb87a6ccf65cc445fcf89127c2a70105819d0a1eac03",
+        "expected_size": 2168,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "d7bbe72b9ec8ba7d6249fb87a6ccf65cc445fcf89127c2a70105819d0a1eac03",
+        "actual_size": 2168,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-operator/blobs/sha256:72dcf69f72aa50581ac2f9a0894b04ed1990fa6dab407e748b3e1b021aa13218",
+        "expected_sha256": "72dcf69f72aa50581ac2f9a0894b04ed1990fa6dab407e748b3e1b021aa13218",
+        "expected_size": 801028,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-operator/blobs/sha256:456bdf926fcd64c913de8c92d709d95f6ed6f393fa8c23c301b54ec856dc04f6",
+        "expected_sha256": "456bdf926fcd64c913de8c92d709d95f6ed6f393fa8c23c301b54ec856dc04f6",
+        "expected_size": 322118,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-operator/blobs/sha256:9c4cf7c2d6b522b1c4c2662071f04f19699e1470dc3eba9e8d1b402f077bd946",
+        "expected_sha256": "9c4cf7c2d6b522b1c4c2662071f04f19699e1470dc3eba9e8d1b402f077bd946",
+        "expected_size": 21515378,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/prometheus-operator/prometheus-config-reloader:v0.95.2",
+    "fixed_root_digest": "cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-config-reloader/manifests/sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304",
+        "expected_sha256": "cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304",
+        "expected_size": 3888,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304",
+        "actual_size": 3888,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-config-reloader/manifests/sha256:b4adf5166416c4d8bd2c77dc12a5402f47e7a5daa27e08a3bcdf1191e94f1a23",
+        "expected_sha256": "b4adf5166416c4d8bd2c77dc12a5402f47e7a5daa27e08a3bcdf1191e94f1a23",
+        "expected_size": 864,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "b4adf5166416c4d8bd2c77dc12a5402f47e7a5daa27e08a3bcdf1191e94f1a23",
+        "actual_size": 864,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-config-reloader/blobs/sha256:fbaaf910eae57ba6a3c539f8ff58b90da4b5abdabb11021fec27eb832f5f8af6",
+        "expected_sha256": "fbaaf910eae57ba6a3c539f8ff58b90da4b5abdabb11021fec27eb832f5f8af6",
+        "expected_size": 1691,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "fbaaf910eae57ba6a3c539f8ff58b90da4b5abdabb11021fec27eb832f5f8af6",
+        "actual_size": 1691,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-config-reloader/blobs/sha256:72dcf69f72aa50581ac2f9a0894b04ed1990fa6dab407e748b3e1b021aa13218",
+        "expected_sha256": "72dcf69f72aa50581ac2f9a0894b04ed1990fa6dab407e748b3e1b021aa13218",
+        "expected_size": 801028,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-config-reloader/blobs/sha256:456bdf926fcd64c913de8c92d709d95f6ed6f393fa8c23c301b54ec856dc04f6",
+        "expected_sha256": "456bdf926fcd64c913de8c92d709d95f6ed6f393fa8c23c301b54ec856dc04f6",
+        "expected_size": 322118,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus-operator/prometheus-config-reloader/blobs/sha256:5340a3fd42dedc38066087da428958786fffe4369bcc92fb8c4b3518cd428b0c",
+        "expected_sha256": "5340a3fd42dedc38066087da428958786fffe4369bcc92fb8c4b3518cd428b0c",
+        "expected_size": 13816182,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/prometheus/prometheus:v3.16.0-distroless",
+    "fixed_root_digest": "9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/manifests/sha256:9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba",
+        "expected_sha256": "9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba",
+        "expected_size": 4648,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba",
+        "actual_size": 4648,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/manifests/sha256:b3e1df0b7003c8222c9f79e679b2ec9c8f993803d36839d7f139eef5cc64119b",
+        "expected_sha256": "b3e1df0b7003c8222c9f79e679b2ec9c8f993803d36839d7f139eef5cc64119b",
+        "expected_size": 3698,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "b3e1df0b7003c8222c9f79e679b2ec9c8f993803d36839d7f139eef5cc64119b",
+        "actual_size": 3698,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:7b9479a19f4f1d9bec0259b0ad3db3b1b9eee21b1c03dee867f2a7cc75323be6",
+        "expected_sha256": "7b9479a19f4f1d9bec0259b0ad3db3b1b9eee21b1c03dee867f2a7cc75323be6",
+        "expected_size": 6645,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "7b9479a19f4f1d9bec0259b0ad3db3b1b9eee21b1c03dee867f2a7cc75323be6",
+        "actual_size": 6645,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:2cc7ee286bf3a9e6af5f71756d7fc8e22e23ce65fec9047d774511ffcef79fa8",
+        "expected_sha256": "2cc7ee286bf3a9e6af5f71756d7fc8e22e23ce65fec9047d774511ffcef79fa8",
+        "expected_size": 124525,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_sha256": "c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_size": 12675,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262",
+        "expected_sha256": "fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262",
+        "expected_size": 290159,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503",
+        "expected_sha256": "777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503",
+        "expected_size": 257706,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_sha256": "d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_size": 32093,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_sha256": "2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_size": 67,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_sha256": "7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_size": 188,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_sha256": "3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_size": 123,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_sha256": "52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_size": 162,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_sha256": "dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_size": 80,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_sha256": "b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_size": 351,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_sha256": "ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_size": 311,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0",
+        "expected_sha256": "ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0",
+        "expected_size": 142002,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:6bfd79a4d43651cff80a72f71c32f5eeacb50cf727c0a1cf3dffacea1e853b14",
+        "expected_sha256": "6bfd79a4d43651cff80a72f71c32f5eeacb50cf727c0a1cf3dffacea1e853b14",
+        "expected_size": 655,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:6e92f123121f5ddb348db178af8867d151b24ae948b354f3a30da66b662f15c8",
+        "expected_sha256": "6e92f123121f5ddb348db178af8867d151b24ae948b354f3a30da66b662f15c8",
+        "expected_size": 5426,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:6d5feecf1a68f74628abfcb5d831c5dba8ea9bb9b61915a5e33953f0c690982c",
+        "expected_sha256": "6d5feecf1a68f74628abfcb5d831c5dba8ea9bb9b61915a5e33953f0c690982c",
+        "expected_size": 63156961,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:932cfee719031b7f4668e7014efc6fab97911ca46afeb7003e4c0f8b5ee5df19",
+        "expected_sha256": "932cfee719031b7f4668e7014efc6fab97911ca46afeb7003e4c0f8b5ee5df19",
+        "expected_size": 51791001,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/prometheus/blobs/sha256:95886d8d5837fdd245ec62bf814df0226b8fb4a38043e54638a76b6b1f374ec6",
+        "expected_sha256": "95886d8d5837fdd245ec62bf814df0226b8fb4a38043e54638a76b6b1f374ec6",
+        "expected_size": 104,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/prometheus/alertmanager:v0.35.0",
+    "fixed_root_digest": "5f6e66c01bd610aef6dd671642a52eee775fd3a89bd8788ebada33efaf373d10",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/manifests/sha256:5f6e66c01bd610aef6dd671642a52eee775fd3a89bd8788ebada33efaf373d10",
+        "expected_sha256": "5f6e66c01bd610aef6dd671642a52eee775fd3a89bd8788ebada33efaf373d10",
+        "expected_size": 3893,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "5f6e66c01bd610aef6dd671642a52eee775fd3a89bd8788ebada33efaf373d10",
+        "actual_size": 3893,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/manifests/sha256:0f6727a39ff00b6cf95e8a5ebaf7442c55af855b79c689fb9a060e2bada1ecbf",
+        "expected_sha256": "0f6727a39ff00b6cf95e8a5ebaf7442c55af855b79c689fb9a060e2bada1ecbf",
+        "expected_size": 1620,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "0f6727a39ff00b6cf95e8a5ebaf7442c55af855b79c689fb9a060e2bada1ecbf",
+        "actual_size": 1620,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:0f7fe4e2351f9f07c89ddc48be52c7bfd24577c5df6fccc0a59bcb2178a75a01",
+        "expected_sha256": "0f7fe4e2351f9f07c89ddc48be52c7bfd24577c5df6fccc0a59bcb2178a75a01",
+        "expected_size": 3967,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "0f7fe4e2351f9f07c89ddc48be52c7bfd24577c5df6fccc0a59bcb2178a75a01",
+        "actual_size": 3967,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:72dcf69f72aa50581ac2f9a0894b04ed1990fa6dab407e748b3e1b021aa13218",
+        "expected_sha256": "72dcf69f72aa50581ac2f9a0894b04ed1990fa6dab407e748b3e1b021aa13218",
+        "expected_size": 801028,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:456bdf926fcd64c913de8c92d709d95f6ed6f393fa8c23c301b54ec856dc04f6",
+        "expected_sha256": "456bdf926fcd64c913de8c92d709d95f6ed6f393fa8c23c301b54ec856dc04f6",
+        "expected_size": 322118,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:bdbb1dc7c7b4525f0eb646e2bbf85cfdc34cbaaa5385856c2c09977ef4cc6a1a",
+        "expected_sha256": "bdbb1dc7c7b4525f0eb646e2bbf85cfdc34cbaaa5385856c2c09977ef4cc6a1a",
+        "expected_size": 15729875,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:19b8179afac27b1b3d316b27c4d95f24549e2d814a379a445bb7ff916fe90164",
+        "expected_sha256": "19b8179afac27b1b3d316b27c4d95f24549e2d814a379a445bb7ff916fe90164",
+        "expected_size": 27371105,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:692ece63961b7bf112b8fc64d39e8c2d09cf44b152c2649bc5079cd35b7f73f1",
+        "expected_sha256": "692ece63961b7bf112b8fc64d39e8c2d09cf44b152c2649bc5079cd35b7f73f1",
+        "expected_size": 477,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:ff2b96e5dd8d07dfa3163b90e8ff7ce195230459499fe4d237684624c93fc1c5",
+        "expected_sha256": "ff2b96e5dd8d07dfa3163b90e8ff7ce195230459499fe4d237684624c93fc1c5",
+        "expected_size": 529,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/prometheus/alertmanager/blobs/sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "expected_sha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "expected_size": 32,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0",
+    "fixed_root_digest": "42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+    "artifacts": [
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/manifests/sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+        "expected_sha256": "42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+        "expected_size": 1728,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+        "actual_size": 1728,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/manifests/sha256:01171220c7c059afc85034ffe687bfe7249e41c0cc46fbe9a5128503ceee3016",
+        "expected_sha256": "01171220c7c059afc85034ffe687bfe7249e41c0cc46fbe9a5128503ceee3016",
+        "expected_size": 3233,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "01171220c7c059afc85034ffe687bfe7249e41c0cc46fbe9a5128503ceee3016",
+        "actual_size": 3233,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:a635e3d8e1a4f75a18349bdea3fccfcf84ac6da920eeed1eb3313d8065ab7bdd",
+        "expected_sha256": "a635e3d8e1a4f75a18349bdea3fccfcf84ac6da920eeed1eb3313d8065ab7bdd",
+        "expected_size": 3260,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "a635e3d8e1a4f75a18349bdea3fccfcf84ac6da920eeed1eb3313d8065ab7bdd",
+        "actual_size": 3260,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:1eed391ea893e6015bf4ce4ed366909975d2acdbe907670919236a8d18ea6b07",
+        "expected_sha256": "1eed391ea893e6015bf4ce4ed366909975d2acdbe907670919236a8d18ea6b07",
+        "expected_size": 85857,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_sha256": "c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+        "expected_size": 12675,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:99515e7b4d35e0652d3b0fde571b6ec269222ecacc506f026e1758d6261e9109",
+        "expected_sha256": "99515e7b4d35e0652d3b0fde571b6ec269222ecacc506f026e1758d6261e9109",
+        "expected_size": 288536,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:99ba982a9142213c751a1709dcf088e63d8601f03b3f211bae037be698fef270",
+        "expected_sha256": "99ba982a9142213c751a1709dcf088e63d8601f03b3f211bae037be698fef270",
+        "expected_size": 254453,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_sha256": "d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+        "expected_size": 32093,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_sha256": "2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+        "expected_size": 67,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_sha256": "7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+        "expected_size": 188,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_sha256": "3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+        "expected_size": 123,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_sha256": "52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+        "expected_size": 162,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_sha256": "dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+        "expected_size": 80,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_sha256": "b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+        "expected_size": 351,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_sha256": "ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+        "expected_size": 311,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:bdfd7f7e5bf6fc27e70b59101db21c3d8284d283884419dd5fe7020583bb79ca",
+        "expected_sha256": "bdfd7f7e5bf6fc27e70b59101db21c3d8284d283884419dd5fe7020583bb79ca",
+        "expected_size": 136993,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:053239cf84f41f61af98030be3e1a79c8e957c259869c02a9da194904460f964",
+        "expected_sha256": "053239cf84f41f61af98030be3e1a79c8e957c259869c02a9da194904460f964",
+        "expected_size": 18441786,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "docker.io/grafana/grafana:13.3.1-distroless",
+    "fixed_root_digest": "54e297ac67e2b72572f926892f4e06074dc4f79f2a56ed9a9ca9a88a46f28733",
+    "artifacts": [
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/manifests/sha256:54e297ac67e2b72572f926892f4e06074dc4f79f2a56ed9a9ca9a88a46f28733",
+        "expected_sha256": "54e297ac67e2b72572f926892f4e06074dc4f79f2a56ed9a9ca9a88a46f28733",
+        "expected_size": 1079,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "54e297ac67e2b72572f926892f4e06074dc4f79f2a56ed9a9ca9a88a46f28733",
+        "actual_size": 1079,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/manifests/sha256:7ad5b07bc88c6dad4bb3250a0867b0abe4b0ca2522868c48ab60c990c0e694f5",
+        "expected_sha256": "7ad5b07bc88c6dad4bb3250a0867b0abe4b0ca2522868c48ab60c990c0e694f5",
+        "expected_size": 5522,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "7ad5b07bc88c6dad4bb3250a0867b0abe4b0ca2522868c48ab60c990c0e694f5",
+        "actual_size": 5522,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:34501eea506419a2cc4da2e9cf980617c4472b98d06f310da331334ff0ab7a65",
+        "expected_sha256": "34501eea506419a2cc4da2e9cf980617c4472b98d06f310da331334ff0ab7a65",
+        "expected_size": 7297,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "34501eea506419a2cc4da2e9cf980617c4472b98d06f310da331334ff0ab7a65",
+        "actual_size": 7297,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_sha256": "b84bc69f1cbd71810f3883583be2e0bc4da4b7b2dc8b963a0fa52925c14b51cf",
+        "expected_size": 124173,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_sha256": "5b3013706a463509f05fabda3a5f854b1c5f3429561cf9374db6e6681da5493f",
+        "expected_size": 12777,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:08d5687b2bdea2b14fd8f099ff6439326f44985fca7f1b6fd5fc8b19297176a1",
+        "expected_sha256": "08d5687b2bdea2b14fd8f099ff6439326f44985fca7f1b6fd5fc8b19297176a1",
+        "expected_size": 298386,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:451a64956ffd53fbe7a58b9a168b4ccebbeb2b037c23154be12119aa203faadb",
+        "expected_sha256": "451a64956ffd53fbe7a58b9a168b4ccebbeb2b037c23154be12119aa203faadb",
+        "expected_size": 266527,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_sha256": "9d2753d762cc58b055d94d102989775221df5156b7bec5861353454c308ad197",
+        "expected_size": 31908,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_sha256": "0f8b424aa0b96c1c388a5fd4d90735604459256336853082afb61733438872b5",
+        "expected_size": 75,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_sha256": "d557676654e572af3e3173c90e7874644207fda32cd87e9d3d66b5d7b98a7b21",
+        "expected_size": 193,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_sha256": "d82bc7a76a838c9a4a6025192429c2fed58f73742ef1fb9c8bb7b995fc3b7213",
+        "expected_size": 130,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_sha256": "68e4cd60e60fed4486d5b4b40b079e57781e828d93d80a7411e8760dcccfbbf7",
+        "expected_size": 168,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_sha256": "0783a66ae7492bb16937c7723c534e431404aa3ebbdcaaed65d264a95a266b9e",
+        "expected_size": 84,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_sha256": "efae86a3fb38e05e6e2584bc2f48534a0d82f8d9e9a4163d04885d5c65423105",
+        "expected_size": 358,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_sha256": "411e1c946a02ee44c9adc542515ae29ff58d65149a4a201cbd688297c9900ee4",
+        "expected_size": 316,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_sha256": "0dab866abc129a9ddee4de3b47b772e62934e7a6828de0fd7a1b6308a711f3b2",
+        "expected_size": 141259,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:b58707700d0f4e92fb5c66874850f02a73963f052ee537d5f4ee275e221ddbb8",
+        "expected_sha256": "b58707700d0f4e92fb5c66874850f02a73963f052ee537d5f4ee275e221ddbb8",
+        "expected_size": 136,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:0917767a310fa8a61fdd9a28eaa6244202dd1468e7da5a9c3710c1fbc89e029f",
+        "expected_sha256": "0917767a310fa8a61fdd9a28eaa6244202dd1468e7da5a9c3710c1fbc89e029f",
+        "expected_size": 208,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:1da2299393b8ac48e9d32bdd1ef33363bc89be51dc0f867e36835a8391a2c57a",
+        "expected_sha256": "1da2299393b8ac48e9d32bdd1ef33363bc89be51dc0f867e36835a8391a2c57a",
+        "expected_size": 153,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:36fda1e4ce58937a155cd78328b4f2d115601d6633d2455feb05c4c49c03b9c6",
+        "expected_sha256": "36fda1e4ce58937a155cd78328b4f2d115601d6633d2455feb05c4c49c03b9c6",
+        "expected_size": 32707,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:e4a344b72a7bced9ac03c46651c4b973b667066224dafd25648265a485acbb50",
+        "expected_sha256": "e4a344b72a7bced9ac03c46651c4b973b667066224dafd25648265a485acbb50",
+        "expected_size": 164,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:46ec475671984d15ecdcc6d28c034457485443a14d8e04e20deb02559092810d",
+        "expected_sha256": "46ec475671984d15ecdcc6d28c034457485443a14d8e04e20deb02559092810d",
+        "expected_size": 142,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:bca600acc642f25d93164d048b1321b0315a1d254c33be20a4a92cd99c87583b",
+        "expected_sha256": "bca600acc642f25d93164d048b1321b0315a1d254c33be20a4a92cd99c87583b",
+        "expected_size": 79103,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:47dc6da1394528ca23cf33eb86374cd28f11a3c5484f459fc408709507144fb4",
+        "expected_sha256": "47dc6da1394528ca23cf33eb86374cd28f11a3c5484f459fc408709507144fb4",
+        "expected_size": 156,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:0ff21017e05a644b60824ff3c32f8e3defcce3aab9c911de9f018f177c92ffa1",
+        "expected_sha256": "0ff21017e05a644b60824ff3c32f8e3defcce3aab9c911de9f018f177c92ffa1",
+        "expected_size": 183,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:f6eb8669328945d3ed4b97455cc0490c9d27d5d45fcbbe6972a0989023914610",
+        "expected_sha256": "f6eb8669328945d3ed4b97455cc0490c9d27d5d45fcbbe6972a0989023914610",
+        "expected_size": 296278919,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:1966baf73b6b0c1c7c19318ea9351c3363097afe799e6f3de45e7bbb4c62a1b7",
+        "expected_sha256": "1966baf73b6b0c1c7c19318ea9351c3363097afe799e6f3de45e7bbb4c62a1b7",
+        "expected_size": 191212511,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry-1.docker.io/v2/grafana/grafana/blobs/sha256:b191399e0c4e2c3e913e30073df10906a670a67fd50fb34645c410f6c671edd0",
+        "expected_sha256": "b191399e0c4e2c3e913e30073df10906a670a67fd50fb34645c410f6c671edd0",
+        "expected_size": 182,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "quay.io/kiwigrid/k8s-sidecar:2.14.3",
+    "fixed_root_digest": "52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880",
+    "artifacts": [
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/manifests/sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880",
+        "expected_sha256": "52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880",
+        "expected_size": 4648,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880",
+        "actual_size": 4648,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/manifests/sha256:84df4f4f53bedc59e72f594f58047a1f98f8aebc4326533f0c7170b2748e6840",
+        "expected_sha256": "84df4f4f53bedc59e72f594f58047a1f98f8aebc4326533f0c7170b2748e6840",
+        "expected_size": 1622,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "84df4f4f53bedc59e72f594f58047a1f98f8aebc4326533f0c7170b2748e6840",
+        "actual_size": 1622,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:1bc800fdb8755a40d53cdf1b8f5cd082f8da0f234c73feee290c395e6363ddca",
+        "expected_sha256": "1bc800fdb8755a40d53cdf1b8f5cd082f8da0f234c73feee290c395e6363ddca",
+        "expected_size": 7038,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "1bc800fdb8755a40d53cdf1b8f5cd082f8da0f234c73feee290c395e6363ddca",
+        "actual_size": 7038,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:7b229517ed222597277036d94892173207d01a731ab3a88eeb1de2e963a2c788",
+        "expected_sha256": "7b229517ed222597277036d94892173207d01a731ab3a88eeb1de2e963a2c788",
+        "expected_size": 3853109,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:edbe167430b135761433fb4ab86f1f6aa12798f608532bd45561fc5762f16f4a",
+        "expected_sha256": "edbe167430b135761433fb4ab86f1f6aa12798f608532bd45561fc5762f16f4a",
+        "expected_size": 412052,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:3d301c571856d52506f07fe61485bc266e895ecfc58989261ddc49823e4b3448",
+        "expected_sha256": "3d301c571856d52506f07fe61485bc266e895ecfc58989261ddc49823e4b3448",
+        "expected_size": 13580150,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:868c63133ef3d5d69c78b0eeda19bb2f582ea7ef747d8953802fe1141611d2ca",
+        "expected_sha256": "868c63133ef3d5d69c78b0eeda19bb2f582ea7ef747d8953802fe1141611d2ca",
+        "expected_size": 247,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:eec17bd2ed1f0908893074108642372d09c5491cbcd4925f884e2450ff7d8e73",
+        "expected_sha256": "eec17bd2ed1f0908893074108642372d09c5491cbcd4925f884e2450ff7d8e73",
+        "expected_size": 32749,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:37b590346c4d8ffe46a9d4a7974938ead4f47188aa523492a68f30e8bd52616d",
+        "expected_sha256": "37b590346c4d8ffe46a9d4a7974938ead4f47188aa523492a68f30e8bd52616d",
+        "expected_size": 93,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://quay.io/v2/kiwigrid/k8s-sidecar/blobs/sha256:4fecba06b12392576724ed8091d9d20b90a10ebed12c8b52fadcecaaa9102082",
+        "expected_sha256": "4fecba06b12392576724ed8091d9d20b90a10ebed12c8b52fadcecaaa9102082",
+        "expected_size": 8981553,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "datadog-operator-2.32.0 \uff08index\uff09",
+    "fixed_root_digest": "9478528d69cb3ecc9c1fdca60bea61c0b6ef327e8bf7e457a98cb73b758184b7",
+    "artifacts": [
+      {
+        "url": "https://helm.datadoghq.com/datadog-operator-2.32.0.tgz",
+        "expected_sha256": "9478528d69cb3ecc9c1fdca60bea61c0b6ef327e8bf7e457a98cb73b758184b7",
+        "expected_size": 9379,
+        "preflight_http": 404,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://github.com/DataDog/helm-charts/releases/download/datadog-operator-2.32.0/datadog-operator-2.32.0.tgz",
+        "expected_sha256": "9478528d69cb3ecc9c1fdca60bea61c0b6ef327e8bf7e457a98cb73b758184b7",
+        "expected_size": 109930,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "9478528d69cb3ecc9c1fdca60bea61c0b6ef327e8bf7e457a98cb73b758184b7",
+        "actual_size": 109930,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "9478528d69cb3ecc9c1fdca60bea61c0b6ef327e8bf7e457a98cb73b758184b7",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [],
+        "nested_archives": [],
+        "members": 39
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "datadog-crds-2.25.0 \uff08index\uff09",
+    "fixed_root_digest": "8cd9de902d73df11173c6f8e98b2631fc467eaa20c51ac0ab9d2ee605db5c66b",
+    "artifacts": [
+      {
+        "url": "https://helm.datadoghq.com/datadog-crds-2.25.0.tgz",
+        "expected_sha256": "8cd9de902d73df11173c6f8e98b2631fc467eaa20c51ac0ab9d2ee605db5c66b",
+        "expected_size": 9379,
+        "preflight_http": 404,
+        "status": "HOLD",
+        "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+      },
+      {
+        "url": "https://github.com/DataDog/helm-charts/releases/download/datadog-crds-2.25.0/datadog-crds-2.25.0.tgz",
+        "expected_sha256": "8cd9de902d73df11173c6f8e98b2631fc467eaa20c51ac0ab9d2ee605db5c66b",
+        "expected_size": 90005,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "8cd9de902d73df11173c6f8e98b2631fc467eaa20c51ac0ab9d2ee605db5c66b",
+        "actual_size": 90005,
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "chart",
+    "static_archive_inventory": [
+      {
+        "sha256": "8cd9de902d73df11173c6f8e98b2631fc467eaa20c51ac0ab9d2ee605db5c66b",
+        "safe_member_listing": true,
+        "license_notice_members": [],
+        "crd_candidate_members": [],
+        "nested_archives": [],
+        "members": 22
+      }
+    ],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_TESTED"
+  },
+  {
+    "identity": "registry.datadoghq.com/operator:1.31.2",
+    "fixed_root_digest": "b9ec21dc4baa1d8b2ddeb2caf0366214506f01433313c568e99eaf019742b46e",
+    "artifacts": [
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/manifests/sha256:b9ec21dc4baa1d8b2ddeb2caf0366214506f01433313c568e99eaf019742b46e",
+        "expected_sha256": "b9ec21dc4baa1d8b2ddeb2caf0366214506f01433313c568e99eaf019742b46e",
+        "expected_size": 609,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "b9ec21dc4baa1d8b2ddeb2caf0366214506f01433313c568e99eaf019742b46e",
+        "actual_size": 609,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/manifests/sha256:e567791330d223691ca2414f51e56050b744ec4a353cf6d5c48d4fde8fc75d36",
+        "expected_sha256": "e567791330d223691ca2414f51e56050b744ec4a353cf6d5c48d4fde8fc75d36",
+        "expected_size": 1627,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "e567791330d223691ca2414f51e56050b744ec4a353cf6d5c48d4fde8fc75d36",
+        "actual_size": 1627,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:8dcbe1b97d16ce4c983ba8d03c10c892377f6d0a45ae84053541d963f1d7efc3",
+        "expected_sha256": "8dcbe1b97d16ce4c983ba8d03c10c892377f6d0a45ae84053541d963f1d7efc3",
+        "expected_size": 7781,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "8dcbe1b97d16ce4c983ba8d03c10c892377f6d0a45ae84053541d963f1d7efc3",
+        "actual_size": 7781,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:532c8a1e48ff30e0d8c5d2c3cb0eaf63de987c4bec0f3882c582865a739af46f",
+        "expected_sha256": "532c8a1e48ff30e0d8c5d2c3cb0eaf63de987c4bec0f3882c582865a739af46f",
+        "expected_size": 7863002,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:4bf1b412b9ef0c627e6ff2c895e9af40a799a3377a7a9e6d3d54d7b9042cbda2",
+        "expected_sha256": "4bf1b412b9ef0c627e6ff2c895e9af40a799a3377a7a9e6d3d54d7b9042cbda2",
+        "expected_size": 128396,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:62b4f4771996f151bee5c9d24720117ccd4511f2e6785a9860598ed3389dabb8",
+        "expected_sha256": "62b4f4771996f151bee5c9d24720117ccd4511f2e6785a9860598ed3389dabb8",
+        "expected_size": 24079106,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:e92a01fd7c0ade32510d286f2438def0109eabb6e854649d4f2ee8cb5884466d",
+        "expected_sha256": "e92a01fd7c0ade32510d286f2438def0109eabb6e854649d4f2ee8cb5884466d",
+        "expected_size": 5135849,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:ed6cbda2fff78bb791f5e93c1249dfed1a0afd9c3a1396532fa3c3f48eb71a2d",
+        "expected_sha256": "ed6cbda2fff78bb791f5e93c1249dfed1a0afd9c3a1396532fa3c3f48eb71a2d",
+        "expected_size": 306,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:be17f947a30b89f45f224876392523a65b509deaa66f90822c50d08db06d9dee",
+        "expected_sha256": "be17f947a30b89f45f224876392523a65b509deaa66f90822c50d08db06d9dee",
+        "expected_size": 10251740,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/operator/blobs/sha256:fddb41bcf97d2c3963360be80a7b0e7c9c982894b8274edf730c976048a3bd99",
+        "expected_sha256": "fddb41bcf97d2c3963360be80a7b0e7c9c982894b8274edf730c976048a3bd99",
+        "expected_size": 7125,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  },
+  {
+    "identity": "registry.datadoghq.com/agent:7.84.1",
+    "fixed_root_digest": "161a43ad2b290f7527a70e70c8880c1b3d65b39411552a8cb41398049546daf5",
+    "artifacts": [
+      {
+        "url": "https://registry.datadoghq.com/v2/agent/manifests/sha256:161a43ad2b290f7527a70e70c8880c1b3d65b39411552a8cb41398049546daf5",
+        "expected_sha256": "161a43ad2b290f7527a70e70c8880c1b3d65b39411552a8cb41398049546daf5",
+        "expected_size": 1591,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "161a43ad2b290f7527a70e70c8880c1b3d65b39411552a8cb41398049546daf5",
+        "actual_size": 1591,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/agent/manifests/sha256:fe4cac3c7d3105c6ff775ea5d9b8a99c64e23e74ecdd2cc0b61b8cd864be6e2c",
+        "expected_sha256": "fe4cac3c7d3105c6ff775ea5d9b8a99c64e23e74ecdd2cc0b61b8cd864be6e2c",
+        "expected_size": 431,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "fe4cac3c7d3105c6ff775ea5d9b8a99c64e23e74ecdd2cc0b61b8cd864be6e2c",
+        "actual_size": 431,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/agent/blobs/sha256:e9dbd9dd5674804996f9775dcbd76590917f707d24b7c1df36dfddc118721f04",
+        "expected_sha256": "e9dbd9dd5674804996f9775dcbd76590917f707d24b7c1df36dfddc118721f04",
+        "expected_size": 18789,
+        "preflight_http": 200,
+        "origin": "new_fixed_url",
+        "actual_sha256": "e9dbd9dd5674804996f9775dcbd76590917f707d24b7c1df36dfddc118721f04",
+        "actual_size": 18789,
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://registry.datadoghq.com/v2/agent/blobs/sha256:705671ec09945b63d1f2ab8db66fa6e67e0e900708344c376e640d0a28446651",
+        "expected_sha256": "705671ec09945b63d1f2ab8db66fa6e67e0e900708344c376e640d0a28446651",
+        "expected_size": 295857324,
+        "status": "DESCRIPTOR_BOUND_ONLY",
+        "reason": "image layer bytes reserved for qualified storage and scan path"
+      }
+    ],
+    "issues": [],
+    "qualification": "HOLD",
+    "remaining": [
+      "publisher attestation",
+      "security and SBOM/scan coverage",
+      "license and age evidence",
+      "implementation/render acceptance"
+    ],
+    "kind": "image",
+    "static_archive_inventory": [],
+    "publisher_trust": "UNVERIFIED",
+    "age": "NOT_VERIFIED_PER_ARTIFACT",
+    "scan_coverage": "NOT_TESTED",
+    "render": "NOT_APPLICABLE"
+  }
+]

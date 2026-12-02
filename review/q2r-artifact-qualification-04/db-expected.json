@@ -1,0 +1,21 @@
+{
+  "metadata_url": "https://grype.anchore.io/databases/v6/latest.json",
+  "metadata_sha256": "39632d8d468ffb7ea42f1dc16768870e4c07ec062bb2c42c8c0dbe895bb3baf4",
+  "metadata": {
+    "status": "active",
+    "schemaVersion": "v6.1.10",
+    "built": "2026-12-02T06:27:14Z",
+    "path": "vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst",
+    "checksum": "sha256:a9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db"
+  },
+  "archive_url": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst",
+  "freshness": {
+    "built": "2026-12-02T06:27:14Z",
+    "24h_window_ends": "2026-12-03T06:27:14Z",
+    "next_update": "not provided by the v6 latest.json format -> condition = built age <= 24h at scan time"
+  },
+  "acquired": false,
+  "reason": "acquire at execution time by the executor (single approved DB); verify archive sha256 == metadata checksum, record expanded digest, import with network none, then scan; if built age > 24h at scan time, fetch the then-current single latest DB instead",
+  "frozen_before_acquisition_utc": "2026-12-02T20:52:48Z",
+  "next_update_schema_source": "https://github.com/anchore/grype/blob/8f3ddeddc4a4ed6314248aaf0a7c510f98db8882/grype/db/v6/distribution/latest.go"
+}
