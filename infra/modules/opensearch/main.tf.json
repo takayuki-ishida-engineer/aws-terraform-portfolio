@@ -55,7 +55,11 @@
             "master_user_arn": "${each.value.master_role_arn}"
           }
         },
-        "access_policies": "${each.value.access_policy_json}"
+        "access_policies": "${each.value.access_policy_json}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"opensearch\", \"opensearch-domain\")}",
+          "service": "opensearch"
+        }
       }
     }
   },

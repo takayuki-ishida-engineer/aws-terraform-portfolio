@@ -37,6 +37,10 @@
         "network_interfaces": {
           "associate_public_ip_address": false,
           "security_groups": "${each.value.security_group_ids}"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"lt\", \"launch-template\")}",
+          "service": "lt"
         }
       }
     },

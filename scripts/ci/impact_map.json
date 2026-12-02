@@ -421,10 +421,8 @@
         "scripts/supply-chain/m2a-image-contract.json",
         "security/policies/m2a-admission-policy.json"
       ],
-      "steps": [
-        "integration_contracts"
-      ],
-      "reason": "Draft data, operations, AMI and admission boundaries select the existing integration checks. The whole high-risk change requires Full mode."
+      "steps": [],
+      "reason": "Classifies exact draft data, operations, AMI and admission paths. High-risk Full mode remains required; their FU checks need independently qualified registration."
     }
   ],
   "high_risk": {
@@ -512,6 +510,54 @@
   "planned_configurations": {
     "infra/modules/context": [
       "integration_contracts"
-    ]
+    ],
+    "infra/modules/amp_workspace": [],
+    "infra/modules/api_gateway_rest/private_integration": [],
+    "infra/modules/argocd_capability": [],
+    "infra/modules/audit_logging": [],
+    "infra/modules/backup_plan": [],
+    "infra/modules/certificate_automation": [],
+    "infra/modules/cloudfront_distribution": [],
+    "infra/modules/dns_firewall": [],
+    "infra/modules/dynamodb_table": [],
+    "infra/modules/ec2_asg_service": [],
+    "infra/modules/emr_serverless": [],
+    "infra/modules/eventing": [],
+    "infra/modules/firehose_stream": [],
+    "infra/modules/flink_application": [],
+    "infra/modules/glue_catalog": [],
+    "infra/modules/glue_data_quality": [],
+    "infra/modules/karpenter_prereqs": [],
+    "infra/modules/kms_key": [],
+    "infra/modules/log_detection": [],
+    "infra/modules/msk_cluster": [],
+    "infra/modules/msk_connect": [],
+    "infra/modules/mwaa_environment": [],
+    "infra/modules/network_firewall": [],
+    "infra/modules/observability_alarms": [],
+    "infra/modules/opensearch": [],
+    "infra/modules/ops_automation": [],
+    "infra/modules/org_guardrail_policies": [],
+    "infra/modules/private_ca": [],
+    "infra/modules/rds_postgres": [],
+    "infra/modules/redshift_serverless": [],
+    "infra/modules/security_lake": [],
+    "infra/modules/ssm_operations": [],
+    "infra/modules/synthetics_canary": [],
+    "infra/modules/threat_detection": [],
+    "infra/modules/waf_web_acl": [],
+    "infra/services/dev/ca-central-1/access": [],
+    "infra/services/dev/ca-central-1/backup": [],
+    "infra/services/dev/ca-central-1/data-streaming": [],
+    "infra/services/dev/ca-central-1/data-warehouse": [],
+    "infra/services/dev/ca-central-1/database": [],
+    "infra/services/dev/ca-central-1/ec2-service": [],
+    "infra/services/dev/ca-central-1/edge": [],
+    "infra/services/dev/ca-central-1/kms": [],
+    "infra/services/dev/ca-central-1/network-protection": [],
+    "infra/services/dev/ca-central-1/observability": [],
+    "infra/services/dev/ca-central-1/ops-automation": [],
+    "infra/services/dev/ca-central-1/platform-addons": [],
+    "infra/services/dev/ca-central-1/security-baseline": []
   }
 }

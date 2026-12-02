@@ -44,13 +44,21 @@
             "client_broker": "TLS",
             "in_cluster": true
           }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"msk\", \"msk-cluster\")}",
+          "service": "msk"
         }
       }
     },
     "aws_glue_registry": {
       "streaming": {
         "for_each": "${try(var.configuration.schemas_registry_name, null) == null ? {} : { candidate = var.configuration.schemas_registry_name }}",
-        "registry_name": "${each.value}"
+        "registry_name": "${each.value}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-registry-streaming\")}",
+          "service": "glue"
+        }
       }
     }
   },

@@ -1999,7 +1999,7 @@ class ImpactTests(unittest.TestCase):
         # actually have tracked top-level Terraform files. Fixed roots remain
         # mandatory; an unregistered extra or missing fixed root must fail.
         present = {name for name in planned if any(
-            Path(path).parent.as_posix() == name and path.endswith(".tf")
+            Path(path).parent.as_posix() == name and path.endswith((".tf", ".tf.json"))
             for path in tree().files)}
         self.assertEqual(set(analysis().terraform.configurations), fixed | present)
         context = "infra/modules/context"
@@ -2008,7 +2008,14 @@ class ImpactTests(unittest.TestCase):
         # to fixed in a future separately reviewed map change.
         if context in optional_map["configurations"]:
             optional_map.setdefault("planned_configurations", {})[context] = optional_map["configurations"].pop(context)
-        absent = tree().with_files({p: None for p in tree().under(context)})
+        snapshot = tree()
+        dependents = analysis().terraform.all_dependents(context)
+        absent = snapshot.with_files({p: None for p in snapshot.under(context)})
+        if dependents:
+            with self.assertRaisesRegex(impact.ImpactError, "module_source_not_a_configuration"):
+                impact.Terraform(absent, optional_map)
+            self.assertTrue(dependents <= planned)
+            absent = absent.with_files({p: None for conf in dependents for p in snapshot.under(conf)})
         self.assertNotIn(context, impact.Terraform(absent, optional_map).configurations)
         added = absent.with_files({context + "/main.tf": "locals {}\n"})
         self.assertEqual(set(impact.Terraform(added, optional_map).configurations),

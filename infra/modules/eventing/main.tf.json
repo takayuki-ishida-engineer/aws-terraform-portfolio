@@ -26,7 +26,11 @@
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "name": "${each.value.name}",
-        "kms_key_identifier": "${each.value.key_arn}"
+        "kms_key_identifier": "${each.value.key_arn}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"eventbus\", \"cloudwatch-event-bus\")}",
+          "service": "eventbus"
+        }
       }
     },
     "aws_cloudwatch_event_archive": {
@@ -42,14 +46,22 @@
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "name": "${\"${each.value.name}-dlq\"}",
-        "kms_master_key_id": "${each.value.key_arn}"
+        "kms_master_key_id": "${each.value.key_arn}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"sqs\", \"sqs-queue\")}",
+          "service": "sqs"
+        }
       }
     },
     "aws_sns_topic": {
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "name": "${each.value.name}",
-        "kms_master_key_id": "${each.value.key_arn}"
+        "kms_master_key_id": "${each.value.key_arn}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"sns\", \"sns-topic\")}",
+          "service": "sns"
+        }
       }
     },
     "aws_pipes_pipe": {
@@ -59,7 +71,11 @@
         "desired_state": "STOPPED",
         "role_arn": "${each.value.role_arn}",
         "source": "${each.value.source_arn}",
-        "target": "${aws_cloudwatch_event_bus.this[each.key].arn}"
+        "target": "${aws_cloudwatch_event_bus.this[each.key].arn}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"pipes\", \"pipes-pipe-operations\")}",
+          "service": "pipes"
+        }
       }
     }
   },

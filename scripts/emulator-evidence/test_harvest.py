@@ -814,7 +814,7 @@ class ParityHarvestTests(Harvest):
         original = harvest.git_show
         self.addCleanup(setattr, harvest, 'git_show', original)
         harvest.git_show = lambda repo, sha, path: (
-            b'# approved scenario criteria present' if sha == SHA_V2 and path == harvest.scenario_criteria.SOURCE_PATH
+            (REPO / harvest.scenario_criteria.SOURCE_PATH).read_bytes() if sha == SHA_V2 and path == harvest.scenario_criteria.SOURCE_PATH
             else original(repo, sha, path))
         env = dict(summary_tests.SUMMARY_ENV,
                    SCENARIO='all', GITHUB_REPOSITORY=harvest.REPOSITORY,
@@ -829,6 +829,7 @@ class ParityHarvestTests(Harvest):
                     if row['gate'] == 'plan':
                         row['root'] = root
                 rows[-2]['record']['harness_sha256'] = harvest.scenario_criteria.HARNESS_SHA256
+                rows = summary_tests.with_container_summary(rows)
                 mutate(rows)
                 summary_pass = not summarize.evaluate(rows, env)[2]
                 try:
@@ -844,6 +845,15 @@ class ParityHarvestTests(Harvest):
                     if verdict != 'PASS':
                         self.assertTrue(entry['evidence_gaps'] or entry['result']['failure'])
                 self.assertEqual(summary_pass, label == 'complete')
+
+    def test_unknown_criteria_bytes_at_tested_sha_are_rejected(self):
+        from unittest.mock import patch
+        original = harvest.git_show
+        with patch.object(harvest, 'git_show', side_effect=lambda repo, sha, path: (
+                b'# unknown criteria' if sha == SHA_V2 and path == harvest.scenario_criteria.SOURCE_PATH
+                else original(repo, sha, path))):
+            with self.assertRaisesRegex(Invalid, 'summary-criteria-unqualified-tested-source'):
+                MultiRootBuild().build_v2(v2_rows())
 
     def test_historical_records_remain_byte_identical(self):
         runs = (43688616793, 43693298675, 43693589574, 43698042624, 43703888134, 43715108794,

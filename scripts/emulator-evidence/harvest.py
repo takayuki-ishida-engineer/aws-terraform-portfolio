@@ -1180,14 +1180,23 @@ def harvest_metadata_only(entry, meta, text):
     entry['observations'].append('No resource operation ran: no structured record exists for any control or operation')
 
 
+QUALIFIED_CRITERIA_SHA256 = '598eac99fbc4b1c6dcf51866a552a1fdfd73fdb5157a82ca471bc3234d604e4a'
+
+
 def build(meta, log_text, repo, harvested_at, registration='regular'):
     require(registration in ('regular', 'initial-backfill'), 'registration')
     check_meta(meta)
     kind = WORKFLOWS[meta['workflow']]['kind']
     # The tested tree selects the criteria, so historical logs retain their
     # original interpretation even when they share the current harness digest.
-    current_parity = (kind == 'step2-rehearsal' and log_text is not None and
-                      git_show(repo, meta['run']['head_sha'], scenario_criteria.SOURCE_PATH) is not None)
+    criteria_source = (git_show(repo, meta['run']['head_sha'], scenario_criteria.SOURCE_PATH)
+                       if kind == 'step2-rehearsal' and log_text is not None else None)
+    current_parity = criteria_source is not None
+    if current_parity:
+        require(hashlib.sha256(criteria_source).hexdigest() == QUALIFIED_CRITERIA_SHA256,
+                'summary-criteria-unqualified-tested-source')
+        require(hashlib.sha256(Path(scenario_criteria.__file__).read_bytes()).hexdigest() == QUALIFIED_CRITERIA_SHA256,
+                'summary-criteria-local-version-mismatch')
     rows, lines = parse_rows(log_text, current_parity=current_parity) if log_text is not None else ([], 0)
     if log_text is not None:
         require(meta['log']['kind'] != 'unavailable', 'meta-log-kind-mismatch')

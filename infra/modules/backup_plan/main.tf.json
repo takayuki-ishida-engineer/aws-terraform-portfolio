@@ -30,6 +30,10 @@
         "force_destroy": false,
         "lifecycle": {
           "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"backup\", \"backup-vault\")}",
+          "service": "backup"
         }
       }
     },
@@ -44,6 +48,10 @@
           "lifecycle": {
             "delete_after": "${each.value.approved_periodic_retention_days}"
           }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"backup\", \"backup-plan\")}",
+          "service": "backup"
         }
       }
     },
@@ -67,6 +75,10 @@
             "${aws_backup_vault.this[each.key].arn}"
           ],
           "recovery_point_types": "${each.value.recovery_point_types}"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"backup\", \"backup-restore-testing-plan\")}",
+          "service": "backup"
         }
       }
     },
@@ -100,6 +112,10 @@
         "max_retention_days": "${each.value.max_days}",
         "lifecycle": {
           "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"backup\", \"backup-logically-air-gapped-vault\")}",
+          "service": "backup"
         }
       }
     }

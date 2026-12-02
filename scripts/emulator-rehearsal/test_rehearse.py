@@ -511,13 +511,21 @@ def current_summary_rows():
             dict(gate='api-identity-updated', status='PASS', root=name, owned=resources, **ids),
             dict(gate='root-result', status='PASS', root=name, resource_cleanup='PASS'),
         ])
-    return rows + [dict(gate='summary-record', status='PASS', record=summary),
-                   dict(gate='host-cleanup', status='PASS')]
+    return with_container_summary(rows + [dict(gate='summary-record', status='PASS', record=summary),
+                                          dict(gate='host-cleanup', status='PASS')])
+
+
+def with_container_summary(rows):
+    rec = next(row['record'] for row in rows if row['gate'] == 'summary-record')
+    roots = {name: root['status'] for name, root in rec['roots'].items()}
+    return rows[:-1] + [dict(gate='summary', status='PASS', controls=dict(rec['controls']), roots=roots), rows[-1]]
 
 
 def current_parity_cases():
+    def record_row(rows):
+        return next(row['record'] for row in rows if row['gate'] == 'summary-record')
     def root(name):
-        return lambda r: r[-2]['record']['roots'].pop(name)
+        return lambda r: record_row(r)['roots'].pop(name)
 
     def drop_row(rows, gate, name=None):
         rows[:] = [r for r in rows if (r['gate'], r.get('root')) != (gate, name)]
@@ -526,24 +534,24 @@ def current_parity_cases():
         return next(r for r in rows if r['gate'] == 'api-identity-updated' and r.get('root') == 'api')
 
     def root_status(rows, status):
-        target = rows[-2]['record']['roots']['api']
+        target = record_row(rows)['roots']['api']
         target.update(status=status, failure={'operation': 'destroy', 'label': 'synthetic', 'api': None})
         target['operations']['destroy'] = status
 
     return [
         ('missing network', root('network')),
         ('missing api', root('api')),
-        ('extra root', lambda r: r[-2]['record']['roots'].update(platform=root_record())),
-        ('wrong scenario', lambda r: r[-2]['record'].update(scenario_id='network')),
-        ('unknown harness', lambda r: r[-2]['record'].update(harness_sha256='b' * 64)),
-        ('wrong tested SHA', lambda r: r[-2]['record'].update(tested_sha='b' * 40)),
-        ('wrong attempt', lambda r: r[-2]['record']['execution'].update(run_attempt='2')),
-        ('teardown', lambda r: r[-2]['record']['roots']['api']['operations'].pop('teardown')),
-        ('teardown plan', lambda r: r[-2]['record']['roots']['api']['operations'].pop('teardown_plan')),
-        ('unexpected operation', lambda r: r[-2]['record']['roots']['api']['operations'].update(extra='PASS')),
-        ('missing global control', lambda r: r[-2]['record']['controls'].pop('1')),
+        ('extra root', lambda r: record_row(r)['roots'].update(platform=root_record())),
+        ('wrong scenario', lambda r: record_row(r).update(scenario_id='network')),
+        ('unknown harness', lambda r: record_row(r).update(harness_sha256='b' * 64)),
+        ('wrong tested SHA', lambda r: record_row(r).update(tested_sha='b' * 40)),
+        ('wrong attempt', lambda r: record_row(r)['execution'].update(run_attempt='2')),
+        ('teardown', lambda r: record_row(r)['roots']['api']['operations'].pop('teardown')),
+        ('teardown plan', lambda r: record_row(r)['roots']['api']['operations'].pop('teardown_plan')),
+        ('unexpected operation', lambda r: record_row(r)['roots']['api']['operations'].update(extra='PASS')),
+        ('missing global control', lambda r: record_row(r)['controls'].pop('1')),
         *[(f'missing root control {number}',
-           lambda r, n=number: r[-2]['record']['roots']['api']['controls'].pop(n))
+           lambda r, n=number: record_row(r)['roots']['api']['controls'].pop(n))
           for number in summarize.scenario_criteria.ROOT_CONTROLS],
         ('missing plan evidence', lambda r: drop_row(r, 'plan', 'api')),
         ('missing API ID', lambda r: api_updated(r).pop('rest_api')),
@@ -551,14 +559,20 @@ def current_parity_cases():
         ('mismatched API ID', lambda r: api_updated(r).update(rest_api='changed')),
         ('duplicate API row', lambda r: r.insert(r.index(api_updated(r)), dict(api_updated(r)))),
         ('duplicate root-start', lambda r: r.insert(0, dict(r[0]))),
+        ('missing container summary', lambda r: drop_row(r, 'summary')),
+        ('duplicate container summary', lambda r: r.insert(-1, dict(r[-2]))),
+        ('out-of-order container summary', lambda r: r.insert(len(r)-3, r.pop(-2))),
+        ('container summary incomplete', lambda r: r[-2].update(status='INCOMPLETE')),
+        ('container summary root mismatch', lambda r: r[-2]['roots'].update(api='FAIL')),
+        ('container summary control mismatch', lambda r: r[-2]['controls'].update({'1': 'FAIL'})),
         ('duplicate host cleanup', lambda r: r.append(dict(r[-1]))),
-        ('resource cleanup', lambda r: r[-2]['record']['roots']['api'].update(resource_cleanup='FAIL')),
-        ('material cleanup', lambda r: r[-2]['record'].update(material_cleanup='FAIL')),
-        ('process cleanup', lambda r: r[-2]['record'].update(process_cleanup='FAIL')),
+        ('resource cleanup', lambda r: record_row(r)['roots']['api'].update(resource_cleanup='FAIL')),
+        ('material cleanup', lambda r: record_row(r).update(material_cleanup='FAIL')),
+        ('process cleanup', lambda r: record_row(r).update(process_cleanup='FAIL')),
         ('host cleanup', lambda r: r[-1].update(status='FAIL')),
-        ('unsupported API', lambda r: r[-2]['record']['roots']['api'].update(unsupported_apis=['CreateRestApi'])),
-        ('missing failure field', lambda r: r[-2]['record'].pop('failure')),
-        ('explicit failure', lambda r: r[-2]['record'].update(
+        ('unsupported API', lambda r: record_row(r)['roots']['api'].update(unsupported_apis=['CreateRestApi'])),
+        ('missing failure field', lambda r: record_row(r).pop('failure')),
+        ('explicit failure', lambda r: record_row(r).update(
             failure={'operation': 'setup', 'label': 'synthetic', 'api': None})),
         *[(state, lambda r, s=state: root_status(r, s)) for state in ('BLOCKED', 'FAIL', 'PARTIAL-SKIP')],
     ]

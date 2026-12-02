@@ -27,7 +27,11 @@
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "name": "${each.value.database_name}",
         "location_uri": "${each.value.location_uri}",
-        "catalog_id": "${var.scope.account_id}"
+        "catalog_id": "${var.scope.account_id}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-catalog-database\")}",
+          "service": "glue"
+        }
       }
     }
   },

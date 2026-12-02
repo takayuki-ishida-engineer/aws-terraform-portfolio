@@ -9,6 +9,30 @@ from draft_trusted_manifest import Rejected, identity
 
 
 class ExactRoute(unittest.TestCase):
+    def test_local_git_delta_checks_cardinality_before_reading_blobs(self):
+        entries = [(b"A", f"fixture/{index:03}.json".encode()) for index in range(301)]
+        for count in (0, 300, 301):
+            status = b"".join(action + b"\0" + path + b"\0" for action, path in entries[:count])
+
+            def git_fixture(cmd, **_options):
+                method = cmd[cmd.index("-C") + 2]
+                if method == "--literal-pathspecs":
+                    blob = identity(b"{}\n", "100644")
+                    output = f"100644 blob {blob.oid}\t{cmd[-1]}\0".encode()
+                elif method == "cat-file":
+                    output = b"{}\n"
+                else:
+                    output = {"rev-parse": b"c"*40 + b"\n", "merge-base": b"a"*40 + b"\n", "diff": status}[method]
+                return subprocess.CompletedProcess(cmd, 0, stdout=output)
+
+            with self.subTest(count=count), patch("draft_ci_route.subprocess.run", side_effect=git_fixture) as mock_git:
+                if count == 300:
+                    self.assertEqual(len(objects(".", "a"*40, "b"*40)[1]), 300)
+                else:
+                    with self.assertRaisesRegex(Rejected, "incomplete-diff"):
+                        objects(".", "a"*40, "b"*40)
+                    self.assertEqual(mock_git.call_count, 3)
+
     def test_git_objects_ignores_worktree_and_checks_ancestry_and_deletes(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)

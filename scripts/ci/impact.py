@@ -361,7 +361,7 @@ class Terraform:
 
     def __init__(self, tree, mapping):
         self.configurations = sorted({posixpath.dirname(name) for name in tree.files
-                                      if name.startswith("infra/") and name.endswith(".tf")})
+                                      if name.startswith("infra/") and name.endswith((".tf", ".tf.json"))})
         fixed = mapping["configurations"]
         planned = mapping.get("planned_configurations", {})
         require(not set(fixed) & set(planned), "duplicate_planned_configuration")
@@ -372,10 +372,20 @@ class Terraform:
         self.dependents = collections.defaultdict(set)
         for config in self.configurations:
             for name in tree.under(config):
-                if not (name.endswith(".tf") or name.endswith(".tf.json") or name.endswith(".tftest.hcl")):
+                if not name.endswith((".tf", ".tf.json", ".tftest.hcl")) or self.configuration_of(name) != config:
                     continue
                 base = config if name.endswith(".tftest.hcl") else posixpath.dirname(name)
-                for value in SOURCE.findall(tree.read(name)):
+                text = tree.read(name)
+                if name.endswith(".tf.json"):
+                    try:
+                        modules = integration_catalog.strict_json(text).get("module", {})
+                        sources = [item["source"] for item in modules.values()]
+                    except (ValueError, AttributeError, KeyError, TypeError) as error:
+                        raise ImpactError("invalid_json_module_source:" + name) from error
+                    require(all(isinstance(value, str) for value in sources), "invalid_json_module_source:" + name)
+                else:
+                    sources = SOURCE.findall(text)
+                for value in sources:
                     if value.startswith("./") or value.startswith("../"):
                         target = posixpath.normpath(posixpath.join(base, value))
                         require(target in self.configurations, "module_source_not_a_configuration:" + name + ":" + value)
@@ -386,7 +396,7 @@ class Terraform:
 
     def configuration_of(self, path):
         owners = [config for config in self.configurations if path.startswith(config + "/")]
-        return owners[0] if owners else None
+        return max(owners, key=len, default=None)
 
     def all_dependents(self, config):
         seen, queue = set(), list(self.dependents.get(config, ()))

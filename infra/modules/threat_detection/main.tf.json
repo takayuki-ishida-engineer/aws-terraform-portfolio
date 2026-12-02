@@ -40,7 +40,11 @@
     "aws_guardduty_detector": {
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
-        "enable": true
+        "enable": true,
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"guardduty\", \"guardduty-detector\")}",
+          "service": "guardduty"
+        }
       }
     },
     "aws_inspector2_enabler": {
@@ -57,12 +61,20 @@
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "analyzer_name": "${each.value.analyzer_name}",
-        "type": "ACCOUNT"
+        "type": "ACCOUNT",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"accessanalyzer\", \"accessanalyzer-analyzer\")}",
+          "service": "accessanalyzer"
+        }
       },
       "unused": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "analyzer_name": "${\"${each.value.analyzer_name}-unused\"}",
-        "type": "ACCOUNT_UNUSED_ACCESS"
+        "type": "ACCOUNT_UNUSED_ACCESS",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"accessanalyzer\", \"accessanalyzer-analyzer-unused\")}",
+          "service": "accessanalyzer"
+        }
       }
     },
     "aws_macie2_account": {
@@ -73,7 +85,11 @@
     },
     "aws_securityhub_account_v2": {
       "unified": {
-        "for_each": "${var.configuration == null ? {} : (var.configuration.securityhub_unified ? { candidate = var.configuration } : {})}"
+        "for_each": "${var.configuration == null ? {} : (var.configuration.securityhub_unified ? { candidate = var.configuration } : {})}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"securityhub\", \"securityhub-account-v2-unified\")}",
+          "service": "securityhub"
+        }
       }
     }
   },

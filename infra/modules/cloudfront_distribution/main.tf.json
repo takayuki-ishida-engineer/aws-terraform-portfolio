@@ -67,6 +67,10 @@
           "acm_certificate_arn": "${each.value.viewer_certificate_arn}",
           "ssl_support_method": "sni-only",
           "minimum_protocol_version": "TLSv1.2_2021"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"cloudfront\", \"cloudfront-distribution\")}",
+          "service": "cloudfront"
         }
       }
     }

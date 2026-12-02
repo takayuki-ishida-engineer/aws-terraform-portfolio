@@ -46,7 +46,11 @@
         "lifecycle": {
           "prevent_destroy": true
         },
-        "multi_az": "${each.value.multi_az}"
+        "multi_az": "${each.value.multi_az}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", \"db-instance\")}",
+          "service": "rds"
+        }
       }
     },
     "aws_rds_cluster": {
@@ -69,6 +73,10 @@
         "final_snapshot_identifier": "${each.value.final_snapshot_identifier}",
         "lifecycle": {
           "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", \"rds-cluster-aurora\")}",
+          "service": "rds"
         }
       }
     },
@@ -80,7 +88,11 @@
         "engine": "aurora-postgresql",
         "instance_class": "${var.configuration.instance_class}",
         "publicly_accessible": false,
-        "db_subnet_group_name": "${var.configuration.subnet_group}"
+        "db_subnet_group_name": "${var.configuration.subnet_group}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", each.key)}",
+          "service": "rds"
+        }
       }
     }
   },

@@ -13,18 +13,18 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ policies_by_domain = map(string) })",
+      "type": "object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.account_id == \"000000000000\" && ((var.configuration.kms_mode == \"aws_managed\" && length(var.configuration.policies_by_domain) == 0) || (var.configuration.kms_mode == \"customer_managed\" && toset(keys(var.configuration.policies_by_domain)) == toset([\"logs\", \"data\", \"ops\", \"security\", \"backup\", \"eks-secrets\"]) && alltrue([for policy in values(var.configuration.policies_by_domain) : can(jsondecode(policy))]))))}",
+        "error_message": "Draft inputs require synthetic scope and a supported KMS mode. CMK mode requires policies for exactly the six key domains."
       }
     }
   },
   "resource": {
     "aws_kms_key": {
       "domain": {
-        "for_each": "${var.configuration == null ? {} : var.configuration.policies_by_domain}",
+        "for_each": "${var.configuration == null ? {} : (var.configuration.kms_mode == \"customer_managed\" ? var.configuration.policies_by_domain : {})}",
         "description": "${format(\"Portfolio %s\", each.key)}",
         "policy": "${each.value}",
         "enable_key_rotation": true,
@@ -33,13 +33,27 @@
         "key_usage": "ENCRYPT_DECRYPT",
         "lifecycle": {
           "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"kms\", each.key)}",
+          "service": "kms"
         }
+      }
+    },
+    "aws_kms_alias": {
+      "domain": {
+        "for_each": "${aws_kms_key.domain}",
+        "name": "${format(\"alias/%s-%s-kms-%s\", var.scope.project, var.scope.environment, each.key)}",
+        "target_key_id": "${each.value.key_id}"
       }
     }
   },
   "output": {
     "key_arns": {
       "value": "${{for domain, key in aws_kms_key.domain : domain => key.arn}}"
+    },
+    "key_aliases": {
+      "value": "${{for domain, alias in aws_kms_alias.domain : domain => alias.name}}"
     }
   }
 }

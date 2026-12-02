@@ -1,13 +1,4 @@
 {
-  "terraform": {
-    "required_version": "= 1.17.0",
-    "required_providers": {
-      "aws": {
-        "source": "hashicorp/aws",
-        "version": "= 6.72.0"
-      }
-    }
-  },
   "variable": {
     "scope": {
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
@@ -17,7 +8,7 @@
       }
     },
     "configuration": {
-      "type": "object({ kms_key = optional(object({ policies_by_domain = map(string) })) })",
+      "type": "object({ kms_key = optional(object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -28,7 +19,14 @@
   "provider": {
     "aws": {
       "region": "${var.scope.region}",
-      "allowed_account_ids": "${[var.scope.account_id]}"
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
     }
   },
   "locals": {

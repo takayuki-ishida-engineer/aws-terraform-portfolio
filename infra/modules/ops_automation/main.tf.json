@@ -25,7 +25,11 @@
     "aws_appconfig_application": {
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
-        "name": "${each.value.application_name}"
+        "name": "${each.value.application_name}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"appconfig\", \"appconfig-application\")}",
+          "service": "appconfig"
+        }
       }
     },
     "aws_sfn_state_machine": {
@@ -34,7 +38,11 @@
         "name": "${each.value.workflow_name}",
         "role_arn": "${each.value.state_machine_role_arn}",
         "type": "STANDARD",
-        "definition": "${each.value.state_machine_definition}"
+        "definition": "${each.value.state_machine_definition}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"sfn\", \"sfn-state-machine\")}",
+          "service": "sfn"
+        }
       }
     }
   },

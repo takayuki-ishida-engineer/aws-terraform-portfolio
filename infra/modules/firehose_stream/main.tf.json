@@ -32,6 +32,10 @@
           "role_arn": "${each.value.role_arn}",
           "kms_key_arn": "${each.value.key_arn}",
           "compression_format": "GZIP"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"firehose\", \"kinesis-firehose-delivery-stream\")}",
+          "service": "firehose"
         }
       }
     }

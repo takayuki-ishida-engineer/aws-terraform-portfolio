@@ -17,6 +17,7 @@ from integration_premerge import EVENTS, exact_diff, latest_ci_run, tree_readbac
 SAFETY = ".github/workflows/pr-safety-ci.yml"
 OFFLINE = ".github/workflows/aws-emulator-contracts.yml"
 SHARDS = ("PR Safety plan", "PR Safety contracts", "PR Safety Terraform")
+MAX_CHANGED_FILES = 300
 
 
 def objects(repo, base, head):
@@ -30,6 +31,7 @@ def objects(repo, base, head):
     require(git("merge-base", base, head).decode().strip() == base, "base-not-ancestor")
     changed = git("diff", "--name-status", "-z", "--no-renames", base, head, "--").split(b"\0")
     require(changed.pop() == b"" and len(changed) % 2 == 0, "raw-diff-shape")
+    require(0 < len(changed) // 2 <= MAX_CHANGED_FILES, "incomplete-diff")
     # A worktree is not the evidence source. Inspect Git tree modes and blob bytes.
     result = {}
     for action, raw_path in zip(changed[::2], changed[1::2]):

@@ -52,13 +52,18 @@ def eligibility(record, rows, expected_scenario):
         if value in MEASURED_FAILURES:
             failures.add(value)
 
-    terminal = [r for r in rows if r['gate'] in ('summary-record', 'host-cleanup')]
-    if (len(terminal) != 2 or terminal != rows[-2:] or
-            [r['gate'] for r in terminal] != ['summary-record', 'host-cleanup']):
+    terminal_gates = ['summary-record', 'summary', 'host-cleanup']
+    terminal = [r for r in rows if r['gate'] in terminal_gates]
+    if [r['gate'] for r in terminal] != terminal_gates or terminal != rows[-3:]:
         problems.append('missing duplicate or misplaced terminal evidence')
     else:
         status(terminal[0]['status'], 'summary record did not pass')
-        status(terminal[1]['status'], 'host cleanup did not pass')
+        status(terminal[1]['status'], 'container summary did not pass')
+        status(terminal[2]['status'], 'host cleanup did not pass')
+        projected_roots = {name: root.get('status') for name, root in roots.items() if isinstance(root, dict)}
+        if (terminal[0].get('record') != record or terminal[1].get('roots') != projected_roots
+                or terminal[1].get('controls') != record.get('controls')):
+            problems.append('terminal summary does not match the record')
 
     if not exact_pass(record.get('controls'), CONTROLS):
         problems.append('mandatory controls incomplete')
