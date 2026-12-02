@@ -1,0 +1,27 @@
+{
+  "decision": "OD-Q2R-V06-RESIDUAL-CLOSURE-02",
+  "db": {
+    "sha256": "a9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db",
+    "bytes": 212364345,
+    "hydrated_sha256": "269359ef718c44aea7988720fb0b443dc68f30fe3f84e36e7b3377fac7bb2254",
+    "schema": "v6.1.10",
+    "built": "2026-12-02T06:27:14Z"
+  },
+  "scheduled_new_outputs": [
+    "axios"
+  ],
+  "planned_matches": {
+    "axios": {
+      "name": "axios",
+      "version": "1.16.0",
+      "purl": "pkg:npm/axios@1.16.0",
+      "advisory": [
+        "GHSA-gcfj-64vw-6mp9",
+        "CVE-2026-67320"
+      ],
+      "expect": true
+    }
+  },
+  "scope": "Exact upstream package.json independently bound to the published setup-terraform Webpack module 7269. Metadata-only, no Bundle runtime.",
+  "execution_count": 1
+}

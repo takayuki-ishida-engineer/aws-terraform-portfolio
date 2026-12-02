@@ -1,0 +1,23 @@
+[
+  {
+    "path": "action.yml",
+    "git_blob": "ef1cd42b799c7e9ebadc004874225d75c162887d",
+    "mode": "100644",
+    "size": 1410,
+    "sha256": "58857435ba4ba181aed7b2af574bc947afd723f680dd0db40752f4acb714d651"
+  },
+  {
+    "path": "dist/index.js",
+    "git_blob": "22e9073ce92922b73befce7551cd3e4e594026c4",
+    "mode": "100644",
+    "size": 2423395,
+    "sha256": "52c9c8e12291795eebab7b0b59976eb5bce06adffe7bcd9d6177d06b6480be00"
+  },
+  {
+    "path": "package-lock.json",
+    "git_blob": "1443c79ca9cd5a072cb973814ee6d502e6716667",
+    "mode": "100644",
+    "size": 273257,
+    "sha256": "4252300c85533172fd616bc5d28cf12e540c80748098e2104dd404cbdc6653a7"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "layout_paths": {
+    "blobs/sha256/19779c2048ac8f89a971bba22e0133cb8b8ddd99b97ed01c809fe339a7cd79d4": "19779c2048ac8f89a971bba22e0133cb8b8ddd99b97ed01c809fe339a7cd79d4",
+    "blobs/sha256/1a260d0d94b34665b162ff8b7db04349d8b18f90f48c172c1e12753c91aa7068": "1a260d0d94b34665b162ff8b7db04349d8b18f90f48c172c1e12753c91aa7068",
+    "blobs/sha256/e9f7ae6ab645fa1319d39dd0c62cdea6180ebcdcf7bf36098e33df926b564f79": "e9f7ae6ab645fa1319d39dd0c62cdea6180ebcdcf7bf36098e33df926b564f79",
+    "blobs/sha256/f30533c168d6ccaffc48d55dac13e5a13cb7f8e0a7ecd0f83a8fceda30bc7ce7": "f30533c168d6ccaffc48d55dac13e5a13cb7f8e0a7ecd0f83a8fceda30bc7ce7",
+    "index.json": "998cfb29010fc1a1421f58dea3335ef187d5d15c4dacdb803104d73ac3c3b83b",
+    "oci-layout": "18f0797eab35a4597c1e9624aa4f15fd91f6254e5538c1e0d193b2a95dd4acc6"
+  },
+  "expected_packages": [
+    [
+      "qualified-fixture-live",
+      "2.0"
+    ]
+  ],
+  "cataloger": "dpkg-db-cataloger",
+  "expected_ghost_absent": true,
+  "target": "synthetic only; current absolute path rejection retained"
+}

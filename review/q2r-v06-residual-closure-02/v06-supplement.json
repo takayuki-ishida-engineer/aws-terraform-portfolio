@@ -1,0 +1,300 @@
+{
+  "gate": "HOLD",
+  "exit": 1,
+  "cases": [
+    {
+      "case": "COV-GO",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-OS",
+      "previous_status": "PARTIAL",
+      "supplement": "PARTIAL"
+    },
+    {
+      "case": "COV-PY",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-ACTION",
+      "previous_status": "HOLD",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-JAR",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-OCI",
+      "previous_status": "HOLD",
+      "supplement": "HOLD"
+    },
+    {
+      "case": "COV-SBOM",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "NEG-INPUT",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "NEG-DB-MISSING",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "NEG-DB-EXPIRED",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "REPRO",
+      "previous_status": "PASS",
+      "supplement": "PASS"
+    }
+  ],
+  "axios_matching_tuple": [
+    {
+      "name": "axios",
+      "version": "1.16.0",
+      "purl": "pkg:npm/axios@1.16.0",
+      "id": "GHSA-gcfj-64vw-6mp9",
+      "aliases": [
+        "CVE-2026-67320"
+      ]
+    }
+  ],
+  "checks": {
+    "F06": {
+      "os-old": {
+        "capture_sha256": "f3b1ecf693527be4dd1c4370c49e3f75ed77c10af4f60124d86b6b1082b0d137",
+        "version": "1:9.6p1-3ubuntu13.2",
+        "source_version": "1:9.6p1-3ubuntu13.2",
+        "source_package": "openssh",
+        "identity": "ubuntu:noble:amd64:openssh-server:openssh",
+        "cataloger": "dpkg-db-cataloger",
+        "expected_cve_detected": true
+      },
+      "os-fixed": {
+        "capture_sha256": "45db2e1460319e8f166ab00df06ad39094d100c67f0fa5df264f8a9186176c76",
+        "version": "1:9.6p1-3ubuntu13.3",
+        "source_version": "1:9.6p1-3ubuntu13.3",
+        "source_package": "openssh",
+        "identity": "ubuntu:noble:amd64:openssh-server:openssh",
+        "cataloger": "dpkg-db-cataloger",
+        "expected_cve_detected": false
+      }
+    },
+    "F07": {
+      "opaque_outer_zip_sha256": "a1ac8438643189b8e44a778879a9ff918e974feec811dfac29d6af8d1a4f1933",
+      "witness": {
+        "member_path": "kafka-connect-aws-s3-11.7.3/kafka-connect-aws-s3-assembly-11.7.3.jar",
+        "member_sha256": "e4a568c101f9dc006a8817796016ba1bafea8d88f2ce3ee47cd74ae415c678ee",
+        "opened_member_sha256": "e4a568c101f9dc006a8817796016ba1bafea8d88f2ce3ee47cd74ae415c678ee"
+      },
+      "located": [
+        "kafka-connect-aws-s3-11.7.3/kafka-connect-aws-s3-assembly-11.7.3.jar:/lenses.jar"
+      ],
+      "new_scans": 0
+    },
+    "F08": [
+      {
+        "tuple": [
+          "go.opentelemetry.io/otel",
+          "1.46.0",
+          "GO-2026-6975"
+        ],
+        "source_sha256": "5bb408f5e093c6839b598c05dc9354cc267aa3f8fc14f3452690b836c69a85c6",
+        "requirements": [
+          {
+            "import": "go.opentelemetry.io/otel/baggage",
+            "package_present": false,
+            "required_symbols": [
+              "Parse",
+              "parseMember"
+            ],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "go.opentelemetry.io/otel/propagation",
+            "package_present": true,
+            "required_symbols": [
+              "Baggage.Extract"
+            ],
+            "matched_symbols": [],
+            "intersects": false
+          }
+        ]
+      },
+      {
+        "tuple": [
+          "golang.org/x/crypto",
+          "0.58.0",
+          "GO-2026-5932"
+        ],
+        "source_sha256": "bde8769150ec1368d9a8dbd61fbbde52296de692c57147e02e3ae295e1981f11",
+        "requirements": [
+          {
+            "import": "golang.org/x/crypto/openpgp",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "golang.org/x/crypto/openpgp/packet",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "golang.org/x/crypto/openpgp/armor",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "golang.org/x/crypto/openpgp/clearsign",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "golang.org/x/crypto/openpgp/errors",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "golang.org/x/crypto/openpgp/elgamal",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          },
+          {
+            "import": "golang.org/x/crypto/openpgp/s2k",
+            "package_present": false,
+            "required_symbols": [],
+            "matched_symbols": [],
+            "intersects": false
+          }
+        ]
+      },
+      {
+        "tuple": [
+          "golang.org/x/net",
+          "0.61.0",
+          "GO-2026-6860"
+        ],
+        "source_sha256": "443304c129b9540dc46d28392b973a136db90644019dc20c3e25941833d49df3",
+        "requirements": [
+          {
+            "import": "golang.org/x/net/html",
+            "package_present": false,
+            "required_symbols": [
+              "Parse",
+              "ParseFragment",
+              "ParseFragmentWithOptions",
+              "ParseWithOptions",
+              "parser.addText",
+              "parser.fosterParent",
+              "parser.parse"
+            ],
+            "matched_symbols": [],
+            "intersects": false
+          }
+        ]
+      },
+      {
+        "tuple": [
+          "golang.org/x/net",
+          "0.61.0",
+          "GO-2026-6866"
+        ],
+        "source_sha256": "c0d687be9779f000941b6c847646075598b659cdd51476951559208956bd0f82",
+        "requirements": [
+          {
+            "import": "golang.org/x/net/html",
+            "package_present": false,
+            "required_symbols": [
+              "Render",
+              "childTextNodesAreLiteral"
+            ],
+            "matched_symbols": [],
+            "intersects": false
+          }
+        ]
+      }
+    ],
+    "F09": {
+      "axios": "PASS in current measured scope",
+      "historical": "DB stage age and fixed execution source retained. Per-case timestamps and emitted effective-config receipt absent in earlier runs.",
+      "current_receipt": {
+        "observed_utc": "2026-12-02T22:51:55.870256+00:00",
+        "archive_sha256": "a9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db",
+        "hydrated_sha256": "269359ef718c44aea7988720fb0b443dc68f30fe3f84e36e7b3377fac7bb2254",
+        "effective_offline": {
+          "network": "none",
+          "app_auto_update": false,
+          "db_auto_update": false,
+          "validate_age": true,
+          "max_age_hours": 24
+        },
+        "elapsed_db_age_seconds": 59081
+      }
+    },
+    "F10": {
+      "grype": {
+        "repetitions": 2,
+        "mode": "reused historical repeated-execution receipt",
+        "new_executions": 0,
+        "full_per_repeat_tuple_stream_available": false
+      },
+      "cosign": {
+        "repetitions": 2,
+        "mode": "reused historical repeated-execution receipt",
+        "new_executions": 0,
+        "full_per_repeat_tuple_stream_available": false
+      },
+      "python": {
+        "repetitions": 2,
+        "mode": "reused historical repeated-execution receipt",
+        "new_executions": 0,
+        "full_per_repeat_tuple_stream_available": false
+      },
+      "os-old": {
+        "repetitions": 2,
+        "mode": "reused historical repeated-execution receipt",
+        "new_executions": 0,
+        "full_per_repeat_tuple_stream_available": false
+      },
+      "os-fixed": {
+        "repetitions": 2,
+        "mode": "reused historical repeated-execution receipt",
+        "new_executions": 0,
+        "full_per_repeat_tuple_stream_available": false
+      },
+      "pyjwt": {
+        "repetitions": 2,
+        "mode": "reused historical repeated-execution receipt",
+        "new_executions": 0,
+        "full_per_repeat_tuple_stream_available": false
+      }
+    }
+  },
+  "remaining": {
+    "COV-OCI": "actual subject known absolute entry fails unchanged guard; synthetic result is not real coverage",
+    "COV-OS": "no real Karpenter RPM NEVRA or WAL completion evidence"
+  }
+}

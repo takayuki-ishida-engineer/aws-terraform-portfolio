@@ -1,0 +1,23 @@
+{
+  "old": {
+    "records/v06-result.json": "0cc8cf56500d55141273844eab97a75f7080fb03c7ffb3dd7f4fe58888e76334",
+    "records/matching-input-pins.json": "294e69a9e9d8799d34d034cffca6c62b3e2c2fe68322ac789988633b2d294302",
+    "records/matching-results.jsonl": "a427e67aafddb1b21f8578cefff7f19579f546f08711e1a6eb401ff45009f78f",
+    "records/symbol-delta.json": "e2ad99b381ae43d576c736894a3de625df4e20a4700bb39f83b0c74a429fe4e4",
+    "match-in/os-old.json": "f3b1ecf693527be4dd1c4370c49e3f75ed77c10af4f60124d86b6b1082b0d137",
+    "match-in/os-fixed.json": "45db2e1460319e8f166ab00df06ad39094d100c67f0fa5df264f8a9186176c76"
+  },
+  "previous": {
+    "records/jar-plan.json": "ca5054feb6b7832be80738616048bd9040c2abaf5e19ff08379bed08856ac18b",
+    "jar-match-in/lenses.json.gz": "528dce3a00f85b48fa0ade04eea6f965924ffd1ed98b17fc022c4071e6fa03da",
+    "records/jar-catalog-result.json": "70c160003724c2bb024352f5cc86d3836e7df7334810f672fcefd05989bb7898",
+    "match-in/cosign.json.gz": "e492716afc28112f500b2a390c165dbedf405750a46b30025f71c1fa208d7c90",
+    "records/catalog-result.json": "29b237a55830d66f75f66d6c53c068ac7810198a5e596219a902fd3fcc691a38",
+    "records/match-result.jsonl": "f1f61e447ff77f1864ceb6dd8fdf4417bc2d428419054cbd9268170423427d8b"
+  },
+  "current": {
+    "axios-match-results.jsonl": "1c5136beeb1376fc69d699b9111c7091072ead5ce181453f0a831be58e04fe02",
+    "axios-expected.json": "70bcf2615c24ccaf37469737a732350c7f473a5bd0897be655f67e34651048cb",
+    "new-catalog-receipts.json": "c57d28ab5240e9fbe13fa4f0c73bc24bfe4d594161d244060c7b21a0537f7131"
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "case": "relative",
+    "expected": "ACCEPT",
+    "actual": "ACCEPT",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "absolute",
+    "expected": "ABSOLUTE_ENTRY_REJECTED",
+    "actual": "ABSOLUTE_ENTRY_REJECTED",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "traversal",
+    "expected": "ENTRY_OUTSIDE_VIRTUAL_ROOT",
+    "actual": "ENTRY_OUTSIDE_VIRTUAL_ROOT",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "symlink_inside",
+    "expected": "ACCEPT",
+    "actual": "ACCEPT",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "symlink_sentinel",
+    "expected": "HOST_SENTINEL_PATH_REJECTED",
+    "actual": "HOST_SENTINEL_PATH_REJECTED",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "symlink_parent",
+    "expected": "LINK_PARENT_REJECTED",
+    "actual": "LINK_PARENT_REJECTED",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "hardlink_inside",
+    "expected": "ACCEPT",
+    "actual": "ACCEPT",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "hardlink_parent",
+    "expected": "LINK_PARENT_REJECTED",
+    "actual": "LINK_PARENT_REJECTED",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  },
+  {
+    "case": "special",
+    "expected": "SPECIAL_FILE_REJECTED",
+    "actual": "SPECIAL_FILE_REJECTED",
+    "method": "guard fixture fields only",
+    "scanner_invocations": 0
+  }
+]

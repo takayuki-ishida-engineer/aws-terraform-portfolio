@@ -1,0 +1,27 @@
+{
+  "ghsa_id": "GHSA-gcfj-64vw-6mp9",
+  "cve_id": "CVE-2026-67320",
+  "vulnerabilities": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "axios"
+      },
+      "vulnerable_version_range": ">= 0.31.1, < 0.33.0",
+      "first_patched_version": "0.33.0",
+      "vulnerable_functions": []
+    },
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "axios"
+      },
+      "vulnerable_version_range": ">= 1.15.2, < 1.18.0",
+      "first_patched_version": "1.18.0",
+      "vulnerable_functions": []
+    }
+  ],
+  "severity": "high",
+  "html_url": "https://github.com/advisories/GHSA-gcfj-64vw-6mp9",
+  "official_body_sha256": "cfb66a095b09058ec2ca332c2441cb773be3572b7ce67e3856b4304024c94e9b"
+}

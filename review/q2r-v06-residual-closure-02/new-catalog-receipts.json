@@ -1,0 +1,94 @@
+[
+  {
+    "case": "axios",
+    "exit": 0,
+    "source_type": "directory",
+    "source": "dir:/mnt/axios",
+    "expected": [
+      [
+        "axios",
+        "1.16.0"
+      ]
+    ],
+    "actual": [
+      [
+        "axios",
+        "1.16.0"
+      ]
+    ],
+    "isolation": {
+      "network": "none",
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "effective_caps": 0,
+      "docker_socket": "absent"
+    },
+    "capture_sha256": "51e98c05acbd0c69c0fec1069ae67e5cbb77de234ff9353050c477d3d5f6d390",
+    "used_catalogers": {
+      "requested": {
+        "default": [
+          "javascript-package-cataloger"
+        ],
+        "removal": [
+          "deb-archive-cataloger",
+          "file"
+        ]
+      },
+      "used": [
+        "javascript-package-cataloger"
+      ]
+    },
+    "archive_depth": 0,
+    "sentinel_intact": true
+  },
+  {
+    "case": "oci-positive",
+    "exit": 0,
+    "source_type": "image",
+    "source": "oci-dir:/mnt/layout",
+    "expected": [
+      [
+        "qualified-fixture-live",
+        "2.0"
+      ]
+    ],
+    "actual": [
+      [
+        "qualified-fixture-live",
+        "2.0"
+      ]
+    ],
+    "isolation": {
+      "network": "none",
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "effective_caps": 0,
+      "docker_socket": "absent"
+    },
+    "capture_sha256": "ace489cc28948ed22ee91fdf12ec718e693416dcc1e839019cb9b72fddb5d0cb",
+    "used_catalogers": {
+      "requested": {
+        "default": [
+          "dpkg-db-cataloger"
+        ],
+        "removal": [
+          "deb-archive-cataloger",
+          "file"
+        ]
+      },
+      "used": [
+        "dpkg-db-cataloger"
+      ]
+    },
+    "archive_depth": 0,
+    "sentinel_intact": true
+  }
+]

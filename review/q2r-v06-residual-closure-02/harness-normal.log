@@ -1,0 +1,19 @@
+test_db_changed (__main__.EvidenceChecks.test_db_changed) ... ok
+test_db_expired (__main__.EvidenceChecks.test_db_expired) ... ok
+test_db_online (__main__.EvidenceChecks.test_db_online) ... ok
+test_db_valid (__main__.EvidenceChecks.test_db_valid) ... ok
+test_duplicate_os (__main__.EvidenceChecks.test_duplicate_os) ... ok
+test_jar_fake_location (__main__.EvidenceChecks.test_jar_fake_location) ... ok
+test_jar_wrong_nested_bytes (__main__.EvidenceChecks.test_jar_wrong_nested_bytes) ... ok
+test_known_import_no_symbol (__main__.EvidenceChecks.test_known_import_no_symbol) ... ok
+test_repro_missing_witness (__main__.EvidenceChecks.test_repro_missing_witness) ... ok
+test_repro_reuses (__main__.EvidenceChecks.test_repro_reuses) ... ok
+test_unique_os (__main__.EvidenceChecks.test_unique_os) ... ok
+test_wrong_module (__main__.EvidenceChecks.test_wrong_module) ... ok
+test_wrong_os_digest (__main__.EvidenceChecks.test_wrong_os_digest) ... ok
+test_wrong_os_source (__main__.EvidenceChecks.test_wrong_os_source) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.002s
+
+OK
