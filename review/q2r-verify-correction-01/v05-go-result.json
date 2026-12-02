@@ -1,0 +1,253 @@
+{
+ "all_cases_present": true,
+ "engine": "go-tuf/v2 v2.4.2 Updater (real); offline Fetcher",
+ "ref_time": "2026-12-02T17:54:10Z",
+ "results": [
+  {
+   "id": "POS-01",
+   "case": "full update from root v15; verified target written",
+   "outcome": "ACCEPT",
+   "must_request": [
+    "/16.root.json",
+    "/timestamp.json",
+    "/166.snapshot.json",
+    "/14.targets.json",
+    "/targets/6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json"
+   ],
+   "target_written": true,
+   "measured": {
+    "outcome": "ACCEPT",
+    "requests": [
+     "/16.root.json",
+     "/17.root.json",
+     "/timestamp.json",
+     "/166.snapshot.json",
+     "/14.targets.json",
+     "/targets/6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json"
+    ],
+    "target_dir_files": [
+     "trusted_root.json"
+    ],
+    "target_written_exact_digest": true
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "POS-02",
+   "case": "valid cache reuse of POS-01 (equal-version timestamp discarded, cached snapshot/targets/target reused)",
+   "outcome": "ACCEPT",
+   "must_request": [
+    "/timestamp.json"
+   ],
+   "must_not_request": [
+    "/166.snapshot.json",
+    "/14.targets.json",
+    "/targets/6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json"
+   ],
+   "target_written": true,
+   "measured": {
+    "outcome": "ACCEPT",
+    "requests": [
+     "/17.root.json",
+     "/timestamp.json"
+    ],
+    "target_dir_files": [
+     "trusted_root.json"
+    ],
+    "target_written_exact_digest": true,
+    "cached_target_found_before_download": true
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "V05-07",
+   "case": "root rollback: v15 served in the v17 slot",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrBadVersionNumber",
+   "reason_substring": "expected 17, got 15",
+   "target_written": false,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrBadVersionNumber",
+    "error": "bad version number error: bad version number, expected 17, got 15",
+    "requests": [
+     "/17.root.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "V05-08",
+   "case": "freeze: cached timestamp v850 stale (ref time after expiry), remote replays the same version",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrExpiredMetadata",
+   "reason_substring": "timestamp.json is expired",
+   "must_not_request": [
+    "/166.snapshot.json",
+    "/14.targets.json"
+   ],
+   "target_written": false,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrExpiredMetadata",
+    "error": "expired metadata error: timestamp.json is expired",
+    "requests": [
+     "/17.root.json",
+     "/timestamp.json",
+     "/166.snapshot.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": false,
+   "status": "FAIL"
+  },
+  {
+   "id": "V05-09",
+   "case": "timestamp replay: older signed timestamp v845 against cached v850",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrBadVersionNumber",
+   "reason_substring": "new timestamp version 845 must be \u003e= 850",
+   "must_not_request": [
+    "/166.snapshot.json"
+   ],
+   "target_written": false,
+   "measured": {
+    "outcome": "NOT_RUN",
+    "requests": null,
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": false,
+   "status": "NOT_TESTED_FIXTURE_ABSENT"
+  },
+  {
+   "id": "V05-10",
+   "case": "timestamp expiration: fresh fetch, ref time = timestamp.expires + 1s",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrExpiredMetadata",
+   "reason_substring": "timestamp.json is expired",
+   "must_not_request": [
+    "/166.snapshot.json"
+   ],
+   "target_written": false,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrExpiredMetadata",
+    "error": "expired metadata error: timestamp.json is expired",
+    "requests": [
+     "/16.root.json",
+     "/17.root.json",
+     "/timestamp.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "V05-11",
+   "case": "root threshold: v16 with 2 of 3 required signatures",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrUnsignedMetadata",
+   "reason_substring": "not enough signatures, got 2, want 3",
+   "target_written": false,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrUnsignedMetadata",
+    "error": "unsigned metadata error: Verifying root failed, not enough signatures, got 2, want 3",
+    "requests": [
+     "/16.root.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "V05-12",
+   "case": "wrong target digest, same length",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrLengthOrHashMismatch",
+   "reason_substring": "hash verification failed",
+   "target_written": false,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrLengthOrHashMismatch",
+    "error": "length/hash verification error: hash verification failed - mismatch for algorithm sha256",
+    "requests": [
+     "/16.root.json",
+     "/17.root.json",
+     "/timestamp.json",
+     "/166.snapshot.json",
+     "/14.targets.json",
+     "/targets/6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "AUX-SNAPSHOT-REPLAY",
+   "case": "snapshot v165 served where timestamp requires v166",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrBadVersionNumber",
+   "reason_substring": "expected 166, got 165",
+   "target_written": false,
+   "auxiliary": true,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrBadVersionNumber",
+    "error": "bad version number error: expected 166, got 165",
+    "requests": [
+     "/16.root.json",
+     "/17.root.json",
+     "/timestamp.json",
+     "/166.snapshot.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": true,
+   "status": "PASS"
+  },
+  {
+   "id": "AUX-ROOT-EXPIRED",
+   "case": "ref time after final root expiry",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrExpiredMetadata",
+   "reason_substring": "final root.json is expired",
+   "target_written": false,
+   "auxiliary": true,
+   "measured": {
+    "outcome": "REJECT",
+    "error_type": "*metadata.ErrExpiredMetadata",
+    "error": "expired metadata error: final root.json is expired",
+    "requests": [
+     "/16.root.json",
+     "/17.root.json",
+     "/timestamp.json"
+    ],
+    "target_dir_files": null,
+    "target_written_exact_digest": false
+   },
+   "pass": true,
+   "status": "PASS"
+  }
+ ],
+ "summary": {
+  "FAIL": 1,
+  "NOT_TESTED_FIXTURE_ABSENT": 1,
+  "PASS": 8
+ },
+ "timestamp_fixture_version": 850
+}

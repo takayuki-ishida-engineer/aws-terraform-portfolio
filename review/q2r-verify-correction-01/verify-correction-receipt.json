@@ -1,0 +1,86 @@
+{
+ "decision": "OD-Q2R-VERIFY-CORRECTION-01",
+ "review_base": "fe8809bd9db79f37b6f979e2cea70af7a776143c",
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "formal_gate_releases": 0,
+ "reuse": {
+  "go": "1.27.4 sha256 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+  "closure": "13 modules unchanged (buildinfo identical module set/h1 to fe8809bd receipt)",
+  "go.mod_sha256": "4e972f67e0f90ba09b0915d2c1be3c64af7ce62976eafb0f522e076704329bc2",
+  "go.sum_sha256": "46338d09ce789b980c43551e67395f379e4ef25afbcce328e96624bd27365edd",
+  "closure_reexplored": false
+ },
+ "findings_resolution": {
+  "POS-02": "RESOLVED: cache from POS-01 kept; requests only /17.root.json probe and /timestamp.json (equal version discarded); FindCachedTarget returned the verified target; no snapshot/targets/target download",
+  "negative_assertion": "RESOLVED: pass requires outcome + exact error type + reason substring + request constraints from the pre-fixed matrix (expected-matrix.json written before execution)",
+  "target_write": "RESOLVED: every negative asserts an empty targets directory (incl. V05-12 digest mismatch)",
+  "V05-09": "IMPLEMENTED as timestamp replay (v845 vs cached v850, expected ErrBadVersionNumber 'new timestamp version 845 must be >= 850'); NOT_TESTED: retained v845 (sha256 d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc) is not in any published object and the CDN still serves v850; harness verifies the fixture digest before use",
+  "V05-10": "RESOLVED: timestamp expiration (fresh fetch, ref = expires+1s) -> ErrExpiredMetadata 'timestamp.json is expired'",
+  "auxiliary": "snapshot replay and root expiration retained as AUX cases (PASS)"
+ },
+ "measured": {
+  "summary": {
+   "FAIL": 1,
+   "NOT_TESTED_FIXTURE_ABSENT": 1,
+   "PASS": 8
+  },
+  "ref_time": "2026-12-02T17:54:10Z",
+  "timestamp_fixture_version": 850,
+  "binary_sha256": "38ba33d50f6eab718d36969801b53b96f12faa6c39a9c18441f26873df8278ef",
+  "result_sha256": "c98e081bd19941d822b1aa107fa176956802676fb3524f86518ec2ba4ffe4e65",
+  "expected_matrix_sha256": "98a61dcc7b9e38a2e76216e53af0086a01ff72755fe97e9eede34715eed227db",
+  "isolation": "iso_run.sh cd4ae4c9... network none, GOPROXY=off, go vet + -trimpath build, CPU 600 s, AS 8192 MiB"
+ },
+ "fail_V05-08": {
+  "pre_fixed_assertion_failed": "must_not_request /166.snapshot.json",
+  "matched": [
+   "REJECT",
+   "*metadata.ErrExpiredMetadata",
+   "timestamp.json is expired",
+   "no targets.json request",
+   "no target file"
+  ],
+  "root_cause": "go-tuf v2.4.2 updater.loadSnapshot: local snapshot UpdateSnapshot fails (final timestamp expired) -> downloads remote snapshot -> UpdateSnapshot fails again with the same expiry error. The snapshot bytes are fetched but never trusted. The pre-fixed request constraint was an incorrect expectation of library flow.",
+  "proposed_corrected_expectation": "V05-08 must_not_request /14.targets.json and /targets/*; snapshot request allowed. Requires ChatGPT Decision before re-run (expectation not changed post hoc)."
+ },
+ "python_equivalence": {
+  "fixture_difference": "Python used retained timestamp v845 (d195f2b0...); Go uses v850 (cd8957ad...). Both reference snapshot v166 and targets v14 with identical digests; root 15/16 and trusted_root identical.",
+  "condition_level": {
+   "V05-07": "version decrease detected (root)",
+   "V05-08": "stale cached timestamp past expiry with equal-version replay",
+   "V05-09": "older signed timestamp than cached (requires v845 for Go; Python measured)",
+   "V05-10": "timestamp expiry at ref = expires+1s, relative to each fixture's own expires",
+   "V05-11": "threshold 2<3 on root v16",
+   "V05-12": "same-length wrong target digest"
+  },
+  "limit": "Exact Python case definitions are retained only in the Codex environment (h01-python-v05-more.json, not public); equivalence is shown at the declared-condition level. Codex must confirm Python definitions map to this table."
+ },
+ "v02": {
+  "module_closure_authenticity": "SATISFIED (GitHub go.sum + proxy.golang.org bytes + sum.golang.org log, 13/13) - this is source authenticity of the Go TUF harness, not Cosign binary publisher trust",
+  "sigstore_python_4.5.1": "SATISFIED V02(a): wheel sha256 02e000197b34980f1d382741d6f83c2fecbcef7debf7304f36a5253f3c892cd9 identical on PyPI (non-GitHub) and GitHub Releases (113192 bytes); fetched only for digest comparison, deleted, not executed",
+  "cosign_3.1.4_binary": "NOT SATISFIED: publisher digest 424e2c97... only from GitHub Releases; Rekor entry is transparency evidence, not a second distribution infrastructure",
+  "decision_candidates": [
+   {
+    "id": "D-V02-A",
+    "proposal": "First verifier pair = sigstore-python 4.5.1 (V02(a) satisfied) + Go go-tuf harness (source-authenticated); Cosign binary auxiliary only (no first-verifier role). For Sigstore signature V04 second implementation, extend Go harness with sigstore-go v1.3.0 verify from the Cosign go.sum set (new closure resolution under the same gate)",
+    "acquisition": "sigstore-go v1.3.0 package closure modules from Cosign go.sum only"
+   },
+   {
+    "id": "D-V02-B",
+    "proposal": "Reproduce cosign v3.1.4 linux-amd64 from proxy.golang.org source with go1.27.3 (SBOM) and release ldflags/-trimpath; equal digest 424e2c97... = non-GitHub second path",
+    "acquisition": "go1.27.3 toolchain + all cosign main-package modules from Cosign go.sum"
+   },
+   {
+    "id": "D-V02-C",
+    "proposal": "Rekor inclusion (trusted_root 6494e21e) verified by both implementations as additional transparency evidence only; does not by itself satisfy V02(a)"
+   }
+  ]
+ },
+ "temurin": {
+  "status": "NOT_PERFORMED_AGE",
+  "age_floor": "2026-12-02T20:39:00Z",
+  "observed_utc": "2026-12-02T18:4xZ (before floor)",
+  "handover": "follow-on step: JDK-only isolated qualification after floor with fixed digest 0b0ac5ea... and gpgv 3B04D753...; separate from B06 worker classpath"
+ },
+ "files": {}
+}

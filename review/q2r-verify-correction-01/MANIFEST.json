@@ -1,0 +1,27 @@
+{
+ "decision": "OD-Q2R-VERIFY-CORRECTION-01",
+ "review_base": "fe8809bd9db79f37b6f979e2cea70af7a776143c",
+ "publication_authorized": false,
+ "files": {
+  "buildinfo.txt": {
+   "bytes": 1480,
+   "sha256": "6c6fba0601fa6254c3708a493899efbde10fd9d1c2ca507d07a620247db9253d"
+  },
+  "expected-matrix.json": {
+   "bytes": 2964,
+   "sha256": "98a61dcc7b9e38a2e76216e53af0086a01ff72755fe97e9eede34715eed227db"
+  },
+  "gotufv05-main.go": {
+   "bytes": 12445,
+   "sha256": "6c813b6eab23c06ab5e14d3ecb042dcb977f2887db07994540568490889fe121"
+  },
+  "v05-go-result.json": {
+   "bytes": 7003,
+   "sha256": "c98e081bd19941d822b1aa107fa176956802676fb3524f86518ec2ba4ffe4e65"
+  },
+  "verify-correction-receipt.json": {
+   "bytes": 5920,
+   "sha256": "9de0094449ebb64a41488e84d7826850ce5c83fedaf604562431e227d8f79ea9"
+  }
+ }
+}
