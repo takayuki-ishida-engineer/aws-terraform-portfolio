@@ -14,7 +14,11 @@
       "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
       "infra/stacks/observability/tests/composition.tftest.hcl::composition_inventory",
-      "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed"
+      "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_documented_trace_route_keeps_activation_blocked",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_downgrade_extra_path_cross_site_and_tampered_evidence_are_refused",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_missing_or_duplicated_site_is_refused",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_noncanonical_host_and_wrong_header_are_refused"
     ]
   },
   "annex_test_ids": [

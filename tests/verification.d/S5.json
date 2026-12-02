@@ -14,7 +14,10 @@
       "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::existing_lake_does_not_create",
       "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_missing_org_trail",
       "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_unapproved_default_key",
-      "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::synthetic_cmk_with_org_trail"
+      "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::synthetic_cmk_with_org_trail",
+      "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_creation_personal_trail_and_other_scope_are_refused",
+      "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_existing_trail_binds_its_independent_home_region_and_owner",
+      "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_untrusted_bytes_or_incorrect_trail_coordinate_are_refused"
     ]
   },
   "annex_test_ids": [

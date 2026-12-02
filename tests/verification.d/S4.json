@@ -15,7 +15,10 @@
       "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_existing_without_reference",
       "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_unreviewed_standard",
       "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected_services",
-      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit"
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_documented_control_and_config_exclusions",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_substituted_regional_manifest_is_refused",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable"
     ]
   },
   "annex_test_ids": [

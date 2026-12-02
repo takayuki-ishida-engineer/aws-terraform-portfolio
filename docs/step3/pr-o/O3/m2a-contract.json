@@ -38,9 +38,9 @@
       "root": "ops-automation",
       "name": "approval_max_ttl_seconds",
       "type": "integer",
-      "reason": "fixture uses 3600",
-      "value": null,
-      "status": "BLOCKED"
+      "reason": "MASTER_POLICY v16.0 §17 permits approval TTL 1–900 seconds. Runtime store and exact policy readback remain blocked.",
+      "value": 900,
+      "status": "DRAFT_VALUE_FIXED"
     }
   ],
   "interface_edges": [

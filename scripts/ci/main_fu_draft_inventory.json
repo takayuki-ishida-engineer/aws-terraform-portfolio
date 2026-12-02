@@ -216,11 +216,15 @@
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_existing_without_reference",
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_unreviewed_standard",
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected_services",
-        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit"
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit",
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_documented_control_and_config_exclusions",
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_substituted_regional_manifest_is_refused",
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable"
       ],
       "test_sources": {
         "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "7a0dbfa7337668144372388b5d83d3b3325389813d9830bfe34bbb369d5e2a17",
-        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl": "dbcb48d6dd7613b71348eb868cc5c98d5fbf3230e49df30f1e1770220442525f"
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl": "dbcb48d6dd7613b71348eb868cc5c98d5fbf3230e49df30f1e1770220442525f",
+        "docs/step3/pr-s/S4/test_regional_control_binding.py": "3f3e8267b78a7e8b9b61f4063b50ad91fbdc51423fb6b870c668adbd501d07d9"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -263,11 +267,15 @@
         "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::existing_lake_does_not_create",
         "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_missing_org_trail",
         "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_unapproved_default_key",
-        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::synthetic_cmk_with_org_trail"
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::synthetic_cmk_with_org_trail",
+        "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_creation_personal_trail_and_other_scope_are_refused",
+        "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_existing_trail_binds_its_independent_home_region_and_owner",
+        "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_untrusted_bytes_or_incorrect_trail_coordinate_are_refused"
       ],
       "test_sources": {
         "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl": "7b564784a71c8f9b7665564e14937d723dc578b997554151503a1f5f27fecb80",
-        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl": "11f705d08ea37fdb31a273c4a6dfadeb3a2b516cb1a75fdc3dd5f19f9ee4dad1"
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl": "11f705d08ea37fdb31a273c4a6dfadeb3a2b516cb1a75fdc3dd5f19f9ee4dad1",
+        "docs/step3/pr-s/S5/test_security_lake_binding.py": "6f004f777aef4dfc45921c6d376e6a5ee8303c3a300b87f2ce7b1499a9fbd3aa"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -860,11 +868,16 @@
         "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
         "infra/stacks/observability/tests/composition.tftest.hcl::composition_inventory",
-        "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed"
+        "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed",
+        "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_documented_trace_route_keeps_activation_blocked",
+        "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_downgrade_extra_path_cross_site_and_tampered_evidence_are_refused",
+        "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_missing_or_duplicated_site_is_refused",
+        "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_noncanonical_host_and_wrong_header_are_refused"
       ],
       "test_sources": {
         "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl": "65de2f121c5dd72fd99717731b27ebfe2d77c5ad2e072e9c4228127f5935e1f5",
-        "infra/stacks/observability/tests/composition.tftest.hcl": "60dc37df2ec7142fcd3c28bb73f7f399e05643245c3b174f921de5eb33bd5549"
+        "infra/stacks/observability/tests/composition.tftest.hcl": "60dc37df2ec7142fcd3c28bb73f7f399e05643245c3b174f921de5eb33bd5549",
+        "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py": "61283f1e2ab1b14f635d6a061c9a8ff0f9471f3d2076d44f3debc9a27147ff7a"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -1036,13 +1049,19 @@
         "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl::composition_inventory",
-        "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed"
+        "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed",
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_approval_does_not_substitute_for_pending_or_missing_execution",
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_approval_ttl_design_max_keeps_runtime_blocked",
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_denial_expiry_failure_stopped_and_unknown_are_blocked",
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_no_task_or_retry_in_offline_machine",
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_only_verified_approval_and_success_project_completion"
       ],
       "test_sources": {
         "docs/step3/pr-o/O4/test_draft_consumption.py": "5344c15a7f4d41284c8541845a548abdb571536d76b359bd30e286609baa8503",
         "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl": "f45e9331cb82f1715fa32e114738ce1f9e1431b57f869cb7ac5ea6d077b7d75d",
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "3ff417e377d9a412fc2798042e9e3a1fefad907582d59c75a3801acc7266f5e5",
-        "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca"
+        "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca",
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py": "6dc319c963aaf48e79225857bbf0c4339df72198e17a46a70cbda33eeeef2765"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"

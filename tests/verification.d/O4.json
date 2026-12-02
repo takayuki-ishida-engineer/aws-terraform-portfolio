@@ -22,7 +22,12 @@
       "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/ops-automation/tests/composition.tftest.hcl::composition_inventory",
-      "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed"
+      "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed",
+      "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_approval_does_not_substitute_for_pending_or_missing_execution",
+      "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_approval_ttl_design_max_keeps_runtime_blocked",
+      "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_denial_expiry_failure_stopped_and_unknown_are_blocked",
+      "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_no_task_or_retry_in_offline_machine",
+      "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_only_verified_approval_and_success_project_completion"
     ]
   },
   "annex_test_ids": [
