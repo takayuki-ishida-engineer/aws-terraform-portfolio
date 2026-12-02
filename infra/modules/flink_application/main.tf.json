@@ -16,8 +16,8 @@
       "type": "object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-flink\" && var.configuration.runtime == \"FLINK-2_2\" && var.configuration.role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-flink\" && var.configuration.artifact_bucket_arn == \"arn:aws:s3:::fixture-artefacts-do-not-use\" && var.configuration.artifact_key == \"fixture/flink-not-deployable.zip\" && var.configuration.artifact_version == \"fixture-not-an-s3-version\"))}",
+        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
       }
     }
   },

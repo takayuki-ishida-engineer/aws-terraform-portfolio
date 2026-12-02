@@ -16,8 +16,8 @@
       "type": "object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-connect\" && var.configuration.artifact_bucket_arn == \"arn:aws:s3:::fixture-artefacts-do-not-use\" && var.configuration.artifact_key == \"fixture/connect-not-deployable.zip\" && var.configuration.artifact_version == \"fixture-not-an-s3-version\" && var.configuration.mcu_count == 1 && var.configuration.worker_count == 1 && var.configuration.plugin_revision == 1 && var.configuration.approved_connect_version == \"3.7.x\" && var.configuration.execution_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-connect\" && var.configuration.bootstrap_servers == \"broker.fixture.invalid:9098\" && toset(var.configuration.subnets) == toset([\"subnet-00000000000000001\", \"subnet-00000000000000002\"]) && toset(var.configuration.security_groups) == toset([\"sg-00000000000000001\"]) && tomap(var.configuration.connector_configuration) == tomap({\"connector.class\": \"fixture.NotDeployable\", \"tasks.max\": \"1\"})))}",
+        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
       }
     }
   },

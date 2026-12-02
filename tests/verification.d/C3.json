@@ -10,7 +10,9 @@
   "checks": {
     "integration_contracts": [
       "C3/catalog-contract",
-      "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/argocd_capability/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/argocd_capability/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
     ]
   },
   "annex_test_ids": [

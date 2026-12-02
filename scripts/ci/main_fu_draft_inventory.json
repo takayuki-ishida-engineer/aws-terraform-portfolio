@@ -211,10 +211,16 @@
       ],
       "test_ids": [
         "S4/catalog-contract",
-        "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+        "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::existing_guardduty_does_not_create",
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_existing_without_reference",
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_unreviewed_standard",
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected_services",
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit"
       ],
       "test_sources": {
-        "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "7a0dbfa7337668144372388b5d83d3b3325389813d9830bfe34bbb369d5e2a17"
+        "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "7a0dbfa7337668144372388b5d83d3b3325389813d9830bfe34bbb369d5e2a17",
+        "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl": "dbcb48d6dd7613b71348eb868cc5c98d5fbf3230e49df30f1e1770220442525f"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -253,10 +259,15 @@
       ],
       "test_ids": [
         "S5/catalog-contract",
-        "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+        "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::existing_lake_does_not_create",
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_missing_org_trail",
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_unapproved_default_key",
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::synthetic_cmk_with_org_trail"
       ],
       "test_sources": {
-        "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl": "7b564784a71c8f9b7665564e14937d723dc578b997554151503a1f5f27fecb80"
+        "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl": "7b564784a71c8f9b7665564e14937d723dc578b997554151503a1f5f27fecb80",
+        "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl": "11f705d08ea37fdb31a273c4a6dfadeb3a2b516cb1a75fdc3dd5f19f9ee4dad1"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -623,10 +634,13 @@
       ],
       "test_ids": [
         "C3/catalog-contract",
-        "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+        "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/argocd_capability/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+        "infra/modules/argocd_capability/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
       ],
       "test_sources": {
-        "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl": "98244ea8929f736f8ea1a20f8ddd668313c10d43a8faa95d5c8b5b1426e875ee"
+        "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl": "98244ea8929f736f8ea1a20f8ddd668313c10d43a8faa95d5c8b5b1426e875ee",
+        "infra/modules/argocd_capability/tests/q2r_qual06_mock.tftest.hcl": "cb878909fd5ec81701a788bc9fde7e5148baaec94a49177f0051379fa66a6e64"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -1219,7 +1233,11 @@
         "infra/modules/msk_cluster/tests/q2r_residual_mock.tftest.hcl::residual_unqualified_input_rejected",
         "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/data-streaming/tests/composition.tftest.hcl::composition_inventory",
-        "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed"
+        "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed",
+        "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+        "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+        "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+        "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
       ],
       "test_sources": {
         "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl": "3d4b42ac7287dc08c9534a5176eaa557dccdf4329f078dc18a7ee00cf05602ce",
@@ -1228,7 +1246,9 @@
         "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl": "ff148ecd936e9166b07349cfb0e11198666e3e554c6ade442a5b30df294dd695",
         "infra/modules/msk_cluster/tests/q2r_residual_mock.tftest.hcl": "a1ec57d0ac529b042182ba6773e00b32d9a40edffc5b48a23b41d484dfc9cbf7",
         "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl": "4a2a8593406c5beed7347774b6aa2bacca98e072284ffcac393887b67ceac11e",
-        "infra/stacks/data-streaming/tests/composition.tftest.hcl": "ee8ba0b585462966507fae5ab3764172ac07a07ce8a718b0ab57a7d508fdb76c"
+        "infra/stacks/data-streaming/tests/composition.tftest.hcl": "ee8ba0b585462966507fae5ab3764172ac07a07ce8a718b0ab57a7d508fdb76c",
+        "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl": "7fcec64e173fb6b7735c58c2a6c4d9d933e58534962f0a370b9fa5233f859de4",
+        "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl": "1b05bf1680057784c778b525545a26dca02521f0789e66b594a92a5e00c1596e"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -1341,14 +1361,20 @@
         "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",
-        "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed"
+        "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed",
+        "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+        "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+        "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+        "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
       ],
       "test_sources": {
         "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl": "f5fdd75ccd0304f5f8f04cfeeae2f684a1f5b71a6453613ef439ab3f400d2437",
         "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl": "8e84dedf52e845d4bfe8dc26ca084de92c71e1d0e7a7a5a90b915390e1a1ae88",
         "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl": "700a1cb0673b031ffb819d474cfa98aac70fc402cf7c168f1c135f033434f661",
         "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl": "2660a969a11da0bfd66e9440a2c9bc303557d9cd2af91553c1068d02ecf66c72",
-        "infra/stacks/data-warehouse/tests/composition.tftest.hcl": "3bbb826e7372f98f8197c6d84795633416b890eccab3f798066f89d7d6da2453"
+        "infra/stacks/data-warehouse/tests/composition.tftest.hcl": "3bbb826e7372f98f8197c6d84795633416b890eccab3f798066f89d7d6da2453",
+        "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl": "24f8b8df2b1f259b85706f49ba58a66ddac7b461eb9793ef13bc636f19a93e5f",
+        "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl": "a14f7d8c9cfd1df688f8a247152dcb1b80f89de0334aa28e9cddddbf3414ddde"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"

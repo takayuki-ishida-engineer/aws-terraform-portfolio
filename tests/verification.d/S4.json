@@ -10,7 +10,12 @@
   "checks": {
     "integration_contracts": [
       "S4/catalog-contract",
-      "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::existing_guardduty_does_not_create",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_existing_without_reference",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_unreviewed_standard",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected_services",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit"
     ]
   },
   "annex_test_ids": [

@@ -16,7 +16,11 @@
       "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",
-      "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed"
+      "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed",
+      "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+      "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
     ]
   },
   "annex_test_ids": [

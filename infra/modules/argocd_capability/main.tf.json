@@ -16,8 +16,8 @@
       "type": "object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string, approved_access = optional(object({ policy_arn = string, principal_arn = string, namespaces = set(string) })) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (try(var.configuration.cluster_name == \"fixture-dev-eks\" && var.configuration.capability_name == \"fixture-dev-argocd\" && var.configuration.capability_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-argocd\" && var.configuration.instance_arn == \"arn:aws:sso:::instance/ssoins-0000000000000001\" && var.configuration.approved_access.policy_arn == \"arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy\" && var.configuration.approved_access.principal_arn == \"arn:aws:iam::000000000000:role/fixture-dev-argocd\" && toset(var.configuration.approved_access.namespaces) == toset([\"workloads\"]), false)))}",
+        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
       }
     }
   },

@@ -19,7 +19,11 @@
       "infra/modules/msk_cluster/tests/q2r_residual_mock.tftest.hcl::residual_unqualified_input_rejected",
       "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/data-streaming/tests/composition.tftest.hcl::composition_inventory",
-      "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed"
+      "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed",
+      "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+      "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
     ]
   },
   "annex_test_ids": [
