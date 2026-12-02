@@ -1,0 +1,28 @@
+{
+ "decision": "OD-Q2R-REMAINING-ARTIFACT-QUALIFICATION-01",
+ "review_base": "a76c2d5e449ba3a9200001eda8cd1ec80b3dc476",
+ "publication_authorized": false,
+ "excluded_third_party_bodies": [
+  "grype archive/checksums/bundle",
+  "release.yaml/.goreleaser.yaml/docs",
+  "DB metadata body (digest recorded)"
+ ],
+ "files": {
+  "chart-oci-acquisition-manifest.json": {
+   "bytes": 21647,
+   "sha256": "aebd802c7ea73d684c441b7d7eea02acf7552e976d39afe06de87802ab39ecfc"
+  },
+  "remaining-gates.json": {
+   "bytes": 1801,
+   "sha256": "cf1eb91566d809e568351dc97195f3898992414deb649c7d94dc376bd507e2df"
+  },
+  "v06-coverage-matrix.json": {
+   "bytes": 3339,
+   "sha256": "029bd768e2ff03bbaa0d39088b3e3497873cf147fd722d0e96eeef278fc91ac1"
+  },
+  "v06-scanner-receipt.json": {
+   "bytes": 7315,
+   "sha256": "aefc1bb848b4a17cc12bfaa4624d24a446c49b6cae4576c7170b16f80eef44a4"
+  }
+ }
+}

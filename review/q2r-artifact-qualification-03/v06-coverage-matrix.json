@@ -1,0 +1,76 @@
+{
+ "decision": "OD-Q2R-REMAINING-ARTIFACT-QUALIFICATION-01",
+ "review_base": "a76c2d5e449ba3a9200001eda8cd1ec80b3dc476",
+ "implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+ "formal_gate_releases": 0,
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "rule": "fixed before execution; a category PASSes only with real cataloging of the named input AND the expected known finding (or documented zero-finding control); name-only PASS forbidden",
+ "cases": [
+  {
+   "id": "COV-GO",
+   "category": "Go binary/module",
+   "input": "grype ELF 322a7839... (self) and cosign-linux-amd64 v3.1.4 424e2c97... (qualified)",
+   "expect": "go-module packages incl. github.com/blakesmith/ar (grype) -> GHSA-8r27-mm5g-38ww; golang.org/x/crypto v0.58.0 -> GO-2026-5932 (cosign)"
+  },
+  {
+   "id": "COV-OS",
+   "category": "OS package",
+   "input": "read-only copy of a dpkg status + /etc/os-release from a qualified rootfs (first qualified OCI image after B-03; interim: executor container's Ubuntu dpkg status)",
+   "expect": "deb packages cataloged with distro=ubuntu; >=1 known OS CVE match from the DB for a pinned package version"
+  },
+  {
+   "id": "COV-PY",
+   "category": "Python package",
+   "input": "dagtest-3.3.1.lock.txt (4d1a2a38...) and sigstore-4.5.1.lock.txt (333df6e7...)",
+   "expect": "PyJWT==2.13.0 and aiohttp==3.14.3 findings present (dagtest); sigstore lock 0 findings (control)"
+  },
+  {
+   "id": "COV-ACTION",
+   "category": "Node/GitHub Action",
+   "input": ".github/workflows/*.yml at implementation 01b6166 (read-only)",
+   "expect": "github-action packages cataloged with SHA pins; vulnerability matching coverage for actions is DB-dependent: if no match capability, map to existing SHA-pin/allowlist control (safety_checks.py workflows)"
+  },
+  {
+   "id": "COV-JAR",
+   "category": "Nested archive/JAR",
+   "input": "Glue converter 2.0.2 jar b1b90073... and lenses-s3-11.7.3.zip a1ac8438... (Codex-retained, digests fixed)",
+   "expect": "nested java-archive cataloging incl. embedded kafka-clients 3.9.2 (no GHSA-5qcv), connect-api 4.1.0 metadata; snappy wrapper identity reported or recorded as unidentified"
+  },
+  {
+   "id": "COV-OCI",
+   "category": "OCI image",
+   "input": "first B-03-qualified image as OCI layout (e.g., karpenter controller index 4a7dc37f... amd64 e724af79...)",
+   "expect": "all layers cataloged; packages+findings reported; blocked until B-03 acquisition"
+  },
+  {
+   "id": "COV-SBOM",
+   "category": "SBOM",
+   "input": "cosign-linux-amd64_3.1.4 SPDX SBOM 7bf7fede...",
+   "expect": "sbom: input accepted; same Go findings as COV-GO for cosign (equivalence check)"
+  },
+  {
+   "id": "NEG-INPUT",
+   "category": "erroneous input",
+   "input": "truncated tar / non-existent path",
+   "expect": "non-zero exit, no PASS report"
+  },
+  {
+   "id": "NEG-DB-MISSING",
+   "category": "DB missing",
+   "input": "empty GRYPE_DB_CACHE_DIR, auto-update disabled",
+   "expect": "non-zero exit 'no vulnerability database'"
+  },
+  {
+   "id": "NEG-DB-EXPIRED",
+   "category": "DB expired",
+   "input": "GRYPE_DB_MAX_ALLOWED_BUILT_AGE=1s with the imported DB",
+   "expect": "non-zero exit (DB too old)"
+  },
+  {
+   "id": "REPRO",
+   "category": "reproducibility",
+   "input": "COV-GO and COV-PY twice with the same DB",
+   "expect": "identical sorted (package, version, vulnerability) sets"
+  }
+ ]
+}

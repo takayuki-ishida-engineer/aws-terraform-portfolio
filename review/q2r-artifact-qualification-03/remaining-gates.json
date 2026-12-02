@@ -1,0 +1,32 @@
+{
+ "decision": "OD-Q2R-REMAINING-ARTIFACT-QUALIFICATION-01",
+ "review_base": "a76c2d5e449ba3a9200001eda8cd1ec80b3dc476",
+ "implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+ "formal_gate_releases": 0,
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "temurin": {
+  "status": "NOT_PERFORMED_AGE",
+  "observed_utc": "2026-12-02T20:10:49Z",
+  "age_floor": "2026-12-02T20:39:00Z",
+  "reuse": "archive 0b0ac5ea..., signature fingerprint 3B04D753C9050D9A5D343F39843C48A565F8F04B, Adoptium digest, security (OpenJDK 2026-11-17 fixed by version order), source lineage",
+  "next": "JDK-only isolated qualification after the floor; separate from B06"
+ },
+ "b06_classpath_open_after_scanner_jdk": [
+  "snappy wrapper identity (40 retained fingerprints unmatched)",
+  "lenses assembly connect-api 4.1.0: 9 byte-different classes, 3 missing descriptors",
+  "MSK Connect managed worker effective classpath/classloader order (AWS-managed; local proof not possible)",
+  "Java 17 classloader witness under qualified JDK after AC-JDK-01",
+  "V06 COV-JAR scan of glue/lenses archives"
+ ],
+ "b01_current_only": {
+  "functional": "no DAG source published (A3 candidate unpublished) -> DAG compatibility NOT_TESTED; module logging_configuration fix is a Codex candidate",
+  "blocking_security": "offline isolated DAG import: 0 blocking (KEV 0; network-dependent findings not reachable); managed runtime Live-only",
+  "no_version_following": true
+ },
+ "next_batch": [
+  "Codex: verify grype bundle with qualified sigstore-python (pinned identity/issuer), acquire single DB at execution time, run v06-coverage-matrix in isolation",
+  "ChatGPT: §30 Decision on blakesmith/ar",
+  "Claude/Codex: AC-JDK-01 after 20:39Z",
+  "ChatGPT: approve Chart/OCI acquisition per manifest order; then V07 per artifact"
+ ]
+}

@@ -1,0 +1,166 @@
+{
+ "decision": "OD-Q2R-REMAINING-ARTIFACT-QUALIFICATION-01",
+ "review_base": "a76c2d5e449ba3a9200001eda8cd1ec80b3dc476",
+ "implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+ "formal_gate_releases": 0,
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "scanner": "grype 0.122.1",
+ "acquired_utc": "2026-12-02T20:08:32Z",
+ "originals": {
+  "archive": {
+   "url": "https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz",
+   "bytes": 32723797,
+   "sha256": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
+  },
+  "checksums": {
+   "bytes": 1468,
+   "sha256": "c471fd777270bf4b859bfe4c5b0eed55b07de137f10408a789432d6da706a551",
+   "archive_line_matches": true
+  },
+  "bundle": {
+   "bytes": 10218,
+   "sha256": "786f5bd1658f6547ca4dc14fd0ee83c516194a666abfbf1cefb23ca1d23406bf",
+   "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+   "rekor_log_index": 3970731808,
+   "integrated_time": 1795010930,
+   "kind": "hashedrekord 0.0.1"
+  },
+  "redistributed": false
+ },
+ "publisher_identity": {
+  "derived_before_verification_from": {
+   "release_workflow_v0.122.1": {
+    "url": "https://raw.githubusercontent.com/anchore/grype/v0.122.1/.github/workflows/release.yaml",
+    "sha256": "147902c5dd5a4c2777c3c2694d046940318927576acb8cb34ffbffb3994e8170",
+    "trigger": "workflow_dispatch on main only; id-token: write"
+   },
+   "goreleaser_v0.122.1": {
+    "sha256": "2b2e0c1c34e32ea4f80d21901aed2da2f955528108a7530accca9e15b471952b",
+    "signs": "cosign sign-blob --bundle on artifacts: checksum"
+   },
+   "official_verification_doc": {
+    "url": "https://oss.anchore.com/docs/installation/verification/",
+    "identity_regexp": "https://github\\.com/anchore/<tool-name>/\\.github/workflows/.+",
+    "issuer": "https://token.actions.githubusercontent.com"
+   }
+  },
+  "pinned_exact": {
+   "certificate_identity": "https://github.com/anchore/grype/.github/workflows/release.yaml@refs/heads/main",
+   "issuer": "https://token.actions.githubusercontent.com",
+   "source_commit": "8f3ddeddc4a4ed6314248aaf0a7c510f98db8882"
+  },
+  "bundle_certificate_observed": "SAN and extensions equal the pinned exact identity/issuer; source commit equals tag v0.122.1 (proxy.golang.org Origin) and binary vcs.revision; NotBefore 2026-11-18T14:08:50Z"
+ },
+ "signature_verification": {
+  "status": "NOT_EXECUTED_IN_CLAUDE_ENV",
+  "reason": "qualified sigstore-python 4.5.1 installed tree exists only in the Codex environment; installation in the Claude environment is not approved",
+  "executor_command": "run-qualified-python publisher path (as AC-V02-PY-01): verify bundle over grype_0.122.1_checksums.txt with explicit trusted_root 6494e21e..., identity and issuer = pinned_exact; then sha256 of archive equals checksums line",
+  "negatives": [
+   "modified checksums.txt byte -> reject",
+   "identity .../release.yaml@refs/heads/other -> reject",
+   "issuer https://accounts.google.com -> reject"
+  ]
+ },
+ "real_binary": {
+  "grype_elf_sha256": "322a7839c1c9f6c1b6ac0aa6b61a7d94139b7f24780b82a05b63caab56d4286b",
+  "equals_prior_codex_subject": true,
+  "go": "go1.27.3",
+  "vcs.revision": "8f3ddeddc4a4ed6314248aaf0a7c510f98db8882",
+  "vcs.modified": false,
+  "buildDate": "2026-11-18T14:07:06Z",
+  "deps": 319,
+  "read_with": "qualified go1.27.4 'go version -m' (grype not executed)"
+ },
+ "age": {
+  "tag_time": "2026-11-18T13:25:23Z",
+  "build_date": "2026-11-18T14:07:06Z",
+  "eligible_from": "2026-12-02T14:07:06Z",
+  "status": "PASS"
+ },
+ "license": {
+  "top_level": "Apache-2.0 (LICENSE in archive)",
+  "use": "internal verification tool; LC01-06 top-level license applies"
+ },
+ "security": {
+  "osv_queried": 320,
+  "kev": 0,
+  "findings": {
+   "github.com/blakesmith/ar@0.0.0-20190502131153-809d4375e1fb": [
+    {
+     "id": "GHSA-8r27-mm5g-38ww",
+     "sev": "HIGH",
+     "cvss": [
+      "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N"
+     ],
+     "summary": "blakesmith/ar: Denial of service through negative archive-member size",
+     "kev": [],
+     "imports": []
+    },
+    {
+     "id": "GO-2026-6905",
+     "sev": null,
+     "cvss": [],
+     "summary": "Panic on negative member size in Reader.Read in github.com/blakesmith/ar",
+     "kev": [],
+     "imports": [
+      "github.com/blakesmith/ar"
+     ]
+    }
+   ],
+   "golang.org/x/crypto@0.58.0": [
+    {
+     "id": "GO-2026-5932",
+     "sev": null,
+     "cvss": [],
+     "summary": "The golang.org/x/crypto/openpgp package is unmaintained, unsafe by design, and h",
+     "kev": [],
+     "imports": [
+      "golang.org/x/crypto/openpgp",
+      "golang.org/x/crypto/openpgp/packet",
+      "golang.org/x/crypto/openpgp/armor",
+      "golang.org/x/crypto/openpgp/clearsign"
+     ]
+    }
+   ],
+   "stdlib@1.27.3": [
+    {
+     "id": "GO-2026-6859",
+     "sev": null,
+     "cvss": [],
+     "summary": "HTTP/1 server crash due to MaxBytesReader header race in net/http",
+     "kev": [],
+     "imports": [
+      "net/http"
+     ]
+    }
+   ]
+  },
+  "dispositions": {
+   "golang.org/x/crypto GO-2026-5932": "NOT_AFFECTED: openpgp packages not used for scanning",
+   "stdlib GO-2026-6859": "NOT_AFFECTED_SCOPED: net/http server not used (no listener; network none)",
+   "github.com/blakesmith/ar GHSA-8r27-mm5g-38ww / GO-2026-6905 (HIGH, unfixed upstream)": "PROPOSED NOT_AFFECTED_SCOPED / MITIGATED: availability-only panic on negative ar member size when a .deb archive file is cataloged; scan inputs are digest/signature-verified before scanning; a panic or non-zero exit is a FAIL (fail closed), isolation contains it; no integrity/false-PASS impact. Requires ChatGPT §30 Decision; otherwise V06 HOLD"
+  },
+  "blocking_pending_decision": "blakesmith/ar disposition"
+ },
+ "isolation_plan": "iso_run.sh cd4ae4c9... (network none, empty env, masked home/tmp, ro input, rlimits); env GRYPE_DB_AUTO_UPDATE=false GRYPE_DB_VALIDATE_AGE=true GRYPE_DB_MAX_ALLOWED_BUILT_AGE=24h GRYPE_CHECK_FOR_APP_UPDATE=false GRYPE_DB_CACHE_DIR=<out>/db; confirm effective values with 'grype config' inside isolation before any scan",
+ "db": {
+  "metadata_url": "https://grype.anchore.io/databases/v6/latest.json",
+  "metadata_sha256": "39632d8d468ffb7ea42f1dc16768870e4c07ec062bb2c42c8c0dbe895bb3baf4",
+  "metadata": {
+   "status": "active",
+   "schemaVersion": "v6.1.10",
+   "built": "2026-12-02T06:27:14Z",
+   "path": "vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst",
+   "checksum": "sha256:a9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db"
+  },
+  "archive_url": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst",
+  "freshness": {
+   "built": "2026-12-02T06:27:14Z",
+   "24h_window_ends": "2026-12-03T06:27:14Z",
+   "next_update": "not provided by the v6 latest.json format -> condition = built age <= 24h at scan time"
+  },
+  "acquired": false,
+  "reason": "acquire at execution time by the executor (single approved DB); verify archive sha256 == metadata checksum, record expanded digest, import with network none, then scan; if built age > 24h at scan time, fetch the then-current single latest DB instead"
+ },
+ "v06_status": "PARTIAL: digest, identity derivation, real-binary correspondence, age, license and security screening done; signature verification and scanner execution pending; blakesmith/ar disposition pending"
+}
