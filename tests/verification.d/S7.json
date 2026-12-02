@@ -10,6 +10,8 @@
   "checks": {
     "integration_contracts": [
       "S7/catalog-contract",
+      "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
     ]

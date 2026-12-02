@@ -11,6 +11,8 @@
     "integration_contracts": [
       "A3/catalog-contract",
       "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",

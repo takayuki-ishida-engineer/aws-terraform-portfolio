@@ -10,6 +10,8 @@
   "checks": {
     "integration_contracts": [
       "C5/catalog-contract",
+      "infra/modules/rds_postgres/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/rds_postgres/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
     ]
   },

@@ -18,6 +18,8 @@
       "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_old_fence_claim_or_resource_state_is_refused",
       "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_retied_to_other_lease_or_transaction_is_refused",
       "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_string_or_missing_trusted_readback_is_refused",
+      "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/ops-automation/tests/composition.tftest.hcl::composition_inventory",
       "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed"

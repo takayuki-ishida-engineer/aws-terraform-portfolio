@@ -16,6 +16,8 @@
       "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_03",
       "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_04",
       "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
       "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed"

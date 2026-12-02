@@ -16,15 +16,15 @@
       "type": "object({ name = string, ruleset = string, database_name = string, table_name = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-quality\" && var.configuration.ruleset == \"Rules = [RowCount > 0]\" && var.configuration.database_name == \"fixture_db\" && var.configuration.table_name == \"fixture_table\")}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
     }
   },
   "resource": {
     "aws_glue_data_quality_ruleset": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "ruleset": "${each.value.ruleset}",
         "target_table": {
@@ -43,5 +43,9 @@
     "ruleset_arn": {
       "value": "${try(aws_glue_data_quality_ruleset.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-quality\" && var.configuration.ruleset == \"Rules = [RowCount > 0]\" && var.configuration.database_name == \"fixture_db\" && var.configuration.table_name == \"fixture_table\")}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
   }
 }

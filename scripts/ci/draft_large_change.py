@@ -13,6 +13,7 @@ OID = re.compile(r"[a-f0-9]{40}")
 MODES = {"100644": "blob", "100755": "blob", "120000": "blob", "160000": "commit", "040000": "tree"}
 W6_FILE = ".github/workflows/aws-emulator-rehearsal.yml"
 MAX_ENTRIES = 100_000
+GITHUB_PATH_WINDOW = 300
 
 
 def git(repo, *args):
@@ -151,6 +152,28 @@ def w6_path_plan(paths, workflow_triggers, *, result_head, result_tree):
     matching = sorted(path for path in paths if matches(path, patterns))
     return {"head": result_head, "tree": result_tree, "matches": matching, "required": bool(matching),
             "disposition": "AWAIT_EXACT_RUN_OR_AUTHORIZE_OWNER_DISPATCH" if matching else "NOT_APPLICABLE"}
+
+
+def w6_trigger_reservation(paths, workflow_triggers, *, result_head, result_tree, unchanged_workflow):
+    """Prove matching within any ordering of the documented 300-path window.
+
+    This bounds only path-filter eligibility for the planned main transition.
+    Event delivery and successful Owner-gated execution need actual readback.
+    """
+    require(unchanged_workflow is True, "w6-trigger-workflow-not-pinned")
+    plan = w6_path_plan(paths, workflow_triggers, result_head=result_head, result_tree=result_tree)
+    sample_size = min(GITHUB_PATH_WINDOW, len(paths))
+    nonmatching = len(paths) - len(plan["matches"])
+    minimum = max(0, sample_size - nonmatching)
+    if not plan["required"]:
+        status = "NOT_APPLICABLE"
+    elif minimum:
+        status = "ORDER_INDEPENDENT_PATH_MATCH"
+    else:
+        status = "HOLD_REQUIRES_SCOPED_OWNER_DISPATCH_DECISION"
+    return {**plan, "window_size": sample_size, "nonmatching": nonmatching,
+            "minimum_matches_in_window": minimum, "path_filter_status": status,
+            "execution_status": "AWAIT_EXACT_OWNER_RUN" if plan["required"] else "NOT_APPLICABLE"}
 
 
 def w6_checkpoint(plan, observed, *, latest_attempt=None, readback_tree=None, dispatch_authorized=False):

@@ -16,15 +16,15 @@
       "type": "object({ application_name = string, workflow_name = string, state_machine_role_arn = string, state_machine_definition = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.application_name == \"fixture-dev-policy\" && var.configuration.workflow_name == \"\" && var.configuration.state_machine_role_arn == \"\" && var.configuration.state_machine_definition == \"\")}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
     }
   },
   "resource": {
     "aws_appconfig_application": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.application_name}",
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"appconfig\", \"appconfig-application\")}",
@@ -34,7 +34,7 @@
     },
     "aws_sfn_state_machine": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "name": "${each.value.workflow_name}",
         "role_arn": "${each.value.state_machine_role_arn}",
         "type": "STANDARD",
@@ -50,5 +50,9 @@
     "state_machine_arn": {
       "value": "${try(aws_sfn_state_machine.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.application_name == \"fixture-dev-policy\" && var.configuration.workflow_name == \"\" && var.configuration.state_machine_role_arn == \"\" && var.configuration.state_machine_definition == \"\")}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
   }
 }

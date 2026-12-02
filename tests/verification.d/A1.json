@@ -10,6 +10,8 @@
   "checks": {
     "integration_contracts": [
       "A1/catalog-contract",
+      "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",

@@ -293,10 +293,13 @@
       "test_ids": [
         "S6/catalog-contract",
         "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
       ],
       "test_sources": {
         "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl": "0163ed064153d5b07a7f10f6a074a2a96288a70a1a7aa606da35f0779c3d39f7",
+        "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl": "24df377a5932a33dfffaea54194392a578997ca6a04992a0c11913d284346dd2",
         "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl": "387e31415712f9710e94a24998988783fcd1be0ee7f054ec26162b6a7a4b75ef"
       },
       "historic": false,
@@ -342,10 +345,13 @@
       ],
       "test_ids": [
         "S7/catalog-contract",
+        "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
       ],
       "test_sources": {
+        "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl": "7387da007157d18f4ebbb4029b5614e2f7ffbf0dc539e36c599272e3a9c6213c",
         "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl": "753f93bc4b8e0b52cbdb5dcfc1849d68683f8946dc03aae862cfa96a0036a2c9",
         "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl": "e73cfd090ecf3f94264743c2cadec03fb1461173727e93d9a44080ebc75e465c"
       },
@@ -658,6 +664,8 @@
         "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_03",
         "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_04",
         "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
         "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed"
@@ -665,6 +673,7 @@
       "test_sources": {
         "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py": "fb11c14cec7ae0f6a20c4ea6a24753ccdd2238d733f5e78e6decd0a9ad7886ad",
         "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl": "82f7931f4960c83efb85dd2d860ac4ffbfabdb52fef75afebadb5bd968f6aa41",
+        "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl": "feaef6e2195e10a884874c3bf8c0357f3ce2313efc00b5713a7eb372e9492eac",
         "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl": "d5657f73912c05ee668e162c4cec652748718553389f4c31c9be30acb1929a56",
         "infra/stacks/edge/tests/composition.tftest.hcl": "5d3cd62d8ea8fce9cf65f23a81f9015049fcf0709539d64a5f8a60f9a55776b6"
       },
@@ -706,9 +715,12 @@
       ],
       "test_ids": [
         "C5/catalog-contract",
+        "infra/modules/rds_postgres/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/rds_postgres/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
       ],
       "test_sources": {
+        "infra/modules/rds_postgres/tests/q2r_qualification_mock.tftest.hcl": "f03dea6ea6857bc3fcbc55ebbc1b865460a151c0163b76a77a9d5d6e0314a8ff",
         "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl": "319be43eb6841f3958a9a24075fe6d4b6556da42319eeb85ad098f25ecdc92e0"
       },
       "historic": false,
@@ -985,12 +997,15 @@
         "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_old_fence_claim_or_resource_state_is_refused",
         "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_retied_to_other_lease_or_transaction_is_refused",
         "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_string_or_missing_trusted_readback_is_refused",
+        "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl::composition_inventory",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed"
       ],
       "test_sources": {
         "docs/step3/pr-o/O4/test_draft_consumption.py": "5344c15a7f4d41284c8541845a548abdb571536d76b359bd30e286609baa8503",
+        "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl": "f45e9331cb82f1715fa32e114738ce1f9e1431b57f869cb7ac5ea6d077b7d75d",
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "3ff417e377d9a412fc2798042e9e3a1fefad907582d59c75a3801acc7266f5e5",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca"
       },
@@ -1123,9 +1138,12 @@
       ],
       "test_ids": [
         "O7/catalog-contract",
+        "infra/modules/eventing/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/eventing/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/eventing/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
       ],
       "test_sources": {
+        "infra/modules/eventing/tests/q2r_qualification_mock.tftest.hcl": "ca8a70eb88b7e8ddbdd6e48ec538126db860eaba83fad9e51cd115b8c8e26c87",
         "infra/modules/eventing/tests/q2r_remaining_mock.tftest.hcl": "5285ddb40fe27433c1c966e4c5ff5cbb4fc4f96a414ce6a504772d6cdb1cdef0"
       },
       "historic": false,
@@ -1171,6 +1189,8 @@
       ],
       "test_ids": [
         "A1/catalog-contract",
+        "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
@@ -1179,6 +1199,7 @@
         "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed"
       ],
       "test_sources": {
+        "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl": "3d4b42ac7287dc08c9534a5176eaa557dccdf4329f078dc18a7ee00cf05602ce",
         "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl": "6176f8a28e9bd7cbb009b2d360b13e1b478d9b997ae09a9e376764562b927b34",
         "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl": "336afac70b5721762f3ec21140c4e02ab97e2cbab38538eaf04da37b5a7f3482",
         "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl": "ff148ecd936e9166b07349cfb0e11198666e3e554c6ade442a5b30df294dd695",
@@ -1228,10 +1249,13 @@
         "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
         "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+        "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
       ],
       "test_sources": {
         "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl": "7145d5daf35e9b31b563af029a8a5c8ff29249f573b59e60f88f59d4195b46f6",
+        "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl": "c1983576eac7cbb65259e55c9bc1035e2d08f21ffc8a7f589beaaae98c5481ec",
         "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl": "b848cab3cbf7733e07f5d4895b6f1271d9861f0553178e178528d36f5f5eb111"
       },
       "historic": false,
@@ -1288,6 +1312,8 @@
       "test_ids": [
         "A3/catalog-contract",
         "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+        "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",
@@ -1295,6 +1321,7 @@
       ],
       "test_sources": {
         "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl": "f5fdd75ccd0304f5f8f04cfeeae2f684a1f5b71a6453613ef439ab3f400d2437",
+        "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl": "8e84dedf52e845d4bfe8dc26ca084de92c71e1d0e7a7a5a90b915390e1a1ae88",
         "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl": "700a1cb0673b031ffb819d474cfa98aac70fc402cf7c168f1c135f033434f661",
         "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl": "2660a969a11da0bfd66e9440a2c9bc303557d9cd2af91553c1068d02ecf66c72",
         "infra/stacks/data-warehouse/tests/composition.tftest.hcl": "3bbb826e7372f98f8197c6d84795633416b890eccab3f798066f89d7d6da2453"

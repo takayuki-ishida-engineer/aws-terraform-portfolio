@@ -13,6 +13,8 @@
       "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
       "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+      "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
     ]
   },

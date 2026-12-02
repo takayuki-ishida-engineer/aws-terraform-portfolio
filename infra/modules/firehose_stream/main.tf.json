@@ -16,15 +16,15 @@
       "type": "object({ name = string, bucket_arn = string, role_arn = string, key_arn = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-firehose\" && var.configuration.bucket_arn == \"arn:aws:s3:::fixture-data-sink\" && var.configuration.role_arn == \"arn:aws:iam::000000000000:role/fixture-owned\" && var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\")}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
     }
   },
   "resource": {
     "aws_kinesis_firehose_delivery_stream": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "destination": "extended_s3",
         "extended_s3_configuration": {
@@ -44,5 +44,9 @@
     "stream_arn": {
       "value": "${try(aws_kinesis_firehose_delivery_stream.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-firehose\" && var.configuration.bucket_arn == \"arn:aws:s3:::fixture-data-sink\" && var.configuration.role_arn == \"arn:aws:iam::000000000000:role/fixture-owned\" && var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\")}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
   }
 }

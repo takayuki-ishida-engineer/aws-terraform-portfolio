@@ -16,15 +16,15 @@
       "type": "object({ organization = string, common_name = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.organization == \"Fixture\" && var.configuration.common_name == \"ca.example.invalid\")}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
     }
   },
   "resource": {
     "aws_acmpca_certificate_authority": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "type": "SUBORDINATE",
         "certificate_authority_configuration": {
           "key_algorithm": "RSA_2048",
@@ -48,5 +48,9 @@
     "issuer_arn": {
       "value": "${try(aws_acmpca_certificate_authority.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.organization == \"Fixture\" && var.configuration.common_name == \"ca.example.invalid\")}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
   }
 }
