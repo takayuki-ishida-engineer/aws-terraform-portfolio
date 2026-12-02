@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string })",
+      "type": "object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, schemas_registry_name = optional(string) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -46,11 +46,20 @@
           }
         }
       }
+    },
+    "aws_glue_registry": {
+      "streaming": {
+        "for_each": "${try(var.configuration.schemas_registry_name, null) == null ? {} : { candidate = var.configuration.schemas_registry_name }}",
+        "registry_name": "${each.value}"
+      }
     }
   },
   "output": {
     "cluster_arn": {
       "value": "${try(aws_msk_cluster.this[\"candidate\"].arn, null)}"
+    },
+    "schemas_registry_arn": {
+      "value": "${try(aws_glue_registry.streaming[\"candidate\"].arn, null)}"
     }
   }
 }

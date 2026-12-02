@@ -34,11 +34,29 @@
           "create_before_destroy": true
         }
       }
+    },
+    "aws_ssm_parameter": {
+      "backend_client_certificate": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region)}",
+        "description": "Backend client certificate ARN reference. The certificate workflow owns updating the ARN.",
+        "type": "String",
+        "insecure_value": "UNINITIALIZED",
+        "lifecycle": {
+          "ignore_changes": [
+            "insecure_value"
+          ],
+          "prevent_destroy": true
+        }
+      }
     }
   },
   "output": {
     "candidate_certificate_arn": {
       "value": "${try(aws_acm_certificate.this[\"candidate\"].arn, null)}"
+    },
+    "backend_client_parameter_name": {
+      "value": "${try(aws_ssm_parameter.backend_client_certificate[\"candidate\"].name, null)}"
     }
   }
 }

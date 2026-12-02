@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string })",
+      "type": "object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string, approved_access = optional(object({ policy_arn = string, principal_arn = string, namespaces = set(string) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -38,6 +38,21 @@
             }
           }
         }
+      }
+    },
+    "aws_eks_access_policy_association": {
+      "argocd_workloads": {
+        "for_each": "${try(var.configuration.approved_access, null) == null ? {} : { candidate = var.configuration.approved_access }}",
+        "cluster_name": "${var.configuration.cluster_name}",
+        "principal_arn": "${each.value.principal_arn}",
+        "policy_arn": "${each.value.policy_arn}",
+        "access_scope": {
+          "type": "namespace",
+          "namespaces": "${each.value.namespaces}"
+        },
+        "depends_on": [
+          "aws_eks_capability.this"
+        ]
       }
     }
   },

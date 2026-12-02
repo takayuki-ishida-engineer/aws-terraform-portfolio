@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string })",
+      "type": "object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string, node_profile = optional(object({ name = string, existing_node_role_name = string })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -36,6 +36,13 @@
         "name": "${each.value.role_name}",
         "assume_role_policy": "${each.value.exact_controller_trust_json}"
       }
+    },
+    "aws_iam_instance_profile": {
+      "node": {
+        "for_each": "${var.configuration == null ? {} : (var.configuration.node_profile == null ? {} : { candidate = var.configuration.node_profile })}",
+        "name": "${each.value.name}",
+        "role": "${each.value.existing_node_role_name}"
+      }
     }
   },
   "output": {
@@ -44,6 +51,9 @@
     },
     "interruption_queue_arn": {
       "value": "${try(aws_sqs_queue.this[\"candidate\"].arn, null)}"
+    },
+    "instance_profile_name": {
+      "value": "${try(aws_iam_instance_profile.node[\"candidate\"].name, null)}"
     }
   }
 }

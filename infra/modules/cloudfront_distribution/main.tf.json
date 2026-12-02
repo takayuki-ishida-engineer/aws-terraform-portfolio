@@ -74,6 +74,9 @@
   "output": {
     "distribution_arn": {
       "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].arn, null)}"
+    },
+    "distribution_id": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].id, null)}"
     }
   }
 }

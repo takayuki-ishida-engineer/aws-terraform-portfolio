@@ -17,7 +17,7 @@
       }
     },
     "configuration": {
-      "type": "object({ dynamodb_table = optional(object({ key_arns = map(string), approved_pitr_days = number })), ops_automation = optional(object({ application_name = string, workflow_name = string, state_machine_role_arn = string, state_machine_definition = string })), ssm_operations = optional(object({ schedule_group = string, queue_arn = string, scheduler_role_arn = string, window_name = string, approved_patch_cron = string, duration_hours = number, cutoff_hours = number })), eventing = optional(object({ name = string, key_arn = string, retention_days = number, event_pattern = string })) })",
+      "type": "object({ dynamodb_table = optional(object({ key_arns = map(string), approved_pitr_days = number })), ops_automation = optional(object({ application_name = string, workflow_name = string, state_machine_role_arn = string, state_machine_definition = string })), ssm_operations = optional(object({ schedule_group = string, queue_arn = string, scheduler_role_arn = string, window_name = string, approved_patch_cron = string, duration_hours = number, cutoff_hours = number })), eventing = optional(object({ name = string, key_arn = string, retention_days = number, event_pattern = string, pipe = optional(object({ role_arn = string, source_arn = string })) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -72,33 +72,48 @@
         "consumed": {
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E035"
+            "edge": "E035",
+            "source_phase": "kms:base",
+            "consumer_phase": "ops-automation:base",
+            "predicate": "cmk_ops_automation_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E036"
+            "edge": "E036",
+            "source_phase": "access:base",
+            "consumer_phase": "ops-automation:base",
+            "predicate": "access_ops_automation_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "operations-ref@ops-automation:base": {
             "interface": "operations-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E066"
+            "edge": "E066",
+            "source_phase": "ops-automation:base",
+            "consumer_phase": "ops-automation:dispatch",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "signal-ref@observability:signals": {
             "interface": "signal-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E067"
+            "edge": "E067",
+            "source_phase": "observability:signals",
+            "consumer_phase": "ops-automation:dispatch",
+            "predicate": "ops_observability",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E087"
+            "edge": "E087",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "ops-automation:base",
+            "predicate": "s3_ops_automation",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

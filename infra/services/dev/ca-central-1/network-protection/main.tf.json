@@ -60,41 +60,68 @@
     "candidate_interfaces": {
       "value": {
         "consumed": {
-          "network-v2@network:base": {
+          "network-v2@network:base->network-protection:dns": {
             "interface": "network-v2",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E002"
+            "edge": "E001",
+            "source_phase": "network:base",
+            "consumer_phase": "network-protection:dns",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "network-v2@network:base->network-protection:firewall": {
+            "interface": "network-v2",
+            "edge": "E002",
+            "source_phase": "network:base",
+            "consumer_phase": "network-protection:firewall",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "dns-policy-ref@network-protection:dns": {
             "interface": "dns-policy-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E003"
+            "edge": "E003",
+            "source_phase": "network-protection:dns",
+            "consumer_phase": "network-protection:firewall",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "firewall-ref@network-protection:firewall": {
             "interface": "firewall-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E004"
+            "edge": "E004",
+            "source_phase": "network-protection:firewall",
+            "consumer_phase": "network-protection:ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E027"
+            "edge": "E027",
+            "source_phase": "kms:base",
+            "consumer_phase": "network-protection:firewall",
+            "predicate": "cmk_network_protection_firewall",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E028"
+            "edge": "E028",
+            "source_phase": "access:base",
+            "consumer_phase": "network-protection:firewall",
+            "predicate": "access_network_protection_firewall",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E083"
+            "edge": "E083",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "network-protection:dns",
+            "predicate": "s3_network_protection",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

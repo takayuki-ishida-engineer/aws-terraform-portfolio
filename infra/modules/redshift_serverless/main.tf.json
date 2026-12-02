@@ -47,6 +47,13 @@
   "output": {
     "namespace_arn": {
       "value": "${try(aws_redshiftserverless_namespace.this[\"candidate\"].arn, null)}"
+    },
+    "warehouse_ref": {
+      "value": {
+        "namespace_arn": "${try(aws_redshiftserverless_namespace.this[\"candidate\"].arn, null)}",
+        "workgroup_arn": "${try(aws_redshiftserverless_workgroup.this[\"candidate\"].arn, null)}",
+        "workgroup_name": "${try(aws_redshiftserverless_workgroup.this[\"candidate\"].workgroup_name, null)}"
+      }
     }
   }
 }

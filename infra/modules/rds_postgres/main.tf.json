@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string })",
+      "type": "object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -24,7 +24,7 @@
   "resource": {
     "aws_db_instance": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${var.configuration == null ? {} : (var.configuration.engine == \"rds\" ? { candidate = var.configuration } : {})}",
         "identifier": "${each.value.identifier}",
         "engine": "postgres",
         "engine_version": "${each.value.engine_version}",
@@ -45,13 +45,63 @@
         "final_snapshot_identifier": "${each.value.final_snapshot_identifier}",
         "lifecycle": {
           "prevent_destroy": true
+        },
+        "multi_az": "${each.value.multi_az}"
+      }
+    },
+    "aws_rds_cluster": {
+      "aurora": {
+        "for_each": "${var.configuration == null ? {} : (var.configuration.engine == \"aurora\" && var.configuration.aurora != null ? { candidate = var.configuration } : {})}",
+        "cluster_identifier": "${each.value.identifier}",
+        "engine": "aurora-postgresql",
+        "engine_version": "${each.value.engine_version}",
+        "master_username": "${each.value.username}",
+        "manage_master_user_password": true,
+        "master_user_secret_kms_key_id": "${each.value.secret_key_arn}",
+        "storage_encrypted": true,
+        "kms_key_id": "${each.value.storage_key_arn}",
+        "vpc_security_group_ids": "${each.value.security_group_ids}",
+        "db_subnet_group_name": "${each.value.subnet_group}",
+        "iam_database_authentication_enabled": true,
+        "backup_retention_period": "${each.value.aurora.backup_retention_days}",
+        "deletion_protection": true,
+        "skip_final_snapshot": false,
+        "final_snapshot_identifier": "${each.value.final_snapshot_identifier}",
+        "lifecycle": {
+          "prevent_destroy": true
         }
+      }
+    },
+    "aws_rds_cluster_instance": {
+      "aurora": {
+        "for_each": "${var.configuration == null ? toset([]) : (var.configuration.engine == \"aurora\" && var.configuration.aurora != null ? var.configuration.aurora.instance_names : toset([]))}",
+        "identifier": "${each.key}",
+        "cluster_identifier": "${aws_rds_cluster.aurora[\"candidate\"].id}",
+        "engine": "aurora-postgresql",
+        "instance_class": "${var.configuration.instance_class}",
+        "publicly_accessible": false,
+        "db_subnet_group_name": "${var.configuration.subnet_group}"
       }
     }
   },
   "output": {
     "instance_arn": {
       "value": "${try(aws_db_instance.this[\"candidate\"].arn, null)}"
+    },
+    "database_ref": {
+      "value": {
+        "db_identifier": "${try(aws_db_instance.this[\"candidate\"].identifier, aws_rds_cluster.aurora[\"candidate\"].cluster_identifier, null)}",
+        "engine": "${try(var.configuration.engine == \"aurora\" ? \"aurora_postgres\" : \"rds_postgres\", null)}",
+        "endpoint": "${try(aws_db_instance.this[\"candidate\"].address, aws_rds_cluster.aurora[\"candidate\"].endpoint, null)}",
+        "port": "${try(aws_db_instance.this[\"candidate\"].port, aws_rds_cluster.aurora[\"candidate\"].port, null)}",
+        "master_secret_arn": "${try(aws_db_instance.this[\"candidate\"].master_user_secret[0].secret_arn, aws_rds_cluster.aurora[\"candidate\"].master_user_secret[0].secret_arn, null)}"
+      }
+    },
+    "backup_target_ref": {
+      "value": {
+        "resource_arn": "${try(aws_db_instance.this[\"candidate\"].arn, aws_rds_cluster.aurora[\"candidate\"].arn, null)}",
+        "backup_mode": "${try(var.configuration.backup_mode, null)}"
+      }
     }
   }
 }

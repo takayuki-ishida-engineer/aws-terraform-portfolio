@@ -72,27 +72,39 @@
         "consumed": {
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E033"
+            "edge": "E033",
+            "source_phase": "kms:base",
+            "consumer_phase": "observability:base",
+            "predicate": "cmk_observability_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E034"
+            "edge": "E034",
+            "source_phase": "access:base",
+            "consumer_phase": "observability:base",
+            "predicate": "access_observability_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "telemetry-ref@observability:base": {
             "interface": "telemetry-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E065"
+            "edge": "E065",
+            "source_phase": "observability:base",
+            "consumer_phase": "observability:signals",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E086"
+            "edge": "E086",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "observability:base",
+            "predicate": "s3_observability",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

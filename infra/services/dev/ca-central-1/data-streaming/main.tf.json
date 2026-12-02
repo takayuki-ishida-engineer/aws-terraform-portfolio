@@ -17,7 +17,7 @@
       }
     },
     "configuration": {
-      "type": "object({ msk_cluster = optional(object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string })), msk_connect = optional(object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })), flink_application = optional(object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })), firehose_stream = optional(object({ name = string, bucket_arn = string, role_arn = string, key_arn = string })) })",
+      "type": "object({ msk_cluster = optional(object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, schemas_registry_name = optional(string) })), msk_connect = optional(object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })), flink_application = optional(object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })), firehose_stream = optional(object({ name = string, bucket_arn = string, role_arn = string, key_arn = string })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -72,39 +72,57 @@
         "consumed": {
           "network-v2@network:ready": {
             "interface": "network-v2",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E013"
+            "edge": "E013",
+            "source_phase": "network:ready",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "vpc_data_streaming",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E039"
+            "edge": "E039",
+            "source_phase": "kms:base",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "cmk_data_streaming_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E040"
+            "edge": "E040",
+            "source_phase": "access:base",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "access_data_streaming_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "stream-ref@data-streaming:base": {
             "interface": "stream-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E068"
+            "edge": "E068",
+            "source_phase": "data-streaming:base",
+            "consumer_phase": "data-streaming:delivery",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "data-sink-ref@data-warehouse:base": {
             "interface": "data-sink-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E069"
+            "edge": "E069",
+            "source_phase": "data-warehouse:base",
+            "consumer_phase": "data-streaming:delivery",
+            "predicate": "stream_warehouse_sink",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E089"
+            "edge": "E089",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "s3_data_streaming",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

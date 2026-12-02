@@ -82,51 +82,75 @@
         "consumed": {
           "network-v2@network:ready": {
             "interface": "network-v2",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E014"
+            "edge": "E014",
+            "source_phase": "network:ready",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "vpc_data_warehouse",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E041"
+            "edge": "E041",
+            "source_phase": "kms:base",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "cmk_data_warehouse_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E042"
+            "edge": "E042",
+            "source_phase": "access:base",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "access_data_warehouse_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "warehouse-ref@data-warehouse:base": {
             "interface": "warehouse-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E070"
+            "edge": "E070",
+            "source_phase": "data-warehouse:base",
+            "consumer_phase": "data-warehouse:mwaa-ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "mwaa-ref@data-warehouse:mwaa-ready": {
             "interface": "mwaa-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E071"
+            "edge": "E071",
+            "source_phase": "data-warehouse:mwaa-ready",
+            "consumer_phase": "data-warehouse:dag",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "dbt-execution-ref@platform-addons:workloads": {
             "interface": "dbt-execution-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E072"
+            "edge": "E072",
+            "source_phase": "platform-addons:workloads",
+            "consumer_phase": "data-warehouse:dag",
+            "predicate": "mwaa_dbt",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "data-route-ref@data-streaming:delivery": {
             "interface": "data-route-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E073"
+            "edge": "E073",
+            "source_phase": "data-streaming:delivery",
+            "consumer_phase": "data-warehouse:dag",
+            "predicate": "dag_stream_input",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E090"
+            "edge": "E090",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "s3_data_warehouse",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {
@@ -135,8 +159,9 @@
             "value": null
           },
           "warehouse-ref": {
-            "status": "BLOCKED",
-            "value": null
+            "status": "PRODUCER_WIRED",
+            "value": "${module.redshift_serverless.warehouse_ref}",
+            "authority": "Requires independent edge-binding validation."
           },
           "mwaa-ref": {
             "status": "BLOCKED",

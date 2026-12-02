@@ -129,3 +129,45 @@ def np2b_draft_preview(bindings):
         "missing_bindings": [name for name in required if not bindings.get(name)],
         "required_review": ["exact selectors", "both directions", "webhook port alignment", "NP-2B Decision"],
     }
+
+
+def np2b_offline_inputs(bindings):
+    """Resolve fixture inputs for the paused NP-2B source-only renderer."""
+    from ipaddress import ip_network
+
+    names = ("app", "resolver", "istiod", "gateway", "controller")
+    cidr_keys = ("eks_cluster_subnet_cidrs", "nlb_subnet_cidrs")
+    keys = {"selectors", "backend_port", "source_evidence", "paired_flow_evidence", "fixture", *cidr_keys}
+    need(isinstance(bindings, dict) and set(bindings) == keys and bindings["fixture"] is True, "NP-2B fixture boundary")
+    selectors = bindings["selectors"]
+    need(isinstance(selectors, dict) and set(selectors) == set(names), "NP-2B selector identities")
+    namespace_pattern = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    label_pattern = r"(?:[a-z0-9][a-z0-9.-]{0,252}/)?[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?"
+    for role, selector in selectors.items():
+        need(isinstance(selector, dict) and set(selector) == {"namespace", "match_labels"}
+             and isinstance(selector["namespace"], str) and re.fullmatch(namespace_pattern, selector["namespace"]),
+             "NP-2B selector namespace " + role)
+        labels = selector["match_labels"]
+        need(isinstance(labels, dict) and bool(labels) and all(isinstance(k, str) and isinstance(v, str)
+             and re.fullmatch(label_pattern, k) and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?", v)
+             for k, v in labels.items()), "NP-2B selector labels " + role)
+    fingerprints = {json.dumps(value, sort_keys=True) for value in selectors.values()}
+    need(len(fingerprints) == len(selectors), "NP-2B duplicate identities")
+    need(type(bindings["backend_port"]) is int and 1024 <= bindings["backend_port"] <= 65535
+         and not 15000 <= bindings["backend_port"] <= 15090, "NP-2B target port")
+    refs = bindings["source_evidence"]
+    need(isinstance(refs, dict) and set(refs) == set(cidr_keys)
+         and all(isinstance(ref, str) and re.fullmatch(r"[a-f0-9]{64}", ref) for ref in refs.values()),
+         "NP-2B CIDR provenance")
+    need(isinstance(bindings["paired_flow_evidence"], str)
+         and re.fullmatch(r"[a-f0-9]{64}", bindings["paired_flow_evidence"]), "NP-2B paired-flow evidence fixture")
+    networks = {}
+    for name in cidr_keys:
+        cidrs = bindings[name]
+        need(isinstance(cidrs, list) and 0 < len(cidrs) <= 16 and
+             all(isinstance(item, str) for item in cidrs), "NP-2B CIDR list")
+        parsed = [ip_network(item, strict=True) for item in cidrs]
+        need(all(n.version == 4 and n.prefixlen >= 16 and n.is_private for n in parsed) and
+             len(set(parsed)) == len(parsed), "NP-2B narrow IPv4 CIDRs")
+        networks[name] = tuple(str(n) for n in sorted(parsed))
+    return selectors, networks

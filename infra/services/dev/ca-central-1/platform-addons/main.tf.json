@@ -17,7 +17,7 @@
       }
     },
     "configuration": {
-      "type": "object({ karpenter_prereqs = optional(object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string })), argocd_capability = optional(object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string })) })",
+      "type": "object({ karpenter_prereqs = optional(object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string, node_profile = optional(object({ name = string, existing_node_role_name = string })) })), argocd_capability = optional(object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string, approved_access = optional(object({ policy_arn = string, principal_arn = string, namespaces = set(string) })) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -62,57 +62,84 @@
         "consumed": {
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E043"
+            "edge": "E043",
+            "source_phase": "kms:base",
+            "consumer_phase": "platform-addons:prerequisites",
+            "predicate": "cmk_platform_addons_prerequisites",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E044"
+            "edge": "E044",
+            "source_phase": "access:base",
+            "consumer_phase": "platform-addons:prerequisites",
+            "predicate": "access_platform_addons_prerequisites",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "platform-ref@platform:base": {
             "interface": "platform-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E055"
+            "edge": "E055",
+            "source_phase": "platform:base",
+            "consumer_phase": "platform-addons:prerequisites",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "artifact-ref@registry:base": {
             "interface": "artifact-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E056"
+            "edge": "E056",
+            "source_phase": "registry:base",
+            "consumer_phase": "platform-addons:prerequisites",
+            "predicate": "addons_private_artifacts",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "bootstrap-input@platform-addons:prerequisites": {
             "interface": "bootstrap-input",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E057"
+            "edge": "E057",
+            "source_phase": "platform-addons:prerequisites",
+            "consumer_phase": "platform-addons:protected-bootstrap",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "protected-bootstrap-evidence@platform-addons:protected-bootstrap": {
             "interface": "protected-bootstrap-evidence",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E058"
+            "edge": "E058",
+            "source_phase": "platform-addons:protected-bootstrap",
+            "consumer_phase": "platform-addons:argo-ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "bootstrap-readiness@platform-addons:protected-bootstrap": {
             "interface": "bootstrap-readiness",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E059"
+            "edge": "E059",
+            "source_phase": "platform-addons:protected-bootstrap",
+            "consumer_phase": "platform-addons:workloads",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "argo-readiness@platform-addons:argo-ready": {
             "interface": "argo-readiness",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E060"
+            "edge": "E060",
+            "source_phase": "platform-addons:argo-ready",
+            "consumer_phase": "platform-addons:workloads",
+            "predicate": "managed_argo",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E091"
+            "edge": "E091",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "platform-addons:prerequisites",
+            "predicate": "s3_platform_addons",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

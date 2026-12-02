@@ -57,9 +57,12 @@
         "consumed": {
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E080"
+            "edge": "E080",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "kms:base",
+            "predicate": "s3_kms",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

@@ -3,11 +3,7 @@
     "operator_inputs": {
       "type": "object({ topic_catalog = optional(map(string)), msk_kafka_version = optional(string), broker_instance_type_and_count = optional(object({ instance_type = string, count = number })), connector_artifact = optional(object({ version = string, sha256 = string })), flink_runtime_and_connector = optional(object({ runtime = string, connector = string })) })",
       "default": null,
-      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
-      "validation": {
-        "condition": "${var.operator_inputs == null}",
-        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
-      }
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
     }
   },
   "output": {
@@ -16,27 +12,32 @@
         "topic_catalog": {
           "design_type": "routes.d fragments",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.topic_catalog, null) != null}",
+          "status": "${try(var.operator_inputs.topic_catalog, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "msk_kafka_version": {
           "design_type": "3.9.x candidate",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "broker_instance_type_and_count": {
           "design_type": "string/integer",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "connector_artifact": {
           "design_type": "Lenses S3 sink release + digest",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "flink_runtime_and_connector": {
           "design_type": "Flink 1.20.5 + connector 3.3.0-1.20 vs 3.4.0-1.20",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         }
       }
     }

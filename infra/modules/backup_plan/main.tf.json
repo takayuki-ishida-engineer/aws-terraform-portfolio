@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string) })",
+      "type": "object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string), restore_test = optional(object({ schedule = string, role_arn = string, resource_type = string, resource_arns = set(string), recovery_point_types = set(string), recovery_algorithm = string })), lock = optional(object({ min_days = number, max_days = number, changeable_for_days = optional(number) })), air_gapped = optional(object({ min_days = number, max_days = number })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -55,11 +55,61 @@
         "plan_id": "${aws_backup_plan.this[each.key].id}",
         "resources": "${each.value.periodic_source_arns}"
       }
+    },
+    "aws_backup_restore_testing_plan": {
+      "this": {
+        "for_each": "${try(var.configuration.restore_test, null) == null ? {} : { candidate = var.configuration.restore_test }}",
+        "name": "${format(\"%s-restore\", var.configuration.name)}",
+        "schedule_expression": "${each.value.schedule}",
+        "recovery_point_selection": {
+          "algorithm": "${each.value.recovery_algorithm}",
+          "include_vaults": [
+            "${aws_backup_vault.this[each.key].arn}"
+          ],
+          "recovery_point_types": "${each.value.recovery_point_types}"
+        }
+      }
+    },
+    "aws_backup_restore_testing_selection": {
+      "this": {
+        "for_each": "${try(var.configuration.restore_test, null) == null ? {} : { candidate = var.configuration.restore_test }}",
+        "name": "${format(\"%s-selection\", var.configuration.name)}",
+        "iam_role_arn": "${each.value.role_arn}",
+        "protected_resource_arns": "${each.value.resource_arns}",
+        "protected_resource_type": "${each.value.resource_type}",
+        "restore_testing_plan_name": "${aws_backup_restore_testing_plan.this[each.key].name}"
+      }
+    },
+    "aws_backup_vault_lock_configuration": {
+      "this": {
+        "for_each": "${try(var.configuration.lock, null) == null ? {} : { candidate = var.configuration.lock }}",
+        "backup_vault_name": "${aws_backup_vault.this[each.key].name}",
+        "min_retention_days": "${each.value.min_days}",
+        "max_retention_days": "${each.value.max_days}",
+        "changeable_for_days": "${each.value.changeable_for_days}",
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    },
+    "aws_backup_logically_air_gapped_vault": {
+      "this": {
+        "for_each": "${try(var.configuration.air_gapped, null) == null ? {} : { candidate = var.configuration.air_gapped }}",
+        "name": "${format(\"%s-airgapped\", var.configuration.name)}",
+        "min_retention_days": "${each.value.min_days}",
+        "max_retention_days": "${each.value.max_days}",
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
     }
   },
   "output": {
     "vault_arn": {
       "value": "${try(aws_backup_vault.this[\"candidate\"].arn, null)}"
+    },
+    "vault_lock_mode": {
+      "value": "${try(aws_backup_vault_lock_configuration.this[\"candidate\"].changeable_for_days != null ? \"compliance\" : \"governance\", null)}"
     }
   }
 }

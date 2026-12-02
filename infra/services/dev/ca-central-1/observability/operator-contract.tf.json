@@ -3,10 +3,10 @@
     "operator_inputs": {
       "type": "object({ profile = optional(string), alarm_catalog = optional(map(string)), amp = optional(bool), synthetics = optional(bool), investigations = optional(bool), datadog_site_and_fqdn = optional(object({ site = string, fqdns = set(string) })) })",
       "default": null,
-      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
       "validation": {
-        "condition": "${var.operator_inputs == null}",
-        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+        "condition": "${(try(var.operator_inputs.profile, null) == null ? true : contains([\"aws_native\", \"datadog\"], try(var.operator_inputs.profile, null)))}",
+        "error_message": "The candidate input violates an exact design value or enumeration."
       }
     }
   },
@@ -16,32 +16,38 @@
         "profile": {
           "design_type": "flag aws_native|datadog",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.profile, null) != null}",
+          "status": "${try(var.operator_inputs.profile, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "alarm_catalog": {
           "design_type": "alerts.d fragments",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.alarm_catalog, null) != null}",
+          "status": "${try(var.operator_inputs.alarm_catalog, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "amp": {
           "design_type": "flag",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.amp, null) != null}",
+          "status": "${try(var.operator_inputs.amp, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "synthetics": {
           "design_type": "flag",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.synthetics, null) != null}",
+          "status": "${try(var.operator_inputs.synthetics, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "investigations": {
           "design_type": "flag",
           "design_status": "OPEN_OWNER_OR_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "datadog_site_and_fqdn": {
           "design_type": "site enum + exact FQDN list",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         }
       }
     }

@@ -62,45 +62,64 @@
         "consumed": {
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E029"
+            "edge": "E029",
+            "source_phase": "kms:base",
+            "consumer_phase": "edge:base",
+            "predicate": "cmk_edge_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E030"
+            "edge": "E030",
+            "source_phase": "access:base",
+            "consumer_phase": "edge:base",
+            "predicate": "access_edge_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "edge-ref@edge:base": {
             "interface": "edge-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E052"
+            "edge": "E052",
+            "source_phase": "edge:base",
+            "consumer_phase": "edge:origin-ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "api-ref@api:backend-ready": {
             "interface": "api-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E053"
+            "edge": "E053",
+            "source_phase": "api:backend-ready",
+            "consumer_phase": "edge:origin-ready",
+            "predicate": "edge_rest_origin",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "certificate-ref@security-baseline:certificate-ready": {
             "interface": "certificate-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E054"
+            "edge": "E054",
+            "source_phase": "security-baseline:certificate-ready",
+            "consumer_phase": "edge:origin-ready",
+            "predicate": "origin_mtls",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E084"
+            "edge": "E084",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "edge:base",
+            "predicate": "s3_edge",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {
           "edge-ref": {
-            "status": "BLOCKED",
-            "value": null
+            "status": "PRODUCER_WIRED",
+            "value": "${{ distribution_id = module.cloudfront_distribution.distribution_id, distribution_arn = module.cloudfront_distribution.distribution_arn }}",
+            "authority": "Requires independent edge-binding validation."
           }
         }
       }

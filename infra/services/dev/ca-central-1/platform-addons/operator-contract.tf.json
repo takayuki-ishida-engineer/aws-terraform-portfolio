@@ -3,10 +3,10 @@
     "operator_inputs": {
       "type": "object({ karpenter_isolated_vpc = optional(bool), argocd_namespace = optional(string), chart_versions_and_digests = optional(map(object({ version = string, chart_sha256 = string, image_digest = string }))), protected_bootstrap_bundle_sha256 = optional(string), identity_center_mapping = optional(map(set(string))) })",
       "default": null,
-      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
       "validation": {
-        "condition": "${var.operator_inputs == null}",
-        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+        "condition": "${(try(var.operator_inputs.karpenter_isolated_vpc, null) == null ? true : try(var.operator_inputs.karpenter_isolated_vpc, null) == true)}",
+        "error_message": "The candidate input violates an exact design value or enumeration."
       }
     }
   },
@@ -16,27 +16,33 @@
         "karpenter_isolated_vpc": {
           "design_type": "const true",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": true,
+          "status": "DESIGN_FIXED",
+          "value": true
         },
         "argocd_namespace": {
           "design_type": "dedicated namespace",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.argocd_namespace, null) != null}",
+          "status": "${try(var.operator_inputs.argocd_namespace, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "chart_versions_and_digests": {
           "design_type": "per add-on chart/image digests",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "protected_bootstrap_bundle_sha256": {
           "design_type": "sha256",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "identity_center_mapping": {
           "design_type": "Argo identity mapping",
           "design_status": "OPEN_EXTERNAL_INPUT",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         }
       }
     }

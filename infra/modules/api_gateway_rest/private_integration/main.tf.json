@@ -1,0 +1,94 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, rest_api_id = string, route_resource_id = string, authorizer_id = string, method = string, authorization_scopes = set(string), nlb_arn = string, tls_hostname = string, subnet_ids = set(string), security_group_ids = set(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "The M2a candidate cannot provision or connect an API."
+      }
+    }
+  },
+  "locals": {
+    "selection": "${var.configuration == null ? {} : { candidate = var.configuration }}"
+  },
+  "resource": {
+    "aws_apigatewayv2_vpc_link": {
+      "rest": {
+        "for_each": "${local.selection}",
+        "name": "${each.value.name}",
+        "subnet_ids": "${each.value.subnet_ids}",
+        "security_group_ids": "${each.value.security_group_ids}",
+        "lifecycle": {
+          "precondition": [
+            {
+              "condition": "${length(each.value.subnet_ids) >= 2 && length(each.value.security_group_ids) > 0}",
+              "error_message": "An explicitly scoped multi-subnet VPC Link and its security groups are required."
+            }
+          ]
+        }
+      }
+    },
+    "aws_api_gateway_method": {
+      "private": {
+        "for_each": "${local.selection}",
+        "rest_api_id": "${each.value.rest_api_id}",
+        "resource_id": "${each.value.route_resource_id}",
+        "http_method": "${each.value.method}",
+        "authorization": "COGNITO_USER_POOLS",
+        "authorizer_id": "${each.value.authorizer_id}",
+        "authorization_scopes": "${each.value.authorization_scopes}",
+        "lifecycle": {
+          "precondition": [
+            {
+              "condition": "${length(each.value.authorization_scopes) > 0 && contains([\"GET\", \"HEAD\", \"POST\", \"PUT\", \"PATCH\", \"DELETE\"], each.value.method)}",
+              "error_message": "An exact method and at least one approved Cognito scope are required."
+            }
+          ]
+        }
+      }
+    },
+    "aws_api_gateway_integration": {
+      "private": {
+        "for_each": "${local.selection}",
+        "rest_api_id": "${each.value.rest_api_id}",
+        "resource_id": "${each.value.route_resource_id}",
+        "http_method": "${aws_api_gateway_method.private[each.key].http_method}",
+        "integration_http_method": "${each.value.method}",
+        "type": "HTTP_PROXY",
+        "connection_type": "VPC_LINK",
+        "connection_id": "${aws_apigatewayv2_vpc_link.rest[each.key].id}",
+        "integration_target": "${each.value.nlb_arn}",
+        "uri": "${format(\"https://%s:443\", each.value.tls_hostname)}",
+        "tls_config": {
+          "insecure_skip_verification": false
+        },
+        "lifecycle": {
+          "precondition": [
+            {
+              "condition": "${can(regex(format(\"^arn:%s:elasticloadbalancing:%s:%s:loadbalancer/net/[a-zA-Z0-9-]+/[0-9a-f]{16}$\", var.scope.partition, var.scope.region, var.scope.account_id), each.value.nlb_arn)) && can(regex(\"^[a-z0-9-]+([.][a-z0-9-]+)*[.][a-z][a-z0-9-]*$\", each.value.tls_hostname))}",
+              "error_message": "The private REST integration requires a scoped NLB ARN and exact TLS hostname."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "output": {
+    "vpc_link_id": {
+      "value": "${try(aws_apigatewayv2_vpc_link.rest[\"candidate\"].id, null)}"
+    }
+  }
+}

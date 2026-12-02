@@ -17,7 +17,7 @@
       }
     },
     "configuration": {
-      "type": "object({ org_guardrail_policies = optional(object({ deny_policy_documents = map(string) })) })",
+      "type": "object({ org_guardrail_policies = optional(object({ deny_policy_documents = map(string) })), identity_center = optional(object({ instance_arn = string, target_account_ids = set(string), administration_account_id = string })), member_policy = optional(object({ account_id = string })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -43,6 +43,24 @@
       "source": "../../../../modules/org_guardrail_policies",
       "scope": "${module.context.scope}",
       "configuration": "${try(var.configuration.org_guardrail_policies, null)}"
+    },
+    "iam_access": {
+      "source": "../../../../modules/iam_access",
+      "for_each": "${try(var.configuration.identity_center, null) == null ? {} : { candidate = var.configuration.identity_center }}",
+      "name_prefix": "${format(\"%s-%s-access\", var.scope.project, var.scope.environment)}",
+      "instance_arn": "${each.value.instance_arn}",
+      "target_account_ids": "${each.value.target_account_ids}",
+      "administration_account_id": "${each.value.administration_account_id}",
+      "target_region": "${var.scope.region}",
+      "project_tag": "${var.scope.project}"
+    },
+    "iam_account_policies": {
+      "source": "../../../../modules/iam_account_policies",
+      "for_each": "${try(var.configuration.member_policy, null) == null ? {} : { candidate = var.configuration.member_policy }}",
+      "account_id": "${each.value.account_id}",
+      "region": "${var.scope.region}",
+      "project_tag": "${var.scope.project}",
+      "partition": "${var.scope.partition}"
     }
   },
   "output": {
@@ -57,9 +75,12 @@
         "consumed": {
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E081"
+            "edge": "E081",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "access:base",
+            "predicate": "s3_access",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {
@@ -73,6 +94,14 @@
     "candidate_resources": {
       "value": {
         "org_guardrail_policies": "${module.org_guardrail_policies}"
+      }
+    },
+    "draft_identity_center_inventory": {
+      "value": {
+        "admin_permission_set_arn": "${try(module.iam_access[\"candidate\"].access_admin_permission_set_arn, null)}",
+        "operator_permission_set_arn": "${try(module.iam_access[\"candidate\"].operator_permission_set_arn, null)}",
+        "developer_permission_set_arn": "${try(module.iam_access[\"candidate\"].developer_permission_set_arn, null)}",
+        "member_policy_arn": "${try(module.iam_account_policies[\"candidate\"].policy_arn, null)}"
       }
     }
   }

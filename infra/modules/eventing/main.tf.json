@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ name = string, key_arn = string, retention_days = number, event_pattern = string })",
+      "type": "object({ name = string, key_arn = string, retention_days = number, event_pattern = string, pipe = optional(object({ role_arn = string, source_arn = string })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -50,6 +50,16 @@
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "name": "${each.value.name}",
         "kms_master_key_id": "${each.value.key_arn}"
+      }
+    },
+    "aws_pipes_pipe": {
+      "operations": {
+        "for_each": "${try(var.configuration.pipe, null) == null ? {} : { candidate = var.configuration.pipe }}",
+        "name": "${format(\"%s-pipe\", var.configuration.name)}",
+        "desired_state": "STOPPED",
+        "role_arn": "${each.value.role_arn}",
+        "source": "${each.value.source_arn}",
+        "target": "${aws_cloudwatch_event_bus.this[each.key].arn}"
       }
     }
   },

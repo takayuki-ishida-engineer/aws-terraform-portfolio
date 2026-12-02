@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ analyzer_name = string, approved_standard_arns = set(string) })",
+      "type": "object({ analyzer_name = string, approved_standard_arns = set(string), macie_enabled = optional(bool, false), securityhub_unified = optional(bool, true) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -63,6 +63,17 @@
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "analyzer_name": "${\"${each.value.analyzer_name}-unused\"}",
         "type": "ACCOUNT_UNUSED_ACCESS"
+      }
+    },
+    "aws_macie2_account": {
+      "strict": {
+        "for_each": "${try(var.configuration.macie_enabled, false) == true ? { candidate = var.configuration } : {}}",
+        "status": "ENABLED"
+      }
+    },
+    "aws_securityhub_account_v2": {
+      "unified": {
+        "for_each": "${var.configuration == null ? {} : (var.configuration.securityhub_unified ? { candidate = var.configuration } : {})}"
       }
     }
   },

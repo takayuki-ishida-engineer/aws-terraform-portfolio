@@ -407,6 +407,24 @@
         "integration_contracts"
       ],
       "reason": "The OD-HO-06 release anchor must be a one-path change; integration_contracts validates its schema, the exact immutable evidence commit/path/SHA-256 and the v4/REG binding before merge."
+    },
+    {
+      "id": "m2a-draft-boundaries",
+      "paths": [
+        "data/dbt/m2a-artifact-contract.json",
+        "data/flink/m2a-artifact-contract.json",
+        "data/redshift-migrations/m2a-migration-boundary.json",
+        "ops/lambdas/m2a_approval_contract.py",
+        "ops/policies/m2a-approval-boundary.json",
+        "ops/ssm-documents/m2a-patch-request.json",
+        "packer/m2a-ami-contract.json",
+        "scripts/supply-chain/m2a-image-contract.json",
+        "security/policies/m2a-admission-policy.json"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "Draft data, operations, AMI and admission boundaries select the existing integration checks. The whole high-risk change requires Full mode."
     }
   ],
   "high_risk": {
@@ -431,14 +449,24 @@
     ],
     "security-boundary": [
       "infra/**/security.tf",
-      "scripts/local-workflow/preflight.py"
+      "scripts/local-workflow/preflight.py",
+      "data/dbt/m2a-artifact-contract.json",
+      "data/flink/m2a-artifact-contract.json",
+      "data/redshift-migrations/m2a-migration-boundary.json",
+      "ops/lambdas/m2a_approval_contract.py",
+      "ops/policies/m2a-approval-boundary.json",
+      "ops/ssm-documents/m2a-patch-request.json",
+      "packer/m2a-ami-contract.json",
+      "scripts/supply-chain/m2a-image-contract.json",
+      "security/policies/m2a-admission-policy.json"
     ],
     "provider-state-backend-account": [
       "infra/**/providers.tf",
       "infra/**/versions.tf",
       "infra/**/backend.tf",
       "infra/**/.terraform.lock.hcl",
-      "infra/**/*.example"
+      "infra/**/*.example",
+      "infra/**/*.tf.json"
     ],
     "terraform-security-boundary": [
       "infra/modules/api_gateway_http/main.tf",

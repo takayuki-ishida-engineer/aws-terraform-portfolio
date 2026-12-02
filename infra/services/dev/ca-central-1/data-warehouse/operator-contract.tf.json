@@ -3,11 +3,7 @@
     "operator_inputs": {
       "type": "object({ glue_data_quality = optional(bool), opensearch = optional(bool), mwaa_version = optional(string), mwaa_environment_class = optional(string), redshift_base_capacity = optional(number), emr_release = optional(string), dbt_image_digest = optional(string) })",
       "default": null,
-      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
-      "validation": {
-        "condition": "${var.operator_inputs == null}",
-        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
-      }
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
     }
   },
   "output": {
@@ -16,37 +12,44 @@
         "glue_data_quality": {
           "design_type": "flag",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.glue_data_quality, null) != null}",
+          "status": "${try(var.operator_inputs.glue_data_quality, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "opensearch": {
           "design_type": "flag",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.opensearch, null) != null}",
+          "status": "${try(var.operator_inputs.opensearch, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "mwaa_version": {
           "design_type": "3.3.1 candidate",
           "design_status": "BLOCKED_RELEASE",
-          "bound": false
+          "bound": "${try(var.operator_inputs.mwaa_version, null) != null}",
+          "status": "${try(var.operator_inputs.mwaa_version, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "mwaa_environment_class": {
           "design_type": "string",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "redshift_base_capacity": {
           "design_type": "integer RPU",
           "design_status": "OPEN_DESIGN_VALUE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "emr_release": {
           "design_type": "emr-spark-8.2.0 candidate",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "dbt_image_digest": {
           "design_type": "sha256 digest",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         }
       }
     }

@@ -302,4 +302,56 @@ def main():
  report={'status':'passed','runtime_contract_version':5,'cabundle_render_faults':len(cabundle_faults),'rejected_cabundle_renders':cabundle_faults,'image_lock_sha256':evidence['image_lock_sha256'],'image_lock_faults':len(image_lock_faults),'rejected_image_locks':image_lock_faults,'injection_template_faults':len(template_faults),'rejected_injection_templates':template_faults,'complete_runtime':True,'complete_v5':False,'aws_api_calls':0,'kubernetes_api_calls':0,'actual_helm_renders':8,'positive_configurations':2,'resource_count':count,'inventory':evidence['stages'],'schema_checked_objects':count*2,'semantic_mutations':len(mutations),'detected_mutations':mutations,'network_policy_mutations':len(policy_mutations),'detected_network_policy_mutations':policy_mutations,'gateway_contract_mutations':len(gateway_mutations),'detected_gateway_contract_mutations':gateway_mutations,'accepted_input_boundaries':accepted_ports,'accepted_projects':accepted_projects,'project_named_objects':project_owned,'negative_cases':len(negatives),'rejected_inputs':negatives,'evidence_faults':len(faults),'rejected_evidence':faults,'chart_sha256':evidence['charts']}
  if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps(report,indent=2))
-if __name__=='__main__':main()
+def check_np2b_offline(helm):
+    from render import render_np2b, render_np2b_policies
+    from validate import verify_np2b_policies
+
+    legacy = json.loads((ROOT / 'kubernetes/tests/fixtures/runtime.json').read_text())
+    project = legacy["runtime"]["project"]
+    r = legacy["private_ingress"]
+    bindings = dict(fixture=True, backend_port=r["backend_target_port"], source_evidence={
+        "eks_cluster_subnet_cidrs":"a"*64,"nlb_subnet_cidrs":"b"*64},
+        paired_flow_evidence="c"*64, eks_cluster_subnet_cidrs=["10.0.0.0/24"], nlb_subnet_cidrs=["10.0.1.0/24"],
+        selectors={
+            "app":{"namespace":project+"-app","match_labels":{"app":"synthetic"}},
+            "resolver":{"namespace":"kube-system","match_labels":{"k8s-app":"kube-dns"}},
+            "istiod":{"namespace":"istio-system","match_labels":{"app":"istiod","istio.io/rev":project+"-v1"}},
+            "gateway":{"namespace":project+"-ingress","match_labels":{"istio":project+"-gateway"}},
+            "controller":{"namespace":"kube-system","match_labels":{"app.kubernetes.io/name":"aws-load-balancer-controller"}},
+        })
+    policies = render_np2b_policies(project, bindings)
+    if verify_np2b_policies(policies, project, bindings) != 5:
+        raise ValueError('five policies')
+    tests = {
+        'empty pod': lambda x: x[0]['spec']['podSelector'].clear(),
+        'empty peer': lambda x: x[0]['spec']['egress'][0]['to'].append({}),
+        'wrong port': lambda x: x[4]['spec']['ingress'][0]['ports'][0].update(port=443),
+        'extra policy': lambda x: x.append(copy.deepcopy(x[0])),
+    }
+    for label, edit in tests.items():
+        altered = copy.deepcopy(policies)
+        edit(altered)
+        try:
+            verify_np2b_policies(altered, project, bindings)
+        except ValueError:
+            continue
+        raise ValueError('accepted mutation '+label)
+    for field, value in [('nlb_subnet_cidrs',['0.0.0.0/0']),('fixture',False),('paired_flow_evidence','unbound')]:
+        try:
+            render_np2b_policies(project, dict(bindings, **{field:value}))
+        except ValueError:
+            continue
+        raise ValueError('accepted input '+field)
+    _, receipt = render_np2b(legacy, bindings, helm)
+    return {**receipt, 'negative_cases_rejected': 7, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+
+
+if __name__ == "__main__":
+    if "--np2b-offline" in sys.argv:
+        parser = argparse.ArgumentParser(description="Verify the paused NP-2B synthetic bundle")
+        parser.add_argument("--np2b-offline", action="store_true")
+        parser.add_argument("--helm", required=True)
+        args = parser.parse_args()
+        print(json.dumps(check_np2b_offline(args.helm), sort_keys=True))
+    else:
+        main()

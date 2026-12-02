@@ -17,7 +17,7 @@
       }
     },
     "configuration": {
-      "type": "object({ backup_plan = optional(object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string) })) })",
+      "type": "object({ backup_plan = optional(object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string), restore_test = optional(object({ schedule = string, role_arn = string, resource_type = string, resource_arns = set(string), recovery_point_types = set(string), recovery_algorithm = string })), lock = optional(object({ min_days = number, max_days = number, changeable_for_days = optional(number) })), air_gapped = optional(object({ min_days = number, max_days = number })) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -57,33 +57,48 @@
         "consumed": {
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E037"
+            "edge": "E037",
+            "source_phase": "kms:base",
+            "consumer_phase": "backup:vault",
+            "predicate": "cmk_backup_vault",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E038"
+            "edge": "E038",
+            "source_phase": "access:base",
+            "consumer_phase": "backup:vault",
+            "predicate": "access_backup_vault",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "vault-ref@backup:vault": {
             "interface": "vault-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E062"
+            "edge": "E062",
+            "source_phase": "backup:vault",
+            "consumer_phase": "backup:association",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backup-target-ref@database:resource": {
             "interface": "backup-target-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E063"
+            "edge": "E063",
+            "source_phase": "database:resource",
+            "consumer_phase": "backup:association",
+            "predicate": "backup_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E088"
+            "edge": "E088",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "backup:vault",
+            "predicate": "s3_backup",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {

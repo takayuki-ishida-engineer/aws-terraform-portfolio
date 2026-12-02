@@ -3,11 +3,7 @@
     "operator_inputs": {
       "type": "object({ asg_bounds = optional(object({ min = number, desired = number, max = number })), schedule = optional(object({ timezone = string, start_cron = string, stop_cron = string, enabled = bool })), patch_group = optional(string), ami_id = optional(string), instance_type = optional(string) })",
       "default": null,
-      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
-      "validation": {
-        "condition": "${var.operator_inputs == null}",
-        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
-      }
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
     }
   },
   "output": {
@@ -16,27 +12,32 @@
         "asg_bounds": {
           "design_type": "min <= desired <= max (AUD-38)",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.asg_bounds, null) != null}",
+          "status": "${try(var.operator_inputs.asg_bounds, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "schedule": {
           "design_type": "America/Toronto weekdays 08:00 / 19:00",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.schedule, null) != null}",
+          "status": "${try(var.operator_inputs.schedule, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "patch_group": {
           "design_type": "naming rule",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.patch_group, null) != null}",
+          "status": "${try(var.operator_inputs.patch_group, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "ami_id": {
           "design_type": "AMI id from Packer",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "instance_type": {
           "design_type": "string",
           "design_status": "OPEN_DESIGN_VALUE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         }
       }
     }

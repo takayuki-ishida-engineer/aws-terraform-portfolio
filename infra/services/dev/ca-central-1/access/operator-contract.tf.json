@@ -3,11 +3,7 @@
     "operator_inputs": {
       "type": "object({ identity_center = optional(object({ instance_arn = string, identity_store_id = string })), operator_principal_arns = optional(set(string)), bootstrap_admin_role_arn = optional(string), permission_boundary_statements = optional(string) })",
       "default": null,
-      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
-      "validation": {
-        "condition": "${var.operator_inputs == null}",
-        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
-      }
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
     }
   },
   "output": {
@@ -16,27 +12,32 @@
         "identity_center": {
           "design_type": "identity-center-prerequisite-v2",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.identity_center, null) != null}",
+          "status": "${try(var.operator_inputs.identity_center, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "identity_center.instance_arn": {
           "design_type": "ARN (external prerequisite)",
           "design_status": "OPEN_EXTERNAL_INPUT",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         },
         "operator_principal_arns": {
           "design_type": "array ARN (existing_input)",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.operator_principal_arns, null) != null}",
+          "status": "${try(var.operator_inputs.operator_principal_arns, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "bootstrap_admin_role_arn": {
           "design_type": "ARN (existing_input)",
           "design_status": "SPECIFIED",
-          "bound": false
+          "bound": "${try(var.operator_inputs.bootstrap_admin_role_arn, null) != null}",
+          "status": "${try(var.operator_inputs.bootstrap_admin_role_arn, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
         },
         "permission_boundary_statements": {
           "design_type": "IAM policy document",
           "design_status": "OPEN_EVIDENCE",
-          "bound": false
+          "bound": false,
+          "status": "BLOCKED"
         }
       }
     }

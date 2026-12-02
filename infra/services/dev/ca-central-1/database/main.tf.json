@@ -17,7 +17,7 @@
       }
     },
     "configuration": {
-      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string })) })",
+      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -57,49 +57,69 @@
         "consumed": {
           "network-v2@network:ready": {
             "interface": "network-v2",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E011"
+            "edge": "E011",
+            "source_phase": "network:ready",
+            "consumer_phase": "database:resource",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "key-ref@kms:base": {
             "interface": "key-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E031"
+            "edge": "E031",
+            "source_phase": "kms:base",
+            "consumer_phase": "database:resource",
+            "predicate": "cmk_database_resource",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "identity-ref@access:base": {
             "interface": "identity-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E032"
+            "edge": "E032",
+            "source_phase": "access:base",
+            "consumer_phase": "database:resource",
+            "predicate": "access_database_resource",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "database-ref@database:resource": {
             "interface": "database-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E061"
+            "edge": "E061",
+            "source_phase": "database:resource",
+            "consumer_phase": "database:protected",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backup-coverage@backup:association": {
             "interface": "backup-coverage",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E064"
+            "edge": "E064",
+            "source_phase": "backup:association",
+            "consumer_phase": "database:protected",
+            "predicate": "backup_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           },
           "backend-ref@tfstate:bootstrap": {
             "interface": "backend-ref",
-            "status": "BLOCKED",
-            "reason": "Trusted scoped producer evidence has not been bound",
-            "edge": "E085"
+            "edge": "E085",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "database:resource",
+            "predicate": "s3_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {
           "database-ref": {
-            "status": "BLOCKED",
-            "value": null
+            "status": "PRODUCER_WIRED",
+            "value": "${module.rds_postgres.database_ref}",
+            "authority": "Requires independent edge-binding validation."
           },
           "backup-target-ref": {
-            "status": "BLOCKED",
-            "value": null
+            "status": "PRODUCER_WIRED",
+            "value": "${module.rds_postgres.backup_target_ref}",
+            "authority": "Requires independent edge-binding validation."
           }
         }
       }
