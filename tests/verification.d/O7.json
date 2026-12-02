@@ -1,8 +1,19 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "O7",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "ops-automation"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O7/catalog-contract",
+      "infra/modules/eventing/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+    ]
+  },
+  "annex_test_ids": [
     "IX-03",
     "OP-04",
     "OP-07",
@@ -21,19 +32,8 @@
     "AUD-92",
     "AUD-94"
   ],
-  "edge_ids": [
-    "E035",
-    "E036",
-    "E066",
-    "E067",
-    "E087"
-  ],
   "gate_dependencies": [
     "B-04",
     "B-05"
-  ],
-  "root_ids": [
-    "ops-automation"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

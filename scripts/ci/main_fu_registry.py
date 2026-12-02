@@ -1,0 +1,292 @@
+"""Protected-main FU registry. Draft validation has no registration authority."""
+import argparse
+from collections import defaultdict
+from datetime import datetime
+from hashlib import file_digest, sha256
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+from integration_catalog import CatalogError, fields, safe_path, strict_json, unique_strings, validate_fragments
+
+ANCHOR = "docs/step3/qualification/main-fu-registry.json"
+INVENTORY = "scripts/ci/main_fu_draft_inventory.json"
+STEP = "integration_contracts"
+DIRECTORIES = {
+    "verification": "tests/verification.d",
+    "expected-counts": "tests/expected-counts.d",
+    "feature-flags": "infra/catalog/feature_flags.d",
+    "routes": "infra/catalog/routes.d",
+    "schedulers": "infra/catalog/schedulers.d",
+    "alerts": "infra/catalog/alerts.d",
+}
+SHARED = {
+    "feature-flags": {"effective_activation", "flag_definitions", "operator_contracts"},
+    "routes": {"edge_contracts", "unknown_edges", "effective_route"},
+    "schedulers": {"activation", "schedule", "remaining"},
+    "alerts": {"signal_edges", "notification_targets", "activation"},
+}
+FUS = {f"{prefix}{number}" for prefix, size in (("S", 8), ("C", 6), ("O", 7), ("A", 6))
+       for number in range(1, size + 1)}
+HEX = re.compile(r"[a-f0-9]{64}")
+TF_SHA256 = "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc"
+AWS_PACKAGE = "registry.terraform.io/hashicorp/aws/terraform-provider-aws_6.72.0_linux_amd64.zip"
+AWS_SHA256 = "2ffb6b2caaf320b61b406cff192d6e4303b64e32990b69384a056fe5af3d015b"
+
+
+def need(condition, name):
+    if not condition:
+        raise CatalogError(name)
+
+
+def digest(text):
+    return sha256(text.encode("utf-8")).hexdigest()
+
+
+def path(kind, fu):
+    return f"{DIRECTORIES[kind]}/{fu}.json"
+
+
+def all_paths():
+    return {path(kind, fu) for kind in DIRECTORIES for fu in FUS}
+
+
+def draft_inventory(read, tracked):
+    """Validate the 162 files and the declared test projection as data."""
+    inventory = strict_json(read(INVENTORY))
+    fields(inventory, {"schema", "rows"}, "main_fu_inventory")
+    need(inventory["schema"] == "main-fu-draft-inventory-v1" and set(inventory["rows"]) == FUS,
+         "main_fu_inventory_scope")
+    candidates = {p for p in tracked if any(p.startswith(d + "/") for d in DIRECTORIES.values())}
+    need(candidates == all_paths(), "main_fu_fragment_inventory")
+    edges = {r["edge_id"]: r for r in strict_json(read("infra/catalog/dependencies.json"))["phase_edges"]}
+    owners = strict_json(read("infra/catalog/ownership.json"))["writer_catalog"]["rules"]
+    ownership = {r["path"]: r for r in owners if r["path"] in candidates}
+    need(len(ownership) == len([r for r in owners if r["path"] in candidates]) == 162, "main_fu_writer_inventory")
+    result = {}
+    for fu, row in sorted(inventory["rows"].items()):
+        fields(row, {"writer", "roots", "annex_tests", "witnesses", "gates", "edge_ids", "test_ids", "test_sources",
+                     "historic", "source_revision"}, "main_fu_row")
+        for key in ("roots", "annex_tests", "witnesses", "gates", "edge_ids", "test_ids"):
+            unique_strings(row[key], key)
+        need(row["writer"] == "PR-" + fu[0] and row["test_ids"] and isinstance(row["test_sources"], dict),
+             "main_fu_writer_or_tests")
+        need(all(safe_path(p) and p in tracked and HEX.fullmatch(pin)
+                 for p, pin in row["test_sources"].items()), "main_fu_test_path")
+        need(all(digest(read(p)) == pin for p, pin in row["test_sources"].items()), "main_fu_test_source")
+        need(type(row["historic"]) is bool and re.fullmatch(r"[a-f0-9]{40}", row["source_revision"]),
+             "main_fu_source_revision")
+        docs = {kind: strict_json(read(path(kind, fu))) for kind in DIRECTORIES}
+        for kind, document in docs.items():
+            owner = ownership[path(kind, fu)]
+            need(owner["owner"] == row["writer"] and owner["fu"] == document["fu"] == fu
+                 and owner["match"] == "EXACT" and owner["allow_delete"] is False, "main_fu_fragment_writer")
+            if kind in SHARED:
+                fields(document, SHARED[kind] | {"schema", "fu", "status", "authorizes_execution"}, kind)
+                need(document["schema"] == "main-fu-" + kind + "-v1" and document["status"] == "DRAFT_UNREGISTERED"
+                     and document["authorizes_execution"] is False, "main_fu_shared_authority")
+        flag, route, scheduler, alert = (docs[kind] for kind in SHARED)
+        need(flag["effective_activation"] == "BLOCKED_PENDING_APPLICABLE_GATES"
+             and set(flag["operator_contracts"]) == set(row["roots"]) and isinstance(flag["flag_definitions"], dict)
+             and route["effective_route"] == "BLOCKED_PENDING_EFFECTIVE_BINDINGS"
+             and route["edge_contracts"] == [edges[e] for e in row["edge_ids"] if e in edges]
+             and route["unknown_edges"] == [e for e in row["edge_ids"] if e not in edges]
+             and scheduler["activation"] == "DISABLED" and isinstance(scheduler["schedule"], list)
+             and bool(scheduler["schedule"]) == (fu == "O5")
+             and all(s == {"zone": "America/Toronto", "start": "cron(0 8 ? * MON-FRI *)",
+                           "stop": "cron(0 19 ? * MON-FRI *)", "state": "DISABLED"} for s in scheduler["schedule"])
+             and alert["activation"] == "BLOCKED_PENDING_SIGNAL_AND_TARGET_CONTRACT" and not alert["notification_targets"]
+             and alert["signal_edges"] == [e for e in route["edge_contracts"]
+                                           if e["interface_id"] in {"telemetry-ref", "signal-ref"}], "main_fu_operational_boundary")
+        verification, counts = docs["verification"], docs["expected-counts"]
+        if row["historic"]:
+            historical = strict_json(read("scripts/ci/integration_contract.json"))["fu_revisions"][fu]["current"]
+            for kind, expected in (("verification", "verification_sha256"), ("expected-counts", "counts_sha256")):
+                need(digest(read(path(kind, fu))) == historical["registration"][expected], "main_fu_historical_bytes")
+            validate_fragments({"registrations": {fu: historical["registration"]}, "fu_roots": {fu: row["roots"]}},
+                               {path(kind, fu): read(path(kind, fu)) for kind in ("verification", "expected-counts")},
+                               tracked, [STEP], set())
+        else:
+            fields(verification, {"schema","fu","status","authorizes_execution","source_revision","roots","checks",
+                                  "annex_test_ids","witness_ids","gate_dependencies"}, "main_fu_verification")
+            fields(counts, {"schema","fu","source_revision","suites"}, "main_fu_counts")
+            need(verification == {"schema":"main-fu-verification-v1","fu":fu,"status":"DRAFT_UNREGISTERED",
+                                  "authorizes_execution":False,"source_revision":row["source_revision"],"roots":row["roots"],
+                                  "checks":{STEP:row["test_ids"]},"annex_test_ids":row["annex_tests"],
+                                  "witness_ids":row["witnesses"],"gate_dependencies":row["gates"]}
+                 and counts == {"schema":"main-fu-counts-v1","fu":fu,"source_revision":row["source_revision"],
+                                "suites":{"fu_"+fu.lower()+"_draft":{"checks":len(row["test_ids"])}}},
+                 "main_fu_test_and_counts_binding")
+        result[fu] = row
+    return result
+
+
+def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
+    """Only a protected-base registry activates the main route. A proposed anchor is ignored."""
+    need(base_ref == "main" and ANCHOR in base.fileset, "main_fu_not_registered")
+    raw_anchor = base.read(ANCHOR)
+    need(ANCHOR in head.fileset and head.read(ANCHOR) == raw_anchor, "main_fu_anchor_mutated")
+    anchor = strict_json(raw_anchor)
+    fields(anchor, {"schema","delta_sha256","decision","version","expires_at","inventory_sha256","authorized_rows"},
+           "main_fu_anchor")
+    need(anchor["schema"] == "main-fu-registry-v1" and type(anchor["version"]) is int and anchor["version"] >= 1
+         and re.fullmatch(r"OD-[A-Z0-9-]+", anchor["decision"])
+         and all(isinstance(s, str) and re.fullmatch(r"[a-f0-9]{40}", s) for s in (event_head, tested_tree))
+         and isinstance(anchor["delta_sha256"], str) and HEX.fullmatch(anchor["delta_sha256"]), "main_fu_anchor_identity")
+    expiry = datetime.fromisoformat(anchor["expires_at"])
+    need(expiry.tzinfo and now.tzinfo and now < expiry, "main_fu_anchor_expired")
+    need(candidate_delta(base, head, event_head, tested_tree) == anchor["delta_sha256"], "main_fu_delta_pin")
+    need(digest(head.read(INVENTORY)) == anchor["inventory_sha256"] and set(anchor["authorized_rows"]) == FUS,
+         "main_fu_anchor_inventory")
+    draft = draft_inventory(head.read, head.fileset)
+    for fu, expected in anchor["authorized_rows"].items():
+        fields(expected, {"status","gates","fragment_sha256"}, "main_fu_qualified_row")
+        need(expected["status"] == "CLOSED_FOR_SCOPE" and set(expected["gates"]) == set(draft[fu]["gates"])
+             and expected["fragment_sha256"] == {kind:digest(head.read(path(kind, fu))) for kind in DIRECTORIES},
+             "main_fu_qualified_row_identity")
+    return draft
+
+
+def candidate_delta(base, head, event_head, tested_tree):
+    """Pin the proposed change independently of the commit containing the anchor."""
+    from draft_large_change import git, local_tree
+    need(base.rev and head.rev and base.cwd == head.cwd, "main_fu_git_identity")
+    repo = base.cwd
+    base_sha = git(repo, "rev-parse", "--verify", base.rev + "^{commit}").decode().strip()
+    parents = git(repo, "show", "-s", "--format=%P", head.rev).decode().split()
+    need(parents == [base_sha, event_head]
+         and git(repo, "merge-base", base_sha, event_head).decode().strip() == base_sha,
+         "main_fu_merge_parents")
+    candidate_tree = git(repo, "rev-parse", "--verify", event_head + "^{tree}").decode().strip()
+    need(candidate_tree == tested_tree == git(repo, "rev-parse", "--verify", head.rev + "^{tree}").decode().strip(),
+         "main_fu_tested_tree")
+    base_tree = git(repo, "rev-parse", "--verify", base_sha + "^{tree}").decode().strip()
+    previous, proposed = local_tree(repo, base_tree), local_tree(repo, candidate_tree)
+    changed = [[name, previous.get(name), proposed.get(name)]
+               for name in sorted(previous.keys() | proposed.keys()) if previous.get(name) != proposed.get(name)]
+    need(changed and all(new is not None and new[:2] == ("100644", "blob")
+                         and (old is None or old[:2] == new[:2]) for _, old, new in changed)
+         and all(name != ANCHOR for name, _, _ in changed), "main_fu_unsafe_candidate_delta")
+    return digest(json.dumps(changed, separators=(",", ":")))
+
+
+def main_pull(base_commit, event_head):
+    """Use regular same-repository PR context. No pull_request_target execution."""
+    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+        return False
+    pr = strict_json(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
+    if pr["base"]["ref"] != "main":
+        return False
+    need(pr["base"]["sha"] == base_commit and pr["head"]["sha"] == event_head
+         and all(pr[side]["repo"]["full_name"] == "takayuki-ishida-engineer/aws-terraform-portfolio"
+                 for side in ("base", "head")), "main_fu_event_binding")
+    return True
+
+
+def as_selection(rows):
+    """Map only the protected registry's files to the existing contracts step."""
+    files = all_paths() | {INVENTORY} | {p for row in rows.values() for p in row["test_sources"]}
+    return {"registrations": rows, "path_steps": dict.fromkeys(files, [STEP]), "counts": {}}
+
+
+def offline_mock(path, ids):
+    binary_value, mirror_value = (os.environ.get(name) for name in ("MAIN_FU_TERRAFORM_BINARY", "MAIN_FU_PROVIDER_MIRROR"))
+    need(binary_value and mirror_value, "main_fu_offline_toolchain_required")
+    binary, mirror = (Path(value).resolve(strict=True) for value in (binary_value, mirror_value))
+    with binary.open("rb") as file:
+        need(file_digest(file, "sha256").hexdigest() == TF_SHA256, "main_fu_terraform_pin")
+    with (mirror / AWS_PACKAGE).open("rb") as file:
+        need(file_digest(file, "sha256").hexdigest() == AWS_SHA256, "main_fu_provider_pin")
+    directory = path.parent.parent
+    with TemporaryDirectory(prefix="main-fu-offline-") as tmp:
+        config = Path(tmp) / "terraform.rc"
+        config.write_text('disable_checkpoint = true\nprovider_installation {\n filesystem_mirror {\n path = '
+                          + json.dumps(str(mirror)) + '\n include = ["registry.terraform.io/hashicorp/aws"]\n }\n}\n')
+        env = {"PATH": "/usr/bin:/bin", "CHECKPOINT_DISABLE": "1", "TF_CLI_CONFIG_FILE": str(config),
+               "TF_DATA_DIR": str(Path(tmp) / "data"), "AWS_EC2_METADATA_DISABLED": "true",
+               "AWS_CONFIG_FILE": "/dev/null", "AWS_SHARED_CREDENTIALS_FILE": "/dev/null"}
+        subprocess.run([str(binary), "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color"],
+                       cwd=directory, env=env, capture_output=True, check=True, timeout=90)
+        result = subprocess.run([str(binary), "test", "-json", "-no-color",
+                                 "-filter=" + str(path.relative_to(directory))], cwd=directory,
+                                env=env, text=True, capture_output=True, check=True, timeout=90)
+    events = [strict_json(line) for line in result.stdout.splitlines() if line.startswith("{")]
+    runs = [e["test_run"] for e in events if e.get("type") == "test_run" and "status" in e.get("test_run", {})]
+    summaries = [e["test_summary"] for e in events if e.get("type") == "test_summary"]
+    need(sorted((r["run"], r["status"]) for r in runs) == sorted((i, "pass") for i in ids)
+         and summaries == [{"status":"pass","passed":len(ids),"failed":0,"errored":0,"skipped":0}],
+         "main_fu_mock_outcome")
+
+
+def execute_registry(root, rows):
+    """Run exact identified tests on the regular CI checkout, after the Base check."""
+    expectations = defaultdict(set)
+    for fu, row in rows.items():
+        for ident in row["test_ids"]:
+            if ident == fu + "/catalog-contract":
+                continue
+            path, case = ident.split("::", 1)
+            need(path in row["test_sources"] and case not in expectations[path], "main_fu_duplicate_test")
+            expectations[path].add(case)
+    for row in rows.values():
+        for path, expected in row["test_sources"].items():
+            file = root / path
+            need(file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
+                 and digest(file.read_text(encoding="utf-8")) == expected, "main_fu_checkout_test_bytes")
+    passed = set()
+    for number, (name, ids) in enumerate(sorted(expectations.items())):
+        path = root / name
+        if path.suffix == ".py":
+            spec = importlib.util.spec_from_file_location(f"main_fu_registered_{number}", path)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
+            spec.loader.exec_module(module)
+            suite = unittest.TestSuite()
+            for ident in sorted(ids):
+                class_name, method = ident.split(".")
+                cls = getattr(module, class_name)
+                need(issubclass(cls, unittest.TestCase) and method in unittest.defaultTestLoader.getTestCaseNames(cls),
+                     "main_fu_python_test_id")
+                suite.addTest(cls(method))
+            report = unittest.TextTestRunner().run(suite)
+            need(report.wasSuccessful() and report.testsRun == len(ids) and not report.skipped
+                 and not report.expectedFailures and not report.unexpectedSuccesses, "main_fu_python_outcome")
+        else:
+            need(name.endswith(".tftest.hcl"), "main_fu_test_kind")
+            directory = path.parent.parent
+            lock = directory / ".terraform.lock.hcl"
+            need(lock.is_file() and not lock.is_symlink(), "main_fu_locked_provider_required")
+            fixture = path.read_text()
+            need(fixture.count('mock_provider "aws"') == 1
+                 and set(re.findall(r'^run "([a-z0-9_]+)"', fixture, re.M)) == ids
+                 and re.findall(r"^\s*command\s*=\s*(\w+)", fixture, re.M) == ["plan"] * len(ids),
+                 "main_fu_mock_fixture_only")
+            offline_mock(path, ids)
+        passed.update(name + "::" + case for case in ids)
+    result = {"fu_" + fu.lower() + "_draft": {"checks": 1 + len(set(row["test_ids"]) & passed)}
+              for fu, row in rows.items()}
+    need(all(result["fu_" + fu.lower() + "_draft"]["checks"] == len(row["test_ids"])
+             for fu, row in rows.items()), "main_fu_result_floor")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--draft-local", required=True, type=Path)
+    args = parser.parse_args()
+    from impact import git
+    root = args.draft_local.resolve()
+    tracked = set(git("ls-files", "-z", cwd=root).split("\0")[:-1])
+    rows = draft_inventory(lambda p: (root / p).read_text(encoding="utf-8"), tracked)
+    print(json.dumps({"status": "DRAFT_SCHEMA_PASS", "fu": len(rows), "fragments": len(all_paths()),
+                      "identities": sum(len(row["test_ids"]) for row in rows.values()), "registrations": 0}))
+
+
+if __name__ == "__main__":
+    main()

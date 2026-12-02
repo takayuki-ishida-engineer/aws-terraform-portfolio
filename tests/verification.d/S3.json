@@ -1,8 +1,21 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "S3",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "security-baseline"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S3/catalog-contract",
+      "infra/modules/audit_logging/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/stacks/security/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/security/tests/composition.tftest.hcl::operational_configuration_closed"
+    ]
+  },
+  "annex_test_ids": [
     "IX-01",
     "OP-08",
     "Rev6 fixtures: IF-*, NV1-*, NV2-*",
@@ -16,20 +29,8 @@
     "AUD-34",
     "AUD-78"
   ],
-  "edge_ids": [
-    "E025",
-    "E026",
-    "E047",
-    "E049",
-    "E054",
-    "E082"
-  ],
   "gate_dependencies": [
     "B-04",
     "B-05"
-  ],
-  "root_ids": [
-    "security-baseline"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

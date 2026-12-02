@@ -1,0 +1,68 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ redshift_serverless = optional(object({ name = string, kms_key_id = string, base_capacity = number, subnet_ids = list(string), security_group_ids = list(string), secret_key_id = string })), glue_catalog = optional(object({ database_name = string, location_uri = string })), emr_serverless = optional(object({ name = string, approved_release_label = string, subnet_ids = list(string), security_group_ids = list(string) })), mwaa_environment = optional(object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, subnet_ids = list(string), security_group_ids = list(string) })), glue_data_quality = optional(object({ name = string, ruleset = string, database_name = string, table_name = string })), opensearch = optional(object({ name = string, engine_version = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, master_role_arn = string, access_policy_json = string, instance_type = string, volume_size = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "module": {
+    "redshift_serverless": {
+      "source": "../../modules/redshift_serverless",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.redshift_serverless, null)}"
+    },
+    "glue_catalog": {
+      "source": "../../modules/glue_catalog",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.glue_catalog, null)}"
+    },
+    "emr_serverless": {
+      "source": "../../modules/emr_serverless",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.emr_serverless, null)}"
+    },
+    "mwaa_environment": {
+      "source": "../../modules/mwaa_environment",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.mwaa_environment, null)}"
+    },
+    "glue_data_quality": {
+      "source": "../../modules/glue_data_quality",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.glue_data_quality, null)}"
+    },
+    "opensearch": {
+      "source": "../../modules/opensearch",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.opensearch, null)}"
+    }
+  },
+  "output": {
+    "candidate_resources": {
+      "value": {
+        "redshift_serverless": "${module.redshift_serverless}",
+        "glue_catalog": "${module.glue_catalog}",
+        "emr_serverless": "${module.emr_serverless}",
+        "mwaa_environment": "${module.mwaa_environment}",
+        "glue_data_quality": "${module.glue_data_quality}",
+        "opensearch": "${module.opensearch}"
+      }
+    }
+  }
+}

@@ -37,15 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "karpenter_prereqs": {
-      "source": "../../../../modules/karpenter_prereqs",
+    "composition": {
+      "source": "../../../../stacks/platform-addons",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.karpenter_prereqs, null)}"
-    },
-    "argocd_capability": {
-      "source": "../../../../modules/argocd_capability",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.argocd_capability, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -165,10 +160,17 @@
       }
     },
     "candidate_resources": {
-      "value": {
-        "karpenter_prereqs": "${module.karpenter_prereqs}",
-        "argocd_capability": "${module.argocd_capability}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.karpenter_prereqs",
+      "to": "module.composition.module.karpenter_prereqs"
+    },
+    {
+      "from": "module.argocd_capability",
+      "to": "module.composition.module.argocd_capability"
+    }
+  ]
 }

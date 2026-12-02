@@ -1,4 +1,5 @@
 {
+  "schema": "main-fu-routes-v1",
   "status": "DRAFT_UNREGISTERED",
   "fu": "O2",
   "authorizes_execution": false,

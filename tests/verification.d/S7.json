@@ -1,8 +1,20 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "S7",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "network-protection"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S7/catalog-contract",
+      "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+    ]
+  },
+  "annex_test_ids": [
     "KR-10",
     "P6-01",
     "Rev6 fixtures: IF-*, NV1-*, NV2-*",
@@ -20,23 +32,9 @@
     "G2-007",
     "G3-003"
   ],
-  "edge_ids": [
-    "E001",
-    "E002",
-    "E003",
-    "E004",
-    "E005",
-    "E027",
-    "E028",
-    "E083"
-  ],
   "gate_dependencies": [
     "B-04",
     "B-05",
     "B-09"
-  ],
-  "root_ids": [
-    "network-protection"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

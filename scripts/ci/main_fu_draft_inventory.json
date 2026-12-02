@@ -1,0 +1,1445 @@
+{
+  "schema": "main-fu-draft-inventory-v1",
+  "rows": {
+    "S1": {
+      "writer": "PR-S",
+      "roots": [
+        "kms"
+      ],
+      "annex_tests": [
+        "AC-05",
+        "SC-04",
+        "ST-05",
+        "ST-08"
+      ],
+      "witnesses": [
+        "AUD-08",
+        "AUD-83",
+        "AUD-91",
+        "G3-005"
+      ],
+      "gates": [
+        "B-05"
+      ],
+      "edge_ids": [
+        "E015",
+        "E017",
+        "E019",
+        "E021",
+        "E023",
+        "E025",
+        "E027",
+        "E029",
+        "E031",
+        "E033",
+        "E035",
+        "E037",
+        "E039",
+        "E041",
+        "E043",
+        "E045",
+        "E080"
+      ],
+      "test_ids": [
+        "S1/catalog-contract",
+        "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_01",
+        "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_02",
+        "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_03",
+        "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_04"
+      ],
+      "test_sources": {
+        "docs/step3/pr-s/S1/b05_kms_retention_contract.py": "83641bfd54f4328d4cfdd06a0359e1d9ff32396a7697e4be6ded030d60acefbe"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "S2": {
+      "writer": "PR-S",
+      "roots": [
+        "access"
+      ],
+      "annex_tests": [
+        "IX-01",
+        "KR-07",
+        "OP-02",
+        "OP-03",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "SC-02",
+        "SC-03",
+        "SC-06"
+      ],
+      "witnesses": [
+        "AUD-43",
+        "AUD-45",
+        "AUD-65",
+        "AUD-82",
+        "G3-011"
+      ],
+      "gates": [
+        "B-02",
+        "B-03",
+        "B-05",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E016",
+        "E018",
+        "E020",
+        "E022",
+        "E024",
+        "E026",
+        "E028",
+        "E030",
+        "E032",
+        "E034",
+        "E036",
+        "E038",
+        "E040",
+        "E042",
+        "E044",
+        "E046",
+        "E081"
+      ],
+      "test_ids": [
+        "S2/catalog-contract",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D01_existing_read_only",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D02_existing_disabled_change",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D03_multiple_writers",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D04_foreign_or_wildcard_principal",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D05_malformed_principal",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D06_blank_writer",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D07_duplicate_principal",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D08_scope_mismatch",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D09_invalid_mode",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D10_non_boolean_change",
+        "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D11_empty_principals",
+        "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "docs/step3/pr-s/S2/draft_access_contract.py": "ab8df0bc109534444a28fea47439cc96b2bacd4ae9fbf50002e8dfcaf07da660",
+        "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl": "4ded520ef9a8dfa8ea141392c50e03ddfbe022ac09390429b2702589e4ed98e5"
+      },
+      "historic": true,
+      "source_revision": "01e03b09fcbeea3db5d314cecc055672e7f00bfb"
+    },
+    "S3": {
+      "writer": "PR-S",
+      "roots": [
+        "security-baseline"
+      ],
+      "annex_tests": [
+        "IX-01",
+        "OP-08",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "SC-02",
+        "SC-04"
+      ],
+      "witnesses": [
+        "AUD-06",
+        "AUD-26",
+        "AUD-34",
+        "AUD-78"
+      ],
+      "gates": [
+        "B-04",
+        "B-05"
+      ],
+      "edge_ids": [
+        "E025",
+        "E026",
+        "E047",
+        "E049",
+        "E054",
+        "E082"
+      ],
+      "test_ids": [
+        "S3/catalog-contract",
+        "infra/modules/audit_logging/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/stacks/security/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/security/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "infra/modules/audit_logging/tests/q2r_remaining_mock.tftest.hcl": "b214240d811694926aec70bb276b3094f930804bb80ec0d07ee3c0d8286305c2",
+        "infra/stacks/security/tests/composition.tftest.hcl": "e8422f0d46cd5709a8d21d8ad14ee23c773ad2caaf72cae71ed1b5a144f2bbe9"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "S4": {
+      "writer": "PR-S",
+      "roots": [
+        "security-baseline"
+      ],
+      "annex_tests": [
+        "AC-08",
+        "IX-01",
+        "IX-03",
+        "KR-06",
+        "OP-04",
+        "P6-01",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "SC-02"
+      ],
+      "witnesses": [
+        "AUD-03",
+        "AUD-22",
+        "AUD-27",
+        "AUD-69",
+        "AUD-71"
+      ],
+      "gates": [
+        "B-02",
+        "B-03",
+        "B-04",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E025",
+        "E026",
+        "E047",
+        "E049",
+        "E054",
+        "E082"
+      ],
+      "test_ids": [
+        "S4/catalog-contract",
+        "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "7a0dbfa7337668144372388b5d83d3b3325389813d9830bfe34bbb369d5e2a17"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "S5": {
+      "writer": "PR-S",
+      "roots": [
+        "security-baseline"
+      ],
+      "annex_tests": [
+        "IX-01",
+        "IX-04",
+        "OP-11",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "SC-02",
+        "SC-03",
+        "SC-04"
+      ],
+      "witnesses": [
+        "AUD-16",
+        "AUD-57",
+        "AUD-78",
+        "AUD-79"
+      ],
+      "gates": [
+        "B-04",
+        "B-05"
+      ],
+      "edge_ids": [
+        "E025",
+        "E026",
+        "E047",
+        "E049",
+        "E054",
+        "E082"
+      ],
+      "test_ids": [
+        "S5/catalog-contract",
+        "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl": "7b564784a71c8f9b7665564e14937d723dc578b997554151503a1f5f27fecb80"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "S6": {
+      "writer": "PR-S",
+      "roots": [
+        "security-baseline"
+      ],
+      "annex_tests": [
+        "IX-02",
+        "KR-07",
+        "OP-01",
+        "OP-02",
+        "OP-03",
+        "SC-03"
+      ],
+      "witnesses": [
+        "AUD-20",
+        "AUD-53",
+        "AUD-54",
+        "AUD-65",
+        "AUD-82",
+        "AUD-89"
+      ],
+      "gates": [
+        "B-02",
+        "B-03",
+        "B-05",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E025",
+        "E026",
+        "E047",
+        "E049",
+        "E054",
+        "E082"
+      ],
+      "test_ids": [
+        "S6/catalog-contract",
+        "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl": "0163ed064153d5b07a7f10f6a074a2a96288a70a1a7aa606da35f0779c3d39f7",
+        "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl": "387e31415712f9710e94a24998988783fcd1be0ee7f054ec26162b6a7a4b75ef"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "S7": {
+      "writer": "PR-S",
+      "roots": [
+        "network-protection"
+      ],
+      "annex_tests": [
+        "KR-10",
+        "P6-01",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "SC-02",
+        "SC-05",
+        "SC-06",
+        "SC-07",
+        "SC-08"
+      ],
+      "witnesses": [
+        "AUD-12",
+        "AUD-29",
+        "AUD-80",
+        "AUD-95",
+        "G2-007",
+        "G3-003"
+      ],
+      "gates": [
+        "B-04",
+        "B-05",
+        "B-09"
+      ],
+      "edge_ids": [
+        "E001",
+        "E002",
+        "E003",
+        "E004",
+        "E005",
+        "E027",
+        "E028",
+        "E083"
+      ],
+      "test_ids": [
+        "S7/catalog-contract",
+        "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl": "753f93bc4b8e0b52cbdb5dcfc1849d68683f8946dc03aae862cfa96a0036a2c9",
+        "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl": "e73cfd090ecf3f94264743c2cadec03fb1461173727e93d9a44080ebc75e465c"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "S8": {
+      "writer": "PR-S",
+      "roots": [
+        "platform-addons"
+      ],
+      "annex_tests": [
+        "AC-01",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-13",
+        "AC-14",
+        "IX-03",
+        "KR-05",
+        "KR-06",
+        "KR-07",
+        "OP-07",
+        "OP-13",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "witnesses": [
+        "AUD-01",
+        "AUD-44",
+        "AUD-58",
+        "AUD-59",
+        "AUD-74",
+        "AUD-88",
+        "AUD-90",
+        "AUD-93",
+        "G3-004",
+        "G3-010"
+      ],
+      "gates": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E043",
+        "E044",
+        "E055",
+        "E056",
+        "E057",
+        "E058",
+        "E059",
+        "E060",
+        "E072",
+        "E091"
+      ],
+      "test_ids": [
+        "S8/catalog-contract",
+        "docs/step3/pr-s/S8/test_draft_qualification.py::AdmissionDraft.test_no_unqualified_supply_chain_inputs_selected"
+      ],
+      "test_sources": {
+        "docs/step3/pr-s/S8/test_draft_qualification.py": "3d23b53d5e463e61911a6ef2c149162c9bf9ed7dc197c269c5ddfe92de5c92b6"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "C1": {
+      "writer": "PR-C",
+      "roots": [
+        "network"
+      ],
+      "annex_tests": [
+        "KR-10",
+        "P6-01",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "SC-02",
+        "SC-03",
+        "SC-05",
+        "SC-06",
+        "SC-07",
+        "SC-08"
+      ],
+      "witnesses": [
+        "AUD-12",
+        "AUD-29",
+        "AUD-75",
+        "AUD-80",
+        "AUD-85",
+        "AUD-95",
+        "G2-007",
+        "G3-003"
+      ],
+      "gates": [
+        "B-04",
+        "B-05",
+        "B-09"
+      ],
+      "edge_ids": [
+        "E001",
+        "E002",
+        "E005",
+        "E006",
+        "E007",
+        "E008",
+        "E009",
+        "E010",
+        "E011",
+        "E012",
+        "E013",
+        "E014",
+        "E015",
+        "E016",
+        "E074"
+      ],
+      "test_ids": [
+        "C1/catalog-contract",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D01_legacy_projection",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D02_project_mismatch",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D03_route_change",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D04_binding_rejected",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D05_malformed_mappings",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D06_extra_az_binding",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D07_binding_shape",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D08_retained_schema_and_digest",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D09_invalid_legacy_types_and_enum",
+        "docs/step3/pr-c/C1/draft_network_contract.py::Draft.test_C1_D10_invalid_nested_v2_types"
+      ],
+      "test_sources": {
+        "docs/step3/pr-c/C1/draft_network_contract.py": "09f12d5fb00731ca4bea5124f71b031c30578fb9bb99520771a6f6fb45673310"
+      },
+      "historic": true,
+      "source_revision": "9c493c6d28fc2640e83e357433f48ef1ea642a4e"
+    },
+    "C2": {
+      "writer": "PR-C",
+      "roots": [
+        "platform",
+        "platform-addons"
+      ],
+      "annex_tests": [
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "IX-03",
+        "KR-01",
+        "KR-02",
+        "KR-04",
+        "KR-06",
+        "KR-07",
+        "KR-08",
+        "KR-10",
+        "KR-11",
+        "OP-13",
+        "SC-04",
+        "SC-08",
+        "ST-08"
+      ],
+      "witnesses": [
+        "AUD-11",
+        "AUD-24",
+        "AUD-58",
+        "AUD-61",
+        "AUD-68",
+        "AUD-85",
+        "AUD-91",
+        "G3-009",
+        "G3-015"
+      ],
+      "gates": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-05",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E009",
+        "E017",
+        "E018",
+        "E043",
+        "E044",
+        "E050",
+        "E055",
+        "E056",
+        "E057",
+        "E058",
+        "E059",
+        "E060",
+        "E072",
+        "E075",
+        "E091"
+      ],
+      "test_ids": [
+        "C2/catalog-contract",
+        "infra/modules/karpenter_prereqs/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/stacks/platform-addons/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/platform-addons/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "infra/modules/karpenter_prereqs/tests/q2r_remaining_mock.tftest.hcl": "236ba02d5c1349dfed46f9a2b5b763ccd56bd9857cd07a78ab53da5eb7840422",
+        "infra/stacks/platform-addons/tests/composition.tftest.hcl": "0f50d5e420f1b3541699a9e5bf4a88d8ed719e1fbe38461dbe5b0c1d8e4a0145"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "C3": {
+      "writer": "PR-C",
+      "roots": [
+        "platform-addons"
+      ],
+      "annex_tests": [
+        "AC-04",
+        "KR-04",
+        "KR-05",
+        "KR-06",
+        "KR-07",
+        "KR-10",
+        "KR-12",
+        "OP-13"
+      ],
+      "witnesses": [
+        "AUD-04",
+        "AUD-05",
+        "AUD-51",
+        "AUD-52",
+        "AUD-62",
+        "AUD-66",
+        "AUD-87",
+        "AUD-88",
+        "G3-009",
+        "G3-015"
+      ],
+      "gates": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E043",
+        "E044",
+        "E055",
+        "E056",
+        "E057",
+        "E058",
+        "E059",
+        "E060",
+        "E072",
+        "E091"
+      ],
+      "test_ids": [
+        "C3/catalog-contract",
+        "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl": "98244ea8929f736f8ea1a20f8ddd668313c10d43a8faa95d5c8b5b1426e875ee"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "C4": {
+      "writer": "PR-C",
+      "roots": [
+        "api",
+        "edge"
+      ],
+      "annex_tests": [
+        "IX-02",
+        "OP-01",
+        "OP-02",
+        "OP-03",
+        "SC-03",
+        "SC-05"
+      ],
+      "witnesses": [
+        "AUD-20",
+        "AUD-28",
+        "AUD-53",
+        "AUD-64",
+        "AUD-81",
+        "AUD-82",
+        "AUD-89"
+      ],
+      "gates": [
+        "B-05"
+      ],
+      "edge_ids": [
+        "E019",
+        "E020",
+        "E029",
+        "E030",
+        "E048",
+        "E049",
+        "E050",
+        "E051",
+        "E052",
+        "E053",
+        "E054",
+        "E076",
+        "E084"
+      ],
+      "test_ids": [
+        "C4/catalog-contract",
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_01",
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_02",
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_03",
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_04",
+        "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py": "fb11c14cec7ae0f6a20c4ea6a24753ccdd2238d733f5e78e6decd0a9ad7886ad",
+        "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl": "82f7931f4960c83efb85dd2d860ac4ffbfabdb52fef75afebadb5bd968f6aa41",
+        "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl": "d5657f73912c05ee668e162c4cec652748718553389f4c31c9be30acb1929a56",
+        "infra/stacks/edge/tests/composition.tftest.hcl": "5d3cd62d8ea8fce9cf65f23a81f9015049fcf0709539d64a5f8a60f9a55776b6"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "C5": {
+      "writer": "PR-C",
+      "roots": [
+        "database"
+      ],
+      "annex_tests": [
+        "IX-04",
+        "KR-10",
+        "OP-11",
+        "Rev6 fixtures: PF-*",
+        "SC-04",
+        "ST-06",
+        "ST-08"
+      ],
+      "witnesses": [
+        "AUD-21",
+        "AUD-55",
+        "AUD-77",
+        "AUD-91"
+      ],
+      "gates": [
+        "B-04",
+        "B-05"
+      ],
+      "edge_ids": [
+        "E011",
+        "E031",
+        "E032",
+        "E061",
+        "E063",
+        "E064",
+        "E085"
+      ],
+      "test_ids": [
+        "C5/catalog-contract",
+        "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl": "319be43eb6841f3958a9a24075fe6d4b6556da42319eeb85ad098f25ecdc92e0"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "C6": {
+      "writer": "PR-C",
+      "roots": [
+        "platform"
+      ],
+      "annex_tests": [
+        "AC-04",
+        "KR-01",
+        "KR-02",
+        "KR-03",
+        "KR-05",
+        "KR-06",
+        "KR-07",
+        "KR-08",
+        "KR-10",
+        "OP-03",
+        "Rev6 fixtures: RS-*, CX-04, CX-04b",
+        "SC-05"
+      ],
+      "witnesses": [
+        "AUD-24",
+        "AUD-51",
+        "AUD-58",
+        "AUD-74",
+        "G3-001",
+        "G3-002",
+        "G3-016"
+      ],
+      "gates": [
+        "B-02",
+        "B-03",
+        "B-05",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E009",
+        "E017",
+        "E018",
+        "E050",
+        "E055",
+        "E075"
+      ],
+      "test_ids": [
+        "C6/catalog-contract",
+        "docs/step3/pr-c/C6/test_draft_network_policy.py::NetworkPolicyDraft.test_np2b_requires_exact_network_binding_without_activation"
+      ],
+      "test_sources": {
+        "docs/step3/pr-c/C6/test_draft_network_policy.py": "ee57275af29d982ffae8ae27b44efd2695789aaa11c942607caf26adc147745f"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "O1": {
+      "writer": "PR-O",
+      "roots": [
+        "observability"
+      ],
+      "annex_tests": [
+        "AC-04",
+        "AC-09",
+        "IX-02",
+        "IX-03",
+        "KR-06",
+        "KR-09",
+        "SC-05",
+        "SC-06",
+        "SC-07"
+      ],
+      "witnesses": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-12",
+        "AUD-13",
+        "AUD-23",
+        "AUD-40",
+        "AUD-59",
+        "AUD-60",
+        "AUD-61",
+        "AUD-67",
+        "AUD-86"
+      ],
+      "gates": [
+        "B-02",
+        "B-03",
+        "B-05",
+        "B-06",
+        "B-07",
+        "B-09"
+      ],
+      "edge_ids": [
+        "E033",
+        "E034",
+        "E065",
+        "E067",
+        "E086"
+      ],
+      "test_ids": [
+        "O1/catalog-contract",
+        "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+        "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+        "infra/stacks/observability/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl": "65de2f121c5dd72fd99717731b27ebfe2d77c5ad2e072e9c4228127f5935e1f5",
+        "infra/stacks/observability/tests/composition.tftest.hcl": "60dc37df2ec7142fcd3c28bb73f7f399e05643245c3b174f921de5eb33bd5549"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "O2": {
+      "writer": "PR-O",
+      "roots": [
+        "observability"
+      ],
+      "annex_tests": [
+        "AC-09",
+        "IX-01",
+        "IX-03",
+        "OP-04",
+        "OP-07",
+        "OP-08",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "SC-02",
+        "SC-03",
+        "SC-05"
+      ],
+      "witnesses": [
+        "AUD-19",
+        "AUD-30",
+        "AUD-42",
+        "AUD-56",
+        "AUD-72",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "gates": [
+        "B-04",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E033",
+        "E034",
+        "E065",
+        "E067",
+        "E086"
+      ],
+      "test_ids": [
+        "O2/catalog-contract",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D01_exact_pattern",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D02_foreign_alarm",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D03_suppression",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D04_replay",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D05_malformed_event",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D06_foreign_account_or_state",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D07_untrusted_context",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D08_state_metadata",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D09_invalid_source_and_resource_shape",
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py::Draft.test_O2_D10_invalid_seen_ids",
+        "infra/modules/log_detection/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+        "infra/modules/log_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/log_detection/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+        "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+        "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+        "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py": "cc393fc29e0beb44cffd127bc200770713989f9336672022a7e3ddead000d6be",
+        "infra/modules/log_detection/tests/q2r_remaining_mock.tftest.hcl": "6812c64739f3f1d5148ed54cba89dbfe431aa83f9e3ec537da1e5269b080f9cb",
+        "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl": "626d617c55d39ad09ef6689a6e39db436d66182a50329ec359c69be0cf491d15",
+        "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl": "fcd97f9dc8fb8e7dff5410cd0fe4c3b2a3b51261a33bfd0caac9126c85191dc5"
+      },
+      "historic": true,
+      "source_revision": "741180aa36b8776c67c43ecb498085d266574e5a"
+    },
+    "O3": {
+      "writer": "PR-O",
+      "roots": [
+        "ops-automation"
+      ],
+      "annex_tests": [
+        "IX-04",
+        "OP-04",
+        "OP-05",
+        "OP-08",
+        "OP-12",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "Rev6 fixtures: PF-*",
+        "ST-06"
+      ],
+      "witnesses": [
+        "AUD-31",
+        "AUD-35",
+        "AUD-70",
+        "AUD-94"
+      ],
+      "gates": [
+        "B-05"
+      ],
+      "edge_ids": [
+        "E035",
+        "E036",
+        "E066",
+        "E067",
+        "E087"
+      ],
+      "test_ids": [
+        "O3/catalog-contract",
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_01",
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_02",
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_03",
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_04"
+      ],
+      "test_sources": {
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py": "18ca1d038b567d346d71420eeff5e1321f2b215f6e02bdfb0c5b81e4bf5b1451"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "O4": {
+      "writer": "PR-O",
+      "roots": [
+        "ops-automation"
+      ],
+      "annex_tests": [
+        "AC-13",
+        "OP-04",
+        "OP-05",
+        "OP-06",
+        "OP-07",
+        "OP-08",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "SC-03"
+      ],
+      "witnesses": [
+        "AUD-31",
+        "AUD-32",
+        "AUD-33",
+        "AUD-34",
+        "AUD-36",
+        "AUD-43",
+        "AUD-92",
+        "AUD-93",
+        "AUD-94"
+      ],
+      "gates": [
+        "B-05",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E035",
+        "E036",
+        "E066",
+        "E067",
+        "E087"
+      ],
+      "test_ids": [
+        "O4/catalog-contract",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_approval_scope_and_request_binding_are_preserved",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_boolean_fence_is_refused",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_exact_readback_has_no_side_effect",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_foreign_approval_operation_or_policy_is_refused",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_naive_clock_and_consumption_outside_window_are_refused",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_old_fence_claim_or_resource_state_is_refused",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_retied_to_other_lease_or_transaction_is_refused",
+        "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_string_or_missing_trusted_readback_is_refused",
+        "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/stacks/ops-automation/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "docs/step3/pr-o/O4/test_draft_consumption.py": "5344c15a7f4d41284c8541845a548abdb571536d76b359bd30e286609baa8503",
+        "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "3ff417e377d9a412fc2798042e9e3a1fefad907582d59c75a3801acc7266f5e5",
+        "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "O5": {
+      "writer": "PR-O",
+      "roots": [
+        "ops-automation",
+        "ec2-service"
+      ],
+      "annex_tests": [
+        "OP-14",
+        "SC-03",
+        "SC-05"
+      ],
+      "witnesses": [
+        "AUD-37",
+        "AUD-38"
+      ],
+      "gates": [
+        "B-05"
+      ],
+      "edge_ids": [
+        "E012",
+        "E035",
+        "E036",
+        "E045",
+        "E046",
+        "E066",
+        "E067",
+        "E087",
+        "E092"
+      ],
+      "test_ids": [
+        "O5/catalog-contract",
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_01",
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_02",
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_03",
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_04"
+      ],
+      "test_sources": {
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py": "03019fdda687118e3bb95bb4d7eaf831fab7f635b1bb7e3da07aca12d6a54143"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "O6": {
+      "writer": "PR-O",
+      "roots": [
+        "backup"
+      ],
+      "annex_tests": [
+        "AC-05",
+        "IX-04",
+        "OP-11",
+        "Rev6 fixtures: PF-*",
+        "SC-04",
+        "ST-05",
+        "ST-06",
+        "ST-08"
+      ],
+      "witnesses": [
+        "AUD-21",
+        "AUD-55",
+        "AUD-70",
+        "AUD-79",
+        "AUD-83",
+        "G3-005"
+      ],
+      "gates": [
+        "B-05"
+      ],
+      "edge_ids": [
+        "E037",
+        "E038",
+        "E062",
+        "E063",
+        "E064",
+        "E088"
+      ],
+      "test_ids": [
+        "O6/catalog-contract",
+        "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_01",
+        "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_02",
+        "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_03",
+        "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_04"
+      ],
+      "test_sources": {
+        "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py": "36f3ed8467a2c5c9d1b33981e6cd350ebac81fd864a2c226c3ad39da4627a03f"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "O7": {
+      "writer": "PR-O",
+      "roots": [
+        "ops-automation"
+      ],
+      "annex_tests": [
+        "IX-03",
+        "OP-04",
+        "OP-07",
+        "OP-08",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+        "SC-02",
+        "SC-03",
+        "SC-09"
+      ],
+      "witnesses": [
+        "AUD-07",
+        "AUD-19",
+        "AUD-36",
+        "AUD-69",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "gates": [
+        "B-04",
+        "B-05"
+      ],
+      "edge_ids": [
+        "E035",
+        "E036",
+        "E066",
+        "E067",
+        "E087"
+      ],
+      "test_ids": [
+        "O7/catalog-contract",
+        "infra/modules/eventing/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/eventing/tests/q2r_remaining_mock.tftest.hcl": "5285ddb40fe27433c1c966e4c5ff5cbb4fc4f96a414ce6a504772d6cdb1cdef0"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "A1": {
+      "writer": "PR-A",
+      "roots": [
+        "data-streaming"
+      ],
+      "annex_tests": [
+        "AC-02",
+        "AC-09",
+        "AC-11",
+        "IX-03",
+        "OP-10",
+        "SC-03",
+        "SC-04",
+        "SC-08",
+        "SC-09"
+      ],
+      "witnesses": [
+        "AUD-15",
+        "AUD-17",
+        "AUD-18",
+        "AUD-46",
+        "AUD-47",
+        "AUD-85"
+      ],
+      "gates": [
+        "B-05",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E013",
+        "E039",
+        "E040",
+        "E068",
+        "E069",
+        "E073",
+        "E089"
+      ],
+      "test_ids": [
+        "A1/catalog-contract",
+        "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/stacks/data-streaming/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl": "6176f8a28e9bd7cbb009b2d360b13e1b478d9b997ae09a9e376764562b927b34",
+        "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl": "336afac70b5721762f3ec21140c4e02ab97e2cbab38538eaf04da37b5a7f3482",
+        "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl": "ff148ecd936e9166b07349cfb0e11198666e3e554c6ade442a5b30df294dd695",
+        "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl": "4a2a8593406c5beed7347774b6aa2bacca98e072284ffcac393887b67ceac11e",
+        "infra/stacks/data-streaming/tests/composition.tftest.hcl": "ee8ba0b585462966507fae5ab3764172ac07a07ce8a718b0ab57a7d508fdb76c"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "A2": {
+      "writer": "PR-A",
+      "roots": [
+        "data-warehouse"
+      ],
+      "annex_tests": [
+        "OP-11",
+        "OP-12",
+        "SC-03",
+        "SC-04",
+        "SC-09"
+      ],
+      "witnesses": [
+        "AUD-10",
+        "AUD-14",
+        "AUD-16",
+        "AUD-35",
+        "AUD-48",
+        "AUD-57"
+      ],
+      "gates": [
+        "B-05",
+        "B-06"
+      ],
+      "edge_ids": [
+        "E014",
+        "E041",
+        "E042",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073",
+        "E090"
+      ],
+      "test_ids": [
+        "A2/catalog-contract",
+        "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+        "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+        "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl": "7145d5daf35e9b31b563af029a8a5c8ff29249f573b59e60f88f59d4195b46f6",
+        "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl": "b848cab3cbf7733e07f5d4895b6f1271d9861f0553178e178528d36f5f5eb111"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "A3": {
+      "writer": "PR-A",
+      "roots": [
+        "data-warehouse"
+      ],
+      "annex_tests": [
+        "AC-02",
+        "AC-09",
+        "AC-11",
+        "AC-14",
+        "KR-10",
+        "OP-13",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+        "SC-02",
+        "SC-03",
+        "SC-05",
+        "SC-08"
+      ],
+      "witnesses": [
+        "AUD-09",
+        "AUD-18",
+        "AUD-49",
+        "AUD-50",
+        "AUD-73",
+        "AUD-76",
+        "AUD-80",
+        "AUD-90"
+      ],
+      "gates": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-04",
+        "B-05",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E014",
+        "E041",
+        "E042",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073",
+        "E090"
+      ],
+      "test_ids": [
+        "A3/catalog-contract",
+        "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",
+        "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed"
+      ],
+      "test_sources": {
+        "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl": "f5fdd75ccd0304f5f8f04cfeeae2f684a1f5b71a6453613ef439ab3f400d2437",
+        "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl": "700a1cb0673b031ffb819d474cfa98aac70fc402cf7c168f1c135f033434f661",
+        "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl": "2660a969a11da0bfd66e9440a2c9bc303557d9cd2af91553c1068d02ecf66c72",
+        "infra/stacks/data-warehouse/tests/composition.tftest.hcl": "3bbb826e7372f98f8197c6d84795633416b890eccab3f798066f89d7d6da2453"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "A4": {
+      "writer": "PR-A",
+      "roots": [
+        "data-warehouse"
+      ],
+      "annex_tests": [
+        "IX-04",
+        "KR-10",
+        "OP-11",
+        "SC-03",
+        "SC-05"
+      ],
+      "witnesses": [
+        "AUD-41",
+        "AUD-77"
+      ],
+      "gates": [
+        "B-05"
+      ],
+      "edge_ids": [
+        "E014",
+        "E041",
+        "E042",
+        "E069",
+        "E070",
+        "E071",
+        "E072",
+        "E073",
+        "E090"
+      ],
+      "test_ids": [
+        "A4/catalog-contract",
+        "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_01",
+        "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_02",
+        "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_03",
+        "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_04"
+      ],
+      "test_sources": {
+        "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py": "dbbf21c9f0741574a51dd053a04ab0cfde117ce5846970c7ce6e267ce69fe6ba"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "A5": {
+      "writer": "PR-A",
+      "roots": [
+        "ec2-service"
+      ],
+      "annex_tests": [
+        "AC-12",
+        "CI-10",
+        "OP-14",
+        "SC-03",
+        "SC-05"
+      ],
+      "witnesses": [
+        "AUD-37",
+        "AUD-38",
+        "AUD-39"
+      ],
+      "gates": [
+        "B-05",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E012",
+        "E045",
+        "E046",
+        "E092"
+      ],
+      "test_ids": [
+        "A5/catalog-contract",
+        "infra/modules/ec2_asg_service/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+      ],
+      "test_sources": {
+        "infra/modules/ec2_asg_service/tests/q2r_remaining_mock.tftest.hcl": "c30dca0167f2350af8406bc16016af393efe328301ee65ecb7e323bf99bd2599"
+      },
+      "historic": false,
+      "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
+    },
+    "A6": {
+      "writer": "PR-A",
+      "roots": [
+        "registry"
+      ],
+      "annex_tests": [
+        "AC-01",
+        "AC-02",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-09",
+        "AC-12",
+        "AC-14",
+        "CI-10",
+        "OP-13"
+      ],
+      "witnesses": [
+        "AUD-18",
+        "AUD-39",
+        "AUD-44",
+        "AUD-73",
+        "AUD-90",
+        "G3-004",
+        "G3-010"
+      ],
+      "gates": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-06",
+        "B-07"
+      ],
+      "edge_ids": [
+        "E023",
+        "E024",
+        "E056",
+        "E078"
+      ],
+      "test_ids": [
+        "A6/catalog-contract",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D01_existing_invariants",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D02_replacement_or_delete",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D03_missing_purpose",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D04_digest_drift",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D05_manifest_digest_and_platform",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D06_malformed_record",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D07_actual_retained_lock_and_manifests",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D08_malformed_manifest_types",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D09_duplicate_amd64_descriptor",
+        "docs/step3/pr-a/A6/draft_registry_invariants.py::Draft.test_A6_D10_tampered_retained_bytes"
+      ],
+      "test_sources": {
+        "docs/step3/pr-a/A6/draft_registry_invariants.py": "e4d1ee29aeb096c641855f4b6585dd16a4755f02f02c0304e6942fdfff99e5c2"
+      },
+      "historic": true,
+      "source_revision": "02dbe68efc0e1f0ceac80fcd7d604090e2e9e7d6"
+    }
+  }
+}

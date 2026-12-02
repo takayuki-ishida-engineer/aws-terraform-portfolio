@@ -37,35 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "redshift_serverless": {
-      "source": "../../../../modules/redshift_serverless",
+    "composition": {
+      "source": "../../../../stacks/data-warehouse",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.redshift_serverless, null)}"
-    },
-    "glue_catalog": {
-      "source": "../../../../modules/glue_catalog",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.glue_catalog, null)}"
-    },
-    "emr_serverless": {
-      "source": "../../../../modules/emr_serverless",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.emr_serverless, null)}"
-    },
-    "mwaa_environment": {
-      "source": "../../../../modules/mwaa_environment",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.mwaa_environment, null)}"
-    },
-    "glue_data_quality": {
-      "source": "../../../../modules/glue_data_quality",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.glue_data_quality, null)}"
-    },
-    "opensearch": {
-      "source": "../../../../modules/opensearch",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.opensearch, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -158,7 +133,7 @@
           },
           "warehouse-ref": {
             "status": "PRODUCER_WIRED",
-            "value": "${module.redshift_serverless.warehouse_ref}",
+            "value": "${module.composition.candidate_resources.redshift_serverless.warehouse_ref}",
             "authority": "Requires independent edge-binding validation."
           },
           "mwaa-ref": {
@@ -169,14 +144,33 @@
       }
     },
     "candidate_resources": {
-      "value": {
-        "redshift_serverless": "${module.redshift_serverless}",
-        "glue_catalog": "${module.glue_catalog}",
-        "emr_serverless": "${module.emr_serverless}",
-        "mwaa_environment": "${module.mwaa_environment}",
-        "glue_data_quality": "${module.glue_data_quality}",
-        "opensearch": "${module.opensearch}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.redshift_serverless",
+      "to": "module.composition.module.redshift_serverless"
+    },
+    {
+      "from": "module.glue_catalog",
+      "to": "module.composition.module.glue_catalog"
+    },
+    {
+      "from": "module.emr_serverless",
+      "to": "module.composition.module.emr_serverless"
+    },
+    {
+      "from": "module.mwaa_environment",
+      "to": "module.composition.module.mwaa_environment"
+    },
+    {
+      "from": "module.glue_data_quality",
+      "to": "module.composition.module.glue_data_quality"
+    },
+    {
+      "from": "module.opensearch",
+      "to": "module.composition.module.opensearch"
+    }
+  ]
 }

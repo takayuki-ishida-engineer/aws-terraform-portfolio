@@ -559,6 +559,13 @@
     "infra/services/dev/ca-central-1/ops-automation": [],
     "infra/services/dev/ca-central-1/platform-addons": [],
     "infra/services/dev/ca-central-1/security-baseline": [],
+    "infra/stacks/security": ["integration_contracts"],
+    "infra/stacks/platform-addons": ["integration_contracts"],
+    "infra/stacks/edge": ["integration_contracts"],
+    "infra/stacks/observability": ["integration_contracts"],
+    "infra/stacks/ops-automation": ["integration_contracts"],
+    "infra/stacks/data-streaming": ["integration_contracts"],
+    "infra/stacks/data-warehouse": ["integration_contracts"],
     "infra/stacks/serverless-api": [
       "root_integration"
     ]

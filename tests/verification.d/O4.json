@@ -1,8 +1,29 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "O4",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "ops-automation"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O4/catalog-contract",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_approval_scope_and_request_binding_are_preserved",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_boolean_fence_is_refused",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_exact_readback_has_no_side_effect",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_foreign_approval_operation_or_policy_is_refused",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_naive_clock_and_consumption_outside_window_are_refused",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_old_fence_claim_or_resource_state_is_refused",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_retied_to_other_lease_or_transaction_is_refused",
+      "docs/step3/pr-o/O4/test_draft_consumption.py::DraftConsumption.test_receipt_string_or_missing_trusted_readback_is_refused",
+      "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/stacks/ops-automation/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/ops-automation/tests/composition.tftest.hcl::operational_configuration_closed"
+    ]
+  },
+  "annex_test_ids": [
     "AC-13",
     "OP-04",
     "OP-05",
@@ -23,20 +44,9 @@
     "AUD-93",
     "AUD-94"
   ],
-  "edge_ids": [
-    "E035",
-    "E036",
-    "E066",
-    "E067",
-    "E087"
-  ],
   "gate_dependencies": [
     "B-05",
     "B-06",
     "B-07"
-  ],
-  "root_ids": [
-    "ops-automation"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

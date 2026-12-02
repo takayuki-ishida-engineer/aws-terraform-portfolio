@@ -1,4 +1,5 @@
 {
+  "schema": "main-fu-schedulers-v1",
   "status": "DRAFT_UNREGISTERED",
   "fu": "C4",
   "authorizes_execution": false,

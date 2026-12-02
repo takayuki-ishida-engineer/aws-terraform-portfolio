@@ -37,25 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "amp_workspace": {
-      "source": "../../../../modules/amp_workspace",
+    "composition": {
+      "source": "../../../../stacks/observability",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.amp_workspace, null)}"
-    },
-    "observability_alarms": {
-      "source": "../../../../modules/observability_alarms",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.observability_alarms, null)}"
-    },
-    "log_detection": {
-      "source": "../../../../modules/log_detection",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.log_detection, null)}"
-    },
-    "synthetics_canary": {
-      "source": "../../../../modules/synthetics_canary",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.synthetics_canary, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -118,12 +103,25 @@
       }
     },
     "candidate_resources": {
-      "value": {
-        "amp_workspace": "${module.amp_workspace}",
-        "observability_alarms": "${module.observability_alarms}",
-        "log_detection": "${module.log_detection}",
-        "synthetics_canary": "${module.synthetics_canary}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.amp_workspace",
+      "to": "module.composition.module.amp_workspace"
+    },
+    {
+      "from": "module.observability_alarms",
+      "to": "module.composition.module.observability_alarms"
+    },
+    {
+      "from": "module.log_detection",
+      "to": "module.composition.module.log_detection"
+    },
+    {
+      "from": "module.synthetics_canary",
+      "to": "module.composition.module.synthetics_canary"
+    }
+  ]
 }

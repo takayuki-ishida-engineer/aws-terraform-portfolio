@@ -1,8 +1,22 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "O6",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "backup"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O6/catalog-contract",
+      "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_01",
+      "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_02",
+      "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_03",
+      "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py::Draft.test_O6_B05_04"
+    ]
+  },
+  "annex_test_ids": [
     "AC-05",
     "IX-04",
     "OP-11",
@@ -20,19 +34,7 @@
     "AUD-83",
     "G3-005"
   ],
-  "edge_ids": [
-    "E037",
-    "E038",
-    "E062",
-    "E063",
-    "E064",
-    "E088"
-  ],
   "gate_dependencies": [
     "B-05"
-  ],
-  "root_ids": [
-    "backup"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

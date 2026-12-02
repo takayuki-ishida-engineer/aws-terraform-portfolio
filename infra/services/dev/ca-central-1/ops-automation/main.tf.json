@@ -37,25 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "dynamodb_table": {
-      "source": "../../../../modules/dynamodb_table",
+    "composition": {
+      "source": "../../../../stacks/ops-automation",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.dynamodb_table, null)}"
-    },
-    "ops_automation": {
-      "source": "../../../../modules/ops_automation",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.ops_automation, null)}"
-    },
-    "ssm_operations": {
-      "source": "../../../../modules/ssm_operations",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.ssm_operations, null)}"
-    },
-    "eventing": {
-      "source": "../../../../modules/eventing",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.eventing, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -123,12 +108,25 @@
       }
     },
     "candidate_resources": {
-      "value": {
-        "dynamodb_table": "${module.dynamodb_table}",
-        "ops_automation": "${module.ops_automation}",
-        "ssm_operations": "${module.ssm_operations}",
-        "eventing": "${module.eventing}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.dynamodb_table",
+      "to": "module.composition.module.dynamodb_table"
+    },
+    {
+      "from": "module.ops_automation",
+      "to": "module.composition.module.ops_automation"
+    },
+    {
+      "from": "module.ssm_operations",
+      "to": "module.composition.module.ssm_operations"
+    },
+    {
+      "from": "module.eventing",
+      "to": "module.composition.module.eventing"
+    }
+  ]
 }

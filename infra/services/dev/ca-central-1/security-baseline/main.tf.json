@@ -37,30 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "audit_logging": {
-      "source": "../../../../modules/audit_logging",
+    "composition": {
+      "source": "../../../../stacks/security",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.audit_logging, null)}"
-    },
-    "threat_detection": {
-      "source": "../../../../modules/threat_detection",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.threat_detection, null)}"
-    },
-    "security_lake": {
-      "source": "../../../../modules/security_lake",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.security_lake, null)}"
-    },
-    "private_ca": {
-      "source": "../../../../modules/private_ca",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.private_ca, null)}"
-    },
-    "certificate_automation": {
-      "source": "../../../../modules/certificate_automation",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.certificate_automation, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -123,13 +103,29 @@
       }
     },
     "candidate_resources": {
-      "value": {
-        "audit_logging": "${module.audit_logging}",
-        "threat_detection": "${module.threat_detection}",
-        "security_lake": "${module.security_lake}",
-        "private_ca": "${module.private_ca}",
-        "certificate_automation": "${module.certificate_automation}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.audit_logging",
+      "to": "module.composition.module.audit_logging"
+    },
+    {
+      "from": "module.threat_detection",
+      "to": "module.composition.module.threat_detection"
+    },
+    {
+      "from": "module.security_lake",
+      "to": "module.composition.module.security_lake"
+    },
+    {
+      "from": "module.private_ca",
+      "to": "module.composition.module.private_ca"
+    },
+    {
+      "from": "module.certificate_automation",
+      "to": "module.composition.module.certificate_automation"
+    }
+  ]
 }

@@ -1,0 +1,44 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ waf_web_acl = optional(object({ name = string, regional_rest_stage_arn = string })), cloudfront_distribution = optional(object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "module": {
+    "waf_web_acl": {
+      "source": "../../modules/waf_web_acl",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.waf_web_acl, null)}"
+    },
+    "cloudfront_distribution": {
+      "source": "../../modules/cloudfront_distribution",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.cloudfront_distribution, null)}"
+    }
+  },
+  "output": {
+    "candidate_resources": {
+      "value": {
+        "waf_web_acl": "${module.waf_web_acl}",
+        "cloudfront_distribution": "${module.cloudfront_distribution}"
+      }
+    }
+  }
+}

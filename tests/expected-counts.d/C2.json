@@ -1,14 +1,10 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-counts-v1",
   "fu": "C2",
-  "authorizes_execution": false,
-  "baseline_floor": {
-    "steps": 42,
-    "suites": 38,
-    "count_keys": 154
-  },
-  "annex_test_obligation_entries": 16,
-  "annex_witness_entries": 9,
-  "runtime_count_status": "BLOCKED_PENDING_EXACT_TEST_ID_MANIFEST",
-  "observed_counts_used": false
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "suites": {
+    "fu_c2_draft": {
+      "checks": 4
+    }
+  }
 }

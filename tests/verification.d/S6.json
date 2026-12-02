@@ -1,8 +1,20 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "S6",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "security-baseline"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S6/catalog-contract",
+      "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+    ]
+  },
+  "annex_test_ids": [
     "IX-02",
     "KR-07",
     "OP-01",
@@ -18,22 +30,10 @@
     "AUD-82",
     "AUD-89"
   ],
-  "edge_ids": [
-    "E025",
-    "E026",
-    "E047",
-    "E049",
-    "E054",
-    "E082"
-  ],
   "gate_dependencies": [
     "B-02",
     "B-03",
     "B-05",
     "B-07"
-  ],
-  "root_ids": [
-    "security-baseline"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

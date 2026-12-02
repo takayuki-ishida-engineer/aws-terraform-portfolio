@@ -1263,7 +1263,7 @@ def tree():
 def analysis():
     global _ANALYSIS
     if _ANALYSIS is None:
-        _ANALYSIS = impact.Analysis(tree())
+        _ANALYSIS = impact.repository_analysis()
     return _ANALYSIS
 
 

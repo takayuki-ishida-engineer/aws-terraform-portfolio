@@ -1,8 +1,23 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "A3",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "data-warehouse"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "A3/catalog-contract",
+      "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed"
+    ]
+  },
+  "annex_test_ids": [
     "AC-02",
     "AC-09",
     "AC-11",
@@ -25,17 +40,6 @@
     "AUD-80",
     "AUD-90"
   ],
-  "edge_ids": [
-    "E014",
-    "E041",
-    "E042",
-    "E069",
-    "E070",
-    "E071",
-    "E072",
-    "E073",
-    "E090"
-  ],
   "gate_dependencies": [
     "B-01",
     "B-02",
@@ -44,9 +48,5 @@
     "B-05",
     "B-06",
     "B-07"
-  ],
-  "root_ids": [
-    "data-warehouse"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

@@ -1,8 +1,23 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "O1",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "observability"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O1/catalog-contract",
+      "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+      "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+      "infra/stacks/observability/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed"
+    ]
+  },
+  "annex_test_ids": [
     "AC-04",
     "AC-09",
     "IX-02",
@@ -26,13 +41,6 @@
     "AUD-67",
     "AUD-86"
   ],
-  "edge_ids": [
-    "E033",
-    "E034",
-    "E065",
-    "E067",
-    "E086"
-  ],
   "gate_dependencies": [
     "B-02",
     "B-03",
@@ -40,9 +48,5 @@
     "B-06",
     "B-07",
     "B-09"
-  ],
-  "root_ids": [
-    "observability"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

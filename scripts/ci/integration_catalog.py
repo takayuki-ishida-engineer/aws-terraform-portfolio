@@ -620,6 +620,7 @@ def run_contracts():
     """Execute the exact INT witness, only when authorized by reviewed base.
     Ordinary main CI-FIX/GUARD with no INT/FU target performs a no-target inventory check.
     """
+    import os
     import subprocess
     import sys
     import unittest
@@ -630,6 +631,18 @@ def run_contracts():
     root = Path(__file__).resolve().parents[2]
     base = comparison_base(root)
     base_tree = impact.Tree(base)
+    from main_fu_registry import ANCHOR, active_registry, execute_registry, main_pull
+    if ANCHOR in base_tree.fileset:
+        from datetime import datetime, timezone
+        event_head = (impact.git("rev-parse", "HEAD^2").strip()
+                      if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" else None)
+        if event_head and main_pull(base, event_head):
+            tested_tree = impact.git("rev-parse", "HEAD^{tree}").strip()
+            rows = active_registry(base_tree, impact.Tree("HEAD"), base_ref="main", event_head=event_head,
+                                   tested_tree=tested_tree, now=datetime.now(timezone.utc))
+            results = execute_registry(root, rows)
+            print(json.dumps({"integration_contracts":"main-fu-registry","suites":results,"status":"passed"}, sort_keys=True))
+            return 0
     approved = strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {}
     changes = impact.diff(base, "HEAD")
     target = contract_target(approved, [path for _, path in changes])

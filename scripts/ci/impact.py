@@ -457,8 +457,9 @@ def changed_lines(base_tree, head_tree, path):
 
 
 class Analysis:
-    def __init__(self, head_tree, base_tree=None):
+    def __init__(self, head_tree, base_tree=None, *, main_proposal=None):
         self.head, self.base = head_tree, base_tree
+        self.main_proposal = main_proposal
         self.mapping = load_map(head_tree)
         self.steps = Steps(head_tree, self.mapping)
         self.terraform = Terraform(head_tree, self.mapping)
@@ -507,7 +508,14 @@ class Analysis:
         require(COUNTS_FILE in self.head.fileset, "counts_file_missing")
         try:
             counts = expected_counts.parse(self.head.read(COUNTS_FILE))["suites"]
-            if self.base is not None:
+            if self.main_proposal is not None:
+                from datetime import datetime, timezone
+                from main_fu_registry import active_registry, as_selection
+                event_head, tested_tree = self.main_proposal
+                rows = active_registry(self.base, self.head, base_ref="main", event_head=event_head,
+                                       tested_tree=tested_tree, now=datetime.now(timezone.utc))
+                self.fragments = as_selection(rows)
+            elif self.base is not None:
                 self.fragments = integration_catalog.base_fragments(self.base, self.head, self.mapping, counts)
             else:
                 # No independently identified base: do not accept any new registration.
@@ -818,6 +826,22 @@ def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
         report["owner_dispatch_required"] = False
 
 
+def repository_analysis():
+    """Use a protected main merge parent for the regular hosted map check."""
+    from main_fu_registry import ANCHOR, main_pull
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+        pull = event["pull_request"]
+        expected_head = pull["head"]["sha"]
+        if pull["base"]["ref"] == "main":
+            base, head = merge_changes(expected_head)
+            base_tree = Tree(base)
+            if ANCHOR in base_tree.fileset and main_pull(base, expected_head):
+                tested_tree = git("rev-parse", "--verify", head + "^{tree}").strip()
+                return Analysis(Tree(head), base_tree, main_proposal=(expected_head, tested_tree))
+    return Analysis(Tree())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -849,10 +873,19 @@ def main(argv=None):
             else:
                 base, head = merge_changes(args.event_head)
             base_tree = Tree(base)
-            analysis = Analysis(Tree(head), base_tree)
             tested_tree = git("rev-parse", "--verify", head + "^{tree}").strip()
+            from main_fu_registry import ANCHOR, main_pull
+            main_proposal = ((args.event_head, tested_tree)
+                             if not args.base and ANCHOR in base_tree.fileset and main_pull(base, args.event_head)
+                             else None)
+            analysis = Analysis(Tree(head), base_tree, main_proposal=main_proposal)
             changes = diff(base, head)
             report = {"base": base, "head": head, "tested_tree": tested_tree, **analysis.select(changes)}
+            if main_proposal:
+                require("integration_contracts" in report["selected"], "main_fu_contracts_not_selected")
+                report["full_ci_required"] = True
+                report["high_risk"]["main-fu-registry"] = [ANCHOR]
+                report["owner_dispatch_required"] = not report["full_ci_automatic"]
             if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" and not args.base:
                 pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
                 require(pull["base"]["sha"] == base and pull["head"]["sha"] == args.event_head, "integration_event_parent_mismatch")
@@ -877,7 +910,7 @@ def main(argv=None):
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
                     output.write(text)
         elif args.command == "check":
-            analysis = Analysis(Tree())
+            analysis = repository_analysis()
             print(json.dumps({"status": "passed", "tracked_files_mapped": analysis.coverage(),
                               "configurations": len(analysis.terraform.configurations),
                               "selectable_steps": len(analysis.selectable), "always_steps": len(analysis.always)}))

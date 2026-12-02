@@ -1,8 +1,27 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "C4",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "api",
+    "edge"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "C4/catalog-contract",
+      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_01",
+      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_02",
+      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_03",
+      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_C4_B05_04",
+      "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed"
+    ]
+  },
+  "annex_test_ids": [
     "IX-02",
     "OP-01",
     "OP-02",
@@ -19,27 +38,7 @@
     "AUD-82",
     "AUD-89"
   ],
-  "edge_ids": [
-    "E019",
-    "E020",
-    "E029",
-    "E030",
-    "E048",
-    "E049",
-    "E050",
-    "E051",
-    "E052",
-    "E053",
-    "E054",
-    "E076",
-    "E084"
-  ],
   "gate_dependencies": [
     "B-05"
-  ],
-  "root_ids": [
-    "api",
-    "edge"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

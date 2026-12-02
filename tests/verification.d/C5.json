@@ -1,8 +1,19 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "C5",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "database"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "C5/catalog-contract",
+      "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+    ]
+  },
+  "annex_test_ids": [
     "IX-04",
     "KR-10",
     "OP-11",
@@ -17,21 +28,8 @@
     "AUD-77",
     "AUD-91"
   ],
-  "edge_ids": [
-    "E011",
-    "E031",
-    "E032",
-    "E061",
-    "E063",
-    "E064",
-    "E085"
-  ],
   "gate_dependencies": [
     "B-04",
     "B-05"
-  ],
-  "root_ids": [
-    "database"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

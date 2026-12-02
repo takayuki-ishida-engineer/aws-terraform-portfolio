@@ -37,15 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "waf_web_acl": {
-      "source": "../../../../modules/waf_web_acl",
+    "composition": {
+      "source": "../../../../stacks/edge",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.waf_web_acl, null)}"
-    },
-    "cloudfront_distribution": {
-      "source": "../../../../modules/cloudfront_distribution",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.cloudfront_distribution, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -116,17 +111,24 @@
         "produced": {
           "edge-ref": {
             "status": "PRODUCER_WIRED",
-            "value": "${{ distribution_id = module.cloudfront_distribution.distribution_id, distribution_arn = module.cloudfront_distribution.distribution_arn }}",
+            "value": "${{ distribution_id = module.composition.candidate_resources.cloudfront_distribution.distribution_id, distribution_arn = module.composition.candidate_resources.cloudfront_distribution.distribution_arn }}",
             "authority": "Requires independent edge-binding validation."
           }
         }
       }
     },
     "candidate_resources": {
-      "value": {
-        "waf_web_acl": "${module.waf_web_acl}",
-        "cloudfront_distribution": "${module.cloudfront_distribution}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.waf_web_acl",
+      "to": "module.composition.module.waf_web_acl"
+    },
+    {
+      "from": "module.cloudfront_distribution",
+      "to": "module.composition.module.cloudfront_distribution"
+    }
+  ]
 }

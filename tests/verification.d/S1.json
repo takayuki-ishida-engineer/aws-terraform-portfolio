@@ -1,8 +1,22 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "S1",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "kms"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S1/catalog-contract",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_01",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_02",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_03",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_04"
+    ]
+  },
+  "annex_test_ids": [
     "AC-05",
     "SC-04",
     "ST-05",
@@ -14,30 +28,7 @@
     "AUD-91",
     "G3-005"
   ],
-  "edge_ids": [
-    "E015",
-    "E017",
-    "E019",
-    "E021",
-    "E023",
-    "E025",
-    "E027",
-    "E029",
-    "E031",
-    "E033",
-    "E035",
-    "E037",
-    "E039",
-    "E041",
-    "E043",
-    "E045",
-    "E080"
-  ],
   "gate_dependencies": [
     "B-05"
-  ],
-  "root_ids": [
-    "kms"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

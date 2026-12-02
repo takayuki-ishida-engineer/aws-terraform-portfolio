@@ -1,0 +1,56 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ msk_cluster = optional(object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, schemas_registry_name = optional(string) })), msk_connect = optional(object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })), flink_application = optional(object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })), firehose_stream = optional(object({ name = string, bucket_arn = string, role_arn = string, key_arn = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "module": {
+    "msk_cluster": {
+      "source": "../../modules/msk_cluster",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.msk_cluster, null)}"
+    },
+    "msk_connect": {
+      "source": "../../modules/msk_connect",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.msk_connect, null)}"
+    },
+    "flink_application": {
+      "source": "../../modules/flink_application",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.flink_application, null)}"
+    },
+    "firehose_stream": {
+      "source": "../../modules/firehose_stream",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.firehose_stream, null)}"
+    }
+  },
+  "output": {
+    "candidate_resources": {
+      "value": {
+        "msk_cluster": "${module.msk_cluster}",
+        "msk_connect": "${module.msk_connect}",
+        "flink_application": "${module.flink_application}",
+        "firehose_stream": "${module.firehose_stream}"
+      }
+    }
+  }
+}

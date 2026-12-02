@@ -1,8 +1,19 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "C6",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "platform"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "C6/catalog-contract",
+      "docs/step3/pr-c/C6/test_draft_network_policy.py::NetworkPolicyDraft.test_np2b_requires_exact_network_binding_without_activation"
+    ]
+  },
+  "annex_test_ids": [
     "AC-04",
     "KR-01",
     "KR-02",
@@ -25,22 +36,10 @@
     "G3-002",
     "G3-016"
   ],
-  "edge_ids": [
-    "E009",
-    "E017",
-    "E018",
-    "E050",
-    "E055",
-    "E075"
-  ],
   "gate_dependencies": [
     "B-02",
     "B-03",
     "B-05",
     "B-07"
-  ],
-  "root_ids": [
-    "platform"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

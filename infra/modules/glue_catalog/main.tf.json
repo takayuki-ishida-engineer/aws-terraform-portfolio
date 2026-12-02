@@ -16,15 +16,15 @@
       "type": "object({ database_name = string, location_uri = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && can(regex(\"^s3://[a-z0-9][a-z0-9.-]+/[a-z0-9/_-]+/$\", var.configuration.location_uri)))}",
+        "error_message": "Only scoped offline fixture input is admitted. Operational selection remains closed."
       }
     }
   },
   "resource": {
     "aws_glue_catalog_database": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.database_name}",
         "location_uri": "${each.value.location_uri}",
         "catalog_id": "${var.scope.account_id}",
@@ -39,5 +39,8 @@
     "database_arn": {
       "value": "${try(aws_glue_catalog_database.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && can(regex(\"^s3://[a-z0-9][a-z0-9.-]+/[a-z0-9/_-]+/$\", var.configuration.location_uri)) ? var.configuration : null)}"
   }
 }

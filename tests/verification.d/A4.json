@@ -1,8 +1,22 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "A4",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "data-warehouse"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "A4/catalog-contract",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_01",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_02",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_03",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_04"
+    ]
+  },
+  "annex_test_ids": [
     "IX-04",
     "KR-10",
     "OP-11",
@@ -13,22 +27,7 @@
     "AUD-41",
     "AUD-77"
   ],
-  "edge_ids": [
-    "E014",
-    "E041",
-    "E042",
-    "E069",
-    "E070",
-    "E071",
-    "E072",
-    "E073",
-    "E090"
-  ],
   "gate_dependencies": [
     "B-05"
-  ],
-  "root_ids": [
-    "data-warehouse"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

@@ -1,8 +1,19 @@
 {
-  "status": "DRAFT_UNREGISTERED",
+  "schema": "main-fu-verification-v1",
   "fu": "C3",
+  "status": "DRAFT_UNREGISTERED",
   "authorizes_execution": false,
-  "expected_test_intent": [
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "platform-addons"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "C3/catalog-contract",
+      "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+    ]
+  },
+  "annex_test_ids": [
     "AC-04",
     "KR-04",
     "KR-05",
@@ -24,27 +35,11 @@
     "G3-009",
     "G3-015"
   ],
-  "edge_ids": [
-    "E043",
-    "E044",
-    "E055",
-    "E056",
-    "E057",
-    "E058",
-    "E059",
-    "E060",
-    "E072",
-    "E091"
-  ],
   "gate_dependencies": [
     "B-01",
     "B-02",
     "B-03",
     "B-06",
     "B-07"
-  ],
-  "root_ids": [
-    "platform-addons"
-  ],
-  "selection": "NOT_REGISTERED"
+  ]
 }

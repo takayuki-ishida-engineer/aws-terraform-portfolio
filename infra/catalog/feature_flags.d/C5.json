@@ -1,4 +1,5 @@
 {
+  "schema": "main-fu-feature-flags-v1",
   "status": "DRAFT_UNREGISTERED",
   "fu": "C5",
   "authorizes_execution": false,

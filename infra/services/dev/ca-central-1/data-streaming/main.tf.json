@@ -37,25 +37,10 @@
       "source": "../../../../modules/context",
       "scope": "${var.scope}"
     },
-    "msk_cluster": {
-      "source": "../../../../modules/msk_cluster",
+    "composition": {
+      "source": "../../../../stacks/data-streaming",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.msk_cluster, null)}"
-    },
-    "msk_connect": {
-      "source": "../../../../modules/msk_connect",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.msk_connect, null)}"
-    },
-    "flink_application": {
-      "source": "../../../../modules/flink_application",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.flink_application, null)}"
-    },
-    "firehose_stream": {
-      "source": "../../../../modules/firehose_stream",
-      "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.firehose_stream, null)}"
+      "configuration": "${var.configuration}"
     }
   },
   "output": {
@@ -136,12 +121,25 @@
       }
     },
     "candidate_resources": {
-      "value": {
-        "msk_cluster": "${module.msk_cluster}",
-        "msk_connect": "${module.msk_connect}",
-        "flink_application": "${module.flink_application}",
-        "firehose_stream": "${module.firehose_stream}"
-      }
+      "value": "${module.composition.candidate_resources}"
     }
-  }
+  },
+  "moved": [
+    {
+      "from": "module.msk_cluster",
+      "to": "module.composition.module.msk_cluster"
+    },
+    {
+      "from": "module.msk_connect",
+      "to": "module.composition.module.msk_connect"
+    },
+    {
+      "from": "module.flink_application",
+      "to": "module.composition.module.flink_application"
+    },
+    {
+      "from": "module.firehose_stream",
+      "to": "module.composition.module.firehose_stream"
+    }
+  ]
 }
