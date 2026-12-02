@@ -1,0 +1,9 @@
+M	docs/step3/pr-o/O4/test_runbook_journal.py
+M	ops/lambdas/m2a_runbook_journal.py
+M	scripts/ci/draft_ci_route.py
+M	scripts/ci/main_fu_draft_inventory.json
+M	scripts/ci/main_fu_registry.py
+M	scripts/ci/test_draft_ci_route.py
+M	scripts/ci/test_main_fu_registry.py
+M	tests/expected-counts.d/O4.json
+M	tests/verification.d/O4.json

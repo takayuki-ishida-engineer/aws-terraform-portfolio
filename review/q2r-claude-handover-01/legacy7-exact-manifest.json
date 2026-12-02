@@ -1,0 +1,251 @@
+{
+  "baseline": "9272c7e869357dd5ffafbdbf18ea22b61342adab",
+  "candidate_tree": "2b87ace06f8a7f8a678ebc45a8cf8e186f0c6c36",
+  "paths": [
+    {
+      "path": "infra/modules/vpc/outputs.tf",
+      "status": "M",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "C1",
+      "blob": "6e0524ba28b1f53def86baa6802738fd0ad188bf",
+      "previous_blob": "f8441b6fea9e38f83b68a06410eb72015589db87",
+      "sha256": "c7759fa7a23b6c8a74af94c331b56164f37f188873aecfc7312ee7d83affe637",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/api/certificate_input.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "C4",
+      "blob": "3ab80022ba5d22f16b0877b9f7ad7bb52b52ed4e",
+      "previous_blob": null,
+      "sha256": "2a962eee246c7033d528f66cee7a6c2bb2dba26745909d9fa79f17b1b394408b",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/api/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "C4",
+      "blob": "3a62e8ea85d1cb51510fa18dee3f816b06e06226",
+      "previous_blob": null,
+      "sha256": "953a0ebd9269ea95be23845890be7f883359beb401410648d5633dd6b0c1fec4",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/developer-access/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-DEV",
+      "blob": "feea51a0f315f30a6af544f8399bf41c89233466",
+      "previous_blob": null,
+      "sha256": "54488243c35fa2b413514564f2bbe8bb3b354e19aa1d02967e32fc8c7253b29c",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/network/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "C1",
+      "blob": "feea51a0f315f30a6af544f8399bf41c89233466",
+      "previous_blob": null,
+      "sha256": "54488243c35fa2b413514564f2bbe8bb3b354e19aa1d02967e32fc8c7253b29c",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/network/outputs.tf",
+      "status": "M",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "C1",
+      "blob": "16bfb933fbf10c15e2563c11842b314a32622d4f",
+      "previous_blob": "01dc292e8c848d6b81a18b57f515191ba4d97be4",
+      "sha256": "d3f39325352d99918dacc327c66e97ea5e1fc66cb9618ea0a711237f7a13aa66",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/platform/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "C2",
+      "blob": "feea51a0f315f30a6af544f8399bf41c89233466",
+      "previous_blob": null,
+      "sha256": "54488243c35fa2b413514564f2bbe8bb3b354e19aa1d02967e32fc8c7253b29c",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/registry/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-A",
+      "fu": "A6",
+      "blob": "feea51a0f315f30a6af544f8399bf41c89233466",
+      "previous_blob": null,
+      "sha256": "54488243c35fa2b413514564f2bbe8bb3b354e19aa1d02967e32fc8c7253b29c",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/registry/purpose_candidates.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-A",
+      "fu": "A6",
+      "blob": "dafd08573bf226584dade390e53306a442e2c977",
+      "previous_blob": null,
+      "sha256": "b2df7e5cd81b1ea72f7e8d6f79625660259254e5380d3d4ecc2269d397cd20b7",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/serverless-api/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "feea51a0f315f30a6af544f8399bf41c89233466",
+      "previous_blob": null,
+      "sha256": "54488243c35fa2b413514564f2bbe8bb3b354e19aa1d02967e32fc8c7253b29c",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/serverless-api/main.tf",
+      "status": "M",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "7e59c9ad55089532d3516cbda7885875b253c230",
+      "previous_blob": "942052f46d7c45f9f02eee858feee0639e5b4224",
+      "sha256": "d79c215711e053665dc44f842dd6ab199dbb549c7a01db6216c9014fcd2c8137",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/serverless-api/moved.tf",
+      "status": "M",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "9ec33aacc31d21a192f24de7e9a50a0dfb7d7926",
+      "previous_blob": "fc1d9edcce0f3fddc1278329e713b1ab4d4e830a",
+      "sha256": "fd55389929df2e91063676c7cf6473054de4ac065d5c389257f8dc496f662105",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/serverless-api/outputs.tf",
+      "status": "M",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "5b4095372ba20a1896b6cb6c86c5f5699eea41e9",
+      "previous_blob": "8c877b76d0f8cb66a60cc578c5328d0303b2299b",
+      "sha256": "ee0f3d65ec295148600c054b61227a018882e5ff2e12cf8e6d9153188ce56358",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/serverless-api/tests/root_integration.tftest.hcl",
+      "status": "M",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "09b65f764ac4ea5d620ef5d067a861663cc61131",
+      "previous_blob": "73cac4e6163f8b896f94456e69e6918d9026fc7e",
+      "sha256": "052d2ec80f71fd15b8471424fbf34c07f6fe42ad40b378fc3048d2daccbf66ac",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/tfstate/context.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-C",
+      "fu": "LR-TFSTATE",
+      "blob": "feea51a0f315f30a6af544f8399bf41c89233466",
+      "previous_blob": null,
+      "sha256": "54488243c35fa2b413514564f2bbe8bb3b354e19aa1d02967e32fc8c7253b29c",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/stacks/serverless-api/main.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "08dec807f93fd07ba8ea6fd3236424374cf70946",
+      "previous_blob": null,
+      "sha256": "dede7ba5649ebcdea4fd49a5dc56b6af8aacab903fb653f6296c24d9e0f8e83d",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/stacks/serverless-api/outputs.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "9586395bbf2902f2f076ee331a2ac7064dc3e57a",
+      "previous_blob": null,
+      "sha256": "0d35ce1b0eee3d3acfd1915e7f0bdc3547062681b9cc615e50a2858d3fb115d1",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/stacks/serverless-api/variables.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "d78b7f80001a66db777f1e91e20eb80e6514297e",
+      "previous_blob": null,
+      "sha256": "875fbfc2938839b047153b5eb04f01317e0677bfd448404d3e6c9be9deae1517",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    },
+    {
+      "path": "infra/stacks/serverless-api/versions.tf",
+      "status": "A",
+      "mode": "100644",
+      "writer": "PR-O",
+      "fu": "LR-SAPI",
+      "blob": "b7966db81ffb9a856dbe394a50c1a3cd06f4467d",
+      "previous_blob": null,
+      "sha256": "483f94bb57e8db32354a7cc0a5498d1c868b4b61c57af2fa71e301d30ee2a008",
+      "authorization": "MANIFEST_GATED_DRAFT_NOT_APPLIED"
+    }
+  ],
+  "legacy_roots": [
+    "api",
+    "developer-access",
+    "network",
+    "platform",
+    "registry",
+    "serverless-api",
+    "tfstate"
+  ],
+  "migration_address_count": 17,
+  "module_moves": [
+    {
+      "from": "module.artifact_bucket",
+      "to": "module.serverless_api.module.artifact_bucket"
+    },
+    {
+      "from": "module.secret_metadata",
+      "to": "module.serverless_api.module.secret_metadata"
+    },
+    {
+      "from": "module.lambda_workload",
+      "to": "module.serverless_api.module.lambda_workload"
+    },
+    {
+      "from": "module.http_api",
+      "to": "module.serverless_api.module.http_api"
+    }
+  ],
+  "root_outputs": 8,
+  "protected_old_state_plan": "BLOCKED_PENDING_EXACT_SYNTHETIC_ST-02_REPLAY",
+  "held": [
+    "manifest authorization",
+    "CNI NP-3 activation",
+    "V7 Stage and certificate attestation",
+    "ECR new artifact lock"
+  ]
+}

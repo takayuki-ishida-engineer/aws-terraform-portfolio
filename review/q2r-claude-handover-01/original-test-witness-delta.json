@@ -1,0 +1,85 @@
+{
+  "base": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+  "annex_source": "annex-closure-trace.json",
+  "original_requirements": 221,
+  "original_witnesses_open": 120,
+  "fu_witness_associations": 166,
+  "draft_schema": {
+    "status": "DRAFT_SCHEMA_PASS",
+    "fu": 27,
+    "fragments": 162,
+    "identities": 245,
+    "registrations": 0
+  },
+  "closure08_runbook": {
+    "decision": "OD-Q2R-CLOSURE-08",
+    "original_trace_sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+    "original_rows": 221,
+    "witnesses": 120,
+    "witness_associations": 166,
+    "cases": 21,
+    "skip": 0,
+    "exit": 0,
+    "formal_witnesses_closed": 0,
+    "test_log_sha256": "fbe06d1b37cdfce5854b2eb39329f81f547055615bb3296243c0bb1a1147f986",
+    "trace_delta": {
+      "OP-05": {
+        "fu": "O4",
+        "technical_witness_id": "AUD-31",
+        "status": "PARTIAL_OFFLINE_ONLY",
+        "test_ids": [
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_approximate_zero_unquiesced_or_pending_never_close_replay",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_cap_and_reserved_identity_persist_after_reopen",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_crash_after_send_intent_blocks_new_send_and_delete",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_delete_requires_its_source_receipt_and_exact_original",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_duplicate_original_or_business_id_rolls_back_admission",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_duplicate_send_and_delete_before_send_are_refused",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_exact_cap_plus_one_refuses_all_reservations",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_exact_zero_records_append_only_trace_after_all_deletions",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_expired_approval_disallows_new_intent_but_permits_exact_reconciliation",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_one_destination_receipt_cannot_prove_two_originals_were_sent",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_replayed_approval_cannot_start_a_second_operation",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_second_generation_cannot_write_same_open_source",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_two_contenders_get_only_one_lease",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unknown_send_reconciles_with_exact_receipt_after_lease_takeover",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused"
+        ]
+      },
+      "OP-06": {
+        "fu": "O4",
+        "technical_witness_id": "AUD-32",
+        "status": "PARTIAL_OFFLINE_ONLY",
+        "test_ids": [
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_one_ssm_execution_cannot_be_claimed_by_another_operation",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_replayed_approval_cannot_start_a_second_operation",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_failed_execution_preserves_its_failure_without_retry",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_projection_requires_persisted_execution_before_asl_completion",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_rejects_latest_document_or_unconsumed_approval",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_unknown_intent_survives_reopen_without_a_second_start",
+          "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_waiting_and_success_are_distinct_and_terminal_is_immutable"
+        ]
+      }
+    },
+    "original_rb07_test": "OPS-05",
+    "rb07_zero_witness": "HOLD_EXACT_SQS_READBACK_AND_QUIESCENCE",
+    "sha256": {
+      "ops/lambdas/m2a_runbook_journal.py": "1c2f5ae2413e1780b700d71e1956325de0bd8473d4d676ef42c51de29498e481",
+      "ops/lambdas/m2a_approval_contract.py": "55dbeea18dfc1d29e18fd0ffb17ca32723d18b8763d75142ddc3268196c37111",
+      "ops/state-machines/o4-approval-readback.asl.json": "6f1dd4cd96d990fb80fbd5e086565f300b6bc5a07604c34bab119fe680572ea7",
+      "docs/step3/pr-o/O4/test_runbook_journal.py": "da45e45b04f5d945fed44c0aade6df92996c620e547e988f8b0ca664a93744eb"
+    },
+    "persistence": "SQLite durable reference; DynamoDB primary read/transaction/GSI and cloud side effects NOT_TESTED",
+    "ssm": "numeric document version + exact start and execution receipts; runtime polling and IAM NOT_TESTED"
+  },
+  "closure10_results": {
+    "tests": 4,
+    "exit": 0,
+    "existing_suites_replayed": 0,
+    "registered_tests": 0,
+    "draft_test_ids": 245,
+    "annex_original_rows": 221,
+    "witnesses_open": 120
+  },
+  "closure10_log": "test_inventory_refuses_a_dropped_case_even_with_agreeing_fragment_and_counts (test_main_fu_registry.MainRegistry.test_inventory_refuses_a_dropped_case_even_with_agreeing_fragment_and_counts) ... ok\ntest_required_workflow_identity_has_no_candidate_replacement_or_missing_pin (test_draft_ci_route.ExactRoute.test_required_workflow_identity_has_no_candidate_replacement_or_missing_pin) ... ok\ntest_observe_binds_all_302_blobs_to_main_and_rejects_incomplete_evidence (test_draft_ci_route.ExactRoute.test_observe_binds_all_302_blobs_to_main_and_rejects_incomplete_evidence) ... ok\ntest_audit_and_approval_history_survives_direct_dml_and_replace (docs.step3.pr-o.O4.test_runbook_journal.RunbookJournal.test_audit_and_approval_history_survives_direct_dml_and_replace) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 4.662s\n\nOK\n",
+  "formal_acceptance_closed": 0
+}

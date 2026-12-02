@@ -1,0 +1,139 @@
+{
+  "head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+  "tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+  "projections": {
+    "P1": {
+      "count": 45,
+      "tree": "03df2300574dffacb09a9a18a5b129951b3b7f78",
+      "minimum_W6_matches": 18,
+      "W6_run": "HOLD_W6_MISSING"
+    },
+    "P2": {
+      "count": 497,
+      "tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+      "minimum_W6_matches": 169,
+      "W6_run": "HOLD_W6_MISSING"
+    }
+  },
+  "proof_sha256": "e026efa848cadde403b5774331810909d6ee992d5f0de4929656873676d86cab",
+  "new_local_results": {
+    "tests": 4,
+    "exit": 0,
+    "existing_suites_replayed": 0,
+    "registered_tests": 0,
+    "draft_test_ids": 245,
+    "annex_original_rows": 221,
+    "witnesses_open": 120
+  },
+  "claude_findings": {
+    "G-1": {
+      "classification": "RESOLVED_PUBLICATION",
+      "observed": "Exact original published and remote bytes matched",
+      "next_gate": "Independent provenance acceptance follows publication."
+    },
+    "G-2": {
+      "classification": "PR_BLOCKED",
+      "observed": "Old v4 kept exact scope, no extension",
+      "next_gate": "New-main authority with protected base and exact registered manifest. Stop old v4 at expiry unless separately reissued."
+    },
+    "I-1": {
+      "classification": "PR_BLOCKED",
+      "observed": "Scoped module and operational Drafts retained",
+      "next_gate": "Release applicable B01/B02/B03/B04/B05/B06/B07/B09 per FU; supply actual application and ownership inputs."
+    },
+    "I-2": {
+      "classification": "PR_BLOCKED",
+      "observed": "Prior static tagging proof retained",
+      "next_gate": "Physical resource naming and owner-bound IDs approved by Root/FU."
+    },
+    "I-3": {
+      "classification": "RESOLVED_LOCAL_LOCK",
+      "observed": "13 new roots pin immutable already-approved provider lock and pass readonly init/validate",
+      "next_gate": "Independent acceptance applies to final manifest; no version adoption."
+    },
+    "I-4": {
+      "classification": "PR_BLOCKED",
+      "observed": "All frozen source test IDs match actual declarations; dropping a case and lowering both count records now fails; local immutable audit/approval tests passed.",
+      "next_gate": "Original 221 tests need applicable implementation and pre-fixed source/offline results; 120 witnesses remain Open."
+    },
+    "I-5": {
+      "classification": "PR_BLOCKED",
+      "observed": "Legacy tracked paths unchanged in this change",
+      "next_gate": "Approve exact legacy19 manifest, E2/E3/IAM/cert and LR-SAPI state mapping."
+    },
+    "I-6": {
+      "classification": "PR_BLOCKED",
+      "observed": "162 draft fragments retained",
+      "next_gate": "Exact role/ARN/runtime/artifact placement, code bundle and control-specific tests."
+    },
+    "I-7": {
+      "classification": "PR_BLOCKED",
+      "observed": "Local protected registry mock routing fixed and exercised",
+      "next_gate": "New-main registration, qualified runner pins and first hosted check."
+    },
+    "I-8": {
+      "classification": "PR_THEN_CHECK",
+      "observed": "Static impact route preserved",
+      "next_gate": "Exact final selection/Full CI with matching Head/Base/Tree on authorized PR."
+    },
+    "I-9": {
+      "classification": "PR_BLOCKED",
+      "observed": "45/497 exact path and blob projection; minimum W6 match 18/169",
+      "next_gate": "Claude independent readback and Owner \u00a718-B exact approval. W6 run after each authorized merge."
+    },
+    "RT-01": {
+      "classification": "PR_BLOCKED",
+      "observed": "Existing scoped source preserved",
+      "next_gate": "Explicit NP-2B/NP-3 release, policy/manifest pins and approved EXA-06 after prerequisite merge."
+    },
+    "Trust": {
+      "classification": "PR_BLOCKED",
+      "observed": "Required workflows must retain protected main mode/blob. Local positive and missing/replaced workflow negatives passed.",
+      "next_gate": "Strict protected check API returns 403; obtain authorized independent strict readback, approve same-repo hosted adapter/permissions/mode policy and verifier negative equivalence."
+    },
+    "EMU-B-1": {
+      "classification": "PR_THEN_CHECK",
+      "observed": "Prior source correction reused",
+      "next_gate": "Exact latest-tree W6/EXA-12 evidence."
+    },
+    "EMU-M-1": {
+      "classification": "PR_THEN_CHECK",
+      "observed": "Prior source correction reused",
+      "next_gate": "Exact latest-tree W6/EXA-12 evidence."
+    },
+    "EMU-L-1": {
+      "classification": "PR_THEN_CHECK",
+      "observed": "Prior source correction reused",
+      "next_gate": "Exact latest-tree W6/EXA-12 evidence."
+    },
+    "INT-00": {
+      "classification": "RESOLVED_EXACT_PROJECTION",
+      "observed": "14 source paths under original v4 projection retained",
+      "next_gate": "Old authority distinct from new-main acceptance."
+    }
+  },
+  "retained_failure_evidence": {
+    "trust": {
+      "endpoint": "/branches/main/protection/required_status_checks",
+      "http": 403
+    },
+    "java": {
+      "unshare_exit": 1,
+      "unshare_denial": "/proc/self/uid_map is read-only",
+      "local_docker_daemon": "29.9.2",
+      "retained_local_images": 0,
+      "runtime_isolation": "HOLD_NO_QUALIFIED_CONTAINER_BASE_OR_PROVEN_NAMESPACE"
+    },
+    "jdk_advisory_http": 403,
+    "temurin_earliest_utc": "2026-12-02T20:39:00Z",
+    "cosign_earliest_utc": "2026-12-09T22:06:06Z",
+    "failed_methods_retried": 0
+  },
+  "higher_risk_limits": {
+    "formal_registrations": 0,
+    "push": 0,
+    "pr": 0,
+    "hosted_ci": 0,
+    "aws": 0
+  }
+}

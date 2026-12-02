@@ -1,0 +1,180 @@
+{
+  "index_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+  "index_git_blob": "c368e359ad0274e6848de3c57aa9ad2ebd9eaddf",
+  "index_sha256": "76ed1f0129ebcc9e54391564374928a4b0e9eecd97f043036181e97390bf73a9",
+  "index_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/EVIDENCE_INDEX.json",
+  "references": [
+    {
+      "artifact_id": "Q1G-DRAFT-PROVENANCE-20261202",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "GOV/Q1G-PROVENANCE/20261202/Q1G_Draft_Provenance.json",
+      "git_blob": "b5f49001e95c68399856319ce6adf2425443b16b",
+      "sha256": "4eb3f53edffabec0189110f20d975c5a32844911a47e76f4d74bfad8f50c6cb4",
+      "size_bytes": 901,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/GOV/Q1G-PROVENANCE/20261202/Q1G_Draft_Provenance.json"
+    },
+    {
+      "artifact_id": "OD-M1-COMPLETE-20261201",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/COMPLETION/20261201/M1_Completion_Decision.json",
+      "git_blob": "bafce64666ff5ea9e3fa40b07c958295da45b824",
+      "sha256": "7ee572798d1c443556bcad9773c731f1318a99bdd02ffe22b14c29877c787bdb",
+      "size_bytes": 8565,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/COMPLETION/20261201/M1_Completion_Decision.json"
+    },
+    {
+      "artifact_id": "OD-HO-06-REG-V4",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/OD-HO-06/REG-V4/OD_HO_06_Decision.json",
+      "git_blob": "3398d6392413a2dc52312d9739b8e3bf62806fb7",
+      "sha256": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c",
+      "size_bytes": 7839,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/OD-HO-06/REG-V4/OD_HO_06_Decision.json"
+    },
+    {
+      "artifact_id": "OD-HO-06-REG-V4-APPROVAL-RECORD",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/OD-HO-06/REG-V4/OD_HO_06_Approval_Record.json",
+      "git_blob": "ff64285161531e81a187c3a4d64a85447fced1c4",
+      "sha256": "75f0cd1516a82bb3b27871db2d4e3fa621071495e1292ad8acfc785aeb3026fc",
+      "size_bytes": 6507,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/OD-HO-06/REG-V4/OD_HO_06_Approval_Record.json"
+    },
+    {
+      "artifact_id": "OD-CI-FIX-REG-R2-PREPR-20261201",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/CI-FIX-REG-R2/20261201/PREPR/REG_R2_PrePR_Decision.json",
+      "git_blob": "532cad9c54ca983b11b2c782903437e695c768e9",
+      "sha256": "6fe0c7de475323ebbf2cef1bc97728aef30187c02ce152fec20bb2e7476be63b",
+      "size_bytes": 5981,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/CI-FIX-REG-R2/20261201/PREPR/REG_R2_PrePR_Decision.json"
+    },
+    {
+      "artifact_id": "OD-CI-FIX-REG-R2-ACCEPT-20261201",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/CI-FIX-REG-R2/20261201/ACCEPT/REG_R2_Acceptance.json",
+      "git_blob": "5f7136c59eb2a0613bc338d02c1ac5cf7be69f34",
+      "sha256": "1a8457e2ea4a40c6f02470dbfecdd3a8e044ed34ec876d61767f5115e3719b51",
+      "size_bytes": 3351,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/CI-FIX-REG-R2/20261201/ACCEPT/REG_R2_Acceptance.json"
+    },
+    {
+      "artifact_id": "OD-INT00-V4-ACCEPT-20261201",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/INT-00/20261201/V4-ACCEPTANCE/INT00_V4_Acceptance.json",
+      "git_blob": "f1ff8591d41c8964b1e11e54749961cacfe14513",
+      "sha256": "d364509f49580658a044ad650c0965815d8741942491d15735fd16386c5d5e8b",
+      "size_bytes": 4985,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/INT-00/20261201/V4-ACCEPTANCE/INT00_V4_Acceptance.json"
+    },
+    {
+      "artifact_id": "OD-CI-CONS-01-ACCEPTANCE-20261201",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/CI-CONS-01/20261201/POSTMERGE/CI_CONS_01_Acceptance_Decision.json",
+      "git_blob": "57daef897dbf04cab4acdabcb52732fe857852b5",
+      "sha256": "a7ea162ce7a376f34f1306ecffefdcf044e746596cbdefe1a0b4bcdca93fc3eb",
+      "size_bytes": 6092,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/CI-CONS-01/20261201/POSTMERGE/CI_CONS_01_Acceptance_Decision.json"
+    },
+    {
+      "artifact_id": "B02-B03-WP-01",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B02-B03/B02-B03-WP-01/20261127/B02-B03-WP-01-Static-Artifact-Evidence.zip",
+      "git_blob": "bd9dfd6fe30fea26bff51248c5667d0365c9e821",
+      "sha256": "308c62da4e43290f64e51f7b1bccde017f91c11cba32e1b7ae2a61cb90de1d60",
+      "size_bytes": 31167,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B02-B03/B02-B03-WP-01/20261127/B02-B03-WP-01-Static-Artifact-Evidence.zip"
+    },
+    {
+      "artifact_id": "B04-CSPM-WP-01",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B04/B04-CSPM-WP-01/20261127/B04-CSPM-WP-01-Static-Contract-Evidence.zip",
+      "git_blob": "e81b4f90dccf7c6e34dd70b05537c98f85c97742",
+      "sha256": "857cba1c7bb17c59dbe86f6b9b7680e241ae74272e1997e467b568b59b7f543c",
+      "size_bytes": 151207,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B04/B04-CSPM-WP-01/20261127/B04-CSPM-WP-01-Static-Contract-Evidence.zip"
+    },
+    {
+      "artifact_id": "B04-CSPM-WP-01-R1",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B04/B04-CSPM-WP-01-R1/20261127/B04-CSPM-WP-01-R1-Targeted-Correction-Evidence.zip",
+      "git_blob": "17e55a29261ed80d79630e37762346f82adf7abb",
+      "sha256": "3ac0c597a54cb0de4e9f8398448de65054053c1deaedb7f5209506bf276be612",
+      "size_bytes": 24083,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B04/B04-CSPM-WP-01-R1/20261127/B04-CSPM-WP-01-R1-Targeted-Correction-Evidence.zip"
+    },
+    {
+      "artifact_id": "B06-WP-01",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B06/B06-WP-01/20261127/B06-WP-01-Data-Connector-Static-Evidence.zip",
+      "git_blob": "8fc1b78a18be75ff29a83b163309670629803237",
+      "sha256": "4d5f50ab59961dd03f6d13b27141532872e99dcf368ca787f8e5b2ba156de60e",
+      "size_bytes": 299893,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B06/B06-WP-01/20261127/B06-WP-01-Data-Connector-Static-Evidence.zip"
+    },
+    {
+      "artifact_id": "B06-WP-02",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B06/B06-WP-02/20261127/B06-WP-02-Runtime-Compatibility-Evidence.zip",
+      "git_blob": "a7bee5caf616686d6b97eb60dba719fd6296bfab",
+      "sha256": "ba209116fa335def83cc26fab48b6f48a8166fdcf3a3b8017d18b7c4f03ad87c",
+      "size_bytes": 51266,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B06/B06-WP-02/20261127/B06-WP-02-Runtime-Compatibility-Evidence.zip"
+    },
+    {
+      "artifact_id": "B06-WP-03",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B06/B06-WP-03/20261127/B06-WP-03-Dependency-Mediation-Evidence.zip",
+      "git_blob": "e2b33401139c37c0b1184f0040b5f5289ebbb783",
+      "sha256": "c0dd68af0ff30b028b00603968c4f098d0763cdc5d3f6c79b3b6cce26eaa0ba2",
+      "size_bytes": 34788,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B06/B06-WP-03/20261127/B06-WP-03-Dependency-Mediation-Evidence.zip"
+    },
+    {
+      "artifact_id": "B09-WP-01",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B09/B09-WP-01/20261127/B09-WP-01-Datadog-Static-Configuration-Evidence.zip",
+      "git_blob": "7a946f92fd7058385a743dee391573d13858c22b",
+      "sha256": "e56e1ba1384bd854db3a106c4d90cb10c0c077a74c36fb5a86494e79cf80733d",
+      "size_bytes": 57904,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B09/B09-WP-01/20261127/B09-WP-01-Datadog-Static-Configuration-Evidence.zip"
+    },
+    {
+      "artifact_id": "B09-WP-02",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/B09/B09-WP-02/20261127/B09-WP-02-Targeted-Configuration-Evidence.zip",
+      "git_blob": "b139d0dc6133f9835d82213d1d0f568c2a0cc22e",
+      "sha256": "f562820112d96593a1f4c60ebaa58e4b4fecfcab769bbcc7ba601205aac465b3",
+      "size_bytes": 59386,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B09/B09-WP-02/20261127/B09-WP-02-Targeted-Configuration-Evidence.zip"
+    },
+    {
+      "artifact_id": "WP-06",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/M1-TOOLS/M1-WP-06/20261127/M1-WP-06-Static-Qualification-Evidence.zip",
+      "git_blob": "fc27a26aa5d2f32d893b77523ae98265330f37ad",
+      "sha256": "134626043a999b9fa3f7986d434b1a50b99b2eb3bbff54f53198b0e5535bd7d2",
+      "size_bytes": 84803,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/M1-TOOLS/M1-WP-06/20261127/M1-WP-06-Static-Qualification-Evidence.zip"
+    },
+    {
+      "artifact_id": "WP-07",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/M1-TOOLS/M1-WP-07/20261127/M1-WP-07-Trust-Delta-Evidence.zip",
+      "git_blob": "218acf2c70c247c0e3304da327aafde408a94c65",
+      "sha256": "3acdeb2b72909b3db9f1d399f183edee9e1900420ecb7bbd2a648bc4a24b7088",
+      "size_bytes": 7106,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/M1-TOOLS/M1-WP-07/20261127/M1-WP-07-Trust-Delta-Evidence.zip"
+    },
+    {
+      "artifact_id": "M1-TOOLS-CORE-STABLE-20261128",
+      "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "path": "M1/M1-TOOLS/M1-TOOLS-CORE-STABLE/20261128/M1-TOOLS-CORE_Stable_Closure_Evidence_20261128.zip",
+      "git_blob": "247e3df1cc75150f93cc6273b06ce38503f8a6d6",
+      "sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
+      "size_bytes": 30243,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/M1-TOOLS/M1-TOOLS-CORE-STABLE/20261128/M1-TOOLS-CORE_Stable_Closure_Evidence_20261128.zip"
+    }
+  ],
+  "originals_duplicated": 0
+}

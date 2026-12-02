@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "decision": "OD-Q2R-CLAUDE-HANDOVER-01",
+  "root": "review/q2r-claude-handover-01",
+  "review": "CLAUDE_BLOCKERS_ONLY",
+  "implementation_base": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+  "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+  "review_commit_ancestry_preflight_target": "refs/heads/review/m2a-full-draft",
+  "reference_scope": "No live retest. The implementation proof and test outcomes belong to the original recorded Tree.",
+  "legacy_scope": "legacy7 packet is a retained candidate with authorization and State gates as recorded.",
+  "publication_authorized": false,
+  "formal_registration_authorized": false,
+  "excluded": [
+    "credentials and secret values",
+    "actual Terraform State or Saved Plan",
+    "third-party archives, binaries and signature/key material",
+    "retained raw tool logs with transport material",
+    "copies of already-public Evidence"
+  ],
+  "files": [
+    {
+      "path": "review/q2r-claude-handover-01/annex-closure-trace.json",
+      "size_bytes": 324726,
+      "sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+      "copy_type": "BYTE_IDENTICAL",
+      "sources": [
+        {
+          "stage": "closure07",
+          "filename": "annex-closure-trace.json",
+          "sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+          "size_bytes": 324726,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/artifact-qualification.json",
+      "size_bytes": 98787,
+      "sha256": "77977a8a25053a706015bdca15e744a39a6638fe81bab6dfd5fe0c9c3e427119",
+      "copy_type": "RETAINED_METADATA_COMPOSITION",
+      "sources": [
+        {
+          "stage": "review02",
+          "filename": "artifact-qualification-candidates.json",
+          "sha256": "dcb2e42439afbff81c0c3bff7cf8c25442582e5c10ed2094287f65519761e52f",
+          "size_bytes": 65136,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "qual04",
+          "filename": "artifact-results.json",
+          "sha256": "51a016d9805a8eb76f845bc250b730fc5f21b576a6a352b0fa47d5e9f3d37bbe",
+          "size_bytes": 1823,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "qual05",
+          "filename": "payload-acquisition.json",
+          "sha256": "e33bf52b45e31d1c4d021b081587302ed9f5e0d6f374507dde5f21334d3e658d",
+          "size_bytes": 2939,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "qual05",
+          "filename": "glue-abi-three.json",
+          "sha256": "3c2be5c3b10a6036741f4f35f6e640f1a893436560dcbfef055347b5a6a65af0",
+          "size_bytes": 1530,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "qual06",
+          "filename": "jdk-qualification.json",
+          "sha256": "2d9569ea01c6a2ae5e775c5f1c659b9a689fb02c063945bded897b4c6cb4db71",
+          "size_bytes": 15421,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure09",
+          "filename": "root-lock-results.json",
+          "sha256": "5c5bd191ffde4f0615be19a700528dd8885b42e24282bbebc61d72ea45342914",
+          "size_bytes": 2873,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/claude-handover.json",
+      "size_bytes": 5563,
+      "sha256": "817044250a032bef4d846fc0409e785348b314f3878de4e54c9016311b3b7d46",
+      "copy_type": "BYTE_IDENTICAL",
+      "sources": [
+        {
+          "stage": "closure10",
+          "filename": "claude-handover.json",
+          "sha256": "817044250a032bef4d846fc0409e785348b314f3878de4e54c9016311b3b7d46",
+          "size_bytes": 5563,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/final-projection-proof.json",
+      "size_bytes": 223043,
+      "sha256": "e026efa848cadde403b5774331810909d6ee992d5f0de4929656873676d86cab",
+      "copy_type": "BYTE_IDENTICAL",
+      "sources": [
+        {
+          "stage": "closure10",
+          "filename": "final-projection-proof.json",
+          "sha256": "e026efa848cadde403b5774331810909d6ee992d5f0de4929656873676d86cab",
+          "size_bytes": 223043,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/implementation-exact-manifest.txt",
+      "size_bytes": 327,
+      "sha256": "8cef534573b4e6557b096eb96e200aeb8ab068b697c25cb314340dd70cf01a9d",
+      "copy_type": "BYTE_IDENTICAL",
+      "sources": [
+        {
+          "stage": "closure10",
+          "filename": "exact-manifest.txt",
+          "sha256": "8cef534573b4e6557b096eb96e200aeb8ab068b697c25cb314340dd70cf01a9d",
+          "size_bytes": 327,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/legacy7-exact-manifest.json",
+      "size_bytes": 8857,
+      "sha256": "5866018d1c083affbd507f79c0dadb49c3ef5649f30cbcf5cfa4601eadf153d2",
+      "copy_type": "BYTE_IDENTICAL",
+      "sources": [
+        {
+          "stage": "q2r-draft",
+          "filename": "legacy-exact-manifest.json",
+          "sha256": "5866018d1c083affbd507f79c0dadb49c3ef5649f30cbcf5cfa4601eadf153d2",
+          "size_bytes": 8857,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/original-test-witness-delta.json",
+      "size_bytes": 5973,
+      "sha256": "070e53e336ed854330b136ad414fcab1aab0c24a35c7a52704a56021b71f4c1c",
+      "copy_type": "RETAINED_METADATA_COMPOSITION",
+      "sources": [
+        {
+          "stage": "closure08",
+          "filename": "runbook-trace-delta.json",
+          "sha256": "cd0b31faba4715d5b27dc1e830dae376ea6c10273a3ab0b0a4239d0fccd1be8d",
+          "size_bytes": 4347,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure10",
+          "filename": "draft-schema.json",
+          "sha256": "758862e8f1c7354149370c0c71ca2a16dbc2c796f8d7d38270716f384cdedd2c",
+          "size_bytes": 99,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure10",
+          "filename": "claude-handover.json",
+          "sha256": "817044250a032bef4d846fc0409e785348b314f3878de4e54c9016311b3b7d46",
+          "size_bytes": 5563,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure10",
+          "filename": "new-tests.log",
+          "sha256": "451649059616e6d1f4b4cc2600289409230d5bd39a92f07ca2efd3d8f516c053",
+          "size_bytes": 866,
+          "prior_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "review/q2r-claude-handover-01/public-references.json",
+      "size_bytes": 11387,
+      "sha256": "6e7ad4ee16005f308cdbfb8f6d7a7aeb1c57741914241e6944fe25423a376201",
+      "copy_type": "FIXED_PUBLIC_REFERENCES",
+      "sources": []
+    },
+    {
+      "path": "review/q2r-claude-handover-01/residual-gates.json",
+      "size_bytes": 215849,
+      "sha256": "4dce73205bb1569f4a7a5d3976b63c628cf7ccbfd952c4a0511b8ec9163d09bd",
+      "copy_type": "RETAINED_METADATA_COMPOSITION",
+      "sources": [
+        {
+          "stage": "q1g",
+          "filename": "gate-matrix.json",
+          "sha256": "c4e1ff9f349a76572a0f936ee7464d8195051d806898990c9df98a155568cd79",
+          "size_bytes": 121141,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure07",
+          "filename": "gate-delta.json",
+          "sha256": "b1716bcad84310214f75f189a1e93fb66f043cb01e69b72f7ee3f9ad9d415fa5",
+          "size_bytes": 74395,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure10",
+          "filename": "claude-handover.json",
+          "sha256": "817044250a032bef4d846fc0409e785348b314f3878de4e54c9016311b3b7d46",
+          "size_bytes": 5563,
+          "prior_checksum_matched": true
+        },
+        {
+          "stage": "closure08",
+          "filename": "G2-authority-boundary.json",
+          "sha256": "94995b77d17b8c16c123695884dad4dd23559690d0c072c32f430a50ffad9241",
+          "size_bytes": 4617,
+          "prior_checksum_matched": true
+        }
+      ]
+    }
+  ]
+}
