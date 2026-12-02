@@ -1,0 +1,140 @@
+{
+  "decision": "OD-Q2R-VERIFY-PYTHON-CLOSURE-01",
+  "fixed_review": {
+    "commit": "0dc90dac24d28d677421a72ce56beb39942f2f49",
+    "tree": "bdfec8861f0ce53939b7d319f0396b94f974c2f2",
+    "go_accepted_pass_count": 10,
+    "go_result_sha256": "c29c182fa75ebd068b12bfe0f83e596ea0017dd5f27d5930a8c6bd3b0c55575a",
+    "current_go_executions": 0
+  },
+  "immutable_implementation_candidate": {
+    "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+    "tree": "54e24615373d59f6fd3d330cd2f3d531475ac3ca"
+  },
+  "fixture_receipts": [
+    {
+      "name": "14.targets.json",
+      "bytes": 4942,
+      "sha256": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
+      "material_in_candidate": false
+    },
+    {
+      "name": "15.root.json",
+      "bytes": 5630,
+      "sha256": "73747011d0857ada15479a16c4cae0f3ed03aac698b523b97e1de314ac9d9ca8",
+      "material_in_candidate": false
+    },
+    {
+      "name": "16.root.json",
+      "bytes": 5630,
+      "sha256": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+      "material_in_candidate": false
+    },
+    {
+      "name": "166.snapshot.json",
+      "bytes": 1760,
+      "sha256": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
+      "material_in_candidate": false
+    },
+    {
+      "name": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json",
+      "bytes": 6787,
+      "sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+      "material_in_candidate": false
+    },
+    {
+      "name": "timestamp.json",
+      "bytes": 451,
+      "sha256": "cd8957adb281007fbdde44e43e81a0d6a1d163caac8372e5f617b4972cf388de",
+      "material_in_candidate": false,
+      "version": 850,
+      "source": "https://raw.githubusercontent.com/sigstore/root-signing/5a5c47145a64c3646236289317f8ffc8cb9f74a4/metadata/timestamp.json",
+      "origin": "fixed_url_http_200",
+      "received_file_mtime_utc": "2026-12-02T19:31:33.565457+00:00"
+    },
+    {
+      "name": "timestamp.v845.json",
+      "bytes": 451,
+      "sha256": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
+      "material_in_candidate": false,
+      "version": 845,
+      "source": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/timestamp.json",
+      "origin": "retained"
+    }
+  ],
+  "inputs": {
+    "package_count": 29,
+    "retained_wheel_digest_readback": "29/29 match",
+    "installed_identity_readback": "29/29 match",
+    "wheel_ledger_sha256": "a948eb59a8ca46c3a108b1544d237b0fe95409bc8493e8efaabf19df6ac1425a",
+    "wheel_lock_sha256": "333df6e71576798682c5c243f59d9a326185a715a9615a76cd569ac2c9a7f4c0",
+    "additional_package_acquisition_count": 0,
+    "new_fixture_acquisition_count": 1,
+    "cosign_execution_count": 0
+  },
+  "fixed_before_execution": {
+    "utc": "2026-12-02T19:34:15Z",
+    "file_sha256": {
+      "expected-matrix.json": "0450914f5345a30589d78ce95719ae59c326a95af3e4a706707f0a6d0343dbb5",
+      "python-v05-09.py": "6e5b605f9fd056a27f36cecee1932d88c9b366317ae189f45697837abab867f6",
+      "publisher-verification.py": "7a61dc3cc003b936ca122c8e7300b9f3746af97f45b633c5397cb32d8a1e643d",
+      "run-qualified-python.py": "88225e43b44d9cd94b2044227d87592dd5e760f0c3f940f0cabd6faa6fe0e324"
+    }
+  },
+  "run": {
+    "started_utc": "2026-12-02T19:34:24Z",
+    "ended_utc": "2026-12-02T19:34:25Z",
+    "exit_status": 0,
+    "results_sha256": "bd1bcc3b28d70b4ce4d26cc1902747c4903cbdaaa7845468643001dd5343ea22",
+    "stderr_bytes": 0,
+    "isolation": {
+      "isolation": {
+        "network": "none",
+        "interfaces": [
+          "lo"
+        ],
+        "ipv4_routes": 0,
+        "external_socket": "denied",
+        "inherited_environment_keys": 0,
+        "effective_caps": 0,
+        "docker_socket": "absent",
+        "read_only_mounts": {
+          "/mnt/in": true,
+          "/mnt/site": true,
+          "/mnt/cosign-binary": true
+        },
+        "tmp_noexec": true
+      },
+      "python": "3.13.5",
+      "installed_package_identity_count": 29,
+      "verifier_versions": {
+        "tuf": "7.0.1",
+        "sigstore": "4.5.1"
+      }
+    },
+    "temporary_container": "removed by --rm",
+    "temporary_image": "image rm deletion receipt retained",
+    "launcher_sha256": "66ba809b11ed7e9425b2fc2b8fd676005949711335611a32571f3ed6dc3ddf2a",
+    "isolation_probe_sha256": "343602bdf2d25eb31b67223c7ccc2694b8c00543b5ad2672083b811dc2d06ac4",
+    "matrix_layout": "/mnt/in/code/expected-matrix.json",
+    "entry_layout": "/mnt/in/run-qualified-python.py",
+    "module_layout": [
+      "/mnt/in/code/python-v05-09.py",
+      "/mnt/in/code/publisher-verification.py"
+    ],
+    "wheel_ledger_layout": "/mnt/in/retained-packages.json",
+    "reference_time_assignment": "python-v05-09.py:62"
+  },
+  "temurin": {
+    "version": "17.0.21.1+2",
+    "status": "NOT_TESTED_AGE",
+    "observed_utc": "2026-12-02T19:36:38+00:00",
+    "eligible_at_utc": "2026-12-02T20:39:00+00:00",
+    "archive_sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4",
+    "retained_source_security_receipt_sha256": "e542605f690caef2a7f3e017d02ee56036e67a54ba375f491d5cac8344f3150d",
+    "jdk_executions": 0,
+    "b06_classpath_in_scope": false
+  },
+  "formal_gate_release": false,
+  "go_toolchain_residual": "Independent distribution digest or formal disposition remains open."
+}

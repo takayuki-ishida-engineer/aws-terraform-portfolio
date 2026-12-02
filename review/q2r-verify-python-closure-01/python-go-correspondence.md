@@ -1,0 +1,16 @@
+# Python and Go V05 conditions
+
+The Go harness results are the accepted 10/10 from the fixed Review. The table distinguishes newly measured Python cases from retained Python results. The historical Python sources embedded their conditions. The preserved numbered matrix for V05-07 through V05-10 was recorded later.
+
+| ID | Fixed Go condition | Python evidence and disposition |
+| --- | --- | --- |
+| V05-07 | Serve signed root v15 in the v17 slot after reaching v16. Reject on the version rule. | Reused the real TrustedMetadataSet test. After rotation 14→15→16 it rejected signed v15 as `BadVersionNumberError`, expected 17, got 15. The retained test exercised the TUF core rather than the Go harness's fetch route. |
+| V05-08 | Make a v850 cache stale, then present the same v850. A snapshot request may occur. Cache bytes must remain unchanged and no targets or target may be fetched. | Newly measured. Older Python evidence used expired v845 in TrustedMetadataSet. The Python Updater now rejects the v850 cache at 2026-12-09T01:33:35Z as `ExpiredMetadataError`. Requests were root v17 availability, timestamp and snapshot 166 only. Timestamp and snapshot remained byte-identical. |
+| V05-09 | Present signed v845 against verified v850 while both fixtures are within validity. | Newly measured. The Python Updater returned `BadVersionNumberError` (845 must be ≥ 850). Only the next root availability and timestamp were requested. Timestamp and snapshot remained byte-identical, and the target directory was empty. |
+| V05-10 | Fresh cache, timestamp v850 fetched at its expiry + 1 second. Reject before snapshot. | Newly measured. Older Python evidence used v845. The Python Updater rejected v850 as `ExpiredMetadataError`. Snapshot and target were absent before and after. |
+| V05-11 | Root v16 appears with only 2 of the 3 required signatures. | Reused Python's 2/3 threshold rejection with no re-signing. |
+| V05-12 | Alter target bytes while keeping length intact. Reject on the authenticated digest and write no target. | Reused Python's same-length target mutation. It was rejected and no target was written. |
+| POS-01 | Bootstrap from root v15. Refresh to v850 and verify the complete trusted-root target. | Newly measured in the same invocation as V05-09. Python verified root v16, snapshot 166, and the target digest pinned in the matrix. |
+| POS-02 | Re-present an equal, valid timestamp and reuse the valid local cache. | Reused the Python cache-reuse positive as a control for equal versions. The older low-level rejection of a same-version update and successful Updater cache reuse are distinct from V05-09. |
+
+Retained Python V05-07 through V05-10 result SHA-256 is `0c933e477fce8135bc48c14baa024ccca15d400f2cff95b2978a1fb7a8fc2b64`. The V05-11/V05-12/cache reuse result SHA-256 is `291fe6071bc56d4ed2923dadfac6affac414f48c4e2d9cc7a34829360406cf63`. Go accepted results SHA-256 is `c29c182fa75ebd068b12bfe0f83e596ea0017dd5f27d5930a8c6bd3b0c55575a`. The Go auxiliary checks were outside this Python comparison. [Fixed Review results](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/0dc90dac24d28d677421a72ce56beb39942f2f49/review/q2r-verify-final-closure-01/v05-go-result-v2.json)

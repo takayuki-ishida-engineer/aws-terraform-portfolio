@@ -1,0 +1,59 @@
+{
+  "decision": "OD-Q2R-VERIFY-PYTHON-CLOSURE-01",
+  "versions": {"tuf": "7.0.1", "sigstore": "4.5.1"},
+  "trusted_root_filename": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json",
+  "tuf": [
+    {
+      "id": "POS-01",
+      "reference_time": "2026-12-02T17:54:10+00:00",
+      "outcome": "ACCEPT",
+      "requests": ["/16.root.json", "/17.root.json", "/timestamp.json", "/166.snapshot.json", "/14.targets.json", "/targets/6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json"],
+      "target_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
+    },
+    {
+      "id": "V05-09",
+      "reference_time": "2026-12-02T17:54:10+00:00",
+      "outcome": "REJECT",
+      "requests": ["/17.root.json", "/timestamp.json"],
+      "cache_members": ["snapshot.json", "timestamp.json"],
+      "error_type": "BadVersionNumberError",
+      "reason": "New timestamp version 845 must be >= 850"
+    },
+    {
+      "id": "V05-08",
+      "reference_time": "2026-12-09T01:33:35+00:00",
+      "outcome": "REJECT",
+      "requests": ["/17.root.json", "/timestamp.json", "/166.snapshot.json"],
+      "cache_members": ["snapshot.json", "timestamp.json"],
+      "error_type": "ExpiredMetadataError",
+      "reason": "timestamp.json is expired"
+    },
+    {
+      "id": "V05-10",
+      "reference_time": "2026-12-09T01:33:35+00:00",
+      "outcome": "REJECT",
+      "requests": ["/16.root.json", "/17.root.json", "/timestamp.json"],
+      "cache_members": [],
+      "error_type": "ExpiredMetadataError",
+      "reason": "timestamp.json is expired"
+    }
+  ],
+  "publisher": [
+    {"id": "V02-POS", "outcome": "ACCEPT"},
+    {
+      "id": "V02-WRONG-DIGEST", "outcome": "REJECT", "wrong_digest": true,
+      "error_type": "VerificationError", "reason_prefix": "Bundle message digest mismatch"
+    },
+    {
+      "id": "V02-WRONG-IDENTITY", "outcome": "REJECT",
+      "identity": "wrong-identity@projectsigstore.iam.gserviceaccount.com",
+      "error_type": "VerificationError", "reason_prefix": "Certificate's SANs do not match wrong-identity@projectsigstore.iam.gserviceaccount.com"
+    },
+    {
+      "id": "V02-WRONG-ISSUER", "outcome": "REJECT",
+      "issuer": "https://issuer.invalid",
+      "error_type": "VerificationError",
+      "reason_prefix": "Certificate's OIDCIssuer does not match (got 'https://accounts.google.com', expected 'https://issuer.invalid')"
+    }
+  ]
+}

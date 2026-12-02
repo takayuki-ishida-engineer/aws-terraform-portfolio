@@ -1,0 +1,9 @@
+# Mandatory self review
+
+- The fixed Review parent and the reused candidate source were checked against their recorded Git and SHA-256 identities. Existing review entries and the implementation candidate at 6c82df30 were preserved.
+- The Python sources and expected matrix were frozen before the isolated run. The result JSONL is the exact successful stdout. The command receipt records exit 0, empty stderr, temporary container removal and image cleanup.
+- TUF signatures, replay and both expiration rules were evaluated by python-tuf 7.0.1. The pure fixture transport supplied only pinned inputs. The positive control verified the signed target and its bytes. The older Python equivalent conditions and the accepted Go result were referenced.
+- The real Sigstore Python 4.5.1 verifier received the retained Cosign binary as data and the explicitly pinned trusted root. Positive and three independent negative cases passed. Cosign stayed unexecuted. The previously qualified closure of 29 wheels matched the retained ledger.
+- Missing inputs, unexpected exceptions and unexpected negative outcomes fail the harness with nonzero exit. The actual checks used ordinary exception control independent of Python assertions.
+- The only external fixture retrieval was the specified v850 original, and its digest matched. This candidate carries original review harness source, authored records and digests. It excludes metadata bodies, Trust Data, the Bundle, keys, wheels, binaries, third-party source and redistribution materials. Public publisher identifiers and digest references are intentionally visible.
+- Temurin was left unexecuted because observed UTC was earlier than its eligibility floor. B06 Classpath, Go build or execution, dependency discovery, Push, PR, Hosted CI, formal gate release, real AWS operations and changes to production code were outside this record.

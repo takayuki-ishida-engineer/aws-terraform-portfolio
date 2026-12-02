@@ -1,0 +1,82 @@
+{
+  "decision": "OD-Q2R-VERIFY-PYTHON-CLOSURE-01",
+  "candidate_scope": "local_review_only",
+  "parent": "0dc90dac24d28d677421a72ce56beb39942f2f49",
+  "directory": "review/q2r-verify-python-closure-01/",
+  "excluded": [
+    "third-party metadata bodies",
+    "binary or archive",
+    "bundles",
+    "keys",
+    "wheels",
+    "credentials",
+    "state",
+    "prior evidence bodies"
+  ],
+  "manifest_convention": "Files exclude MANIFEST.json and SHA256SUMS. SHA256SUMS excludes itself.",
+  "files": [
+    {
+      "path": "expected-matrix.json",
+      "bytes": 2447,
+      "sha256": "0450914f5345a30589d78ce95719ae59c326a95af3e4a706707f0a6d0343dbb5",
+      "content_class": "authored_evidence_or_reference",
+      "mode": "100644"
+    },
+    {
+      "path": "publisher-verification.py",
+      "bytes": 3363,
+      "sha256": "7a61dc3cc003b936ca122c8e7300b9f3746af97f45b633c5397cb32d8a1e643d",
+      "content_class": "first_party_review_harness",
+      "mode": "100644"
+    },
+    {
+      "path": "python-go-correspondence.md",
+      "bytes": 3230,
+      "sha256": "f8c2e6f26da5a04944d6e9506d365bb3a89b43a4c1364c1167963aa95c320d9a",
+      "content_class": "authored_evidence_or_reference",
+      "mode": "100644"
+    },
+    {
+      "path": "python-results.jsonl",
+      "bytes": 4173,
+      "sha256": "bd1bcc3b28d70b4ce4d26cc1902747c4903cbdaaa7845468643001dd5343ea22",
+      "content_class": "authored_evidence_or_reference",
+      "mode": "100644"
+    },
+    {
+      "path": "python-v05-09.py",
+      "bytes": 8390,
+      "sha256": "6e5b605f9fd056a27f36cecee1932d88c9b366317ae189f45697837abab867f6",
+      "content_class": "first_party_review_harness",
+      "mode": "100644"
+    },
+    {
+      "path": "run-qualified-python.py",
+      "bytes": 2844,
+      "sha256": "88225e43b44d9cd94b2044227d87592dd5e760f0c3f940f0cabd6faa6fe0e324",
+      "content_class": "first_party_review_harness",
+      "mode": "100644"
+    },
+    {
+      "path": "self-review.md",
+      "bytes": 1873,
+      "sha256": "2248da3bd43943c209f6d78f9d0e3256cfa97c102a75659d975f6c5754e79055",
+      "content_class": "authored_evidence_or_reference",
+      "mode": "100644"
+    },
+    {
+      "path": "session-receipt.json",
+      "bytes": 5399,
+      "sha256": "190c591651fb23515668cb7c7b09a395a9d54d01fe237f8ad5deb828f04229a8",
+      "content_class": "authored_evidence_or_reference",
+      "mode": "100644"
+    },
+    {
+      "path": "trust-and-reproduction.md",
+      "bytes": 4029,
+      "sha256": "e132255092bd3dea4fcb47c89d9708c734f70a249e63301b38965b6e78715782",
+      "content_class": "authored_evidence_or_reference",
+      "mode": "100644"
+    }
+  ]
+}
