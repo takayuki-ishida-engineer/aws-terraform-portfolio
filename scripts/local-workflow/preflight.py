@@ -7,8 +7,9 @@ Run from the operator's workstation before any real AWS operation
 - Offline (default): the root's untracked ``local.auto.tfvars`` exists, is
   ignored and untracked, assigns every environment-specific input, and no
   effective value is still a documented placeholder or example value. The
-  effective values come from ``terraform console`` in the initialized root, so
-  Terraform's own tfvars precedence applies. No AWS API is called.
+  effective values come from ``terraform console`` in a local initialized root, so
+  Terraform's own tfvars precedence applies. Persisted backend configuration is
+  refused before Terraform starts. No AWS API is called.
 - Optional S3 backend (offline): when a root has an untracked
   ``backend_override.tf``, its untracked ``backend.s3.tfbackend`` must hold
   exactly the bucket, key, Region, native locking and encryption settings that
@@ -295,7 +296,7 @@ def trusted_network_origin(root, terraform, env):
     pre_init_backend("network", root)
     local = {key: local_value(root, key) for key in ("project", "aws_account_id")}
     backend, kind, identity = verified_backend(root, "network", local, env)
-    values = effective_values(root, terraform, env)
+    values = effective_values(root, terraform, env, workstation=True)
     require(all(values.get(key) == value for key, value in local.items()) and
             not value_findings("network", values), "network_origin_values")
     presence, lineage, serial = current_state(root, terraform, env, backend)
@@ -317,11 +318,23 @@ def declared_variables(root):
     return sorted(names)
 
 
-def effective_values(root, terraform="terraform", env=None):
-    """Return every root variable's effective value as Terraform evaluates it."""
+def effective_values(root, terraform="terraform", env=None, *, workstation=False):
+    """Evaluate inputs without opening an initialized backend in offline mode."""
+    source = os.environ if env is None else env
+    backend_metadata = Path(root) / ".terraform" / "terraform.tfstate"
+    if workstation:
+        require(not automation_refusal(source), "stateful_console_refused")
+    else:
+        require(not (backend_metadata.exists() or backend_metadata.is_symlink()), "offline_console_initialized_backend")
     names = declared_variables(root)
     expression = "base64encode(jsonencode({" + ", ".join(f'"{name}" = var.{name}' for name in names) + "}))\n"
-    process = subprocess.run([terraform, "console", "-no-color"], cwd=root, env=terraform_environment(root, env, offline_copy=True), input=expression,
+    environment = terraform_environment(root, env, offline_copy=not workstation)
+    if not workstation:
+        for key in CREDENTIAL_VARIABLES:
+            environment.pop(key, None)
+        environment.update(AWS_SHARED_CREDENTIALS_FILE="/dev/null", AWS_CONFIG_FILE="/dev/null",
+                           AWS_EC2_METADATA_DISABLED="true")
+    process = subprocess.run([terraform, "console", "-no-color"], cwd=root, env=environment, input=expression,
                              capture_output=True, text=True, check=False)
     output = process.stdout.strip()
     if process.returncode != 0 or not re.fullmatch(r'"[A-Za-z0-9+/=]+"', output):
@@ -549,7 +562,8 @@ def live_findings(root_name, values, aws="aws", env=None, backend=None):
     return findings
 
 
-def preflight(root_name, terraform="terraform", aws="aws", live=False, services=SERVICES, env=None, root=None):
+def preflight(root_name, terraform="terraform", aws="aws", live=False, services=SERVICES, env=None, root=None,
+              *, workstation_console=False):
     """Check one root; ``root`` overrides its directory (used by the CI copy check)."""
     default = root_directory(root_name, services)
     root = default if root is None else Path(root)
@@ -558,7 +572,7 @@ def preflight(root_name, terraform="terraform", aws="aws", live=False, services=
         refusal = automation_refusal(os.environ if env is None else env)
         if refusal:
             return {"root": root_name, "mode": "live", "status": "failed", "findings": [refusal]}
-    values = effective_values(root, terraform, env)
+    values = effective_values(root, terraform, env, workstation=live or workstation_console)
     findings += value_findings(root_name, values)
     backend, backend_issues = backend_state(root_name, root, values.get("project"))
     findings += backend_issues

@@ -302,6 +302,19 @@ def main():
  report={'status':'passed','runtime_contract_version':5,'cabundle_render_faults':len(cabundle_faults),'rejected_cabundle_renders':cabundle_faults,'image_lock_sha256':evidence['image_lock_sha256'],'image_lock_faults':len(image_lock_faults),'rejected_image_locks':image_lock_faults,'injection_template_faults':len(template_faults),'rejected_injection_templates':template_faults,'complete_runtime':True,'complete_v5':False,'aws_api_calls':0,'kubernetes_api_calls':0,'actual_helm_renders':8,'positive_configurations':2,'resource_count':count,'inventory':evidence['stages'],'schema_checked_objects':count*2,'semantic_mutations':len(mutations),'detected_mutations':mutations,'network_policy_mutations':len(policy_mutations),'detected_network_policy_mutations':policy_mutations,'gateway_contract_mutations':len(gateway_mutations),'detected_gateway_contract_mutations':gateway_mutations,'accepted_input_boundaries':accepted_ports,'accepted_projects':accepted_projects,'project_named_objects':project_owned,'negative_cases':len(negatives),'rejected_inputs':negatives,'evidence_faults':len(faults),'rejected_evidence':faults,'chart_sha256':evidence['charts']}
  if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps(report,indent=2))
+NP2B_EXPECTED_KEYS = {
+    "status", "activation", "runtime_contract", "objects", "crd", "network_policies", "stages",
+    "negative_cases_rejected", "scoped_fixture_cases_rejected", "aws_api_calls", "kubernetes_api_calls",
+}
+
+
+def check_np2b_counts(expected, result):
+    if (not isinstance(expected, dict) or expected.keys() != NP2B_EXPECTED_KEYS
+            or any(type(result.get(key)) is not type(value) or result[key] != value
+                   for key, value in expected.items())):
+        raise ValueError("NP-2B offline evidence differs from reviewed fixture contract")
+
+
 def check_np2b_offline(helm):
     from common import np2b_fixture_digests, np2b_scoped_fixture
     from render import render_np2b, render_np2b_policies
@@ -378,8 +391,7 @@ def check_np2b_offline(helm):
               'scoped_fixture_cases_rejected': fixture_rejected, 'fixture_receipt_sha256': pin,
               'aws_api_calls': 0, 'kubernetes_api_calls': 0}
     expected = json.loads((ROOT / "kubernetes/tests/expected-np2b-offline.json").read_text(encoding="utf-8"))
-    if any(result.get(key) != value for key, value in expected.items()):
-        raise ValueError("NP-2B offline evidence differs from reviewed fixture contract")
+    check_np2b_counts(expected, result)
     return result
 
 

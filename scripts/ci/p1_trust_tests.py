@@ -11,11 +11,11 @@ from integration_catalog import CatalogError, strict_json
 ROOT = Path(__file__).resolve().parents[2]
 PATH = "scripts/ci/p1-trust-expected.json"
 GROUPS = {
-    "test_draft_ci_route.ExactRoute": 7,
-    "test_main_fu_registry.MainRegistry": 10,
+    "test_draft_ci_route.ExactRoute": 8,
+    "test_main_fu_registry.MainRegistry": 13,
     "test_draft_large_change.LargeChange": 4,
     "test_draft_w6_reservation.Reservation": 4,
-    "test_draft_interface_binding.DraftBindings": 11,
+    "test_draft_interface_binding.DraftBindings": 12,
     "test_draft_trusted_manifest.DraftManifestTests": 7,
 }
 

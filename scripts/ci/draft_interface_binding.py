@@ -228,6 +228,9 @@ def bind_regional_rest_origin(snapshots, envelopes, *, expected_scope, context_b
         return {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}}
     require(re.fullmatch(rf"arn:aws:acm:{region}:{account}:certificate/[0-9a-f]{{8}}-(?:[0-9a-f]{{4}}-){{3}}[0-9a-f]{{12}}",
                          certificate["certificate_arn"]) is not None, "origin-certificate-service")
+    certificate_id = certificate["certificate_arn"].rsplit("/", 1)[1]
+    if certificate_id == "00000000-0000-0000-0000-000000000000":
+        return {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}}
     return {"status": "READY_OFFLINE", "activation": "DRAFT_ONLY", "distribution_id": distribution["distribution_id"],
             "rest_api_id": rest["rest_api_id"], "stage_name": rest["stage_name"], "authorizer_id": rest["authorizer_id"],
             "certificate_parameter_name": parameter, "certificate_parameter_version": certificate["parameter_version"]}

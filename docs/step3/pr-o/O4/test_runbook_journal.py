@@ -14,7 +14,7 @@ sys.path.insert(0, str(OPS))
 try:
     from m2a_approval_contract import Approval, Consumption, ConsumptionExpectation, Refused, Scope
     from m2a_runbook_journal import (
-        Journal, QueueReadback, Receipt, Replay, Request, SSM, request_digest,
+        Journal, QueueReadback, Receipt, Replay, Request, SSM, request_digest, verify_sfn_readback,
     )
 finally:
     sys.path.remove(str(OPS))
@@ -256,6 +256,24 @@ class RunbookJournal(unittest.TestCase):
             with self.subTest(status=status):
                 reread = Journal(self.path).ssm_projection(operation)
                 self.assertEqual(projection.trace(reread), {"status": expected, "side_effect": "PROHIBITED"})
+
+    def test_aud94_refuses_large_unscoped_or_secret_workflow_payload(self):
+        import json
+        status = {"approval": "CONSUMED_ONCE_VERIFIED", "execution": "Success"}
+        ref = {"bucket": "fixture-evidence", "key": "scoped/path/receipt.json", "version": "v1", "sha256": "f"*64}
+        encode = lambda value: json.dumps(value).encode()
+        self.assertEqual(verify_sfn_readback(encode(status)), status)
+        self.assertEqual(verify_sfn_readback(encode(status | {"evidence": ref}), evidence_reference=ref)["evidence"], ref)
+        for raw, expected in (
+            (b" " * 262145, "sfn-hard-limit"),
+            (b" " * 65537, "sfn-payload-budget"),
+            (encode(status | {"unapproved_field": "fixture-value"}), "sfn-input-fields"),
+            (encode(status | {"execution": "fixture-value"}), "sfn-execution-readback"),
+            (encode(status | {"evidence": ref | {"version": "v2"}}), "sfn-artifact-reference"),
+            (encode(status | {"evidence": ref | {"raw": "fixture-value"}}), "sfn-artifact-reference"),
+        ):
+            with self.subTest(reason=expected), self.assertRaisesRegex(Refused, expected):
+                verify_sfn_readback(raw, evidence_reference=ref)
 
     def test_one_destination_receipt_cannot_prove_two_originals_were_sent(self):
         lease = self.open_replay()

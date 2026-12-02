@@ -152,6 +152,21 @@ class PreflightTests(unittest.TestCase):
         self.addCleanup(workspace.close)
         self.assertEqual(preflight.effective_values(workspace.root, workspace.terraform, workspace.env), PLATFORM)
 
+    def test_offline_console_refuses_initialized_backend_before_any_process(self):
+        from unittest.mock import patch
+        workspace = Workspace()
+        self.addCleanup(workspace.close)
+        backend = workspace.root / ".terraform/terraform.tfstate"
+        backend.parent.mkdir()
+        backend.write_bytes(b"local test sentinel")
+        with patch.object(preflight.subprocess, "run", side_effect=AssertionError("process started")):
+            with self.assertRaisesRegex(preflight.PreflightError, "offline_console_initialized_backend"):
+                preflight.effective_values(workspace.root, "/should-not-run", workspace.env)
+            with self.assertRaisesRegex(preflight.PreflightError, "stateful_console_refused"):
+                preflight.effective_values(workspace.root, "/should-not-run", workspace.env | {"CI": "true"},
+                                           workstation=True)
+        self.assertEqual(backend.read_bytes(), b"local test sentinel")
+
     def test_ready_root_passes_offline_and_live(self):
         workspace = Workspace()
         self.addCleanup(workspace.close)
@@ -572,6 +587,38 @@ class HandoffTests(unittest.TestCase):
         self.addCleanup(services.close)
         self.assertEqual(handoff.handoff_network(services.terraform, services.services, services.env, lambda _m: None), 0)
         self.assertIn("network_reference = {", (services.services / "platform/local.auto.tfvars").read_text())
+
+    def test_handoff_parser_preserves_legacy_bytes_and_refuses_partial_writes(self):
+        from unittest.mock import patch
+        target = "network_reference"
+        data = (
+            '# network_reference = fake\r\n'
+            'other = <<-EXAMPLE\r\n  network_reference = fake\r\n  EXAMPLE\r\n'
+            '  network_reference = { /* } */ vpc_id = "vpc-old" } // keep }\r\n'
+            'remaining = "unchanged"'
+        )
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "local.auto.tfvars"
+            path.write_bytes(data.encode())
+            handoff.write_assignment(path, target, {"vpc_id": "vpc-new"})
+            current = path.read_bytes()
+            self.assertIn(b'  network_reference = {\r\n  "vpc_id": "vpc-new"\r\n} // keep }\r\n', current)
+            self.assertTrue(current.endswith(b'remaining = "unchanged"'))
+            self.assertEqual(handoff.assignment_span("  network_reference = null", target), (2, 26))
+            for value, expected in (
+                ("network_reference = {}\nnetwork_reference = null", "duplicate_assignment"),
+                ("network_reference = { x = [} ]", "unbalanced_assignment"),
+                ("network_reference = /* partial", "malformed_handoff_token"),
+                ("network_reference = null + call()", "trailing_assignment_value"),
+                ("network_reference =", "missing_assignment_value"),
+            ):
+                with self.subTest(value=value), self.assertRaisesRegex(preflight.PreflightError, expected):
+                    handoff.assignment_span(value, target)
+            with patch.object(handoff.os, "replace", side_effect=OSError("fixture")):
+                with self.assertRaises(OSError):
+                    handoff.write_assignment(path, target, {"vpc_id": "vpc-other"})
+            self.assertEqual(path.read_bytes(), current)
+            self.assertEqual(list(path.parent.iterdir()), [path])
 
     def test_other_account_and_missing_files_are_refused(self):
         other = self.LOCAL.replace(ACCOUNT, "999988887777")

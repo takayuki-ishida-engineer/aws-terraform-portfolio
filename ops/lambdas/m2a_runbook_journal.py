@@ -95,6 +95,43 @@ SSM_NONTERMINAL = frozenset({"Pending", "InProgress", "Waiting"})
 SSM_TERMINAL = frozenset({"Success", "Failed", "Cancelled", "TimedOut", "Rejected"})
 
 
+SFN_PAYLOAD_BUDGET = 65_536
+SFN_HARD_LIMIT = 262_144
+
+
+def verify_sfn_readback(raw, *, evidence_reference=None):
+    """Project only status and an independently verified immutable reference."""
+    check(isinstance(raw, bytes) and len(raw) <= SFN_HARD_LIMIT, "sfn-hard-limit")
+    check(len(raw) <= SFN_PAYLOAD_BUDGET, "sfn-payload-budget")
+
+    def unique(pairs):
+        out = dict(pairs)
+        check(len(out) == len(pairs), "sfn-duplicate-field")
+        return out
+
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    except (UnicodeError, json.JSONDecodeError, RecursionError):
+        raise Refused("sfn-input-format") from None
+    check(isinstance(value, dict) and set(value) <= {"approval", "execution", "evidence"},
+          "sfn-input-fields")
+    check(value.get("approval") == "CONSUMED_ONCE_VERIFIED", "sfn-approval-readback")
+    if "execution" in value:
+        status = value["execution"]
+        check(isinstance(status, str) and status in SSM_NONTERMINAL | SSM_TERMINAL, "sfn-execution-readback")
+    if "evidence" in value:
+        ref = value["evidence"]
+        required = {"bucket", "key", "version", "sha256"}
+        check(isinstance(ref, dict) and set(ref) == required and ref == evidence_reference
+              and isinstance(ref["bucket"], str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", ref["bucket"])
+              and isinstance(ref["key"], str) and re.fullmatch(r"[a-zA-Z0-9_./-]{1,512}", ref["key"])
+              and all(part not in ("", ".", "..") for part in ref["key"].split("/"))
+              and isinstance(ref["version"], str) and ref["version"] != "null"
+              and re.fullmatch(r"[a-zA-Z0-9._~-]{1,128}", ref["version"])
+              and is_digest(ref["sha256"]), "sfn-artifact-reference")
+    return value
+
+
 class Journal:
     def __init__(self, path):
         self.path = path
@@ -330,4 +367,4 @@ class Journal:
             projection = {"approval": "CONSUMED_ONCE_VERIFIED"}
             if row["execution_id"] is not None:
                 projection["execution"] = row["ssm_status"]
-            return projection
+            return verify_sfn_readback(json.dumps(projection, separators=(",", ":")).encode("utf-8"))

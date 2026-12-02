@@ -65,6 +65,11 @@ class DraftManifestTests(unittest.TestCase):
         self.record["fus"].pop("A4")
         with self.assertRaisesRegex(Rejected, "incomplete-fu-set"):
             self.verify()
+        for level in ("E1", "E2"):
+            with self.subTest(level=level):
+                self.record["exception"] = {"level": level, "omitted_fu": "A4"}
+                with self.assertRaisesRegex(Rejected, "protected-record-shape"):
+                    self.verify()
 
 
 if __name__ == "__main__":
