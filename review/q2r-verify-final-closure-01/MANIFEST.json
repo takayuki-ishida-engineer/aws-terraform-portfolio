@@ -1,0 +1,34 @@
+{
+ "decision": "OD-Q2R-VERIFY-FINAL-CLOSURE-01",
+ "review_base": "6f5fb7e2e354e904bfcdd5cb4d55753da304be5f",
+ "publication_authorized": false,
+ "excluded_third_party_bodies": [
+  "TUF metadata fixtures (referenced by fixed URL + SHA256)"
+ ],
+ "files": {
+  "buildinfo.txt": {
+   "bytes": 1480,
+   "sha256": "6c6fba0601fa6254c3708a493899efbde10fd9d1c2ca507d07a620247db9253d"
+  },
+  "expected-matrix-v2.json": {
+   "bytes": 2955,
+   "sha256": "81425d5eebe2ee95463d011af8936a910b83fca06311ec8ca340c0fbce2e3c9b"
+  },
+  "gotufv05-main.go": {
+   "bytes": 14044,
+   "sha256": "c7084e98df5856c5c6ea713b059c1f78d2a81ef8f5b9896ece15289215d19896"
+  },
+  "python-v05-09.py": {
+   "bytes": 4676,
+   "sha256": "0528ea4ab3957492d579f205bc638385c9c36474f630b3a932ce4a1caccc4872"
+  },
+  "v05-go-result-v2.json": {
+   "bytes": 8505,
+   "sha256": "c29c182fa75ebd068b12bfe0f83e596ea0017dd5f27d5930a8c6bd3b0c55575a"
+  },
+  "verify-final-closure-receipt.json": {
+   "bytes": 5418,
+   "sha256": "72ba1bb0fa58c0f7632f7042ff2476160e6298d4b5f9b76163ee711bb352bb28"
+  }
+ }
+}

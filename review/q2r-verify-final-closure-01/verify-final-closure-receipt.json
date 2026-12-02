@@ -1,0 +1,104 @@
+{
+ "decision": "OD-Q2R-VERIFY-FINAL-CLOSURE-01",
+ "review_base": "6f5fb7e2e354e904bfcdd5cb4d55753da304be5f",
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "formal_gate_releases": 0,
+ "preserved": "review/q2r-verify-correction-01 (old expected-matrix.json, V05-08 FAIL, V05-09 NOT_TESTED) unchanged",
+ "fixtures": {
+  "timestamp_v845": {
+   "source": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/timestamp.json",
+   "bytes": 451,
+   "sha256": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
+   "version": 845,
+   "expires": "2026-12-03T07:21:51Z",
+   "snapshot_ref": 166,
+   "signature": "verified by go-tuf before the version check (rejection reason is the version rule)"
+  },
+  "timestamp_v850": {
+   "source": "https://raw.githubusercontent.com/sigstore/root-signing/5a5c47145a64c3646236289317f8ffc8cb9f74a4/metadata/timestamp.json",
+   "sha256": "cd8957adb281007fbdde44e43e81a0d6a1d163caac8372e5f617b4972cf388de",
+   "version": 850,
+   "expires": "2026-12-09T01:33:34Z",
+   "snapshot_ref": 166,
+   "equal_to_cdn_fixture": true
+  },
+  "redistributed": false,
+  "ref_time": "2026-12-02T17:54:10Z",
+  "ref_time_within_both_validity": true
+ },
+ "source_review_fixes": {
+  "non_pass_exit": "any FAIL/NOT_TESTED/missing case -> exit 1 (verified: run without v845 -> NOT_TESTED, exit 1)",
+  "prefix_forbidden": "entries ending in '/' are prefixes (/targets/)",
+  "scan_fail_closed": "targetFiles returns WalkDir errors; any error fails the case",
+  "case_id_set": "sorted result IDs must equal sorted matrix IDs",
+  "v05_08": "snapshot download allowed; cached snapshot bytes unchanged (no untrusted snapshot saved); /14.targets.json and /targets/ forbidden; no target file",
+  "format": "gofmt clean, go vet clean"
+ },
+ "measured": {
+  "summary": {
+   "PASS": 10
+  },
+  "all_cases_present": true,
+  "exit": 0,
+  "binary_sha256": "32ee8a839a7ea0594fad9b316e81611835ece02acd2f7867e501b8ffdf22bbf3",
+  "source_sha256": "c7084e98df5856c5c6ea713b059c1f78d2a81ef8f5b9896ece15289215d19896",
+  "expected_matrix_v2_sha256": "81425d5eebe2ee95463d011af8936a910b83fca06311ec8ca340c0fbce2e3c9b",
+  "result_sha256": "c29c182fa75ebd068b12bfe0f83e596ea0017dd5f27d5930a8c6bd3b0c55575a",
+  "negative_exit_check": {
+   "fixture_removed": "timestamp.v845.json",
+   "summary": {
+    "NOT_TESTED_FIXTURE_ABSENT": 1,
+    "PASS": 9
+   },
+   "exit": 1
+  },
+  "isolation": "iso_run.sh cd4ae4c9... network none; GOPROXY=off; closure identical (13 modules)"
+ },
+ "old_numbering_post_hoc": {
+  "note": "The fe8809bd numbered matrix was recorded after execution (post hoc).",
+  "fe8809bd_V05-08_fresh_timestamp_expiry": "now V05-10",
+  "fe8809bd_V05-09_snapshot_replay": "now AUX-SNAPSHOT-REPLAY",
+  "fe8809bd_V05-10_root_expiry": "now AUX-ROOT-EXPIRED",
+  "6f5fb7e2": "first pre-fixed matrix (expected-matrix.json); V05-08 FAIL on request constraint, V05-09 NOT_TESTED - preserved"
+ },
+ "python_go_equivalence": {
+  "V05-09_codex_python": "equal-version re-presentation / normal cache reuse - NOT identical to old-version replay",
+  "V05-09_common_condition": "cached v850 + signed v845 replay -> BadVersionNumber; Go PASS here; Python NOT_RUN in Claude env (no qualified Python environment; installation not approved)",
+  "python_script": "python-v05-09.py for the qualified Codex Python environment; must run before 2026-12-03T07:21:51Z (python-tuf uses current time)",
+  "other_cases": "conditions declared at the same level as the Go matrix; Codex confirms its retained Python definitions"
+ },
+ "v02": {
+  "first_verifier": "sigstore-python 4.5.1 (adopted)",
+  "chain": [
+   "Sigstore TUF root v16 27aea7e3... (CDN + root-signing GitHub, matched)",
+   "sigstore-python 4.5.1 wheel 02e00019... (PyPI + GitHub Releases, matched)",
+   "trusted_root 6494e21e... via TUF (Python 12/12, Go 6/6 + positives)",
+   "cosign v3.1.4 bundle verified by sigstore-python -> binary 424e2c97..."
+  ],
+  "non_circular": "Cosign is not used to verify itself or the verifier; trust flows TUF root -> sigstore-python -> Fulcio/Rekor -> cosign bundle",
+  "status": "NOT_EXECUTED in Claude env (sigstore-python not installed; acquisition not approved in this Decision)",
+  "exact_decision_candidate": {
+   "id": "AC-V02-PY-01",
+   "actor": "Codex (qualified Python env) or Claude with installation approval",
+   "inputs": {
+    "cosign-linux-amd64 v3.1.4": "424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa",
+    "bundle": "cosign-linux-amd64.sigstore.json (v3.1.4 release asset; digest recorded at acquisition)",
+    "trusted_root": "6494e21e..."
+   },
+   "command": "python -m sigstore verify identity --bundle cosign-linux-amd64.sigstore.json --cert-identity <pinned> --cert-oidc-issuer <pinned> cosign-linux-amd64 (offline trusted root)",
+   "identity_rule": "cert identity/issuer must be pinned from Sigstore's official cosign release-verification documentation before execution; not inferred",
+   "pass": "verification succeeds; negatives (wrong digest, wrong identity, wrong issuer) rejected"
+  },
+  "residual": [
+   "Python V05-09 common-condition run",
+   "AC-V02-PY-01 execution",
+   "Go toolchain single-distribution digest"
+  ]
+ },
+ "temurin": {
+  "status": "NOT_PERFORMED_AGE",
+  "observed_utc": "2026-12-02T19:16:39Z",
+  "age_floor": "2026-12-02T20:39:00Z",
+  "handover": "follow-on step, JDK-only, fixed digest 0b0ac5ea..., separate from B06"
+ }
+}
