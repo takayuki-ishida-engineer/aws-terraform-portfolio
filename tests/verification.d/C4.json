@@ -27,7 +27,8 @@
       "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_missing_or_open_edge_fails_as_a_group",
       "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_changed_outputs_and_foreign_edge_are_refused",
       "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_uninitialized_certificate_is_blocked",
-      "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_incompatible_scoped_references_are_refused"
+      "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_incompatible_scoped_references_are_refused",
+      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_IX_02_SC_05_AUD81_retains_old_link_and_refuses_inactive"
     ]
   },
   "annex_test_ids": [

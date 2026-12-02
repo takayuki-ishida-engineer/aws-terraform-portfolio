@@ -14,7 +14,8 @@
       "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_01",
       "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_02",
       "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_03",
-      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_04"
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_04",
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_OP_14_SC_03_AUD38_rejects_zero_and_competing_writers"
     ]
   },
   "annex_test_ids": [

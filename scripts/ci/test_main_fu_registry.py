@@ -113,7 +113,7 @@ class MainRegistry(unittest.TestCase):
         self.assertEqual(len(all_paths()),162)
         self.assertEqual({k for k,v in self.draft.items() if v["historic"]},
                          {"A6", "C1", "O2", "S2"} if self.actual else set())
-        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()), 253 if self.actual else 54)
+        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()), 258 if self.actual else 54)
         self.assertTrue(all(as_selection(self.draft)["path_steps"][p] == [STEP] for p in all_paths()))
 
     def test_unregistered_or_non_main_never_uses_proposal_anchor(self):

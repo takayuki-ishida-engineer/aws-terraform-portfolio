@@ -203,6 +203,31 @@ class Journal:
                     OR (kind='RB07' AND closed=0 AND NEW.kind='RB07' AND NEW.closed=0
                         AND source_queue=NEW.source_queue))
                 BEGIN SELECT RAISE(ABORT,'journal-identity-or-writer-conflict'); END""")
+            db.execute("""CREATE TABLE IF NOT EXISTS policy_observations (
+                target TEXT NOT NULL, generation INTEGER NOT NULL, version INTEGER NOT NULL,
+                policy_digest TEXT NOT NULL, disposition TEXT NOT NULL, PRIMARY KEY (target,generation))""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS policy_observations_no_change
+                BEFORE UPDATE ON policy_observations BEGIN SELECT RAISE(ABORT,'immutable-policy-observation'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS policy_observations_no_delete
+                BEFORE DELETE ON policy_observations BEGIN SELECT RAISE(ABORT,'immutable-policy-observation'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS policy_observations_no_replace
+                BEFORE INSERT ON policy_observations WHEN EXISTS (
+                  SELECT 1 FROM policy_observations WHERE target=NEW.target AND generation=NEW.generation)
+                BEGIN SELECT RAISE(ABORT,'immutable-policy-observation'); END""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS evidence_receipts (
+                object_key TEXT PRIMARY KEY, object_version TEXT NOT NULL,
+                evidence_digest TEXT NOT NULL, retain_until INTEGER NOT NULL,
+                delivery_digest TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS evidence_receipts_no_change
+                BEFORE UPDATE ON evidence_receipts BEGIN SELECT RAISE(ABORT,'immutable-evidence'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS evidence_receipts_no_delete
+                BEFORE DELETE ON evidence_receipts BEGIN SELECT RAISE(ABORT,'immutable-evidence'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS evidence_receipts_no_replace
+                BEFORE INSERT ON evidence_receipts WHEN EXISTS (
+                  SELECT 1 FROM evidence_receipts WHERE object_key=NEW.object_key)
+                BEGIN SELECT RAISE(ABORT,'immutable-evidence'); END""")
+
 
     @contextmanager
     def transaction(self):
@@ -262,6 +287,80 @@ class Journal:
             db.execute("INSERT INTO alarm_intake VALUES (?,?,?,?,?)",
                        (receipt.delivery_id, receipt.alarm_arn, event["generation"], envelope, status))
         return {"status": status, "side_effect": "PROHIBITED"}
+
+    def observe_policy(self, policy, *, receipt, expected_baseline_digest, expected_deployment_digest, now):
+        """Persist a fixture deployment readback and classify drift or authenticated rollback."""
+        fields = {"target", "generation", "version", "baseline_sha256", "mode"}
+        check(isinstance(policy, dict) and set(policy) == fields
+              and policy["target"] == "fixture-dev-appconfig-ops-policy"
+              and all(type(policy[key]) is int and 0 < policy[key] < 2**63
+                      for key in ("version", "generation"))
+              and policy["mode"] in ("RUN", "STOP")
+              and is_digest(policy["baseline_sha256"]) and is_digest(expected_baseline_digest)
+              and is_digest(expected_deployment_digest), "policy-shape")
+        policy_digest = digest(policy)
+        check(isinstance(receipt, dict) and set(receipt) == {"target", "policy_sha256", "observed_at", "expires_at"}
+              and receipt["target"] == policy["target"] and receipt["policy_sha256"] == policy_digest
+              and all(type(value) is int for value in (now, receipt["observed_at"], receipt["expires_at"]))
+              and receipt["observed_at"] <= now < receipt["expires_at"], "policy-readback")
+        target, generation, version = (policy[key] for key in ("target", "generation", "version"))
+        with self.transaction() as db:
+            prior = db.execute("""SELECT generation,policy_digest,disposition FROM policy_observations
+                                  WHERE target=? ORDER BY generation DESC LIMIT 1""", (target,)).fetchone()
+            if prior and generation <= prior["generation"]:
+                check(generation == prior["generation"] and policy_digest == prior["policy_digest"],
+                      "policy-generation-replay")
+                return {"status": "DUPLICATE", "side_effect": "PROHIBITED"}
+            if (policy["baseline_sha256"], policy_digest) != (expected_baseline_digest, expected_deployment_digest):
+                status = "DRIFT"
+            elif policy["mode"] == "STOP":
+                status = "EMERGENCY_STOP"
+            else:
+                stopped = db.execute("""SELECT 1 FROM policy_observations
+                                       WHERE target=? AND disposition='EMERGENCY_STOP' LIMIT 1""",
+                                     (target,)).fetchone()
+                last_reviewed = db.execute("""SELECT version FROM policy_observations
+                                             WHERE target=? AND disposition!='DRIFT'
+                                             ORDER BY generation DESC LIMIT 1""", (target,)).fetchone()
+                pending = prior and prior["disposition"] == "ROLLBACK_OR_RESTART_REVIEW"
+                if stopped or pending or (last_reviewed and version < last_reviewed["version"]):
+                    status = "ROLLBACK_OR_RESTART_REVIEW"
+                else:
+                    status = "OBSERVED"
+            db.execute("INSERT INTO policy_observations VALUES (?,?,?,?,?)",
+                       (target, generation, version, policy_digest, status))
+        return {"status": status, "side_effect": "PROHIBITED"}
+
+
+    def record_evidence_receipt(self, content, *, write, delivery, verified_delivery_digest, minimum_until, now):
+        """Bind offline evidence readbacks and retain only version and digest metadata."""
+        check(isinstance(content, bytes) and 0 < len(content) <= SFN_PAYLOAD_BUDGET
+              and type(now) is int and type(minimum_until) is int and 0 <= now < minimum_until < 2**63,
+              "evidence-content")
+        check(isinstance(write, dict) and set(write) == {
+                  "bucket", "key", "version", "condition", "sha256", "retain_until"},
+              "evidence-write-shape")
+        key, version = write["key"], write["version"]
+        check(write["bucket"] == "fixture-dev-audit-evidence"
+              and isinstance(key, str) and re.fullmatch(r"audit/[A-Za-z0-9_-]{1,90}\.json", key)
+              and isinstance(version, str) and re.fullmatch(r"[a-zA-Z0-9._~-]{1,128}", version)
+              and version != "null" and write["condition"] == "*"
+              and type(write["retain_until"]) is int and minimum_until <= write["retain_until"] < 2**63
+              and sha256(content).hexdigest() == write["sha256"], "evidence-write-binding")
+        check(isinstance(delivery, dict) and set(delivery) == {
+                  "bucket", "key", "version", "operation", "object_sha256", "log_sha256"},
+              "evidence-delivery-shape")
+        check(delivery["bucket"] == "fixture-dev-cloudtrail-delivery"
+              and delivery["operation"] == "PutObject"
+              and (delivery["key"], delivery["version"], delivery["object_sha256"]) == (key, version, write["sha256"])
+              and is_digest(delivery["log_sha256"]) and is_digest(verified_delivery_digest)
+              and digest(delivery) == verified_delivery_digest, "evidence-delivery-binding")
+        with self.transaction() as db:
+            check(db.execute("SELECT 1 FROM evidence_receipts WHERE object_key=?", (key,)).fetchone() is None,
+                  "evidence-duplicate-key")
+            db.execute("INSERT INTO evidence_receipts VALUES (?,?,?,?,?)",
+                       (key, version, write["sha256"], write["retain_until"], verified_delivery_digest))
+        return {"status": "RECORDED_OFFLINE", "side_effect": "PROHIBITED"}
 
     def _event(self, db, operation_id, now, transition, original=None, evidence=None, external_id=None):
         db.execute("INSERT INTO events(operation_id,happened_at,original_id,transition,evidence_digest,external_id) "

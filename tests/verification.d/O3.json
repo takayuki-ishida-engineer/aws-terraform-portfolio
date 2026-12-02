@@ -13,7 +13,8 @@
       "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_01",
       "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_02",
       "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_03",
-      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_04"
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_04",
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_OP_12_AUD35_inventory_window_and_last_item_image"
     ]
   },
   "annex_test_ids": [
