@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "decision": "OD-Q1G-PROVENANCE-PUB-01",
+  "authorization_sha256": "ba3e3ae7c1369b4c0f482efb9e83d2d77a47fb3c5b89920a4da3758c08f87789",
+  "main_head": "9eaf64c91d5732add30ccd8f6ac728db5699c437",
+  "main_tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+  "files": [
+    {
+      "path": "GOV/Q1G-PROVENANCE/20261202/Q1G_Draft_Provenance.json",
+      "size_bytes": 901,
+      "sha256": "4eb3f53edffabec0189110f20d975c5a32844911a47e76f4d74bfad8f50c6cb4"
+    },
+    {
+      "path": "GOV/Q1G-PROVENANCE/20261202/REDISTRIBUTION_INVENTORY.json",
+      "sha256": "3b8ba22a5aa42dd35d9cd1167dfc2e78848bb92c40977a60c752fb7b99577d0d",
+      "size_bytes": 492
+    }
+  ],
+  "independent_review": "PENDING",
+  "publication_safety": "public project provenance only; no technical acceptance"
+}

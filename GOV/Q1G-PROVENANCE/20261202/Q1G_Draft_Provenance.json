@@ -1,0 +1,16 @@
+{
+  "record": "OD-Q1G-PROVENANCE-RECORD-CANDIDATE",
+  "status": "PENDING_INDEPENDENT_REVIEW_AND_PUBLICATION_DECISION",
+  "repository": "takayuki-ishida-engineer/aws-terraform-portfolio",
+  "path": "GOV/Q1G-PROVENANCE/20261202/Q1G_Draft_Provenance.json",
+  "draft_authority": "OD-M2A-FULL-DRAFT-01",
+  "review_branch": "review/m2a-full-draft",
+  "review_publications": [
+    {"decision": "OD-M2A-REVIEW-PUSH-01", "head": "55988e5a4b139e30612b88c0a9eccefc3b15457b"},
+    {"decision": "OD-Q2R-REVIEW-PUSH-02", "head": "c7fcae365d644e876e50d87c34a9bf9ac507e6b4", "tree": "dd34fea059c06f0184ae72c887ea5dbc79c28099"}
+  ],
+  "authorization_receipt_sha256": "236116d7d15c8793debdafd98e4b9b3d4932d6ea206c6c464d040aa96ea08474",
+  "remote_readback_receipt_sha256": "c063bf317767f81bd5c186def5024e37fcf1966078d0d5bbf60c5f5a062e612b",
+  "original_authority_review": "PENDING",
+  "registration_authorized": false
+}

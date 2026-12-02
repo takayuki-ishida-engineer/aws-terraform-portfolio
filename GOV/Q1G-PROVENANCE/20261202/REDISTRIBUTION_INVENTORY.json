@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "decision": "OD-Q1G-PROVENANCE-PUB-01",
+  "entries": [
+    {
+      "path": "GOV/Q1G-PROVENANCE/20261202/Q1G_Draft_Provenance.json",
+      "size_bytes": 901,
+      "sha256": "4eb3f53edffabec0189110f20d975c5a32844911a47e76f4d74bfad8f50c6cb4",
+      "classification": "OWNER_AUTHORIZED_ORIGINAL_PROJECT_METADATA",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Original 901-byte provenance JSON."
+    }
+  ]
+}

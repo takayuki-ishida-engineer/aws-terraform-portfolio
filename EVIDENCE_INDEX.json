@@ -2452,6 +2452,28 @@
       "redistribution_inventory_sha256": "65a8f878c4f898c6d860f3da0d6986fd390a3bc86a2b8f5a8c62d8be57b95e1b",
       "manifest_path": "M1/CI-CONS-01/20261201/POSTMERGE/MANIFEST.json",
       "manifest_sha256": "04856e292a251f8511ad33dc018203ec4955db531d23b8afdeaab110e5a47d1e"
+    },
+    {
+      "artifact_id": "Q1G-DRAFT-PROVENANCE-20261202",
+      "task_id": "Q2R-CLOSURE-09",
+      "artifact_type": "draft-provenance-original",
+      "source_baseline_head": "9eaf64c91d5732add30ccd8f6ac728db5699c437",
+      "source_baseline_tree": "3b71f862942a121e424c6b67e02db3709bf2121e",
+      "original_filename": "Q1G_Draft_Provenance.json",
+      "repository_relative_path": "GOV/Q1G-PROVENANCE/20261202/Q1G_Draft_Provenance.json",
+      "size_bytes": 901,
+      "sha256": "4eb3f53edffabec0189110f20d975c5a32844911a47e76f4d74bfad8f50c6cb4",
+      "authority": "OD-DELEGATION-01",
+      "owner_authorization_sha256": "ba3e3ae7c1369b4c0f482efb9e83d2d77a47fb3c5b89920a4da3758c08f87789",
+      "owner_publication_decision_id": "OD-Q1G-PROVENANCE-PUB-01",
+      "publication_date_utc": "2026-12-02",
+      "confidentiality_review_status": "PUBLIC_PROJECT_METADATA_ONLY",
+      "internal_integrity_status": "PASS",
+      "independent_review_status": "PENDING_INDEPENDENT_VERIFICATION",
+      "redistribution_inventory_path": "GOV/Q1G-PROVENANCE/20261202/REDISTRIBUTION_INVENTORY.json",
+      "redistribution_inventory_sha256": "3b8ba22a5aa42dd35d9cd1167dfc2e78848bb92c40977a60c752fb7b99577d0d",
+      "manifest_path": "GOV/Q1G-PROVENANCE/20261202/MANIFEST.json",
+      "manifest_sha256": "f0cdce802d123a142ef980eeaf8b0331731890d12fcf03217aa240cdbd8e6d77"
     }
   ]
 }
