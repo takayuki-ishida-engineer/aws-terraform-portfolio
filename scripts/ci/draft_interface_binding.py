@@ -171,3 +171,76 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
                             expected_scope=scope, context_bytes=context_bytes, context_digest=context_digest,
                             predicate_value=predicates.get(row["required_when"]), now=now)
             for edge, row in incoming.items()}
+
+
+def bind_producer_output(edge_id, outputs, envelope, **binding_context):
+    """Bind a schema-scoped Terraform output snapshot, with no state access.
+
+    Output data is untrusted and can only corroborate an independently verified
+    envelope. Other outputs are ignored and are never returned.
+    """
+    edges, *_ = catalog()
+    require(edge_id in edges, "unknown-edge")
+    require(isinstance(outputs, dict), "output-snapshot")
+    name = edges[edge_id]["interface_id"]
+    if name not in outputs or outputs[name] is None:
+        return {"status": "BLOCKED", "reason": "producer-output-missing"}
+    receipt = bind_edge(edge_id, envelope, **binding_context)
+    if receipt["status"] != "READY_OFFLINE":
+        return receipt
+    require(digest(outputs[name]) == envelope["payload_sha256"], "producer-output-identity")
+    return receipt
+
+
+def compose_network_v1_binding(v1, v2, raw_receipt, *, expected_receipt_digest, expected_scope, now):
+    """Compose the nonsecret v1/v2 projection from an independently pinned receipt."""
+    require(isinstance(raw_receipt, bytes) and len(raw_receipt) <= 128_000, "network-receipt-size")
+    require(hashlib.sha256(raw_receipt).hexdigest() == expected_receipt_digest, "network-receipt-digest")
+    _, _, _, _, _, payloads = catalog()
+    contracts = strict_json((ROOT / "infra/catalog/interfaces/contracts.json").read_text(encoding="utf-8"))
+    try:
+        payloads["network-v1"](v1)
+        payloads["network-v2"](v2)
+        receipt = strict_json(raw_receipt.decode("utf-8"))
+        require(isinstance(receipt, dict) and set(receipt) == {
+            "deployment_scope", "state_identity", "source_commit", "issued_at", "expires_at",
+            "v1_payload_sha256", "v2_payload_sha256", "evidence_refs", "readiness",
+        }, "network-receipt-shape")
+        require(v2["scope"] == expected_scope == receipt["deployment_scope"] and
+                v1["scope"] == {k: v for k, v in expected_scope.items() if k != "project"}, "network-scope")
+        require(receipt["v1_payload_sha256"] == digest(v1) and receipt["v2_payload_sha256"] == digest(v2),
+                "network-payload-digests")
+        require(all(v1[k] == v2[k] for k in v1 if k not in ("interface_version", "scope")),
+                "network-legacy-projection")
+        require(now.tzinfo is not None and instant(receipt["issued_at"]) <= now < instant(receipt["expires_at"]),
+                "network-receipt-clock")
+        state = receipt["state_identity"]
+        if state["backend_kind"] == "S3":
+            require(state["state_key"] == "{project}/{environment}/{region}/network/terraform.tfstate".format(**expected_scope), "network-state-key")
+        require(state["root"] == "network" and state["lineage"] is not None
+                and receipt["readiness"] == "READY" and bool(receipt["evidence_refs"]), "network-evidence")
+        bindings = {}
+        seen_subnets = set()
+        for side in ("private", "public"):
+            ids, names, zones = v2[f"{side}_subnet_ids"], v2["subnet_azs"][side], v2["subnet_az_ids"][side]
+            require(set(ids) == set(names) == set(zones), "network-subnet-inventory")
+            if side == "private":
+                require(set(ids) == set(v1["private_route_table_ids_by_subnet"]), "network-private-table-inventory")
+            for key, subnet in ids.items():
+                require(key not in bindings and subnet not in seen_subnets, "network-duplicate-subnet")
+                seen_subnets.add(subnet)
+                require(names[key].startswith(expected_scope["region"]), "network-az-scope")
+                if side == "private":
+                    table = v1["private_route_table_ids_by_subnet"][key]
+                    require(table == v1["private_route_table_ids_by_az"].get(names[key]), "network-private-table-scope")
+                else:
+                    table = v1["public_route_table_id"]
+                bindings[key] = {"tier": side, "subnet_id": subnet, "az_name": names[key], "az_id": zones[key],
+                                 "route_table_id": table}
+        value = {"schema_version": 1, **receipt, "vpc_id": v1["vpc_id"], "subnet_bindings": bindings}
+        fastjsonschema.compile(contracts["network_v1_binding_schema"], use_default=False)(value)
+    except (fastjsonschema.JsonSchemaException, KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, BindingError):
+            raise
+        raise BindingError("network-binding-schema") from exc
+    return value

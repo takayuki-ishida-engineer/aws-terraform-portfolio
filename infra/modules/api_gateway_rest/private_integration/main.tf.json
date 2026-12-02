@@ -16,13 +16,14 @@
       "type": "object({ name = string, rest_api_id = string, route_resource_id = string, authorizer_id = string, method = string, authorization_scopes = set(string), nlb_arn = string, tls_hostname = string, subnet_ids = set(string), security_group_ids = set(string) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "The M2a candidate cannot provision or connect an API."
+        "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
+        "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
       }
     }
   },
   "locals": {
-    "selection": "${var.configuration == null ? {} : { candidate = var.configuration }}"
+    "selection": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
   },
   "resource": {
     "aws_apigatewayv2_vpc_link": {

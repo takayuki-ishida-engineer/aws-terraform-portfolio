@@ -16,15 +16,15 @@
       "type": "object({ name = string, engine_version = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, master_role_arn = string, access_policy_json = string, instance_type = string, volume_size = number })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
+        "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
       }
     }
   },
   "resource": {
     "aws_opensearch_domain": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "domain_name": "${each.value.name}",
         "engine_version": "${each.value.engine_version}",
         "vpc_options": {
@@ -67,5 +67,8 @@
     "domain_arn": {
       "value": "${try(aws_opensearch_domain.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
   }
 }

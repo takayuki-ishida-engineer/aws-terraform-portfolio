@@ -54,6 +54,9 @@
     },
     "key_aliases": {
       "value": "${{for domain, alias in aws_kms_alias.domain : domain => alias.name}}"
+    },
+    "key_ref": {
+      "value": "${length(aws_kms_key.domain) == 0 ? null : { keys = { for domain, key in aws_kms_key.domain : domain => { key_arn = key.arn, alias_name = aws_kms_alias.domain[domain].name } } }}"
     }
   }
 }

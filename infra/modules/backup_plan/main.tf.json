@@ -16,15 +16,15 @@
       "type": "object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string), restore_test = optional(object({ schedule = string, role_arn = string, resource_type = string, resource_arns = set(string), recovery_point_types = set(string), recovery_algorithm = string })), lock = optional(object({ min_days = number, max_days = number, changeable_for_days = optional(number) })), air_gapped = optional(object({ min_days = number, max_days = number })) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
+        "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
       }
     }
   },
   "resource": {
     "aws_backup_vault": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "kms_key_arn": "${each.value.key_arn}",
         "force_destroy": false,
@@ -39,7 +39,7 @@
     },
     "aws_backup_plan": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "rule": {
           "rule_name": "periodic-only",
@@ -57,7 +57,7 @@
     },
     "aws_backup_selection": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "iam_role_arn": "${each.value.selection_role_arn}",
         "plan_id": "${aws_backup_plan.this[each.key].id}",
@@ -66,7 +66,7 @@
     },
     "aws_backup_restore_testing_plan": {
       "this": {
-        "for_each": "${try(var.configuration.restore_test, null) == null ? {} : { candidate = var.configuration.restore_test }}",
+        "for_each": "${try(local.fixture_configuration.restore_test, null) == null ? {} : { candidate = local.fixture_configuration.restore_test }}",
         "name": "${format(\"%s-restore\", var.configuration.name)}",
         "schedule_expression": "${each.value.schedule}",
         "recovery_point_selection": {
@@ -84,7 +84,7 @@
     },
     "aws_backup_restore_testing_selection": {
       "this": {
-        "for_each": "${try(var.configuration.restore_test, null) == null ? {} : { candidate = var.configuration.restore_test }}",
+        "for_each": "${try(local.fixture_configuration.restore_test, null) == null ? {} : { candidate = local.fixture_configuration.restore_test }}",
         "name": "${format(\"%s-selection\", var.configuration.name)}",
         "iam_role_arn": "${each.value.role_arn}",
         "protected_resource_arns": "${each.value.resource_arns}",
@@ -94,7 +94,7 @@
     },
     "aws_backup_vault_lock_configuration": {
       "this": {
-        "for_each": "${try(var.configuration.lock, null) == null ? {} : { candidate = var.configuration.lock }}",
+        "for_each": "${try(local.fixture_configuration.lock, null) == null ? {} : { candidate = local.fixture_configuration.lock }}",
         "backup_vault_name": "${aws_backup_vault.this[each.key].name}",
         "min_retention_days": "${each.value.min_days}",
         "max_retention_days": "${each.value.max_days}",
@@ -106,7 +106,7 @@
     },
     "aws_backup_logically_air_gapped_vault": {
       "this": {
-        "for_each": "${try(var.configuration.air_gapped, null) == null ? {} : { candidate = var.configuration.air_gapped }}",
+        "for_each": "${try(local.fixture_configuration.air_gapped, null) == null ? {} : { candidate = local.fixture_configuration.air_gapped }}",
         "name": "${format(\"%s-airgapped\", var.configuration.name)}",
         "min_retention_days": "${each.value.min_days}",
         "max_retention_days": "${each.value.max_days}",
@@ -127,5 +127,8 @@
     "vault_lock_mode": {
       "value": "${try(aws_backup_vault_lock_configuration.this[\"candidate\"].changeable_for_days != null ? \"compliance\" : \"governance\", null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
   }
 }

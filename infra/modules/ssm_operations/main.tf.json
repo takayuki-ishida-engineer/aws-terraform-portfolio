@@ -16,16 +16,16 @@
       "type": "object({ schedule_group = string, queue_arn = string, scheduler_role_arn = string, window_name = string, approved_patch_cron = string, duration_hours = number, cutoff_hours = number })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
+        "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
       }
     }
   },
   "resource": {
     "aws_scheduler_schedule": {
       "dev": {
-        "for_each": "${var.configuration == null ? {} : { start = \"cron(0 8 ? * MON-FRI *)\", stop = \"cron(0 19 ? * MON-FRI *)\" }}",
-        "name": "${format(\"dev-%s\", each.key)}",
+        "for_each": "${local.fixture_configuration == null ? {} : { start = \"cron(0 8 ? * MON-FRI *)\", stop = \"cron(0 19 ? * MON-FRI *)\" }}",
+        "name": "${format(\"%s-%s-schedule-%s\", var.scope.project, var.scope.environment, each.key)}",
         "group_name": "${var.configuration.schedule_group}",
         "state": "DISABLED",
         "schedule_expression": "${each.value}",
@@ -42,7 +42,7 @@
     },
     "aws_ssm_maintenance_window": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.window_name}",
         "schedule": "${each.value.approved_patch_cron}",
         "schedule_timezone": "America/Toronto",
@@ -61,5 +61,8 @@
     "schedule_arns": {
       "value": "${{for action, schedule in aws_scheduler_schedule.dev : action => schedule.arn}}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
   }
 }

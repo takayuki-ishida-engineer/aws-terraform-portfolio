@@ -303,15 +303,14 @@ def main():
  if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps(report,indent=2))
 def check_np2b_offline(helm):
+    from common import np2b_fixture_digests
     from render import render_np2b, render_np2b_policies
     from validate import verify_np2b_policies
 
     legacy = json.loads((ROOT / 'kubernetes/tests/fixtures/runtime.json').read_text())
     project = legacy["runtime"]["project"]
     r = legacy["private_ingress"]
-    bindings = dict(fixture=True, backend_port=r["backend_target_port"], source_evidence={
-        "eks_cluster_subnet_cidrs":"a"*64,"nlb_subnet_cidrs":"b"*64},
-        paired_flow_evidence="c"*64, eks_cluster_subnet_cidrs=["10.0.0.0/24"], nlb_subnet_cidrs=["10.0.1.0/24"],
+    bindings = dict(fixture=True, backend_port=r["backend_target_port"], eks_cluster_subnet_cidrs=["10.0.0.0/24"], nlb_subnet_cidrs=["10.0.1.0/24"],
         selectors={
             "app":{"namespace":project+"-app","match_labels":{"app":"synthetic"}},
             "resolver":{"namespace":"kube-system","match_labels":{"k8s-app":"kube-dns"}},
@@ -319,6 +318,7 @@ def check_np2b_offline(helm):
             "gateway":{"namespace":project+"-ingress","match_labels":{"istio":project+"-gateway"}},
             "controller":{"namespace":"kube-system","match_labels":{"app.kubernetes.io/name":"aws-load-balancer-controller"}},
         })
+    bindings["source_evidence"], bindings["paired_flow_evidence"] = np2b_fixture_digests(bindings)
     policies = render_np2b_policies(project, bindings)
     if verify_np2b_policies(policies, project, bindings) != 5:
         raise ValueError('five policies')
@@ -336,14 +336,17 @@ def check_np2b_offline(helm):
         except ValueError:
             continue
         raise ValueError('accepted mutation '+label)
-    for field, value in [('nlb_subnet_cidrs',['0.0.0.0/0']),('fixture',False),('paired_flow_evidence','unbound')]:
+    for field, value in [
+        ('nlb_subnet_cidrs', ['0.0.0.0/0']), ('fixture', False), ('paired_flow_evidence', 'unbound'),
+        ('nlb_subnet_cidrs', ['10.0.2.0/24']), ('backend_port', 4433), ('paired_flow_evidence', 'c'*64),
+    ]:
         try:
             render_np2b_policies(project, dict(bindings, **{field:value}))
         except ValueError:
             continue
         raise ValueError('accepted input '+field)
     _, receipt = render_np2b(legacy, bindings, helm)
-    return {**receipt, 'negative_cases_rejected': 7, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+    return {**receipt, 'negative_cases_rejected': 10, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
 
 
 if __name__ == "__main__":

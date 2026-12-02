@@ -4,7 +4,7 @@ import hashlib
 import json
 import unittest
 
-from draft_interface_binding import BindingError, bind_edge, bind_root, catalog, digest
+from draft_interface_binding import BindingError, bind_edge, bind_producer_output, bind_root, catalog, compose_network_v1_binding, digest
 
 
 class DraftBindings(unittest.TestCase):
@@ -101,3 +101,48 @@ class DraftBindings(unittest.TestCase):
         self.assertEqual(result["E064"]["status"], "NOT_SELECTED")
         with self.assertRaisesRegex(BindingError, "unexpected-root-envelope"):
             bind_root("database", ["database:protected"], self.scope, {"E011": self.env}, {}, **args)
+
+
+    def test_readback_output_must_equal_verified_payload(self):
+        raw = json.dumps(dict(self.context, context_sha256=digest(self.context)), sort_keys=True).encode()
+        args = dict(consumer_phase="database:protected", expected_scope=self.scope, context_bytes=raw,
+                    context_digest=hashlib.sha256(raw).hexdigest(), now=self.now)
+        self.assertEqual(bind_producer_output("E061", {}, self.env, **args)["reason"], "producer-output-missing")
+        outs = {"database-ref": self.env["payload"], "other": "ignored"}
+        outcome = bind_producer_output("E061", outs, self.env, **args)
+        self.assertEqual(outcome["payload"], self.env["payload"])
+        self.assertNotIn("other", outcome)
+        outs["database-ref"] = dict(self.env["payload"], port=4444)
+        with self.assertRaisesRegex(BindingError, "producer-output-identity"):
+            bind_producer_output("E061", outs, self.env, **args)
+
+
+    def test_network_projection_binding_rejects_digest_route_and_foreign_state(self):
+        v1 = dict(interface_version=1, scope={k:v for k,v in self.scope.items() if k != "project"}, vpc_id="vpc-00000000",
+                  vpc_cidr="10.0.0.0/16", private_subnet_ids={"private-a":"subnet-00000000"}, public_subnet_ids={},
+                  subnet_azs={"private":{"private-a":"ca-central-1a"},"public":{}}, private_route_table_id="rtb-00000000",
+                  private_route_table_ids_by_az={"ca-central-1a":"rtb-00000000"},
+                  private_route_table_ids_by_subnet={"private-a":"rtb-00000000"}, public_route_table_id=None,
+                  internet_gateway_id=None, nat_gateway_ids_by_az={}, nat_eips_by_az={},
+                  endpoint_ids={"gateway":{},"interface":{}}, routing_mode="legacy_shared")
+        v2 = dict(deepcopy(v1), interface_version=2, scope=self.scope,
+                  subnet_az_ids={"private":{"private-a":"cac1-az1"},"public":{}})
+        state = dict(self.state, root="network", state_key="sample/dev/ca-central-1/network/terraform.tfstate")
+        rec = dict(deployment_scope=self.scope, state_identity=state, source_commit="a"*40,
+                   issued_at="2026-12-01T12:00:00Z", expires_at="2026-12-01T12:20:00Z",
+                   v1_payload_sha256=digest(v1), v2_payload_sha256=digest(v2), evidence_refs=["EV-DEMO"], readiness="READY")
+
+        def compose(record, expected=None):
+            raw = json.dumps(record, sort_keys=True).encode()
+            return compose_network_v1_binding(v1, v2, raw, expected_receipt_digest=expected or hashlib.sha256(raw).hexdigest(),
+                                              expected_scope=self.scope, now=self.now)
+
+        output = compose(rec)
+        self.assertEqual(output["subnet_bindings"]["private-a"]["route_table_id"], "rtb-00000000")
+        with self.assertRaisesRegex(BindingError, "network-receipt-digest"):
+            compose(rec, "f"*64)
+        with self.assertRaisesRegex(BindingError, "network-state-key"):
+            compose(dict(rec, state_identity=dict(state, state_key=self.state["state_key"])))
+        v2["private_route_table_ids_by_subnet"] = {"private-a":"rtb-00000001"}
+        with self.assertRaisesRegex(BindingError, "network-legacy-projection"):
+            compose(dict(rec, v2_payload_sha256=digest(v2)))

@@ -18,7 +18,7 @@ run "baseline_managed_keys" {
   }
 
   assert {
-    condition     = length(aws_kms_key.domain) == 0 && length(aws_kms_alias.domain) == 0
+    condition     = length(aws_kms_key.domain) == 0 && length(aws_kms_alias.domain) == 0 && output.key_ref == null
     error_message = "Baseline AWS-managed mode cannot create customer keys."
   }
 }
@@ -44,7 +44,7 @@ run "six_customer_keys_and_aliases" {
   }
 
   assert {
-    condition     = length(aws_kms_key.domain) == 6 && length(aws_kms_alias.domain) == 6
+    condition     = length(aws_kms_key.domain) == 6 && length(aws_kms_alias.domain) == 6 && length(output.key_ref.keys) == 6
     error_message = "Each strict domain must have its own key and alias."
   }
 

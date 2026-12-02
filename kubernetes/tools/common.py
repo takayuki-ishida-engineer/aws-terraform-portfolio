@@ -131,6 +131,18 @@ def np2b_draft_preview(bindings):
     }
 
 
+def np2b_fixture_digests(bindings):
+    """Synthetic receipts cover the exact selectors, CIDRs and backend port."""
+    def digest(value):
+        return sha(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())
+
+    cidr_keys = ("eks_cluster_subnet_cidrs", "nlb_subnet_cidrs")
+    cidr_receipts = {key: digest({"fixture": True, "field": key, "values": bindings[key]}) for key in cidr_keys}
+    paired = digest({"fixture": True, "contract": "np2b-v6", "selectors": bindings["selectors"],
+                     "backend_port": bindings["backend_port"], "cidr_receipts": cidr_receipts})
+    return cidr_receipts, paired
+
+
 def np2b_offline_inputs(bindings):
     """Resolve fixture inputs for the paused NP-2B source-only renderer."""
     from ipaddress import ip_network
@@ -170,4 +182,7 @@ def np2b_offline_inputs(bindings):
         need(all(n.version == 4 and n.prefixlen >= 16 and n.is_private for n in parsed) and
              len(set(parsed)) == len(parsed), "NP-2B narrow IPv4 CIDRs")
         networks[name] = tuple(str(n) for n in sorted(parsed))
+    cidr_digests, paired_digest = np2b_fixture_digests(bindings)
+    need(refs == cidr_digests, "NP-2B CIDR receipt mismatch")
+    need(bindings["paired_flow_evidence"] == paired_digest, "NP-2B paired-flow receipt mismatch")
     return selectors, networks

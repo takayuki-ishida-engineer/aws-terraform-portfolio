@@ -65,8 +65,9 @@
         },
         "produced": {
           "key-ref": {
-            "status": "BLOCKED",
-            "value": null
+            "status": "PRODUCER_WIRED",
+            "value": "${module.kms_key.key_ref}",
+            "authority": "Requires independent edge-binding validation."
           }
         }
       }
