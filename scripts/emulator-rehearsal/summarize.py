@@ -12,6 +12,8 @@ import re
 import sys
 from pathlib import Path
 
+import scenario_criteria
+
 CONTROLS = {
     '1': 'Verified official tools (SHA-256, publisher GPG, versions)',
     '2': 'Loopback-only HTTPS endpoint',
@@ -50,7 +52,7 @@ def load(path):
     for line in Path(path).read_text().splitlines():
         if not line.strip():
             continue
-        row = json.loads(line)
+        row = json.loads(line, object_pairs_hook=scenario_criteria.json_object)
         if not isinstance(row, dict) or not isinstance(row.get('gate'), str) or not isinstance(row.get('status'), str):
             raise Invalid('row-shape')
         rows.append(row)
@@ -77,7 +79,9 @@ def evaluate(rows, env):
         if env.get('GITHUB_ACTIONS') == 'true':
             expected = env.get('GITHUB_RUN_ID', '') + '-' + env.get('GITHUB_RUN_ATTEMPT', '')
             if (execution.get('kind') != 'github-actions' or record.get('run_id') != expected
-                    or execution.get('run_id') != env.get('GITHUB_RUN_ID') or record.get('tested_sha') != env.get('TARGET_SHA')):
+                    or execution.get('run_id') != env.get('GITHUB_RUN_ID')
+                    or execution.get('run_attempt') != env.get('GITHUB_RUN_ATTEMPT')
+                    or record.get('tested_sha') != env.get('TARGET_SHA')):
                 problems.append('run identity mismatch')
         if any(record.get('controls', {}).get(k) != 'PASS' for k in CONTROLS):
             problems.append('not every control PASS')
@@ -97,6 +101,16 @@ def evaluate(rows, env):
                 problems.append(key.replace('_', ' ') + ' ' + str(record.get(key)))
         if record.get('failure'):
             problems.append('failure recorded')
+        # W6 supplies the scenario before execution. A current harness replay
+        # also uses strict criteria when rendered without the workflow environment.
+        github_run = (env.get('GITHUB_REPOSITORY') == scenario_criteria.REPOSITORY or
+                      env.get('GITHUB_WORKFLOW_REF', '').startswith(scenario_criteria.REPOSITORY + '/'))
+        if github_run or 'SCENARIO' in env or record.get('harness_sha256') == scenario_criteria.HARNESS_SHA256:
+            requested = env.get('SCENARIO') if github_run else env.get('SCENARIO', record.get('scenario_id'))
+            verdict, reasons = scenario_criteria.eligibility(record, rows, requested)
+            if verdict != 'PASS':
+                problems.append(verdict)
+                problems.extend(reasons)
     return record, host, problems
 
 
@@ -104,7 +118,7 @@ def render(record, host, problems, rows, env):
     complete = not problems
     out = ['## AWS Emulator Step 2 rehearsal', '']
     out.append('**Result: ' + ('PASS** (every rehearsed root: all 14 controls, every lifecycle operation and cleanup)' if complete
-                               else 'INCOMPLETE** (' + text('; '.join(problems)) + ')'))
+                               else 'INCOMPLETE** (' + '; '.join(text(problem) for problem in problems) + ')'))
     out.append('')
     if record is None:
         out.append('No summary record was produced; the gate rows below are the only evidence.')

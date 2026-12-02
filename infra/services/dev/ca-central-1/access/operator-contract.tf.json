@@ -1,0 +1,44 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ identity_center = optional(object({ instance_arn = string, identity_store_id = string })), operator_principal_arns = optional(set(string)), bootstrap_admin_role_arn = optional(string), permission_boundary_statements = optional(string) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "identity_center": {
+          "design_type": "identity-center-prerequisite-v2",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "identity_center.instance_arn": {
+          "design_type": "ARN (external prerequisite)",
+          "design_status": "OPEN_EXTERNAL_INPUT",
+          "bound": false
+        },
+        "operator_principal_arns": {
+          "design_type": "array ARN (existing_input)",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "bootstrap_admin_role_arn": {
+          "design_type": "ARN (existing_input)",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "permission_boundary_statements": {
+          "design_type": "IAM policy document",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        }
+      }
+    }
+  }
+}

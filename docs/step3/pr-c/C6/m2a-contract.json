@@ -1,0 +1,52 @@
+{
+  "fu": "C6",
+  "writer": "PR-C",
+  "stage": "M2A_DRAFT",
+  "purpose": "NP-2B（Runtime Contract np2b-v6 の追加 5 Policy。承認済みの利用者がある Flow だけ）と NP-3（VPC CNI の enableNetworkPolicy 、standard Mode のみ）",
+  "roots": [
+    "platform"
+  ],
+  "modules": {},
+  "cross_contracts": "RTR-01",
+  "open_gates": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-07"
+  ],
+  "original_start_gate": "NP-2B PAUSED",
+  "binding_inputs": [],
+  "interface_edges": [
+    "E009",
+    "E017",
+    "E018",
+    "E050",
+    "E055",
+    "E075"
+  ],
+  "original_test_requirements": [
+    "AC-04",
+    "KR-01",
+    "KR-02",
+    "KR-03",
+    "KR-05",
+    "KR-06",
+    "KR-07",
+    "KR-08",
+    "KR-10",
+    "OP-03",
+    "Rev6 fixtures: RS-*, CX-04, CX-04b",
+    "SC-05"
+  ],
+  "witnesses_pending": [
+    "AUD-24",
+    "AUD-51",
+    "AUD-58",
+    "AUD-74",
+    "G3-001",
+    "G3-002",
+    "G3-016"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

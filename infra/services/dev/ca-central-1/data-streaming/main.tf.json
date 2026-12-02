@@ -1,0 +1,131 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ msk_cluster = optional(object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string })), msk_connect = optional(object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })), flink_application = optional(object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })), firehose_stream = optional(object({ name = string, bucket_arn = string, role_arn = string, key_arn = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}"
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/data-streaming/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "msk_cluster": {
+      "source": "../../../../modules/msk_cluster",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.msk_cluster, null)}"
+    },
+    "msk_connect": {
+      "source": "../../../../modules/msk_connect",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.msk_connect, null)}"
+    },
+    "flink_application": {
+      "source": "../../../../modules/flink_application",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.flink_application, null)}"
+    },
+    "firehose_stream": {
+      "source": "../../../../modules/firehose_stream",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.firehose_stream, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E013"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E039"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E040"
+          },
+          "stream-ref@data-streaming:base": {
+            "interface": "stream-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E068"
+          },
+          "data-sink-ref@data-warehouse:base": {
+            "interface": "data-sink-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E069"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E089"
+          }
+        },
+        "produced": {
+          "stream-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "data-route-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "msk_cluster": "${module.msk_cluster}",
+        "msk_connect": "${module.msk_connect}",
+        "flink_application": "${module.flink_application}",
+        "firehose_stream": "${module.firehose_stream}"
+      }
+    }
+  }
+}

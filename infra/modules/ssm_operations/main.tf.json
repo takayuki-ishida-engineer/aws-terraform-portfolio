@@ -1,0 +1,61 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ schedule_group = string, queue_arn = string, scheduler_role_arn = string, window_name = string, approved_patch_cron = string, duration_hours = number, cutoff_hours = number })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_scheduler_schedule": {
+      "dev": {
+        "for_each": "${var.configuration == null ? {} : { start = \"cron(0 8 ? * MON-FRI *)\", stop = \"cron(0 19 ? * MON-FRI *)\" }}",
+        "name": "${format(\"dev-%s\", each.key)}",
+        "group_name": "${var.configuration.schedule_group}",
+        "state": "DISABLED",
+        "schedule_expression": "${each.value}",
+        "schedule_expression_timezone": "America/Toronto",
+        "flexible_time_window": {
+          "mode": "OFF"
+        },
+        "target": {
+          "arn": "${var.configuration.queue_arn}",
+          "role_arn": "${var.configuration.scheduler_role_arn}",
+          "input": "${jsonencode({ operation = each.key })}"
+        }
+      }
+    },
+    "aws_ssm_maintenance_window": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.window_name}",
+        "schedule": "${each.value.approved_patch_cron}",
+        "schedule_timezone": "America/Toronto",
+        "duration": "${each.value.duration_hours}",
+        "cutoff": "${each.value.cutoff_hours}",
+        "allow_unassociated_targets": false,
+        "enabled": false
+      }
+    }
+  },
+  "output": {
+    "schedule_arns": {
+      "value": "${{for action, schedule in aws_scheduler_schedule.dev : action => schedule.arn}}"
+    }
+  }
+}

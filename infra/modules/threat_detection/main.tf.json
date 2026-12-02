@@ -1,0 +1,74 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ analyzer_name = string, approved_standard_arns = set(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_securityhub_account": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "enable_default_standards": false
+      }
+    },
+    "aws_securityhub_standards_subscription": {
+      "selected": {
+        "for_each": "${var.configuration == null ? toset([]) : var.configuration.approved_standard_arns}",
+        "standards_arn": "${each.key}",
+        "depends_on": [
+          "aws_securityhub_account.this"
+        ]
+      }
+    },
+    "aws_guardduty_detector": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "enable": true
+      }
+    },
+    "aws_inspector2_enabler": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "account_ids": "${[var.scope.account_id]}",
+        "resource_types": [
+          "EC2",
+          "ECR"
+        ]
+      }
+    },
+    "aws_accessanalyzer_analyzer": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "analyzer_name": "${each.value.analyzer_name}",
+        "type": "ACCOUNT"
+      },
+      "unused": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "analyzer_name": "${\"${each.value.analyzer_name}-unused\"}",
+        "type": "ACCOUNT_UNUSED_ACCESS"
+      }
+    }
+  },
+  "output": {
+    "guardduty_detector_id": {
+      "value": "${try(aws_guardduty_detector.this[\"candidate\"].id, null)}"
+    }
+  }
+}

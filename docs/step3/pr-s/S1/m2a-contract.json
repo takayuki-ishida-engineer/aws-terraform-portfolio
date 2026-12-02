@@ -1,0 +1,79 @@
+{
+  "fu": "S1",
+  "writer": "PR-S",
+  "stage": "M2A_DRAFT",
+  "purpose": "KMS： kms_mode （ aws_managed が baseline の既定、 customer_managed は strict で必須）。CMK を選んだ場合は Domain 別（logs、data、ops、security、backup、eks-secrets）",
+  "roots": [
+    "kms"
+  ],
+  "modules": {
+    "kms_key": {
+      "fu": "S1",
+      "root": "kms",
+      "blocked_fields": [
+        "exact_key_policies_by_domain",
+        "key_consumer_registry",
+        "retirement_and_recovery"
+      ],
+      "resources": [
+        "aws_kms_key.domain"
+      ]
+    }
+  },
+  "cross_contracts": "SEC-01, SCP-01",
+  "open_gates": [
+    "B-05"
+  ],
+  "original_start_gate": "B-05",
+  "binding_inputs": [
+    {
+      "root": "kms",
+      "name": "key_administrator_principal_arns",
+      "type": "array ARN (existing_input)",
+      "reason": "exact administrator and user principals per key domain",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "kms",
+      "name": "deletion_window_days",
+      "type": "integer 7..30",
+      "reason": "tied to retention of protected data",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E015",
+    "E017",
+    "E019",
+    "E021",
+    "E023",
+    "E025",
+    "E027",
+    "E029",
+    "E031",
+    "E033",
+    "E035",
+    "E037",
+    "E039",
+    "E041",
+    "E043",
+    "E045",
+    "E080"
+  ],
+  "original_test_requirements": [
+    "AC-05",
+    "SC-04",
+    "ST-05",
+    "ST-08"
+  ],
+  "witnesses_pending": [
+    "AUD-08",
+    "AUD-83",
+    "AUD-91",
+    "G3-005"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

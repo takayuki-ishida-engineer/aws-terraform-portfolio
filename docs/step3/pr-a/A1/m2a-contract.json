@@ -1,0 +1,130 @@
+{
+  "fu": "A1",
+  "writer": "PR-A",
+  "stage": "M2A_DRAFT",
+  "purpose": "MSK、MSK Connect、Flink、Firehose、Schema Registry",
+  "roots": [
+    "data-streaming"
+  ],
+  "modules": {
+    "firehose_stream": {
+      "fu": "A1",
+      "root": "data-streaming",
+      "blocked_fields": [
+        "exact_destination_and_prefix",
+        "kms_grant_and_dlq",
+        "schema_registry_and_encoding"
+      ],
+      "resources": [
+        "aws_kinesis_firehose_delivery_stream.this"
+      ]
+    },
+    "flink_application": {
+      "fu": "A1",
+      "root": "data-streaming",
+      "blocked_fields": [
+        "managed_flink_and_glue_compatibility",
+        "versioned_job_artifact",
+        "savepoint_and_schema_evolution"
+      ],
+      "resources": [
+        "aws_kinesisanalyticsv2_application.this"
+      ]
+    },
+    "msk_cluster": {
+      "fu": "A1",
+      "root": "data-streaming",
+      "blocked_fields": [
+        "approved_kafka_version_quota",
+        "private_broker_endpoints_and_iam"
+      ],
+      "resources": [
+        "aws_msk_cluster.this"
+      ]
+    },
+    "msk_connect": {
+      "fu": "A1",
+      "root": "data-streaming",
+      "blocked_fields": [
+        "worker_and_plugin_full_closure",
+        "connector_runtime_config_and_role",
+        "artifact_provenance"
+      ],
+      "resources": [
+        "aws_mskconnect_custom_plugin.this",
+        "aws_mskconnect_connector.this"
+      ]
+    }
+  },
+  "cross_contracts": "DAT-01, SUP-01",
+  "open_gates": [
+    "B-05",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "B-06",
+  "binding_inputs": [
+    {
+      "root": "data-streaming",
+      "name": "msk_kafka_version",
+      "type": "3.9.x candidate",
+      "reason": "exact version pin",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-streaming",
+      "name": "broker_instance_type_and_count",
+      "type": "string/integer",
+      "reason": "regional quota",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-streaming",
+      "name": "connector_artifact",
+      "type": "Lenses S3 sink release + digest",
+      "reason": "release not fixed",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-streaming",
+      "name": "flink_runtime_and_connector",
+      "type": "Flink 1.20.5 + connector 3.3.0-1.20 vs 3.4.0-1.20",
+      "reason": "documented conflict KC-02",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E013",
+    "E039",
+    "E040",
+    "E068",
+    "E069",
+    "E073",
+    "E089"
+  ],
+  "original_test_requirements": [
+    "AC-02",
+    "AC-09",
+    "AC-11",
+    "IX-03",
+    "OP-10",
+    "SC-03",
+    "SC-04",
+    "SC-08",
+    "SC-09"
+  ],
+  "witnesses_pending": [
+    "AUD-15",
+    "AUD-17",
+    "AUD-18",
+    "AUD-46",
+    "AUD-47",
+    "AUD-85"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

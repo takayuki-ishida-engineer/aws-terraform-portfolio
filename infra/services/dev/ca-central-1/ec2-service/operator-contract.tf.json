@@ -1,0 +1,44 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ asg_bounds = optional(object({ min = number, desired = number, max = number })), schedule = optional(object({ timezone = string, start_cron = string, stop_cron = string, enabled = bool })), patch_group = optional(string), ami_id = optional(string), instance_type = optional(string) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "asg_bounds": {
+          "design_type": "min <= desired <= max (AUD-38)",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "schedule": {
+          "design_type": "America/Toronto weekdays 08:00 / 19:00",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "patch_group": {
+          "design_type": "naming rule",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "ami_id": {
+          "design_type": "AMI id from Packer",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        },
+        "instance_type": {
+          "design_type": "string",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false
+        }
+      }
+    }
+  }
+}

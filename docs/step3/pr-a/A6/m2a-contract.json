@@ -1,0 +1,49 @@
+{
+  "fu": "A6",
+  "writer": "PR-A",
+  "stage": "M2A_DRAFT",
+  "purpose": "Container Image（dbt、Flink、Spark、合成アプリ、運用 Lambda）",
+  "roots": [
+    "registry"
+  ],
+  "modules": {},
+  "cross_contracts": "SUP-01, ADR-01",
+  "open_gates": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "B-07",
+  "binding_inputs": [],
+  "interface_edges": [
+    "E023",
+    "E024",
+    "E056",
+    "E078"
+  ],
+  "original_test_requirements": [
+    "AC-01",
+    "AC-02",
+    "AC-05",
+    "AC-06",
+    "AC-07",
+    "AC-09",
+    "AC-12",
+    "AC-14",
+    "CI-10",
+    "OP-13"
+  ],
+  "witnesses_pending": [
+    "AUD-18",
+    "AUD-39",
+    "AUD-44",
+    "AUD-73",
+    "AUD-90",
+    "G3-004",
+    "G3-010"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

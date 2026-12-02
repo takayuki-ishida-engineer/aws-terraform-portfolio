@@ -1,0 +1,84 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_mskconnect_custom_plugin": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "content_type": "ZIP",
+        "location": {
+          "s3": {
+            "bucket_arn": "${each.value.artifact_bucket_arn}",
+            "file_key": "${each.value.artifact_key}",
+            "object_version": "${each.value.artifact_version}"
+          }
+        }
+      }
+    },
+    "aws_mskconnect_connector": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "kafkaconnect_version": "${each.value.approved_connect_version}",
+        "service_execution_role_arn": "${each.value.execution_role_arn}",
+        "connector_configuration": "${each.value.connector_configuration}",
+        "capacity": {
+          "provisioned_capacity": {
+            "mcu_count": "${each.value.mcu_count}",
+            "worker_count": "${each.value.worker_count}"
+          }
+        },
+        "kafka_cluster": {
+          "apache_kafka_cluster": {
+            "bootstrap_servers": "${each.value.bootstrap_servers}",
+            "vpc": {
+              "subnets": "${each.value.subnets}",
+              "security_groups": "${each.value.security_groups}"
+            }
+          }
+        },
+        "kafka_cluster_client_authentication": {
+          "authentication_type": "IAM"
+        },
+        "kafka_cluster_encryption_in_transit": {
+          "encryption_type": "TLS"
+        },
+        "plugin": {
+          "custom_plugin": {
+            "arn": "${aws_mskconnect_custom_plugin.this[each.key].arn}",
+            "revision": "${each.value.plugin_revision}"
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "plugin_arn": {
+      "value": "${try(aws_mskconnect_custom_plugin.this[\"candidate\"].arn, null)}"
+    },
+    "connector_arn": {
+      "value": "${try(aws_mskconnect_connector.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

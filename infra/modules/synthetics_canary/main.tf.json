@@ -1,0 +1,48 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, bucket_location = string, code_bucket = string, code_key = string, code_version = string, execution_role_arn = string, runtime_version = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_synthetics_canary": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "artifact_s3_location": "${each.value.bucket_location}",
+        "execution_role_arn": "${each.value.execution_role_arn}",
+        "handler": "canary.handler",
+        "runtime_version": "${each.value.runtime_version}",
+        "s3_bucket": "${each.value.code_bucket}",
+        "s3_key": "${each.value.code_key}",
+        "s3_version": "${each.value.code_version}",
+        "start_canary": false,
+        "schedule": {
+          "expression": "rate(0 minute)"
+        }
+      }
+    }
+  },
+  "output": {
+    "canary_arn": {
+      "value": "${try(aws_synthetics_canary.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

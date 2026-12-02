@@ -111,3 +111,21 @@ def helm(helm,key,values,ns,version):
   vf=Path(tmp)/'values.json';vf.write_text(json.dumps(values))
   p=subprocess.run([helm,'template',key,str(path),'--namespace',ns,'--kube-version',version+'.0','--include-crds','-f',str(vf)],env=env,capture_output=True,text=True,check=True)
  return docs(p.stdout)
+
+
+def np2b_draft_preview(bindings):
+    """Describe unresolved NP-2B inputs without creating an applyable bundle."""
+    required = (
+        "app_dns_selector", "app_xds_and_ca_identity", "gateway_backend_selectors",
+        "nlb_source_cidr_provenance", "control_plane_webhook_path", "paired_flow_evidence",
+    )
+    if not isinstance(bindings, dict) or set(bindings) - set(required):
+        raise ValueError("unknown NP-2B binding")
+    return {
+        "runtime_contract": "np2b-v6",
+        "status": "BLOCKED",
+        "effective_contract": "np1-v5",
+        "activation": "PAUSED",
+        "missing_bindings": [name for name in required if not bindings.get(name)],
+        "required_review": ["exact selectors", "both directions", "webhook port alignment", "NP-2B Decision"],
+    }

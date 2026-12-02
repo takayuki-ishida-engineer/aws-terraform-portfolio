@@ -1,0 +1,43 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, ruleset = string, database_name = string, table_name = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_glue_data_quality_ruleset": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "ruleset": "${each.value.ruleset}",
+        "target_table": {
+          "database_name": "${each.value.database_name}",
+          "table_name": "${each.value.table_name}",
+          "catalog_id": "${var.scope.account_id}"
+        }
+      }
+    }
+  },
+  "output": {
+    "ruleset_arn": {
+      "value": "${try(aws_glue_data_quality_ruleset.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

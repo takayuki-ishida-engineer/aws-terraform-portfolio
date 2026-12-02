@@ -1,0 +1,49 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_eks_capability": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "cluster_name": "${each.value.cluster_name}",
+        "capability_name": "${each.value.capability_name}",
+        "type": "ARGOCD",
+        "role_arn": "${each.value.capability_role_arn}",
+        "delete_propagation_policy": "RETAIN",
+        "configuration": {
+          "argo_cd": {
+            "namespace": "argocd",
+            "aws_idc": {
+              "idc_instance_arn": "${each.value.instance_arn}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "capability_arn": {
+      "value": "${try(aws_eks_capability.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

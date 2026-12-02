@@ -1,0 +1,52 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, kms_key_id = string, base_capacity = number, subnet_ids = list(string), security_group_ids = list(string), secret_key_id = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_redshiftserverless_namespace": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "namespace_name": "${each.value.name}",
+        "kms_key_id": "${each.value.kms_key_id}",
+        "manage_admin_password": true,
+        "admin_password_secret_kms_key_id": "${each.value.secret_key_id}"
+      }
+    },
+    "aws_redshiftserverless_workgroup": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "workgroup_name": "${each.value.name}",
+        "base_capacity": "${each.value.base_capacity}",
+        "namespace_name": "${aws_redshiftserverless_namespace.this[each.key].namespace_name}",
+        "publicly_accessible": false,
+        "enhanced_vpc_routing": true,
+        "subnet_ids": "${each.value.subnet_ids}",
+        "security_group_ids": "${each.value.security_group_ids}"
+      }
+    }
+  },
+  "output": {
+    "namespace_arn": {
+      "value": "${try(aws_redshiftserverless_namespace.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

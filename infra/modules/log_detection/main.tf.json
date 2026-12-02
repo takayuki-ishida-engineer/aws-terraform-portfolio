@@ -1,0 +1,40 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ log_group_arn = string, detector_name = string, kms_key_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_cloudwatch_log_anomaly_detector": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "log_group_arn_list": "${[each.value.log_group_arn]}",
+        "detector_name": "${each.value.detector_name}",
+        "kms_key_id": "${each.value.kms_key_arn}",
+        "enabled": false
+      }
+    }
+  },
+  "output": {
+    "detector_arn": {
+      "value": "${try(aws_cloudwatch_log_anomaly_detector.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

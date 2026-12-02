@@ -1,0 +1,54 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ glue_data_quality = optional(bool), opensearch = optional(bool), mwaa_version = optional(string), mwaa_environment_class = optional(string), redshift_base_capacity = optional(number), emr_release = optional(string), dbt_image_digest = optional(string) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "glue_data_quality": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "opensearch": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "mwaa_version": {
+          "design_type": "3.3.1 candidate",
+          "design_status": "BLOCKED_RELEASE",
+          "bound": false
+        },
+        "mwaa_environment_class": {
+          "design_type": "string",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        },
+        "redshift_base_capacity": {
+          "design_type": "integer RPU",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false
+        },
+        "emr_release": {
+          "design_type": "emr-spark-8.2.0 candidate",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        },
+        "dbt_image_digest": {
+          "design_type": "sha256 digest",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        }
+      }
+    }
+  }
+}

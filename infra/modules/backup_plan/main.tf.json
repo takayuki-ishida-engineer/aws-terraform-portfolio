@@ -1,0 +1,65 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_backup_vault": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "kms_key_arn": "${each.value.key_arn}",
+        "force_destroy": false,
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    },
+    "aws_backup_plan": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "rule": {
+          "rule_name": "periodic-only",
+          "target_vault_name": "${aws_backup_vault.this[each.key].name}",
+          "enable_continuous_backup": false,
+          "lifecycle": {
+            "delete_after": "${each.value.approved_periodic_retention_days}"
+          }
+        }
+      }
+    },
+    "aws_backup_selection": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "iam_role_arn": "${each.value.selection_role_arn}",
+        "plan_id": "${aws_backup_plan.this[each.key].id}",
+        "resources": "${each.value.periodic_source_arns}"
+      }
+    }
+  },
+  "output": {
+    "vault_arn": {
+      "value": "${try(aws_backup_vault.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

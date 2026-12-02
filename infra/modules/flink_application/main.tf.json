@@ -1,0 +1,59 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_kinesisanalyticsv2_application": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "runtime_environment": "${each.value.runtime}",
+        "service_execution_role": "${each.value.role_arn}",
+        "application_configuration": {
+          "application_code_configuration": {
+            "code_content_type": "ZIPFILE",
+            "code_content": {
+              "s3_content_location": {
+                "bucket_arn": "${each.value.artifact_bucket_arn}",
+                "file_key": "${each.value.artifact_key}",
+                "object_version": "${each.value.artifact_version}"
+              }
+            }
+          },
+          "flink_application_configuration": {
+            "checkpoint_configuration": {
+              "configuration_type": "DEFAULT"
+            }
+          },
+          "application_snapshot_configuration": {
+            "snapshots_enabled": true
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "application_arn": {
+      "value": "${try(aws_kinesisanalyticsv2_application.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

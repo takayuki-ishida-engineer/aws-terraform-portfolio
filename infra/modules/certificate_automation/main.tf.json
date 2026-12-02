@@ -1,0 +1,44 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ domain_name = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_acm_certificate": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "domain_name": "${each.value.domain_name}",
+        "validation_method": "DNS",
+        "options": {
+          "export": "ENABLED"
+        },
+        "lifecycle": {
+          "create_before_destroy": true
+        }
+      }
+    }
+  },
+  "output": {
+    "candidate_certificate_arn": {
+      "value": "${try(aws_acm_certificate.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

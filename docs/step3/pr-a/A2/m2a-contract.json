@@ -1,0 +1,110 @@
+{
+  "fu": "A2",
+  "writer": "PR-A",
+  "stage": "M2A_DRAFT",
+  "purpose": "Redshift Serverless、SQL Migration（Schema、COPY JOB、External Schema、Grant）",
+  "roots": [
+    "data-warehouse"
+  ],
+  "modules": {
+    "glue_catalog": {
+      "fu": "A2",
+      "root": "data-warehouse",
+      "blocked_fields": [
+        "catalog_writer_and_warehouse_permissions",
+        "schema_and_location_provenance"
+      ],
+      "resources": [
+        "aws_glue_catalog_database.this"
+      ]
+    },
+    "redshift_serverless": {
+      "fu": "A2",
+      "root": "data-warehouse",
+      "blocked_fields": [
+        "capacity_quota_iam_copy_job",
+        "sql_migration_and_external_schema"
+      ],
+      "resources": [
+        "aws_redshiftserverless_namespace.this",
+        "aws_redshiftserverless_workgroup.this"
+      ]
+    }
+  },
+  "cross_contracts": "DAT-01",
+  "open_gates": [
+    "B-05",
+    "B-06"
+  ],
+  "original_start_gate": "B-05, B-06",
+  "binding_inputs": [
+    {
+      "root": "data-warehouse",
+      "name": "mwaa_version",
+      "type": "3.3.1 candidate",
+      "reason": "external release blocker: no patched supported runtime yet; no downgrade, substitute or waiver (OD-R10)",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "mwaa_environment_class",
+      "type": "string",
+      "reason": "after B-01",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "redshift_base_capacity",
+      "type": "integer RPU",
+      "reason": "value not fixed",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "emr_release",
+      "type": "emr-spark-8.2.0 candidate",
+      "reason": "exact release and AZ",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "dbt_image_digest",
+      "type": "sha256 digest",
+      "reason": "image not built",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E014",
+    "E041",
+    "E042",
+    "E069",
+    "E070",
+    "E071",
+    "E072",
+    "E073",
+    "E090"
+  ],
+  "original_test_requirements": [
+    "OP-11",
+    "OP-12",
+    "SC-03",
+    "SC-04",
+    "SC-09"
+  ],
+  "witnesses_pending": [
+    "AUD-10",
+    "AUD-14",
+    "AUD-16",
+    "AUD-35",
+    "AUD-48",
+    "AUD-57"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

@@ -1,0 +1,56 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_msk_cluster": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "cluster_name": "${each.value.name}",
+        "kafka_version": "${each.value.kafka_version}",
+        "number_of_broker_nodes": "${each.value.broker_count}",
+        "broker_node_group_info": {
+          "instance_type": "${each.value.instance_type}",
+          "client_subnets": "${each.value.subnet_ids}",
+          "security_groups": "${each.value.security_group_ids}"
+        },
+        "client_authentication": {
+          "sasl": {
+            "iam": true
+          }
+        },
+        "encryption_info": {
+          "encryption_at_rest_kms_key_arn": "${each.value.key_arn}",
+          "encryption_in_transit": {
+            "client_broker": "TLS",
+            "in_cluster": true
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "cluster_arn": {
+      "value": "${try(aws_msk_cluster.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

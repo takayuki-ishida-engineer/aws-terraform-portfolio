@@ -169,3 +169,12 @@ change updates the pattern.
   API response, and the entry lists this as an evidence gap. Such an entry can never be PASS.
 - The ledger records what the harness measured. Emulator results are never evidence of real AWS
   deployment, IAM enforcement, networking, cost or availability.
+
+### Current rehearsal parity
+
+For rehearsal logs whose tested Git tree contains
+`scripts/emulator-rehearsal/scenario_criteria.py`, the harvester applies the same
+scenario and completeness rules as the workflow summary, in addition to its
+existing Git, run, log and pinned inventory checks. A shared non-PASS result
+never upgrades a prior classification. Historical trees retain their existing
+parsers and harness pins. The committed ledger entries remain append-only.

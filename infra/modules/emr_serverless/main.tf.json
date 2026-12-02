@@ -1,0 +1,46 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, approved_release_label = string, subnet_ids = list(string), security_group_ids = list(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_emrserverless_application": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "release_label": "${each.value.approved_release_label}",
+        "type": "SPARK",
+        "network_configuration": {
+          "subnet_ids": "${each.value.subnet_ids}",
+          "security_group_ids": "${each.value.security_group_ids}"
+        },
+        "auto_start_configuration": {
+          "enabled": false
+        }
+      }
+    }
+  },
+  "output": {
+    "application_arn": {
+      "value": "${try(aws_emrserverless_application.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

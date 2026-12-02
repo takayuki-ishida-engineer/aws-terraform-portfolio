@@ -1,0 +1,125 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ audit_logging = optional(object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })), threat_detection = optional(object({ analyzer_name = string, approved_standard_arns = set(string) })), security_lake = optional(object({ key_arn = string, registration_role_arn = string, retention_days = number })), private_ca = optional(object({ organization = string, common_name = string })), certificate_automation = optional(object({ domain_name = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}"
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/security-baseline/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "audit_logging": {
+      "source": "../../../../modules/audit_logging",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.audit_logging, null)}"
+    },
+    "threat_detection": {
+      "source": "../../../../modules/threat_detection",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.threat_detection, null)}"
+    },
+    "security_lake": {
+      "source": "../../../../modules/security_lake",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.security_lake, null)}"
+    },
+    "private_ca": {
+      "source": "../../../../modules/private_ca",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.private_ca, null)}"
+    },
+    "certificate_automation": {
+      "source": "../../../../modules/certificate_automation",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.certificate_automation, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E025"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E026"
+          },
+          "pki-ref@security-baseline:base": {
+            "interface": "pki-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E047"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E082"
+          }
+        },
+        "produced": {
+          "pki-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "certificate-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "audit_logging": "${module.audit_logging}",
+        "threat_detection": "${module.threat_detection}",
+        "security_lake": "${module.security_lake}",
+        "private_ca": "${module.private_ca}",
+        "certificate_automation": "${module.certificate_automation}"
+      }
+    }
+  }
+}

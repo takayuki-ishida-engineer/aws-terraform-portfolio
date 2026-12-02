@@ -1,0 +1,123 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ dns_firewall = optional(object({ name = string, vpc_id = string, approved_domains = list(string) })), network_firewall = optional(object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}"
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/network-protection/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "dns_firewall": {
+      "source": "../../../../modules/dns_firewall",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.dns_firewall, null)}"
+    },
+    "network_firewall": {
+      "source": "../../../../modules/network_firewall",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.network_firewall, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:base": {
+            "interface": "network-v2",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E002"
+          },
+          "dns-policy-ref@network-protection:dns": {
+            "interface": "dns-policy-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E003"
+          },
+          "firewall-ref@network-protection:firewall": {
+            "interface": "firewall-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E004"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E027"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E028"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E083"
+          }
+        },
+        "produced": {
+          "dns-policy-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "firewall-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "firewall-readiness": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "dns_firewall": "${module.dns_firewall}",
+        "network_firewall": "${module.network_firewall}"
+      }
+    }
+  }
+}

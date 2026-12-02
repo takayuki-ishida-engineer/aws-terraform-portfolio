@@ -1,0 +1,39 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ database_name = string, location_uri = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_glue_catalog_database": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.database_name}",
+        "location_uri": "${each.value.location_uri}",
+        "catalog_id": "${var.scope.account_id}"
+      }
+    }
+  },
+  "output": {
+    "database_arn": {
+      "value": "${try(aws_glue_catalog_database.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

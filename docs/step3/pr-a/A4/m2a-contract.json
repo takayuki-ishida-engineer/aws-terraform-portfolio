@@ -1,0 +1,94 @@
+{
+  "fu": "A4",
+  "writer": "PR-A",
+  "stage": "M2A_DRAFT",
+  "purpose": "opensearch（選択式）",
+  "roots": [
+    "data-warehouse"
+  ],
+  "modules": {
+    "opensearch": {
+      "fu": "A4",
+      "root": "data-warehouse",
+      "blocked_fields": [
+        "vpc_endpoint_route",
+        "fgac_app_role_mapping",
+        "snapshot_and_isolated_restore"
+      ],
+      "resources": [
+        "aws_opensearch_domain.this"
+      ]
+    }
+  },
+  "cross_contracts": "DAT-01",
+  "open_gates": [
+    "B-05"
+  ],
+  "original_start_gate": "V-01",
+  "binding_inputs": [
+    {
+      "root": "data-warehouse",
+      "name": "mwaa_version",
+      "type": "3.3.1 candidate",
+      "reason": "external release blocker: no patched supported runtime yet; no downgrade, substitute or waiver (OD-R10)",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "mwaa_environment_class",
+      "type": "string",
+      "reason": "after B-01",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "redshift_base_capacity",
+      "type": "integer RPU",
+      "reason": "value not fixed",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "emr_release",
+      "type": "emr-spark-8.2.0 candidate",
+      "reason": "exact release and AZ",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "data-warehouse",
+      "name": "dbt_image_digest",
+      "type": "sha256 digest",
+      "reason": "image not built",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E014",
+    "E041",
+    "E042",
+    "E069",
+    "E070",
+    "E071",
+    "E072",
+    "E073",
+    "E090"
+  ],
+  "original_test_requirements": [
+    "IX-04",
+    "KR-10",
+    "OP-11",
+    "SC-03",
+    "SC-05"
+  ],
+  "witnesses_pending": [
+    "AUD-41",
+    "AUD-77"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

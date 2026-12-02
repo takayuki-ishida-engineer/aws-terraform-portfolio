@@ -1,0 +1,45 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ policies_by_domain = map(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_kms_key": {
+      "domain": {
+        "for_each": "${var.configuration == null ? {} : var.configuration.policies_by_domain}",
+        "description": "${format(\"Portfolio %s\", each.key)}",
+        "policy": "${each.value}",
+        "enable_key_rotation": true,
+        "deletion_window_in_days": 30,
+        "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+        "key_usage": "ENCRYPT_DECRYPT",
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    }
+  },
+  "output": {
+    "key_arns": {
+      "value": "${{for domain, key in aws_kms_key.domain : domain => key.arn}}"
+    }
+  }
+}

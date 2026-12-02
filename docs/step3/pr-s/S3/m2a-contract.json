@@ -1,0 +1,74 @@
+{
+  "fu": "S3",
+  "writer": "PR-S",
+  "stage": "M2A_DRAFT",
+  "purpose": "audit_logging：CloudTrail、Config",
+  "roots": [
+    "security-baseline"
+  ],
+  "modules": {
+    "audit_logging": {
+      "fu": "S3",
+      "root": "security-baseline",
+      "blocked_fields": [
+        "existing_recorder_single_writer",
+        "delivery_policy_and_retention",
+        "global_recording_region"
+      ],
+      "resources": [
+        "aws_cloudtrail.this",
+        "aws_config_configuration_recorder.this",
+        "aws_config_delivery_channel.this",
+        "aws_config_configuration_recorder_status.this"
+      ]
+    }
+  },
+  "cross_contracts": "SEC-01",
+  "open_gates": [
+    "B-04",
+    "B-05"
+  ],
+  "original_start_gate": "V-01",
+  "binding_inputs": [
+    {
+      "root": "security-baseline",
+      "name": "securityhub_standards",
+      "type": "array of standard/control ids",
+      "reason": "control availability differs by region",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "security-baseline",
+      "name": "pca_subjects_and_validity",
+      "type": "object root/subordinate subject, validity",
+      "reason": "values not fixed in approved documents",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E025",
+    "E026",
+    "E047",
+    "E049",
+    "E054",
+    "E082"
+  ],
+  "original_test_requirements": [
+    "IX-01",
+    "OP-08",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "SC-02",
+    "SC-04"
+  ],
+  "witnesses_pending": [
+    "AUD-06",
+    "AUD-26",
+    "AUD-34",
+    "AUD-78"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

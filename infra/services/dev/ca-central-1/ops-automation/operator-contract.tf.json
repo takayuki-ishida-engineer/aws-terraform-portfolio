@@ -1,0 +1,44 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ policy_store = optional(object({ application = string, environment = string, profile = string })), tables = optional(map(string)), runbook_catalog = optional(set(string)), runbook_iam = optional(map(string)), approval_max_ttl_seconds = optional(number) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "policy_store": {
+          "design_type": "AppConfig application/environment/profile names",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "tables": {
+          "design_type": "4 tables with Rev5 key layout",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "runbook_catalog": {
+          "design_type": "runbook_contracts (RB-01..17)",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "runbook_iam": {
+          "design_type": "per-runbook actions/resources/conditions",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        },
+        "approval_max_ttl_seconds": {
+          "design_type": "integer",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "receipt_contract": {
+    "authorization": "OD-R06 approves the design only. No np1->np2b migration, no live use, no receipt migration.",
+    "legacy": {
+      "chain": "prev = sha256(previous journal line bytes)",
+      "cluster_arn_constraint": "partition aws, region ca-central-1 only (CLUSTER_ARN regex)",
+      "directory": "~/.local/state/<project>-k8s-runtime/<fingerprint_id>/",
+      "files": [
+        "journal.jsonl",
+        "receipt.json",
+        "lock"
+      ],
+      "fingerprint": "sha256(cluster_arn + \"\\n\" + kube_system_uid)[:32]",
+      "format": 1,
+      "genesis": "0000000000000000000000000000000000000000000000000000000000000000",
+      "receipt_keys": [
+        "format",
+        "fingerprint_id",
+        "journal_records",
+        "journal_last_sha256",
+        "state"
+      ],
+      "source_blob": "3d18cedcfd5a9d1ca2682c65b7861bbd9621c1be"
+    },
+    "r2_corrections": [
+      "ATTEMPT_RESULT -> RECONCILE allowed (an UNKNOWN result must be reconciled before any new attempt, RTC-S13)"
+    ],
+    "successor": {
+      "chain": "prev_event_sha256 = sha256(canonical(previous event)), canonical = json sort_keys, compact separators, ensure_ascii",
+      "file": "successor.jsonl",
+      "genesis": "0000000000000000000000000000000000000000000000000000000000000000",
+      "never_inside_legacy_directory": true,
+      "root": "~/.local/state/<project>-k8s-runtime-successor/<fingerprint_id>/"
+    },
+    "transitions": {
+      "ATTEMPT_RESULT": [
+        "PINS_DUAL",
+        "FENCE_HANDOVER",
+        "QUARANTINE",
+        "ROLLBACK_INTENT",
+        "RECONCILE"
+      ],
+      "ATTEMPT_START": [
+        "ATTEMPT_RESULT",
+        "RECONCILE",
+        "QUARANTINE"
+      ],
+      "BIND_LEGACY": [
+        "ROTATION_INTENT"
+      ],
+      "FENCE_HANDOVER": [
+        "ATTEMPT_START"
+      ],
+      "PINS_DUAL": [
+        "SWITCH_INTENT",
+        "ROLLBACK_INTENT"
+      ],
+      "QUARANTINE": [
+        "FENCE_HANDOVER"
+      ],
+      "RECONCILE": [
+        "ATTEMPT_RESULT",
+        "SWITCHED",
+        "RETIRED",
+        "QUARANTINE",
+        "FENCE_HANDOVER",
+        "ROLLED_BACK"
+      ],
+      "RETIRED": [],
+      "RETIRE_INTENT": [
+        "RETIRED",
+        "RECONCILE"
+      ],
+      "ROLLBACK_INTENT": [
+        "ROLLED_BACK",
+        "RECONCILE"
+      ],
+      "ROLLED_BACK": [],
+      "ROTATION_INTENT": [
+        "ATTEMPT_START"
+      ],
+      "SWITCHED": [
+        "VERIFIED",
+        "ROLLBACK_INTENT",
+        "RECONCILE"
+      ],
+      "SWITCH_INTENT": [
+        "SWITCHED",
+        "RECONCILE"
+      ],
+      "VERIFIED": [
+        "RETIRE_INTENT"
+      ]
+    }
+  },
+  "runtime_registry": [
+    {
+      "contract_id": "np1-v5",
+      "crd": 17,
+      "network_policies": 1,
+      "non_crd": 45,
+      "objects": 62,
+      "stage_counts": [
+        [
+          "namespaces",
+          2
+        ],
+        [
+          "base",
+          16
+        ],
+        [
+          "controller",
+          13
+        ],
+        [
+          "istiod",
+          12
+        ],
+        [
+          "gateway",
+          5
+        ],
+        [
+          "mesh_security",
+          5
+        ],
+        [
+          "admission",
+          4
+        ],
+        [
+          "binding_writer",
+          3
+        ],
+        [
+          "ingress",
+          2
+        ]
+      ],
+      "stage_order_sha256": "c37885697efbd9c8771431452eb7be61594dbc3a4174c71713b52018a50359cf",
+      "stages": 9,
+      "stages_file_sha256": "4f1755f72badf10df0b3009235370028f8a08e59a479778b3ee65beca4d56830",
+      "status": "FORMAL_FIXED_SOURCE (immutable legacy contract)"
+    },
+    {
+      "acceptance": "Render, inventory and contract tests of np2b-v6 are part of M3/M4 acceptance; enforcement activation is a separate approval and never required for M6.",
+      "activation_gate": [
+        "NP-2B approval",
+        "RT-01 merge + SYNC",
+        "webhook port alignment"
+      ],
+      "contract_id": "np2b-v6",
+      "crd": 17,
+      "desired_flags": {
+        "prod": "np2b",
+        "stg": "np2b"
+      },
+      "effective_flags": {
+        "dev": "np1",
+        "prod": "np1",
+        "stg": "np1"
+      },
+      "execution_status": "PAUSED (activation only)",
+      "final_scope": "INCLUDED (D-09 approved contract; Source/Offline implementation in RT-01)",
+      "network_policies": 6,
+      "non_crd": 50,
+      "objects": 67,
+      "stage_counts": "BLOCKED_RENDER_REQUIRED",
+      "stages": 9,
+      "status": "APPROVED_CONTRACT_CANDIDATE (D-09), NP-2B PAUSED; stage totals only from an RT-01 render, never guessed"
+    }
+  ],
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+}

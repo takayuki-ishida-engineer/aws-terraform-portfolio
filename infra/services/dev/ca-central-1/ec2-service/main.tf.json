@@ -1,0 +1,92 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ ec2_asg_service = optional(object({ name = string, ami_id = string, instance_type = string, private_subnet_ids = list(string), security_group_ids = list(string), instance_profile_arn = string, min_size = number, max_size = number, desired_capacity = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}"
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/ec2-service/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "ec2_asg_service": {
+      "source": "../../../../modules/ec2_asg_service",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.ec2_asg_service, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E012"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E045"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E046"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E092"
+          }
+        },
+        "produced": {}
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "ec2_asg_service": "${module.ec2_asg_service}"
+      }
+    }
+  }
+}

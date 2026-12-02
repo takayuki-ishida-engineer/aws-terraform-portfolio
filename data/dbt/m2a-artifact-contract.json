@@ -1,0 +1,8 @@
+{
+  "fu": "A3",
+  "status": "BLOCKED",
+  "image_digest": null,
+  "allow_mutable_image_tags": false,
+  "redshift_database": null,
+  "execution_role_arn": null
+}

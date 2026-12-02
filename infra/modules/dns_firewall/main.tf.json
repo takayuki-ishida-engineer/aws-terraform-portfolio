@@ -1,0 +1,64 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, vpc_id = string, approved_domains = list(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_route53_resolver_firewall_domain_list": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "domains": "${each.value.approved_domains}"
+      }
+    },
+    "aws_route53_resolver_firewall_rule_group": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}"
+      }
+    },
+    "aws_route53_resolver_firewall_rule": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "action": "BLOCK",
+        "block_response": "NXDOMAIN",
+        "priority": 100,
+        "firewall_domain_list_id": "${aws_route53_resolver_firewall_domain_list.this[each.key].id}",
+        "firewall_rule_group_id": "${aws_route53_resolver_firewall_rule_group.this[each.key].id}"
+      }
+    },
+    "aws_route53_resolver_firewall_rule_group_association": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "priority": 100,
+        "vpc_id": "${each.value.vpc_id}",
+        "firewall_rule_group_id": "${aws_route53_resolver_firewall_rule_group.this[each.key].id}"
+      }
+    }
+  },
+  "output": {
+    "rule_group_id": {
+      "value": "${try(aws_route53_resolver_firewall_rule_group.this[\"candidate\"].id, null)}"
+    }
+  }
+}

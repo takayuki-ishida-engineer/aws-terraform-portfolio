@@ -1,0 +1,67 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ key_arns = map(string), approved_pitr_days = number })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_dynamodb_table": {
+      "ops": {
+        "for_each": "${var.configuration == null ? toset([]) : toset([\"ops-findings\", \"ops-operations\", \"ops-analysis\", \"ops-idempotency\"])}",
+        "name": "${each.key}",
+        "billing_mode": "PAY_PER_REQUEST",
+        "hash_key": "PK",
+        "range_key": "${each.key == \"ops-idempotency\" ? null : \"SK\"}",
+        "attribute": [
+          {
+            "name": "PK",
+            "type": "S"
+          }
+        ],
+        "dynamic": {
+          "attribute": {
+            "for_each": "${each.key == \"ops-idempotency\" ? [] : [\"SK\"]}",
+            "content": {
+              "name": "${attribute.value}",
+              "type": "S"
+            }
+          }
+        },
+        "server_side_encryption": {
+          "enabled": true,
+          "kms_key_arn": "${var.configuration.key_arns[each.key]}"
+        },
+        "point_in_time_recovery": {
+          "enabled": true,
+          "recovery_period_in_days": "${var.configuration.approved_pitr_days}"
+        },
+        "deletion_protection_enabled": true,
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    }
+  },
+  "output": {
+    "table_arns": {
+      "value": "${{for name, table in aws_dynamodb_table.ops : name => table.arn}}"
+    }
+  }
+}

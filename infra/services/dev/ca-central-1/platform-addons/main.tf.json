@@ -1,0 +1,149 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ karpenter_prereqs = optional(object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string })), argocd_capability = optional(object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}"
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/platform-addons/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "karpenter_prereqs": {
+      "source": "../../../../modules/karpenter_prereqs",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.karpenter_prereqs, null)}"
+    },
+    "argocd_capability": {
+      "source": "../../../../modules/argocd_capability",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.argocd_capability, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E043"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E044"
+          },
+          "platform-ref@platform:base": {
+            "interface": "platform-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E055"
+          },
+          "artifact-ref@registry:base": {
+            "interface": "artifact-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E056"
+          },
+          "bootstrap-input@platform-addons:prerequisites": {
+            "interface": "bootstrap-input",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E057"
+          },
+          "protected-bootstrap-evidence@platform-addons:protected-bootstrap": {
+            "interface": "protected-bootstrap-evidence",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E058"
+          },
+          "bootstrap-readiness@platform-addons:protected-bootstrap": {
+            "interface": "bootstrap-readiness",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E059"
+          },
+          "argo-readiness@platform-addons:argo-ready": {
+            "interface": "argo-readiness",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E060"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E091"
+          }
+        },
+        "produced": {
+          "bootstrap-input": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "protected-bootstrap-evidence": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "bootstrap-readiness": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "argo-readiness": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "dbt-execution-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "karpenter_prereqs": "${module.karpenter_prereqs}",
+        "argocd_capability": "${module.argocd_capability}"
+      }
+    }
+  }
+}

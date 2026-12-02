@@ -1,0 +1,32 @@
+# Non-resource inputs for the offline NP-2B candidate. Missing flow inputs do
+# not yield a Kubernetes NetworkPolicy or become a permissive default.
+contract_id: np2b-v6
+status: BLOCKED
+activation: PAUSED
+legacy_contract: np1-v5
+candidate_flows:
+  app-dns:
+    directions: [app-egress, resolver-ingress]
+    protocols: [TCP, UDP]
+    port: 53
+    peer_evidence: null
+  app-xds-ca:
+    directions: [app-egress, istiod-ingress]
+    protocols: [TCP]
+    port: 15012
+    peer_evidence: null
+  gateway-backend:
+    directions: [gateway-egress, app-ingress]
+    protocols: [TCP]
+    port: null
+    peer_evidence: null
+  nlb-gateway:
+    directions: [gateway-ingress]
+    protocols: [TCP]
+    port: 443
+    source_cidr_provenance: null
+  apiserver-webhooks:
+    directions: [istiod-ingress, controller-ingress]
+    protocols: [TCP]
+    service_port: 443
+    target_ports_and_source_proof: null

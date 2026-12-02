@@ -1,0 +1,50 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, subnet_ids = list(string), security_group_ids = list(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_mwaa_environment": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "airflow_version": "${each.value.approved_airflow_version}",
+        "environment_class": "${each.value.environment_class}",
+        "execution_role_arn": "${each.value.execution_role_arn}",
+        "kms_key": "${each.value.kms_key_arn}",
+        "source_bucket_arn": "${each.value.source_bucket_arn}",
+        "dag_s3_path": "${each.value.dag_path}",
+        "requirements_s3_path": "${each.value.requirements_path}",
+        "requirements_s3_object_version": "${each.value.requirements_object_version}",
+        "webserver_access_mode": "PRIVATE_ONLY",
+        "network_configuration": {
+          "subnet_ids": "${each.value.subnet_ids}",
+          "security_group_ids": "${each.value.security_group_ids}"
+        }
+      }
+    }
+  },
+  "output": {
+    "environment_arn": {
+      "value": "${try(aws_mwaa_environment.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_sqs_queue": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.queue_name}",
+        "kms_master_key_id": "${each.value.queue_key_arn}",
+        "message_retention_seconds": 300
+      }
+    },
+    "aws_iam_role": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.role_name}",
+        "assume_role_policy": "${each.value.exact_controller_trust_json}"
+      }
+    }
+  },
+  "output": {
+    "controller_role_arn": {
+      "value": "${try(aws_iam_role.this[\"candidate\"].arn, null)}"
+    },
+    "interruption_queue_arn": {
+      "value": "${try(aws_sqs_queue.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

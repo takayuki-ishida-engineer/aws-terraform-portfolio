@@ -1,0 +1,159 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ redshift_serverless = optional(object({ name = string, kms_key_id = string, base_capacity = number, subnet_ids = list(string), security_group_ids = list(string), secret_key_id = string })), glue_catalog = optional(object({ database_name = string, location_uri = string })), emr_serverless = optional(object({ name = string, approved_release_label = string, subnet_ids = list(string), security_group_ids = list(string) })), mwaa_environment = optional(object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, subnet_ids = list(string), security_group_ids = list(string) })), glue_data_quality = optional(object({ name = string, ruleset = string, database_name = string, table_name = string })), opensearch = optional(object({ name = string, engine_version = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, master_role_arn = string, access_policy_json = string, instance_type = string, volume_size = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}"
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/data-warehouse/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "redshift_serverless": {
+      "source": "../../../../modules/redshift_serverless",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.redshift_serverless, null)}"
+    },
+    "glue_catalog": {
+      "source": "../../../../modules/glue_catalog",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.glue_catalog, null)}"
+    },
+    "emr_serverless": {
+      "source": "../../../../modules/emr_serverless",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.emr_serverless, null)}"
+    },
+    "mwaa_environment": {
+      "source": "../../../../modules/mwaa_environment",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.mwaa_environment, null)}"
+    },
+    "glue_data_quality": {
+      "source": "../../../../modules/glue_data_quality",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.glue_data_quality, null)}"
+    },
+    "opensearch": {
+      "source": "../../../../modules/opensearch",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.opensearch, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E014"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E041"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E042"
+          },
+          "warehouse-ref@data-warehouse:base": {
+            "interface": "warehouse-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E070"
+          },
+          "mwaa-ref@data-warehouse:mwaa-ready": {
+            "interface": "mwaa-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E071"
+          },
+          "dbt-execution-ref@platform-addons:workloads": {
+            "interface": "dbt-execution-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E072"
+          },
+          "data-route-ref@data-streaming:delivery": {
+            "interface": "data-route-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E073"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "status": "BLOCKED",
+            "reason": "Trusted scoped producer evidence has not been bound",
+            "edge": "E090"
+          }
+        },
+        "produced": {
+          "data-sink-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "warehouse-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "mwaa-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "redshift_serverless": "${module.redshift_serverless}",
+        "glue_catalog": "${module.glue_catalog}",
+        "emr_serverless": "${module.emr_serverless}",
+        "mwaa_environment": "${module.mwaa_environment}",
+        "glue_data_quality": "${module.glue_data_quality}",
+        "opensearch": "${module.opensearch}"
+      }
+    }
+  }
+}

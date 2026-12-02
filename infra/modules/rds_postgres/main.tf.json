@@ -1,0 +1,57 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_db_instance": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "identifier": "${each.value.identifier}",
+        "engine": "postgres",
+        "engine_version": "${each.value.engine_version}",
+        "instance_class": "${each.value.instance_class}",
+        "username": "${each.value.username}",
+        "allocated_storage": "${each.value.allocated_storage}",
+        "db_subnet_group_name": "${each.value.subnet_group}",
+        "vpc_security_group_ids": "${each.value.security_group_ids}",
+        "publicly_accessible": false,
+        "storage_encrypted": true,
+        "kms_key_id": "${each.value.storage_key_arn}",
+        "manage_master_user_password": true,
+        "master_user_secret_kms_key_id": "${each.value.secret_key_arn}",
+        "iam_database_authentication_enabled": true,
+        "backup_retention_period": 7,
+        "deletion_protection": true,
+        "skip_final_snapshot": false,
+        "final_snapshot_identifier": "${each.value.final_snapshot_identifier}",
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    }
+  },
+  "output": {
+    "instance_arn": {
+      "value": "${try(aws_db_instance.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

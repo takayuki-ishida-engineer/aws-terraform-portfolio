@@ -1,0 +1,44 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ kms_mode = optional(string), key_domains = optional(set(string)), key_rotation_enabled = optional(bool), key_administrator_principal_arns = optional(set(string)), deletion_window_days = optional(number) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "kms_mode": {
+          "design_type": "enum aws_managed|customer_managed",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "key_domains": {
+          "design_type": "array enum logs|data|ops|security|backup|eks-secrets",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "key_rotation_enabled": {
+          "design_type": "const true",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "key_administrator_principal_arns": {
+          "design_type": "array ARN (existing_input)",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        },
+        "deletion_window_days": {
+          "design_type": "integer 7..30",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "fu": "C1",
+  "writer": "PR-C",
+  "stage": "M2A_DRAFT",
+  "purpose": "Network の差分：Endpoint、Endpoint Policy、Network Firewall の Wire",
+  "roots": [
+    "network"
+  ],
+  "modules": {},
+  "cross_contracts": "NFW-01, ADR-01, IFC-01",
+  "open_gates": [
+    "B-04",
+    "B-05",
+    "B-09"
+  ],
+  "original_start_gate": "V-01",
+  "binding_inputs": [],
+  "interface_edges": [
+    "E001",
+    "E002",
+    "E005",
+    "E006",
+    "E007",
+    "E008",
+    "E009",
+    "E010",
+    "E011",
+    "E012",
+    "E013",
+    "E014",
+    "E015",
+    "E016",
+    "E074"
+  ],
+  "original_test_requirements": [
+    "KR-10",
+    "P6-01",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-03",
+    "SC-05",
+    "SC-06",
+    "SC-07",
+    "SC-08"
+  ],
+  "witnesses_pending": [
+    "AUD-12",
+    "AUD-29",
+    "AUD-75",
+    "AUD-80",
+    "AUD-85",
+    "AUD-95",
+    "G2-007",
+    "G3-003"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

@@ -1,0 +1,39 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ vault_lock_mode = optional(string), air_gapped_vault = optional(bool), selections = optional(map(object({ resource_arn = string, source_region = string }))), retention_matrix = optional(map(object({ retention_days = number, recovery_key_arn = string }))) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "vault_lock_mode": {
+          "design_type": "flag governance|compliance",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "air_gapped_vault": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "selections": {
+          "design_type": "backup-target-ref",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "retention_matrix": {
+          "design_type": "per resource retention and key",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false
+        }
+      }
+    }
+  }
+}

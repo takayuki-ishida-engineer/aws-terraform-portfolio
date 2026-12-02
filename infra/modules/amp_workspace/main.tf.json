@@ -1,0 +1,38 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ alias = string, kms_key_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_prometheus_workspace": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "alias": "${each.value.alias}",
+        "kms_key_arn": "${each.value.kms_key_arn}"
+      }
+    }
+  },
+  "output": {
+    "workspace_arn": {
+      "value": "${try(aws_prometheus_workspace.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

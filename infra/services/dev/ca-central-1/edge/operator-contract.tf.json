@@ -1,0 +1,44 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ api_edge_behavior = optional(object({ host = string, tls_verification = bool, disable_execute_api_endpoint = bool })), waf_bot_control = optional(bool), origin_mtls = optional(bool), custom_domain = optional(string), viewer_certificate_arn = optional(string) })",
+      "default": null,
+      "description": "Draft operator contract. Exact values and their evidence are required before authorization.",
+      "validation": {
+        "condition": "${var.operator_inputs == null}",
+        "error_message": "M2a inputs cannot be bound before the relevant formal gate."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "api_edge_behavior": {
+          "design_type": "api-edge-behavior-v2",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "waf_bot_control": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "origin_mtls": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": false
+        },
+        "custom_domain": {
+          "design_type": "domain name",
+          "design_status": "OPEN_EXTERNAL_INPUT",
+          "bound": false
+        },
+        "viewer_certificate_arn": {
+          "design_type": "ACM ARN in us-east-1 (RX-01)",
+          "design_status": "OPEN_EXTERNAL_INPUT",
+          "bound": false
+        }
+      }
+    }
+  }
+}

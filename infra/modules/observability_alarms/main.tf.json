@@ -1,0 +1,61 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, action_arns = list(string), suppressor_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_cloudwatch_metric_alarm": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "alarm_name": "${each.value.name}",
+        "namespace": "${each.value.namespace}",
+        "metric_name": "${each.value.metric_name}",
+        "dimensions": "${each.value.dimensions}",
+        "threshold": "${each.value.threshold}",
+        "period": 60,
+        "evaluation_periods": 3,
+        "comparison_operator": "GreaterThanThreshold",
+        "statistic": "Sum",
+        "treat_missing_data": "missing",
+        "actions_enabled": false
+      }
+    },
+    "aws_cloudwatch_composite_alarm": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "alarm_name": "${\"${each.value.name}-composite\"}",
+        "alarm_rule": "${format(\"ALARM(%s)\", aws_cloudwatch_metric_alarm.this[each.key].arn)}",
+        "actions_enabled": false,
+        "alarm_actions": "${each.value.action_arns}",
+        "actions_suppressor": {
+          "alarm": "${each.value.suppressor_arn}",
+          "extension_period": 60,
+          "wait_period": 60
+        }
+      }
+    }
+  },
+  "output": {
+    "alarm_arn": {
+      "value": "${try(aws_cloudwatch_metric_alarm.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

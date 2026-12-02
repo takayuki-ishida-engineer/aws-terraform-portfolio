@@ -1,0 +1,73 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "resource": {
+    "aws_cloudtrail": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "s3_bucket_name": "${each.value.bucket_name}",
+        "kms_key_id": "${each.value.bucket_kms_arn}",
+        "enable_log_file_validation": true,
+        "is_multi_region_trail": true,
+        "enable_logging": false
+      }
+    },
+    "aws_config_configuration_recorder": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "role_arn": "${each.value.recorder_role_arn}",
+        "recording_group": {
+          "all_supported": true,
+          "include_global_resource_types": false
+        }
+      }
+    },
+    "aws_config_delivery_channel": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "s3_bucket_name": "${each.value.config_channel_bucket}",
+        "depends_on": [
+          "aws_config_configuration_recorder.this"
+        ]
+      }
+    },
+    "aws_config_configuration_recorder_status": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${aws_config_configuration_recorder.this[each.key].name}",
+        "is_enabled": false,
+        "depends_on": [
+          "aws_config_delivery_channel.this"
+        ]
+      }
+    }
+  },
+  "output": {
+    "recorder_name": {
+      "value": "${try(aws_config_configuration_recorder.this[\"candidate\"].name, null)}"
+    }
+  }
+}

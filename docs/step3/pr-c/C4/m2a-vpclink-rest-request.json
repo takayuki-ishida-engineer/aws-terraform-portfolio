@@ -1,0 +1,26 @@
+{
+  "fu": "C4",
+  "status": "BLOCKED",
+  "type": "HTTP_PROXY",
+  "connection_type": "VPC_LINK",
+  "integration_target": {
+    "arn_kind": "network-load-balancer",
+    "value": null
+  },
+  "connection_id": {
+    "resource": "REST VPC link V2",
+    "value": null
+  },
+  "uri": {
+    "scheme": "https",
+    "hostname": null,
+    "port": 443
+  },
+  "tls_config": {
+    "insecure_skip_verification": false
+  },
+  "existing_api": {
+    "endpoint_type": "REGIONAL",
+    "disable_execute_api_endpoint": true
+  }
+}

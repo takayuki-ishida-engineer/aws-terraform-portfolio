@@ -1,0 +1,18 @@
+{
+  "fu": "O4",
+  "status": "BLOCKED",
+  "minimum_approval_ttl_seconds": 1,
+  "maximum_approval_ttl_seconds": 900,
+  "authorization": {
+    "consumptions": 1,
+    "bind_to": [
+      "scope",
+      "policy_sha256",
+      "request_sha256",
+      "target_identity"
+    ],
+    "verify_before_first_side_effect": true
+  },
+  "on_ambiguous_replay_result": "HOLD",
+  "side_effect_role_arn": null
+}
