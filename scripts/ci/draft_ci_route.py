@@ -142,11 +142,14 @@ def complete_delta(before, after):
 
 
 def verify_required_workflow_blobs(base_files, head_files):
-    """The two required checks must run the same workflow bytes as protected main."""
+    """Bind the complete workflow directory to protected main."""
     for path in (SAFETY, OFFLINE):
         base = base_files.get(path)
-        require(base is not None and base[:2] == ("100644", "blob") and head_files.get(path) == base,
-                "required-workflow-missing-or-changed")
+        require(base is not None and base[:2] == ("100644", "blob"), "required-workflow-missing-or-changed")
+    prefix = ".github/workflows/"
+    require({path: row for path, row in base_files.items() if path.startswith(prefix)}
+            == {path: row for path, row in head_files.items() if path.startswith(prefix)},
+            "required-workflow-missing-or-changed")
 
 
 def bind_main_pull(api, event, base, repo):

@@ -335,10 +335,12 @@ def check_np2b_offline(helm):
         ("foreign-controller", dict(legacy, controller_identity=dict(legacy["controller_identity"],
              scope=dict(legacy["controller_identity"]["scope"], account_id="111111111111"))), producer, None),
     )
+    fixture_rejected = 0
     for label, consumer, receipt, supplied in fixture_cases:
         try:
             np2b_scoped_fixture(consumer, receipt, supplied if supplied is not None else digest(receipt))
         except ValueError:
+            fixture_rejected += 1
             continue
         raise ValueError("accepted scoped fixture mutation " + label)
     bindings = np2b_scoped_fixture(legacy, producer, pin)
@@ -351,12 +353,14 @@ def check_np2b_offline(helm):
         'wrong port': lambda x: x[4]['spec']['ingress'][0]['ports'][0].update(port=443),
         'extra policy': lambda x: x.append(copy.deepcopy(x[0])),
     }
+    policy_rejected = 0
     for label, edit in tests.items():
         altered = copy.deepcopy(policies)
         edit(altered)
         try:
             verify_np2b_policies(altered, project, bindings)
         except ValueError:
+            policy_rejected += 1
             continue
         raise ValueError('accepted mutation '+label)
     for field, value in [
@@ -366,11 +370,17 @@ def check_np2b_offline(helm):
         try:
             render_np2b_policies(project, dict(bindings, **{field:value}))
         except ValueError:
+            policy_rejected += 1
             continue
         raise ValueError('accepted input '+field)
     _, receipt = render_np2b(legacy, bindings, helm)
-    return {**receipt, 'negative_cases_rejected': 10, 'scoped_fixture_cases_rejected': 5,
-            'fixture_receipt_sha256': pin, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+    result = {**receipt, 'negative_cases_rejected': policy_rejected,
+              'scoped_fixture_cases_rejected': fixture_rejected, 'fixture_receipt_sha256': pin,
+              'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+    expected = json.loads((ROOT / "kubernetes/tests/expected-np2b-offline.json").read_text(encoding="utf-8"))
+    if any(result.get(key) != value for key, value in expected.items()):
+        raise ValueError("NP-2B offline evidence differs from reviewed fixture contract")
+    return result
 
 
 if __name__ == "__main__":

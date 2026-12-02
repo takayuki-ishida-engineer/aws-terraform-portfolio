@@ -20,6 +20,7 @@ import unittest
 from integration_catalog import CatalogError, fields, safe_path, strict_json, unique_strings, validate_fragments
 
 ANCHOR = "docs/step3/qualification/main-fu-registry.json"
+LARGE_FULL_ANCHOR = "docs/step3/qualification/main-large-full.json"
 INVENTORY = "scripts/ci/main_fu_draft_inventory.json"
 STEP = "integration_contracts"
 DIRECTORIES = {
@@ -177,7 +178,7 @@ def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
     return draft
 
 
-def candidate_delta(base, head, event_head, tested_tree):
+def candidate_entries(base, head, event_head, tested_tree):
     """Pin the proposed change independently of the commit containing the anchor."""
     from draft_large_change import git, local_tree
     need(base.rev and head.rev and base.cwd == head.cwd, "main_fu_git_identity")
@@ -196,8 +197,34 @@ def candidate_delta(base, head, event_head, tested_tree):
                for name in sorted(previous.keys() | proposed.keys()) if previous.get(name) != proposed.get(name)]
     need(changed and all(new is not None and new[:2] == ("100644", "blob")
                          and (old is None or old[:2] == new[:2]) for _, old, new in changed)
-         and all(name != ANCHOR for name, _, _ in changed), "main_fu_unsafe_candidate_delta")
-    return digest(json.dumps(changed, separators=(",", ":")))
+         and all(name not in {ANCHOR, LARGE_FULL_ANCHOR} for name, _, _ in changed), "main_fu_unsafe_candidate_delta")
+    return changed
+
+
+def candidate_delta(base, head, event_head, tested_tree):
+    return digest(json.dumps(candidate_entries(base, head, event_head, tested_tree), separators=(",", ":")))
+
+
+def large_full_scope(base, head, *, event_head, tested_tree, changes, now):
+    """Accept large FULL only from an unmodified exact protected-main record."""
+    need(LARGE_FULL_ANCHOR in base.fileset and LARGE_FULL_ANCHOR in head.fileset
+         and base.read(LARGE_FULL_ANCHOR) == head.read(LARGE_FULL_ANCHOR), "main_large_anchor_missing_or_changed")
+    record = strict_json(base.read(LARGE_FULL_ANCHOR))
+    fields(record, {"schema", "decision", "expires_at", "paths", "delta_sha256"}, "main_large_anchor")
+    need(record["schema"] == "main-large-full-v1" and isinstance(record["decision"], str)
+         and re.fullmatch(r"OD-[A-Z0-9-]+", record["decision"]), "main_large_authority")
+    need(isinstance(record["expires_at"], str), "main_large_expiry_format")
+    try:
+        expiry = datetime.fromisoformat(record["expires_at"])
+    except ValueError as exc:
+        raise CatalogError("main_large_expiry_format") from exc
+    need(expiry.tzinfo and now.tzinfo and now < expiry, "main_large_expired")
+    entries = candidate_entries(base, head, event_head, tested_tree)
+    expected = [[("A" if old is None else "M"), name] for name, old, _new in entries]
+    ordered_changes = [list(change) for change in sorted(changes, key=lambda pair: pair[1])]
+    need(len(expected) > 300 and expected == record["paths"] == ordered_changes
+         and digest(json.dumps(entries, separators=(",", ":"))) == record["delta_sha256"], "main_large_exact_delta")
+    return record["decision"]
 
 
 def main_pull(base_commit, event_head):

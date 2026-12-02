@@ -1,0 +1,23 @@
+{
+  "status": "OFFLINE_FIXTURE",
+  "activation": "PAUSED",
+  "runtime_contract": "np2b-v6",
+  "objects": 67,
+  "crd": 17,
+  "network_policies": 6,
+  "stages": {
+    "admission": 4,
+    "base": 16,
+    "binding_writer": 3,
+    "controller": 13,
+    "gateway": 5,
+    "ingress": 2,
+    "istiod": 12,
+    "mesh_security": 10,
+    "namespaces": 2
+  },
+  "negative_cases_rejected": 10,
+  "scoped_fixture_cases_rejected": 5,
+  "aws_api_calls": 0,
+  "kubernetes_api_calls": 0
+}

@@ -263,3 +263,43 @@ class ExactRoute(unittest.TestCase):
             return dict(case(*args), tree="d"*40) if args[2] == "static-contracts" else case(*args)
         with patch("draft_ci_route.latest_ci_run", side_effect=stale_offline), self.assertRaisesRegex(Rejected, "offline-origin"):
             full_and_offline(None, {})
+
+    def test_readonly_manifest_negatives_match_legacy_protected_workflow_and_delta(self):
+        from draft_ci_route import complete_delta, verify_required_workflow_blobs
+        from integration_premerge import Refusal, bind_pull
+
+        base, head, merge, tree = ("a"*40, "b"*40, "c"*40, "d"*40)
+        extra = ".github/workflows/terraform-offline-ci.yml"
+        ordinary = "docs/existing.json"
+        original = {path: ("100644", "blob", "e"*40) for path in (SAFETY, OFFLINE, extra, ordinary)}
+        proposal = original | {ordinary: ("100644", "blob", "f"*40)}
+        raw = {"base": {"sha": base, "ref": "integration/step3-v4", "repo": {"id": 7}},
+               "head": {"sha": head, "ref": "impl/test"}, "number": 4, "changed_files": 1,
+               "merge_commit_sha": merge}
+        api = MainReadOnly(lambda _path: {"behind_by": 0, "merge_base_commit": {"sha": base}})
+
+        def legacy(candidate):
+            records = [(dict(tree={"sha": "1"*40}), original),
+                       (dict(tree={"sha": tree}), candidate),
+                       (dict(tree={"sha": tree}, parents=[{"sha": base}, {"sha": head}]), candidate)]
+            with (patch("integration_premerge.current_pr", return_value=raw),
+                  patch("integration_premerge.tree_readback", side_effect=records)):
+                return bind_pull(api, {"number": 4}, base)[1]["entries"]
+
+        def new(candidate):
+            verify_required_workflow_blobs(original, candidate)
+            return complete_delta(original, candidate)
+
+        self.assertEqual(legacy(proposal), new(proposal))
+        for candidate, legacy_reason, read_only_reason in (
+            (proposal | {extra: ("100644", "blob", "f"*40)}, "workflow_changed", "required-workflow"),
+            (proposal | {".github/workflows/injected.yml": ("100644", "blob", "f"*40)},
+             "workflow_changed", "required-workflow"),
+            ({p: v for p, v in original.items() if p != ordinary}, "unsupported_change", "unsafe"),
+            (original | {ordinary: ("120000", "blob", "f"*40)}, "unsupported_change", "unsafe"),
+        ):
+            with self.subTest(legacy_reason=legacy_reason):
+                with self.assertRaisesRegex(Refusal, legacy_reason):
+                    legacy(candidate)
+                with self.assertRaisesRegex(Rejected, read_only_reason):
+                    new(candidate)

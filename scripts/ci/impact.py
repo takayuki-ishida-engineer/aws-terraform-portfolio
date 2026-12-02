@@ -598,9 +598,19 @@ class Analysis:
         return [step_id for step_id in self.steps.order if step_id in selected]
 
     def select(self, changes):
-        require(len(changes) <= self.mapping["max_changed_files"],
-                "too_many_changed_files:%d>%d (GitHub path filters evaluate at most 300; split the pull request)"
-                % (len(changes), self.mapping["max_changed_files"]))
+        large_decision = None
+        if len(changes) > self.mapping["max_changed_files"]:
+            require(self.main_proposal is not None and self.base is not None,
+                    "too_many_changed_files:%d>%d (protected main large FULL authorization required)"
+                    % (len(changes), self.mapping["max_changed_files"]))
+            from datetime import datetime, timezone
+            from main_fu_registry import LARGE_FULL_ANCHOR, large_full_scope
+            event_head, tested_tree = self.main_proposal
+            try:
+                large_decision = large_full_scope(self.base, self.head, event_head=event_head,
+                    tested_tree=tested_tree, changes=changes, now=datetime.now(timezone.utc))
+            except (integration_catalog.CatalogError, ValueError, TypeError) as error:
+                raise ImpactError(str(error)) from error
         rows, unmapped, chosen, risks = [], [], set(), collections.defaultdict(list)
         counts = {"changed_suites": [], "approved_reductions": []}
         for status, path in changes:
@@ -628,7 +638,11 @@ class Analysis:
             definitions, notes = changed_step_definitions(self.steps, self.base, self.mapping, self.selectable)
             chosen |= definitions
         selected = self.expand(chosen)
-        automatic = any(matches(path, self.full_ci_paths()) for path in changed_paths)
+        if large_decision:
+            selected = list(self.selectable)
+            notes.append("Exact protected main large FULL: " + large_decision)
+            risks["protected-main-large-full"].append(LARGE_FULL_ANCHOR)
+        automatic = large_decision is not None or any(matches(path, self.full_ci_paths()) for path in changed_paths)
         required = bool(risks)
         return {"selected": selected, "always": self.always,
                 "skipped": [step_id for step_id in self.selectable if step_id not in selected],
