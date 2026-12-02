@@ -10,7 +10,9 @@ import hashlib
 import json
 import re
 import subprocess
+from urllib.error import URLError
 from urllib.parse import parse_qsl, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from draft_large_change import full_coverage, independent_tree, local_tree
 from draft_trusted_manifest import FUS, identity, require, safe_path, verify_manifest
@@ -35,6 +37,11 @@ _MAIN_READ_QUERY = {"head_sha", "event", "check_name", "filter", "per_page", "pa
 QUALIFICATION_DIR = "docs/step3/qualification/"
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, target):
+        require(False, "main-read-redirect")
+
+
 class MainReadOnly:
     """Main-only GET capability. Its caller supplies the independently trusted reader."""
 
@@ -42,6 +49,34 @@ class MainReadOnly:
 
     def __init__(self, get_json):
         self._read = get_json
+
+    @classmethod
+    def from_github(cls, *, token=None):
+        """Use GitHub HTTPS GET with the caller's separately authorized read identity."""
+        require(token is None or isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", token),
+                "main-read-identity")
+        opener = build_opener(_NoRedirect())
+        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if token is not None:
+            headers["Authorization"] = "Bearer " + token
+
+        def get_json(path):
+            request = Request("https://api.github.com/repos/" + cls.repo + path, headers=headers, method="GET")
+            try:
+                with opener.open(request, timeout=20) as response:
+                    require(response.status == 200 and response.headers.get_content_type() == "application/json",
+                            "main-read-response")
+                    raw = response.read(4 * 1024 * 1024 + 1)
+            except URLError as error:
+                status = getattr(error, "code", None)
+                raise ValueError(f"main-read-http-{status}" if isinstance(status, int) else "main-read-transport") from None
+            require(len(raw) <= 4 * 1024 * 1024, "main-read-size")
+            try:
+                return strict_json(raw.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError):
+                raise ValueError("main-read-json") from None
+
+        return cls(get_json)
 
     def get(self, path):
         require(isinstance(path, str) and path.startswith("/") and not path.startswith("//"), "main-read-path")

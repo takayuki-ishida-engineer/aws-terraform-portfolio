@@ -1,15 +1,18 @@
 """Protected-main FU registry. Draft validation has no registration authority."""
 import argparse
 from collections import defaultdict
+from contextlib import ExitStack
 from datetime import datetime
-from hashlib import file_digest, sha256
+from hashlib import file_digest, sha1, sha256
 import importlib.util
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -38,6 +41,8 @@ HEX = re.compile(r"[a-f0-9]{64}")
 TF_SHA256 = "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc"
 AWS_PACKAGE = "registry.terraform.io/hashicorp/aws/terraform-provider-aws_6.72.0_linux_amd64.zip"
 AWS_SHA256 = "2ffb6b2caaf320b61b406cff192d6e4303b64e32990b69384a056fe5af3d015b"
+AWS_LOCK_SOURCE = "infra/services/dev/ca-central-1/api/.terraform.lock.hcl"
+AWS_LOCK_SHA256 = "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3"
 
 
 def need(condition, name):
@@ -195,6 +200,43 @@ def as_selection(rows):
     return {"registrations": rows, "path_steps": dict.fromkeys(files, [STEP]), "counts": {}}
 
 
+def prepare_offline_workspace(root, workspace):
+    """Copy only regular Terraform tree entries from the checked-out Git revision."""
+    command = ["git", "--no-replace-objects", "-C", str(root)]
+    tree = subprocess.run([*command, "ls-tree", "-r", "-z", "HEAD", "--", "infra"],
+                          check=True, capture_output=True, timeout=30).stdout
+    expected = {}
+    for item in tree.split(b"\0")[:-1]:
+        info, name = item.split(b"\t", 1)
+        mode, kind, oid = info.decode("ascii").split()
+        path = name.decode("utf-8")
+        need(mode == "100644" and kind == "blob" and safe_path(path), "main_fu_mock_git_mode")
+        expected[path] = oid
+    archive = subprocess.run([*command, "archive", "HEAD", "infra"],
+                             check=True, capture_output=True, timeout=30).stdout
+    paths, files = set(), set()
+    with tarfile.open(fileobj=BytesIO(archive), mode="r:") as source:
+        for entry in source:
+            path = entry.name.rstrip("/")
+            need((path == "infra" or path.startswith("infra/")) and safe_path(path)
+                 and path not in paths and (entry.isdir() or entry.isfile()), "main_fu_mock_workspace_entry")
+            paths.add(path)
+            if entry.isdir():
+                continue
+            raw = source.extractfile(entry).read()
+            blob = sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
+            need(expected.get(path) == blob, "main_fu_mock_workspace_blob")
+            files.add(path)
+            target = workspace / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+    need(files == set(expected), "main_fu_mock_workspace_inventory")
+    canonical = workspace / AWS_LOCK_SOURCE
+    need(canonical.is_file() and sha256(canonical.read_bytes()).hexdigest() == AWS_LOCK_SHA256,
+         "main_fu_offline_lock_pin")
+    return canonical.read_bytes()
+
+
 def offline_mock(path, ids):
     binary_value, mirror_value = (os.environ.get(name) for name in ("MAIN_FU_TERRAFORM_BINARY", "MAIN_FU_PROVIDER_MIRROR"))
     need(binary_value and mirror_value, "main_fu_offline_toolchain_required")
@@ -240,35 +282,45 @@ def execute_registry(root, rows):
             need(file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
                  and digest(file.read_text(encoding="utf-8")) == expected, "main_fu_checkout_test_bytes")
     passed = set()
-    for number, (name, ids) in enumerate(sorted(expectations.items())):
-        path = root / name
-        if path.suffix == ".py":
-            spec = importlib.util.spec_from_file_location(f"main_fu_registered_{number}", path)
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            spec.loader.exec_module(module)
-            suite = unittest.TestSuite()
-            for ident in sorted(ids):
-                class_name, method = ident.split(".")
-                cls = getattr(module, class_name)
-                need(issubclass(cls, unittest.TestCase) and method in unittest.defaultTestLoader.getTestCaseNames(cls),
-                     "main_fu_python_test_id")
-                suite.addTest(cls(method))
-            report = unittest.TextTestRunner().run(suite)
-            need(report.wasSuccessful() and report.testsRun == len(ids) and not report.skipped
-                 and not report.expectedFailures and not report.unexpectedSuccesses, "main_fu_python_outcome")
-        else:
-            need(name.endswith(".tftest.hcl"), "main_fu_test_kind")
-            directory = path.parent.parent
-            lock = directory / ".terraform.lock.hcl"
-            need(lock.is_file() and not lock.is_symlink(), "main_fu_locked_provider_required")
-            fixture = path.read_text()
-            need(fixture.count('mock_provider "aws"') == 1
-                 and set(re.findall(r'^run "([a-z0-9_]+)"', fixture, re.M)) == ids
-                 and re.findall(r"^\s*command\s*=\s*(\w+)", fixture, re.M) == ["plan"] * len(ids),
-                 "main_fu_mock_fixture_only")
-            offline_mock(path, ids)
-        passed.update(name + "::" + case for case in ids)
+    with ExitStack() as context:
+        mock_workspace = None
+        for number, (name, ids) in enumerate(sorted(expectations.items())):
+            path = root / name
+            if path.suffix == ".py":
+                spec = importlib.util.spec_from_file_location(f"main_fu_registered_{number}", path)
+                module = importlib.util.module_from_spec(spec)
+                sys.modules[spec.name] = module
+                spec.loader.exec_module(module)
+                suite = unittest.TestSuite()
+                for ident in sorted(ids):
+                    class_name, method = ident.split(".")
+                    cls = getattr(module, class_name)
+                    need(issubclass(cls, unittest.TestCase) and method in unittest.defaultTestLoader.getTestCaseNames(cls),
+                         "main_fu_python_test_id")
+                    suite.addTest(cls(method))
+                report = unittest.TextTestRunner().run(suite)
+                need(report.wasSuccessful() and report.testsRun == len(ids) and not report.skipped
+                     and not report.expectedFailures and not report.unexpectedSuccesses, "main_fu_python_outcome")
+            else:
+                need(name.endswith(".tftest.hcl"), "main_fu_test_kind")
+                if mock_workspace is None:
+                    mock_workspace = Path(context.enter_context(TemporaryDirectory(prefix="main-fu-mock-source-")))
+                    lock_bytes = prepare_offline_workspace(root, mock_workspace)
+                path = mock_workspace / name
+                fixture = path.read_text(encoding="utf-8")
+                need(digest(fixture) == digest((root / name).read_text(encoding="utf-8")), "main_fu_mock_git_identity")
+                lock = path.parent.parent / ".terraform.lock.hcl"
+                if lock.exists():
+                    need(lock.read_bytes() == lock_bytes, "main_fu_offline_lock_mismatch")
+                else:
+                    # Child modules do not own deployable provider locks.
+                    lock.write_bytes(lock_bytes)
+                need(len(re.findall(r'^mock_provider "aws"\s*\{', fixture, re.M)) == 1
+                     and set(re.findall(r'^run "([a-z0-9_]+)"', fixture, re.M)) == ids
+                     and re.findall(r"^\s*command\s*=\s*(\w+)", fixture, re.M) == ["plan"] * len(ids),
+                     "main_fu_mock_fixture_only")
+                offline_mock(path, ids)
+            passed.update(name + "::" + case for case in ids)
     result = {"fu_" + fu.lower() + "_draft": {"checks": 1 + len(set(row["test_ids"]) & passed)}
               for fu, row in rows.items()}
     need(all(result["fu_" + fu.lower() + "_draft"]["checks"] == len(row["test_ids"])

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from integration_catalog import CatalogError
 from main_fu_registry import (ANCHOR, DIRECTORIES, INVENTORY, STEP, active_registry, all_paths, as_selection, candidate_delta,
-                              digest, draft_inventory, execute_registry, main_pull, path)
+                              digest, draft_inventory, execute_registry, main_pull, path, prepare_offline_workspace)
 
 ROOT = Path(__file__).resolve().parents[2]
 HEAD = "a" * 40
@@ -143,6 +143,34 @@ class MainRegistry(unittest.TestCase):
             row["S1"]["test_sources"][name]=digest(skipped)
             with self.assertRaisesRegex(CatalogError,"main_fu_python_outcome"):
                 execute_registry(root,row)
+
+    def test_offline_workspace_refuses_an_unpinned_lock_or_export_filtered_tree(self):
+        from main_fu_registry import AWS_LOCK_SOURCE
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            source.mkdir()
+            stage = Path(tmp) / "stage"
+
+            def git(*args):
+                subprocess.run(["git", "-C", str(source), "-c", "user.name=Fixture",
+                                "-c", "user.email=fixture@example.invalid", *args],
+                               check=True, capture_output=True)
+
+            git("init", "--quiet")
+            lock = source / AWS_LOCK_SOURCE
+            lock.parent.mkdir(parents=True)
+            lock.write_text("unpinned content")
+            extra = source / "infra/fixture.txt"
+            extra.write_text("tracked")
+            git("add", ".")
+            git("commit", "-qm", "unapproved lock")
+            with self.assertRaisesRegex(CatalogError, "main_fu_offline_lock_pin"):
+                prepare_offline_workspace(source, stage)
+            (source / ".gitattributes").write_text("infra/fixture.txt export-ignore\n")
+            git("add", ".gitattributes")
+            git("commit", "-qm", "archive omits an input")
+            with self.assertRaisesRegex(CatalogError, "main_fu_mock_workspace_inventory"):
+                prepare_offline_workspace(source, stage)
 
     def test_delta_has_no_commit_self_reference_and_binds_actual_merge_tree(self):
         with TemporaryDirectory() as tmp:

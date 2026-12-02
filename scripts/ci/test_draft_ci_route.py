@@ -1,12 +1,15 @@
 from base64 import b64encode
 from datetime import datetime, timezone
 from hashlib import sha256
+from email.message import Message
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from draft_ci_route import MainReadOnly, REPOSITORY, SHARDS, full_and_offline, objects, observe
 from draft_trusted_manifest import FUS, Rejected, identity
@@ -24,6 +27,29 @@ class ExactRoute(unittest.TestCase):
                 reader.get(path)
         self.assertEqual(calls, ["/branches/main"])
         self.assertFalse(hasattr(reader, "status"))
+
+    def test_https_main_reader_get_is_pinned_to_github_and_never_leaks_http_body(self):
+        reply = BytesIO(b'{"protected":true}')
+        reply.status = 200
+        reply.headers = Message()
+        reply.headers["Content-Type"] = "application/json"
+        with patch("draft_ci_route.build_opener") as build:
+            client = build.return_value
+            client.open.return_value = reply
+            reader = MainReadOnly.from_github(token="fixture-token")
+            self.assertEqual(reader.get("/branches/main"), {"protected": True})
+            request = client.open.call_args.args[0]
+            self.assertEqual(request.get_method(), "GET")
+            self.assertEqual(request.full_url, "https://api.github.com/repos/" + REPOSITORY + "/branches/main")
+            self.assertEqual(request.get_header("Authorization"), "Bearer fixture-token")
+            handler = build.call_args.args[0]
+            with self.assertRaisesRegex(Rejected, "main-read-redirect"):
+                handler.redirect_request(request, None, 301, None, None, "https://elsewhere.invalid")
+            client.open.side_effect = HTTPError(request.full_url, 403, "fixture-token", {}, BytesIO(b"fixture-token"))
+            with self.assertRaisesRegex(ValueError, "^main-read-http-403$"):
+                reader.get("/branches/main/protection/required_status_checks")
+            with self.assertRaisesRegex(Rejected, "main-read-path"):
+                reader.get("/actions/runs/3/dispatches")
 
     def test_observe_binds_all_302_blobs_to_main_and_rejects_incomplete_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
