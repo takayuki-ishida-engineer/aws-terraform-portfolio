@@ -1,0 +1,2374 @@
+[
+ {
+  "fu": "S1",
+  "ordinal": 1,
+  "annex_test": "AC-05",
+  "witnesses": [
+   "G3-005"
+  ],
+  "class": "A",
+  "reason": "inherits G3-005"
+ },
+ {
+  "fu": "S1",
+  "ordinal": 2,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-08",
+   "AUD-83",
+   "AUD-91"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-08"
+ },
+ {
+  "fu": "S1",
+  "ordinal": 3,
+  "annex_test": "ST-05",
+  "witnesses": [
+   "G3-005"
+  ],
+  "class": "A",
+  "reason": "inherits G3-005"
+ },
+ {
+  "fu": "S1",
+  "ordinal": 4,
+  "annex_test": "ST-08",
+  "witnesses": [
+   "AUD-08",
+   "AUD-83",
+   "AUD-91"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-08"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 1,
+  "annex_test": "IX-01",
+  "witnesses": [
+   "AUD-45"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-45"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 2,
+  "annex_test": "KR-07",
+  "witnesses": [
+   "AUD-65"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-65"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 3,
+  "annex_test": "OP-02",
+  "witnesses": [
+   "AUD-82"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-82"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 4,
+  "annex_test": "OP-03",
+  "witnesses": [
+   "AUD-82"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-82"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 5,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-45"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-45"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 6,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-45"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-45"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 7,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-43",
+   "AUD-45",
+   "AUD-65",
+   "AUD-82",
+   "G3-011"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-43"
+ },
+ {
+  "fu": "S2",
+  "ordinal": 8,
+  "annex_test": "SC-06",
+  "witnesses": [
+   "G3-011"
+  ],
+  "class": "A",
+  "reason": "inherits G3-011"
+ },
+ {
+  "fu": "S3",
+  "ordinal": 1,
+  "annex_test": "IX-01",
+  "witnesses": [
+   "AUD-78"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-78"
+ },
+ {
+  "fu": "S3",
+  "ordinal": 2,
+  "annex_test": "OP-08",
+  "witnesses": [
+   "AUD-06",
+   "AUD-26",
+   "AUD-34"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-06"
+ },
+ {
+  "fu": "S3",
+  "ordinal": 3,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-78"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-78"
+ },
+ {
+  "fu": "S3",
+  "ordinal": 4,
+  "annex_test": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-06",
+   "AUD-26",
+   "AUD-34"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-06"
+ },
+ {
+  "fu": "S3",
+  "ordinal": 5,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-78"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-78"
+ },
+ {
+  "fu": "S3",
+  "ordinal": 6,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-06",
+   "AUD-26"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-06"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 1,
+  "annex_test": "AC-08",
+  "witnesses": [
+   "AUD-03",
+   "AUD-27",
+   "AUD-71"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-03"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 2,
+  "annex_test": "IX-01",
+  "witnesses": [
+   "AUD-71"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-71"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 3,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-27",
+   "AUD-69"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-27"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 4,
+  "annex_test": "KR-06",
+  "witnesses": [
+   "AUD-03",
+   "AUD-27"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-03"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 5,
+  "annex_test": "OP-04",
+  "witnesses": [
+   "AUD-69"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-69"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 6,
+  "annex_test": "P6-01",
+  "witnesses": [
+   "AUD-22"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-22"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 7,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-22",
+   "AUD-71"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-22"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 8,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-69"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-69"
+ },
+ {
+  "fu": "S4",
+  "ordinal": 9,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-22",
+   "AUD-69",
+   "AUD-71"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-22"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 1,
+  "annex_test": "IX-01",
+  "witnesses": [
+   "AUD-78"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-78"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 2,
+  "annex_test": "IX-04",
+  "witnesses": [
+   "AUD-79"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-79"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 3,
+  "annex_test": "OP-11",
+  "witnesses": [
+   "AUD-16",
+   "AUD-57",
+   "AUD-79"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-16"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 4,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-78"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-78"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 5,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-78"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-78"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 6,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-16",
+   "AUD-57"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-16"
+ },
+ {
+  "fu": "S5",
+  "ordinal": 7,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-79"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-79"
+ },
+ {
+  "fu": "S6",
+  "ordinal": 1,
+  "annex_test": "IX-02",
+  "witnesses": [
+   "AUD-53"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-53"
+ },
+ {
+  "fu": "S6",
+  "ordinal": 2,
+  "annex_test": "KR-07",
+  "witnesses": [
+   "AUD-65"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-65"
+ },
+ {
+  "fu": "S6",
+  "ordinal": 3,
+  "annex_test": "OP-01",
+  "witnesses": [
+   "AUD-20",
+   "AUD-53",
+   "AUD-54"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-20"
+ },
+ {
+  "fu": "S6",
+  "ordinal": 4,
+  "annex_test": "OP-02",
+  "witnesses": [
+   "AUD-82"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-82"
+ },
+ {
+  "fu": "S6",
+  "ordinal": 5,
+  "annex_test": "OP-03",
+  "witnesses": [
+   "AUD-20",
+   "AUD-53",
+   "AUD-82",
+   "AUD-89"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-20"
+ },
+ {
+  "fu": "S6",
+  "ordinal": 6,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-54",
+   "AUD-65",
+   "AUD-82"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-54"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 1,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "G3-003"
+  ],
+  "class": "A",
+  "reason": "inherits G3-003"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 2,
+  "annex_test": "P6-01",
+  "witnesses": [
+   "AUD-95"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-95"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 3,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 4,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 5,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-12",
+   "AUD-29",
+   "AUD-80",
+   "G2-007",
+   "G3-003"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 6,
+  "annex_test": "SC-06",
+  "witnesses": [
+   "AUD-12",
+   "AUD-29",
+   "AUD-95",
+   "G3-003"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 7,
+  "annex_test": "SC-07",
+  "witnesses": [
+   "AUD-12"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "S7",
+  "ordinal": 8,
+  "annex_test": "SC-08",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 1,
+  "annex_test": "AC-01",
+  "witnesses": [
+   "G3-004"
+  ],
+  "class": "A",
+  "reason": "inherits G3-004"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 2,
+  "annex_test": "AC-04",
+  "witnesses": [
+   "AUD-01",
+   "AUD-88"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-01"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 3,
+  "annex_test": "AC-05",
+  "witnesses": [
+   "G3-004"
+  ],
+  "class": "A",
+  "reason": "inherits G3-004"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 4,
+  "annex_test": "AC-06",
+  "witnesses": [
+   "G3-010"
+  ],
+  "class": "A",
+  "reason": "inherits G3-010"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 5,
+  "annex_test": "AC-07",
+  "witnesses": [
+   "AUD-44",
+   "G3-010"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-44"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 6,
+  "annex_test": "AC-13",
+  "witnesses": [
+   "AUD-93"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-93"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 7,
+  "annex_test": "AC-14",
+  "witnesses": [
+   "AUD-90"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-90"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 8,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-59"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-59"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 9,
+  "annex_test": "KR-05",
+  "witnesses": [
+   "AUD-74"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-74"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 10,
+  "annex_test": "KR-06",
+  "witnesses": [
+   "AUD-01",
+   "AUD-59",
+   "AUD-74",
+   "AUD-88"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-01"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 11,
+  "annex_test": "KR-07",
+  "witnesses": [
+   "AUD-58"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-58"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 12,
+  "annex_test": "OP-07",
+  "witnesses": [
+   "AUD-93"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-93"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 13,
+  "annex_test": "OP-13",
+  "witnesses": [
+   "AUD-90"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-90"
+ },
+ {
+  "fu": "S8",
+  "ordinal": 14,
+  "annex_test": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-93"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-93"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 1,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "G3-003"
+  ],
+  "class": "A",
+  "reason": "inherits G3-003"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 2,
+  "annex_test": "P6-01",
+  "witnesses": [
+   "AUD-95"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-95"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 3,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 4,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 5,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-75"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-75"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 6,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-12",
+   "AUD-29",
+   "AUD-75",
+   "AUD-80",
+   "G2-007",
+   "G3-003"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 7,
+  "annex_test": "SC-06",
+  "witnesses": [
+   "AUD-12",
+   "AUD-29",
+   "AUD-95",
+   "G3-003"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 8,
+  "annex_test": "SC-07",
+  "witnesses": [
+   "AUD-12"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "C1",
+  "ordinal": 9,
+  "annex_test": "SC-08",
+  "witnesses": [
+   "AUD-80",
+   "AUD-85"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 1,
+  "annex_test": "AC-02",
+  "witnesses": [
+   "AUD-68"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-68"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 2,
+  "annex_test": "AC-03",
+  "witnesses": [
+   "AUD-11",
+   "AUD-68"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-11"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 3,
+  "annex_test": "AC-04",
+  "witnesses": [
+   "AUD-68"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-68"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 4,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-61"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-61"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 5,
+  "annex_test": "KR-01",
+  "witnesses": [
+   "AUD-24"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-24"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 6,
+  "annex_test": "KR-02",
+  "witnesses": [
+   "AUD-24"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-24"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 7,
+  "annex_test": "KR-04",
+  "witnesses": [
+   "G3-009",
+   "G3-015"
+  ],
+  "class": "A",
+  "reason": "inherits G3-009"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 8,
+  "annex_test": "KR-06",
+  "witnesses": [
+   "AUD-61",
+   "G3-009"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-61"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 9,
+  "annex_test": "KR-07",
+  "witnesses": [
+   "AUD-58",
+   "G3-009"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-58"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 10,
+  "annex_test": "KR-08",
+  "witnesses": [
+   "AUD-24"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-24"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 11,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "G3-015"
+  ],
+  "class": "A",
+  "reason": "inherits G3-015"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 12,
+  "annex_test": "KR-11",
+  "witnesses": [
+   "AUD-11"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-11"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 13,
+  "annex_test": "OP-13",
+  "witnesses": [
+   "G3-015"
+  ],
+  "class": "A",
+  "reason": "inherits G3-015"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 14,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-91"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-91"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 15,
+  "annex_test": "SC-08",
+  "witnesses": [
+   "AUD-85"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-85"
+ },
+ {
+  "fu": "C2",
+  "ordinal": 16,
+  "annex_test": "ST-08",
+  "witnesses": [
+   "AUD-91"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-91"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 1,
+  "annex_test": "AC-04",
+  "witnesses": [
+   "AUD-51",
+   "AUD-87",
+   "AUD-88"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-51"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 2,
+  "annex_test": "KR-04",
+  "witnesses": [
+   "AUD-04",
+   "AUD-05",
+   "G3-009",
+   "G3-015"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-04"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 3,
+  "annex_test": "KR-05",
+  "witnesses": [
+   "AUD-04",
+   "AUD-05"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-04"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 4,
+  "annex_test": "KR-06",
+  "witnesses": [
+   "AUD-51",
+   "AUD-66",
+   "AUD-87",
+   "AUD-88",
+   "G3-009"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-51"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 5,
+  "annex_test": "KR-07",
+  "witnesses": [
+   "AUD-66",
+   "G3-009"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-66"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 6,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "G3-015"
+  ],
+  "class": "A",
+  "reason": "inherits G3-015"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 7,
+  "annex_test": "KR-12",
+  "witnesses": [
+   "AUD-52",
+   "AUD-62"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-52"
+ },
+ {
+  "fu": "C3",
+  "ordinal": 8,
+  "annex_test": "OP-13",
+  "witnesses": [
+   "G3-015"
+  ],
+  "class": "A",
+  "reason": "inherits G3-015"
+ },
+ {
+  "fu": "C4",
+  "ordinal": 1,
+  "annex_test": "IX-02",
+  "witnesses": [
+   "AUD-28",
+   "AUD-53",
+   "AUD-64",
+   "AUD-81"
+  ],
+  "class": "A+D",
+  "reason": "inherits AUD-81"
+ },
+ {
+  "fu": "C4",
+  "ordinal": 2,
+  "annex_test": "OP-01",
+  "witnesses": [
+   "AUD-20",
+   "AUD-28",
+   "AUD-53"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-20"
+ },
+ {
+  "fu": "C4",
+  "ordinal": 3,
+  "annex_test": "OP-02",
+  "witnesses": [
+   "AUD-82"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-82"
+ },
+ {
+  "fu": "C4",
+  "ordinal": 4,
+  "annex_test": "OP-03",
+  "witnesses": [
+   "AUD-20",
+   "AUD-53",
+   "AUD-82",
+   "AUD-89"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-20"
+ },
+ {
+  "fu": "C4",
+  "ordinal": 5,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-82"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-82"
+ },
+ {
+  "fu": "C4",
+  "ordinal": 6,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-81"
+  ],
+  "class": "A+D",
+  "reason": "inherits AUD-81"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 1,
+  "annex_test": "IX-04",
+  "witnesses": [
+   "AUD-21",
+   "AUD-55"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 2,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "AUD-77"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-77"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 3,
+  "annex_test": "OP-11",
+  "witnesses": [
+   "AUD-77"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-77"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 4,
+  "annex_test": "Rev6 fixtures: PF-*",
+  "witnesses": [
+   "AUD-21",
+   "AUD-55"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 5,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-91"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-91"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 6,
+  "annex_test": "ST-06",
+  "witnesses": [
+   "AUD-21",
+   "AUD-55"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "C5",
+  "ordinal": 7,
+  "annex_test": "ST-08",
+  "witnesses": [
+   "AUD-21",
+   "AUD-91"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 1,
+  "annex_test": "AC-04",
+  "witnesses": [
+   "AUD-51"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-51"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 2,
+  "annex_test": "KR-01",
+  "witnesses": [
+   "AUD-24",
+   "G3-001"
+  ],
+  "class": "A",
+  "reason": "inherits G3-001"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 3,
+  "annex_test": "KR-02",
+  "witnesses": [
+   "AUD-24",
+   "G3-001"
+  ],
+  "class": "A",
+  "reason": "inherits G3-001"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 4,
+  "annex_test": "KR-03",
+  "witnesses": [
+   "G3-002"
+  ],
+  "class": "B",
+  "reason": "inherits G3-002"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 5,
+  "annex_test": "KR-05",
+  "witnesses": [
+   "AUD-74"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-74"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 6,
+  "annex_test": "KR-06",
+  "witnesses": [
+   "AUD-51",
+   "AUD-74"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-51"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 7,
+  "annex_test": "KR-07",
+  "witnesses": [
+   "AUD-58"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-58"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 8,
+  "annex_test": "KR-08",
+  "witnesses": [
+   "AUD-24"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-24"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 9,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "G3-016"
+  ],
+  "class": "A",
+  "reason": "inherits G3-016"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 10,
+  "annex_test": "OP-03",
+  "witnesses": [
+   "G3-002"
+  ],
+  "class": "B",
+  "reason": "inherits G3-002"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 11,
+  "annex_test": "Rev6 fixtures: RS-*, CX-04, CX-04b",
+  "witnesses": [
+   "G3-002"
+  ],
+  "class": "B",
+  "reason": "inherits G3-002"
+ },
+ {
+  "fu": "C6",
+  "ordinal": 12,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "G3-016"
+  ],
+  "class": "A",
+  "reason": "inherits G3-016"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 1,
+  "annex_test": "AC-04",
+  "witnesses": [
+   "AUD-01",
+   "AUD-02",
+   "AUD-86"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-01"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 2,
+  "annex_test": "AC-09",
+  "witnesses": [
+   "AUD-40"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-40"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 3,
+  "annex_test": "IX-02",
+  "witnesses": [
+   "AUD-13"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-13"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 4,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-40",
+   "AUD-59",
+   "AUD-60",
+   "AUD-61",
+   "AUD-67"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-40"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 5,
+  "annex_test": "KR-06",
+  "witnesses": [
+   "AUD-01",
+   "AUD-02",
+   "AUD-59",
+   "AUD-60",
+   "AUD-61",
+   "AUD-67",
+   "AUD-86"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-01"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 6,
+  "annex_test": "KR-09",
+  "witnesses": [
+   "AUD-23"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-23"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 7,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-12",
+   "AUD-13"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 8,
+  "annex_test": "SC-06",
+  "witnesses": [
+   "AUD-12",
+   "AUD-13"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-12"
+ },
+ {
+  "fu": "O1",
+  "ordinal": 9,
+  "annex_test": "SC-07",
+  "witnesses": [
+   "AUD-02",
+   "AUD-12",
+   "AUD-67"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-02"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 1,
+  "annex_test": "AC-09",
+  "witnesses": [
+   "AUD-56"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-56"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 2,
+  "annex_test": "IX-01",
+  "witnesses": [
+   "AUD-72"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-72"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 3,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-30",
+   "AUD-42",
+   "AUD-56"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-30"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 4,
+  "annex_test": "OP-04",
+  "witnesses": [
+   "AUD-19",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-94"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 5,
+  "annex_test": "OP-07",
+  "witnesses": [
+   "AUD-19",
+   "AUD-92"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-92"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 6,
+  "annex_test": "OP-08",
+  "witnesses": [
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-94"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 7,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-30",
+   "AUD-42",
+   "AUD-72"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-30"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 8,
+  "annex_test": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-19",
+   "AUD-92",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-92"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 9,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-30",
+   "AUD-42",
+   "AUD-72"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-30"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 10,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-42"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-42"
+ },
+ {
+  "fu": "O2",
+  "ordinal": 11,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-56"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-56"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 1,
+  "annex_test": "IX-04",
+  "witnesses": [
+   "AUD-70"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-70"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 2,
+  "annex_test": "OP-04",
+  "witnesses": [
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-94"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 3,
+  "annex_test": "OP-05",
+  "witnesses": [
+   "AUD-31"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-31"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 4,
+  "annex_test": "OP-08",
+  "witnesses": [
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-94"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 5,
+  "annex_test": "OP-12",
+  "witnesses": [
+   "AUD-35"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-35"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 6,
+  "annex_test": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-31",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-31"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 7,
+  "annex_test": "Rev6 fixtures: PF-*",
+  "witnesses": [
+   "AUD-70"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-70"
+ },
+ {
+  "fu": "O3",
+  "ordinal": 8,
+  "annex_test": "ST-06",
+  "witnesses": [
+   "AUD-70"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-70"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 1,
+  "annex_test": "AC-13",
+  "witnesses": [
+   "AUD-93"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-93"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 2,
+  "annex_test": "OP-04",
+  "witnesses": [
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-94"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 3,
+  "annex_test": "OP-05",
+  "witnesses": [
+   "AUD-31"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-31"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 4,
+  "annex_test": "OP-06",
+  "witnesses": [
+   "AUD-32"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-32"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 5,
+  "annex_test": "OP-07",
+  "witnesses": [
+   "AUD-33",
+   "AUD-36",
+   "AUD-92",
+   "AUD-93"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-33"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 6,
+  "annex_test": "OP-08",
+  "witnesses": [
+   "AUD-34",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-34"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 7,
+  "annex_test": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-31",
+   "AUD-32",
+   "AUD-33",
+   "AUD-34",
+   "AUD-36",
+   "AUD-92",
+   "AUD-93",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-31"
+ },
+ {
+  "fu": "O4",
+  "ordinal": 8,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-43"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-43"
+ },
+ {
+  "fu": "O5",
+  "ordinal": 1,
+  "annex_test": "OP-14",
+  "witnesses": [
+   "AUD-37",
+   "AUD-38"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-37"
+ },
+ {
+  "fu": "O5",
+  "ordinal": 2,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-38"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-38"
+ },
+ {
+  "fu": "O5",
+  "ordinal": 3,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-37"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-37"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 1,
+  "annex_test": "AC-05",
+  "witnesses": [
+   "G3-005"
+  ],
+  "class": "A",
+  "reason": "inherits G3-005"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 2,
+  "annex_test": "IX-04",
+  "witnesses": [
+   "AUD-21",
+   "AUD-55",
+   "AUD-70",
+   "AUD-79"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 3,
+  "annex_test": "OP-11",
+  "witnesses": [
+   "AUD-79"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-79"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 4,
+  "annex_test": "Rev6 fixtures: PF-*",
+  "witnesses": [
+   "AUD-21",
+   "AUD-55",
+   "AUD-70"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 5,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-79",
+   "AUD-83"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-79"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 6,
+  "annex_test": "ST-05",
+  "witnesses": [
+   "G3-005"
+  ],
+  "class": "A",
+  "reason": "inherits G3-005"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 7,
+  "annex_test": "ST-06",
+  "witnesses": [
+   "AUD-21",
+   "AUD-55",
+   "AUD-70"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "O6",
+  "ordinal": 8,
+  "annex_test": "ST-08",
+  "witnesses": [
+   "AUD-21",
+   "AUD-83"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-21"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 1,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-69"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-69"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 2,
+  "annex_test": "OP-04",
+  "witnesses": [
+   "AUD-19",
+   "AUD-69",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-69"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 3,
+  "annex_test": "OP-07",
+  "witnesses": [
+   "AUD-19",
+   "AUD-36",
+   "AUD-92"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-92"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 4,
+  "annex_test": "OP-08",
+  "witnesses": [
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-94"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 5,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-69"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-69"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 6,
+  "annex_test": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+  "witnesses": [
+   "AUD-19",
+   "AUD-36",
+   "AUD-92",
+   "AUD-94"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-92"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 7,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-69"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-69"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 8,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-07"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-07"
+ },
+ {
+  "fu": "O7",
+  "ordinal": 9,
+  "annex_test": "SC-09",
+  "witnesses": [
+   "AUD-07"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-07"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 1,
+  "annex_test": "AC-02",
+  "witnesses": [
+   "AUD-18"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-18"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 2,
+  "annex_test": "AC-09",
+  "witnesses": [
+   "AUD-18"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-18"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 3,
+  "annex_test": "AC-11",
+  "witnesses": [
+   "AUD-46",
+   "AUD-47"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-46"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 4,
+  "annex_test": "IX-03",
+  "witnesses": [
+   "AUD-17"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-17"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 5,
+  "annex_test": "OP-10",
+  "witnesses": [
+   "AUD-15",
+   "AUD-17",
+   "AUD-46",
+   "AUD-47"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-15"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 6,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-15"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-15"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 7,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-15"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-15"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 8,
+  "annex_test": "SC-08",
+  "witnesses": [
+   "AUD-85"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-85"
+ },
+ {
+  "fu": "A1",
+  "ordinal": 9,
+  "annex_test": "SC-09",
+  "witnesses": [
+   "AUD-17"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-17"
+ },
+ {
+  "fu": "A2",
+  "ordinal": 1,
+  "annex_test": "OP-11",
+  "witnesses": [
+   "AUD-10",
+   "AUD-14",
+   "AUD-16",
+   "AUD-48",
+   "AUD-57"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-10"
+ },
+ {
+  "fu": "A2",
+  "ordinal": 2,
+  "annex_test": "OP-12",
+  "witnesses": [
+   "AUD-35"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-35"
+ },
+ {
+  "fu": "A2",
+  "ordinal": 3,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-10",
+   "AUD-16",
+   "AUD-57"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-10"
+ },
+ {
+  "fu": "A2",
+  "ordinal": 4,
+  "annex_test": "SC-04",
+  "witnesses": [
+   "AUD-10"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-10"
+ },
+ {
+  "fu": "A2",
+  "ordinal": 5,
+  "annex_test": "SC-09",
+  "witnesses": [
+   "AUD-14"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-14"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 1,
+  "annex_test": "AC-02",
+  "witnesses": [
+   "AUD-18",
+   "AUD-73"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-18"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 2,
+  "annex_test": "AC-09",
+  "witnesses": [
+   "AUD-18",
+   "AUD-49",
+   "AUD-73"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-18"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 3,
+  "annex_test": "AC-11",
+  "witnesses": [
+   "AUD-49",
+   "AUD-76"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-49"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 4,
+  "annex_test": "AC-14",
+  "witnesses": [
+   "AUD-09",
+   "AUD-50",
+   "AUD-90"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-09"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 5,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "AUD-50"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-50"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 6,
+  "annex_test": "OP-13",
+  "witnesses": [
+   "AUD-09",
+   "AUD-49",
+   "AUD-50",
+   "AUD-76",
+   "AUD-90"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-09"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 7,
+  "annex_test": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 8,
+  "annex_test": "SC-02",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 9,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-09"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-09"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 10,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-09",
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-09"
+ },
+ {
+  "fu": "A3",
+  "ordinal": 11,
+  "annex_test": "SC-08",
+  "witnesses": [
+   "AUD-80"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-80"
+ },
+ {
+  "fu": "A4",
+  "ordinal": 1,
+  "annex_test": "IX-04",
+  "witnesses": [
+   "AUD-41"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-41"
+ },
+ {
+  "fu": "A4",
+  "ordinal": 2,
+  "annex_test": "KR-10",
+  "witnesses": [
+   "AUD-77"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-77"
+ },
+ {
+  "fu": "A4",
+  "ordinal": 3,
+  "annex_test": "OP-11",
+  "witnesses": [
+   "AUD-77"
+  ],
+  "class": "B",
+  "reason": "inherits AUD-77"
+ },
+ {
+  "fu": "A4",
+  "ordinal": 4,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-41"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-41"
+ },
+ {
+  "fu": "A4",
+  "ordinal": 5,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-41"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-41"
+ },
+ {
+  "fu": "A5",
+  "ordinal": 1,
+  "annex_test": "AC-12",
+  "witnesses": [
+   "AUD-39"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-39"
+ },
+ {
+  "fu": "A5",
+  "ordinal": 2,
+  "annex_test": "CI-10",
+  "witnesses": [
+   "AUD-39"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-39"
+ },
+ {
+  "fu": "A5",
+  "ordinal": 3,
+  "annex_test": "OP-14",
+  "witnesses": [
+   "AUD-37",
+   "AUD-38"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-37"
+ },
+ {
+  "fu": "A5",
+  "ordinal": 4,
+  "annex_test": "SC-03",
+  "witnesses": [
+   "AUD-38"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-38"
+ },
+ {
+  "fu": "A5",
+  "ordinal": 5,
+  "annex_test": "SC-05",
+  "witnesses": [
+   "AUD-37"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-37"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 1,
+  "annex_test": "AC-01",
+  "witnesses": [
+   "G3-004"
+  ],
+  "class": "A",
+  "reason": "inherits G3-004"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 2,
+  "annex_test": "AC-02",
+  "witnesses": [
+   "AUD-18",
+   "AUD-73"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-18"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 3,
+  "annex_test": "AC-05",
+  "witnesses": [
+   "G3-004"
+  ],
+  "class": "A",
+  "reason": "inherits G3-004"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 4,
+  "annex_test": "AC-06",
+  "witnesses": [
+   "G3-010"
+  ],
+  "class": "A",
+  "reason": "inherits G3-010"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 5,
+  "annex_test": "AC-07",
+  "witnesses": [
+   "AUD-44",
+   "G3-010"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-44"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 6,
+  "annex_test": "AC-09",
+  "witnesses": [
+   "AUD-18",
+   "AUD-73"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-18"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 7,
+  "annex_test": "AC-12",
+  "witnesses": [
+   "AUD-39"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-39"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 8,
+  "annex_test": "AC-14",
+  "witnesses": [
+   "AUD-90"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-90"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 9,
+  "annex_test": "CI-10",
+  "witnesses": [
+   "AUD-39"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-39"
+ },
+ {
+  "fu": "A6",
+  "ordinal": 10,
+  "annex_test": "OP-13",
+  "witnesses": [
+   "AUD-90"
+  ],
+  "class": "A",
+  "reason": "inherits AUD-90"
+ }
+]

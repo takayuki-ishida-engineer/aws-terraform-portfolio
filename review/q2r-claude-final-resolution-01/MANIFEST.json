@@ -1,0 +1,38 @@
+{
+ "decision": "OD-Q2R-CLAUDE-FINAL-RESOLUTION-01",
+ "review_base": "0532a4e1dd91cddf56468b23a0227574df590112",
+ "publication_authorized": false,
+ "excluded_third_party_bodies": [
+  "AWS docs",
+  "TUF metadata bodies",
+  "Go toolchain",
+  "module zips",
+  "binary"
+ ],
+ "files": {
+  "g2-004-append-only-adapter.py.txt": {
+   "bytes": 2864,
+   "sha256": "a6149aceddb2f9148e7593ef5610f595adc2bfe51880c3a00d75781af924366c"
+  },
+  "gotufv05-main.go": {
+   "bytes": 6834,
+   "sha256": "80642d0929985221471d1ea96a1845548183c4d5c8a99450d70dcae5da01c7ff"
+  },
+  "obligation-classification.json": {
+   "bytes": 34201,
+   "sha256": "c4bcb5fbb13a097fa65812c002d88a1a2f3c5dcfdd723669ad8b3448e45ddcc2"
+  },
+  "resolution-items.json": {
+   "bytes": 8877,
+   "sha256": "20faf27867c341c1347da16bdf8872398cf0a5ecec866a105cd6f3f1e42b3cfb"
+  },
+  "verify-go-tuf-receipt.json": {
+   "bytes": 9080,
+   "sha256": "49e719c5d69af5ba8ffce3a1827b561a51b53d7fa983ce8a36bda7c13318ee54"
+  },
+  "witness-classification.json": {
+   "bytes": 27730,
+   "sha256": "706dc331f6250b1b11efa8e69d330f00b07616fccb659f0d1c13fead6284425e"
+  }
+ }
+}

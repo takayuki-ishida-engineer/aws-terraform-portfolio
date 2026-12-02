@@ -1,0 +1,1520 @@
+{
+ "AUD-01": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-02": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07",
+   "B-09"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07,B-09 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-03": {
+  "class": "A",
+  "fu": [
+   "S4"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-04": {
+  "class": "A",
+  "fu": [
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-05": {
+  "class": "A",
+  "fu": [
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-06": {
+  "class": "A",
+  "fu": [
+   "S3"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-07": {
+  "class": "A",
+  "fu": [
+   "O7"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-08": {
+  "class": "A",
+  "fu": [
+   "S1"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-09": {
+  "class": "A",
+  "fu": [
+   "A3"
+  ],
+  "blockers": [
+   "B-01",
+   "B-05",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-01,B-05,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-10": {
+  "class": "A",
+  "fu": [
+   "A2"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-11": {
+  "class": "A",
+  "fu": [
+   "C2"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-12": {
+  "class": "A",
+  "fu": [
+   "S7",
+   "C1",
+   "O1"
+  ],
+  "blockers": [
+   "B-05",
+   "B-09"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05,B-09 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-13": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-05",
+   "B-09"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05,B-09 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-14": {
+  "class": "B",
+  "fu": [
+   "A2"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 1,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 1)"
+ },
+ "AUD-15": {
+  "class": "A",
+  "fu": [
+   "A1"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-16": {
+  "class": "A",
+  "fu": [
+   "S5",
+   "A2"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-17": {
+  "class": "A",
+  "fu": [
+   "A1"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-18": {
+  "class": "A",
+  "fu": [
+   "A1",
+   "A3",
+   "A6"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-19": {
+  "class": "B",
+  "fu": [
+   "O2",
+   "O7"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 6,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 6)"
+ },
+ "AUD-20": {
+  "class": "A",
+  "fu": [
+   "S6",
+   "C4"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-21": {
+  "class": "A",
+  "fu": [
+   "C5",
+   "O6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-22": {
+  "class": "A",
+  "fu": [
+   "S4"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-23": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-24": {
+  "class": "B",
+  "fu": [
+   "C2",
+   "C6"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 5,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 5)"
+ },
+ "AUD-25": {
+  "class": "A",
+  "fu": [
+   "CI-INT-01"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 8,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-26": {
+  "class": "A",
+  "fu": [
+   "S3"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-27": {
+  "class": "A",
+  "fu": [
+   "S4"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-28": {
+  "class": "B",
+  "fu": [
+   "C4"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_PASS",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "AUD-29": {
+  "class": "A",
+  "fu": [
+   "S7",
+   "C1"
+  ],
+  "blockers": [
+   "B-05",
+   "B-09"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05,B-09 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-30": {
+  "class": "A",
+  "fu": [
+   "O2"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-31": {
+  "class": "A",
+  "fu": [
+   "O3",
+   "O4"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_EXISTING",
+  "readback_row": 7,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-32": {
+  "class": "A",
+  "fu": [
+   "O4"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 7,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-33": {
+  "class": "A",
+  "fu": [
+   "O4"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 7,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-34": {
+  "class": "A",
+  "fu": [
+   "S3",
+   "O4"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 7,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-35": {
+  "class": "A",
+  "fu": [
+   "O3",
+   "A2"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 7,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-36": {
+  "class": "B",
+  "fu": [
+   "O4",
+   "O7"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 6,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 6)"
+ },
+ "AUD-37": {
+  "class": "A",
+  "fu": [
+   "O5",
+   "A5"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-38": {
+  "class": "A",
+  "fu": [
+   "O5",
+   "A5"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 7,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-39": {
+  "class": "A",
+  "fu": [
+   "A5",
+   "A6"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-40": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-41": {
+  "class": "A",
+  "fu": [
+   "A4"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-42": {
+  "class": "A",
+  "fu": [
+   "O2"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-43": {
+  "class": "A",
+  "fu": [
+   "S2",
+   "O4"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-44": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "A6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-45": {
+  "class": "B",
+  "fu": [
+   "S2"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_PASS",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "AUD-46": {
+  "class": "A",
+  "fu": [
+   "A1"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-47": {
+  "class": "A",
+  "fu": [
+   "A1"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-48": {
+  "class": "B",
+  "fu": [
+   "A2"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 1,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 1)"
+ },
+ "AUD-49": {
+  "class": "A",
+  "fu": [
+   "A3"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-50": {
+  "class": "A",
+  "fu": [
+   "A3"
+  ],
+  "blockers": [
+   "B-01",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-01,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-51": {
+  "class": "A",
+  "fu": [
+   "C3",
+   "C6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-52": {
+  "class": "A",
+  "fu": [
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-53": {
+  "class": "B",
+  "fu": [
+   "S6",
+   "C4"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 2,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 2)"
+ },
+ "AUD-54": {
+  "class": "A",
+  "fu": [
+   "S6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-55": {
+  "class": "A",
+  "fu": [
+   "C5",
+   "O6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-56": {
+  "class": "A",
+  "fu": [
+   "O2"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-57": {
+  "class": "A",
+  "fu": [
+   "S5",
+   "A2"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-58": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "C2",
+   "C6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-59": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-60": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-61": {
+  "class": "A",
+  "fu": [
+   "C2",
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-62": {
+  "class": "A",
+  "fu": [
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-63": {
+  "class": "A",
+  "fu": [
+   "CI-INT-01"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 8,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-64": {
+  "class": "B",
+  "fu": [
+   "C4"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_PASS",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "AUD-65": {
+  "class": "A",
+  "fu": [
+   "S2",
+   "S6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-05",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-05,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-66": {
+  "class": "A",
+  "fu": [
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-67": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07",
+   "B-09"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07,B-09 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-68": {
+  "class": "A",
+  "fu": [
+   "C2"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-69": {
+  "class": "A",
+  "fu": [
+   "S4",
+   "O7"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-70": {
+  "class": "A",
+  "fu": [
+   "O3",
+   "O6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-71": {
+  "class": "B",
+  "fu": [
+   "S4"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 3,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 3)"
+ },
+ "AUD-72": {
+  "class": "A",
+  "fu": [
+   "O2"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-73": {
+  "class": "A",
+  "fu": [
+   "A3",
+   "A6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-74": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "C6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-75": {
+  "class": "A",
+  "fu": [
+   "C1"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-76": {
+  "class": "A",
+  "fu": [
+   "A3"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-77": {
+  "class": "B",
+  "fu": [
+   "C5",
+   "A4"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 1,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 1)"
+ },
+ "AUD-78": {
+  "class": "A",
+  "fu": [
+   "S3",
+   "S5"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-79": {
+  "class": "A",
+  "fu": [
+   "S5",
+   "O6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-80": {
+  "class": "A",
+  "fu": [
+   "S7",
+   "C1",
+   "A3"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-81": {
+  "class": "A+D",
+  "fu": [
+   "C4"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 7,
+  "reason": "Offline part A (ready-gate/old-link/create_before_destroy); live clause D: design return (split Decision)"
+ },
+ "AUD-82": {
+  "class": "A",
+  "fu": [
+   "S2",
+   "S6",
+   "C4"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-83": {
+  "class": "A",
+  "fu": [
+   "S1",
+   "O6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-84": {
+  "class": "B",
+  "fu": [
+   "CI-INT-01"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 8,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 8)"
+ },
+ "AUD-85": {
+  "class": "A",
+  "fu": [
+   "C1",
+   "C2",
+   "A1"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-86": {
+  "class": "A",
+  "fu": [
+   "O1"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-87": {
+  "class": "A",
+  "fu": [
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-88": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-89": {
+  "class": "B",
+  "fu": [
+   "S6",
+   "C4"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 2,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 2)"
+ },
+ "AUD-90": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "A3",
+   "A6"
+  ],
+  "blockers": [
+   "B-01",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-01,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-91": {
+  "class": "A",
+  "fu": [
+   "S1",
+   "C2",
+   "C5"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-92": {
+  "class": "A",
+  "fu": [
+   "O2",
+   "O4",
+   "O7"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 6,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-93": {
+  "class": "A",
+  "fu": [
+   "S8",
+   "O4"
+  ],
+  "blockers": [
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "AUD-94": {
+  "class": "A",
+  "fu": [
+   "O2",
+   "O3",
+   "O4",
+   "O7"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 6,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "AUD-95": {
+  "class": "A",
+  "fu": [
+   "S7",
+   "C1"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G2-001": {
+  "class": "B",
+  "fu": [
+   "SHARED_GUARD"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G2-002": {
+  "class": "A",
+  "fu": [
+   "CI-INT-01"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 8,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "G2-003": {
+  "class": "B",
+  "fu": [
+   "INT-00"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_SOURCE_PASS",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G2-004": {
+  "class": "A",
+  "fu": [
+   "SHARED_GUARD"
+  ],
+  "blockers": [],
+  "latest_local": "SCRATCH_ONLY_CANDIDATE",
+  "readback_row": 9,
+  "reason": "GUARD Writer Decision + append-only adapter; then hosted proof B"
+ },
+ "G2-005": {
+  "class": "B",
+  "fu": [
+   "SHARED_GUARD"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_SOURCE_AND_TEST",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G2-006": {
+  "class": "B",
+  "fu": [
+   "SHARED_GUARD"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 10,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 10)"
+ },
+ "G2-007": {
+  "class": "A",
+  "fu": [
+   "C1",
+   "S7"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G2-008": {
+  "class": "A",
+  "fu": [
+   "ACC-01"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_EXISTING",
+  "readback_row": 11,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "G2-009": {
+  "class": "B",
+  "fu": [
+   "SHARED_GUARD"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_SOURCE_AND_TEST",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G3-001": {
+  "class": "A",
+  "fu": [
+   "RT-01",
+   "C6"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-002": {
+  "class": "B",
+  "fu": [
+   "RT-01",
+   "C6"
+  ],
+  "blockers": [],
+  "latest_local": "SCOPED_OFFLINE_EVIDENCE",
+  "readback_row": 5,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row 5)"
+ },
+ "G3-003": {
+  "class": "A",
+  "fu": [
+   "C1",
+   "S7"
+  ],
+  "blockers": [
+   "B-05",
+   "B-09"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05,B-09 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-004": {
+  "class": "A",
+  "fu": [
+   "A6",
+   "S8"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-005": {
+  "class": "A",
+  "fu": [
+   "S1",
+   "O6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-006": {
+  "class": "B",
+  "fu": [
+   "INT-00"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_SOURCE_AND_TEST",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G3-007": {
+  "class": "A",
+  "fu": [
+   "INT-00"
+  ],
+  "blockers": [
+   "B-04"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-04 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-008": {
+  "class": "A",
+  "fu": [
+   "CI-INT-01"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_LOCAL",
+  "readback_row": 8,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "G3-009": {
+  "class": "A",
+  "fu": [
+   "C2",
+   "C3"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-010": {
+  "class": "A",
+  "fu": [
+   "A6",
+   "S8"
+  ],
+  "blockers": [
+   "B-02",
+   "B-03",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-02,B-03,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-011": {
+  "class": "A",
+  "fu": [
+   "S2"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-012": {
+  "class": "B",
+  "fu": [
+   "SHARED_GUARD"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_SOURCE_AND_TEST",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G3-013": {
+  "class": "A",
+  "fu": [
+   "ACC-01"
+  ],
+  "blockers": [],
+  "latest_local": "PARTIAL_EXISTING",
+  "readback_row": 11,
+  "reason": "no gate; implementation + pre-fixed offline test missing before Q3"
+ },
+ "G3-014": {
+  "class": "B",
+  "fu": [
+   "CI-INT-01"
+  ],
+  "blockers": [],
+  "latest_local": "LOCAL_PASS",
+  "readback_row": null,
+  "reason": "local evidence exists; remaining = hosted/exact-tree M6 or post-merge readback (row -)"
+ },
+ "G3-015": {
+  "class": "A",
+  "fu": [
+   "C2",
+   "C3"
+  ],
+  "blockers": [
+   "B-01",
+   "B-02",
+   "B-03",
+   "B-06",
+   "B-07"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-01,B-02,B-03,B-06,B-07 must resolve before Q3 freeze of P2 bytes"
+ },
+ "G3-016": {
+  "class": "A",
+  "fu": [
+   "RT-01",
+   "C6"
+  ],
+  "blockers": [
+   "B-05"
+  ],
+  "latest_local": "NONE",
+  "readback_row": null,
+  "reason": "Gate(s) B-05 must resolve before Q3 freeze of P2 bytes"
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "decision": "OD-Q2R-CLAUDE-FINAL-RESOLUTION-01",
+ "items": {
+  "1_VERIFY": {
+   "status": "RESOLVED_LOCAL (Go TUF 8/8); formal acceptance by Decision",
+   "evidence": "verify-go-tuf-receipt.json",
+   "residual": ["Go toolchain single-distribution digest (AC-GOTOOL-01 optional)", "Rekor inclusion for cosign v3.1.4 binary not executed (AC-REKOR-01)"],
+   "codex_tasks": [{"files": ["scripts/verify/gotufv05/main.go (new, VERIFY writer)", "scripts/verify/gotufv05/go.mod = Cosign v3.1.4 go.mod with module renamed", "scripts/verify/gotufv05/go.sum = Cosign go.sum 46338d09..."], "test": "8 cases, all_pass true, typed errors as receipt; GOPROXY=off, network none", "only_if": "VERIFY tool is to be kept in repo; otherwise receipt only"}],
+   "chatgpt_decision": "Accept Go TUF evidence and Cosign-matched closure (13 modules) as VERIFY V05 completion; decide whether Go toolchain single-source residual is NONBLOCKING; authorize AC-REKOR-01 if Rekor evidence is required for V02 binary path"
+  },
+  "2_B01_MWAA": {
+   "status": "SOLUTION_FIXED + FOLLOW_ON",
+   "findings": [
+    {"id": "B01-F1", "class": "A", "what": "infra/modules/mwaa_environment has no logging_configuration; AWS docs: Airflow logs must be enabled to reach CloudWatch (monitoring-airflow.html sha256 5c62e14c42e9a03c3a6160d44899cb0391b11aad1ace0d783a9018185c91e56c)", "fix": "add logging_configuration with dag_processing_logs, scheduler_logs, task_logs, webserver_logs, worker_logs {enabled=true, log_level=INFO}; extend q2r mock tests to assert all five enabled; keep PRIVATE_ONLY"},
+    {"id": "B01-F2", "class": "B", "what": "no DAG sources (data/dags absent at 01b6166); DAG compatibility cannot be measured", "fix": "A3 writer adds DAG(s) + pre-fixed positive/negative import tests; then isolated DAG import with existing 156-package lock 4d1a2a38... and Ubuntu python3.12 3.12.3-1ubuntu0.17 (already authorized within lock)"},
+    {"id": "B01-F3", "class": "C (candidate)", "what": "B-01 text requires an AWS-supported patched runtime; AWS lists 3.3.1 as latest (airflow-versions.html sha256 e1cd9205...). Official constraints mechanism makes pip refuse requirements conflicting with constraints (best-practices-dependencies.html sha256 9d2e2744...), so pinned vulnerable packages cannot be replaced while keeping the runtime. Clause depends on future AWS release = version-following", "fix": "Decision: Offline scope §30 NOT_AFFECTED_SCOPED (isolated DAG import, no network/webserver); managed-runtime packages recorded Live-only NONBLOCKING with trigger = new AWS runtime; KEV 0"}
+   ],
+   "offline_vs_managed": {"offline_blocking": 0, "managed_runtime": "AWS-managed base image + constraints, Live-only, NOT_VERIFIED"},
+   "chatgpt_decision": "Approve B01-F3 disposition and B01-F1 fix; keep B-01 formal HOLD until B01-F2 isolated DAG test passes"
+  },
+  "3_AUD-81": {
+   "status": "DECISION_PROPOSED (design return)",
+   "official_basis": {"api_gateway_v1_vpclink_status": "AVAILABLE|PENDING|DELETING|FAILED (API_VpcLink.html sha256 c8db034f...)", "vpc_link_v2": "INACTIVE after 60 days without traffic; ENIs deleted; requests fail until reprovisioned (http-api-vpc-links.html sha256 e6ff8416...)", "c4_resource": "aws_apigatewayv2_vpc_link (V2) in infra/modules/api_gateway_rest/private_integration"},
+   "proposal": {
+    "AUD-81 (Core, offline, mandatory for M6)": "ready gate rejects every state except AVAILABLE (INACTIVE, PENDING, FAILED, DELETING, unknown) on schema-exact synthetic GetVpcLink readbacks; replacement keeps old link until new link AVAILABLE (create_before_destroy + receipt ordering); traffic cut-over only after readiness",
+    "AUD-81-L (Live, mandatory for future Live acceptance, VL-01 register)": "live confirmation of INACTIVE->reactivation and old-link retention in a real account; NOT_VERIFIED in Portfolio; listed in Portfolio Complete statement as unverified Live (§01/§20)",
+    "no_reduction": "Live clause retained as a separate mandatory witness for a future Live scope; no waiver; no silent N/A"
+   },
+   "exact_change_scope": ["03_Witness_Traceability.json: AUD-81 acceptance_witness split into AUD-81 and AUD-81-L (requirement_class, current_gate)", "02_Implementation_Task_Contracts.json: C4 fu_packet acceptance_witnesses add AUD-81-L with Live gate", "Annexes are byte-identical in the PDF -> requires §24/§25 Design Delta Decision in Git or a PDF revision"],
+   "codex_tasks": [{"files": ["infra/modules/api_gateway_rest/private_integration/main.tf.json"], "change": "aws_apigatewayv2_vpc_link.rest lifecycle add create_before_destroy=true (keep precondition)", "test": "mock plan: subnet/SG change yields create-before-destroy order; existing q2r_mock 4/4 kept"}, {"files": ["readiness check source owning AUD-81 offline proof (Codex IMPLEMENTATION-QUALIFICATION-14 scope)"], "change": "enumerate AVAILABLE as sole ready state incl. INACTIVE", "test": "5 negative states + unknown + 1 positive"}],
+   "chatgpt_decision": "Adopt the split (Design Delta), keep AUD-81-L HOLD (Live excluded), allow M6 on AUD-81 offline"
+  },
+  "4_G2-004": {
+   "status": "SOLUTION_FIXED (adapter proposal; local run NOT_TESTED by Claude: guard denied extraction of scripts/local-workflow tree into scratch)",
+   "verified": {"patch_sha256": "6216baf90453a876d87793f8992da5c95250bc52be644e30978a1655dfd5acce", "candidate_tree": "738a804d997f6fdd4902eb576d69702f3fb929fb (reproduced)", "changed": ["scripts/local-workflow/handoff.py", "scripts/local-workflow/run.py"], "append_only_blob_unchanged": "f847394e5dbe3a6d3e3757e895df4126d3a9ac63"},
+   "root_cause": ["test_apply_runs_exact_saved_plan_after_confirmation asserts argv ['apply','-input=false',run.PLAN_FILE]; candidate applies /proc/self/fd/<n> sealed memfd", "FAKE_TERRAFORM lacks 'state pull' so current_state cannot equal approved (presence,lineage,serial) -> state_changed_before_dispatch"],
+   "proposal": "Append-only adapter block at end of test_local_workflow.py (g2-004-append-only-adapter.py.txt): extend FAKE_TERRAFORM with 'state pull' from FAKE_STATE_JSON and fail-closed sealed-memfd + byte-equality check before logging legacy argv; install via setUp wrapper on RunTests/PublishArtifactTests. Correction: inject FAKE_STATE_JSON/FAKE_PLAN_FILE into Workspace.env (terraform_environment uses env argument), not os.environ",
+   "invariants": ["original test bytes unchanged", "59 test count guard unchanged", "no relaxation of state recheck or seals", "adapter fails closed (exit 97)"],
+   "writer": "GUARD-01 (append-only precedent: guard_install_regression_fixture); run.py/handoff.py by LWG-01/CI-11 writer",
+   "exact_files": ["scripts/local-workflow/run.py (patch)", "scripts/local-workflow/handoff.py (patch)", "scripts/local-workflow/test_local_workflow.py (append-only block)"],
+   "test": "python3 scripts/local-workflow/test_local_workflow.py => 59 run, 0 fail/skip; plus negative: unsealed fd or changed plan bytes => apply refused",
+   "chatgpt_decision": "Approve GUARD append-only adapter Writer and the two-file patch scope"
+  },
+  "5_Temurin_B06": {
+   "temurin_jdk_only": {"status": "FOLLOW_ON (time gate)", "age_floor": "2026-12-02T20:39:00Z", "observed_at": "2026-12-02T18:02:52Z", "action": "after floor: acquire fixed digest 0b0ac5ea..., gpgv 3B04D753..., run java -version/-XshowSettings:properties under iso_run.sh; no classpath"},
+   "b06": {"established": "Glue embedded kafka client 3.9.2 (3849/3849 byte-identical), GHSA-5qcv outside range",
+     "local_resolvable": ["Snappy wrapper identity: match 40 retained class fingerprints against candidate snappy-java releases (AC-SNAPPY-01)", "Connect assembly: lenses assembly embeds connect-api 4.1.0 metadata, 9 byte-different classes, 3 missing descriptors -> identify exact connect-api build (AC-CONNECT-01)"],
+     "not_resolvable_from_public_info": ["MSK Connect managed worker effective classpath and classloader order (AWS-managed) -> Live-only, D for local proof; mandatory witness kept"]}
+  },
+  "6_artifacts": {
+   "scanner": "grype 0.122.1 (age met) + DB <=24h: AC-SCAN-01 after Chart/OCI acquisition",
+   "charts_12_oci_21": "qualify only artifacts of FUs in Core scope; order: Karpenter chart/controller -> cert-manager/privateca-issuer -> policy-controller -> observability add-ons; per artifact: digest, cosign verify (VERIFY now complete), SBOM/license, grype, offline render, CRD lock (AC-OCI-01)",
+   "awscc": "referenced only as D-07 candidate (capabilities.json:365, feature_flags.d/O2.json:29). Original GAP-01 fallback = Scheduler+Lambda. Minimal path: Decision D-07 = fallback -> AWSCC outside closure; if adopted, verify awscc 1.109.0 SUMS with HashiCorp key as done for aws 6.72.0"
+  },
+  "authorization_candidates": ["AC-REKOR-01", "AC-GOTOOL-01 (optional)", "AC-JDK-01 (after 20:39Z)", "AC-SNAPPY-01", "AC-CONNECT-01", "AC-OCI-01", "AC-SCAN-01", "AC-MWAA-01 (DAG import, existing lock)"]
+ }
+}

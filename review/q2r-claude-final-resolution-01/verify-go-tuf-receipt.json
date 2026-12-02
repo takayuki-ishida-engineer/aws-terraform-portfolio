@@ -1,0 +1,240 @@
+{
+ "decision": "OD-Q2R-CLAUDE-FINAL-RESOLUTION-01",
+ "review_base": "0532a4e1dd91cddf56468b23a0227574df590112",
+ "implementation_commit": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+ "implementation_tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+ "formal_gate_releases": 0,
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "item": "VERIFY V05-07..12 + positive (Go TUF)",
+ "result": "PASS 8/8",
+ "engine": "github.com/theupdateframework/go-tuf/v2 v2.4.2 metadata/updater (real Updater, TrustedMetadata); only Fetcher replaced (offline in-memory); UnsafeSetRefTime pins fixture time",
+ "ref_time": "2026-12-02T17:54:10Z",
+ "cases": [
+  {
+   "id": "POS-01",
+   "case": "full update from root v15 and verified target",
+   "expected": "ACCEPT",
+   "outcome": "ACCEPT",
+   "target_written": true,
+   "pass": true
+  },
+  {
+   "id": "POS-02",
+   "case": "valid cache reuse",
+   "expected": "ACCEPT",
+   "outcome": "ACCEPT",
+   "target_written": true,
+   "pass": true
+  },
+  {
+   "id": "V05-07",
+   "case": "root rollback (v15 served as v17)",
+   "expected": "REJECT",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrBadVersionNumber",
+   "error": "bad version number error: bad version number, expected 17, got 15",
+   "target_written": false,
+   "pass": true
+  },
+  {
+   "id": "V05-08",
+   "case": "freeze (timestamp expired)",
+   "expected": "REJECT",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrExpiredMetadata",
+   "error": "expired metadata error: timestamp.json is expired",
+   "target_written": false,
+   "pass": true
+  },
+  {
+   "id": "V05-09",
+   "case": "snapshot replay (v165 served for v166)",
+   "expected": "REJECT",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrBadVersionNumber",
+   "error": "bad version number error: expected 166, got 165",
+   "target_written": false,
+   "pass": true
+  },
+  {
+   "id": "V05-10",
+   "case": "root expired",
+   "expected": "REJECT",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrExpiredMetadata",
+   "error": "expired metadata error: final root.json is expired",
+   "target_written": false,
+   "pass": true
+  },
+  {
+   "id": "V05-11",
+   "case": "root threshold (2 of 3 required)",
+   "expected": "REJECT",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrUnsignedMetadata",
+   "error": "unsigned metadata error: Verifying root failed, not enough signatures, got 2, want 3",
+   "target_written": false,
+   "pass": true
+  },
+  {
+   "id": "V05-12",
+   "case": "wrong target digest (same length)",
+   "expected": "REJECT",
+   "outcome": "REJECT",
+   "error_type": "*metadata.ErrLengthOrHashMismatch",
+   "error": "length/hash verification error: hash verification failed - mismatch for algorithm sha256",
+   "target_written": false,
+   "pass": true
+  }
+ ],
+ "toolchain": {
+  "go": "1.27.4",
+  "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+  "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+  "published": "2026-11-10T16:48:48Z",
+  "osv_stdlib_1.27.4": 0,
+  "license": "BSD-3-Clause"
+ },
+ "closure_method": "harness go.mod require set = Cosign v3.1.4 go.mod (sha256 3ab9456629ccb0af80e0f2c5b197a0f09b9d83bfcc0152ec9add1e3499d86327, commit 0e48502cf5ef34e2e60bbd3617aa19945712f705); go.sum = Cosign go.sum (sha256 46338d09ce789b980c43551e67395f379e4ef25afbcce328e96624bd27365edd); local file GOPROXY admitting only (module,version) present in Cosign go.sum; GOSUMDB=off with seeded go.sum; go.sum unchanged after resolution",
+ "effective_closure": [
+  {
+   "module": "github.com/cenkalti/backoff/v5",
+   "version": "v5.0.3",
+   "h1": "h1:ZN+IMa753KfX5hd8vVaMixjnqRZ3y8CuJKRKj1xcsSM="
+  },
+  {
+   "module": "github.com/google/go-containerregistry",
+   "version": "v0.22.1",
+   "h1": "h1:RZuuSYhTvlDvtsK+NkutoCZ//C0X2ebLK8X8l3ULs84="
+  },
+  {
+   "module": "github.com/opencontainers/go-digest",
+   "version": "v1.0.0",
+   "h1": "h1:apOUWs51W5PlhuyGyz9FCeeBIOUDA/6nW8Oi/yOhh5U="
+  },
+  {
+   "module": "github.com/secure-systems-lab/go-securesystemslib",
+   "version": "v0.11.1",
+   "h1": "h1:ayahDPjfSIqKegyt5YVGEvQ7SAi72GHXTy+b2YjUd5w="
+  },
+  {
+   "module": "github.com/sigstore/protobuf-specs",
+   "version": "v0.5.2",
+   "h1": "h1:RSWWUY8QrVTxbYH00jY/jg2e7YnjzrpwP+PeHTMll0E="
+  },
+  {
+   "module": "github.com/sigstore/sigstore",
+   "version": "v1.11.1",
+   "h1": "h1:kPqGeoOk3IGCJH76ssgX5PKMm8mbHNnM9fhKLDc6M8E="
+  },
+  {
+   "module": "github.com/theupdateframework/go-tuf/v2",
+   "version": "v2.4.2",
+   "h1": "h1:w7976/W8uTwlsegP5nRymlpjPgrwSh+AXUf85is6nJk="
+  },
+  {
+   "module": "github.com/youmark/pkcs8",
+   "version": "v0.0.0-20240726163527-a2c0da244d78",
+   "h1": "h1:ilQV1hzziu+LLM3zUTJ0trRztfwgjqKnBWNtSRkbmwM="
+  },
+  {
+   "module": "golang.org/x/crypto",
+   "version": "v0.58.0",
+   "h1": "h1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54="
+  },
+  {
+   "module": "golang.org/x/sys",
+   "version": "v0.49.0",
+   "h1": "h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA="
+  },
+  {
+   "module": "golang.org/x/term",
+   "version": "v0.47.0",
+   "h1": "h1:cpyOwQkr2Nzxe2p6KnrTG7Ei2wtzjsuSjhpXXepZ/BM="
+  },
+  {
+   "module": "google.golang.org/genproto/googleapis/api",
+   "version": "v0.0.0-20260819154853-08b0e4226688",
+   "h1": "h1:ax2KzoSRIZU/M0cIxri3pKxy99vniH1PVxWC6si/eZI="
+  },
+  {
+   "module": "google.golang.org/protobuf",
+   "version": "v1.36.12",
+   "h1": "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc="
+  }
+ ],
+ "closure_checks": {
+  "modules": 13,
+  "h1_in_cosign_go_sum": "13/13",
+  "in_cosign_3.1.4_release_sbom": "13/13",
+  "sum.golang.org_h1_match": "13/13",
+  "unknown_or_outside_set": 0,
+  "stop_events": [
+   "subset go.mod selected genproto v0.0.0-20260727163830 not in Cosign go.sum -> stopped, corrected by using Cosign's full require set (no new module admitted)"
+  ]
+ },
+ "missing_three_reconciled": {
+  "github.com/sigstore/sigstore": "v1.11.1 linked",
+  "golang.org/x/crypto": "v0.58.0 linked (packages: internal/alias, internal/poly1305, salsa20/salsa, nacl/secretbox, pbkdf2, scrypt; no openpgp)",
+  "golang.org/x/sys": "v0.49.0 linked",
+  "additional_difference": "go-securesystemslib v0.11.1 (Cosign) vs v0.11.0 (go-tuf go.mod) - Cosign pin used"
+ },
+ "security": {
+  "osv": "only golang.org/x/crypto v0.58.0 GO-2026-5932 (x/crypto/openpgp) -> NOT_AFFECTED: package not in harness import graph (57 non-std packages)",
+  "kev": 0
+ },
+ "license": {
+  "Apache-2.0": [
+   "go-tuf/v2",
+   "sigstore",
+   "protobuf-specs",
+   "go-containerregistry",
+   "go-digest",
+   "genproto/googleapis/api"
+  ],
+  "MIT": [
+   "backoff/v5",
+   "go-securesystemslib",
+   "youmark/pkcs8"
+  ],
+  "BSD-3-Clause": [
+   "x/crypto",
+   "x/sys",
+   "x/term",
+   "protobuf"
+  ]
+ },
+ "age": "all module versions predate Cosign v3.1.4 tag 2026-10-20 (>=14 days); Go 1.27.4 eligible 2026-11-24",
+ "fixtures": {
+  "retrieved_utc": "2026-12-02T17:54:10Z",
+  "files": {
+   "14.targets.json": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
+   "15.root.json": "73747011d0857ada15479a16c4cae0f3ed03aac698b523b97e1de314ac9d9ca8",
+   "16.root.json": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+   "165.snapshot.json": "8f784ab614ec62bfdd5f568eb2a2e3011668449ba235ed4eb7befa99f8469933",
+   "166.snapshot.json": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
+   "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+   "timestamp.json": "cd8957adb281007fbdde44e43e81a0d6a1d163caac8372e5f617b4972cf388de"
+  },
+  "note": "root 15/16, snapshot 166, targets 14, trusted_root equal to Codex fixed digests; timestamp v850 replaces retired v845 (mutable URL); snapshot 165 used only for replay case"
+ },
+ "isolation": {
+  "harness": "review/q2r-artifact-qualification-02/iso_run.sh (sha256 cd4ae4c9662cb93f9b4e58f44b28728e505ce84e5100b71064b0d1eec0d55019)",
+  "network": "none (lo down)",
+  "build": "GOPROXY=off -trimpath CGO_ENABLED=0",
+  "cpu_s": 600,
+  "as_mib": 8192
+ },
+ "binary_sha256": "dc415c634bb1b91c4a26463350dda8a15d96923f4fad36b597dd5bef714786df",
+ "result_sha256": "6d553c3511945745115a2c5241b7eaa68937188b1c946d974c059f0828975c3b",
+ "buildinfo_sha256": "6c6fba0601fa6254c3708a493899efbde10fd9d1c2ca507d07a620247db9253d",
+ "harness_source": {
+  "main.go": "80642d0929985221471d1ea96a1845548183c4d5c8a99450d70dcae5da01c7ff"
+ },
+ "v02": {
+  "source_closure": "SATISFIED: GitHub (Cosign go.sum) + proxy.golang.org (bytes) + sum.golang.org (transparency log) agree for all 13 modules",
+  "go_toolchain": "single publisher distribution (go.dev); Go release tarballs carry no detached signature -> residual; alternative: golang.org/toolchain@v0.0.1-go1.27.4.linux-amd64 module h1 via sum.golang.org (needs AC-GOTOOL-01)",
+  "rekor": "NOT_EXECUTED here. Eligible as non-GitHub transparency evidence for cosign-linux-amd64 v3.1.4 only when verified by both qualified implementations with trusted_root 6494e21e (Rekor key from TUF): AC-REKOR-01"
+ },
+ "v05_common_matrix": "Python 12/12 (retained) + Cosign signature 6/6 (retained) + Go TUF 6/6 negatives and 2/2 positives (this receipt)"
+}
