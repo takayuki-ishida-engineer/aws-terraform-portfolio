@@ -1,0 +1,85 @@
+{
+ "decision": "OD-Q2R-ARTIFACT-HANDOVER-02",
+ "from": "Claude (independent qualification role)",
+ "to": "Codex (execution of qualification steps)",
+ "base_review_content": "review/q2r-artifact-qualification-02 (content of Claude candidate 49ecde64, re-authored for EP01)",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "rule": "Reuse every value below as fixed input. Do not re-research. Each execution step still needs its own Authorization (authorization-candidates.json). No formal Gate release, no hosted CI, no AWS.",
+ "deadlines_utc": {
+  "temurin_age_eligible": "2026-12-02T20:39:00Z",
+  "od_ho_06_reg_r2_expiry": "2026-12-04T16:25:00Z",
+  "ci_cons_security_record_expiry": "2026-12-04T20:27:00Z",
+  "cosign_v3_1_6_age_if_ever_needed": "2026-12-09T22:06:06Z"
+ },
+ "steps": [
+  {
+   "id": "H-01",
+   "goal": "VERIFY pair qualification (AC-VERIFY-01)",
+   "inputs": {
+    "cosign": {"version": "v3.1.4", "url": "https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64", "sha256": "424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa", "checksums_txt_sha256": "e70e59b328d52949b3a9ae3e0d04721ea8f380c4e91c28197aa91df02afbf4c0", "sbom_sha256": "7bf7fede0ef7d1b0c12efd1ffe8e7c1b50d894da8e21d4b838db6bcd9d66cb8b"},
+    "sigstore_python": {"version": "4.5.1", "lock": "sigstore-4.5.1.lock.txt", "lock_sha256": "333df6e71576798682c5c243f59d9a326185a715a9615a76cd569ac2c9a7f4c0", "install": "python3.13 -m venv <scratch>; pip install --require-hashes --no-deps --only-binary :all: -r sigstore-4.5.1.lock.txt"},
+    "tuf_root": {"version": 16, "sha256": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f", "path_non_github": "https://tuf-repo-cdn.sigstore.dev/16.root.json", "path_github": "https://raw.githubusercontent.com/sigstore/root-signing/main/metadata/root.json"}
+   },
+   "security": "Fixed in verify-qualification.json: cosign closure 8 OSV items all NOT_AFFECTED_SCOPED for offline verification; sigstore-python lock 0 findings; KEV 2026.11.30 hits 0. Re-check only on new Trigger.",
+   "procedure": ["Download each input by URL; reject on sha256 mismatch", "Pin root-signing commit SHA for path_github and record it", "Extract embedded roots of both clients; compare with root v16 chain", "Run V05 matrix in isolation: 1 positive + wrong digest/key/identity/issuer/transparency/timestamp + TUF rollback/freeze/replay/expiry; both implementations must agree with expected rejection reasons", "Record outputs as Evidence; no use of verifier for its own qualification"],
+   "pass": "sha256 match, both roots equal v16 chain, all V05 cases agree, isolation controls measured",
+   "codex_executable": "acquisition, digest, embedded-root extraction: YES; isolated execution: see codex_environment_limits"
+  },
+  {
+   "id": "H-02",
+   "goal": "Temurin 17.0.21.1+2 classpath readiness (AC-JDK-01)",
+   "inputs": {"archive": {"url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz", "sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4"}, "sig": {"sha256": "40ac93892c4b8c529de614298cd72508d9450490461ffc3e57ce1bb47743066f", "fingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"}, "independent_digest_path": "Adoptium API checksum equal (temurin-isolation.json)"},
+   "security": "Latest applicable advisory OpenJDK 2026-11-17 (affected 17.0.21.0.3 and earlier; 8 JDK17 CVEs, KEV 0). 17.0.21.1 = FIXED_BY_VERSION_ORDER. Remaining: confirm tag jdk-17.0.21.1+2 in adoptium/jdk17u contains the 2026-11-17 fixes (GitHub source, reachable from Codex).",
+   "procedure": ["Only after 2026-12-02T20:39:00Z", "gpgv verify with fingerprint above", "Run java -version and classpath checks only inside isolation (RLIMIT_AS 4096 MiB, bounded -Xmx)"],
+   "pass": "age met, signature valid, tag confirmation recorded, isolation measured, classpath report with 0 unknown jars"
+  },
+  {
+   "id": "H-03",
+   "goal": "B-06 static closure (AC-B06-01)",
+   "inputs": "16 entries already acquired by Codex (artifact-qualification.json b06_retained_release_archive_and_jars, with sha256). First: Glue converter 2.0.2 sha256 b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+   "known_findings": "kafka-clients 3.7.0 (via connect-api 3.7.0): GHSA-5qcv-4rpc-jp93 HIGH fixed 3.9.2/4.0.2/4.1.2; GHSA-2x2g-32r7-p4x8, GHSA-vgq5-3255-v292, GHSA-wf66-mphr-4c4r MODERATE; KEV 0",
+   "procedure": ["Static unzip listing of shaded jars (no execution)", "Map embedded packages/versions to OSV Maven", "Assert plugin ZIP does not bundle kafka-clients", "Classpath ABI check later under H-02 isolation"],
+   "codex_executable": "static parts YES"
+  },
+  {
+   "id": "H-04",
+   "goal": "B-01 MWAA DAG test (AC-MWAA-01)",
+   "inputs": {"airflow": "3.3.1", "python": "3.12 (/usr/bin/python3.12 python3.12-minimal 3.12.3-1ubuntu0.17 in Claude env; Codex must record its own interpreter package/version)", "constraints_sha256": "ecc0b5b2902beb8a2127e8d38776a3d43a7bb5ea68cf86a1d77db1b16841c699", "lock": "dagtest-3.3.1.lock.txt", "lock_sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce", "packages": 156},
+   "decision_pending": "Option A (Source/Offline acceptance with §30 NOT_AFFECTED_SCOPED, managed runtime residual) or Option B (HOLD) per mwaa-b01-candidate.json",
+   "procedure": ["Codex fixes DAG positive/negative cases and expected counts first", "pip install --require-hashes --only-binary :all: into scratch venv", "Run DAG import test only in isolation"]
+  },
+  {
+   "id": "H-05",
+   "goal": "B-02/B-03 OCI and chart qualification (AC-OCI-01, AC-SCAN-01)",
+   "inputs": "12 charts / 21 images with digests in Codex artifact-qualification.json; grype 0.122.1 tar.gz sha256 f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538 (age met 2026-12-02T14:14:20Z)",
+   "depends_on": "H-01 PASS",
+   "procedure": ["Fetch raw bodies by digest", "Verify signatures/attestations with VERIFY pair", "SBOM + license", "grype scan offline with DB fetched within 24h", "render with qualified helm offline; CRD lock"]
+  },
+  {
+   "id": "H-06",
+   "goal": "B-07 already resolved items (no re-run)",
+   "facts": "terraform 1.17.0 and terraform-provider-aws 6.72.0 SHA256SUMS: gpgv VALIDSIG signer 374EC75B485913604A831CC7C820C6D5CD27AB87, primary C874011F0AB405110D02105534365D9472D7468F, BADSIG negative. Update Codex record from NOT_VERIFIED to PUBLISHER_SIGNATURE_PASS. awscc 1.109.0 remains unchecked."
+  },
+  {
+   "id": "H-07",
+   "goal": "B-04 implementation inputs (no re-research)",
+   "facts": "See b04-resolution.json: unlisted controls are available; ca-central-1 unavailable 53 (FSBP 27, CIS 5.0.0 IAM.26). CloudTrail.2 MANDATORY_ENABLE; Cognito.1, RDS.38, RDS.39 NOT_IN_SELECTED_STANDARDS; ServiceCatalog.1 Change triggered, enable; WorkSpaces.1/.2 enable. IAM.26 and CloudFront.* = REGIONAL_EXCEPTION with source; CloudFront us-east-1 enablement needs separate Decision.",
+   "codex_action": "Replace matrix 54138596... rows CONTROL_SUPPORT_NOT_ESTABLISHED with documented availability; implement allow-list per b04-resolution.json"
+  },
+  {
+   "id": "H-08",
+   "goal": "Trust readback reuse",
+   "facts": "branch-protection-main.json (bfd58bee...) and ruleset-28391004.json (1838ade4...) are the strict readback originals; use as P1 negative-test fixtures. Codex credential returns 403 for this endpoint; do not retry."
+  }
+ ],
+ "isolation_spec": {
+  "required_controls": ["no network (no interface but lo, external/loopback/DNS denied)", "no credentials: empty environment from process start, home/root/tmp masked", "read-only input, bounded writable output", "CPU/AS/FSIZE/NOFILE limits, no core", "single visible process tree", "no docker socket"],
+  "claude_reference": "iso_run.sh + probe.py + iso_probe_result.json (measured PASS in Claude env)",
+  "codex_alternative_to_measure": "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g --cpus 2 --tmpfs /tmp:size=128m -v <input>:/in:ro -v <out>:/out with an image built FROM scratch containing only the verified binary (static Go cosign/grype) or host runtime libraries mounted read-only (JDK, python3.12). No external base image. Run probe.py equivalent and record the same measurements before any artifact execution."
+ },
+ "codex_environment_limits": [
+  {"item": "Linux user-namespace isolation (iso_run.sh)", "reason": "Codex: /proc/self/uid_map read-only (unshare exit 1)", "fallback": "docker alternative above if daemon permits; otherwise Claude environment"},
+  {"item": "GitHub classic branch protection readback", "reason": "Codex credential HTTP 403", "fallback": "reuse H-08 originals; fresh readback only from Claude env or Owner"},
+  {"item": "openjdk.org advisory pages", "reason": "Codex HTTP 403", "fallback": "reuse temurin-isolation.json digests/rows"}
+ ]
+}

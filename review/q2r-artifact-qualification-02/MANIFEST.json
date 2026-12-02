@@ -32,6 +32,10 @@
    "bytes": 1439,
    "sha256": "bfd58bee2d9f4f98de4033c24ebe60c5bc56c34af079a145eaa711e172ac89e2"
   },
+  "codex-handover.json": {
+   "bytes": 8913,
+   "sha256": "ad6e8e363dd20cd9fca31461a128d746879c6bd9df5b730903ca7d539253599b"
+  },
   "dagtest-3.3.1.lock.txt": {
    "bytes": 224258,
    "sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce"
@@ -72,5 +76,9 @@
    "bytes": 4784,
    "sha256": "099ad41256ab93037b4f7a7fc0ceefeafdb1e002e2bb6fae27f0651dc37c20e0"
   }
+ },
+ "handover": {
+  "decision": "OD-Q2R-ARTIFACT-HANDOVER-02",
+  "file": "codex-handover.json"
  }
 }
