@@ -1,5 +1,6 @@
 """Protected-main FU registry. Draft validation has no registration authority."""
 import argparse
+import ast
 from collections import defaultdict
 from contextlib import ExitStack
 from datetime import datetime
@@ -62,6 +63,19 @@ def all_paths():
     return {path(kind, fu) for kind in DIRECTORIES for fu in FUS}
 
 
+def declared_source_tests(name, source):
+    """Read the candidate's frozen test inventory without importing its code."""
+    if name.endswith(".py"):
+        cases = [f"{group.name}.{method.name}"
+                 for group in ast.parse(source, filename=name).body if isinstance(group, ast.ClassDef)
+                 for method in group.body if isinstance(method, ast.FunctionDef) and method.name.startswith("test_")]
+    else:
+        need(name.endswith(".tftest.hcl"), "main_fu_test_kind")
+        cases = re.findall(r'^run "([a-z0-9_]+)"', source, re.M)
+    need(bool(cases) and len(cases) == len(set(cases)), "main_fu_source_test_inventory")
+    return cases
+
+
 def draft_inventory(read, tracked):
     """Validate the 162 files and the declared test projection as data."""
     inventory = strict_json(read(INVENTORY))
@@ -84,7 +98,12 @@ def draft_inventory(read, tracked):
              "main_fu_writer_or_tests")
         need(all(safe_path(p) and p in tracked and HEX.fullmatch(pin)
                  for p, pin in row["test_sources"].items()), "main_fu_test_path")
-        need(all(digest(read(p)) == pin for p, pin in row["test_sources"].items()), "main_fu_test_source")
+        exact_ids = [fu + "/catalog-contract"]
+        for name, pin in row["test_sources"].items():
+            source = read(name)
+            need(digest(source) == pin, "main_fu_test_source")
+            exact_ids.extend(f"{name}::{case}" for case in declared_source_tests(name, source))
+        need(set(exact_ids) == set(row["test_ids"]), "main_fu_source_test_inventory")
         need(type(row["historic"]) is bool and re.fullmatch(r"[a-f0-9]{40}", row["source_revision"]),
              "main_fu_source_revision")
         docs = {kind: strict_json(read(path(kind, fu))) for kind in DIRECTORIES}

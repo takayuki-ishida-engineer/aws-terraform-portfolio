@@ -118,6 +118,24 @@ class Journal:
                 id INTEGER PRIMARY KEY, operation_id TEXT NOT NULL REFERENCES operations(operation_id),
                 happened_at INTEGER NOT NULL, original_id TEXT, transition TEXT NOT NULL,
                 evidence_digest TEXT, external_id TEXT)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS block_event_update BEFORE UPDATE ON events
+                BEGIN SELECT RAISE(ABORT,'immutable-journal-event'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS block_event_delete BEFORE DELETE ON events
+                BEGIN SELECT RAISE(ABORT,'immutable-journal-event'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS block_event_replacement BEFORE INSERT ON events
+                WHEN EXISTS (SELECT 1 FROM events WHERE id=NEW.id)
+                BEGIN SELECT RAISE(ABORT,'immutable-journal-event'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS block_approval_identity_update
+                BEFORE UPDATE OF operation_id,approval_id,kind,payload,request_digest,deadline,source_queue,replay_key
+                ON operations BEGIN SELECT RAISE(ABORT,'immutable-approval-binding'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS block_operation_delete BEFORE DELETE ON operations
+                BEGIN SELECT RAISE(ABORT,'immutable-approval-binding'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS block_operation_replacement BEFORE INSERT ON operations
+                WHEN EXISTS (SELECT 1 FROM operations WHERE operation_id=NEW.operation_id
+                    OR approval_id=NEW.approval_id OR replay_key=NEW.replay_key OR execution_id=NEW.execution_id
+                    OR (kind='RB07' AND closed=0 AND NEW.kind='RB07' AND NEW.closed=0
+                        AND source_queue=NEW.source_queue))
+                BEGIN SELECT RAISE(ABORT,'journal-identity-or-writer-conflict'); END""")
 
     @contextmanager
     def transaction(self):

@@ -57,7 +57,7 @@ class MainRegistry(unittest.TestCase):
         self.assertEqual(len(self.draft),27)
         self.assertEqual(len(all_paths()),162)
         self.assertEqual({k for k,v in self.draft.items() if v["historic"]},{"A6","C1","O2","S2"})
-        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()),244)
+        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()),245)
         self.assertTrue(all(as_selection(self.draft)["path_steps"][p] == [STEP] for p in all_paths()))
 
     def test_unregistered_or_non_main_never_uses_proposal_anchor(self):
@@ -143,6 +143,21 @@ class MainRegistry(unittest.TestCase):
             row["S1"]["test_sources"][name]=digest(skipped)
             with self.assertRaisesRegex(CatalogError,"main_fu_python_outcome"):
                 execute_registry(root,row)
+
+    def test_inventory_refuses_a_dropped_case_even_with_agreeing_fragment_and_counts(self):
+        inventory = json.loads((ROOT / INVENTORY).read_bytes())
+        fu = "O4"
+        row = inventory["rows"][fu]
+        row["test_ids"].pop()
+        verification = json.loads(self.head.read(path("verification", fu)))
+        verification["checks"][STEP] = row["test_ids"]
+        counts = json.loads(self.head.read(path("expected-counts", fu)))
+        counts["suites"]["fu_o4_draft"]["checks"] = len(row["test_ids"])
+        mutant = Tree(self.files, {INVENTORY: json.dumps(inventory),
+                                   path("verification", fu): json.dumps(verification),
+                                   path("expected-counts", fu): json.dumps(counts)})
+        with self.assertRaisesRegex(CatalogError, "main_fu_source_test_inventory"):
+            draft_inventory(mutant.read, mutant.fileset)
 
     def test_offline_workspace_refuses_an_unpinned_lock_or_export_filtered_tree(self):
         from main_fu_registry import AWS_LOCK_SOURCE

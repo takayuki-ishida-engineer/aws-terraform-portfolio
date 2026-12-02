@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from draft_ci_route import MainReadOnly, REPOSITORY, SHARDS, full_and_offline, objects, observe
+from draft_ci_route import OFFLINE, SAFETY, MainReadOnly, REPOSITORY, SHARDS, full_and_offline, objects, observe
 from draft_trusted_manifest import FUS, Rejected, identity
 
 
@@ -50,6 +50,16 @@ class ExactRoute(unittest.TestCase):
                 reader.get("/branches/main/protection/required_status_checks")
             with self.assertRaisesRegex(Rejected, "main-read-path"):
                 reader.get("/actions/runs/3/dispatches")
+
+    def test_required_workflow_identity_has_no_candidate_replacement_or_missing_pin(self):
+        from draft_ci_route import verify_required_workflow_blobs
+        baseline = {SAFETY: ("100644", "blob", "a" * 40), OFFLINE: ("100644", "blob", "b" * 40)}
+        verify_required_workflow_blobs(baseline, baseline.copy())
+        for candidate in ({SAFETY: baseline[SAFETY]},
+                          baseline | {OFFLINE: ("100644", "blob", "c" * 40)},
+                          baseline | {SAFETY: ("120000", "blob", "a" * 40)}):
+            with self.subTest(candidate=candidate), self.assertRaisesRegex(Rejected, "required-workflow"):
+                verify_required_workflow_blobs(baseline, candidate)
 
     def test_observe_binds_all_302_blobs_to_main_and_rejects_incomplete_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -93,6 +103,8 @@ class ExactRoute(unittest.TestCase):
                                coverage=coverage))
             plan_path = "docs/step3/qualification/main-plan.json"
             put(plan_path, plan)
+            for path in (SAFETY, OFFLINE):
+                put(path, b"name: trusted workflow fixture\n")
             git("add", ".")
             git("commit", "-qm", "base")
             base = revision("rev-parse", "HEAD")

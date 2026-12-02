@@ -281,3 +281,24 @@ class RunbookJournal(unittest.TestCase):
                 with self.assertRaisesRegex(Refused, "journal-identity"):
                     self.journal.reconcile_ssm(spec.request.operation_id, **kwargs)
                 self.assertNotIn("execution", self.journal.ssm_projection(spec.request.operation_id))
+
+    def test_audit_and_approval_history_survives_direct_dml_and_replace(self):
+        lease = self.open_replay()
+        self.journal = Journal(self.path)
+        operation = lease.operation_id
+        # SQLite REPLACE can otherwise delete an existing row without running
+        # its DELETE triggers when recursive triggers are disabled.
+        with sqlite3.connect(self.path) as db:
+            db.execute("PRAGMA recursive_triggers=OFF")
+            for statement in ("UPDATE events SET transition='forged' WHERE id=1",
+                              "DELETE FROM events WHERE id=1",
+                              "INSERT OR REPLACE INTO events SELECT * FROM events WHERE id=1",
+                              "DELETE FROM operations WHERE operation_id=?",
+                              "UPDATE operations SET deadline=0 WHERE operation_id=?",
+                              "INSERT OR REPLACE INTO operations SELECT * FROM operations WHERE operation_id=?"):
+                args = (operation,) if "?" in statement else ()
+                with self.subTest(statement=statement), self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(statement, args)
+            self.assertEqual(db.execute("SELECT transition FROM events WHERE id=1").fetchone(),
+                             ("APPROVAL_CONSUMED_AND_INVENTORY_RESERVED",))
+        self.assertTrue(self.send(lease, "m1", 1))

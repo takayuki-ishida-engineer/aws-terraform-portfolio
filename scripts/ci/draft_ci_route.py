@@ -141,6 +141,14 @@ def complete_delta(before, after):
     return delta
 
 
+def verify_required_workflow_blobs(base_files, head_files):
+    """The two required checks must run the same workflow bytes as protected main."""
+    for path in (SAFETY, OFFLINE):
+        base = base_files.get(path)
+        require(base is not None and base[:2] == ("100644", "blob") and head_files.get(path) == base,
+                "required-workflow-missing-or-changed")
+
+
 def bind_main_pull(api, event, base, repo):
     number = event["number"]
     require(type(number) is int and number > 0 and event["action"] in EVENTS, "pull-event")
@@ -166,6 +174,7 @@ def bind_main_pull(api, event, base, repo):
     base_commit, base_files = complete_tree(api, base)
     head_commit, head_files = complete_tree(api, head)
     merge_commit, merge_files = complete_tree(api, merge)
+    verify_required_workflow_blobs(base_files, head_files)
     tree = head_commit["tree"]["sha"]
     require([p["sha"] for p in merge_commit["parents"]] == [base, head]
             and merge_commit["tree"]["sha"] == tree and merge_files == head_files, "pull-test-tree")

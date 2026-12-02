@@ -48,7 +48,8 @@
       "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_waiting_and_success_are_distinct_and_terminal_is_immutable",
       "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_two_contenders_get_only_one_lease",
       "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unknown_send_reconciles_with_exact_receipt_after_lease_takeover",
-      "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused"
+      "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused",
+      "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_audit_and_approval_history_survives_direct_dml_and_replace"
     ]
   },
   "annex_test_ids": [
