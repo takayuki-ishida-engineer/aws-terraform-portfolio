@@ -1,0 +1,195 @@
+{
+  "preflight": {
+    "status": "C_RECLASSIFIED",
+    "reason": [
+      "Approved standalone go-tuf envelope does not contain Cosign compiled dependency pins.",
+      "Standalone golang.org/x/crypto v0.50.0 and x/sys v0.43.0 have official flags. Exact package/symbol reachability and complete License and Trust disposition of the target graph remain unresolved."
+    ],
+    "official_go_sha256_matches": true,
+    "go_age": "PASS",
+    "exact_cosign_pins_absent_from_approved_envelope": [
+      {
+        "module": "github.com/sigstore/sigstore",
+        "version": "v1.11.1"
+      },
+      {
+        "module": "golang.org/x/crypto",
+        "version": "v0.58.0"
+      },
+      {
+        "module": "golang.org/x/sys",
+        "version": "v0.49.0"
+      }
+    ],
+    "fixed_manifest": {
+      "path": "retained:verify-acquisition-manifest.json",
+      "bytes": 19169,
+      "sha256": "c7932a88d1d0e06fdd5fdf76de498455df2e3624e2b700f9e88db380b5e84fb8"
+    },
+    "cosign_source_go_mod": {
+      "path": "retained:cosign-go.mod",
+      "bytes": 15818,
+      "sha256": "3ab9456629ccb0af80e0f2c5b197a0f09b9d83bfcc0152ec9add1e3499d86327"
+    },
+    "osv": {
+      "path": "retained:osv-fixed-classification.json",
+      "bytes": 2165,
+      "sha256": "96a4cb1c85dcb944055c73850f051250303e434037213b49b9c26d9d657f3a0e"
+    },
+    "go_db_affected_imports": {
+      "path": "retained:verify-go-db-advisories.json",
+      "bytes": 17752,
+      "sha256": "967c1c0b03b8a6353b65f580f0600ef268359010ab1ffbdf53a146ceed3c37e8"
+    },
+    "evidence_reuse": {
+      "V02_publisher": {
+        "path": "retained:v02-publisher.json",
+        "bytes": 367,
+        "sha256": "afd3c54fcbfc69cfc3422eb24f747bdb7db8ac3adbeddab30accca34c7ccb674"
+      },
+      "signature_cases_6_and_prior_matrix": {
+        "path": "retained:qualification-status.json",
+        "bytes": 4390,
+        "sha256": "7b5de2f4abf86c1c54fb1723c6746aafd9bfd7d21eaf88e848298417ec374ab1"
+      },
+      "prior_Python_TUF_cases_4": {
+        "path": "retained:h01-python-v05-more.json",
+        "bytes": 621,
+        "sha256": "0c933e477fce8135bc48c14baa024ccca15d400f2cff95b2978a1fb7a8fc2b64"
+      }
+    },
+    "new_python": {
+      "engine": "python-tuf",
+      "isolation": {
+        "docker_socket": "absent",
+        "effective_caps": 0,
+        "external_socket": "denied",
+        "inherited_environment_keys": 0,
+        "interfaces": [
+          "lo"
+        ],
+        "ipv4_routes": 0,
+        "network": "none"
+      },
+      "positive_full_target": "PASS",
+      "positive_valid_cache_reuse": "PASS",
+      "v05_11_threshold": {
+        "result": "REJECT",
+        "retained_authorized_signatures": 2,
+        "threshold": 3
+      },
+      "v05_12_wrong_target_digest": {
+        "result": "REJECT",
+        "same_length": true,
+        "target_written": false
+      },
+      "version": "7.0.1"
+    },
+    "v05_matrix": [
+      {
+        "id": "V05-01",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "REJECT_RETAINED_COSIGN"
+      },
+      {
+        "id": "V05-02",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "REJECT_RETAINED_COSIGN"
+      },
+      {
+        "id": "V05-03",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "REJECT_RETAINED_COSIGN"
+      },
+      {
+        "id": "V05-04",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "REJECT_RETAINED_COSIGN"
+      },
+      {
+        "id": "V05-05",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "REJECT_RETAINED_COSIGN"
+      },
+      {
+        "id": "V05-06",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "REJECT_RETAINED_COSIGN"
+      },
+      {
+        "id": "V05-07",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "NOT_TESTED_GO"
+      },
+      {
+        "id": "V05-08",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "NOT_TESTED_GO"
+      },
+      {
+        "id": "V05-09",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "NOT_TESTED_GO"
+      },
+      {
+        "id": "V05-10",
+        "Python": "REJECT_RETAINED",
+        "Cosign_or_Go": "NOT_TESTED_GO"
+      },
+      {
+        "id": "V05-11",
+        "Python": "REJECT_MEASURED",
+        "Cosign_or_Go": "NOT_TESTED_GO"
+      },
+      {
+        "id": "V05-12",
+        "Python": "REJECT_MEASURED",
+        "Cosign_or_Go": "NOT_TESTED_GO"
+      }
+    ],
+    "equivalence": "Same production go-tuf Updater and TrustedMetadata source at v2.4.2, with replaced Fetcher only by design. Effective dependencies and actual CLI integration equivalence remain unproven. Source evidence and already retained V02 do not authorize the new executable.",
+    "toolchain_archives_acquired": 0,
+    "new_module_archives_acquired": 0,
+    "new_go_builds": 0,
+    "new_go_runs": 0,
+    "required_change": "A new approved exact Cosign-matched and security-dispositioned dependency envelope, completed Trust/License receipts, and execution in the approved network-none route. Do not retry with unchanged pins."
+  },
+  "python_offline": {
+    "engine": "python-tuf",
+    "isolation": {
+      "docker_socket": "absent",
+      "effective_caps": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "network": "none"
+    },
+    "positive_full_target": "PASS",
+    "positive_valid_cache_reuse": "PASS",
+    "v05_11_threshold": {
+      "result": "REJECT",
+      "retained_authorized_signatures": 2,
+      "threshold": 3
+    },
+    "v05_12_wrong_target_digest": {
+      "result": "REJECT",
+      "same_length": true,
+      "target_written": false
+    },
+    "version": "7.0.1"
+  },
+  "signing_full_equivalence": "NOT_MEASURED_FOR_GO_TUF",
+  "acquisition_manifest_public_copy": "verify-acquisition-manifest.json",
+  "prior_public_verifier_packet": {
+    "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+    "path": "review/q2r-artifact-qualification-02/verify-qualification.json",
+    "blob": "3cf6026844ab9293fa27fe5943dc7dd1556e7d7b",
+    "sha256": "099ad41256ab93037b4f7a7fc0ceefeafdb1e002e2bb6fae27f0651dc37c20e0",
+    "size_bytes": 4784,
+    "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/verify-qualification.json"
+  },
+  "reopen_when": "New governed exact effective Cosign pins, independent Trust/Security/License disposition, qualified build and network-none run. Keep the common 12-case matrix."
+}

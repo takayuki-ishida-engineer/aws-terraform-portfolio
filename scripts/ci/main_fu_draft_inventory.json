@@ -219,12 +219,13 @@
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit",
         "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_documented_control_and_config_exclusions",
         "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_substituted_regional_manifest_is_refused",
-        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable"
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable",
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_reviewed_source_separates_region_standard_and_activation"
       ],
       "test_sources": {
         "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "7a0dbfa7337668144372388b5d83d3b3325389813d9830bfe34bbb369d5e2a17",
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl": "dbcb48d6dd7613b71348eb868cc5c98d5fbf3230e49df30f1e1770220442525f",
-        "docs/step3/pr-s/S4/test_regional_control_binding.py": "3f3e8267b78a7e8b9b61f4063b50ad91fbdc51423fb6b870c668adbd501d07d9"
+        "docs/step3/pr-s/S4/test_regional_control_binding.py": "aeaadb56bfefccbfd32cc0c877ff19b5bf85f9b36914fa625b2c316ebaf3b377"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -707,15 +708,34 @@
         "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
         "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed",
         "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::reject_wrong_viewer_certificate_region",
-        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::synthetic_https_distribution"
+        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::synthetic_https_distribution",
+        "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_all_three_bound_outputs_are_draft_only",
+        "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_missing_or_open_edge_fails_as_a_group",
+        "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_changed_outputs_and_foreign_edge_are_refused",
+        "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_uninitialized_certificate_is_blocked",
+        "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_incompatible_scoped_references_are_refused",
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_IX_02_SC_05_AUD81_retains_old_link_and_refuses_inactive",
+        "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_OP_01_AUD28_no_shared_cache_and_origin_host",
+        "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_OP_01_AUD28_rejects_cache_error_ttl_and_header_drift",
+        "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_AUD64_uses_exact_waf_targets_and_preserves_http_iam",
+        "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_AUD28_AUD64_rejects_direct_origin_and_wrong_sni",
+        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::reject_unqualified_cache_policy",
+        "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::synthetic_contract",
+        "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::non_synthetic_scope_refused",
+        "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::regional_origin_mtls_fixed",
+        "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::foreign_truststore_refused",
+        "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::regional_stage_association_fixed"
       ],
       "test_sources": {
-        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py": "fb11c14cec7ae0f6a20c4ea6a24753ccdd2238d733f5e78e6decd0a9ad7886ad",
+        "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py": "52396994e6b114a0cb49422c53e9da2f08c558b0b7f44dc445a49b5a4e77fccc",
+        "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py": "93e423b7754396a298acfd47487a6bd9b34fa96d3374ace34037e03b951b5455",
         "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl": "82f7931f4960c83efb85dd2d860ac4ffbfabdb52fef75afebadb5bd968f6aa41",
-        "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl": "feaef6e2195e10a884874c3bf8c0357f3ce2313efc00b5713a7eb372e9492eac",
+        "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl": "78ba11c8b4f158f358b6889c7a8f24007cab476a049a186aaca3fd373c1c128d",
+        "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl": "cd6826d09fa34f16efe2b3bd728853d80dced76a32bd241df7e7ce900494ca22",
         "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl": "d5657f73912c05ee668e162c4cec652748718553389f4c31c9be30acb1929a56",
         "infra/stacks/edge/tests/composition.tftest.hcl": "5d3cd62d8ea8fce9cf65f23a81f9015049fcf0709539d64a5f8a60f9a55776b6",
-        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl": "8b3db755e23d2692e40346ed03edd04e24578caa983a5fa4bf5e4ff0238f8c0f"
+        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl": "14b75cf95a63db7b7ff5ea64f307e1abdd5a7b1be3ccd910548470d594246cc4",
+        "scripts/ci/test_draft_rest_origin_binding.py": "88ff9ea9ce00b1a7a219663971474aad2f0c8e4e229978b468476ffd4bd73ada"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -989,10 +1009,11 @@
         "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_01",
         "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_02",
         "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_03",
-        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_04"
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_04",
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_OP_12_AUD35_inventory_window_and_last_item_image"
       ],
       "test_sources": {
-        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py": "18ca1d038b567d346d71420eeff5e1321f2b215f6e02bdfb0c5b81e4bf5b1451"
+        "docs/step3/pr-o/O3/b05_ddb_retention_contract.py": "df8dcea9f88172382e1fcd04dd9ec63514bcaf2d138822a30af0f548b944bd2d"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -1076,7 +1097,11 @@
         "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_two_contenders_get_only_one_lease",
         "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unknown_send_reconciles_with_exact_receipt_after_lease_takeover",
         "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused",
-        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_audit_and_approval_history_survives_direct_dml_and_replace"
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_audit_and_approval_history_survives_direct_dml_and_replace",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_aud94_refuses_large_unscoped_or_secret_workflow_payload",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_alarm_delivery_scope_replay_dedup_and_suppression",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_OP_07_AUD33_records_rollback_stop_and_drift",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_OP_08_AUD34_conditions_versions_and_independent_delivery"
       ],
       "test_sources": {
         "docs/step3/pr-o/O4/test_draft_consumption.py": "5344c15a7f4d41284c8541845a548abdb571536d76b359bd30e286609baa8503",
@@ -1084,7 +1109,7 @@
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "3ff417e377d9a412fc2798042e9e3a1fefad907582d59c75a3801acc7266f5e5",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca",
         "docs/step3/pr-o/O4/test_approval_readback_asl.py": "6dc319c963aaf48e79225857bbf0c4339df72198e17a46a70cbda33eeeef2765",
-        "docs/step3/pr-o/O4/test_runbook_journal.py": "5543e3149e7cb1d807daacdb977122f192c0946ee489f57380f3dc3f50ca61ed"
+        "docs/step3/pr-o/O4/test_runbook_journal.py": "aef5bcf01e5f70573d7ef25c0237938e87aef6fa268d290ff64c87aa0628d899"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -1123,10 +1148,11 @@
         "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_01",
         "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_02",
         "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_03",
-        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_04"
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_04",
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_OP_14_SC_03_AUD38_rejects_zero_and_competing_writers"
       ],
       "test_sources": {
-        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py": "03019fdda687118e3bb95bb4d7eaf831fab7f635b1bb7e3da07aca12d6a54143"
+        "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py": "a93c1140eab55efeb23dffb610da2a2e67be33a613637025b48ba327bc00c21c"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"

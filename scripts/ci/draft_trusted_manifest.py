@@ -96,3 +96,23 @@ def verify_manifest(*, base_ref, base_sha, expected_base, pinned_record_sha256, 
             registered[path] = Blob(**item)
     require(isinstance(candidate_identities, dict) and candidate_identities == registered, "inexact-manifest")
     return {"fu_count": len(FUS), "paths": len(registered), "tree": observed_tree}
+
+
+def verify_evidence_scope(raw, *, independently_verified_sha256, subject, paths, supporting_paths):
+    """Require the signed scope projection in full, regardless of supplementary E1/E2 evidence."""
+    require(isinstance(raw, bytes) and len(raw) <= 65536
+            and sha256(raw).hexdigest() == independently_verified_sha256, "scope-floor-digest")
+    from integration_catalog import strict_json
+
+    doc = strict_json(raw.decode())
+    require(isinstance(doc, dict) and set(doc) == {"schema","subject","required_paths"}
+            and doc["schema"] == "protected-evidence-scope-v1" and doc["subject"] == subject,
+            "scope-floor-subject")
+    rows = doc["required_paths"]
+    require(isinstance(rows,list) and rows and all(safe_path(path) for path in rows)
+            and len(set(rows)) == len(rows), "scope-floor-inventory")
+    require(isinstance(paths,frozenset) and set(rows) <= paths, "scope-floor-reduction")
+    require(isinstance(supporting_paths,dict) and set(supporting_paths) <= {"E1","E2"}
+            and all(isinstance(items,frozenset) and items <= paths for items in supporting_paths.values()),
+            "scope-floor-evidence")
+    return {"status":"SCOPE_PRESERVED_OFFLINE","mandatory_paths":len(rows)}

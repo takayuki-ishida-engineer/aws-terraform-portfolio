@@ -1,0 +1,281 @@
+{
+  "B01": {
+    "current": {
+      "candidate": "MWAA Airflow 3.3.1 / Python 3.12",
+      "lock_sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce",
+      "expected_wheels": 156,
+      "locally_installed_wheels": 0,
+      "dag_import": "NOT_TESTED",
+      "blockers": [
+        "scoped security disposition still open for pinned dependency set",
+        "no approved local Python 3.12 interpreter meeting this candidate qualification"
+      ],
+      "formal_B01": "HOLD"
+    },
+    "public_original": {
+      "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+      "path": "review/q2r-artifact-qualification-02/mwaa-b01-candidate.json",
+      "blob": "947237af6ccbfccebbe9d7527945842d79448c18",
+      "sha256": "3ee2551c538dbceccc15703bde1800d251260712c8e7cfc6da738d3a8409cc1a",
+      "size_bytes": 4903,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/mwaa-b01-candidate.json"
+    },
+    "formal_gate": "HOLD",
+    "reopen_when": "Security dispositions for the exact lock, eligible isolated Python 3.12 and exact scoped DAG import Decision.",
+    "redistribution": "No wheels or constraints copied. Use pinned prior lock and independently approved source."
+  },
+  "B06": {
+    "static_candidate": {
+      "scope": "Retained archives only; no Java/JAR execution",
+      "closed_worker_classpath": false,
+      "artifacts": [
+        {
+          "artifact": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+          "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+          "entries": {
+            "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar": {
+              "plain_kafka_client_or_common_classes": 2856,
+              "shaded_kafka_classes": 0,
+              "kafka_maven_metadata": {},
+              "legal_entries": 7
+            }
+          }
+        },
+        {
+          "artifact": "lenses-s3-11.7.3.zip",
+          "sha256": "a1ac8438643189b8e44a778879a9ff918e974feec811dfac29d6af8d1a4f1933",
+          "entries": {
+            "kafka-connect-aws-s3-11.7.3/kafka-connect-aws-s3-assembly-11.7.3.jar": {
+              "plain_kafka_client_or_common_classes": 0,
+              "shaded_kafka_classes": 0,
+              "kafka_maven_metadata": {
+                "META-INF/maven/org.apache.kafka/connect-api/pom.properties": [
+                  "version=4.1.0",
+                  "groupId=org.apache.kafka",
+                  "artifactId=connect-api",
+                  "                  "
+                ],
+                "META-INF/maven/org.apache.kafka/connect-json/pom.properties": [
+                  "version=4.1.0",
+                  "groupId=org.apache.kafka",
+                  "artifactId=connect-json",
+                  "                  "
+                ],
+                "META-INF/maven/org.apache.kafka/kafka-clients/pom.properties": [
+                  "version=8.1.0-ccs",
+                  "groupId=org.apache.kafka",
+                  "artifactId=kafka-clients",
+                  "                  "
+                ]
+              },
+              "legal_entries": 12
+            }
+          }
+        }
+      ]
+    },
+    "follow_up": {
+      "static_client": "3.9.2, classes byte-identical 3849/3849",
+      "high_GHSA_5qcv_4rpc_jp93": "OUTSIDE_AFFECTED_RANGE_EMBEDDED_CLIENT_ONLY",
+      "fat_jar_closure": "PARTIAL_Snappy_wrapper_and_Connect_bytes",
+      "managed_worker_classpath": "NOT_TESTED"
+    },
+    "latest_resolution": {
+      "result": "C_REQUIRED",
+      "evidence": "b06-static.json",
+      "byte_different_connect_classes": 9,
+      "missing_values_accessible_descriptors": 3,
+      "direct_refs_in_inspected_glue_and_lenses": 0,
+      "snappy_wrapper_fingerprints": 40,
+      "snappy_wrapper_release_identified": false,
+      "alternative": "Independently pinned Snappy wrapper and specific Connect assembly/source, then worker classloader evidence. No execution of unverified candidates.",
+      "temurin": "superseded by SOURCE lineage evidence below, runtime untested"
+    },
+    "published_materials": [
+      {
+        "artifact_id": "B06-WP-01",
+        "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+        "path": "M1/B06/B06-WP-01/20261127/B06-WP-01-Data-Connector-Static-Evidence.zip",
+        "git_blob": "8fc1b78a18be75ff29a83b163309670629803237",
+        "sha256": "4d5f50ab59961dd03f6d13b27141532872e99dcf368ca787f8e5b2ba156de60e",
+        "size_bytes": 299893,
+        "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B06/B06-WP-01/20261127/B06-WP-01-Data-Connector-Static-Evidence.zip"
+      },
+      {
+        "artifact_id": "B06-WP-02",
+        "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+        "path": "M1/B06/B06-WP-02/20261127/B06-WP-02-Runtime-Compatibility-Evidence.zip",
+        "git_blob": "a7bee5caf616686d6b97eb60dba719fd6296bfab",
+        "sha256": "ba209116fa335def83cc26fab48b6f48a8166fdcf3a3b8017d18b7c4f03ad87c",
+        "size_bytes": 51266,
+        "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B06/B06-WP-02/20261127/B06-WP-02-Runtime-Compatibility-Evidence.zip"
+      },
+      {
+        "artifact_id": "B06-WP-03",
+        "evidence_commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+        "path": "M1/B06/B06-WP-03/20261127/B06-WP-03-Dependency-Mediation-Evidence.zip",
+        "git_blob": "e2b33401139c37c0b1184f0040b5f5289ebbb783",
+        "sha256": "c0dd68af0ff30b028b00603968c4f098d0763cdc5d3f6c79b3b6cce26eaa0ba2",
+        "size_bytes": 34788,
+        "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/c51c98dc3e51802a80f022405d84a181afb53d8d/M1/B06/B06-WP-03/20261127/B06-WP-03-Dependency-Mediation-Evidence.zip"
+      }
+    ],
+    "reopen_when": "Exact retained worker Classpath, including Snappy wrapper and Connect assembly/source, plus approved isolated execution."
+  },
+  "Temurin": {
+    "latest_record": {
+      "as_of_utc": "2026-12-02T17:20:06.166413+00:00",
+      "status": "C_RECLASSIFIED_FOR_EXECUTION",
+      "age": "NOT_YET",
+      "earliest_allowed_utc": "2026-12-02T20:39:00+00:00",
+      "source_incorporation": {
+        "result": "FIX_RELEASE_LINEAGE_CONFIRMED",
+        "archive": {
+          "as_of_utc": "2026-12-02T17:18:55.633114+00:00",
+          "archive": "OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz",
+          "file_size": 193630735,
+          "archive_sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4",
+          "inspected_sections": {
+            "bin/java": {
+              "archive_path": "jdk-17.0.21.1+2/bin/java",
+              "bytes": 16320,
+              "sha256": "c561f8faf179d99738edff775993c5363f9d5166778831fef7d362c7936dd70f"
+            },
+            "release": {
+              "archive_path": "jdk-17.0.21.1+2/release",
+              "bytes": 1638,
+              "sha256": "3dcf7fa88c1e234112c5427e63525986748ca1b4d5b91bd335eef7b47a40397b",
+              "version_or_source": [
+                "IMPLEMENTOR=\"Eclipse Adoptium\"",
+                "JAVA_VERSION=\"17.0.21.1\"",
+                "OS_ARCH=\"x86_64\"",
+                "SOURCE=\".:git:41b754a57540\"",
+                "FULL_VERSION=\"17.0.21.1+2\""
+              ]
+            },
+            "legal/java.base/ADDITIONAL_LICENSE_INFO": {
+              "archive_path": "jdk-17.0.21.1+2/legal/java.base/ADDITIONAL_LICENSE_INFO",
+              "bytes": 2114,
+              "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+            },
+            "legal/java.base/LICENSE": {
+              "archive_path": "jdk-17.0.21.1+2/legal/java.base/LICENSE",
+              "bytes": 19274,
+              "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726",
+              "header": "The GNU General Public License (GPL)"
+            },
+            "legal/java.base/ASSEMBLY_EXCEPTION": {
+              "archive_path": "jdk-17.0.21.1+2/legal/java.base/ASSEMBLY_EXCEPTION",
+              "bytes": 1522,
+              "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb",
+              "header": "OPENJDK ASSEMBLY EXCEPTION"
+            }
+          }
+        },
+        "adoptium_signed_archive_evidence": {
+          "path": "retained:jdk-qualification.json",
+          "bytes": 15421,
+          "sha256": "2d9569ea01c6a2ae5e775c5f1c659b9a689fb02c063945bded897b4c6cb4db71"
+        },
+        "adoptium_build_metadata": {
+          "path": "retained:build-metadata.json",
+          "bytes": 29235,
+          "sha256": "14a5beae34c4f10212bde60ad9845f2f3ac75ece4d9a7c2f816864ba2b87b66e"
+        },
+        "openjdk_fixed_release": {
+          "ga_tag": "jdk-17.0.21.1-ga",
+          "tag_ref": "4ce8a25e3abb1320f6926f73488328d4af1726f9",
+          "commit": "10ebaa9a96d18973cfd08ec6828965886945f14f"
+        },
+        "adoptium_build": {
+          "tag": "jdk-17.0.21.1+2_adopt",
+          "commit": "41b754a575400c3a2caa2685b0edabbd1f7c6e68",
+          "upstream_fixed_ga_is_direct_parent": true,
+          "overlay_changed_paths": [
+            ".github/workflows/main.yml",
+            "README.JAVASE",
+            "make/modules/java.desktop/lib/Awt2dLibraries.gmk"
+          ]
+        },
+        "openjdk_previous_ga": "b84391a2df6cf9fff72c1580502dd7b2b1838dd6",
+        "openjdk_previous_to_fixed_commits": [
+          "3539ce0c8187e33d4c4f1c35c74045aa68f60f81",
+          "a683624234f91a44b6b75053c052e67ade245d16",
+          "2169b12a78b1398d5e115c35e5c655ec349cf2b7",
+          "fc20de1285dca996b9d351bb1469c7a4fd7426cd",
+          "60c96f74cfd1f3df2709ec5e988888d99c4ddbae",
+          "6656db954cde10eaa6a690269ce5cfd79108542d",
+          "ba3fa5220ba37c7fffb2bd514c06357639d26dda",
+          "6d83ddc40e0e63cc5b65fafc0fda5ab9b6bcc947",
+          "0d690409b008944ce378f6d9919278e19ff793a9",
+          "6a15917d8b4c37e7958562fd28bbe7399f20b5b4",
+          "5d233c30a61e28f34e650ab9c233d21f9fc77b73",
+          "8ea73158afc9f2c62f72df68beb8723032bf695e",
+          "3e44663ee7ab47227efa52d79b21acdb23f6ed6d",
+          "709bfb12aadc46e1837f6d50b735c74a2e573a5d",
+          "10ebaa9a96d18973cfd08ec6828965886945f14f"
+        ],
+        "oracle_advisory": {
+          "url": "https://www.oracle.com/security-alerts/cspunov2026.html",
+          "evidence": {
+            "path": "retained:temurin-oracle-advisory.html",
+            "bytes": 331534,
+            "sha256": "4ac8c3bc02da2af7b8203f0b3d1f43f6ca016881a22ad02481ff99f5f576fb06"
+          }
+        },
+        "oracle_release_corroboration": "https://www.oracle.com/java/technologies/javase/17all-relnotes.html#R17_0_21_1",
+        "oracle_cna_rows": {
+          "path": "retained:temurin-cna-receipts.json",
+          "bytes": 10746,
+          "sha256": "5096e90ceeae8846989be417b22fb39a1078959be773040a6deac12888b28b98"
+        },
+        "oracle_cna_with_java17_line": [
+          "CVE-2026-114938",
+          "CVE-2026-114939",
+          "CVE-2026-114940",
+          "CVE-2026-114943",
+          "CVE-2026-114944",
+          "CVE-2026-114946"
+        ],
+        "oracle_cna_no_Java17_row": [
+          "CVE-2026-114942",
+          "CVE-2026-114945"
+        ],
+        "limitation": "OpenJDK release ancestry and retained signed artifact bind the repair generation. Oracle downstream builds and affected rows are corroboration only. No unsupported one-to-one CVE-to-commit mapping or widening of Temurin applicability from Oracle product rows."
+      },
+      "worker_classpath": {
+        "result": "NOT_TESTED",
+        "retained_conditions": {
+          "result": "C_REQUIRED",
+          "evidence": "b06-static.json",
+          "byte_different_connect_classes": 9,
+          "missing_values_accessible_descriptors": 3,
+          "direct_refs_in_inspected_glue_and_lenses": 0,
+          "snappy_wrapper_fingerprints": 40,
+          "snappy_wrapper_release_identified": false,
+          "alternative": "Independently pinned Snappy wrapper and specific Connect assembly/source, then worker classloader evidence. No execution of unverified candidates.",
+          "temurin": "0 invocations; Age starts 2026-12-02T20:39:00Z; source patch receipt not proved."
+        },
+        "previous_static_scope": {
+          "path": "retained:h03-b06-static.json",
+          "bytes": 1741,
+          "sha256": "ff70f7341db116b1a9424022c03acdbe65417d5660f9f565c4ea629f5ebd5b89"
+        }
+      },
+      "jdk_executions": 0,
+      "managed_runtime_executions": 0,
+      "new_artifact_downloads": 0,
+      "required_change": "Age plus the independently pinned exact worker classpath, including the unresolved Snappy wrapper and Connect assembly, with retained isolation and approved usage."
+    },
+    "previous_isolation": {
+      "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+      "path": "review/q2r-artifact-qualification-02/temurin-isolation.json",
+      "blob": "0a4726828239bfda685160ac7aaf2f3f49e18533",
+      "sha256": "f5353cd6233627698090b1303e2a4cdf74f18b181be0761e8125d5567643d771",
+      "size_bytes": 3560,
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/temurin-isolation.json"
+    },
+    "age_instruction": "Receipt uses its actual observation time. Independently check current age and all applicable gates before any separately authorized test."
+  },
+  "excluded_originals": "No third-party binary, archive, key, signed material, runtime or dependency packages. Identifiers, Digests and independent official/public references only."
+}

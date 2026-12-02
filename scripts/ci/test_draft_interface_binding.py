@@ -139,6 +139,9 @@ class DraftBindings(unittest.TestCase):
 
         output = compose(rec)
         self.assertEqual(output["subnet_bindings"]["private-a"]["route_table_id"], "rtb-00000000")
+        for change in ({"project": "another-project"}, {"environment": "prod"}, {"region": "us-east-1"}):
+            with self.subTest(change=change), self.assertRaisesRegex(BindingError, "network-scope"):
+                compose(rec | {"deployment_scope": self.scope | change})
         with self.assertRaisesRegex(BindingError, "network-receipt-digest"):
             compose(rec, "f"*64)
         with self.assertRaisesRegex(BindingError, "network-state-key"):
@@ -146,3 +149,44 @@ class DraftBindings(unittest.TestCase):
         v2["private_route_table_ids_by_subnet"] = {"private-a":"rtb-00000001"}
         with self.assertRaisesRegex(BindingError, "network-legacy-projection"):
             compose(dict(rec, v2_payload_sha256=digest(v2)))
+
+    def test_b05_operator_readback_binds_design_identity_and_never_activates(self):
+        from draft_interface_binding import B05_PROFILES, bind_b05_profile
+
+        prefix = "arn:aws:kms:ca-central-1:000000000000:key/"
+        key = prefix + "12345678-0000-0000-0000-000000000000"
+        role = "arn:aws:iam::000000000000:role/"
+        fixtures = {
+            "S1": {"key_ref": key, "administrator": role + "admin"},
+            "C4": {"target": "arn:aws:elasticloadbalancing:ca-central-1:000000000000:loadbalancer/net/draft/0123456789abcdef",
+                   "origin_host": "backend.example.invalid"},
+            "O3": {"table": "arn:aws:dynamodb:ca-central-1:000000000000:table/sample", "key_ref": key},
+            "O5": {"instance": "arn:aws:ec2:ca-central-1:000000000000:instance/i-1234567890abcdef0", "role": role+"schedule"},
+            "O6": {"source": "arn:aws:rds:ca-central-1:000000000000:db:sample", "recovery_key": key, "retention_days": 35},
+            "A4": {"master": role + "admin", "application": role + "app", "key_ref": key,
+                   "vpc_endpoint": "arn:aws:ec2:ca-central-1:000000000000:vpc-endpoint/vpce-1234567890abcdef0"},
+        }
+        for fu, inputs in fixtures.items():
+            with self.subTest(fu=fu):
+                scoped = lambda changes: bind_b05_profile(fu, self.scope, inputs, **changes, now=self.now)
+                review = dict(schema="b05-operator-readback-v1", fu=fu, decision="OD-SYNTHETIC", scope=self.scope,
+                              issued_at="2026-12-01T12:00:00Z", expires_at="2026-12-01T12:20:00Z",
+                              design_sha256=digest(B05_PROFILES[fu][0]), operator_inputs_sha256=digest(inputs),
+                              status="VERIFIED_OFFLINE", unresolved=[])
+                pack = lambda record: json.dumps(record, sort_keys=True).encode()
+                raw = pack(review)
+                bind = lambda raw: scoped(dict(review_bytes=raw, review_sha256=hashlib.sha256(raw).hexdigest()))
+                self.assertEqual(bind(raw)["activation"], "BLOCKED")
+                self.assertEqual(bind(raw)["operator_inputs"], inputs)
+                self.assertEqual(bind(pack(review | {"unresolved": ["B-05"]}))["status"], "BLOCKED")
+                self.assertEqual(scoped(dict(review_bytes=None, review_sha256=None))["status"], "BLOCKED")
+                for changed, reason in (({"operator_inputs_sha256": "0"*64}, "subject"),
+                                        ({"design_sha256": "0"*64}, "subject"),
+                                        ({"expires_at": "2026-12-01T12:01:00Z"}, "expiry")):
+                    with self.assertRaisesRegex(BindingError, reason):
+                        bind(pack(review | changed))
+                with self.assertRaisesRegex(BindingError, "b05-protected-digest"):
+                    scoped(dict(review_bytes=raw, review_sha256="0"*64))
+                with self.assertRaisesRegex(BindingError, "b05-operator-inputs"):
+                    bind_b05_profile(fu, self.scope, inputs | {"activate": True}, review_bytes=raw,
+                                     review_sha256=hashlib.sha256(raw).hexdigest(), now=self.now)

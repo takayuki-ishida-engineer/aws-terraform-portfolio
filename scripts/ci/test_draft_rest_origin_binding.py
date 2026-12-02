@@ -17,7 +17,7 @@ class RegionalRestOrigin(unittest.TestCase):
             "E052": {"distribution_arn": "arn:aws:cloudfront::000000000000:distribution/EABCDEFGHIJ",
                      "distribution_id": "EABCDEFGHIJ"},
             "E053": {"rest_api_id": "abcdefghij", "authorizer_id": "abc123", "stage_name": "dev"},
-            "E054": {"certificate_arn": "arn:aws:acm:ca-central-1:000000000000:certificate/00000000-0000-0000-0000-000000000000",
+            "E054": {"certificate_arn": "arn:aws:acm:ca-central-1:000000000000:certificate/12345678-1234-1234-1234-123456789abc",
                      "certificate_parameter_name": "/sample/dev/ca-central-1/pki/backend-client-certificate-arn",
                      "parameter_version": 2, "state": "READY"},
         }
@@ -83,7 +83,12 @@ class RegionalRestOrigin(unittest.TestCase):
         payload = self.payloads["E054"]
         payload["state"] = "UNINITIALIZED"
         del payload["certificate_arn"]
-        self.assertEqual(self.resolve(), {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}})
+        blocked = {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}}
+        self.assertEqual(self.resolve(), blocked)
+        self.setUp()
+        payload = self.payloads["E054"]
+        payload["certificate_arn"] = payload["certificate_arn"].rsplit("/", 1)[0] + "/00000000-0000-0000-0000-000000000000"
+        self.assertEqual(self.resolve(), blocked)
 
     def test_incompatible_scoped_references_are_refused(self):
         cases = (("E052", "distribution_arn", "arn:aws:cloudfront::000000000000:distribution/EZZZZZZZZZZ",
@@ -91,7 +96,10 @@ class RegionalRestOrigin(unittest.TestCase):
                  ("E053", "authorizer_id", None, "origin-rest-authorizer-required"),
                  ("E054", "certificate_parameter_name", "/other/dev/ca-central-1/pki/backend-client-certificate-arn",
                   "origin-certificate-parameter-scope"),
-                 ("E054", "certificate_arn", "arn:aws:iam::000000000000:role/fixture", "origin-certificate-service"))
+                 ("E054", "certificate_arn", "arn:aws:iam::000000000000:role/fixture", "origin-certificate-service"),
+                 ("E054", "certificate_arn",
+                  "arn:aws:acm:ca-central-1:000000000001:certificate/12345678-1234-1234-1234-123456789abc",
+                  "foreign-payload-arn"))
         for edge, key, value, reason in cases:
             with self.subTest(reason=reason):
                 self.setUp()

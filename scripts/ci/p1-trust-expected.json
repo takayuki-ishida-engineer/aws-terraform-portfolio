@@ -1,0 +1,62 @@
+{
+  "test_draft_ci_route.ExactRoute": [
+    "test_full_mode_requires_every_shard_plus_independent_offline_run",
+    "test_git_objects_ignores_worktree_and_checks_ancestry_and_deletes",
+    "test_https_main_reader_get_is_pinned_to_github_and_never_leaks_http_body",
+    "test_local_git_delta_checks_cardinality_before_reading_blobs",
+    "test_main_reader_refuses_write_foreign_and_unbounded_routes",
+    "test_observe_binds_all_302_blobs_to_main_and_rejects_incomplete_evidence",
+    "test_readonly_manifest_negatives_match_legacy_protected_workflow_and_delta",
+    "test_required_workflow_identity_has_no_candidate_replacement_or_missing_pin"
+  ],
+  "test_main_fu_registry.MainRegistry": [
+    "test_delta_has_no_commit_self_reference_and_binds_actual_merge_tree",
+    "test_full_draft_and_legacy_catalog_projection",
+    "test_inventory_refuses_a_dropped_case_even_with_agreeing_fragment_and_counts",
+    "test_large_full_enumerates_and_selects_every_step",
+    "test_large_full_requires_exact_unchanged_base_record",
+    "test_missing_forged_misbound_fragments_and_test_sources_refused",
+    "test_offline_workspace_refuses_an_unpinned_lock_or_export_filtered_tree",
+    "test_p1_roster_does_not_drop_prior_or_duplicate_cases",
+    "test_protected_anchor_binds_all_fu_bytes_expiry_and_tested_tree",
+    "test_registered_runner_emits_exact_suite_and_rejects_skip",
+    "test_selectable_regular_main_pr_context_only",
+    "test_static_map_dispatches_only_with_main_merge_parent_anchor",
+    "test_unregistered_or_non_main_never_uses_proposal_anchor"
+  ],
+  "test_draft_large_change.LargeChange": [
+    "test_302_exact_entries_with_last_path_and_intermediate_tree_proofs",
+    "test_full_coverage_cannot_skip_mismatch_or_reduce_floor",
+    "test_prefixed_names_tree_sort_and_nested_mode_keep_git_identity",
+    "test_w6_first_attempt_tree_cleanup_and_manual_authority_are_required"
+  ],
+  "test_draft_w6_reservation.Reservation": [
+    "test_300_nonmatching_requires_independent_owner_decision",
+    "test_modified_workflow_does_not_get_proof",
+    "test_more_than_300_and_299_nonmatching_forces_a_hit",
+    "test_no_match_is_not_applicable"
+  ],
+  "test_draft_interface_binding.DraftBindings": [
+    "test_all_edges_have_known_schemas_and_versions",
+    "test_b05_operator_readback_binds_design_identity_and_never_activates",
+    "test_conditional_edge_requires_explicit_predicate",
+    "test_foreign_payload_state_drift_and_payload_digest",
+    "test_live_record_refused",
+    "test_network_projection_binding_rejects_digest_route_and_foreign_state",
+    "test_offline_round_trip",
+    "test_open_gate_and_missing_context_are_independent",
+    "test_readback_output_must_equal_verified_payload",
+    "test_refuse_context_digest_scope_and_wrong_phase",
+    "test_root_readiness_keeps_edges_independent",
+    "test_scope_and_freshness_of_approval"
+  ],
+  "test_draft_trusted_manifest.DraftManifestTests": [
+    "test_accepts_complete_exact_manifest",
+    "test_rejects_candidate_supplied_record",
+    "test_rejects_expiry_and_missing_unit",
+    "test_rejects_partial_and_extra_files",
+    "test_rejects_same_count_with_blob_drift",
+    "test_rejects_shared_writer_and_protected_path",
+    "test_rejects_wrong_base_head_and_tree"
+  ]
+}

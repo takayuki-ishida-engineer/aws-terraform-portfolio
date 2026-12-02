@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from integration_catalog import CatalogError
-from main_fu_registry import (ANCHOR, DIRECTORIES, INVENTORY, STEP, active_registry, all_paths, as_selection, candidate_delta,
+from main_fu_registry import (ANCHOR, DIRECTORIES, FUS, INVENTORY, STEP, active_registry, all_paths, as_selection, candidate_delta,
                               digest, draft_inventory, execute_registry, main_pull, path, prepare_offline_workspace)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,14 +29,69 @@ class Tree:
         return (ROOT / path).read_text(encoding="utf-8")
 
 
+def p1_fixture():
+    """Generate complete synthetic proposals while P2 files are absent."""
+    heads, rows, rules = {}, {}, []
+    test_paths = {"S8": "docs/step3/pr-s/S8/test_draft_qualification.py"}
+    for fu in sorted(FUS):
+        root = "fixture-" + fu.lower()
+        name = test_paths.get(fu, "fixtures/" + fu + ".py")
+        tests = "class Fixture:\n    def test_one(self):\n        pass\n"
+        revision = "a" * 40
+        row = {"writer": "PR-" + fu[0], "roots": [root], "annex_tests": ["FIXTURE"],
+               "witnesses": ["FIXTURE"], "gates": ["B-05"], "edge_ids": [],
+               "test_ids": [fu + "/catalog-contract", name + "::Fixture.test_one"],
+               "test_sources": {name: digest(tests)}, "historic": False, "source_revision": revision}
+        rows[fu] = row
+        heads[name] = tests
+        schedule = [{"zone":"America/Toronto", "start":"cron(0 8 ? * MON-FRI *)",
+                     "stop":"cron(0 19 ? * MON-FRI *)", "state":"DISABLED"}] if fu == "O5" else []
+        shared = dict(fu=fu, status="DRAFT_UNREGISTERED", authorizes_execution=False)
+        documents = {
+            "verification": shared | {"schema":"main-fu-verification-v1", "source_revision":revision,
+                "roots":[root], "checks":{STEP:row["test_ids"]}, "annex_test_ids":row["annex_tests"],
+                "witness_ids":row["witnesses"], "gate_dependencies":row["gates"]},
+            "expected-counts": {"schema":"main-fu-counts-v1", "fu":fu, "source_revision":revision,
+                "suites":{"fu_"+fu.lower()+"_draft":{"checks":2}}},
+            "feature-flags": shared | {"schema":"main-fu-feature-flags-v1",
+                "effective_activation":"BLOCKED_PENDING_APPLICABLE_GATES", "operator_contracts":{root:{}},
+                "flag_definitions":{}},
+            "routes":shared | {"schema":"main-fu-routes-v1", "effective_route":"BLOCKED_PENDING_EFFECTIVE_BINDINGS",
+                "edge_contracts":[], "unknown_edges":[]},
+            "schedulers":shared | {"schema":"main-fu-schedulers-v1", "activation":"DISABLED",
+                "schedule":schedule, "remaining":[]},
+            "alerts":shared | {"schema":"main-fu-alerts-v1", "activation":"BLOCKED_PENDING_SIGNAL_AND_TARGET_CONTRACT",
+                "signal_edges":[], "notification_targets":[]},
+        }
+        for kind, document in documents.items():
+            name = path(kind, fu)
+            heads[name] = json.dumps(document)
+            rules.append({"path":name, "owner":row["writer"], "fu":fu, "match":"EXACT", "allow_delete":False})
+    heads[INVENTORY] = json.dumps({"schema":"main-fu-draft-inventory-v1", "rows":rows})
+    heads["infra/catalog/dependencies.json"] = '{"phase_edges":[]}'
+    heads["infra/catalog/ownership.json"] = json.dumps({"writer_catalog":{"rules":rules}})
+    return heads
+
+
 class MainRegistry(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        inventory = json.loads((ROOT / INVENTORY).read_bytes())
-        cls.files = all_paths() | {INVENTORY, "infra/catalog/dependencies.json", "infra/catalog/ownership.json",
-                                  "scripts/ci/integration_contract.json"}
-        cls.files.update(p for r in inventory["rows"].values() for p in r["test_sources"])
-        cls.head = Tree(cls.files)
+        present = {name for name in all_paths() if (ROOT / name).is_file()}
+        # P1 does not own the P2 fragments. A partial inventory is never a
+        # substitute for the full proposal or the isolated P1 test fixture.
+        if present and present != all_paths():
+            raise ValueError("incomplete actual FU proposal")
+        cls.actual = bool(present)
+        if cls.actual:
+            inventory = json.loads((ROOT / INVENTORY).read_bytes())
+            cls.files = all_paths() | {INVENTORY, "infra/catalog/dependencies.json", "infra/catalog/ownership.json",
+                                      "scripts/ci/integration_contract.json"}
+            cls.files.update(p for r in inventory["rows"].values() for p in r["test_sources"])
+            cls.head = Tree(cls.files)
+        else:
+            fixture = p1_fixture()
+            cls.files = set(fixture)
+            cls.head = Tree(cls.files, fixture)
         cls.draft = draft_inventory(cls.head.read, cls.files)
         cls.anchor = dict(schema="main-fu-registry-v1", delta_sha256="d"*64, decision="OD-TEST", version=1,
                           expires_at="2026-12-03T00:00:00Z", inventory_sha256=digest(cls.head.read(INVENTORY)),
@@ -47,7 +102,7 @@ class MainRegistry(unittest.TestCase):
     def verify(self, base, head=None, **delta):
         options = dict(base_ref="main", event_head=HEAD, tested_tree=TREE, now=NOW)
         if head is None:
-            head = (Tree(self.files | {ANCHOR}, {ANCHOR:base.read(ANCHOR)})
+            head = (Tree(self.files | {ANCHOR}, self.head.alternatives | {ANCHOR:base.read(ANCHOR)})
                     if ANCHOR in base.fileset else self.head)
         with patch("main_fu_registry.candidate_delta", return_value="d"*64 if options["tested_tree"] ==
                    (options | delta)["tested_tree"] else "c"*64):
@@ -56,8 +111,9 @@ class MainRegistry(unittest.TestCase):
     def test_full_draft_and_legacy_catalog_projection(self):
         self.assertEqual(len(self.draft),27)
         self.assertEqual(len(all_paths()),162)
-        self.assertEqual({k for k,v in self.draft.items() if v["historic"]},{"A6","C1","O2","S2"})
-        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()),245)
+        self.assertEqual({k for k,v in self.draft.items() if v["historic"]},
+                         {"A6", "C1", "O2", "S2"} if self.actual else set())
+        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()), 268 if self.actual else 54)
         self.assertTrue(all(as_selection(self.draft)["path_steps"][p] == [STEP] for p in all_paths()))
 
     def test_unregistered_or_non_main_never_uses_proposal_anchor(self):
@@ -87,13 +143,21 @@ class MainRegistry(unittest.TestCase):
             self.verify(base(self.anchor | {"authorized_rows":wrong}))
 
     def test_missing_forged_misbound_fragments_and_test_sources_refused(self):
-        for candidate, reason in (
-            (Tree(self.files-{path("alerts","S2")}),"fragment_inventory"),
-            (Tree(self.files,{path("verification","C1"):self.head.read(path("verification","C1"))+" "}),"historical_bytes"),
-            (Tree(self.files,{path("schedulers","O5"):self.head.read(path("schedulers","O5")).replace('"DISABLED"','"ACTIVE"')}),"operational_boundary"),
-            (Tree(self.files,{path("expected-counts","S1"):self.head.read(path("expected-counts","S1")).replace('"checks": 5','"checks": 1')}),"test_and_counts_binding"),
-            (Tree(self.files,{"docs/step3/pr-s/S8/test_draft_qualification.py":"# drift\n"}),"test_source"),
+        changed_count = json.loads(self.head.read(path("expected-counts", "S1")))
+        changed_count["suites"]["fu_s1_draft"]["checks"] = 1
+        changed_history = self.head.read(path("verification", "C1")) + " "
+        if not self.actual:
+            changed_history = json.dumps(json.loads(changed_history) | {"status":"REGISTERED"})
+        for files, overrides, reason in (
+            (self.files-{path("alerts","S2")}, {}, "fragment_inventory"),
+            (self.files, {path("verification","C1"):changed_history},
+             "historical_bytes" if self.actual else "test_and_counts_binding"),
+            (self.files, {path("schedulers","O5"):self.head.read(path("schedulers","O5")).replace('"DISABLED"','"ACTIVE"')},
+             "operational_boundary"),
+            (self.files, {path("expected-counts","S1"):json.dumps(changed_count)}, "test_and_counts_binding"),
+            (self.files, {"docs/step3/pr-s/S8/test_draft_qualification.py":"# drift\n"}, "test_source"),
         ):
+            candidate = Tree(files, self.head.alternatives | overrides)
             with self.subTest(reason=reason), self.assertRaisesRegex(CatalogError,reason):
                 draft_inventory(candidate.read,candidate.fileset)
 
@@ -145,7 +209,7 @@ class MainRegistry(unittest.TestCase):
                 execute_registry(root,row)
 
     def test_inventory_refuses_a_dropped_case_even_with_agreeing_fragment_and_counts(self):
-        inventory = json.loads((ROOT / INVENTORY).read_bytes())
+        inventory = json.loads(self.head.read(INVENTORY))
         fu = "O4"
         row = inventory["rows"][fu]
         row["test_ids"].pop()
@@ -153,7 +217,7 @@ class MainRegistry(unittest.TestCase):
         verification["checks"][STEP] = row["test_ids"]
         counts = json.loads(self.head.read(path("expected-counts", fu)))
         counts["suites"]["fu_o4_draft"]["checks"] = len(row["test_ids"])
-        mutant = Tree(self.files, {INVENTORY: json.dumps(inventory),
+        mutant = Tree(self.files, self.head.alternatives | {INVENTORY: json.dumps(inventory),
                                    path("verification", fu): json.dumps(verification),
                                    path("expected-counts", fu): json.dumps(counts)})
         with self.assertRaisesRegex(CatalogError, "main_fu_source_test_inventory"):
@@ -224,3 +288,67 @@ class MainRegistry(unittest.TestCase):
             self.assertEqual(candidate_delta(before,after,successor,new_tree), record)
             with self.assertRaisesRegex(CatalogError,"main_fu_tested_tree"):
                 candidate_delta(before,after,successor,tree)
+
+    def test_large_full_requires_exact_unchanged_base_record(self):
+        from main_fu_registry import LARGE_FULL_ANCHOR, large_full_scope
+
+        def rows(count):
+            return [[f"docs/item-{index:03}.md", None, ("100644", "blob", f"{index:040x}")]
+                    for index in range(count)]
+
+        def verify(changed, *, override=None, proposal=None):
+            record = {"schema": "main-large-full-v1", "decision": "OD-SYNTHETIC",
+                      "expires_at": "2026-12-03T00:00:00+00:00",
+                      "paths": [["A", row[0]] for row in changed],
+                      "delta_sha256": digest(json.dumps(changed, separators=(",", ":")))}
+            raw = json.dumps(record | (override or {}))
+            base = Tree([LARGE_FULL_ANCHOR], {LARGE_FULL_ANCHOR: raw})
+            with patch("main_fu_registry.candidate_entries", return_value=changed):
+                return large_full_scope(base, proposal or base, event_head=HEAD, tested_tree=TREE,
+                                        changes=[("A", row[0]) for row in changed], now=NOW)
+
+        self.assertEqual(verify(rows(301)), "OD-SYNTHETIC")
+        for fixture, override, proposal, reason in (
+            (rows(300), None, None, "exact_delta"),
+            (rows(301), {"paths": [["A", "docs/omitted.md"]]}, None, "exact_delta"),
+            (rows(301), {"delta_sha256": "f" * 64}, None, "exact_delta"),
+            (rows(301), {"expires_at": NOW.isoformat()}, None, "expired"),
+            (rows(301), None, Tree([]), "anchor_missing_or_changed"),
+            (rows(301), None, Tree([LARGE_FULL_ANCHOR], {LARGE_FULL_ANCHOR: "{}"}), "anchor_missing_or_changed"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(CatalogError, reason):
+                verify(fixture, override=override, proposal=proposal)
+
+    def test_p1_roster_does_not_drop_prior_or_duplicate_cases(self):
+        from p1_trust_tests import PATH, collect, roster
+
+        roster_data = json.loads((ROOT / PATH).read_text())
+        legacy_group = "test_draft_large_change.LargeChange"
+        with self.assertRaisesRegex(CatalogError, "case_floor"):
+            roster(roster_data | {legacy_group: roster_data[legacy_group][1:]})
+        with patch("p1_trust_tests.protected_roster",
+                   return_value=roster_data | {legacy_group: ["test_previous"] + roster_data[legacy_group]}):
+            with self.assertRaisesRegex(CatalogError, "base_case_reduction"):
+                collect()
+        with self.assertRaisesRegex(CatalogError, "case_floor"):
+            roster(roster_data | {legacy_group: roster_data[legacy_group] + roster_data[legacy_group][:1]})
+
+    def test_large_full_enumerates_and_selects_every_step(self):
+        from impact import Analysis, ImpactError, Tree as GitTree, sharded_report
+
+        # Focus this case on the planner. Registry trust is asserted by the
+        # other tests and is not applied to this synthetic changed-path list.
+        with patch("integration_catalog.base_fragments", return_value={"registrations": {}, "counts": {}, "path_steps": {}}):
+            proposed = Analysis(GitTree(), GitTree())
+        paths = [("A", f"docs/fixture-{index:03}.md") for index in range(301)]
+        with self.assertRaisesRegex(ImpactError, "too_many_changed_files"):
+            proposed.select(paths)
+        self.assertEqual(len(proposed.select(paths[:300])["changed"]), 300)
+        proposed.main_proposal = (HEAD, TREE)
+        with patch("main_fu_registry.large_full_scope", return_value="OD-SYNTHETIC"):
+            selected = sharded_report(proposed.mapping, proposed.select(paths))
+        self.assertEqual(len(selected["changed"]), 301)
+        self.assertEqual(selected["mode"], "FULL")
+        self.assertEqual(selected["selected"], proposed.mapping["steps"]["selectable"])
+        self.assertEqual(selected["skipped"], [])
+        self.assertTrue(selected["full_ci_automatic"])

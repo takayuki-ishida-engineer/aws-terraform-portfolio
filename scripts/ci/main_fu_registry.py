@@ -20,6 +20,7 @@ import unittest
 from integration_catalog import CatalogError, fields, safe_path, strict_json, unique_strings, validate_fragments
 
 ANCHOR = "docs/step3/qualification/main-fu-registry.json"
+LARGE_FULL_ANCHOR = "docs/step3/qualification/main-large-full.json"
 INVENTORY = "scripts/ci/main_fu_draft_inventory.json"
 STEP = "integration_contracts"
 DIRECTORIES = {
@@ -140,15 +141,31 @@ def draft_inventory(read, tracked):
             fields(verification, {"schema","fu","status","authorizes_execution","source_revision","roots","checks",
                                   "annex_test_ids","witness_ids","gate_dependencies"}, "main_fu_verification")
             fields(counts, {"schema","fu","source_revision","suites"}, "main_fu_counts")
+            suite = "fu_" + fu.lower() + "_draft"
             need(verification == {"schema":"main-fu-verification-v1","fu":fu,"status":"DRAFT_UNREGISTERED",
                                   "authorizes_execution":False,"source_revision":row["source_revision"],"roots":row["roots"],
                                   "checks":{STEP:row["test_ids"]},"annex_test_ids":row["annex_tests"],
                                   "witness_ids":row["witnesses"],"gate_dependencies":row["gates"]}
                  and counts == {"schema":"main-fu-counts-v1","fu":fu,"source_revision":row["source_revision"],
-                                "suites":{"fu_"+fu.lower()+"_draft":{"checks":len(row["test_ids"])}}},
+                                "suites":{suite:{"checks":len(row["test_ids"])}}}
+                 and type(counts["suites"][suite]["checks"]) is int,
                  "main_fu_test_and_counts_binding")
         result[fu] = row
     return result
+
+
+def preserve_protected_tests(base, proposed):
+    """Prevent an internally consistent proposal from dropping protected test IDs."""
+    if INVENTORY not in base.fileset:
+        return
+    previous = strict_json(base.read(INVENTORY))
+    fields(previous, {"schema", "rows"}, "main_fu_protected_inventory")
+    need(previous["schema"] == "main-fu-draft-inventory-v1" and set(previous["rows"]) == FUS,
+         "main_fu_protected_inventory")
+    for fu, row in previous["rows"].items():
+        prior_ids = unique_strings(row["test_ids"], "main_fu_protected_test_ids")
+        need(bool(prior_ids) and prior_ids <= set(proposed[fu]["test_ids"]),
+             "main_fu_protected_test_reduction:" + fu)
 
 
 def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
@@ -169,6 +186,7 @@ def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
     need(digest(head.read(INVENTORY)) == anchor["inventory_sha256"] and set(anchor["authorized_rows"]) == FUS,
          "main_fu_anchor_inventory")
     draft = draft_inventory(head.read, head.fileset)
+    preserve_protected_tests(base, draft)
     for fu, expected in anchor["authorized_rows"].items():
         fields(expected, {"status","gates","fragment_sha256"}, "main_fu_qualified_row")
         need(expected["status"] == "CLOSED_FOR_SCOPE" and set(expected["gates"]) == set(draft[fu]["gates"])
@@ -177,7 +195,7 @@ def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
     return draft
 
 
-def candidate_delta(base, head, event_head, tested_tree):
+def candidate_entries(base, head, event_head, tested_tree):
     """Pin the proposed change independently of the commit containing the anchor."""
     from draft_large_change import git, local_tree
     need(base.rev and head.rev and base.cwd == head.cwd, "main_fu_git_identity")
@@ -196,8 +214,34 @@ def candidate_delta(base, head, event_head, tested_tree):
                for name in sorted(previous.keys() | proposed.keys()) if previous.get(name) != proposed.get(name)]
     need(changed and all(new is not None and new[:2] == ("100644", "blob")
                          and (old is None or old[:2] == new[:2]) for _, old, new in changed)
-         and all(name != ANCHOR for name, _, _ in changed), "main_fu_unsafe_candidate_delta")
-    return digest(json.dumps(changed, separators=(",", ":")))
+         and all(name not in {ANCHOR, LARGE_FULL_ANCHOR} for name, _, _ in changed), "main_fu_unsafe_candidate_delta")
+    return changed
+
+
+def candidate_delta(base, head, event_head, tested_tree):
+    return digest(json.dumps(candidate_entries(base, head, event_head, tested_tree), separators=(",", ":")))
+
+
+def large_full_scope(base, head, *, event_head, tested_tree, changes, now):
+    """Accept large FULL only from an unmodified exact protected-main record."""
+    need(LARGE_FULL_ANCHOR in base.fileset and LARGE_FULL_ANCHOR in head.fileset
+         and base.read(LARGE_FULL_ANCHOR) == head.read(LARGE_FULL_ANCHOR), "main_large_anchor_missing_or_changed")
+    record = strict_json(base.read(LARGE_FULL_ANCHOR))
+    fields(record, {"schema", "decision", "expires_at", "paths", "delta_sha256"}, "main_large_anchor")
+    need(record["schema"] == "main-large-full-v1" and isinstance(record["decision"], str)
+         and re.fullmatch(r"OD-[A-Z0-9-]+", record["decision"]), "main_large_authority")
+    need(isinstance(record["expires_at"], str), "main_large_expiry_format")
+    try:
+        expiry = datetime.fromisoformat(record["expires_at"])
+    except ValueError as exc:
+        raise CatalogError("main_large_expiry_format") from exc
+    need(expiry.tzinfo and now.tzinfo and now < expiry, "main_large_expired")
+    entries = candidate_entries(base, head, event_head, tested_tree)
+    expected = [[("A" if old is None else "M"), name] for name, old, _new in entries]
+    ordered_changes = [list(change) for change in sorted(changes, key=lambda pair: pair[1])]
+    need(len(expected) > 300 and expected == record["paths"] == ordered_changes
+         and digest(json.dumps(entries, separators=(",", ":"))) == record["delta_sha256"], "main_large_exact_delta")
+    return record["decision"]
 
 
 def main_pull(base_commit, event_head):
@@ -219,10 +263,10 @@ def as_selection(rows):
     return {"registrations": rows, "path_steps": dict.fromkeys(files, [STEP]), "counts": {}}
 
 
-def prepare_offline_workspace(root, workspace):
+def prepare_offline_workspace(root, workspace, *, revision="HEAD"):
     """Copy only regular Terraform tree entries from the checked-out Git revision."""
     command = ["git", "--no-replace-objects", "-C", str(root)]
-    tree = subprocess.run([*command, "ls-tree", "-r", "-z", "HEAD", "--", "infra"],
+    tree = subprocess.run([*command, "ls-tree", "-r", "-z", revision, "--", "infra"],
                           check=True, capture_output=True, timeout=30).stdout
     expected = {}
     for item in tree.split(b"\0")[:-1]:
@@ -231,7 +275,7 @@ def prepare_offline_workspace(root, workspace):
         path = name.decode("utf-8")
         need(mode == "100644" and kind == "blob" and safe_path(path), "main_fu_mock_git_mode")
         expected[path] = oid
-    archive = subprocess.run([*command, "archive", "HEAD", "infra"],
+    archive = subprocess.run([*command, "archive", revision, "infra"],
                              check=True, capture_output=True, timeout=30).stdout
     paths, files = set(), set()
     with tarfile.open(fileobj=BytesIO(archive), mode="r:") as source:
@@ -256,15 +300,47 @@ def prepare_offline_workspace(root, workspace):
     return canonical.read_bytes()
 
 
-def offline_mock(path, ids):
-    binary_value, mirror_value = (os.environ.get(name) for name in ("MAIN_FU_TERRAFORM_BINARY", "MAIN_FU_PROVIDER_MIRROR"))
+# These bytes were independently recorded with the fixed provider archive.
+AWS_UNPACKED = "registry.terraform.io/hashicorp/aws/6.72.0/linux_amd64"
+AWS_MEMBERS = {
+    "LICENSE.txt": "588768dc819dc773d6914c22df7de8932cc7899c24188f5b09b013d86457e115",
+    "terraform-provider-aws_v6.72.0_x5": "77989705e92f773564b7451004f04bfc918ee92d9182a8d0209c052568167a0e",
+}
+
+
+def verify_unpacked_provider(mirror):
+    """Require the complete unpacked mirror to equal the fixed package inventory."""
+    package = mirror / AWS_UNPACKED
+    approved = {package / name for name in AWS_MEMBERS}
+    approved.update(parent for parent in package.parents if parent != mirror and parent.is_relative_to(mirror))
+    approved.add(package)
+    entries = set(mirror.rglob("*"))
+    need(entries == approved and not any(entry.is_symlink() for entry in entries), "main_fu_unpacked_inventory")
+    for name, expected in AWS_MEMBERS.items():
+        member = package / name
+        need(member.is_file(), "main_fu_unpacked_member")
+        with member.open("rb") as file:
+            need(file_digest(file, "sha256").hexdigest() == expected, "main_fu_unpacked_member_pin")
+
+
+def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=False):
+    fixture = path.read_text(encoding="utf-8")
+    need(len(re.findall(r'^mock_provider "aws"\s*\{', fixture, re.M)) == 1
+         and set(re.findall(r'^run "([a-z0-9_]+)"', fixture, re.M)) == ids
+         and re.findall(r"^\s*command\s*=\s*(\w+)", fixture, re.M) == ["plan"] * len(ids),
+         "main_fu_mock_fixture_only")
+    binary_value, mirror_value = (toolchain if toolchain is not None else
+        (os.environ.get("MAIN_FU_TERRAFORM_BINARY"), os.environ.get("MAIN_FU_PROVIDER_MIRROR")))
     need(binary_value and mirror_value, "main_fu_offline_toolchain_required")
     binary, mirror = (Path(value).resolve(strict=True) for value in (binary_value, mirror_value))
     with binary.open("rb") as file:
         need(file_digest(file, "sha256").hexdigest() == TF_SHA256, "main_fu_terraform_pin")
-    with (mirror / AWS_PACKAGE).open("rb") as file:
+    archive = mirror / AWS_PACKAGE if unpacked_archive is None else Path(unpacked_archive)
+    with archive.open("rb") as file:
         need(file_digest(file, "sha256").hexdigest() == AWS_SHA256, "main_fu_provider_pin")
     directory = path.parent.parent
+    if unpacked_archive is not None:
+        verify_unpacked_provider(mirror)
     with TemporaryDirectory(prefix="main-fu-offline-") as tmp:
         config = Path(tmp) / "terraform.rc"
         config.write_text('disable_checkpoint = true\nprovider_installation {\n filesystem_mirror {\n path = '
@@ -274,7 +350,8 @@ def offline_mock(path, ids):
                "AWS_CONFIG_FILE": "/dev/null", "AWS_SHARED_CREDENTIALS_FILE": "/dev/null"}
         subprocess.run([str(binary), "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color"],
                        cwd=directory, env=env, capture_output=True, check=True, timeout=90)
-        result = subprocess.run([str(binary), "test", "-json", "-no-color",
+        report_flags = ["-verbose"] if verbose else []
+        result = subprocess.run([str(binary), "test", "-json", "-no-color", *report_flags,
                                  "-filter=" + str(path.relative_to(directory))], cwd=directory,
                                 env=env, text=True, capture_output=True, check=True, timeout=90)
     events = [strict_json(line) for line in result.stdout.splitlines() if line.startswith("{")]
@@ -283,6 +360,7 @@ def offline_mock(path, ids):
     need(sorted((r["run"], r["status"]) for r in runs) == sorted((i, "pass") for i in ids)
          and summaries == [{"status":"pass","passed":len(ids),"failed":0,"errored":0,"skipped":0}],
          "main_fu_mock_outcome")
+    return events
 
 
 def execute_registry(root, rows):
@@ -334,10 +412,6 @@ def execute_registry(root, rows):
                 else:
                     # Child modules do not own deployable provider locks.
                     lock.write_bytes(lock_bytes)
-                need(len(re.findall(r'^mock_provider "aws"\s*\{', fixture, re.M)) == 1
-                     and set(re.findall(r'^run "([a-z0-9_]+)"', fixture, re.M)) == ids
-                     and re.findall(r"^\s*command\s*=\s*(\w+)", fixture, re.M) == ["plan"] * len(ids),
-                     "main_fu_mock_fixture_only")
                 offline_mock(path, ids)
             passed.update(name + "::" + case for case in ids)
     result = {"fu_" + fu.lower() + "_draft": {"checks": 1 + len(set(row["test_ids"]) & passed)}

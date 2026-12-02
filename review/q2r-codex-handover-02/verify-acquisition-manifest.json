@@ -1,0 +1,468 @@
+{
+  "acquisition_before_qualification": "DENY",
+  "closure_control": "Frozen h1 envelope with mod-only entries. Required Go import/build graph must resolve entirely within this set. Do not acquire executable for analysis or fetch unknown dependencies when graph or Trust is incomplete.",
+  "decision": "OD-Q2R-B-RECOVERY-01",
+  "fixtures": [
+    {
+      "sha256": "a0dfcc5d51c1ce4a66b541a3fff0afa97225ccc40456b21140bb2e2f113122e2",
+      "size_bytes": 5491,
+      "fixture_file": "sigstore-go-root.json",
+      "source_reference": "https://github.com/sigstore/sigstore-go/blob/v1.3.0/pkg/tuf/options.go",
+      "retrieval_rule": "Use the pinned package default root and require exact archive fixture SHA."
+    },
+    {
+      "sha256": "73747011d0857ada15479a16c4cae0f3ed03aac698b523b97e1de314ac9d9ca8",
+      "size_bytes": 5630,
+      "fixture_file": "tuf-15.root.json",
+      "source_reference": "https://tuf-repo-cdn.sigstore.dev/15.root.json"
+    },
+    {
+      "sha256": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+      "size_bytes": 5630,
+      "fixture_file": "tuf-16.root.json",
+      "source_reference": "https://raw.githubusercontent.com/sigstore/root-signing/5a5c47145a64c3646236289317f8ffc8cb9f74a4/metadata/root.json"
+    },
+    {
+      "sha256": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
+      "size_bytes": 451,
+      "fixture_file": "tuf-timestamp.json",
+      "source_reference": "https://tuf-repo-cdn.sigstore.dev/timestamp.json",
+      "retrieval_rule": "The CDN URL is mutable. Only retained signed version 845 with this digest is the original. An approved independent source/local witness copy is required if the CDN has advanced."
+    },
+    {
+      "sha256": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
+      "size_bytes": 1760,
+      "fixture_file": "tuf-166.snapshot.json",
+      "source_reference": "https://tuf-repo-cdn.sigstore.dev/166.snapshot.json"
+    },
+    {
+      "sha256": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
+      "size_bytes": 4942,
+      "fixture_file": "tuf-14.targets.json",
+      "source_reference": "https://tuf-repo-cdn.sigstore.dev/14.targets.json"
+    },
+    {
+      "sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+      "size_bytes": 6787,
+      "fixture_file": "trusted_root.json",
+      "source_reference": "https://tuf-repo-cdn.sigstore.dev/targets/6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66.trusted_root.json"
+    }
+  ],
+  "go": {
+    "eligibility_floor_utc": "2026-11-24T16:48:48Z",
+    "filename": "go1.27.4.linux-amd64.tar.gz",
+    "platform": "linux-amd64",
+    "publisher_release_utc": "2026-11-10T16:48:48Z",
+    "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+    "size": 70680823,
+    "source_tag_commit": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+    "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+    "version": "1.27.4"
+  },
+  "module_build_scope": [
+    "github.com/theupdateframework/go-tuf/v2/metadata/updater",
+    "github.com/theupdateframework/go-tuf/v2/metadata/trustedmetadata",
+    "github.com/theupdateframework/go-tuf/v2/metadata/fetcher"
+  ],
+  "module_envelope": [
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/theupdateframework/go-tuf/v2/@v/v2.4.2.mod",
+        "https://proxy.golang.org/github.com/theupdateframework/go-tuf/v2/@v/v2.4.2.zip"
+      ],
+      "go_mod_h1": "h1:JqBrIUnNLAaNq/8GmBcEMFWfAFBbqp/MkJEJseXKbks=",
+      "module": "github.com/theupdateframework/go-tuf/v2",
+      "module_h1": "h1:w7976/W8uTwlsegP5nRymlpjPgrwSh+AXUf85is6nJk=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v2.4.2"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/sigstore/sigstore-go/@v/v1.3.0.mod",
+        "https://proxy.golang.org/github.com/sigstore/sigstore-go/@v/v1.3.0.zip"
+      ],
+      "go_mod_h1": "h1:AyRQXfpH89py1twjE3kEZxlRersng90GSYqQV9zGJE8=",
+      "module": "github.com/sigstore/sigstore-go",
+      "module_h1": "h1:hnIMHREyCNTYFtOE1o7ae3Axa9B5W5EjUSBJICP2NBE=",
+      "source_envelope": "OPTIONAL_SOURCE_MAPPING_ONLY",
+      "version": "v1.3.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/cenkalti/backoff/v5/@v/v5.0.3.mod",
+        "https://proxy.golang.org/github.com/cenkalti/backoff/v5/@v/v5.0.3.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:rkhZdG3JZukswDf7f0cwqPNk4K0sa+F97BxZthm/crw=",
+      "module": "github.com/cenkalti/backoff/v5",
+      "module_h1": "h1:ZN+IMa753KfX5hd8vVaMixjnqRZ3y8CuJKRKj1xcsSM=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v5.0.3"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/cpuguy83/go-md2man/v2/@v/v2.0.6.mod"
+      ],
+      "declared_in_root_go_mod": false,
+      "go_mod_h1": "h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6NIQQ7OS05n1F4g=",
+      "module": "github.com/cpuguy83/go-md2man/v2",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v2.0.6"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.mod",
+        "https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=",
+      "module": "github.com/davecgh/go-spew",
+      "module_h1": "h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.1.1"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/go-logr/logr/@v/v1.2.2.mod"
+      ],
+      "declared_in_root_go_mod": false,
+      "go_mod_h1": "h1:jdQByPbusPIv2/zmleS9BjJVeZ6kBagPoEUsqbVz/1A=",
+      "module": "github.com/go-logr/logr",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.2.2"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/go-logr/logr/@v/v1.4.3.mod",
+        "https://proxy.golang.org/github.com/go-logr/logr/@v/v1.4.3.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:9T104GzyrTigFIr8wt5mBrctHMim0Nb2HLGrmQ40KvY=",
+      "module": "github.com/go-logr/logr",
+      "module_h1": "h1:CjnDlHq8ikf6E492q6eKboGOC0T8CDaOvkHCIg8idEI=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.4.3"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/go-logr/stdr/@v/v1.2.2.mod",
+        "https://proxy.golang.org/github.com/go-logr/stdr/@v/v1.2.2.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:mMo/vtBO5dYbehREoey6XUKy/eSumjCCveDpRre4VKE=",
+      "module": "github.com/go-logr/stdr",
+      "module_h1": "h1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.2.2"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/google/go-cmp/@v/v0.7.0.mod",
+        "https://proxy.golang.org/github.com/google/go-cmp/@v/v0.7.0.zip"
+      ],
+      "declared_in_root_go_mod": false,
+      "go_mod_h1": "h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=",
+      "module": "github.com/google/go-cmp",
+      "module_h1": "h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.7.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/google/go-containerregistry/@v/v0.20.7.mod",
+        "https://proxy.golang.org/github.com/google/go-containerregistry/@v/v0.20.7.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:Lx5LCZQjLH1QBaMPeGwsME9biPeo1lPx6lbGj/UmzgM=",
+      "module": "github.com/google/go-containerregistry",
+      "module_h1": "h1:24VGNpS0IwrOZ2ms2P1QE3Xa5X9p4phx0aUgzYzHW6I=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.20.7"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/inconshreveable/mousetrap/@v/v1.1.0.mod",
+        "https://proxy.golang.org/github.com/inconshreveable/mousetrap/@v/v1.1.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=",
+      "module": "github.com/inconshreveable/mousetrap",
+      "module_h1": "h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.1.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/opencontainers/go-digest/@v/v1.0.0.mod",
+        "https://proxy.golang.org/github.com/opencontainers/go-digest/@v/v1.0.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:0JzlMkj0TRzQZfJkVvzbP0HBR3IKzErnv2BNG4W4MAM=",
+      "module": "github.com/opencontainers/go-digest",
+      "module_h1": "h1:apOUWs51W5PlhuyGyz9FCeeBIOUDA/6nW8Oi/yOhh5U=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.0.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.mod",
+        "https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=",
+      "module": "github.com/pmezard/go-difflib",
+      "module_h1": "h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.0.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/russross/blackfriday/v2/@v/v2.1.0.mod"
+      ],
+      "declared_in_root_go_mod": false,
+      "go_mod_h1": "h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=",
+      "module": "github.com/russross/blackfriday/v2",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v2.1.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/secure-systems-lab/go-securesystemslib/@v/v0.11.0.mod",
+        "https://proxy.golang.org/github.com/secure-systems-lab/go-securesystemslib/@v/v0.11.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:+PMOTjUGwHj2vcZ+TFKlb1tXRbrdWE1LYDT5i9JC80Q=",
+      "module": "github.com/secure-systems-lab/go-securesystemslib",
+      "module_h1": "h1:iuCR9kcMFD4QurdKrGvPLoKZLv9YvwPYVr0473BdtFs=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.11.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/sigstore/protobuf-specs/@v/v0.5.0.mod",
+        "https://proxy.golang.org/github.com/sigstore/protobuf-specs/@v/v0.5.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:+gXR+38nIa2oEupqDdzg4qSBT0Os+sP7oYv6alWewWc=",
+      "module": "github.com/sigstore/protobuf-specs",
+      "module_h1": "h1:F8YTI65xOHw70NrvPwJ5PhAzsvTnuJMGLkA4FIkofAY=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.5.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/sigstore/sigstore/@v/v1.10.6.mod",
+        "https://proxy.golang.org/github.com/sigstore/sigstore/@v/v1.10.6.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:k/mcVVXw3I87dYG/iCVTSW2xTrW7vPzxxGic4KqsqXs=",
+      "module": "github.com/sigstore/sigstore",
+      "module_h1": "h1:YWhMQfTrJSK80QB1pbxjYeAwGKx+5UwWPPAY9hrPPZg=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.10.6"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/spf13/cobra/@v/v1.10.2.mod",
+        "https://proxy.golang.org/github.com/spf13/cobra/@v/v1.10.2.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:7C1pvHqHw5A4vrJfjNwvOdzYu0Gml16OCs2GRiTUUS4=",
+      "module": "github.com/spf13/cobra",
+      "module_h1": "h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.10.2"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/spf13/pflag/@v/v1.0.9.mod",
+        "https://proxy.golang.org/github.com/spf13/pflag/@v/v1.0.9.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An2Bg=",
+      "module": "github.com/spf13/pflag",
+      "module_h1": "h1:9exaQaMOCwffKiiiYk6/BndUBv+iRViNW+4lEMi0PvY=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.0.9"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/github.com/stretchr/testify/@v/v1.11.1.mod",
+        "https://proxy.golang.org/github.com/stretchr/testify/@v/v1.11.1.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=",
+      "module": "github.com/stretchr/testify",
+      "module_h1": "h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.11.1"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/go.yaml.in/yaml/v3/@v/v3.0.4.mod"
+      ],
+      "declared_in_root_go_mod": false,
+      "go_mod_h1": "h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=",
+      "module": "go.yaml.in/yaml/v3",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v3.0.4"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/golang.org/x/crypto/@v/v0.50.0.mod",
+        "https://proxy.golang.org/golang.org/x/crypto/@v/v0.50.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:3muZ7vA7PBCE6xgPX7nkzzjiUq87kRItoJQM1Yo8S+Q=",
+      "module": "golang.org/x/crypto",
+      "module_h1": "h1:zO47/JPrL6vsNkINmLoo/PH1gcxpls50DNogFvB5ZGI=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.50.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/golang.org/x/sys/@v/v0.43.0.mod",
+        "https://proxy.golang.org/golang.org/x/sys/@v/v0.43.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=",
+      "module": "golang.org/x/sys",
+      "module_h1": "h1:Rlag2XtaFTxp19wS8MXlJwTvoh8ArU6ezoyFsMyCTNI=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.43.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/golang.org/x/term/@v/v0.42.0.mod",
+        "https://proxy.golang.org/golang.org/x/term/@v/v0.42.0.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:Dq/D+snpsbazcBG5+F9Q1n2rXV8Ma+71xEjTRufARgY=",
+      "module": "golang.org/x/term",
+      "module_h1": "h1:UiKe+zDFmJobeJ5ggPwOshJIVt6/Ft0rcfrXZDLWAWY=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.42.0"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20250825161204-c5933d9347a5.mod",
+        "https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20250825161204-c5933d9347a5.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:j3QtIyytwqGr1JUDtYXwtMXWPKsEa5LtzIFN1Wn5WvE=",
+      "module": "google.golang.org/genproto/googleapis/api",
+      "module_h1": "h1:BIRfGDEjiHRrk0QKZe3Xv2ieMhtgRGeLcZQ0mIVn4EY=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.0.0-20250825161204-c5933d9347a5"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/google.golang.org/protobuf/@v/v1.36.11.mod",
+        "https://proxy.golang.org/google.golang.org/protobuf/@v/v1.36.11.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=",
+      "module": "google.golang.org/protobuf",
+      "module_h1": "h1:fV6ZwhNocDyBLK0dj+fg8ektcVegBBuEolpbTQyBNVE=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v1.36.11"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.mod",
+        "https://proxy.golang.org/gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.zip"
+      ],
+      "declared_in_root_go_mod": false,
+      "go_mod_h1": "h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=",
+      "module": "gopkg.in/check.v1",
+      "module_h1": "h1:yhCVgyC4o1eVCa2tZl7eS0r+SDo693bJlVdllGtEeKM=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v0.0.0-20161208181325-20d25e280405"
+    },
+    {
+      "allowed_artifact_urls": [
+        "https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.mod",
+        "https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.zip"
+      ],
+      "declared_in_root_go_mod": true,
+      "go_mod_h1": "h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=",
+      "module": "gopkg.in/yaml.v3",
+      "module_h1": "h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=",
+      "source_envelope": "STANDALONE_GO_TUF_FIXED_ENVELOPE",
+      "version": "v3.0.1"
+    }
+  ],
+  "negative_cases": [
+    {
+      "disposition": "REUSE_BOTH",
+      "id": "V05-01",
+      "semantic": "wrong signature subject digest"
+    },
+    {
+      "disposition": "REUSE_BOTH",
+      "id": "V05-02",
+      "semantic": "wrong signing identity"
+    },
+    {
+      "disposition": "REUSE_BOTH",
+      "id": "V05-03",
+      "semantic": "wrong issuer"
+    },
+    {
+      "disposition": "REUSE_BOTH",
+      "id": "V05-04",
+      "semantic": "invalid transparency"
+    },
+    {
+      "disposition": "REUSE_BOTH",
+      "id": "V05-05",
+      "semantic": "invalid signing timestamp"
+    },
+    {
+      "disposition": "REUSE_BOTH",
+      "id": "V05-06",
+      "semantic": "wrong key"
+    },
+    {
+      "disposition": "PYTHON_RETAINED_GO_OPEN",
+      "id": "V05-07",
+      "semantic": "root rollback from 16 to signed 15"
+    },
+    {
+      "disposition": "PYTHON_RETAINED_GO_OPEN",
+      "id": "V05-08",
+      "semantic": "expired freeze blocks progress to snapshot or target"
+    },
+    {
+      "disposition": "PYTHON_RETAINED_GO_OPEN",
+      "id": "V05-09",
+      "semantic": "equal signed timestamp is not a new update; valid cached timestamp can still be reused"
+    },
+    {
+      "disposition": "PYTHON_RETAINED_GO_OPEN",
+      "id": "V05-10",
+      "semantic": "expired timestamp cannot authorize new target"
+    },
+    {
+      "disposition": "NEW_BOTH",
+      "id": "V05-11",
+      "semantic": "expected authorized root signature IDs retained below configured threshold, remaining original signatures unchanged"
+    },
+    {
+      "disposition": "NEW_BOTH",
+      "id": "V05-12",
+      "semantic": "same-length target bytes changed under signed digest"
+    }
+  ],
+  "positive_controls": [
+    "retained signature positive",
+    "full target verification from Offline Fetcher",
+    "fresh local cache reused with identical signed timestamp"
+  ],
+  "prior_handoff_sha256": "69007eec6fa44e6e3e4a940b53dc96574a9460f1d29a71bd27482d3190db51e6",
+  "verifier_equivalence": {
+    "cosign_release": "3.1.4",
+    "path": "Cosign CLI → sigstore-go pkg/tuf Client → go-tuf Updater and TrustedMetadata. Offline direct go-tuf uses the same pinned TUF validators; only the Fetcher and fixture time change. Sigstore signature/bundle and CLI HTTP integration are outside this harness and reuse separate receipts.",
+    "result": "SOURCE_MAPPING_ONLY_UNTIL_BOTH_EXECUTE"
+  }
+}

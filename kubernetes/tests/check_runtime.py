@@ -302,6 +302,19 @@ def main():
  report={'status':'passed','runtime_contract_version':5,'cabundle_render_faults':len(cabundle_faults),'rejected_cabundle_renders':cabundle_faults,'image_lock_sha256':evidence['image_lock_sha256'],'image_lock_faults':len(image_lock_faults),'rejected_image_locks':image_lock_faults,'injection_template_faults':len(template_faults),'rejected_injection_templates':template_faults,'complete_runtime':True,'complete_v5':False,'aws_api_calls':0,'kubernetes_api_calls':0,'actual_helm_renders':8,'positive_configurations':2,'resource_count':count,'inventory':evidence['stages'],'schema_checked_objects':count*2,'semantic_mutations':len(mutations),'detected_mutations':mutations,'network_policy_mutations':len(policy_mutations),'detected_network_policy_mutations':policy_mutations,'gateway_contract_mutations':len(gateway_mutations),'detected_gateway_contract_mutations':gateway_mutations,'accepted_input_boundaries':accepted_ports,'accepted_projects':accepted_projects,'project_named_objects':project_owned,'negative_cases':len(negatives),'rejected_inputs':negatives,'evidence_faults':len(faults),'rejected_evidence':faults,'chart_sha256':evidence['charts']}
  if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps(report,indent=2))
+NP2B_EXPECTED_KEYS = {
+    "status", "activation", "runtime_contract", "objects", "crd", "network_policies", "stages",
+    "negative_cases_rejected", "scoped_fixture_cases_rejected", "aws_api_calls", "kubernetes_api_calls",
+}
+
+
+def check_np2b_counts(expected, result):
+    if (not isinstance(expected, dict) or expected.keys() != NP2B_EXPECTED_KEYS
+            or any(type(result.get(key)) is not type(value) or result[key] != value
+                   for key, value in expected.items())):
+        raise ValueError("NP-2B offline evidence differs from reviewed fixture contract")
+
+
 def check_np2b_offline(helm):
     from common import np2b_fixture_digests, np2b_scoped_fixture
     from render import render_np2b, render_np2b_policies
@@ -335,10 +348,12 @@ def check_np2b_offline(helm):
         ("foreign-controller", dict(legacy, controller_identity=dict(legacy["controller_identity"],
              scope=dict(legacy["controller_identity"]["scope"], account_id="111111111111"))), producer, None),
     )
+    fixture_rejected = 0
     for label, consumer, receipt, supplied in fixture_cases:
         try:
             np2b_scoped_fixture(consumer, receipt, supplied if supplied is not None else digest(receipt))
         except ValueError:
+            fixture_rejected += 1
             continue
         raise ValueError("accepted scoped fixture mutation " + label)
     bindings = np2b_scoped_fixture(legacy, producer, pin)
@@ -351,12 +366,14 @@ def check_np2b_offline(helm):
         'wrong port': lambda x: x[4]['spec']['ingress'][0]['ports'][0].update(port=443),
         'extra policy': lambda x: x.append(copy.deepcopy(x[0])),
     }
+    policy_rejected = 0
     for label, edit in tests.items():
         altered = copy.deepcopy(policies)
         edit(altered)
         try:
             verify_np2b_policies(altered, project, bindings)
         except ValueError:
+            policy_rejected += 1
             continue
         raise ValueError('accepted mutation '+label)
     for field, value in [
@@ -366,11 +383,16 @@ def check_np2b_offline(helm):
         try:
             render_np2b_policies(project, dict(bindings, **{field:value}))
         except ValueError:
+            policy_rejected += 1
             continue
         raise ValueError('accepted input '+field)
     _, receipt = render_np2b(legacy, bindings, helm)
-    return {**receipt, 'negative_cases_rejected': 10, 'scoped_fixture_cases_rejected': 5,
-            'fixture_receipt_sha256': pin, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+    result = {**receipt, 'negative_cases_rejected': policy_rejected,
+              'scoped_fixture_cases_rejected': fixture_rejected, 'fixture_receipt_sha256': pin,
+              'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+    expected = json.loads((ROOT / "kubernetes/tests/expected-np2b-offline.json").read_text(encoding="utf-8"))
+    check_np2b_counts(expected, result)
+    return result
 
 
 if __name__ == "__main__":

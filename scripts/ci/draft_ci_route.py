@@ -142,11 +142,60 @@ def complete_delta(before, after):
 
 
 def verify_required_workflow_blobs(base_files, head_files):
-    """The two required checks must run the same workflow bytes as protected main."""
+    """Bind the complete workflow directory to protected main."""
     for path in (SAFETY, OFFLINE):
         base = base_files.get(path)
-        require(base is not None and base[:2] == ("100644", "blob") and head_files.get(path) == base,
-                "required-workflow-missing-or-changed")
+        require(base is not None and base[:2] == ("100644", "blob"), "required-workflow-missing-or-changed")
+    prefix = ".github/workflows/"
+    require({path: row for path, row in base_files.items() if path.startswith(prefix)}
+            == {path: row for path, row in head_files.items() if path.startswith(prefix)},
+            "required-workflow-missing-or-changed")
+
+
+# Preserve the original independent readback as a historical fixture only.
+PROTECTION_ORIGINAL_SHA256 = (
+    "bfd58bee2d9f4f98de4033c24ebe60c5bc56c34af079a145eaa711e172ac89e2",
+    "1838ade4097081bd2075895486b54857e3aef75253851feaada64d71ae6f9548",
+)
+
+
+def main_required_checks(value):
+    return isinstance(value, dict) and value.get("strict") is True and value.get("checks") == [
+        {"context": "PR Safety CI", "app_id": 15368}
+    ]
+
+
+def verify_protection_snapshot(main_bytes, integration_bytes):
+    """Check the two pinned readbacks. This snapshot cannot authorize a PR."""
+    for raw, sha in zip((main_bytes, integration_bytes), PROTECTION_ORIGINAL_SHA256, strict=True):
+        require(isinstance(raw, bytes) and len(raw) <= 65536 and hashlib.sha256(raw).hexdigest() == sha,
+                "protection-original-digest")
+    main = strict_json(main_bytes.decode())
+    integration = strict_json(integration_bytes.decode())
+    require(main_required_checks(main["required_status_checks"])
+            and all(main[key].get("enabled") is value for key, value in (
+                ("enforce_admins", True), ("required_linear_history", True), ("allow_force_pushes", False),
+                ("allow_deletions", False), ("required_conversation_resolution", True))), "main-protection-shape")
+    require(integration["id"] == 28391004 and integration["source"] == REPOSITORY
+            and integration["target"] == "branch" and integration["enforcement"] == "active"
+            and integration["conditions"]["ref_name"] == {"include": ["refs/heads/integration/**"], "exclude": []}
+            and integration["bypass_actors"] == [] and integration["current_user_can_bypass"] == "never",
+            "integration-ruleset-subject")
+    rules = integration["rules"]
+    by_type = {r["type"]: r for r in rules}
+    require(len(rules) == len(by_type) and set(by_type) == {"deletion", "non_fast_forward",
+            "required_linear_history", "pull_request", "required_status_checks"}, "integration-ruleset-rules")
+    pr = by_type["pull_request"]["parameters"]
+    require(pr["allowed_merge_methods"] == ["squash"] and pr["required_review_thread_resolution"] is True,
+            "integration-ruleset-pr")
+    checks = by_type["required_status_checks"]["parameters"]
+    require(checks["strict_required_status_checks_policy"] is True
+            and checks["required_status_checks"] == [{"context": name, "integration_id": 15368}
+                                                    for name in ("PR Safety CI", "static-contracts",
+                                                                 "Integration trusted premerge")],
+            "integration-ruleset-checks")
+    return {"status": "HISTORICAL_PROTECTION_SNAPSHOT_MATCH", "main_required_checks": 1,
+            "integration_required_checks": 3, "fresh_readback": False, "authorizes_execution": False}
 
 
 def bind_main_pull(api, event, base, repo):
@@ -157,8 +206,7 @@ def bind_main_pull(api, event, base, repo):
     branch = api.get("/branches/main")
     required = api.get("/branches/main/protection/required_status_checks")
     require(branch["protected"] is True and branch["commit"]["sha"] == base
-            and required["strict"] is True
-            and required["checks"] == [{"context": "PR Safety CI", "app_id": 15368}], "protected-base")
+            and main_required_checks(required), "protected-base")
     pr = api.get(f"/pulls/{number}")
     require(pr["number"] == number and pr["state"] == "open", "pull-state")
     require(pr["base"]["ref"] == "main" and pr["base"]["sha"] == base, "pull-base")

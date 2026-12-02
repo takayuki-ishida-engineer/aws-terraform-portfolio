@@ -3,6 +3,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 import importlib.util
+from hashlib import sha256
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
@@ -14,7 +15,7 @@ sys.path.insert(0, str(OPS))
 try:
     from m2a_approval_contract import Approval, Consumption, ConsumptionExpectation, Refused, Scope
     from m2a_runbook_journal import (
-        Journal, QueueReadback, Receipt, Replay, Request, SSM, request_digest,
+        AlarmReceipt, Journal, QueueReadback, Receipt, Replay, Request, SSM, digest, request_digest, verify_sfn_readback,
     )
 finally:
     sys.path.remove(str(OPS))
@@ -256,6 +257,125 @@ class RunbookJournal(unittest.TestCase):
             with self.subTest(status=status):
                 reread = Journal(self.path).ssm_projection(operation)
                 self.assertEqual(projection.trace(reread), {"status": expected, "side_effect": "PROHIBITED"})
+
+    def test_aud94_refuses_large_unscoped_or_secret_workflow_payload(self):
+        import json
+        status = {"approval": "CONSUMED_ONCE_VERIFIED", "execution": "Success"}
+        ref = {"bucket": "fixture-evidence", "key": "scoped/path/receipt.json", "version": "v1", "sha256": "f"*64}
+        encode = lambda value: json.dumps(value).encode()
+        self.assertEqual(verify_sfn_readback(encode(status)), status)
+        self.assertEqual(verify_sfn_readback(encode(status | {"evidence": ref}), evidence_reference=ref)["evidence"], ref)
+        for raw, expected in (
+            (b" " * 262145, "sfn-hard-limit"),
+            (b" " * 65537, "sfn-payload-budget"),
+            (encode(status | {"unapproved_field": "fixture-value"}), "sfn-input-fields"),
+            (encode(status | {"execution": "fixture-value"}), "sfn-execution-readback"),
+            (encode(status | {"evidence": ref | {"version": "v2"}}), "sfn-artifact-reference"),
+            (encode(status | {"evidence": ref | {"raw": "fixture-value"}}), "sfn-artifact-reference"),
+        ):
+            with self.subTest(reason=expected), self.assertRaisesRegex(Refused, expected):
+                verify_sfn_readback(raw, evidence_reference=ref)
+
+    def test_alarm_delivery_scope_replay_dedup_and_suppression(self):
+        arn = "arn:aws:cloudwatch:ca-central-1:000000000000:alarm:fixture"
+        event = {"schema": "alarm-envelope-v1", "source": "aws.cloudwatch", "type": "CloudWatch Alarm State Change",
+                 "account": "000000000000", "region": "ca-central-1", "alarm": arn, "id": "alarm-1",
+                 "generation": 2, "state": "ALARM"}
+        proof = AlarmReceipt("000000000000", "ca-central-1", arn, "alarm-1", digest(event), 2, 100, 200,
+                             False, False, False, True, "BUS")
+        with self.assertRaisesRegex(Refused, "alarm-delivery"):
+            self.journal.record_alarm(event | {"source": "fixture.spoof"}, proof, now=120)
+        changed = event | {"state": "OK"}
+        with self.assertRaisesRegex(Refused, "alarm-delivery-digest"):
+            self.journal.record_alarm(changed, proof, now=120)
+        self.assertEqual(self.journal.record_alarm(event, proof, now=120)["status"],
+                         "RECORDED_PENDING_SEPARATE_APPROVAL")
+        reread = Journal(self.path)
+        self.assertEqual(reread.record_alarm(event, proof, now=120)["status"], "DUPLICATE")
+        with self.assertRaisesRegex(Refused, "alarm-delivery-rewrite"):
+            reread.record_alarm(changed, replace(proof, envelope_sha256=digest(changed)), now=120)
+        cases = [
+            ({"generation":1}, {}, "STALE"),
+            ({"generation":3, "replay_name":"fixture-replay"}, {"generation":3}, "REPLAY_OR_DLQ"),
+            ({"generation":4}, {"generation":4, "channel":"DLQ"}, "REPLAY_OR_DLQ"),
+            ({"generation":4}, {"generation":4}, "RECORDED_PENDING_SEPARATE_APPROVAL"),
+            ({"generation":5}, {"generation":5, "suppressed":True}, "SUPPRESSED_OR_INACTIVE"),
+            ({"generation":6}, {"generation":6, "maintenance":True}, "SUPPRESSED_OR_INACTIVE"),
+            ({"generation":7}, {"generation":7, "stopped":True}, "SUPPRESSED_OR_INACTIVE"),
+        ]
+        for i, (changes, trust, state) in enumerate(cases, 2):
+            name = f"alarm-{i}"
+            with self.subTest(state=state):
+                delivered = event | changes | {"id": name}
+                receipt = replace(proof, delivery_id=name, envelope_sha256=digest(delivered), **trust)
+                self.assertEqual(reread.record_alarm(delivered, receipt, now=120),
+                                 {"status": state, "side_effect": "PROHIBITED"})
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM alarm_intake").fetchone()[0], 8)
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM alarm_intake")
+        with self.assertRaisesRegex(Refused, "alarm-readback"):
+            reread.record_alarm(event, proof, now=200)
+
+    def test_OP_07_AUD33_records_rollback_stop_and_drift(self):
+        policy = {"target": "fixture-dev-appconfig-ops-policy", "generation": 1,
+                  "version": 4, "baseline_sha256": "a" * 64, "mode": "RUN"}
+
+        def observe(journal, payload, *, reviewed=None, bad_receipt=False):
+            signature = digest(payload)
+            receipt = {"target": policy["target"], "policy_sha256": signature, "observed_at": 10, "expires_at": 20}
+            if bad_receipt:
+                receipt["policy_sha256"] = "c" * 64
+            return journal.observe_policy(payload, receipt=receipt, expected_baseline_digest="a" * 64,
+                                          expected_deployment_digest=reviewed or signature, now=11)
+
+        first = observe(self.journal, policy)
+        self.assertEqual(first, {"status": "OBSERVED", "side_effect": "PROHIBITED"})
+        journal = Journal(self.path)
+        with self.assertRaisesRegex(Refused, "policy-readback"):
+            observe(journal, policy | {"generation": 2}, bad_receipt=True)
+        with self.assertRaisesRegex(Refused, "policy-shape"):
+            observe(journal, policy | {"generation": 2, "mode": "UNREVIEWED"})
+        self.assertEqual(observe(journal, policy | {"generation": 2, "version": 3})["status"],
+                         "ROLLBACK_OR_RESTART_REVIEW")
+        self.assertEqual(observe(journal, policy | {"generation": 3, "mode": "STOP"})["status"],
+                         "EMERGENCY_STOP")
+        self.assertEqual(observe(journal, policy | {"generation": 4})["status"], "ROLLBACK_OR_RESTART_REVIEW")
+        with self.assertRaisesRegex(Refused, "policy-generation-replay"):
+            observe(journal, policy)
+        drift = policy | {"generation": 5, "baseline_sha256": "b" * 64}
+        self.assertEqual(observe(journal, drift)["status"], "DRIFT")
+        self.assertEqual(observe(Journal(self.path), drift)["status"], "DUPLICATE")
+        self.assertEqual(observe(journal, policy | {"generation": 6})["status"], "ROLLBACK_OR_RESTART_REVIEW")
+        with sqlite3.connect(self.path) as db, self.assertRaises(sqlite3.IntegrityError):
+            db.execute("UPDATE policy_observations SET disposition='OBSERVED'")
+
+    def test_OP_08_AUD34_conditions_versions_and_independent_delivery(self):
+        content = b'{"fixture":true}'
+        evidence_sha = sha256(content).hexdigest()
+        write = {"bucket": "fixture-dev-audit-evidence", "key": "audit/fixed.json", "version": "v1",
+                 "condition": "*", "sha256": evidence_sha, "retain_until": 200}
+        delivery = {"bucket": "fixture-dev-cloudtrail-delivery", "key": "audit/fixed.json", "version": "v1",
+                    "operation": "PutObject", "object_sha256": evidence_sha, "log_sha256": "a" * 64}
+        options = {"verified_delivery_digest": digest(delivery), "minimum_until": 150, "now": 100}
+
+        def receive(journal, obj=write, log=delivery, data=content):
+            return journal.record_evidence_receipt(data, write=obj, delivery=log, **options)
+
+        for obj, log, data, reason in (
+            (write | {"condition": None}, delivery, content, "evidence-write-binding"),
+            (write | {"retain_until": 149}, delivery, content, "evidence-write-binding"),
+            (write, delivery, b"altered", "evidence-write-binding"),
+            (write, delivery | {"bucket": write["bucket"]}, content, "evidence-delivery-binding"),
+            (write, delivery | {"log_sha256": "b" * 64}, content, "evidence-delivery-binding"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(Refused, reason):
+                receive(self.journal, obj, log, data)
+        self.assertEqual(receive(self.journal), {"status": "RECORDED_OFFLINE", "side_effect": "PROHIBITED"})
+        with self.assertRaisesRegex(Refused, "evidence-duplicate-key"):
+            receive(Journal(self.path))
+        with sqlite3.connect(self.path) as db, self.assertRaises(sqlite3.IntegrityError):
+            db.execute("DELETE FROM evidence_receipts")
 
     def test_one_destination_receipt_cannot_prove_two_originals_were_sent(self):
         lease = self.open_replay()

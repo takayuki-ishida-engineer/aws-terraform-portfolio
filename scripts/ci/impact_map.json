@@ -409,6 +409,17 @@
       "reason": "The OD-HO-06 release anchor must be a one-path change; integration_contracts validates its schema, the exact immutable evidence commit/path/SHA-256 and the v4/REG binding before merge."
     },
     {
+      "id": "o4-runbook-readback",
+      "paths": [
+        "ops/lambdas/m2a_runbook_journal.py",
+        "ops/state-machines/o4-approval-readback.asl.json"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "The protected main O4 registry runs the durable journal and approval readback ASL tests against these exact sources."
+    },
+    {
       "id": "m2a-draft-boundaries",
       "paths": [
         "data/dbt/m2a-artifact-contract.json",
@@ -452,6 +463,8 @@
       "data/flink/m2a-artifact-contract.json",
       "data/redshift-migrations/m2a-migration-boundary.json",
       "ops/lambdas/m2a_approval_contract.py",
+      "ops/lambdas/m2a_runbook_journal.py",
+      "ops/state-machines/o4-approval-readback.asl.json",
       "ops/policies/m2a-approval-boundary.json",
       "ops/ssm-documents/m2a-patch-request.json",
       "packer/m2a-ami-contract.json",

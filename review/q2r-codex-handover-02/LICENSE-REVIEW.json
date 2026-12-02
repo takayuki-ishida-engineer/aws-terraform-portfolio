@@ -1,0 +1,13 @@
+{
+  "scope": "review candidate's newly reachable Git history and handover payload",
+  "first_party_authority": "OD-Q2R-CODEX-HANDOVER-02 covers making a review publication candidate for owner-controlled project material.",
+  "LC01": "Handover includes first-party source patch, Git identity manifests and scoped evidence receipts. Published third-party assets are immutable references.",
+  "LC02": "Fixed public origin recorded by commit, path, Git blob and SHA-256. Retained private material is referenced by digest and recovery instructions.",
+  "LC03": "No third-party bodies, LICENSE text, private collections, keys, archives, wheels, JARs or out-of-scope PDFs are copied.",
+  "LC04": "Original review objects stay byte-for-byte; receipts preserve historical Head and scope. Derived data is identified in MANIFEST.",
+  "LC05": "Review candidate has a separately checked newly reachable history, protected path check and secret metadata scan.",
+  "LC06": "Existing public artifacts remain references. Cited versions and hashes are pointers, with no grant of third-party distribution rights.",
+  "license_grant_created": false,
+  "runtime_artifact_qualification_complete": false,
+  "disclosure_review": "See read-only preflight for full Git range. No actual publication in this decision."
+}

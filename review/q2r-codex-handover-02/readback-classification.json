@@ -1,0 +1,578 @@
+{
+  "originals": {
+    "prior_11_rows": {
+      "path": "retained:results.json",
+      "sha256": "f0b9835986321bdcf429bfac4036ea3e97ef2b9543e5e464f61a508ad289e3c5",
+      "independent_reference": "classification-ledger.json (new receipt) and the antecedent B task record for the raw digest"
+    },
+    "annex_03": {
+      "path": "retained:03_Witness_Traceability.json",
+      "sha256": "2825f981e51a17eb5188bb632cd92116afce18f7a9495076644fcb5d81f333d2",
+      "independent_reference": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/annex-closure-trace.json",
+      "verification_note": "The public trace carries original rows and records the exact raw Annex SHA. Obtain the original Annex from the approved project inputs for byte identity."
+    },
+    "annex_05": {
+      "path": "retained:05_Completion_Execution_Contract_v16_0.json",
+      "sha256": "464b7d84f9d869954be70a50d5bf5ace1e0baebbdd9d2320cedec26cc57ee1c1",
+      "independent_reference": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/residual-gates.json"
+    },
+    "policy_v16_text": {
+      "path": "retained:policy.txt",
+      "sha256": "8dd77c060690a17b395f141bbe308f8563788b1ebd50b7f589248a475e55f71a",
+      "independent_reference": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/9eaf64c91d5732add30ccd8f6ac728db5699c437/AGENTS.md"
+    }
+  },
+  "row_count": 11,
+  "id_count": 32,
+  "annex_03_count": 28,
+  "timing": {
+    "before_pr": "Applicable V-01, approved Writer and exact scope prerequisites before formal implementation/use. Candidate-specific hosted evidence necessarily falls during the PR before merge.",
+    "after_merge": "M5 approved main merge_check/protection and eligible Rehearsal/Ledger plus M6/M7 exact-tree witness reconciliation. Equivalent admissible evidence may be reused under §08, no automatic PASS.",
+    "live_outside": "MASTER_POLICY v16.0 §02. Explicit unresolved required Live witness stays HOLD, no waiver, zero planned new real readback."
+  },
+  "rows": [
+    {
+      "ids": [
+        "AUD-14",
+        "AUD-48",
+        "AUD-77"
+      ],
+      "before_pr": "Fix exact SQL/approved executor, association and replay ownership, poll/rollback behavior and least-privilege grants before the affected formal writer/use under V-01. Preserve original OP-11/SC-09 and earlier synthetic evidence.",
+      "after_merge": "Exact-tree M6 witness cross-reference if accepted Offline evidence covers the required part.",
+      "live_outside": "Actual Redshift restore association/job, target SQL/grant enforcement and service-held credentials. No assertion from SQLite or synthetic grants.",
+      "disposition": "PREREQUISITES_OPEN; LIVE_READBACK_NOT_TESTED",
+      "original_condition": "Observed Redshift restored association/job, exact SQL/approved executor and poll/rollback conditions, target database privileges and exact service-held credentials.",
+      "original_witnesses": [
+        {
+          "id": "AUD-14",
+          "requirement": "Redshift Auto COPY",
+          "original_witness": "restore時再関連付け、bucket命名、再実行・重複禁止",
+          "acceptance_witness": "restore時再関連付け、bucket命名、再実行・重複禁止",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-11",
+            "SC-09"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "AUD-48",
+          "requirement": "Redshift SQL bootstrap",
+          "original_witness": "再実行/no-op、失敗rollback、bootstrap/app権限分離",
+          "acceptance_witness": "再実行/no-op、失敗rollback、bootstrap/app権限分離",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-11"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "AUD-77",
+          "requirement": "DB user bootstrap",
+          "original_witness": "master credential app使用拒否、migration/readonly分離",
+          "acceptance_witness": "master credential app使用拒否、migration/readonly分離",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-11",
+            "KR-10"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "AUD-53",
+        "AUD-89"
+      ],
+      "before_pr": "Fix typed mTLS truststore/issuer/revocation/origin/Cognito and SSM initial ARN/version/writer permissions. Preserve OP-01/OP-03/IX-02 as listed in the originals.",
+      "after_merge": "Exact-tree M6 witness cross-reference and retained negative proof.",
+      "live_outside": "Deployed truststore and PKI revocation, actual scoped invocation, SSM version readback and actual authorized cross-writer behavior. Independently captured, exact, admissible existing evidence may be evaluated separately.",
+      "disposition": "PREREQUISITES_OPEN; LIVE_READBACK_NOT_TESTED",
+      "original_condition": "Actually deployed mTLS truststore/PKI revocation receipt, Cognito scoped invocation, SSM old/new versions and authorized cross-writer behavior.",
+      "original_witnesses": [
+        {
+          "id": "AUD-53",
+          "requirement": "API mTLS revocation/bypass",
+          "original_witness": "他CA/expired/失効・直接origin・無scope拒否、制約明示",
+          "acceptance_witness": "他CA/expired/失効・直接origin・無scope拒否、制約明示",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-01",
+            "OP-03",
+            "IX-02"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "AUD-89",
+          "requirement": "SSM ARN初期値",
+          "original_witness": "初期値必須、sentinel/foreign ARNで拒否、ignore_changes境界",
+          "acceptance_witness": "初期値必須、sentinel/foreign ARNで拒否、ignore_changes境界",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-03"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "AUD-71",
+        "B04"
+      ],
+      "before_pr": "B-04 capability/region exceptions, compatible modes, exact intended recorder, ownership/read-only assignment and costs for affected FU. Account facts require independent scope evidence. Unsupported rows stay typed BLOCKED.",
+      "after_merge": "Exact-tree scoped inventory and accepted evidence mapping; no inferred account state.",
+      "live_outside": "Authenticated account inventory, current Inspector/Macie/Config ownership, settings and drift. Public regional documentation cannot establish these facts.",
+      "disposition": "B04_APPLICABLE_ROWS_HOLD; LIVE_READBACK_NOT_TESTED",
+      "original_condition": "Actual account-level ownership, supported regional/account modes, recorder, live assignment and drift.",
+      "original_witnesses": [
+        {
+          "id": "AUD-71",
+          "requirement": "Inspector/Macie account影響",
+          "original_witness": "他project repo/bucketの非干渉、既存設定勝手に変更しない",
+          "acceptance_witness": "他project repo/bucketの非干渉、既存設定勝手に変更しない",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "IX-01",
+            "SC-02",
+            "AC-08",
+            "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": [
+        "B04"
+      ]
+    },
+    {
+      "ids": [
+        "B05",
+        "B09"
+      ],
+      "before_pr": "Before affected formal writer/use freeze approved B-05 identity/route/retention etc. inputs and independent readbacks. For B-09 fix Datadog Site/Feature/FQDN/Flow/Sampling/SLO plus Cluster Agent decision for O1/S7/C1. No synthetic values enter deployment.",
+      "after_merge": "Exact-tree Binding/Gate witness cross-reference for decisions actually in scope.",
+      "live_outside": "Actual scope-specific provider, deployed Datadog, TLS/DNS/AZ route and service-state observations under real activation. Contract/fixture evidence remains Offline.",
+      "disposition": "B05_B09_APPLICABLE_ROWS_HOLD",
+      "original_condition": "Actual scope-specific provider readbacks, owner inputs, Datadog effective deployment, TLS/DNS/AZ route and Cluster Agent decision.",
+      "original_witnesses": [],
+      "linked_gates": [
+        "B05",
+        "B09"
+      ]
+    },
+    {
+      "ids": [
+        "G3-002",
+        "AUD-24",
+        "RT-01"
+      ],
+      "before_pr": "P1 fixes RT-01 exact Writer, Offline inventory, receipts, old/new scope, stage/UID and rotation failure safety. EXA-06 formal acceptance required before P2 makes use of RT. NP-2B/NP-3 stay PAUSED.",
+      "after_merge": "P1 reviewed main readback supports EXA-06 before affected P2; no activation authorization inferred. At M6 reconcile accepted exact-scope evidence.",
+      "live_outside": "Genuine deployed controller object/UID transitions, signed events and actual stage/enforcement: no real Kubernetes/EKS action in this project scope.",
+      "disposition": "EXA06_PRE_P2_REQUIRED; ACTIVATION_PAUSED",
+      "original_condition": "Actual signed events and K8s controller object/UID transitions, real stage and enforcement; NP2B and NP3 remain PAUSED.",
+      "original_witnesses": [
+        {
+          "id": "G3-002",
+          "requirement": "rotationとreceipt更新",
+          "original_witness": "dual→active→retired、crash/rollback、旧receipt上書き禁止",
+          "acceptance_witness": "dual→active→retired、crash/rollback、旧receipt上書き禁止",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "KR-03",
+            "OP-03",
+            "Rev6 fixtures: RS-*, CX-04, CX-04b"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "AUD-24",
+          "requirement": "NP2B・NP3・動的object",
+          "original_witness": "hash/receipt/stage/UID、policy additive、起動時enforcement制約明示",
+          "acceptance_witness": "hash/receipt/stage/UID、policy additive、起動時enforcement制約明示",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "KR-01",
+            "KR-02",
+            "KR-08"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": [
+        "RT-01"
+      ]
+    },
+    {
+      "ids": [
+        "AUD-19",
+        "AUD-36",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "before_pr": "Keep exact Offline relay identity, deduplication, replay, DLQ contract, suppression and failure/payload/redaction cases in target manifest and V-01 proof.",
+      "after_merge": "Exact-tree M6 mapping of accepted Offline cases.",
+      "live_outside": "Account EventBridge/DLQ and production repair or an actual Step Functions execution history. No real service readback or repair.",
+      "disposition": "OFFLINE_EVIDENCE_RETAINED; LIVE_READBACK_NOT_TESTED",
+      "original_condition": "Actual EventBridge relay/DLQ/readback, production repair and deployed SFN execution history.",
+      "original_witnesses": [
+        {
+          "id": "AUD-19",
+          "requirement": "通知・alert adapter",
+          "original_witness": "event source spoof、duplicate/update、loop、DLQ検証",
+          "acceptance_witness": "event source spoof、duplicate/update、loop、DLQ検証",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-04",
+            "OP-07",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-36",
+          "requirement": "EventBridge replay",
+          "original_witness": "順序逆転・重複・旧finding、DLQ replayでmutationなし",
+          "acceptance_witness": "順序逆転・重複・旧finding、DLQ replayでmutationなし",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-07",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-92",
+          "requirement": "Alarm suppression",
+          "original_witness": "抑制中・stale・replayで修復不可",
+          "acceptance_witness": "抑制中・stale・replayで修復不可",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-07",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-94",
+          "requirement": "SFN payload上限",
+          "original_witness": "256KiB超過・不正参照・secret history拒否",
+          "acceptance_witness": "256KiB超過・不正参照・secret history拒否",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-04",
+            "OP-08",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "AUD-31",
+        "AUD-32",
+        "AUD-33",
+        "AUD-34",
+        "AUD-35",
+        "AUD-38",
+        "AUD-81"
+      ],
+      "before_pr": "Freeze service capability assumptions and exact Offline cases for GSI/TTL/lock, SFN→SSM, AppConfig, Object Lock evidence, Export, ASG, and VPC Link. Preserve existing approvals and fail closed on unknown states.",
+      "after_merge": "Exact-tree M6 accepted evidence cross-reference. AUD-81 live proof remains open and may not be moved into an automated post-merge check.",
+      "live_outside": "Actual DynamoDB/GSI timing and Export, SSM/IAM, deployed AppConfig, S3 Object Lock/CloudTrail integrity, ASG and VPC Link observations.",
+      "conflict": "AUD-81 literally requires live確認. MASTER_POLICY v16.0 §02 excludes Live even for the operator. Control and offline assertions stay applicable; literal Live witness remains HOLD / NOT_TESTED, no N/A. An admissible Decision must resolve the contradictory acceptance requirement while maintaining the Live prohibition.",
+      "disposition": "AUD81_ORIGINAL_LIVE_CONFLICT; OTHER_LIVE_READBACKS_NOT_TESTED",
+      "original_condition": "DynamoDB transactional/GSI timing, SSM/IAM, AppConfig reader consumption, S3 Object Lock/CloudTrail signature or real Export, ASG and VPC Link service states.",
+      "original_witnesses": [
+        {
+          "id": "AUD-31",
+          "requirement": "DynamoDB GSI/TTL/lock",
+          "original_witness": "重複/期限切れ/競合、承認・監査TTLなし、遅延GSI",
+          "acceptance_witness": "重複/期限切れ/競合、承認・監査TTLなし、遅延GSI",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-05",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-32",
+          "requirement": "SFN→SSM承認",
+          "original_witness": "拒否/期限/失敗/重複/途中停止でmutationなし",
+          "acceptance_witness": "拒否/期限/失敗/重複/途中停止でmutationなし",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-06",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-33",
+          "requirement": "AppConfig rollback",
+          "original_witness": "旧version/緊急停止/invalid override、drift検知",
+          "acceptance_witness": "旧version/緊急停止/invalid override、drift検知",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-07",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-34",
+          "requirement": "immutable evidence S3",
+          "original_witness": "重複key上書き拒否、digest・保全・CloudTrail integrity検証",
+          "acceptance_witness": "重複key上書き拒否、digest・保全・CloudTrail integrity検証",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-08",
+            "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-35",
+          "requirement": "DynamoDB incremental export",
+          "original_witness": "同item多更新/時間境界/欠落、export結果の再照合",
+          "acceptance_witness": "同item多更新/時間境界/欠落、export結果の再照合",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-12"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-38",
+          "requirement": "ASG schedule capacity",
+          "original_witness": "0への意図せぬ縮退、scheduleとautoscaling競合検査",
+          "acceptance_witness": "0への意図せぬ縮退、scheduleとautoscaling競合検査",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "OP-14",
+            "SC-03"
+          ],
+          "owner_decisions": [
+            "OD-R6-08"
+          ]
+        },
+        {
+          "id": "AUD-81",
+          "requirement": "VPC Link immutable/idle",
+          "original_witness": "INACTIVE時のready偽判定拒否、旧link保持、live確認",
+          "acceptance_witness": "INACTIVE時のready偽判定拒否、旧link保持、live確認",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "IX-02",
+            "SC-05"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "AUD-25",
+        "AUD-63",
+        "AUD-84",
+        "G2-002",
+        "G3-008"
+      ],
+      "before_pr": "Fix protected-base origin, authorization/lock/check/manifest policy, complete expected checks/shards, queue actor and exact scope. Obtain independent Protection/App/strict readback under applicable policy.",
+      "during_pr_before_merge": "Independently read actual selected hosted shard/run/app and protected read-only output against exact HEAD/base/tested tree; queue cancellation/retention only under separate authority if applicable. These artifacts depend on an existing PR and are required before merge, not post-merge.",
+      "after_merge": "Verify squash sole parent/tree, main source/protection and retained premerge proof; no future main run can substitute for required candidate-origin proof.",
+      "live_outside": null,
+      "disposition": "HOSTED_PREMERGE_READBACK_OPEN",
+      "original_condition": "Exact approved signature/scope in protected context, hosted shard/run/read-only gate readbacks.",
+      "original_witnesses": [
+        {
+          "id": "AUD-25",
+          "requirement": "CI信頼境界・shard",
+          "original_witness": "改ざん、shard欠落、skip、base変更、runner制限拒否",
+          "acceptance_witness": "改ざん、shard欠落、skip、base変更、runner制限拒否",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-02",
+            "CI-03",
+            "CI-04",
+            "CI-06",
+            "Rev6 fixtures: FE-*, CX-05, CX-05b"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "AUD-63",
+          "requirement": "GitHub pending cancellation",
+          "original_witness": "3run保持、101件目等はcancel可、欠落evidence拒否",
+          "acceptance_witness": "3run保持、101件目等はcancel可、欠落evidence拒否",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-05",
+            "CI-04",
+            "Rev6 fixtures: FE-*, CX-05, CX-05b"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "AUD-84",
+          "requirement": "fallback承認境界",
+          "original_witness": "E1/E2を使ったScope縮小拒否",
+          "acceptance_witness": "E1/E2を使ったScope縮小拒否",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-01",
+            "IX-05",
+            "Rev6 fixtures: OW-*"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "G2-002",
+          "requirement": "CI pending取消",
+          "original_witness": "同じrun保持test、queue上限/欠落検知",
+          "acceptance_witness": "同じrun保持test、queue上限/欠落検知",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-05",
+            "CI-04",
+            "Rev6 fixtures: FE-*, CX-05, CX-05b"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "G3-008",
+          "requirement": "file ownership",
+          "original_witness": "overlap/protected path/light gate拒否、missing dependency検出",
+          "acceptance_witness": "overlap/protected path/light gate拒否、missing dependency検出",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-01",
+            "Rev6 fixtures: OW-*"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "G2-004"
+      ],
+      "before_pr": "LWG-01 / CI-11 candidate is scratch only. Independent GUARD-01 Exact Writer/review and applicable V-01 before formal integration. Confirm actual fixed Terraform's inherited sealed plan path using a separately allowed isolated synthetic route.",
+      "after_merge": "Source identity, integrated Guard and exact-tree witness readback after authorized integration.",
+      "live_outside": "Real state/apply/workstation deployment under the absolute Live ban; future testing stays synthetic unless the binding policy is changed by the designated authority.",
+      "disposition": "SCRATCH_CANDIDATE_ONLY",
+      "original_condition": "Existing worktree-shared plan filename and cross-process root/backend/account lock gap; file-plus-State prospective renewal still needed.",
+      "original_witnesses": [
+        {
+          "id": "G2-004",
+          "requirement": "plan取り違え",
+          "original_witness": "並行上書き/TOCTOU/changed stateを拒否、cleanup",
+          "acceptance_witness": "並行上書き/TOCTOU/changed stateを拒否、cleanup",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-11"
+          ],
+          "owner_decisions": [
+            "OD-R6-03"
+          ]
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "G2-006"
+      ],
+      "before_pr": "Independent, scoped workstation-like fake endpoint/config/backend checks across every affected CLI call site. Existing environment-only evidence does not account for full-path/fallback behavior.",
+      "after_merge": "Accepted protected-workstation offline proof cross-reference to installed exact Source.",
+      "live_outside": "Real Live AWS endpoint/process validation or credentials excluded. A fake provider/captured safe proof is not a substitute for an explicitly required real observation.",
+      "disposition": "FULL_PATH_OFFLINE_PROOF_OPEN",
+      "original_condition": "Provider/backend/proxy endpoint scope on full workstation path and all CLI call sites.",
+      "original_witnesses": [
+        {
+          "id": "G2-006",
+          "requirement": "endpoint override",
+          "original_witness": "config/env/alternate endpoint・synthetic以外拒否",
+          "acceptance_witness": "config/env/alternate endpoint・synthetic以外拒否",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-12",
+            "CI-10"
+          ],
+          "owner_decisions": [
+            "OD-R6-03"
+          ]
+        }
+      ],
+      "linked_gates": []
+    },
+    {
+      "ids": [
+        "G2-008",
+        "G3-013"
+      ],
+      "before_pr": "No skip or weakening of exact scenario, terminal ledger, independent cleanup and adapter init/validate, network16/api7 and older evidence parity cases. Preserve past ledger bytes.",
+      "after_merge": "P1 merge and then independently authorize exact EXA-12 Emulator rehearsal, ledger and cleanup readback before dependent P2; apply fourteen mandatory controls. M5/M7 require the applicable released-tree source/run evidence. Offline adapter init/validate where required follows the exact candidate, not old tag inference.",
+      "live_outside": "Real AWS/EKS validation excluded; the separately authorized isolated Emulator route is distinct.",
+      "disposition": "POST_MERGE_RELEASED_EMULATOR_READBACK_OPEN",
+      "original_condition": "New exact accredited scenario execution, independent ledger/teardown parity and adapter runtime evidence.",
+      "original_witnesses": [
+        {
+          "id": "G2-008",
+          "requirement": "summary false PASS",
+          "original_witness": "allでapi欠落、teardown欠落、異常record拒否、過去ledger不変",
+          "acceptance_witness": "allでapi欠落、teardown欠落、異常record拒否、過去ledger不変",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "CI-14",
+            "Rev6 fixtures: FE-*, CX-05, CX-05b"
+          ],
+          "owner_decisions": []
+        },
+        {
+          "id": "G3-013",
+          "requirement": "context emulator内部契約",
+          "original_witness": "network16/api7 exact inventory、adapter init/validateと旧tag parity",
+          "acceptance_witness": "network16/api7 exact inventory、adapter init/validateと旧tag parity",
+          "current_gate": "Before affected implementation/use: relevant FU contract and V-01; M3 focused test; M4 LAND Full; M6/M7 relevant witness",
+          "tests": [
+            "ST-07",
+            "CI-14",
+            "Rev6 fixtures: FE-*, CX-05, CX-05b"
+          ],
+          "owner_decisions": []
+        }
+      ],
+      "linked_gates": []
+    }
+  ],
+  "other_scope": "results.json has a separate B06 result outside C_remaining. Excluded from this classification task and preserved."
+}

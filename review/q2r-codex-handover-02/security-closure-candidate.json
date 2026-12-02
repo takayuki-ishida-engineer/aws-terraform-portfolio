@@ -1,0 +1,1945 @@
+{
+  "implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+  "last_retained_candidate_tree": "e7490851fe938a6bef4810470a939cb55c979b88",
+  "historical_core_base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
+  "prior_contract_sha256": "92a34de301259c886ca7a74dfc14a05173ea09dc5f985539b5c0c3d19586a5ab",
+  "phase_candidates": {
+    "P1": {
+      "last_measured_revision": "5252f275f68d8476b5ba8db7410b8d2cde2073c8",
+      "last_status": "CANDIDATE_ONLY",
+      "current_projection_tree": "a5e113b0cdf138d1dfcfe1e3625d721e5099b7b2",
+      "recorded_delta_pin_scope": {
+        ".github/workflows/aws-emulator-contracts.yml": {
+          "last_recorded_blob": "3581fa19f29f3b53465f99fd27e1d5bed4759803",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3581fa19f29f3b53465f99fd27e1d5bed4759803",
+            "sha256": "8c3831bfd84dc3c4be0f54058a3ee2c38c019c50173398c103430fe5c1697f1f",
+            "size_bytes": 1244
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/integration-full-ci.yml": {
+          "last_recorded_blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+            "sha256": "2f651d1282c930508fc2d038663c25812b43c2b1ebaf108fd78c205eff7fea61",
+            "size_bytes": 1497
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/integration-premerge.yml": {
+          "last_recorded_blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+            "sha256": "23c5a136a20e8c92c3b4b758e8324aa3ba6c0f80266fb883de97081450eefe60",
+            "size_bytes": 1097
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/pr-safety-ci.yml": {
+          "last_recorded_blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+            "sha256": "275ab9c7e5dc89f111578bf4979b13a0d038c3b0acdd6fe67866270c144810f0",
+            "size_bytes": 100440
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/terraform-offline-ci.yml": {
+          "last_recorded_blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+            "sha256": "98adad24ee93094354be729a611fd51ecc3da21051250317fdf102b6c7fe046f",
+            "size_bytes": 100957
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tests/check_runtime.py": {
+          "last_recorded_blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+            "sha256": "6ad5b2dce2de953c5800f214d26c51243bf5e23676a22097e5b62a4428e56c17",
+            "size_bytes": 41816
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tools/common.py": {
+          "last_recorded_blob": "72e9e252aa0c2cdd73a406f55e870bb5509118c5",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "72e9e252aa0c2cdd73a406f55e870bb5509118c5",
+            "sha256": "4886a2d9652bbfc03d040e008063320e82f639482c1bab0c0f8fa6a5e53521d5",
+            "size_bytes": 17735
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tools/render.py": {
+          "last_recorded_blob": "2054f56a85301f39dcabe13cf2a605c15746975b",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "2054f56a85301f39dcabe13cf2a605c15746975b",
+            "sha256": "56688511796fdaefa93b3783242717e6da4160be6a8304ec304d761c2099e78a",
+            "size_bytes": 21199
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tools/validate.py": {
+          "last_recorded_blob": "d8f531ac291d1bb14fe75a839578396d12b6632b",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "d8f531ac291d1bb14fe75a839578396d12b6632b",
+            "sha256": "28bf388ce165d80c9c9a689285cb13f5c0abb69eb908653f27173c4b8242197e",
+            "size_bytes": 31663
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/README.md": {
+          "last_recorded_blob": "b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+            "sha256": "14dc09e4b839db5fce827dd3385b87dbbc3df50c9162d7f50b98e35f45bf2d94",
+            "size_bytes": 33069
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_ci_route.py": {
+          "last_recorded_blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+            "sha256": "7044679fcb43cd2cbbfc2c12ff7916fe4e8446368c7f7718a2b89fccbfd7868c",
+            "size_bytes": 20624
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_fu_contracts.py": {
+          "last_recorded_blob": "735c9b1da8bd0ac65da0b9f988a4c17aa1d40a88",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "735c9b1da8bd0ac65da0b9f988a4c17aa1d40a88",
+            "sha256": "47d43887eec60ee0aa92c6e663ac19de3367180ceacf69e0ca747098f34509a6",
+            "size_bytes": 1643
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_interface_binding.py": {
+          "last_recorded_blob": "52997143b9fa260d0f44ee264d748d2c59793e1f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "12530c620c81ffbe0358e89d1b0048e72c57c14d",
+            "sha256": "a98d9f6c424e3a1f9cdb1f7a653dfbd38a1ae39750435a0b116283322333f6ba",
+            "size_bytes": 23657
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/draft_large_change.py": {
+          "last_recorded_blob": "9b7de9aceb93ef45114177cff519d34a399cf682",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "9b7de9aceb93ef45114177cff519d34a399cf682",
+            "sha256": "9f5544a807920b9ca8f968a7f826ad832b14647e71631d1bbbfd42ea855ad7dc",
+            "size_bytes": 11696
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_trusted_manifest.py": {
+          "last_recorded_blob": "6e42ddba8f3c9c919fd411d1cfffe4f9875bda51",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f8b251e1b93b2fab98214210c71f16cda6d5b553",
+            "sha256": "c08974e4b03701cd13bdcd7f919fd2b6d1d9b86a0cc5e35b9c337fa32ce74a7a",
+            "size_bytes": 5695
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/expected_counts.py": {
+          "last_recorded_blob": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
+            "sha256": "df3b4912acd177a2eb842eb42e4b87cb38cb9ebcd9cca86d22bc2362f939d650",
+            "size_bytes": 9100
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/full_ci_trigger.py": {
+          "last_recorded_blob": "f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+            "sha256": "fc44a87f1cb845c24e75150b6e74b6578cfb700d3921d8e0597a688631daf462",
+            "size_bytes": 10569
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/impact.py": {
+          "last_recorded_blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+            "sha256": "167118658aeb0c6d2ee67d23501193b61fd490c6fca0dd11aa8c4e086c7f7b65",
+            "size_bytes": 52414
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/impact_map.json": {
+          "last_recorded_blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+            "sha256": "7d1a1a2dfdf12e612883cac1377c79e5cdf8525831166d67d5105fa2bb5721d7",
+            "size_bytes": 20285
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_catalog.py": {
+          "last_recorded_blob": "77ad31a6f2fdb0408c42ecc62791658c67a81e0f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "77ad31a6f2fdb0408c42ecc62791658c67a81e0f",
+            "sha256": "6047036fe636c6905893e4319572e897835d9c1b3c45af71c6fdc7a26af84049",
+            "size_bytes": 40920
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_evidence.py": {
+          "last_recorded_blob": "4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+            "sha256": "5eb5beba7a28ac63816064a27732a5e62c3144f47c4bff62135a45a15df21865",
+            "size_bytes": 25468
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_full_route.py": {
+          "last_recorded_blob": "0c840850630fd3500add61f739b46d6227d3905f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0c840850630fd3500add61f739b46d6227d3905f",
+            "sha256": "91f4ade898183a2e8287fab8cf55d1e515f450c37efcb538d909bdfca239b3dc",
+            "size_bytes": 9258
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_premerge.py": {
+          "last_recorded_blob": "f8502be9c29bbcd98876d4c2add0894e32e3c8a2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f8502be9c29bbcd98876d4c2add0894e32e3c8a2",
+            "sha256": "4ee0758b8c249d6398bf4ef5e872a35b3fc273f84657fb04121c72f33d8b5e3c",
+            "size_bytes": 33927
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_provenance.py": {
+          "last_recorded_blob": "8f134e537e30c90705e7949d210e65ed749eb556",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8f134e537e30c90705e7949d210e65ed749eb556",
+            "sha256": "64d6b11f9ea77f2295e962b569a1e1fe9fbc29e72734f931c003dfd55faacbce",
+            "size_bytes": 6629
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/main_fu_draft_inventory.json": {
+          "last_recorded_blob": "105bf34dfb4906944c6af722cd57f9a7e573dbc7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "b0b38c2dc4e763b2702a0c633a0234e2ce0e71e2",
+            "sha256": "7154d30c28f78dac6bc0a6662702e43ab5e03e30329161b4e59496308da98c71",
+            "size_bytes": 60067
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/main_fu_registry.py": {
+          "last_recorded_blob": "b433ac184025e9b494c61864e6dce06670cd9bda",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0d0364d742281dbffe786e7428ab521498419388",
+            "sha256": "f6a3c479c7027f526482ebc6edd0fcf2b5299b2887f93dc759b23542dc03b87c",
+            "size_bytes": 25607
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/p1-trust-expected.json": {
+          "last_recorded_blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+            "sha256": "8df660fee30cb628de8c5c81287a10861b104c7c76a5c61d63af8ed918c6a923",
+            "size_bytes": 3235
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/p1_trust_tests.py": {
+          "last_recorded_blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+            "sha256": "832852c20aacd74fae22fc01a4f213da062683d44b7ca88ebc8f530c97c71a8a",
+            "size_bytes": 3531
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/pr_safety_workflow.py": {
+          "last_recorded_blob": "9583008f40f44dacf7ded555228853766dc758aa",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "9583008f40f44dacf7ded555228853766dc758aa",
+            "sha256": "979b2b6f0bffd114eddfcbcd814661253ec5548c2f0681dcbb0da55d84418111",
+            "size_bytes": 10650
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/safety_checks.py": {
+          "last_recorded_blob": "12c06b62f610a47b47cf295cdba228badabd9c2a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "12c06b62f610a47b47cf295cdba228badabd9c2a",
+            "sha256": "fa2a41cba610ca7963cd4b7f57f55840ee2334bb9186d098883a1cb2aaab50e0",
+            "size_bytes": 22076
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/st02_synthetic.py": {
+          "last_recorded_blob": "3c26a810464366749180c59813d593b3a8a0c303",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3c26a810464366749180c59813d593b3a8a0c303",
+            "sha256": "35eaf62caa80c0307f6a6ac8e553248fe3f76de3f249791382288cc57fe08b36",
+            "size_bytes": 14562
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_ci.py": {
+          "last_recorded_blob": "689d9afcce55664933afc41dd473242e97c44b0a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "689d9afcce55664933afc41dd473242e97c44b0a",
+            "sha256": "39075fa4f9e4d53edd8ad492d953b4edc06d2b49b66e87b9f471ab18794afed2",
+            "size_bytes": 115202
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_ci_integration.py": {
+          "last_recorded_blob": "83c4d4687e570625979e65b021aa0f4da6fc5a2b",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "83c4d4687e570625979e65b021aa0f4da6fc5a2b",
+            "sha256": "3d272cf21df74fa19dc21b43e9f0f75073872f871a2178f6e475d2879293b171",
+            "size_bytes": 80616
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_ci_route.py": {
+          "last_recorded_blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+            "sha256": "bbc92f86d26fc2654fc77bbb1e7c7d08d220625a31a8e4aea26e25934270c64c",
+            "size_bytes": 18194
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_interface_binding.py": {
+          "last_recorded_blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+            "sha256": "a2fd5c71c934dbe914af8c8b5a67b2cea015d719624f3eacdd8e1695b1869441",
+            "size_bytes": 13322
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_large_change.py": {
+          "last_recorded_blob": "343a90e8ae50af7ede7bff3c5ef3a4c14334032c",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "343a90e8ae50af7ede7bff3c5ef3a4c14334032c",
+            "sha256": "cbbecc67a37474432d92bd824dedaf69a746435b6c4ef67e7cab9467bc261d68",
+            "size_bytes": 8192
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_rest_origin_binding.py": {
+          "last_recorded_blob": "67ae4ca4c9f707e0cb116b3b38cc751506cd64a7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "67ae4ca4c9f707e0cb116b3b38cc751506cd64a7",
+            "sha256": "88ff9ea9ce00b1a7a219663971474aad2f0c8e4e229978b468476ffd4bd73ada",
+            "size_bytes": 6619
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_trusted_manifest.py": {
+          "last_recorded_blob": "4e849150a6a78808c621c2ddfe03b4ea63221e91",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4e849150a6a78808c621c2ddfe03b4ea63221e91",
+            "sha256": "92995ac0175af0698a0fc49b4f1b8311f9e94635d32df54e655c484a43059254",
+            "size_bytes": 3649
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_w6_reservation.py": {
+          "last_recorded_blob": "8265d4f8c68f3110840471e30eb2414d24b0e057",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8265d4f8c68f3110840471e30eb2414d24b0e057",
+            "sha256": "fee454e6c7df5af8f53446f32f5276204e0d68706f473be625a06334a3e86502",
+            "size_bytes": 1657
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_main_fu_registry.py": {
+          "last_recorded_blob": "a9201e48928a17aaee40c05017e0e4d3891488da",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "63a5ce5d60c9a008806ea86446b19dcb98df0566",
+            "sha256": "9e319c5f982456009aa298f58aec555a09cabbe68632d6bf32d51e1c4b74da56",
+            "size_bytes": 20519
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/local-workflow/check_committed_values.py": {
+          "last_recorded_blob": "a9495898499a29c5e168279a3d7e67707c53d119",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "a9495898499a29c5e168279a3d7e67707c53d119",
+            "sha256": "ce47cfe1c8d4f69ccbc9d9417f4bd2142b2dbad0bc8726d18a7a14c16d350d3e",
+            "size_bytes": 41439
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/empty_bucket.py": {
+          "last_recorded_blob": "8ef5e74fb69c45c39b307e8d9518d26f98ca1eed",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "1ddce0d7321f7e7edfc1a35860f7349896778c1b",
+            "sha256": "1287f217160ac765af9a58a0651ba640b867296aef795fa1068c23019ca620c8",
+            "size_bytes": 6205
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/local-workflow/handoff.py": {
+          "last_recorded_blob": "09b7dec3ba6657915af966ba346e03d9ecd081df",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "09b7dec3ba6657915af966ba346e03d9ecd081df",
+            "sha256": "11cc275db2abde87f4dff79e5721738c0e2c8524c2ad7e1ff7471fdb3255a355",
+            "size_bytes": 14749
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/preflight.py": {
+          "last_recorded_blob": "d96499d09513fca91e4be9a2d936a3e86ef4e26f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "484d8913d318065dc40ff3ea10550a5e0a5cbe71",
+            "sha256": "4a7abd3e9d51f9c118ef389abba8f6162ba39566b7550e390a579f4be99e5604",
+            "size_bytes": 34661
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/local-workflow/root_catalog.json": {
+          "last_recorded_blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+            "sha256": "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7",
+            "size_bytes": 7327
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/run.py": {
+          "last_recorded_blob": "84c80f8fabefe0eb143fabbf8f9ce6aebe31b531",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "84c80f8fabefe0eb143fabbf8f9ce6aebe31b531",
+            "sha256": "0886b7840df9f351ef1ad2e2c1145951ec8c491f14fdffbecc1cf41df747b686",
+            "size_bytes": 28178
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/test_local_workflow.py": {
+          "last_recorded_blob": "c6ca2fb7ac6a7d834b42d7c16efc7a67c7881563",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f847394e5dbe3a6d3e3757e895df4126d3a9ac63",
+            "sha256": "d74ea50abc5790190b8fd6d785ec96f0b15a5778ed3a847b21b77790e7f9cc9a",
+            "size_bytes": 74399
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "tests/expected-counts.json": {
+          "last_recorded_blob": "09025bf42c9386842f7c62241474d8d519acd56d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "09025bf42c9386842f7c62241474d8d519acd56d",
+            "sha256": "b31200b3f9053938a6adffe595992d0d2d045b956a790ba08578b35e558cf7b7",
+            "size_bytes": 6393
+          },
+          "comparison": "SAME"
+        }
+      },
+      "inherited_14": {
+        ".github/workflows/pr-safety-ci.yml": {
+          "last_recorded_blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+            "sha256": "275ab9c7e5dc89f111578bf4979b13a0d038c3b0acdd6fe67866270c144810f0",
+            "size_bytes": 100440
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/terraform-offline-ci.yml": {
+          "last_recorded_blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+            "sha256": "98adad24ee93094354be729a611fd51ecc3da21051250317fdf102b6c7fe046f",
+            "size_bytes": 100957
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tests/check_runtime.py": {
+          "last_recorded_blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+            "sha256": "6ad5b2dce2de953c5800f214d26c51243bf5e23676a22097e5b62a4428e56c17",
+            "size_bytes": 41816
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_ci_route.py": {
+          "last_recorded_blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+            "sha256": "7044679fcb43cd2cbbfc2c12ff7916fe4e8446368c7f7718a2b89fccbfd7868c",
+            "size_bytes": 20624
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_interface_binding.py": {
+          "last_recorded_blob": "52997143b9fa260d0f44ee264d748d2c59793e1f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "12530c620c81ffbe0358e89d1b0048e72c57c14d",
+            "sha256": "a98d9f6c424e3a1f9cdb1f7a653dfbd38a1ae39750435a0b116283322333f6ba",
+            "size_bytes": 23657
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/impact.py": {
+          "last_recorded_blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+            "sha256": "167118658aeb0c6d2ee67d23501193b61fd490c6fca0dd11aa8c4e086c7f7b65",
+            "size_bytes": 52414
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/impact_map.json": {
+          "last_recorded_blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+            "sha256": "7d1a1a2dfdf12e612883cac1377c79e5cdf8525831166d67d5105fa2bb5721d7",
+            "size_bytes": 20285
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/main_fu_registry.py": {
+          "last_recorded_blob": "b433ac184025e9b494c61864e6dce06670cd9bda",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0d0364d742281dbffe786e7428ab521498419388",
+            "sha256": "f6a3c479c7027f526482ebc6edd0fcf2b5299b2887f93dc759b23542dc03b87c",
+            "size_bytes": 25607
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/p1-trust-expected.json": {
+          "last_recorded_blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+            "sha256": "8df660fee30cb628de8c5c81287a10861b104c7c76a5c61d63af8ed918c6a923",
+            "size_bytes": 3235
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/p1_trust_tests.py": {
+          "last_recorded_blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+            "sha256": "832852c20aacd74fae22fc01a4f213da062683d44b7ca88ebc8f530c97c71a8a",
+            "size_bytes": 3531
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/st02_synthetic.py": {
+          "last_recorded_blob": "3c26a810464366749180c59813d593b3a8a0c303",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3c26a810464366749180c59813d593b3a8a0c303",
+            "sha256": "35eaf62caa80c0307f6a6ac8e553248fe3f76de3f249791382288cc57fe08b36",
+            "size_bytes": 14562
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_ci_route.py": {
+          "last_recorded_blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+            "sha256": "bbc92f86d26fc2654fc77bbb1e7c7d08d220625a31a8e4aea26e25934270c64c",
+            "size_bytes": 18194
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_interface_binding.py": {
+          "last_recorded_blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+            "sha256": "a2fd5c71c934dbe914af8c8b5a67b2cea015d719624f3eacdd8e1695b1869441",
+            "size_bytes": 13322
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_main_fu_registry.py": {
+          "last_recorded_blob": "a9201e48928a17aaee40c05017e0e4d3891488da",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "63a5ce5d60c9a008806ea86446b19dcb98df0566",
+            "sha256": "9e319c5f982456009aa298f58aec555a09cabbe68632d6bf32d51e1c4b74da56",
+            "size_bytes": 20519
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        }
+      },
+      "inherited_changed": 3,
+      "locks": {
+        "infra/services/dev/ca-central-1/api/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/developer-access/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/network/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/platform/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/registry/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/tfstate/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/dependencies.lock.json": {
+          "last_recorded_blob": "dce4aee688ddd4c6695cdd412b227ead4d1f8a28",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "dce4aee688ddd4c6695cdd412b227ead4d1f8a28",
+            "sha256": "3ada9a2828f5bd10d1fb83f1411c6416aee5e42f2b083ccad81c8bad4df2d3ca",
+            "size_bytes": 8791
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/images.lock.json": {
+          "last_recorded_blob": "dcd7e9d5a355bc809b773fd70604ced3f2b8f871",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "dcd7e9d5a355bc809b773fd70604ced3f2b8f871",
+            "sha256": "3d85c268485169f46932c644b733f33f4f0b4d8e48b7d65a605fd46157826877",
+            "size_bytes": 4108
+          },
+          "comparison": "SAME"
+        }
+      },
+      "prior_candidate_inventory_counts": {
+        "executables": 93,
+        "actions": 3,
+        "downloads": 9,
+        "imports": 465,
+        "locks": 9,
+        "repository_paths": 110
+      },
+      "candidate_new_projection_paths_for_review": [
+        "kubernetes/tools/rotation_receipts.py",
+        "kubernetes/tools/test_rotation_receipts.py",
+        "scripts/ci/test_a_close_expected_counts.py",
+        "scripts/ci/test_b_close_b05.py",
+        "scripts/ci/test_b_close_partials.py",
+        "scripts/local-workflow/empty_bucket.py",
+        "scripts/local-workflow/test_b_close_endpoint_guard.py"
+      ],
+      "candidate_new_pin_paths_are_not_approved_closure": true
+    },
+    "P2": {
+      "last_measured_revision": "489da6d3cd9fc4194dd5b035703d0ff8433fbc2c",
+      "last_status": "CANDIDATE_ONLY",
+      "current_projection_tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+      "recorded_delta_pin_scope": {
+        ".github/workflows/aws-emulator-contracts.yml": {
+          "last_recorded_blob": "3581fa19f29f3b53465f99fd27e1d5bed4759803",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3581fa19f29f3b53465f99fd27e1d5bed4759803",
+            "sha256": "8c3831bfd84dc3c4be0f54058a3ee2c38c019c50173398c103430fe5c1697f1f",
+            "size_bytes": 1244
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/integration-full-ci.yml": {
+          "last_recorded_blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+            "sha256": "2f651d1282c930508fc2d038663c25812b43c2b1ebaf108fd78c205eff7fea61",
+            "size_bytes": 1497
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/integration-premerge.yml": {
+          "last_recorded_blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+            "sha256": "23c5a136a20e8c92c3b4b758e8324aa3ba6c0f80266fb883de97081450eefe60",
+            "size_bytes": 1097
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/pr-safety-ci.yml": {
+          "last_recorded_blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+            "sha256": "275ab9c7e5dc89f111578bf4979b13a0d038c3b0acdd6fe67866270c144810f0",
+            "size_bytes": 100440
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/terraform-offline-ci.yml": {
+          "last_recorded_blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+            "sha256": "98adad24ee93094354be729a611fd51ecc3da21051250317fdf102b6c7fe046f",
+            "size_bytes": 100957
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/access/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/backup/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/data-streaming/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/data-warehouse/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/database/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/ec2-service/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/edge/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/kms/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/network-protection/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/observability/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/ops-automation/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/platform-addons/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/security-baseline/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tests/check_runtime.py": {
+          "last_recorded_blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+            "sha256": "6ad5b2dce2de953c5800f214d26c51243bf5e23676a22097e5b62a4428e56c17",
+            "size_bytes": 41816
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tools/common.py": {
+          "last_recorded_blob": "72e9e252aa0c2cdd73a406f55e870bb5509118c5",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "72e9e252aa0c2cdd73a406f55e870bb5509118c5",
+            "sha256": "4886a2d9652bbfc03d040e008063320e82f639482c1bab0c0f8fa6a5e53521d5",
+            "size_bytes": 17735
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tools/render.py": {
+          "last_recorded_blob": "2054f56a85301f39dcabe13cf2a605c15746975b",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "2054f56a85301f39dcabe13cf2a605c15746975b",
+            "sha256": "56688511796fdaefa93b3783242717e6da4160be6a8304ec304d761c2099e78a",
+            "size_bytes": 21199
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tools/validate.py": {
+          "last_recorded_blob": "d8f531ac291d1bb14fe75a839578396d12b6632b",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "d8f531ac291d1bb14fe75a839578396d12b6632b",
+            "sha256": "28bf388ce165d80c9c9a689285cb13f5c0abb69eb908653f27173c4b8242197e",
+            "size_bytes": 31663
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/README.md": {
+          "last_recorded_blob": "b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+            "sha256": "14dc09e4b839db5fce827dd3385b87dbbc3df50c9162d7f50b98e35f45bf2d94",
+            "size_bytes": 33069
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_ci_route.py": {
+          "last_recorded_blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+            "sha256": "7044679fcb43cd2cbbfc2c12ff7916fe4e8446368c7f7718a2b89fccbfd7868c",
+            "size_bytes": 20624
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_fu_contracts.py": {
+          "last_recorded_blob": "735c9b1da8bd0ac65da0b9f988a4c17aa1d40a88",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "735c9b1da8bd0ac65da0b9f988a4c17aa1d40a88",
+            "sha256": "47d43887eec60ee0aa92c6e663ac19de3367180ceacf69e0ca747098f34509a6",
+            "size_bytes": 1643
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_interface_binding.py": {
+          "last_recorded_blob": "52997143b9fa260d0f44ee264d748d2c59793e1f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "12530c620c81ffbe0358e89d1b0048e72c57c14d",
+            "sha256": "a98d9f6c424e3a1f9cdb1f7a653dfbd38a1ae39750435a0b116283322333f6ba",
+            "size_bytes": 23657
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/draft_large_change.py": {
+          "last_recorded_blob": "9b7de9aceb93ef45114177cff519d34a399cf682",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "9b7de9aceb93ef45114177cff519d34a399cf682",
+            "sha256": "9f5544a807920b9ca8f968a7f826ad832b14647e71631d1bbbfd42ea855ad7dc",
+            "size_bytes": 11696
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_trusted_manifest.py": {
+          "last_recorded_blob": "6e42ddba8f3c9c919fd411d1cfffe4f9875bda51",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f8b251e1b93b2fab98214210c71f16cda6d5b553",
+            "sha256": "c08974e4b03701cd13bdcd7f919fd2b6d1d9b86a0cc5e35b9c337fa32ce74a7a",
+            "size_bytes": 5695
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/expected_counts.py": {
+          "last_recorded_blob": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "254737fe87b5f05ca13d770743ebf7cad65c1a6d",
+            "sha256": "df3b4912acd177a2eb842eb42e4b87cb38cb9ebcd9cca86d22bc2362f939d650",
+            "size_bytes": 9100
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/full_ci_trigger.py": {
+          "last_recorded_blob": "f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f05d14d63e6dc0d5a3e96fde08fc825461581bda",
+            "sha256": "fc44a87f1cb845c24e75150b6e74b6578cfb700d3921d8e0597a688631daf462",
+            "size_bytes": 10569
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/impact.py": {
+          "last_recorded_blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+            "sha256": "167118658aeb0c6d2ee67d23501193b61fd490c6fca0dd11aa8c4e086c7f7b65",
+            "size_bytes": 52414
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/impact_map.json": {
+          "last_recorded_blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+            "sha256": "7d1a1a2dfdf12e612883cac1377c79e5cdf8525831166d67d5105fa2bb5721d7",
+            "size_bytes": 20285
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_catalog.py": {
+          "last_recorded_blob": "77ad31a6f2fdb0408c42ecc62791658c67a81e0f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "77ad31a6f2fdb0408c42ecc62791658c67a81e0f",
+            "sha256": "6047036fe636c6905893e4319572e897835d9c1b3c45af71c6fdc7a26af84049",
+            "size_bytes": 40920
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_evidence.py": {
+          "last_recorded_blob": "4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4cc916c0cd2fe3efd9f4e38a5e855a0475f14022",
+            "sha256": "5eb5beba7a28ac63816064a27732a5e62c3144f47c4bff62135a45a15df21865",
+            "size_bytes": 25468
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_full_route.py": {
+          "last_recorded_blob": "0c840850630fd3500add61f739b46d6227d3905f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0c840850630fd3500add61f739b46d6227d3905f",
+            "sha256": "91f4ade898183a2e8287fab8cf55d1e515f450c37efcb538d909bdfca239b3dc",
+            "size_bytes": 9258
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_premerge.py": {
+          "last_recorded_blob": "f8502be9c29bbcd98876d4c2add0894e32e3c8a2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f8502be9c29bbcd98876d4c2add0894e32e3c8a2",
+            "sha256": "4ee0758b8c249d6398bf4ef5e872a35b3fc273f84657fb04121c72f33d8b5e3c",
+            "size_bytes": 33927
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/integration_provenance.py": {
+          "last_recorded_blob": "8f134e537e30c90705e7949d210e65ed749eb556",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8f134e537e30c90705e7949d210e65ed749eb556",
+            "sha256": "64d6b11f9ea77f2295e962b569a1e1fe9fbc29e72734f931c003dfd55faacbce",
+            "size_bytes": 6629
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/main_fu_draft_inventory.json": {
+          "last_recorded_blob": "105bf34dfb4906944c6af722cd57f9a7e573dbc7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "b0b38c2dc4e763b2702a0c633a0234e2ce0e71e2",
+            "sha256": "7154d30c28f78dac6bc0a6662702e43ab5e03e30329161b4e59496308da98c71",
+            "size_bytes": 60067
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/main_fu_registry.py": {
+          "last_recorded_blob": "b433ac184025e9b494c61864e6dce06670cd9bda",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0d0364d742281dbffe786e7428ab521498419388",
+            "sha256": "f6a3c479c7027f526482ebc6edd0fcf2b5299b2887f93dc759b23542dc03b87c",
+            "size_bytes": 25607
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/p1-trust-expected.json": {
+          "last_recorded_blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+            "sha256": "8df660fee30cb628de8c5c81287a10861b104c7c76a5c61d63af8ed918c6a923",
+            "size_bytes": 3235
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/p1_trust_tests.py": {
+          "last_recorded_blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+            "sha256": "832852c20aacd74fae22fc01a4f213da062683d44b7ca88ebc8f530c97c71a8a",
+            "size_bytes": 3531
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/pr_safety_workflow.py": {
+          "last_recorded_blob": "9583008f40f44dacf7ded555228853766dc758aa",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "9583008f40f44dacf7ded555228853766dc758aa",
+            "sha256": "979b2b6f0bffd114eddfcbcd814661253ec5548c2f0681dcbb0da55d84418111",
+            "size_bytes": 10650
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/safety_checks.py": {
+          "last_recorded_blob": "12c06b62f610a47b47cf295cdba228badabd9c2a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "12c06b62f610a47b47cf295cdba228badabd9c2a",
+            "sha256": "fa2a41cba610ca7963cd4b7f57f55840ee2334bb9186d098883a1cb2aaab50e0",
+            "size_bytes": 22076
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/st02_synthetic.py": {
+          "last_recorded_blob": "3c26a810464366749180c59813d593b3a8a0c303",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3c26a810464366749180c59813d593b3a8a0c303",
+            "sha256": "35eaf62caa80c0307f6a6ac8e553248fe3f76de3f249791382288cc57fe08b36",
+            "size_bytes": 14562
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_ci.py": {
+          "last_recorded_blob": "689d9afcce55664933afc41dd473242e97c44b0a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "689d9afcce55664933afc41dd473242e97c44b0a",
+            "sha256": "39075fa4f9e4d53edd8ad492d953b4edc06d2b49b66e87b9f471ab18794afed2",
+            "size_bytes": 115202
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_ci_integration.py": {
+          "last_recorded_blob": "83c4d4687e570625979e65b021aa0f4da6fc5a2b",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "83c4d4687e570625979e65b021aa0f4da6fc5a2b",
+            "sha256": "3d272cf21df74fa19dc21b43e9f0f75073872f871a2178f6e475d2879293b171",
+            "size_bytes": 80616
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_ci_route.py": {
+          "last_recorded_blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+            "sha256": "bbc92f86d26fc2654fc77bbb1e7c7d08d220625a31a8e4aea26e25934270c64c",
+            "size_bytes": 18194
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_interface_binding.py": {
+          "last_recorded_blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+            "sha256": "a2fd5c71c934dbe914af8c8b5a67b2cea015d719624f3eacdd8e1695b1869441",
+            "size_bytes": 13322
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_large_change.py": {
+          "last_recorded_blob": "343a90e8ae50af7ede7bff3c5ef3a4c14334032c",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "343a90e8ae50af7ede7bff3c5ef3a4c14334032c",
+            "sha256": "cbbecc67a37474432d92bd824dedaf69a746435b6c4ef67e7cab9467bc261d68",
+            "size_bytes": 8192
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_rest_origin_binding.py": {
+          "last_recorded_blob": "67ae4ca4c9f707e0cb116b3b38cc751506cd64a7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "67ae4ca4c9f707e0cb116b3b38cc751506cd64a7",
+            "sha256": "88ff9ea9ce00b1a7a219663971474aad2f0c8e4e229978b468476ffd4bd73ada",
+            "size_bytes": 6619
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_trusted_manifest.py": {
+          "last_recorded_blob": "4e849150a6a78808c621c2ddfe03b4ea63221e91",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4e849150a6a78808c621c2ddfe03b4ea63221e91",
+            "sha256": "92995ac0175af0698a0fc49b4f1b8311f9e94635d32df54e655c484a43059254",
+            "size_bytes": 3649
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_w6_reservation.py": {
+          "last_recorded_blob": "8265d4f8c68f3110840471e30eb2414d24b0e057",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8265d4f8c68f3110840471e30eb2414d24b0e057",
+            "sha256": "fee454e6c7df5af8f53446f32f5276204e0d68706f473be625a06334a3e86502",
+            "size_bytes": 1657
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_main_fu_registry.py": {
+          "last_recorded_blob": "a9201e48928a17aaee40c05017e0e4d3891488da",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "63a5ce5d60c9a008806ea86446b19dcb98df0566",
+            "sha256": "9e319c5f982456009aa298f58aec555a09cabbe68632d6bf32d51e1c4b74da56",
+            "size_bytes": 20519
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/local-workflow/check_committed_values.py": {
+          "last_recorded_blob": "a9495898499a29c5e168279a3d7e67707c53d119",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "a9495898499a29c5e168279a3d7e67707c53d119",
+            "sha256": "ce47cfe1c8d4f69ccbc9d9417f4bd2142b2dbad0bc8726d18a7a14c16d350d3e",
+            "size_bytes": 41439
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/empty_bucket.py": {
+          "last_recorded_blob": "8ef5e74fb69c45c39b307e8d9518d26f98ca1eed",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "1ddce0d7321f7e7edfc1a35860f7349896778c1b",
+            "sha256": "1287f217160ac765af9a58a0651ba640b867296aef795fa1068c23019ca620c8",
+            "size_bytes": 6205
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/local-workflow/handoff.py": {
+          "last_recorded_blob": "09b7dec3ba6657915af966ba346e03d9ecd081df",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "09b7dec3ba6657915af966ba346e03d9ecd081df",
+            "sha256": "11cc275db2abde87f4dff79e5721738c0e2c8524c2ad7e1ff7471fdb3255a355",
+            "size_bytes": 14749
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/preflight.py": {
+          "last_recorded_blob": "d96499d09513fca91e4be9a2d936a3e86ef4e26f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "484d8913d318065dc40ff3ea10550a5e0a5cbe71",
+            "sha256": "4a7abd3e9d51f9c118ef389abba8f6162ba39566b7550e390a579f4be99e5604",
+            "size_bytes": 34661
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/local-workflow/root_catalog.json": {
+          "last_recorded_blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "e62592792dfd9b0af3d6647c55f32671786c65cd",
+            "sha256": "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7",
+            "size_bytes": 7327
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/run.py": {
+          "last_recorded_blob": "84c80f8fabefe0eb143fabbf8f9ce6aebe31b531",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "84c80f8fabefe0eb143fabbf8f9ce6aebe31b531",
+            "sha256": "0886b7840df9f351ef1ad2e2c1145951ec8c491f14fdffbecc1cf41df747b686",
+            "size_bytes": 28178
+          },
+          "comparison": "SAME"
+        },
+        "scripts/local-workflow/test_local_workflow.py": {
+          "last_recorded_blob": "c6ca2fb7ac6a7d834b42d7c16efc7a67c7881563",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f847394e5dbe3a6d3e3757e895df4126d3a9ac63",
+            "sha256": "d74ea50abc5790190b8fd6d785ec96f0b15a5778ed3a847b21b77790e7f9cc9a",
+            "size_bytes": 74399
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "tests/expected-counts.json": {
+          "last_recorded_blob": "09025bf42c9386842f7c62241474d8d519acd56d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "09025bf42c9386842f7c62241474d8d519acd56d",
+            "sha256": "b31200b3f9053938a6adffe595992d0d2d045b956a790ba08578b35e558cf7b7",
+            "size_bytes": 6393
+          },
+          "comparison": "SAME"
+        }
+      },
+      "inherited_14": {
+        ".github/workflows/pr-safety-ci.yml": {
+          "last_recorded_blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "a57771ce8f23c30eef4127cdce892f9ef20f0d9f",
+            "sha256": "275ab9c7e5dc89f111578bf4979b13a0d038c3b0acdd6fe67866270c144810f0",
+            "size_bytes": 100440
+          },
+          "comparison": "SAME"
+        },
+        ".github/workflows/terraform-offline-ci.yml": {
+          "last_recorded_blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "4cbc500e3569e80c9f1f0c9518fc394f45ee5fd8",
+            "sha256": "98adad24ee93094354be729a611fd51ecc3da21051250317fdf102b6c7fe046f",
+            "size_bytes": 100957
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/tests/check_runtime.py": {
+          "last_recorded_blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "e38fc4cd0faab7f022f431aa5e725f39f476e210",
+            "sha256": "6ad5b2dce2de953c5800f214d26c51243bf5e23676a22097e5b62a4428e56c17",
+            "size_bytes": 41816
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_ci_route.py": {
+          "last_recorded_blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
+            "sha256": "7044679fcb43cd2cbbfc2c12ff7916fe4e8446368c7f7718a2b89fccbfd7868c",
+            "size_bytes": 20624
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/draft_interface_binding.py": {
+          "last_recorded_blob": "52997143b9fa260d0f44ee264d748d2c59793e1f",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "12530c620c81ffbe0358e89d1b0048e72c57c14d",
+            "sha256": "a98d9f6c424e3a1f9cdb1f7a653dfbd38a1ae39750435a0b116283322333f6ba",
+            "size_bytes": 23657
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/impact.py": {
+          "last_recorded_blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "d955a0ba2d1a51e9496a4651c2cbf1adca8b6a6d",
+            "sha256": "167118658aeb0c6d2ee67d23501193b61fd490c6fca0dd11aa8c4e086c7f7b65",
+            "size_bytes": 52414
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/impact_map.json": {
+          "last_recorded_blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "78a034fbfafc1be51241f863203daa0b7034b6e3",
+            "sha256": "7d1a1a2dfdf12e612883cac1377c79e5cdf8525831166d67d5105fa2bb5721d7",
+            "size_bytes": 20285
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/main_fu_registry.py": {
+          "last_recorded_blob": "b433ac184025e9b494c61864e6dce06670cd9bda",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "0d0364d742281dbffe786e7428ab521498419388",
+            "sha256": "f6a3c479c7027f526482ebc6edd0fcf2b5299b2887f93dc759b23542dc03b87c",
+            "size_bytes": 25607
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        },
+        "scripts/ci/p1-trust-expected.json": {
+          "last_recorded_blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "c5a615617ca35e6fd767bcecb49c0654f732fd02",
+            "sha256": "8df660fee30cb628de8c5c81287a10861b104c7c76a5c61d63af8ed918c6a923",
+            "size_bytes": 3235
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/p1_trust_tests.py": {
+          "last_recorded_blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "36d0cd28bd16e1ea57b079a4527af05a248b4ab2",
+            "sha256": "832852c20aacd74fae22fc01a4f213da062683d44b7ca88ebc8f530c97c71a8a",
+            "size_bytes": 3531
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/st02_synthetic.py": {
+          "last_recorded_blob": "3c26a810464366749180c59813d593b3a8a0c303",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "3c26a810464366749180c59813d593b3a8a0c303",
+            "sha256": "35eaf62caa80c0307f6a6ac8e553248fe3f76de3f249791382288cc57fe08b36",
+            "size_bytes": 14562
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_ci_route.py": {
+          "last_recorded_blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "6b9c2afd98a44a6ed3eb9dab175527265dd7d3d7",
+            "sha256": "bbc92f86d26fc2654fc77bbb1e7c7d08d220625a31a8e4aea26e25934270c64c",
+            "size_bytes": 18194
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_draft_interface_binding.py": {
+          "last_recorded_blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "f72f690017637e66ac470912ec4bf5e7f083be8a",
+            "sha256": "a2fd5c71c934dbe914af8c8b5a67b2cea015d719624f3eacdd8e1695b1869441",
+            "size_bytes": 13322
+          },
+          "comparison": "SAME"
+        },
+        "scripts/ci/test_main_fu_registry.py": {
+          "last_recorded_blob": "a9201e48928a17aaee40c05017e0e4d3891488da",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "63a5ce5d60c9a008806ea86446b19dcb98df0566",
+            "sha256": "9e319c5f982456009aa298f58aec555a09cabbe68632d6bf32d51e1c4b74da56",
+            "size_bytes": 20519
+          },
+          "comparison": "DIFFERENT_NEEDS_REQUALIFICATION"
+        }
+      },
+      "inherited_changed": 3,
+      "locks": {
+        "infra/services/dev/ca-central-1/access/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/api/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/backup/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/data-streaming/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/data-warehouse/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/database/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/developer-access/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/ec2-service/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/edge/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/kms/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/network-protection/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/network/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/observability/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/ops-automation/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/platform-addons/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/platform/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/registry/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/security-baseline/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "infra/services/dev/ca-central-1/tfstate/.terraform.lock.hcl": {
+          "last_recorded_blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "8ec623b3780c4dda5764511fa1d06aea96eba3c2",
+            "sha256": "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+            "size_bytes": 1484
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/dependencies.lock.json": {
+          "last_recorded_blob": "dce4aee688ddd4c6695cdd412b227ead4d1f8a28",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "dce4aee688ddd4c6695cdd412b227ead4d1f8a28",
+            "sha256": "3ada9a2828f5bd10d1fb83f1411c6416aee5e42f2b083ccad81c8bad4df2d3ca",
+            "size_bytes": 8791
+          },
+          "comparison": "SAME"
+        },
+        "kubernetes/images.lock.json": {
+          "last_recorded_blob": "dcd7e9d5a355bc809b773fd70604ced3f2b8f871",
+          "current": {
+            "mode": "100644",
+            "type": "blob",
+            "blob": "dcd7e9d5a355bc809b773fd70604ced3f2b8f871",
+            "sha256": "3d85c268485169f46932c644b733f33f4f0b4d8e48b7d65a605fd46157826877",
+            "size_bytes": 4108
+          },
+          "comparison": "SAME"
+        }
+      },
+      "prior_candidate_inventory_counts": {
+        "executables": 93,
+        "actions": 3,
+        "downloads": 9,
+        "imports": 465,
+        "locks": 22,
+        "repository_paths": 123
+      },
+      "candidate_new_projection_paths_for_review": [
+        "data/redshift-migrations/operation_contract.py",
+        "data/redshift-migrations/test_operation_contract.py",
+        "docs/step3/pr-c/C4/edge_origin_prerequisite.py",
+        "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py",
+        "docs/step3/pr-o/O1/test_trace_egress.py",
+        "docs/step3/pr-s/S2/identity_center_prerequisite.py",
+        "docs/step3/pr-s/S2/test_identity_center_prerequisite.py",
+        "docs/step3/pr-s/S4/control_readback.py",
+        "docs/step3/pr-s/S4/selected_controls.json",
+        "docs/step3/pr-s/S4/test_control_readback.py",
+        "docs/step3/pr-s/S6/origin_client_pki.py",
+        "docs/step3/pr-s/S6/test_certificate_parameter.py",
+        "docs/step3/pr-s/S6/test_origin_client_pki.py"
+      ],
+      "candidate_new_pin_paths_are_not_approved_closure": true
+    }
+  },
+  "security_record": {
+    "state": "HOLD_INDEPENDENT_READBACK",
+    "checked_at": null,
+    "valid_until": null,
+    "readback": null,
+    "required_fields": [
+      "closure_sha256",
+      "finding_index_sha256",
+      "m1_m2_sha256",
+      "dispositions",
+      "trigger_events"
+    ],
+    "remaining": [
+      "fresh qualified verifier environment",
+      "current advisory/KEV and release evidence",
+      "independent qualification and exact archive digest",
+      "approved registration"
+    ]
+  },
+  "current_qualified_security_record": "NOT_ISSUED",
+  "evidence_boundary": "Latest blob pins are object projections over the prior candidate scope. Inventory and runtime closure have not been re-qualified.",
+  "reopen_when": "Use an eligible verifier and independent protected head/base/tree and findings readback; settle newly intersecting paths and signed exact closure before any separate Decision."
+}

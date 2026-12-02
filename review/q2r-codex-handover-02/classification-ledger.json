@@ -1,0 +1,159 @@
+{
+  "as_of_implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "classification_A": {
+    "head": "8f22324f7485fa348a22237ee3093bbc0fc633f5",
+    "tree": "d06e195026ea6f7f85fd7ecc0d716e705a5c77cd",
+    "A-01": {
+      "status": "LOCAL_PASS",
+      "tests": 48,
+      "fails": 0,
+      "skips": 0,
+      "checked_exact_fixed_roster": true
+    },
+    "A-02": {
+      "status": "LOCAL_PASS",
+      "python_tests": 4,
+      "terraform_mock_plans": [
+        {
+          "fixture": "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl",
+          "status": "pass",
+          "passed": 3,
+          "failed": 0,
+          "errored": 0,
+          "skipped": 0
+        },
+        {
+          "fixture": "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl",
+          "status": "pass",
+          "passed": 3,
+          "failed": 0,
+          "errored": 0,
+          "skipped": 0
+        },
+        {
+          "fixture": "infra/stacks/edge/tests/composition.tftest.hcl",
+          "status": "pass",
+          "passed": 2,
+          "failed": 0,
+          "errored": 0,
+          "skipped": 0
+        },
+        {
+          "fixture": "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl",
+          "status": "pass",
+          "passed": 4,
+          "failed": 0,
+          "errored": 0,
+          "skipped": 0
+        }
+      ],
+      "remaining": "Independent service/DNS/certificate/truststore readback and actual route witnessing before authorization."
+    },
+    "A-06": {
+      "status": "LOCAL_PASS",
+      "python_tests": 2,
+      "remaining": "Actual existing instance owner/capability and matching policies in target accounts require independent evidence."
+    },
+    "A-07": {
+      "status": "LOCAL_PASS",
+      "python_tests": 2,
+      "frozen_legacy_counts": [
+        38,
+        154
+      ],
+      "frozen_current_counts": [
+        39,
+        156
+      ],
+      "draft_identities": 268,
+      "remaining": "Protected-base registration and hosted readback are subsequent gates."
+    }
+  },
+  "classification_B": {
+    "implemented_offline": {
+      "AUD-14": "Exact bucket/owner/region, restored namespace and one integration writer; classify missing retention/same namespace, cross-namespace reassociation, no-op and durable duplicate suppression.",
+      "AUD-48": "SQLite fixture tests atomic partial-write rollback, two concurrent writers and no-op repeat.",
+      "AUD-53": "OpenSSL fixture uses a dedicated CA, fixed leaf/truststore claims, validity time, revocation input and Cognito scope; wrong CA, expiry, revoked credential, direct origin, unapproved leaf, no scope, stale list and truststore drift refuse.",
+      "AUD-71": "Scoped Inspector ECR and Macie S3 account singleton checks, pin target owner, verify no planned setting mutation.",
+      "AUD-77": "Verify bootstrap/app/migration/read-only credentials, exact capability separation and TLS verify-full. No secret read.",
+      "G3-002": "Append-only scoped record, exclusive write, ordinal chain and UID binding; process interruption rollback, explicit rollback and no rewriting.",
+      "AUD-24": "Paused NP2B exact controller/NetworkPolicy/Pod observation, pinned independent synthetic subject projection, stage hash and standard startup caveat as draft offline contract.",
+      "AUD-19/AUD-36": "Exact observed relay path and digest; reject repeated hops, spoof and mismatched receipt; preserve NO_DISPATCH including replay/DLQ.",
+      "AUD-84": "Independently verified scope floor required with E1/E2 evidence; substitution denied.",
+      "AUD-89": "SSM scoped exact name, ARN and version, sole rotation writer, explicit sentinel and Terraform immutable attribute boundary.",
+      "G2-001": "Owner-verified final version list removes prior false completion; fake retention/partial failures checked.",
+      "G2-006": "Adaptive AWS CLI preflight and empty-bucket environment force configured endpoint ignore, reject explicit endpoint and TLS bypass flags."
+    },
+    "tests": {
+      "by_log": {
+        "data-final": 6,
+        "pki-final": 2,
+        "controls-final": 4,
+        "rt-final": 4,
+        "b05-final": 2,
+        "b09": 2,
+        "partials": 3,
+        "parameter": 1,
+        "guard-final": 3,
+        "cli": 1
+      },
+      "passed": 28,
+      "failed": 0,
+      "skips": 0
+    },
+    "B04": {
+      "scope": "Official documentary sets only",
+      "FSBP": 368,
+      "CIS": 40,
+      "CA_unsupported_all": 53,
+      "selected_exceptions": {
+        "ca-central-1": [
+          27,
+          1
+        ],
+        "us-east-1": [
+          5,
+          0
+        ],
+        "us-east-2": [
+          25,
+          1
+        ]
+      }
+    },
+    "B05": {
+      "verified_synthetic_profiles": [
+        "S1",
+        "C4",
+        "O3",
+        "O5",
+        "O6",
+        "A4"
+      ],
+      "activation": "BLOCKED"
+    },
+    "B09": {
+      "endpoint_evidence_sha256": "31075987983241e9f02e867368ff2537d2720efaa9a83a3a437e6647fa86788a",
+      "runtime": "NOT_TESTED",
+      "sites": {
+        "AP1": "BOUND_OFFLINE",
+        "AP2": "BOUND_OFFLINE",
+        "EU1": "BOUND_OFFLINE",
+        "UK1": "BOUND_OFFLINE",
+        "US1": "BOUND_OFFLINE",
+        "US3": "BOUND_OFFLINE",
+        "US5": "BOUND_OFFLINE"
+      }
+    }
+  },
+  "classification_C": {
+    "retained_readbacks_file": "readback-classification.json",
+    "B06": "See qualification-receipts.json",
+    "AUD-81": "DESIGN_RETURNED_LIVE_CONFLICT",
+    "G2-004": "Local scratch evidence PASS for bounded synthetic cases. Formal integration on C for the untouched fixture and writer scope.",
+    "VERIFY": "C. Python 12/12 with retained results, Cosign signature 6/6 retained, Go TUF six not tested.",
+    "Temurin": "Source lineage confirmed. Classpath execution on C pending retained qualification prerequisites.",
+    "same_conditions_retry": false
+  },
+  "formal_acceptance": false
+}

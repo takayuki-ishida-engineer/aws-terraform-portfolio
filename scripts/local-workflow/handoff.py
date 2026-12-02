@@ -36,31 +36,80 @@ def terraform_output(terraform, root, name, env):
     return value
 
 
+HCL_TOKEN = re.compile(
+    r'(?P<space>[ \t\r]+)|(?P<line>\n)|(?P<comment>\#.*|//.*|/\*[\s\S]*?\*/)'
+    r'|(?P<quoted>"(?:[^"\\\n]|\\[^\n])*")|(?P<heredoc><<-?[ \t]*[a-zA-Z_][a-zA-Z0-9_-]*[ \t]*\r?\n)'
+    r'|(?P<name>[a-zA-Z_][a-zA-Z0-9_-]*)|(?P<punct>[\[\]{}()=])|(?P<other>.)'
+)
+PAIRS = {"{": "}", "[": "]", "(": ")"}
+
+
+def hcl_tokens(text):
+    """Yield significant lexical tokens without touching comments or quoted data."""
+    cursor = 0
+    while cursor < len(text):
+        match = HCL_TOKEN.match(text, cursor)
+        token, kind = match.group(), match.lastgroup
+        end = match.end()
+        if kind == "heredoc":
+            name = re.search(r"[a-zA-Z_][a-zA-Z0-9_-]*", token).group()
+            indent = r"[ \t]*" if token.startswith("<<-") else ""
+            terminal = re.compile(r"(?m)^" + indent + re.escape(name) + r"[ \t]*\r?$").search(text, end)
+            if terminal is None:
+                raise preflight.PreflightError("unterminated_handoff_heredoc")
+            end = terminal.end()
+        elif text.startswith(('/*', '"', '<<'), cursor) and kind == "other":
+            raise preflight.PreflightError("malformed_handoff_token")
+        if kind not in ("space", "comment"):
+            yield kind, token, cursor, end
+        cursor = end
+
+
 def assignment_span(text, key):
-    """(start, end) of a top-level `key = ...` assignment with balanced braces, or None."""
-    matches = list(re.finditer(r"(?m)^[ \t]*" + re.escape(key) + r"[ \t]*=[ \t]*", text))
-    if len(matches) > 1:
+    """Locate a top-level legacy object or null assignment, keeping other bytes."""
+    tokens = list(hcl_tokens(text))
+    pending = []
+    candidates = []
+    for index, (kind, token, start, end) in enumerate(tokens):
+        if kind == "punct":
+            if token in PAIRS:
+                pending.append(PAIRS[token])
+            elif token in PAIRS.values():
+                if not pending or pending.pop() != token:
+                    raise preflight.PreflightError("unbalanced_assignment:" + key)
+        if pending or kind != "name" or token != key:
+            continue
+        if index and tokens[index - 1][0] != "line":
+            continue
+        if index + 1 < len(tokens) and tokens[index + 1][1] == "=":
+            candidates.append((index, start))
+    if pending:
+        raise preflight.PreflightError("unbalanced_assignment:" + key)
+    if len(candidates) > 1:
         raise preflight.PreflightError("duplicate_assignment:" + key)
-    if not matches:
+    if not candidates:
         return None
-    match = matches[0]
-    index, depth, quote = match.end(), 0, False
-    while index < len(text):
-        char = text[index]
-        if quote:
-            quote = not (char == '"' and text[index - 1] != "\\")
-        elif char == '"':
-            quote = True
-        elif char in "{[":
-            depth += 1
-        elif char in "}]":
-            depth -= 1
-            if depth == 0:
-                return match.start(), index + 1
-        elif char == "\n" and depth == 0:
-            return match.start(), index
-        index += 1
-    raise preflight.PreflightError("unbalanced_assignment:" + key)
+    index, start = candidates[0]
+    value = index + 2
+    while value < len(tokens) and tokens[value][0] == "line":
+        value += 1
+    if value >= len(tokens):
+        raise preflight.PreflightError("missing_assignment_value:" + key)
+    if tokens[value][1] == "{":
+        depth = 1
+        value += 1
+        while depth:
+            kind, token, _, _ = tokens[value]
+            if kind == "punct":
+                depth += (token == "{") - (token == "}")
+            value += 1
+    elif tokens[value][1] == "null":
+        value += 1
+    else:
+        raise preflight.PreflightError("unsupported_assignment_value:" + key)
+    if value < len(tokens) and tokens[value][0] != "line":
+        raise preflight.PreflightError("trailing_assignment_value:" + key)
+    return start, tokens[value - 1][3]
 
 
 def write_assignment(path, key, value):
@@ -68,12 +117,15 @@ def write_assignment(path, key, value):
     rendered = key + " = " + json.dumps(value, indent=2, sort_keys=True)
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise preflight.PreflightError("unsafe_assignment_path")
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    raw = path.read_bytes() if path.is_file() else None
+    text = raw.decode("utf-8") if raw is not None else ""
+    newline = "\r\n" if "\r\n" in text else "\n"
+    rendered = rendered.replace("\n", newline)
     span = assignment_span(text, key)
     if span:
         text = text[:span[0]] + rendered + text[span[1]:]
     else:
-        text = text.rstrip("\n") + ("\n\n" if text.strip() else "") + rendered + "\n"
+        text = text.rstrip("\r\n") + (2 * newline if text.strip() else "") + rendered + newline
     # Atomic replacement of the existing legacy tfvars; never add a competing auto.tfvars file.
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                      prefix=".handoff-", suffix=".tfvars", delete=False) as stream:
@@ -86,6 +138,8 @@ def write_assignment(path, key, value):
             pending.unlink(missing_ok=True)
             raise
     try:
+        if path.is_symlink() or (path.read_bytes() if path.is_file() else None) != raw:
+            raise preflight.PreflightError("assignment_changed_before_replace")
         os.replace(pending, path)
     finally:
         pending.unlink(missing_ok=True)

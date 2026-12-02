@@ -25,6 +25,10 @@ registry, platform, developer-access, then serverless-api and api. Destroy in
 the reverse order.
 Cross-root hand-off is still manual (platform needs the network output in its
 local.auto.tfvars).
+
+The separate offline-mock command covers the 13 nonlegacy DEV roots using the
+reviewed infrastructure tree, fixed Terraform and provider files, and a
+disposable plan-only mock workspace.
 """
 import argparse
 import hashlib
@@ -38,6 +42,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -185,7 +190,7 @@ def observe_saved_plan(root_name, root, action, plan, terraform, aws, env, opera
                       root.resolve() == (preflight.REPOSITORY / roots[root_name]["dev_path"]).resolve(),
                       "binding_root_path")
     commit, tree = preflight.git_identity(root, env)
-    values = preflight.effective_values(root, terraform, env)
+    values = preflight.effective_values(root, terraform, env, workstation=True)
     preflight.require(purpose in ("root", "artifact-bootstrap") and
                       (purpose != "artifact-bootstrap" or (root_name == "serverless-api" and action == "apply")),
                       "binding_purpose")
@@ -304,12 +309,13 @@ def migrate_state(root_name, root, terraform, aws, environment, out):
 
 def publish_artifact(root, terraform, aws, environment, confirm, out):
     """Finding F2: create the artifact bucket first, upload the Lambda ZIP, record its version."""
-    report = preflight.preflight("serverless-api", terraform, aws, live=False, services=root.parent, env=environment, root=root)
+    report = preflight.preflight("serverless-api", terraform, aws, live=False, services=root.parent, env=environment,
+                                 root=root, workstation_console=True)
     blocking = [f for f in report["findings"] if f not in ARTIFACT_PENDING]
     if blocking:
         out("Preflight failed for serverless-api: " + ", ".join(blocking))
         return 1
-    values = preflight.effective_values(root, terraform, environment)
+    values = preflight.effective_values(root, terraform, environment, workstation=True)
     caller = preflight.caller_findings(values["aws_account_id"], aws, environment)
     if caller:
         out("Refused: " + ", ".join(caller))
@@ -404,14 +410,67 @@ def run_guarded(root_name, root, command, terraform, aws, services, environment,
         plan.unlink(missing_ok=True)
 
 
+# The reviewed infrastructure snapshot contains only the bounded synthetic
+# fixtures for this route. A change to the snapshot requires a new readback.
+OFFLINE_INFRA_TREE = "7dcb7c9828d79e8b6a407a1ad9101964114c608f"
+OFFLINE_CASES = {"canonical_local_draft_scope", "wrong_environment_refused"}
+
+
+def offline_mock_root(root_name, terraform, mirror, *, unpacked_archive=None, repository=None):
+    """Plan the exact synthetic fixture in disposable Git-derived source."""
+    roots = preflight.check_catalog(preflight.load_root_catalog(), preflight.ROOT_CATALOG_CANONICAL_SHA256)
+    row = roots.get(root_name)
+    preflight.require(row is not None and row["legacy"] is False and "LOCAL" in row["backend_modes"],
+                      "offline_mock_root_not_eligible")
+    preflight.require(mirror is not None and Path(terraform).is_absolute() and Path(mirror).is_absolute(),
+                      "offline_mock_absolute_toolchain_required")
+    preflight.require(unpacked_archive is None or Path(unpacked_archive).is_absolute(),
+                      "offline_mock_absolute_archive_required")
+    repository = Path(__file__).resolve().parents[2] if repository is None else repository
+    git = ["git", "--no-replace-objects", "-C", str(repository)]
+    try:
+        identities = subprocess.run([*git, "rev-parse", "HEAD", "HEAD:infra"], check=True,
+                                    capture_output=True, text=True, timeout=15).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError):
+        raise preflight.Rejected("offline_mock_git_identity") from None
+    preflight.require(len(identities) == 2 and identities[1] == OFFLINE_INFRA_TREE, "offline_mock_unreviewed_infra")
+
+    ci = Path(__file__).resolve().parents[1] / "ci"
+    sys.path.insert(0, str(ci))
+    try:
+        from integration_catalog import CatalogError
+        from main_fu_registry import offline_mock, prepare_offline_workspace
+    finally:
+        sys.path.pop(0)
+    try:
+        with TemporaryDirectory(prefix="dev-root-offline-") as directory:
+            workspace = Path(directory)
+            lock = prepare_offline_workspace(repository, workspace, revision=identities[0])
+            root = workspace / "infra/services/dev/ca-central-1" / root_name
+            preflight.require((root / ".terraform.lock.hcl").read_bytes() == lock, "offline_mock_lock")
+            fixture = root / "tests/q1g_draft_contract.tftest.hcl"
+            offline_mock(fixture, OFFLINE_CASES, toolchain=(terraform, mirror), unpacked_archive=unpacked_archive)
+    except (CatalogError, OSError, subprocess.SubprocessError) as error:
+        raise preflight.Rejected("offline_mock_failed:" + type(error).__name__) from None
+    return {"root": root_name, "status": "OFFLINE_MOCK_PASS", "source_commit": identities[0],
+            "infra_tree": identities[1], "tests": len(OFFLINE_CASES), "skips": 0}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("root", choices=sorted(preflight.ENVIRONMENT_INPUTS))
-    parser.add_argument("command", choices=["plan", "apply", "destroy", "migrate-state", "publish-artifact"])
+    parser.add_argument("root")
+    parser.add_argument("command", choices=["plan", "apply", "destroy", "migrate-state", "publish-artifact", "offline-mock"])
     parser.add_argument("--terraform", default="terraform")
     parser.add_argument("--aws", default="aws")
+    parser.add_argument("--provider-mirror")
+    parser.add_argument("--unpacked-provider-archive")
     args = parser.parse_args(argv)
     try:
+        if args.command == "offline-mock":
+            receipt = offline_mock_root(args.root, args.terraform, args.provider_mirror,
+                                        unpacked_archive=args.unpacked_provider_archive)
+            print(json.dumps(receipt, sort_keys=True))
+            return 0
         return run(args.root, args.command, args.terraform, args.aws)
     except preflight.PreflightError as error:
         print("Stopped: " + str(error), file=sys.stderr)

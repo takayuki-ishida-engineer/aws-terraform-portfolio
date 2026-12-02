@@ -1,0 +1,58 @@
+{
+  "implementation": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "latest_retained_resolution": "C-RESOLUTION-01 + B-RECOVERY-01",
+  "C_RESOLUTION_02": "NO_RETAINED_RESULT_IN_SCOPE",
+  "prior_gate_register": {
+    "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+    "path": "review/q2r-claude-handover-01/residual-gates.json",
+    "blob": "9874c55ce19eea673ccc717a90c700e23727ce07",
+    "sha256": "4dce73205bb1569f4a7a5d3976b63c628cf7ccbfd952c4a0511b8ec9163d09bd",
+    "size_bytes": 215849,
+    "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/residual-gates.json"
+  },
+  "current_registers": [
+    "classification-ledger.json",
+    "readback-classification.json",
+    "qualification-receipts.json",
+    "security-closure-candidate.json"
+  ],
+  "remaining_streams": [
+    {
+      "id": "G2-004",
+      "already_tried": "Fake Provider, SIGKILL and sealed FD, synthetic offline Terraform 1.17.0 verified. Original Writer-limited fixture still fails.",
+      "restart": "Approve exact test fixture Writer and CI route with original semantics, test only the remaining matched closure."
+    },
+    {
+      "id": "VERIFY",
+      "already_tried": "Retained Cosign/Python signatures, Python TUF common cases, fixed-source Go and advisory lookup. No Go acquisition with mismatched closure.",
+      "restart": "Qualified exact Go graph with matched Cosign payload dependencies, all trust conditions and common offline TUF witness."
+    },
+    {
+      "id": "B01",
+      "already_tried": "Fixed published lock resolution, no qualified execution. No repeated wheels or MWAA investigation.",
+      "restart": "Exact dependency Security and isolated qualified Python/DAG import scope. Preserve B01 formal HOLD."
+    },
+    {
+      "id": "B06/Temurin",
+      "already_tried": "Static link subset and JDK patch source; runtime unevaluated. Same unresolved worker package identities.",
+      "restart": "Complete exact worker input identity and security closure plus qualifying Age and isolation. No managed AWS call."
+    },
+    {
+      "id": "AUD-81",
+      "already_tried": "Original requirement explicitly mentions Live, while v16.0 Scope forbids Live.",
+      "restart": "Independent design decision that preserves the original mandatory witness and the prohibition. No silent N/A."
+    },
+    {
+      "id": "RT-01",
+      "already_tried": "Scoped Offline evidence recorded; actual controller/UID and activation deferred.",
+      "restart": "Independent accepted EXA-06 aligned with exact P1 before dependent P2. NP-2B/NP-3 remain PAUSED."
+    },
+    {
+      "id": "P1/P2/V01",
+      "already_tried": "Exact static projection and retained exact hosted requirements; no candidate hosted run.",
+      "restart": "Trusted independent readback, approval of exact Writer and Gate inventory, staged W6 evidence and required Full CI in a separate approved flow."
+    }
+  ],
+  "formal_gate_releases": 0,
+  "unresolved_gate_default": "RETAIN_PRIOR_DISPOSITION; no new technical acceptance"
+}

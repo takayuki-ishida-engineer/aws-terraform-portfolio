@@ -1,0 +1,106 @@
+{
+  "base_tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+  "base_commit": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "previous_candidate_tree": "21ee576b3a405c56daa9b62d2728bfb48d9369da",
+  "final_scratch_candidate_tree": "738a804d997f6fdd4902eb576d69702f3fb929fb",
+  "patch_sha256": "6216baf90453a876d87793f8992da5c95250bc52be644e30978a1655dfd5acce",
+  "transport": {
+    "path": "g2-004-scratch.patch.b64",
+    "format": "base64",
+    "decoded_equals_original_patch": true
+  },
+  "scoped_changes": [
+    "scripts/local-workflow/handoff.py",
+    "scripts/local-workflow/run.py"
+  ],
+  "retained_append_only_test_blob": {
+    "mode": "100644",
+    "type": "blob",
+    "blob": "f847394e5dbe3a6d3e3757e895df4126d3a9ac63",
+    "sha256": "d74ea50abc5790190b8fd6d785ec96f0b15a5778ed3a847b21b77790e7f9cc9a",
+    "size_bytes": 74399
+  },
+  "local": {
+    "local_synthetic_candidate": "VERIFIED",
+    "prior_candidate_reuse": {
+      "tree": "21ee576b3a405c56daa9b62d2728bfb48d9369da",
+      "prior_patch": {
+        "path": "retained:g2-004-candidate.patch",
+        "bytes": 23621,
+        "sha256": "931de7abaa9f39180b188efb5f8961f8954b6903d5c0c9f7765e21ac274c81f9"
+      }
+    },
+    "recovery_targeted": {
+      "distinct_python_tests_passed": 5,
+      "first_execution": "4/5",
+      "retest": "1/1 after correcting the CRLF indentation expectation; protected source unchanged",
+      "terraform": {
+        "apply_calls": 0,
+        "case": "CI11-R05",
+        "cleanup": "PASS",
+        "exact_json": true,
+        "isolation": {
+          "docker_socket": "absent",
+          "effective_caps": 0,
+          "external_socket": "denied",
+          "inherited_environment_keys": 0,
+          "interfaces": [
+            "lo"
+          ],
+          "ipv4_routes": 0,
+          "network": "none"
+        },
+        "path_replacement_ignored": true,
+        "plan_sha256": "881e108633c599f64403cce0e575823514df7f17ed694c122de156b061e9b5ab",
+        "provider_resources": 0,
+        "state_files": 0,
+        "status": "PASS",
+        "terraform": "1.17.0",
+        "terraform_sha256": "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc"
+      }
+    },
+    "cause_of_two_prior_failures": "Handoff scalar artifact_object_version refused by object/null-only parser. Exact original two tests pass with only handoff.py correction.",
+    "candidate_with_legacy_test_bytes": "1/2; fixture for apply has no current State and fails with state_changed_before_dispatch. It also expects the old plan argument shape.",
+    "integration": "C_RECLASSIFIED; preserve APPEND_ONLY legacy test blob. Adapted prior fake fixtures are scratch-only. Independent exact Writer/CI test adapter Decision is necessary for formal integration.",
+    "prior_patched_test_fixture_scratch_only": {
+      "path": "retained:test_local_workflow.py",
+      "bytes": 75992,
+      "sha256": "96459b14f2e1f7c726471ecf7e576cfe611fc6bca3e8cb10407c3283ef3aef14"
+    },
+    "reference": {
+      "path": "retained:candidate-manifest.txt",
+      "bytes": 330,
+      "sha256": "5fb0a670fd231b1294410c699c544ef012c10f2b95f72190ec9640ac2ba6d160"
+    }
+  },
+  "offline_terraform": {
+    "apply_calls": 0,
+    "case": "CI11-R05",
+    "cleanup": "PASS",
+    "exact_json": true,
+    "isolation": {
+      "docker_socket": "absent",
+      "effective_caps": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "network": "none"
+    },
+    "path_replacement_ignored": true,
+    "plan_sha256": "881e108633c599f64403cce0e575823514df7f17ed694c122de156b061e9b5ab",
+    "provider_resources": 0,
+    "state_files": 0,
+    "status": "PASS",
+    "terraform": "1.17.0",
+    "terraform_sha256": "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc"
+  },
+  "formal_integration": "HOLD_FIXTURE_REQUIRES_EXACT_WRITER_DECISION",
+  "safe_handoff": "Apply evidence patch to temporary index only. Scope the two old fixture failures as documented. Real execution disabled.",
+  "excluded_originals": [
+    "temporary saved plan, test-state bytes and raw receipts",
+    "adapted APPEND_ONLY fixture is scratch only"
+  ]
+}

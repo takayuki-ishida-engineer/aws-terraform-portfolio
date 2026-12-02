@@ -1,0 +1,395 @@
+{
+  "decision": "OD-Q2R-CODEX-HANDOVER-02",
+  "visibility_intent": "FUTURE_EXISTING_REVIEW_REF_ONLY",
+  "directory": "review/q2r-codex-handover-02",
+  "implementation_commit": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "implementation_tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+  "expected_parent_order": [
+    "d9b490210252da54cf54723205fd83f8567504e4",
+    "01b6166410ef28b90b7ee51310d976c3b19f0dac"
+  ],
+  "review_paths_preserved": 28,
+  "artifact_original_downloads": 0,
+  "publication_authorized_here": false,
+  "technical_acceptance_here": false,
+  "EP": "Official noreply is independently checked before writing the local commit. Actual author and committer are verified in post-assembly preflight.",
+  "manifest_scope": "Evidence files only. Separate preflight records full review-parent diff and all newly reachable Git objects.",
+  "files": [
+    {
+      "path": "LICENSE-REVIEW.json",
+      "bytes": 1293,
+      "sha256": "29f390d0a00dd9f64275568cad986c899fb599fd9b077861156c04a7b9564ba5",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": []
+    },
+    {
+      "path": "README.md",
+      "bytes": 5214,
+      "sha256": "ab4b397659f7cfc0fe572980a39c2e0d9d4a89bd4121c4f151988b6b9f485eae",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-claude-handover-01/annex-closure-trace.json",
+          "blob": "d337a06f78b34ddc924f4b81deb71c5b7116f091",
+          "sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+          "size_bytes": 324726,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/annex-closure-trace.json"
+        },
+        {
+          "record": "recovery-result.json",
+          "sha256": "0bfb12895634d47cd8223f3b190e0f4c525de23f6102b18f528e5a0f3bddc470",
+          "bytes": 3494,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "verify-preflight-result.json",
+          "sha256": "9a74833e58fe1721003c1bb515c69fdf7e8b4e4e9facf8929b13239dc8b4f726",
+          "bytes": 4949,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "blocker-handoff.json",
+      "bytes": 3082,
+      "sha256": "6c528e380518ae1445060f51ccf23c359f7d725976b92f7ac33d013baf34310c",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-claude-handover-01/residual-gates.json",
+          "blob": "9874c55ce19eea673ccc717a90c700e23727ce07",
+          "sha256": "4dce73205bb1569f4a7a5d3976b63c628cf7ccbfd952c4a0511b8ec9163d09bd",
+          "size_bytes": 215849,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/residual-gates.json"
+        },
+        {
+          "record": "recovery-result.json",
+          "sha256": "0bfb12895634d47cd8223f3b190e0f4c525de23f6102b18f528e5a0f3bddc470",
+          "bytes": 3494,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "c-readback-classification.json",
+          "sha256": "ab2d224fcb379344241bff6277c6547a2a3de73e5631076bc6dfff488ea35c29",
+          "bytes": 28763,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "results.json",
+          "sha256": "f0b9835986321bdcf429bfac4036ea3e97ef2b9543e5e464f61a508ad289e3c5",
+          "bytes": 9404,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "classification-ledger.json",
+      "bytes": 5916,
+      "sha256": "2ba923dfdd6ebf89c6c0b553091a38be32828b901cf4bfc3eeac9e08db690966",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "results.json",
+          "sha256": "6e217cd9143db3e587e02953ba7bb29156d9371be0f448f7d626d5abc0ae7926",
+          "bytes": 2067,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "results.json",
+          "sha256": "f0b9835986321bdcf429bfac4036ea3e97ef2b9543e5e464f61a508ad289e3c5",
+          "bytes": 9404,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "recovery-result.json",
+          "sha256": "0bfb12895634d47cd8223f3b190e0f4c525de23f6102b18f528e5a0f3bddc470",
+          "bytes": 3494,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "closure-ledger.json",
+      "bytes": 177470,
+      "sha256": "bfe3a6b0898843d42449a215352e18f807b3334f4439118bc5eedb709d1ce4f2",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-claude-handover-01/annex-closure-trace.json",
+          "blob": "d337a06f78b34ddc924f4b81deb71c5b7116f091",
+          "sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+          "size_bytes": 324726,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/annex-closure-trace.json"
+        },
+        {
+          "record": "witness-dispositions.json",
+          "sha256": "c9f2cac3c47c2b54d7f97b37342a69348e473aec47574214c09213f5613ba3b6",
+          "bytes": 23768,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "results.json",
+          "sha256": "6e217cd9143db3e587e02953ba7bb29156d9371be0f448f7d626d5abc0ae7926",
+          "bytes": 2067,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "results.json",
+          "sha256": "f0b9835986321bdcf429bfac4036ea3e97ef2b9543e5e464f61a508ad289e3c5",
+          "bytes": 9404,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "recovery-result.json",
+          "sha256": "0bfb12895634d47cd8223f3b190e0f4c525de23f6102b18f528e5a0f3bddc470",
+          "bytes": 3494,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "c-readback-classification.json",
+          "sha256": "ab2d224fcb379344241bff6277c6547a2a3de73e5631076bc6dfff488ea35c29",
+          "bytes": 28763,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "g2-004-receipt.json",
+      "bytes": 4174,
+      "sha256": "f2aa62d7ef335037c27ee3881523abc0d368f1e1bb428662a93024d4b1d3ac94",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "g2-004-recovery.patch",
+          "sha256": "6216baf90453a876d87793f8992da5c95250bc52be644e30978a1655dfd5acce",
+          "bytes": 20280,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "g2-004-terraform.json",
+          "sha256": "084de3c472d2e069c84d047580901cc099440d66565130e9044b98068d7e6451",
+          "bytes": 551,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "recovery-result.json",
+          "sha256": "0bfb12895634d47cd8223f3b190e0f4c525de23f6102b18f528e5a0f3bddc470",
+          "bytes": 3494,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "g2-004-scratch.patch.b64",
+      "bytes": 27396,
+      "sha256": "38c700a2e003ce20788045abed0cc4896a4608edf21f7cdb32d77e8508639235",
+      "handling": "REVERSIBLE_ENCODING_OF_EXACT_FIRST_PARTY_SCRATCH_PATCH",
+      "sources": [
+        {
+          "record": "g2-004-recovery.patch",
+          "sha256": "6216baf90453a876d87793f8992da5c95250bc52be644e30978a1655dfd5acce",
+          "bytes": 20280,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "implementation-tree.json",
+      "bytes": 291067,
+      "sha256": "3e74b5c498c1202d4578c56cb275d7a2eadcca2272958fda2d5a293696b04391",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": []
+    },
+    {
+      "path": "p1-p2-projections.json",
+      "bytes": 315755,
+      "sha256": "ac63ea32f09a469b19554dbb70c31661c1c3eeea1a9ab91784d8c6cee6fb4ac5",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "final-projection-proof.json",
+          "sha256": "d3003ab6fed2d4c83f2aa27251371f6b70a2e4f22471d3863c8b2b08568d4390",
+          "bytes": 227169,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "02_Implementation_Task_Contracts.json",
+          "sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+          "bytes": 717150,
+          "retained_checksum_matched": false
+        }
+      ]
+    },
+    {
+      "path": "public-references.json",
+      "bytes": 27463,
+      "sha256": "eda8e55efd1bffae1fc3668511a25188ea6664e39f7496d039ebe1306dafa8d5",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-claude-handover-01/public-references.json",
+          "blob": "96df173a750a3caeab92564275b4f6fd4fa87fd1",
+          "sha256": "6e7ad4ee16005f308cdbfb8f6d7a7aeb1c57741914241e6944fe25423a376201",
+          "size_bytes": 11387,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/public-references.json"
+        }
+      ]
+    },
+    {
+      "path": "qualification-receipts.json",
+      "bytes": 13784,
+      "sha256": "1cec34c6e0f1b107f7ebc955cac5d036fcf3ca538c9030d4d1fb3c0f7693e58a",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "h04-mwaa-blocker.json",
+          "sha256": "3809237c6e6e62a6ffabd7054843fae3e3f9fa528087a00f7098c91657a1142b",
+          "bytes": 430,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "h03-b06-static.json",
+          "sha256": "ff70f7341db116b1a9424022c03acdbe65417d5660f9f565c4ea629f5ebd5b89",
+          "bytes": 1741,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "qualification-status.json",
+          "sha256": "7b5de2f4abf86c1c54fb1723c6746aafd9bfd7d21eaf88e848298417ec374ab1",
+          "bytes": 4390,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "temurin-source-security.json",
+          "sha256": "e542605f690caef2a7f3e017d02ee56036e67a54ba375f491d5cac8344f3150d",
+          "bytes": 6356,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "results.json",
+          "sha256": "f0b9835986321bdcf429bfac4036ea3e97ef2b9543e5e464f61a508ad289e3c5",
+          "bytes": 9404,
+          "retained_checksum_matched": true
+        },
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-artifact-qualification-02/mwaa-b01-candidate.json",
+          "blob": "947237af6ccbfccebbe9d7527945842d79448c18",
+          "sha256": "3ee2551c538dbceccc15703bde1800d251260712c8e7cfc6da738d3a8409cc1a",
+          "size_bytes": 4903,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/mwaa-b01-candidate.json"
+        },
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-artifact-qualification-02/temurin-isolation.json",
+          "blob": "0a4726828239bfda685160ac7aaf2f3f49e18533",
+          "sha256": "f5353cd6233627698090b1303e2a4cdf74f18b181be0761e8125d5567643d771",
+          "size_bytes": 3560,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/temurin-isolation.json"
+        },
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-artifact-qualification-02/b02-b07-residuals.json",
+          "blob": "507e9e3297ff19d450009c5abd85a9758a4f2ed5",
+          "sha256": "c34454dc1a85ba49fcff31ab6d1dd50fcec6094694cd44072d6a1e4a8f5a10ee",
+          "size_bytes": 2894,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/b02-b07-residuals.json"
+        },
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-artifact-qualification-02/authorization-candidates.json",
+          "blob": "6abe04f4a024dea9889d1465a5ac1db40bee628c",
+          "sha256": "d9c6b2ae233538b5cfe9878d50be6ebf961efe659e62a3d7341131947d5338bb",
+          "size_bytes": 3406,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-artifact-qualification-02/authorization-candidates.json"
+        }
+      ]
+    },
+    {
+      "path": "readback-classification.json",
+      "bytes": 29484,
+      "sha256": "9315a2e3ee982551dcf4fc3115cb2d15e67907e08aa0add2af5e495f6a3c2873",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "c-readback-classification.json",
+          "sha256": "ab2d224fcb379344241bff6277c6547a2a3de73e5631076bc6dfff488ea35c29",
+          "bytes": 28763,
+          "retained_checksum_matched": true
+        },
+        {
+          "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+          "path": "review/q2r-claude-handover-01/annex-closure-trace.json",
+          "blob": "d337a06f78b34ddc924f4b81deb71c5b7116f091",
+          "sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+          "size_bytes": 324726,
+          "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/annex-closure-trace.json"
+        }
+      ]
+    },
+    {
+      "path": "security-closure-candidate.json",
+      "bytes": 80224,
+      "sha256": "e7eba82edc449f65ca3d54e15b1a4a64da286e40bb7f370df2cdebe8108959b6",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "closure-candidate.json",
+          "sha256": "562cdbf07c2e2da451e2f8c2864f7607fe7d35e6e9fc6612ef5d446092c5e2e8",
+          "bytes": 466707,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "final-projection-proof.json",
+          "sha256": "d3003ab6fed2d4c83f2aa27251371f6b70a2e4f22471d3863c8b2b08568d4390",
+          "bytes": 227169,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "verify-acquisition-manifest.json",
+      "bytes": 19840,
+      "sha256": "0c0a53dfcbbc56e1868c9e49269fc030cfd0fb76674beeb0dc8f46b6b62cc739",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "verify-acquisition-manifest.json",
+          "sha256": "c7932a88d1d0e06fdd5fdf76de498455df2e3624e2b700f9e88db380b5e84fb8",
+          "bytes": 19169,
+          "retained_checksum_matched": true
+        }
+      ]
+    },
+    {
+      "path": "verify-v05-receipt.json",
+      "bytes": 6501,
+      "sha256": "df6ab1e9209aa3f379284bb20cd39a1658c5c812ee6eb7d10b1c328d44600735",
+      "handling": "DERIVED_FIRST_PARTY_EVIDENCE",
+      "sources": [
+        {
+          "record": "verify-preflight-result.json",
+          "sha256": "9a74833e58fe1721003c1bb515c69fdf7e8b4e4e9facf8929b13239dc8b4f726",
+          "bytes": 4949,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "verify-python-results.json",
+          "sha256": "291fe6071bc56d4ed2923dadfac6affac414f48c4e2d9cc7a34829360406cf63",
+          "bytes": 492,
+          "retained_checksum_matched": true
+        },
+        {
+          "record": "verify-acquisition-manifest.json",
+          "sha256": "c7932a88d1d0e06fdd5fdf76de498455df2e3624e2b700f9e88db380b5e84fb8",
+          "bytes": 19169,
+          "retained_checksum_matched": true
+        }
+      ]
+    }
+  ]
+}

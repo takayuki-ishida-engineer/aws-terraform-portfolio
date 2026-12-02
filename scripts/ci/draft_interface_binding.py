@@ -228,6 +228,9 @@ def bind_regional_rest_origin(snapshots, envelopes, *, expected_scope, context_b
         return {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}}
     require(re.fullmatch(rf"arn:aws:acm:{region}:{account}:certificate/[0-9a-f]{{8}}-(?:[0-9a-f]{{4}}-){{3}}[0-9a-f]{{12}}",
                          certificate["certificate_arn"]) is not None, "origin-certificate-service")
+    certificate_id = certificate["certificate_arn"].rsplit("/", 1)[1]
+    if certificate_id == "00000000-0000-0000-0000-000000000000":
+        return {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}}
     return {"status": "READY_OFFLINE", "activation": "DRAFT_ONLY", "distribution_id": distribution["distribution_id"],
             "rest_api_id": rest["rest_api_id"], "stage_name": rest["stage_name"], "authorizer_id": rest["authorizer_id"],
             "certificate_parameter_name": parameter, "certificate_parameter_version": certificate["parameter_version"]}
@@ -285,3 +288,102 @@ def compose_network_v1_binding(v1, v2, raw_receipt, *, expected_receipt_digest, 
             raise
         raise BindingError("network-binding-schema") from exc
     return value
+
+
+# Fixed design, separated from site/identity/retention values supplied by an operator.
+KMS_KEY = r"key/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+B05_PROFILES = {
+    "S1": ({"key_spec": "SYMMETRIC_DEFAULT", "key_origin": "AWS_KMS", "rotate": True, "deletion_days": 30},
+           {"key_ref": ("kms", KMS_KEY), "administrator": ("iam", r"role/[A-Za-z0-9+=,.@_/-]+")}),
+    "C4": ({"integration": "HTTP_PROXY", "connection_type": "VPC_LINK", "insecure_skip_verification": False,
+            "disable_execute_api_endpoint": True},
+           {"target": ("elasticloadbalancing", r"loadbalancer/net/[a-zA-Z0-9-]+/[a-f0-9]{16}"),
+            "origin_host": (None, r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")}),
+    "O3": ({"condition": "attribute_not_exists(PK)", "approval_ttl": False, "audit_ttl": False},
+           {"table": ("dynamodb", r"table/[A-Za-z0-9_.-]{3,255}"), "key_ref": ("kms", KMS_KEY)}),
+    "O5": ({"timezone": "America/Toronto", "state": "DISABLED", "target_kind": "standalone-ec2",
+            "start": "cron(0 8 ? * MON-FRI *)", "stop": "cron(0 19 ? * MON-FRI *)"},
+           {"instance": ("ec2", r"instance/i-[a-f0-9]{17}"), "role": ("iam", r"role/[A-Za-z0-9+=,.@_/-]+")}),
+    "O6": ({"existing_resources": "READ_ONLY", "allow_dual_continuous_writer": False},
+           {"recovery_key": ("kms", KMS_KEY),
+            "source": ("rds", r"db:[a-zA-Z][a-zA-Z0-9-]*"), "retention_days": (None, None)}),
+    "A4": ({"access_mode": "IAM_FGAC", "internal_user_database": False, "require_https": True,
+            "private": True, "encrypted": True},
+           {"master": ("iam", r"role/[A-Za-z0-9+=,.@_/-]+"), "application": ("iam", r"role/[A-Za-z0-9+=,.@_/-]+"),
+            "vpc_endpoint": ("ec2", r"vpc-endpoint/vpce-[a-f0-9]{17}"),
+            "key_ref": ("kms", KMS_KEY)}),
+}
+
+
+def bind_b05_profile(fu, scope, inputs, *, review_bytes, review_sha256, now):
+    """Compile the bounded OFFLINE slice from separately pinned operator readback."""
+    require(fu in B05_PROFILES, "b05-unknown-slice")
+    design, required_inputs = B05_PROFILES[fu]
+    require(isinstance(scope, dict) and set(scope) == {"partition", "account_id", "region", "environment", "project"}
+            and scope["partition"] == "aws" and scope["environment"] == "dev" and scope["region"] == "ca-central-1"
+            and isinstance(scope["account_id"], str) and re.fullmatch(r"[0-9]{12}", scope["account_id"])
+            and isinstance(scope["project"], str) and re.fullmatch(r"[a-z][a-z0-9-]{1,31}", scope["project"]),
+            "b05-scope")
+    if inputs is None or review_bytes is None or review_sha256 is None:
+        return {"status": "BLOCKED", "reason": "b05-operator-or-review-missing"}
+    require(isinstance(inputs, dict) and set(inputs) == set(required_inputs), "b05-operator-inputs")
+    for field, (service, pattern) in required_inputs.items():
+        value = inputs[field]
+        if field == "retention_days":
+            require(type(value) is int and value > 0, "b05-retention")
+            continue
+        prefix = ""
+        if service:
+            region = "" if service == "iam" else scope["region"]
+            prefix = f"arn:{scope['partition']}:{service}:{region}:{scope['account_id']}:"
+        require(isinstance(value, str) and value.startswith(prefix) and re.fullmatch(pattern, value[len(prefix):]),
+                "b05-input-identity:" + field)
+    if fu == "A4":
+        require(inputs["master"] != inputs["application"], "b05-role-distinction")
+    require(isinstance(review_bytes, bytes) and len(review_bytes) < 32768
+            and hashlib.sha256(review_bytes).hexdigest() == review_sha256, "b05-protected-digest")
+    try:
+        review = strict_json(review_bytes.decode())
+        require(isinstance(review, dict) and set(review) == {"schema", "decision", "fu", "scope",
+                "status", "issued_at", "expires_at", "design_sha256", "operator_inputs_sha256", "unresolved"},
+                "b05-protected-record")
+        require(review["schema"] == "b05-operator-readback-v1" and review["fu"] == fu
+                and review["scope"] == scope and review["design_sha256"] == digest(design)
+                and review["operator_inputs_sha256"] == digest(inputs), "b05-review-subject")
+        require(now.tzinfo is not None and instant(review["issued_at"]) <= now < instant(review["expires_at"]),
+                "b05-review-expiry")
+    except (TypeError, UnicodeError, ValueError) as exc:
+        if isinstance(exc, BindingError):
+            raise
+        raise BindingError("b05-review-format") from exc
+    if review["status"] != "VERIFIED_OFFLINE" or review["unresolved"] != []:
+        return {"status": "BLOCKED", "reason": "b05-review-open"}
+    require(isinstance(review["decision"], str) and re.fullmatch(r"OD-[A-Z0-9-]+", review["decision"]),
+            "b05-review-decision")
+    return {"status": "BOUND_OFFLINE", "activation": "BLOCKED", "design": dict(design),
+            "operator_inputs": dict(inputs)}
+
+
+def bind_effective_b05(fu, scope, inputs, *, review_bytes, review_sha256, now,
+                       observation_bytes, observation_sha256):
+    """Require a distinct service observation before calling a slice effectively bound."""
+    profile = bind_b05_profile(fu, scope, inputs, review_bytes=review_bytes, review_sha256=review_sha256, now=now)
+    if profile["status"] != "BOUND_OFFLINE":
+        return profile
+    require(isinstance(observation_bytes, bytes) and len(observation_bytes) <= 32768
+            and hashlib.sha256(observation_bytes).hexdigest() == observation_sha256,
+            "b05-observation-digest")
+    observed = strict_json(observation_bytes.decode("utf-8"))
+    expected = {key: profile["operator_inputs"][key] for key, (service, _) in B05_PROFILES[fu][1].items() if service}
+    require(isinstance(observed, dict) and set(observed) == {"fu","scope","issued_at","expires_at","review_sha256",
+            "effective_design","effective_inputs","resource_identities","existing_mutation","unresolved"},
+            "b05-observation-shape")
+    require(observed["fu"] == fu and observed["scope"] == scope and observed["review_sha256"] == review_sha256
+            and observed["effective_design"] == profile["design"]
+            and digest(observed["effective_design"]) == digest(profile["design"])
+            and digest(observed["effective_inputs"]) == digest(inputs)
+            and observed["resource_identities"] == expected and observed["existing_mutation"] is False,
+            "b05-effective-binding")
+    require(instant(observed["issued_at"]) <= now < instant(observed["expires_at"])
+            and observed["unresolved"] == [], "b05-observation-open")
+    return profile | {"status":"EFFECTIVE_OFFLINE", "observation_sha256":observation_sha256}

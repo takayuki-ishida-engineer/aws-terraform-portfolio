@@ -1,0 +1,5839 @@
+{
+  "implementation_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+  "implementation_tree": "9c7784dd29137c79e08e35438bb3dcd04750b78c",
+  "original_annex_02_sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6",
+  "original_annex_03_sha256": "2825f981e51a17eb5188bb632cd92116afce18f7a9495076644fcb5d81f333d2",
+  "full_originals_ref": {
+    "commit": "d9b490210252da54cf54723205fd83f8567504e4",
+    "path": "review/q2r-claude-handover-01/annex-closure-trace.json",
+    "blob": "d337a06f78b34ddc924f4b81deb71c5b7116f091",
+    "sha256": "9b882cd993ecd13e27180bdd52e5fb38d60cf59b800b495b4e7251cb76bf5ffc",
+    "size_bytes": 324726,
+    "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/d9b490210252da54cf54723205fd83f8567504e4/review/q2r-claude-handover-01/annex-closure-trace.json"
+  },
+  "formal_witnesses": {
+    "open": 120,
+    "closed": 0
+  },
+  "original_contract_rows": 221,
+  "fu_witness_associations": 166,
+  "witnesses": [
+    {
+      "id": "AUD-01",
+      "fu": [
+        "S8",
+        "O1"
+      ],
+      "test_references": [
+        "KR-06",
+        "AC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-01"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-02",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "KR-06",
+        "SC-07",
+        "AC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-02"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-03",
+      "fu": [
+        "S4"
+      ],
+      "test_references": [
+        "AC-08",
+        "KR-06"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-03"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-04",
+      "fu": [
+        "C3"
+      ],
+      "test_references": [
+        "KR-04",
+        "KR-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-04"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-05",
+      "fu": [
+        "C3"
+      ],
+      "test_references": [
+        "KR-04",
+        "KR-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-05"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-06",
+      "fu": [
+        "S3"
+      ],
+      "test_references": [
+        "SC-04",
+        "OP-08",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-06"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-07",
+      "fu": [
+        "O7"
+      ],
+      "test_references": [
+        "SC-03",
+        "SC-09"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-07"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-08",
+      "fu": [
+        "S1"
+      ],
+      "test_references": [
+        "SC-04",
+        "ST-08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-08"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-09",
+      "fu": [
+        "A3"
+      ],
+      "test_references": [
+        "SC-03",
+        "SC-05",
+        "OP-13",
+        "AC-14"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-09"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-10",
+      "fu": [
+        "A2"
+      ],
+      "test_references": [
+        "SC-04",
+        "SC-03",
+        "OP-11"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-10"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-11",
+      "fu": [
+        "C2"
+      ],
+      "test_references": [
+        "KR-11",
+        "AC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-11"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-12",
+      "fu": [
+        "S7",
+        "C1",
+        "O1"
+      ],
+      "test_references": [
+        "SC-05",
+        "SC-06",
+        "SC-07"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-12"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-13",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "SC-05",
+        "SC-06",
+        "IX-02"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-13"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-14",
+      "fu": [
+        "A2"
+      ],
+      "test_references": [
+        "OP-11",
+        "SC-09"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-14"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Restore reassociation, exact destination naming and idempotency/readback need the A2 data workflow."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Exact bucket/owner/region, restored namespace and one integration writer; classify missing retention/same namespace, cross-namespace reassociation, no-op and durable duplicate suppression."
+        }
+      ],
+      "remaining_readback_row": 1,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-15",
+      "fu": [
+        "A1"
+      ],
+      "test_references": [
+        "SC-03",
+        "SC-04",
+        "OP-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-15"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-16",
+      "fu": [
+        "S5",
+        "A2"
+      ],
+      "test_references": [
+        "OP-11",
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-16"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-17",
+      "fu": [
+        "A1"
+      ],
+      "test_references": [
+        "SC-09",
+        "OP-10",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-17"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-18",
+      "fu": [
+        "A1",
+        "A3",
+        "A6"
+      ],
+      "test_references": [
+        "AC-02",
+        "AC-09"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-18"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-19",
+      "fu": [
+        "O2",
+        "O7"
+      ],
+      "test_references": [
+        "OP-04",
+        "OP-07",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-19"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Signed-input provenance is not used. Synthetic alarm delivery is bound to an independent typed receipt including the payload SHA-256, with durable deduplication and DLQ classification. Production adapter visibility, loop detection across sources, O7 retry and archive delivery remain."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Exact observed relay path and digest; reject repeated hops, spoof and mismatched receipt; preserve NO_DISPATCH including replay/DLQ."
+        }
+      ],
+      "remaining_readback_row": 6,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-20",
+      "fu": [
+        "S6",
+        "C4"
+      ],
+      "test_references": [
+        "OP-01",
+        "OP-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-20"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-21",
+      "fu": [
+        "C5",
+        "O6"
+      ],
+      "test_references": [
+        "ST-06",
+        "ST-08",
+        "IX-04",
+        "Rev6 fixtures: PF-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-21"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-22",
+      "fu": [
+        "S4"
+      ],
+      "test_references": [
+        "SC-02",
+        "P6-01",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-22"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-23",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "KR-09"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-23"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-24",
+      "fu": [
+        "C2",
+        "C6"
+      ],
+      "test_references": [
+        "KR-01",
+        "KR-02",
+        "KR-08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-24"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "NP-2B digest, policy and stage fixture; dynamic UID and enforcement evidence need separate authorised runtime scope."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Paused NP2B exact controller/NetworkPolicy/Pod observation, pinned independent synthetic subject projection, stage hash and standard startup caveat as draft offline contract."
+        }
+      ],
+      "remaining_readback_row": 5,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-25",
+      "fu": [
+        "CI-INT-01"
+      ],
+      "test_references": [
+        "CI-02",
+        "CI-03",
+        "CI-04",
+        "CI-06",
+        "Rev6 fixtures: FE-*, CX-05, CX-05b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-25"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "H-08 exact protection originals and six offline negatives, four new gate assertions, plus exact local projection. Fresh protected readback and exact hosted FULL shards are pending."
+        }
+      ],
+      "remaining_readback_row": 8,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-26",
+      "fu": [
+        "S3"
+      ],
+      "test_references": [
+        "SC-04",
+        "OP-08",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-26"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-27",
+      "fu": [
+        "S4"
+      ],
+      "test_references": [
+        "AC-08",
+        "KR-06",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-27"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-28",
+      "fu": [
+        "C4"
+      ],
+      "test_references": [
+        "IX-02",
+        "OP-01"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-28"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Caller isolation, Host enforcement and origin bypass negative need qualified exact edge route/configuration."
+        },
+        {
+          "record": "A-CLOSE-01",
+          "scope_id": "A-02",
+          "tested_head": "8f22324f7485fa348a22237ee3093bbc0fc633f5",
+          "local_status": "LOCAL_PASS"
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-29",
+      "fu": [
+        "S7",
+        "C1"
+      ],
+      "test_references": [
+        "SC-06",
+        "SC-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-29"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-30",
+      "fu": [
+        "O2"
+      ],
+      "test_references": [
+        "SC-02",
+        "IX-03",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-30"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-31",
+      "fu": [
+        "O3",
+        "O4"
+      ],
+      "test_references": [
+        "OP-05",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-31"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_EXISTING",
+          "limitations": "Retained journal conflicts and TTL controls; DynamoDB eventual GSI versus base-table transactional witness needed."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-32",
+      "fu": [
+        "O4"
+      ],
+      "test_references": [
+        "OP-06",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-32"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Retained durable SSM projection; independent execution status/IAM and approved orchestration evidence needed."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-33",
+      "fu": [
+        "O4"
+      ],
+      "test_references": [
+        "OP-07",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-33"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Pinned AppConfig fixture readback preserves generations, classifies emergency stop, rollback, replay, malformed override and drift in an append-only journal. Actual provider policy deployment and repair consumption are unverified."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-34",
+      "fu": [
+        "S3",
+        "O4"
+      ],
+      "test_references": [
+        "OP-08",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-34"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Conditional-write receipt binds exact version/content digest, minimum retention and independently anchored CloudTrail delivery receipt. Duplicate and rewritten keys rejected across process reopen. S3 bucket policy, Object Lock and real CloudTrail signed digest verification remain."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-35",
+      "fu": [
+        "O3",
+        "A2"
+      ],
+      "test_references": [
+        "OP-12"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-35"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Exact fixture table/window, most recent in-window image per key, deletion, duplicate, missing and divergent receipt verified. Independent real export inventory, S3 and retention are unverified."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-36",
+      "fu": [
+        "O4",
+        "O7"
+      ],
+      "test_references": [
+        "OP-07",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-36"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Synthetic out-of-order/dedup, same-ID conflicting bytes, replay/DLQ and no dispatch exercised on SQLite across reopen. Actual EventBridge producer identity, O7 and service readback are pending."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Exact observed relay path and digest; reject repeated hops, spoof and mismatched receipt; preserve NO_DISPATCH including replay/DLQ."
+        }
+      ],
+      "remaining_readback_row": 6,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-37",
+      "fu": [
+        "O5",
+        "A5"
+      ],
+      "test_references": [
+        "SC-05",
+        "OP-14"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-37"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-38",
+      "fu": [
+        "O5",
+        "A5"
+      ],
+      "test_references": [
+        "OP-14",
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-38"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Disabled ASG fixture rejects incidental zero, ownership conflict, non-approved target and invalid capacity/sentinel. Controller-level interaction and effective settings not verified."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-39",
+      "fu": [
+        "A5",
+        "A6"
+      ],
+      "test_references": [
+        "AC-12",
+        "CI-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-39"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-40",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "AC-09",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-40"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-41",
+      "fu": [
+        "A4"
+      ],
+      "test_references": [
+        "SC-03",
+        "SC-05",
+        "IX-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-41"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-42",
+      "fu": [
+        "O2"
+      ],
+      "test_references": [
+        "SC-02",
+        "SC-03",
+        "IX-03",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-42"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-43",
+      "fu": [
+        "S2",
+        "O4"
+      ],
+      "test_references": [
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-43"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-44",
+      "fu": [
+        "S8",
+        "A6"
+      ],
+      "test_references": [
+        "AC-07"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-44"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-45",
+      "fu": [
+        "S2"
+      ],
+      "test_references": [
+        "IX-01",
+        "SC-02",
+        "SC-03",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-45"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Existing identity-center instance type readback and name/path role provenance needed."
+        },
+        {
+          "record": "A-CLOSE-01",
+          "scope_id": "A-06",
+          "tested_head": "8f22324f7485fa348a22237ee3093bbc0fc633f5",
+          "local_status": "LOCAL_PASS"
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-46",
+      "fu": [
+        "A1"
+      ],
+      "test_references": [
+        "AC-11",
+        "OP-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-46"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-47",
+      "fu": [
+        "A1"
+      ],
+      "test_references": [
+        "AC-11",
+        "OP-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-47"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-48",
+      "fu": [
+        "A2"
+      ],
+      "test_references": [
+        "OP-11"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-48"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Transactional SQL bootstrap and rollback/no-op plus split bootstrap/app role proof needed."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "SQLite fixture tests atomic partial-write rollback, two concurrent writers and no-op repeat."
+        }
+      ],
+      "remaining_readback_row": 1,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-49",
+      "fu": [
+        "A3"
+      ],
+      "test_references": [
+        "AC-09",
+        "AC-11",
+        "OP-13"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-49"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-50",
+      "fu": [
+        "A3"
+      ],
+      "test_references": [
+        "OP-13",
+        "KR-10",
+        "AC-14"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-50"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-51",
+      "fu": [
+        "C3",
+        "C6"
+      ],
+      "test_references": [
+        "KR-06",
+        "AC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-51"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-52",
+      "fu": [
+        "C3"
+      ],
+      "test_references": [
+        "KR-12"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-52"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-53",
+      "fu": [
+        "S6",
+        "C4"
+      ],
+      "test_references": [
+        "OP-01",
+        "OP-03",
+        "IX-02"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-53"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Existing REST binding contract lacks cross-CA/expired/revoked and direct-origin runtime proof."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "OpenSSL fixture uses a dedicated CA, fixed leaf/truststore claims, validity time, revocation input and Cognito scope; wrong CA, expiry, revoked credential, direct origin, unapproved leaf, no scope, stale list and truststore drift refuse."
+        }
+      ],
+      "remaining_readback_row": 2,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-54",
+      "fu": [
+        "S6"
+      ],
+      "test_references": [
+        "OP-01",
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-54"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-55",
+      "fu": [
+        "C5",
+        "O6"
+      ],
+      "test_references": [
+        "IX-04",
+        "ST-06",
+        "Rev6 fixtures: PF-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-55"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-56",
+      "fu": [
+        "O2"
+      ],
+      "test_references": [
+        "AC-09",
+        "SC-05",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-56"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-57",
+      "fu": [
+        "S5",
+        "A2"
+      ],
+      "test_references": [
+        "OP-11",
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-57"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-58",
+      "fu": [
+        "S8",
+        "C2",
+        "C6"
+      ],
+      "test_references": [
+        "KR-07"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-58"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-59",
+      "fu": [
+        "S8",
+        "O1"
+      ],
+      "test_references": [
+        "KR-06",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-59"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-60",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "KR-06",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-60"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-61",
+      "fu": [
+        "C2",
+        "O1"
+      ],
+      "test_references": [
+        "KR-06",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-61"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-62",
+      "fu": [
+        "C3"
+      ],
+      "test_references": [
+        "KR-12"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-62"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-63",
+      "fu": [
+        "CI-INT-01"
+      ],
+      "test_references": [
+        "CI-05",
+        "CI-04",
+        "Rev6 fixtures: FE-*, CX-05, CX-05b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-63"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Same three run/attempt/head/base/tree records are retained and the 101st overflow is distinguished from within-capacity cancellation. Missing, mismatched, stale attempt, invalid scope and digest rejected. Hosted grouping queue readback is still pending."
+        }
+      ],
+      "remaining_readback_row": 8,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-64",
+      "fu": [
+        "C4"
+      ],
+      "test_references": [
+        "IX-02"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-64"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Association type and actual origin bypass tests plus independent HTTP API IAM preservation needed."
+        },
+        {
+          "record": "A-CLOSE-01",
+          "scope_id": "A-02",
+          "tested_head": "8f22324f7485fa348a22237ee3093bbc0fc633f5",
+          "local_status": "LOCAL_PASS"
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-65",
+      "fu": [
+        "S2",
+        "S6"
+      ],
+      "test_references": [
+        "KR-07",
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-65"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-66",
+      "fu": [
+        "C3"
+      ],
+      "test_references": [
+        "KR-06",
+        "KR-07"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-66"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-67",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "KR-06",
+        "SC-07",
+        "IX-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-67"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-68",
+      "fu": [
+        "C2"
+      ],
+      "test_references": [
+        "AC-02",
+        "AC-03",
+        "AC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-68"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-69",
+      "fu": [
+        "S4",
+        "O7"
+      ],
+      "test_references": [
+        "OP-04",
+        "SC-02",
+        "IX-03",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-69"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-70",
+      "fu": [
+        "O3",
+        "O6"
+      ],
+      "test_references": [
+        "ST-06",
+        "IX-04",
+        "Rev6 fixtures: PF-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-70"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-71",
+      "fu": [
+        "S4"
+      ],
+      "test_references": [
+        "IX-01",
+        "SC-02",
+        "AC-08",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-71"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Scope-specific Inspector/Macie readback and account/region ownership still required. H-07 documents control availability only."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Scoped Inspector ECR and Macie S3 account singleton checks, pin target owner, verify no planned setting mutation."
+        }
+      ],
+      "remaining_readback_row": 3,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-72",
+      "fu": [
+        "O2"
+      ],
+      "test_references": [
+        "SC-02",
+        "IX-01",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-72"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-73",
+      "fu": [
+        "A3",
+        "A6"
+      ],
+      "test_references": [
+        "AC-02",
+        "AC-09"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-73"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-74",
+      "fu": [
+        "S8",
+        "C6"
+      ],
+      "test_references": [
+        "KR-05",
+        "KR-06"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-74"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-75",
+      "fu": [
+        "C1"
+      ],
+      "test_references": [
+        "SC-03",
+        "SC-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-75"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-76",
+      "fu": [
+        "A3"
+      ],
+      "test_references": [
+        "OP-13",
+        "AC-11"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-76"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-77",
+      "fu": [
+        "C5",
+        "A4"
+      ],
+      "test_references": [
+        "OP-11",
+        "KR-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-77"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Application/migration/read-only role and master-secret exclusion need exact target configuration."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Verify bootstrap/app/migration/read-only credentials, exact capability separation and TLS verify-full. No secret read."
+        }
+      ],
+      "remaining_readback_row": 1,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-78",
+      "fu": [
+        "S3",
+        "S5"
+      ],
+      "test_references": [
+        "SC-02",
+        "IX-01",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-78"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-79",
+      "fu": [
+        "S5",
+        "O6"
+      ],
+      "test_references": [
+        "SC-04",
+        "OP-11",
+        "IX-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-79"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-80",
+      "fu": [
+        "S7",
+        "C1",
+        "A3"
+      ],
+      "test_references": [
+        "SC-02",
+        "SC-05",
+        "SC-08",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-80"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-81",
+      "fu": [
+        "C4"
+      ],
+      "test_references": [
+        "IX-02",
+        "SC-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-81"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Exact synthetic link target/freshness and old link retention verified. INACTIVE/PENDING/FAILED/DELETING cannot pass; older link retained. Exact service readback/dispatch unverified."
+        }
+      ],
+      "remaining_readback_row": 7,
+      "design_disposition": "DESIGN_RETURNED_LIVE_CONFLICT"
+    },
+    {
+      "id": "AUD-82",
+      "fu": [
+        "S2",
+        "S6",
+        "C4"
+      ],
+      "test_references": [
+        "OP-02",
+        "OP-03",
+        "SC-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-82"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-83",
+      "fu": [
+        "S1",
+        "O6"
+      ],
+      "test_references": [
+        "ST-08",
+        "SC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-83"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-84",
+      "fu": [
+        "CI-INT-01"
+      ],
+      "test_references": [
+        "CI-01",
+        "IX-05",
+        "Rev6 fixtures: OW-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-84"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Explicit original E1/E2 scope-reduction refusal against a signed scope record needed."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Independently verified scope floor required with E1/E2 evidence; substitution denied."
+        }
+      ],
+      "remaining_readback_row": 8,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-85",
+      "fu": [
+        "C1",
+        "C2",
+        "A1"
+      ],
+      "test_references": [
+        "SC-08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-85"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-86",
+      "fu": [
+        "O1"
+      ],
+      "test_references": [
+        "AC-04",
+        "KR-06"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-86"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-87",
+      "fu": [
+        "C3"
+      ],
+      "test_references": [
+        "KR-06",
+        "AC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-87"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-88",
+      "fu": [
+        "S8",
+        "C3"
+      ],
+      "test_references": [
+        "KR-06",
+        "AC-04"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-88"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-89",
+      "fu": [
+        "S6",
+        "C4"
+      ],
+      "test_references": [
+        "OP-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-89"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Required initial ARN and no invalid/sentinel value, exact external rotation/ignore boundary needed."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "SSM scoped exact name, ARN and version, sole rotation writer, explicit sentinel and Terraform immutable attribute boundary."
+        }
+      ],
+      "remaining_readback_row": 2,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-90",
+      "fu": [
+        "S8",
+        "A3",
+        "A6"
+      ],
+      "test_references": [
+        "AC-14",
+        "OP-13"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-90"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-91",
+      "fu": [
+        "S1",
+        "C2",
+        "C5"
+      ],
+      "test_references": [
+        "SC-04",
+        "ST-08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-91"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-92",
+      "fu": [
+        "O2",
+        "O4",
+        "O7"
+      ],
+      "test_references": [
+        "OP-07",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-92"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Suppressed/maintenance/stopped, stale/replay and no dispatch verified in persisted synthetic intake. Actual repair consumption and provider readback remain."
+        }
+      ],
+      "remaining_readback_row": 6,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-93",
+      "fu": [
+        "S8",
+        "O4"
+      ],
+      "test_references": [
+        "AC-13",
+        "OP-07",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-93"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-94",
+      "fu": [
+        "O2",
+        "O3",
+        "O4",
+        "O7"
+      ],
+      "test_references": [
+        "OP-04",
+        "OP-08",
+        "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-94"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "64 KiB design budget, 256 KiB hard limit, immutable pointer provenance and no secrets in history need exact code/test."
+        }
+      ],
+      "remaining_readback_row": 6,
+      "design_disposition": null
+    },
+    {
+      "id": "AUD-95",
+      "fu": [
+        "S7",
+        "C1"
+      ],
+      "test_references": [
+        "P6-01",
+        "SC-06"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "AUD-95"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-001",
+      "fu": [
+        "SHARED_GUARD"
+      ],
+      "test_references": [
+        "CI-12",
+        "ST-08"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-001"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_EXISTING",
+          "limitations": "Existing empty-bucket negatives cover account/deletion; remaining exact version-inventory/owner closure is unassessed."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Owner-verified final version list removes prior false completion; fake retention/partial failures checked."
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-002",
+      "fu": [
+        "CI-INT-01"
+      ],
+      "test_references": [
+        "CI-05",
+        "CI-04",
+        "Rev6 fixtures: FE-*, CX-05, CX-05b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-002"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Exact per-PR/workflow queue retention/overflow fixture proven. Protected hosted queue configuration and native page readback remain."
+        }
+      ],
+      "remaining_readback_row": 8,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-003",
+      "fu": [
+        "INT-00"
+      ],
+      "test_references": [
+        "SC-01"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-003"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "LOCAL_SOURCE_PASS",
+          "limitations": "Exact v1 projection with v2 scope rejects same-account foreign project, different env or region; formal review/V-01 pending."
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-004",
+      "fu": [
+        "SHARED_GUARD"
+      ],
+      "test_references": [
+        "CI-11"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-004"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_EXISTING",
+          "limitations": "Existing frozen saved-plan binding and changed-state checks retained; concurrency/TOCTOU closure needs original evidence."
+        },
+        {
+          "record": "B-RECOVERY-01",
+          "local_status": "SCRATCH_ONLY_CANDIDATE",
+          "scratch_tree": "738a804d997f6fdd4902eb576d69702f3fb929fb",
+          "limitation": "1/2; fixture for apply has no current State and fails with state_changed_before_dispatch. It also expects the old plan argument shape."
+        }
+      ],
+      "remaining_readback_row": 9,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-005",
+      "fu": [
+        "SHARED_GUARD"
+      ],
+      "test_references": [
+        "CI-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-005"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "LOCAL_SOURCE_AND_TEST",
+          "limitations": "Existing local/cloud guards retained; exact initialized remote-state console process and zero-network evidence need confirmation."
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-006",
+      "fu": [
+        "SHARED_GUARD"
+      ],
+      "test_references": [
+        "CI-12",
+        "CI-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-006"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_EXISTING",
+          "limitations": "Existing emulator/cloud endpoint guards retained; exact combined env, config, context negatives need original evidence."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Adaptive AWS CLI preflight and empty-bucket environment force configured endpoint ignore, reject explicit endpoint and TLS bypass flags."
+        }
+      ],
+      "remaining_readback_row": 10,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-007",
+      "fu": [
+        "C1",
+        "S7"
+      ],
+      "test_references": [
+        "SC-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-007"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-008",
+      "fu": [
+        "ACC-01"
+      ],
+      "test_references": [
+        "CI-14",
+        "Rev6 fixtures: FE-*, CX-05, CX-05b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-008"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_EXISTING",
+          "limitations": "Prior offline scenario terminal/cleanup classifier retained; exact original witness and independent evidence only."
+        }
+      ],
+      "remaining_readback_row": 11,
+      "design_disposition": null
+    },
+    {
+      "id": "G2-009",
+      "fu": [
+        "SHARED_GUARD"
+      ],
+      "test_references": [
+        "CI-13",
+        "Rev6 fixtures: OW-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G2-009"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "LOCAL_SOURCE_AND_TEST",
+          "limitations": "Old handoff parser retained; original indentation/EOF/comments/duplicates/partial-write fixture coverage not verified."
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-001",
+      "fu": [
+        "RT-01",
+        "C6"
+      ],
+      "test_references": [
+        "KR-01",
+        "KR-02"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-001"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-002",
+      "fu": [
+        "RT-01",
+        "C6"
+      ],
+      "test_references": [
+        "KR-03",
+        "OP-03",
+        "Rev6 fixtures: RS-*, CX-04, CX-04b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-002"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "OPEN",
+          "limitations": "Scoped rotation generations, crash rollback and append-only old receipt need exact source/writer or separate approved runtime proof."
+        },
+        {
+          "record": "B-CLOSE-01",
+          "local_status": "SCOPED_OFFLINE_EVIDENCE",
+          "tested_head": "01b6166410ef28b90b7ee51310d976c3b19f0dac",
+          "scope": "Append-only scoped record, exclusive write, ordinal chain and UID binding; process interruption rollback, explicit rollback and no rewriting."
+        }
+      ],
+      "remaining_readback_row": 5,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-003",
+      "fu": [
+        "C1",
+        "S7"
+      ],
+      "test_references": [
+        "SC-05",
+        "SC-06",
+        "KR-10"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-003"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-004",
+      "fu": [
+        "A6",
+        "S8"
+      ],
+      "test_references": [
+        "AC-01",
+        "AC-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-004"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-005",
+      "fu": [
+        "S1",
+        "O6"
+      ],
+      "test_references": [
+        "AC-05",
+        "ST-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-005"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-006",
+      "fu": [
+        "INT-00"
+      ],
+      "test_references": [
+        "ST-02",
+        "ST-03"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-006"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "LOCAL_SOURCE_AND_TEST",
+          "limitations": "Same-input AWS Provider mock equality for two residual attributes and synthetic state migration plan with 17 exact no-op moves and 8 stable outputs. Live state, formally accepted evidence and downstream review remain."
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-007",
+      "fu": [
+        "INT-00"
+      ],
+      "test_references": [
+        "P6-01",
+        "SC-01",
+        "SC-02",
+        "Rev6 fixtures: IF-*, NV1-*, NV2-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-007"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-008",
+      "fu": [
+        "CI-INT-01"
+      ],
+      "test_references": [
+        "CI-01",
+        "Rev6 fixtures: OW-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-008"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "Historical protection originals, exact final closure candidates and local P1/P2 projection measured. Independent signed qualification and hosted exact readback remain."
+        }
+      ],
+      "remaining_readback_row": 8,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-009",
+      "fu": [
+        "C2",
+        "C3"
+      ],
+      "test_references": [
+        "KR-04",
+        "KR-06",
+        "KR-07"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-009"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-010",
+      "fu": [
+        "A6",
+        "S8"
+      ],
+      "test_references": [
+        "AC-06",
+        "AC-07"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-010"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-011",
+      "fu": [
+        "S2"
+      ],
+      "test_references": [
+        "SC-03",
+        "SC-06"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-011"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-012",
+      "fu": [
+        "SHARED_GUARD"
+      ],
+      "test_references": [
+        "CI-13",
+        "ST-04",
+        "Rev6 fixtures: GR-*, PF-N01〜N02; OW-*"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-012"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "LOCAL_SOURCE_AND_TEST",
+          "limitations": "Exact readback found 20 catalogued roots, seven legacy dispatch paths, 13 dormant refusals, unknown rejection and LOCAL-only tfstate; nonlegacy workflow adapters still need a reviewed binding."
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-013",
+      "fu": [
+        "ACC-01"
+      ],
+      "test_references": [
+        "ST-07",
+        "CI-14",
+        "Rev6 fixtures: FE-*, CX-05, CX-05b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-013"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_EXISTING",
+          "limitations": "Existing emulator exact inventories retained; fixed adapter init/validate and tag parity must be tied to final acceptable evidence."
+        }
+      ],
+      "remaining_readback_row": 11,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-014",
+      "fu": [
+        "CI-INT-01"
+      ],
+      "test_references": [
+        "CI-02",
+        "Rev6 fixtures: FE-*, CX-05, CX-05b"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-014"
+      },
+      "local_receipts": [
+        {
+          "record": "IMPLEMENTATION-QUALIFICATION-14",
+          "tested_head": "df2cea26cb5a2439be164c2b708fe6b77da4cf17",
+          "local_status": "PARTIAL_LOCAL",
+          "limitations": "P1 roster exactly 48, 27 draft FUs with 162 fragments and 253 identities. Protected registration and CI exact readback remain."
+        },
+        {
+          "record": "A-CLOSE-01",
+          "scope_id": "A-07",
+          "tested_head": "8f22324f7485fa348a22237ee3093bbc0fc633f5",
+          "local_status": "LOCAL_PASS"
+        }
+      ],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-015",
+      "fu": [
+        "C2",
+        "C3"
+      ],
+      "test_references": [
+        "KR-04",
+        "KR-10",
+        "OP-13"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-015"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    },
+    {
+      "id": "G3-016",
+      "fu": [
+        "RT-01",
+        "C6"
+      ],
+      "test_references": [
+        "KR-10",
+        "SC-05"
+      ],
+      "formal_status": "OPEN",
+      "original_ref": {
+        "file": "review/q2r-claude-handover-01/annex-closure-trace.json",
+        "id": "G3-016"
+      },
+      "local_receipts": [],
+      "remaining_readback_row": null,
+      "design_disposition": null
+    }
+  ],
+  "original_requirements": [
+    {
+      "fu": "S1",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-05",
+      "linked_witness_ids": [
+        "G3-005"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S1",
+      "ordinal": 2,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-08",
+        "AUD-83",
+        "AUD-91"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S1",
+      "ordinal": 3,
+      "exact_annex_test_id": "ST-05",
+      "linked_witness_ids": [
+        "G3-005"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S1",
+      "ordinal": 4,
+      "exact_annex_test_id": "ST-08",
+      "linked_witness_ids": [
+        "AUD-08",
+        "AUD-83",
+        "AUD-91"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-01",
+      "linked_witness_ids": [
+        "AUD-45"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-45"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 2,
+      "exact_annex_test_id": "KR-07",
+      "linked_witness_ids": [
+        "AUD-65"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-02",
+      "linked_witness_ids": [
+        "AUD-82"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-03",
+      "linked_witness_ids": [
+        "AUD-82"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 5,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-45"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-45"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-45"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-45"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-43",
+        "AUD-45",
+        "AUD-65",
+        "AUD-82",
+        "G3-011"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-45"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S2",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-06",
+      "linked_witness_ids": [
+        "G3-011"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S3",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-01",
+      "linked_witness_ids": [
+        "AUD-78"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S3",
+      "ordinal": 2,
+      "exact_annex_test_id": "OP-08",
+      "linked_witness_ids": [
+        "AUD-06",
+        "AUD-26",
+        "AUD-34"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-34"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S3",
+      "ordinal": 3,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-78"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S3",
+      "ordinal": 4,
+      "exact_annex_test_id": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-06",
+        "AUD-26",
+        "AUD-34"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-34"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S3",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-78"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S3",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-06",
+        "AUD-26"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-08",
+      "linked_witness_ids": [
+        "AUD-03",
+        "AUD-27",
+        "AUD-71"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-71"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 2,
+      "exact_annex_test_id": "IX-01",
+      "linked_witness_ids": [
+        "AUD-71"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-71"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 3,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-27",
+        "AUD-69"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 4,
+      "exact_annex_test_id": "KR-06",
+      "linked_witness_ids": [
+        "AUD-03",
+        "AUD-27"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 5,
+      "exact_annex_test_id": "OP-04",
+      "linked_witness_ids": [
+        "AUD-69"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 6,
+      "exact_annex_test_id": "P6-01",
+      "linked_witness_ids": [
+        "AUD-22"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 7,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-22",
+        "AUD-71"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-71"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 8,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-69"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S4",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-22",
+        "AUD-69",
+        "AUD-71"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-71"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-01",
+      "linked_witness_ids": [
+        "AUD-78"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 2,
+      "exact_annex_test_id": "IX-04",
+      "linked_witness_ids": [
+        "AUD-79"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-11",
+      "linked_witness_ids": [
+        "AUD-16",
+        "AUD-57",
+        "AUD-79"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 4,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-78"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-78"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-16",
+        "AUD-57"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S5",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-79"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S6",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-02",
+      "linked_witness_ids": [
+        "AUD-53"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-53"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S6",
+      "ordinal": 2,
+      "exact_annex_test_id": "KR-07",
+      "linked_witness_ids": [
+        "AUD-65"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S6",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-01",
+      "linked_witness_ids": [
+        "AUD-20",
+        "AUD-53",
+        "AUD-54"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-53"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S6",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-02",
+      "linked_witness_ids": [
+        "AUD-82"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S6",
+      "ordinal": 5,
+      "exact_annex_test_id": "OP-03",
+      "linked_witness_ids": [
+        "AUD-20",
+        "AUD-53",
+        "AUD-82",
+        "AUD-89"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-53",
+        "AUD-89"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S6",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-54",
+        "AUD-65",
+        "AUD-82"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 1,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "G3-003"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 2,
+      "exact_annex_test_id": "P6-01",
+      "linked_witness_ids": [
+        "AUD-95"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 3,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 4,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-12",
+        "AUD-29",
+        "AUD-80",
+        "G2-007",
+        "G3-003"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-06",
+      "linked_witness_ids": [
+        "AUD-12",
+        "AUD-29",
+        "AUD-95",
+        "G3-003"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-07",
+      "linked_witness_ids": [
+        "AUD-12"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S7",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-08",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-01",
+      "linked_witness_ids": [
+        "G3-004"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 2,
+      "exact_annex_test_id": "AC-04",
+      "linked_witness_ids": [
+        "AUD-01",
+        "AUD-88"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 3,
+      "exact_annex_test_id": "AC-05",
+      "linked_witness_ids": [
+        "G3-004"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 4,
+      "exact_annex_test_id": "AC-06",
+      "linked_witness_ids": [
+        "G3-010"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 5,
+      "exact_annex_test_id": "AC-07",
+      "linked_witness_ids": [
+        "AUD-44",
+        "G3-010"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 6,
+      "exact_annex_test_id": "AC-13",
+      "linked_witness_ids": [
+        "AUD-93"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 7,
+      "exact_annex_test_id": "AC-14",
+      "linked_witness_ids": [
+        "AUD-90"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 8,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-59"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 9,
+      "exact_annex_test_id": "KR-05",
+      "linked_witness_ids": [
+        "AUD-74"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 10,
+      "exact_annex_test_id": "KR-06",
+      "linked_witness_ids": [
+        "AUD-01",
+        "AUD-59",
+        "AUD-74",
+        "AUD-88"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 11,
+      "exact_annex_test_id": "KR-07",
+      "linked_witness_ids": [
+        "AUD-58"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 12,
+      "exact_annex_test_id": "OP-07",
+      "linked_witness_ids": [
+        "AUD-93"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 13,
+      "exact_annex_test_id": "OP-13",
+      "linked_witness_ids": [
+        "AUD-90"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "S8",
+      "ordinal": 14,
+      "exact_annex_test_id": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-93"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 1,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "G3-003"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 2,
+      "exact_annex_test_id": "P6-01",
+      "linked_witness_ids": [
+        "AUD-95"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 3,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 4,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-75"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-12",
+        "AUD-29",
+        "AUD-75",
+        "AUD-80",
+        "G2-007",
+        "G3-003"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-06",
+      "linked_witness_ids": [
+        "AUD-12",
+        "AUD-29",
+        "AUD-95",
+        "G3-003"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-07",
+      "linked_witness_ids": [
+        "AUD-12"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C1",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-08",
+      "linked_witness_ids": [
+        "AUD-80",
+        "AUD-85"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-02",
+      "linked_witness_ids": [
+        "AUD-68"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 2,
+      "exact_annex_test_id": "AC-03",
+      "linked_witness_ids": [
+        "AUD-11",
+        "AUD-68"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 3,
+      "exact_annex_test_id": "AC-04",
+      "linked_witness_ids": [
+        "AUD-68"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 4,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-61"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 5,
+      "exact_annex_test_id": "KR-01",
+      "linked_witness_ids": [
+        "AUD-24"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-24"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 6,
+      "exact_annex_test_id": "KR-02",
+      "linked_witness_ids": [
+        "AUD-24"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-24"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 7,
+      "exact_annex_test_id": "KR-04",
+      "linked_witness_ids": [
+        "G3-009",
+        "G3-015"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 8,
+      "exact_annex_test_id": "KR-06",
+      "linked_witness_ids": [
+        "AUD-61",
+        "G3-009"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 9,
+      "exact_annex_test_id": "KR-07",
+      "linked_witness_ids": [
+        "AUD-58",
+        "G3-009"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 10,
+      "exact_annex_test_id": "KR-08",
+      "linked_witness_ids": [
+        "AUD-24"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-24"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 11,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "G3-015"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 12,
+      "exact_annex_test_id": "KR-11",
+      "linked_witness_ids": [
+        "AUD-11"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 13,
+      "exact_annex_test_id": "OP-13",
+      "linked_witness_ids": [
+        "G3-015"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 14,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-91"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 15,
+      "exact_annex_test_id": "SC-08",
+      "linked_witness_ids": [
+        "AUD-85"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C2",
+      "ordinal": 16,
+      "exact_annex_test_id": "ST-08",
+      "linked_witness_ids": [
+        "AUD-91"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-04",
+      "linked_witness_ids": [
+        "AUD-51",
+        "AUD-87",
+        "AUD-88"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 2,
+      "exact_annex_test_id": "KR-04",
+      "linked_witness_ids": [
+        "AUD-04",
+        "AUD-05",
+        "G3-009",
+        "G3-015"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 3,
+      "exact_annex_test_id": "KR-05",
+      "linked_witness_ids": [
+        "AUD-04",
+        "AUD-05"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 4,
+      "exact_annex_test_id": "KR-06",
+      "linked_witness_ids": [
+        "AUD-51",
+        "AUD-66",
+        "AUD-87",
+        "AUD-88",
+        "G3-009"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 5,
+      "exact_annex_test_id": "KR-07",
+      "linked_witness_ids": [
+        "AUD-66",
+        "G3-009"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 6,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "G3-015"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 7,
+      "exact_annex_test_id": "KR-12",
+      "linked_witness_ids": [
+        "AUD-52",
+        "AUD-62"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C3",
+      "ordinal": 8,
+      "exact_annex_test_id": "OP-13",
+      "linked_witness_ids": [
+        "G3-015"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C4",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-02",
+      "linked_witness_ids": [
+        "AUD-28",
+        "AUD-53",
+        "AUD-64",
+        "AUD-81"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-28",
+        "AUD-53",
+        "AUD-64",
+        "AUD-81"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C4",
+      "ordinal": 2,
+      "exact_annex_test_id": "OP-01",
+      "linked_witness_ids": [
+        "AUD-20",
+        "AUD-28",
+        "AUD-53"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-28",
+        "AUD-53"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C4",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-02",
+      "linked_witness_ids": [
+        "AUD-82"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C4",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-03",
+      "linked_witness_ids": [
+        "AUD-20",
+        "AUD-53",
+        "AUD-82",
+        "AUD-89"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-53",
+        "AUD-89"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C4",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-82"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C4",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-81"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-81"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-04",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-55"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 2,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "AUD-77"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-77"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-11",
+      "linked_witness_ids": [
+        "AUD-77"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-77"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 4,
+      "exact_annex_test_id": "Rev6 fixtures: PF-*",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-55"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-91"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 6,
+      "exact_annex_test_id": "ST-06",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-55"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C5",
+      "ordinal": 7,
+      "exact_annex_test_id": "ST-08",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-91"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-04",
+      "linked_witness_ids": [
+        "AUD-51"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 2,
+      "exact_annex_test_id": "KR-01",
+      "linked_witness_ids": [
+        "AUD-24",
+        "G3-001"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-24"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 3,
+      "exact_annex_test_id": "KR-02",
+      "linked_witness_ids": [
+        "AUD-24",
+        "G3-001"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-24"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 4,
+      "exact_annex_test_id": "KR-03",
+      "linked_witness_ids": [
+        "G3-002"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "G3-002"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 5,
+      "exact_annex_test_id": "KR-05",
+      "linked_witness_ids": [
+        "AUD-74"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 6,
+      "exact_annex_test_id": "KR-06",
+      "linked_witness_ids": [
+        "AUD-51",
+        "AUD-74"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 7,
+      "exact_annex_test_id": "KR-07",
+      "linked_witness_ids": [
+        "AUD-58"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 8,
+      "exact_annex_test_id": "KR-08",
+      "linked_witness_ids": [
+        "AUD-24"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-24"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 9,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "G3-016"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 10,
+      "exact_annex_test_id": "OP-03",
+      "linked_witness_ids": [
+        "G3-002"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "G3-002"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 11,
+      "exact_annex_test_id": "Rev6 fixtures: RS-*, CX-04, CX-04b",
+      "linked_witness_ids": [
+        "G3-002"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "G3-002"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "C6",
+      "ordinal": 12,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "G3-016"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-04",
+      "linked_witness_ids": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-86"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 2,
+      "exact_annex_test_id": "AC-09",
+      "linked_witness_ids": [
+        "AUD-40"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 3,
+      "exact_annex_test_id": "IX-02",
+      "linked_witness_ids": [
+        "AUD-13"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 4,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-40",
+        "AUD-59",
+        "AUD-60",
+        "AUD-61",
+        "AUD-67"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 5,
+      "exact_annex_test_id": "KR-06",
+      "linked_witness_ids": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-59",
+        "AUD-60",
+        "AUD-61",
+        "AUD-67",
+        "AUD-86"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 6,
+      "exact_annex_test_id": "KR-09",
+      "linked_witness_ids": [
+        "AUD-23"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-12",
+        "AUD-13"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-06",
+      "linked_witness_ids": [
+        "AUD-12",
+        "AUD-13"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O1",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-07",
+      "linked_witness_ids": [
+        "AUD-02",
+        "AUD-12",
+        "AUD-67"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-09",
+      "linked_witness_ids": [
+        "AUD-56"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 2,
+      "exact_annex_test_id": "IX-01",
+      "linked_witness_ids": [
+        "AUD-72"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 3,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-30",
+        "AUD-42",
+        "AUD-56"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-04",
+      "linked_witness_ids": [
+        "AUD-19",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-19",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 5,
+      "exact_annex_test_id": "OP-07",
+      "linked_witness_ids": [
+        "AUD-19",
+        "AUD-92"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-19",
+        "AUD-92"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 6,
+      "exact_annex_test_id": "OP-08",
+      "linked_witness_ids": [
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 7,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-30",
+        "AUD-42",
+        "AUD-72"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 8,
+      "exact_annex_test_id": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-19",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-19",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-30",
+        "AUD-42",
+        "AUD-72"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 10,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-42"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O2",
+      "ordinal": 11,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-56"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-04",
+      "linked_witness_ids": [
+        "AUD-70"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 2,
+      "exact_annex_test_id": "OP-04",
+      "linked_witness_ids": [
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-05",
+      "linked_witness_ids": [
+        "AUD-31"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-31"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-08",
+      "linked_witness_ids": [
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 5,
+      "exact_annex_test_id": "OP-12",
+      "linked_witness_ids": [
+        "AUD-35"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-35"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 6,
+      "exact_annex_test_id": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-31",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-31",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 7,
+      "exact_annex_test_id": "Rev6 fixtures: PF-*",
+      "linked_witness_ids": [
+        "AUD-70"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O3",
+      "ordinal": 8,
+      "exact_annex_test_id": "ST-06",
+      "linked_witness_ids": [
+        "AUD-70"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-13",
+      "linked_witness_ids": [
+        "AUD-93"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 2,
+      "exact_annex_test_id": "OP-04",
+      "linked_witness_ids": [
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-05",
+      "linked_witness_ids": [
+        "AUD-31"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-31"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-06",
+      "linked_witness_ids": [
+        "AUD-32"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-32"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 5,
+      "exact_annex_test_id": "OP-07",
+      "linked_witness_ids": [
+        "AUD-33",
+        "AUD-36",
+        "AUD-92",
+        "AUD-93"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-33",
+        "AUD-36",
+        "AUD-92"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 6,
+      "exact_annex_test_id": "OP-08",
+      "linked_witness_ids": [
+        "AUD-34",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-34",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 7,
+      "exact_annex_test_id": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-31",
+        "AUD-32",
+        "AUD-33",
+        "AUD-34",
+        "AUD-36",
+        "AUD-92",
+        "AUD-93",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-31",
+        "AUD-32",
+        "AUD-33",
+        "AUD-34",
+        "AUD-36",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O4",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-43"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O5",
+      "ordinal": 1,
+      "exact_annex_test_id": "OP-14",
+      "linked_witness_ids": [
+        "AUD-37",
+        "AUD-38"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-38"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O5",
+      "ordinal": 2,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-38"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-38"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O5",
+      "ordinal": 3,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-37"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-05",
+      "linked_witness_ids": [
+        "G3-005"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 2,
+      "exact_annex_test_id": "IX-04",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-55",
+        "AUD-70",
+        "AUD-79"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-11",
+      "linked_witness_ids": [
+        "AUD-79"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 4,
+      "exact_annex_test_id": "Rev6 fixtures: PF-*",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-55",
+        "AUD-70"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-79",
+        "AUD-83"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 6,
+      "exact_annex_test_id": "ST-05",
+      "linked_witness_ids": [
+        "G3-005"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 7,
+      "exact_annex_test_id": "ST-06",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-55",
+        "AUD-70"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O6",
+      "ordinal": 8,
+      "exact_annex_test_id": "ST-08",
+      "linked_witness_ids": [
+        "AUD-21",
+        "AUD-83"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-69"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 2,
+      "exact_annex_test_id": "OP-04",
+      "linked_witness_ids": [
+        "AUD-19",
+        "AUD-69",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-19",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-07",
+      "linked_witness_ids": [
+        "AUD-19",
+        "AUD-36",
+        "AUD-92"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-19",
+        "AUD-36",
+        "AUD-92"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 4,
+      "exact_annex_test_id": "OP-08",
+      "linked_witness_ids": [
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 5,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-69"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 6,
+      "exact_annex_test_id": "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+      "linked_witness_ids": [
+        "AUD-19",
+        "AUD-36",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-19",
+        "AUD-36",
+        "AUD-92",
+        "AUD-94"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-69"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-07"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "O7",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-09",
+      "linked_witness_ids": [
+        "AUD-07"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-02",
+      "linked_witness_ids": [
+        "AUD-18"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 2,
+      "exact_annex_test_id": "AC-09",
+      "linked_witness_ids": [
+        "AUD-18"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 3,
+      "exact_annex_test_id": "AC-11",
+      "linked_witness_ids": [
+        "AUD-46",
+        "AUD-47"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 4,
+      "exact_annex_test_id": "IX-03",
+      "linked_witness_ids": [
+        "AUD-17"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 5,
+      "exact_annex_test_id": "OP-10",
+      "linked_witness_ids": [
+        "AUD-15",
+        "AUD-17",
+        "AUD-46",
+        "AUD-47"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 6,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-15"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 7,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-15"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-08",
+      "linked_witness_ids": [
+        "AUD-85"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A1",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-09",
+      "linked_witness_ids": [
+        "AUD-17"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A2",
+      "ordinal": 1,
+      "exact_annex_test_id": "OP-11",
+      "linked_witness_ids": [
+        "AUD-10",
+        "AUD-14",
+        "AUD-16",
+        "AUD-48",
+        "AUD-57"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-14",
+        "AUD-48"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A2",
+      "ordinal": 2,
+      "exact_annex_test_id": "OP-12",
+      "linked_witness_ids": [
+        "AUD-35"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-35"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A2",
+      "ordinal": 3,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-10",
+        "AUD-16",
+        "AUD-57"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A2",
+      "ordinal": 4,
+      "exact_annex_test_id": "SC-04",
+      "linked_witness_ids": [
+        "AUD-10"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A2",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-09",
+      "linked_witness_ids": [
+        "AUD-14"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-14"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-02",
+      "linked_witness_ids": [
+        "AUD-18",
+        "AUD-73"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 2,
+      "exact_annex_test_id": "AC-09",
+      "linked_witness_ids": [
+        "AUD-18",
+        "AUD-49",
+        "AUD-73"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 3,
+      "exact_annex_test_id": "AC-11",
+      "linked_witness_ids": [
+        "AUD-49",
+        "AUD-76"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 4,
+      "exact_annex_test_id": "AC-14",
+      "linked_witness_ids": [
+        "AUD-09",
+        "AUD-50",
+        "AUD-90"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 5,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "AUD-50"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 6,
+      "exact_annex_test_id": "OP-13",
+      "linked_witness_ids": [
+        "AUD-09",
+        "AUD-49",
+        "AUD-50",
+        "AUD-76",
+        "AUD-90"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 7,
+      "exact_annex_test_id": "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 8,
+      "exact_annex_test_id": "SC-02",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 9,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-09"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 10,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-09",
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A3",
+      "ordinal": 11,
+      "exact_annex_test_id": "SC-08",
+      "linked_witness_ids": [
+        "AUD-80"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A4",
+      "ordinal": 1,
+      "exact_annex_test_id": "IX-04",
+      "linked_witness_ids": [
+        "AUD-41"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A4",
+      "ordinal": 2,
+      "exact_annex_test_id": "KR-10",
+      "linked_witness_ids": [
+        "AUD-77"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-77"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A4",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-11",
+      "linked_witness_ids": [
+        "AUD-77"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-77"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A4",
+      "ordinal": 4,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-41"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A4",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-41"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A5",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-12",
+      "linked_witness_ids": [
+        "AUD-39"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A5",
+      "ordinal": 2,
+      "exact_annex_test_id": "CI-10",
+      "linked_witness_ids": [
+        "AUD-39"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A5",
+      "ordinal": 3,
+      "exact_annex_test_id": "OP-14",
+      "linked_witness_ids": [
+        "AUD-37",
+        "AUD-38"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-38"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A5",
+      "ordinal": 4,
+      "exact_annex_test_id": "SC-03",
+      "linked_witness_ids": [
+        "AUD-38"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [
+        "AUD-38"
+      ],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A5",
+      "ordinal": 5,
+      "exact_annex_test_id": "SC-05",
+      "linked_witness_ids": [
+        "AUD-37"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 1,
+      "exact_annex_test_id": "AC-01",
+      "linked_witness_ids": [
+        "G3-004"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 2,
+      "exact_annex_test_id": "AC-02",
+      "linked_witness_ids": [
+        "AUD-18",
+        "AUD-73"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 3,
+      "exact_annex_test_id": "AC-05",
+      "linked_witness_ids": [
+        "G3-004"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 4,
+      "exact_annex_test_id": "AC-06",
+      "linked_witness_ids": [
+        "G3-010"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 5,
+      "exact_annex_test_id": "AC-07",
+      "linked_witness_ids": [
+        "AUD-44",
+        "G3-010"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 6,
+      "exact_annex_test_id": "AC-09",
+      "linked_witness_ids": [
+        "AUD-18",
+        "AUD-73"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 7,
+      "exact_annex_test_id": "AC-12",
+      "linked_witness_ids": [
+        "AUD-39"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 8,
+      "exact_annex_test_id": "AC-14",
+      "linked_witness_ids": [
+        "AUD-90"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 9,
+      "exact_annex_test_id": "CI-10",
+      "linked_witness_ids": [
+        "AUD-39"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    },
+    {
+      "fu": "A6",
+      "ordinal": 10,
+      "exact_annex_test_id": "OP-13",
+      "linked_witness_ids": [
+        "AUD-90"
+      ],
+      "retained_record_outcome": "NOT_ESTABLISHED_BY_THIS_DELTA",
+      "witness_local_evidence_ids": [],
+      "formal_status": "OPEN",
+      "full_original_outcome": "NOT_INDEPENDENTLY_ACCEPTED",
+      "scope_rule": "Supporting witness or component test is not a claim of the complete original test outcome."
+    }
+  ]
+}
