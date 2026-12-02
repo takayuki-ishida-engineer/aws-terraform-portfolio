@@ -113,11 +113,14 @@
         "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D09_invalid_mode",
         "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D10_non_boolean_change",
         "docs/step3/pr-s/S2/draft_access_contract.py::Draft.test_S2_D11_empty_principals",
-        "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+        "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/org_guardrail_policies/tests/q2r_qual05_mock.tftest.hcl::reject_allow_document",
+        "infra/modules/org_guardrail_policies/tests/q2r_qual05_mock.tftest.hcl::synthetic_detached_deny_policy"
       ],
       "test_sources": {
         "docs/step3/pr-s/S2/draft_access_contract.py": "ab8df0bc109534444a28fea47439cc96b2bacd4ae9fbf50002e8dfcaf07da660",
-        "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl": "4ded520ef9a8dfa8ea141392c50e03ddfbe022ac09390429b2702589e4ed98e5"
+        "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl": "4ded520ef9a8dfa8ea141392c50e03ddfbe022ac09390429b2702589e4ed98e5",
+        "infra/modules/org_guardrail_policies/tests/q2r_qual05_mock.tftest.hcl": "8ba35aa738c7014bdaa776cc90c1d22a99bdc56a299976effc1c3bb0a7ac3cb4"
       },
       "historic": true,
       "source_revision": "01e03b09fcbeea3db5d314cecc055672e7f00bfb"
@@ -680,14 +683,17 @@
         "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
         "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
-        "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed"
+        "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed",
+        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::reject_wrong_viewer_certificate_region",
+        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::synthetic_https_distribution"
       ],
       "test_sources": {
         "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py": "fb11c14cec7ae0f6a20c4ea6a24753ccdd2238d733f5e78e6decd0a9ad7886ad",
         "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl": "82f7931f4960c83efb85dd2d860ac4ffbfabdb52fef75afebadb5bd968f6aa41",
         "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl": "feaef6e2195e10a884874c3bf8c0357f3ce2313efc00b5713a7eb372e9492eac",
         "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl": "d5657f73912c05ee668e162c4cec652748718553389f4c31c9be30acb1929a56",
-        "infra/stacks/edge/tests/composition.tftest.hcl": "5d3cd62d8ea8fce9cf65f23a81f9015049fcf0709539d64a5f8a60f9a55776b6"
+        "infra/stacks/edge/tests/composition.tftest.hcl": "5d3cd62d8ea8fce9cf65f23a81f9015049fcf0709539d64a5f8a60f9a55776b6",
+        "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl": "8b3db755e23d2692e40346ed03edd04e24578caa983a5fa4bf5e4ff0238f8c0f"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -906,13 +912,16 @@
         "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
         "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
         "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
-        "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+        "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+        "infra/modules/synthetics_canary/tests/q2r_qual05_mock.tftest.hcl::reject_unversioned_code",
+        "infra/modules/synthetics_canary/tests/q2r_qual05_mock.tftest.hcl::synthetic_private_canary_stopped"
       ],
       "test_sources": {
         "docs/step3/pr-o/O2/draft_alarm_event_contract.py": "cc393fc29e0beb44cffd127bc200770713989f9336672022a7e3ddead000d6be",
         "infra/modules/log_detection/tests/q2r_remaining_mock.tftest.hcl": "6812c64739f3f1d5148ed54cba89dbfe431aa83f9e3ec537da1e5269b080f9cb",
         "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl": "626d617c55d39ad09ef6689a6e39db436d66182a50329ec359c69be0cf491d15",
-        "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl": "fcd97f9dc8fb8e7dff5410cd0fe4c3b2a3b51261a33bfd0caac9126c85191dc5"
+        "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl": "fcd97f9dc8fb8e7dff5410cd0fe4c3b2a3b51261a33bfd0caac9126c85191dc5",
+        "infra/modules/synthetics_canary/tests/q2r_qual05_mock.tftest.hcl": "6abc36901b5e39354104836469858ff440c295564ef66d352fe35dd21abe21de"
       },
       "historic": true,
       "source_revision": "741180aa36b8776c67c43ecb498085d266574e5a"

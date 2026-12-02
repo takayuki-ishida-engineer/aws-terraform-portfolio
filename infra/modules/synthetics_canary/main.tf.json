@@ -13,11 +13,11 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ name = string, bucket_location = string, code_bucket = string, code_key = string, code_version = string, execution_role_arn = string, runtime_version = string })",
+      "type": "object({ name = string, bucket_location = string, code_bucket = string, code_key = string, code_version = string, execution_role_arn = string, runtime_version = string, private_subnet_ids = set(string), security_group_ids = set(string) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-canary\" && var.configuration.bucket_location == \"s3://fixture-canary-artifacts-do-not-use/results/\" && var.configuration.code_bucket == \"fixture-canary-code-do-not-use\" && var.configuration.code_key == \"fixture/not-deployable.zip\" && var.configuration.code_version == \"fixture-not-an-s3-version\" && var.configuration.execution_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-canary\" && var.configuration.runtime_version == \"syn-nodejs-puppeteer-fixture\" && var.configuration.private_subnet_ids == toset([\"subnet-00000000000000001\", \"subnet-00000000000000002\"]) && var.configuration.security_group_ids == toset([\"sg-00000000000000001\"])))}",
+        "error_message": "Only the exact synthetic plan fixture is admitted. Operational activation remains blocked."
       }
     }
   },
@@ -40,6 +40,11 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"canary\", \"synthetics-canary\")}",
           "service": "canary"
+        },
+        "vpc_config": {
+          "subnet_ids": "${each.value.private_subnet_ids}",
+          "security_group_ids": "${each.value.security_group_ids}",
+          "ipv6_allowed_for_dual_stack": false
         }
       }
     }

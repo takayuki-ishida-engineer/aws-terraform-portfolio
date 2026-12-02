@@ -20,7 +20,9 @@
       "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
       "infra/stacks/edge/tests/composition.tftest.hcl::composition_inventory",
-      "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed"
+      "infra/stacks/edge/tests/composition.tftest.hcl::operational_configuration_closed",
+      "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::reject_wrong_viewer_certificate_region",
+      "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::synthetic_https_distribution"
     ]
   },
   "annex_test_ids": [

@@ -16,8 +16,8 @@
       "type": "object({ deny_policy_documents = map(string) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (length(var.configuration.deny_policy_documents) == 1 && try(jsondecode(var.configuration.deny_policy_documents[\"fixture-dev-scp-guardrail\"]) == local.fixture_guardrail, false)))}",
+        "error_message": "Only the exact synthetic plan fixture is admitted. Operational activation remains blocked."
       }
     }
   },
@@ -38,6 +38,18 @@
   "output": {
     "policy_ids": {
       "value": "${{for name, policy in aws_organizations_policy.guardrail : name => policy.id}}"
+    }
+  },
+  "locals": {
+    "fixture_guardrail": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Deny",
+          "Action": "organizations:LeaveOrganization",
+          "Resource": "*"
+        }
+      ]
     }
   }
 }

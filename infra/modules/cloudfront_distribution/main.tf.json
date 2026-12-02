@@ -16,8 +16,8 @@
       "type": "object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.viewer_domain == \"viewer.fixture.invalid\" && var.configuration.origin_domain == \"origin.fixture.invalid\" && var.configuration.viewer_certificate_arn == \"arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000001\" && var.configuration.origin_request_policy_id == \"00000000-0000-0000-0000-000000000002\" && var.configuration.cache_policy_id == \"00000000-0000-0000-0000-000000000003\"))}",
+        "error_message": "Only the exact synthetic plan fixture is admitted. Operational activation remains blocked."
       }
     }
   },
