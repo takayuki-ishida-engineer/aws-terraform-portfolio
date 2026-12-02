@@ -1,0 +1,6 @@
+{
+ "grype":[{"name":"github.com/blakesmith/ar","version":"0.0.0-20190502131153-809d4375e1fb","identity":"pkg:golang/github.com/blakesmith/ar@v0.0.0-20190502131153-809d4375e1fb","advisory":["GO-2026-6905","GHSA-8r27-mm5g-38ww"],"expect":true}],
+ "cosign":[{"name":"github.com/go-chi/chi/v5","version":"5.3.2","identity":"pkg:golang/github.com/go-chi/chi/v5@v5.3.2","advisory":["GHSA-j6qf-3m9c-vwj3"],"expect":true}],
+ "glue":[{"name":"commons-lang3","version":"3.8.1","identity":"pkg:maven/org.apache.commons/commons-lang3@3.8.1","advisory":["GHSA-j288-q9x7-2f5v"],"expect":true}],
+ "lenses":[{"name":"snappy-java","version":"1.1.10.7","identity":"pkg:maven/org.xerial.snappy/snappy-java@1.1.10.7","advisory":["GHSA-gwq9-9ffj-mvrv"],"expect":true}]
+}

@@ -1,0 +1,27 @@
+{
+  "known_retained_pins": {
+    "controller.pinned.json": "4a7dc37f85ad8987ece1cf5df55e607aa17a879a6faa76f5258c5bf182fbdfff",
+    "controller.amd64.json": "e724af79c6630a5633219425f4d51edb60e6f71d548e973606e786e2e604db30",
+    "controller.config.json": "62b89a39b75b6704ddc4fef2a658a7c953659fd9e202b7ae61f78ad9eb9f6bc4"
+  },
+  "layers": [
+    {
+      "digest": "sha256:5bb0d38130d9b5c614b88c33f2e0e688a119c053ab56364649114b07b6dc2413",
+      "size": 2651670,
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:5bb0d38130d9b5c614b88c33f2e0e688a119c053ab56364649114b07b6dc2413"
+    },
+    {
+      "digest": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "size": 16644,
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd"
+    },
+    {
+      "digest": "sha256:2d5bf6e7303a76e170bdf309c3b51a4ba40fd2871a581d75deada0642f871a2a",
+      "size": 36559962,
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "url": "https://public.ecr.aws/v2/karpenter/controller/blobs/sha256:2d5bf6e7303a76e170bdf309c3b51a4ba40fd2871a581d75deada0642f871a2a"
+    }
+  ]
+}

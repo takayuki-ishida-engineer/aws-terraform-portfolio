@@ -1,0 +1,20 @@
+{
+ "decision":"OD-Q2R-V06-FINAL-CLOSURE-01",
+ "base":"f8ff0c42a029686d0eb2b33c4c95aaa5a5d2be7f",
+ "db":{"sha256":"a9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db","bytes":212364345,"hydrated_sha256":"269359ef718c44aea7988720fb0b443dc68f30fe3f84e36e7b3377fac7bb2254","schema":"v6.1.10","built":"2026-12-02T06:27:14Z"},
+ "cases":{
+ "COV-GO":{"contract":"nonempty exact Package/version/PURL/advisory with symbol-context proof by fixed receipts","external":"individual reachable Finding disposition"},
+ "COV-OS":{"contract":"noble amd64 openssh-server binary + openssh source metadata; include CVE on affected and omit it on fixed; distinguish calibration and real OS","external":"individual distro/image qualification"},
+ "COV-PY":{"contract":"retained installed 29 count zero-control separately; real fixed PyJWT wheel METADATA catalog and a matching known advisory","external":"B01 all DAG packages and MWAA compatibility"},
+ "COV-ACTION":{"contract":"fixed distribution contains a proven exact Node package version; catalog and match its existing advisory","external":"complete Node closure and runtime reachability"},
+ "COV-JAR":{"contract":"nested Location and exact JAR records; nonempty exact package/advisory matches; distinguish shaded static supplementation","external":"B06 complete findings/security/classloader"},
+ "COV-OCI":{"contract":"complete readonly Karpenter Layout with Overlay semantics; justified cataloger set and Grype Matching","external":"B03/V07 production use or all 21 images"},
+ "COV-SBOM":{"contract":"preserve 255 common normalized PURLs; compare full sets with compatible DB and established symbol-limits","external":"release artifact security disposition"},
+ "NEG-INPUT":{"contract":"reuse valid prior negatives; additional adjudicator negatives kept separate"},
+ "NEG-DB-MISSING":{"contract":"reuse exact prior negative failure"},
+ "NEG-DB-EXPIRED":{"contract":"reuse exact prior negative failure"},
+ "REPRO":{"contract":"reuse retained fixed Go and Python repeated results; require repeat only for new dependent calibration witnesses"}
+ },
+ "planned_matches":{"os-old":{"name":"openssh-server","version":"1:9.6p1-3ubuntu13.2","distro":"ubuntu:24.04:noble","advisory":["CVE-2024-6387"],"expect":true},"os-fixed":{"name":"openssh-server","version":"1:9.6p1-3ubuntu13.3","distro":"ubuntu:24.04:noble","advisory":["CVE-2024-6387"],"expect":false},"pyjwt":{"name":"pyjwt","version":"2.13.0","purl":"pkg:pypi/pyjwt@2.13.0","advisory":["GHSA-2gx3-rcp4-g85q","CVE-2026-101917","PYSEC-2026-4140"],"expect":true},"spdx":{"name":"cosign 3.1.4","exact_expected_sha256":"7bf7fede0ef7d1b0c12efd1ffe8e7c1b50d894da8e21d4b838db6bcd9d66cb8b","expected_prior_tuple_count":9}},
+ "scheduled_new_outputs":["os-old","os-fixed","pyjwt","spdx"]
+}

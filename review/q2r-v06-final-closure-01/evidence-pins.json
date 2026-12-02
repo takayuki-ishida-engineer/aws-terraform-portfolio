@@ -1,0 +1,30 @@
+{
+  "previous": {
+    "records/match-result.jsonl": "f1f61e447ff77f1864ceb6dd8fdf4417bc2d428419054cbd9268170423427d8b",
+    "records/jar-match-result.jsonl": "f7d0ee458d7b745388f5d6762dcf1d3e8242698d5ac155a3272fe2fa649b323c",
+    "records/go-sbom-comparison.json": "3e9f23a5969a3eaee9bdf4f21c573a664cbf4cee95b71e65b22c00087a0e1a42",
+    "records/v06-final-result.json": "f11e60e9289f92e7893eb785f598c1b2cc4c7cd328aa5aeeae323f20fc736d8a",
+    "records/catalog-result.json": "29b237a55830d66f75f66d6c53c068ac7810198a5e596219a902fd3fcc691a38",
+    "records/jar-catalog-result.json": "70c160003724c2bb024352f5cc86d3836e7df7334810f672fcefd05989bb7898",
+    "match-in/grype.json.gz": "9898c8f3cd6050589294ce2143efbca552f81e7f0ac092d412133c20e657e023",
+    "match-in/cosign.json.gz": "e492716afc28112f500b2a390c165dbedf405750a46b30025f71c1fa208d7c90",
+    "match-in/python.json.gz": "60b78c6af01a39458e825fa282f892aaf3bb3971d15f86def77fc0606569a0f8",
+    "jar-match-in/glue.json.gz": "1889f91faaf5313f4981648f62895de13d82684315e45f5a1443cee7baa99b2f",
+    "jar-match-in/lenses.json.gz": "528dce3a00f85b48fa0ade04eea6f965924ffd1ed98b17fc022c4071e6fa03da"
+  },
+  "prior": {
+    "records/scan-results.jsonl": "27b87847128a9d223ff4fa0ccf8a2cf6df01e7da3320524f844c1d85c263e4fe",
+    "records/scan-pre-hydration-results.jsonl": "ad688fbe5e76e8eceb87b7ada14c225fb5370217ddb982d5d585b75cf1fadfd1"
+  },
+  "current": {
+    "acceptance-matrix.json": "d318f69a24b613df534fb15c5ab38971ae4a4882ce1de2233a702e192d7da223",
+    "catalog-receipts.json": "065226f5f04a56751e3d6c3ed5682aa62d9b36b2161d5eab09b208a2deb94a3e",
+    "oci-layout-result.json": "d96f5ecafdfb27022a6ab87ca8b25368aa319bfe3873af692b893e684b2b32ba",
+    "matching-results.jsonl": "a427e67aafddb1b21f8578cefff7f19579f546f08711e1a6eb401ff45009f78f",
+    "matching-input-pins.json": "294e69a9e9d8799d34d034cffca6c62b3e2c2fe68322ac789988633b2d294302",
+    "retained-match-rules.json": "589387d323f69df6d37d350946ae1f8fca7752c9b3f816f772e236a96612feab",
+    "current-cataloger-scope.json": "532d5d56ce0e025e762cfdba940f03342f0c0631c2674a1b4e0c7738a243a0bb",
+    "symbol-delta.json": "e2ad99b381ae43d576c736894a3de625df4e20a4700bb39f83b0c74a429fe4e4",
+    "oci-readback.json": "1a9ca7cbc1c54a1d656f25c0c9cfabf50d50520da667f51af744c7525f131918"
+  }
+}

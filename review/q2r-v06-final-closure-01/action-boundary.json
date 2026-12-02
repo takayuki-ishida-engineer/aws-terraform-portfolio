@@ -1,0 +1,60 @@
+{
+  "actions": {
+    "checkout": {
+      "pin": {
+        "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "verification": {
+          "verified": true,
+          "reason": "valid"
+        },
+        "tree": "150e70ecad5ebf06a559a01ea3a56d9a3236d2b1"
+      },
+      "verified_retained_files": 7,
+      "known_lock_nodes": {
+        "node_modules/undici": "6.27.0"
+      },
+      "known_retained_advisories": 11,
+      "bundle_undici_path": true,
+      "contains_lock_value_as_literal": {
+        "node_modules/undici": false
+      },
+      "state": "HOLD"
+    },
+    "setup": {
+      "pin": {
+        "sha": "dfe3c3f87815947d99a8997f908cb6525fc44e9e",
+        "verification": {
+          "verified": false,
+          "reason": "unsigned"
+        },
+        "tree": "8768bb8a231bb06813d42e2540ed313d8f9e5a10"
+      },
+      "verified_retained_files": 6,
+      "known_lock_nodes": {
+        "node_modules/axios": "1.16.0",
+        "node_modules/follow-redirects": "1.16.0",
+        "node_modules/form-data": "4.0.5",
+        "node_modules/undici": "6.24.1"
+      },
+      "known_retained_advisories": 38,
+      "bundle_undici_path": false,
+      "contains_lock_value_as_literal": {
+        "node_modules/axios": true,
+        "node_modules/follow-redirects": true,
+        "node_modules/form-data": false,
+        "node_modules/undici": false
+      },
+      "state": "HOLD"
+    }
+  },
+  "workflow_cataloger": "github-actions-usage-cataloger",
+  "node_catalogers": [
+    "javascript-package-cataloger",
+    "javascript-lock-cataloger"
+  ],
+  "cataloger_source_digests": {
+    "githubactions": "c07f516795c90d6ecc5550816fd8e670ad84a4597859d69bbebeacf865fa6169",
+    "javascript": "e2fa0eaaa8268b6412e6755fc3b42f35085f27f46b73e027946f2040f334d080"
+  },
+  "reason": "Syft reads workflow references, package.json and lockfiles. It cannot supply a dependency module version/identity binding from these opaque JS bundles with missing source map or package origin. Prior findings remain UNDER_INVESTIGATION. Lockfile versions are not counted as actual bundle inventory."
+}

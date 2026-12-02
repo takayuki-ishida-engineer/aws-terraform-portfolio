@@ -1,0 +1,152 @@
+{
+  "os-old": {
+    "case": "os-old",
+    "sha256": "f3b1ecf693527be4dd1c4370c49e3f75ed77c10af4f60124d86b6b1082b0d137",
+    "isolation": {
+      "network": "none",
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "effective_caps": 0,
+      "docker_socket": "absent"
+    },
+    "distro": {
+      "prettyName": "Ubuntu 24.04 LTS",
+      "name": "Ubuntu",
+      "id": "ubuntu",
+      "versionID": "24.04",
+      "versionCodename": "noble"
+    },
+    "artifacts": [
+      {
+        "name": "openssh-server",
+        "version": "1:9.6p1-3ubuntu13.2",
+        "type": "deb",
+        "foundBy": "dpkg-db-cataloger",
+        "purl": "",
+        "locations": [
+          {
+            "path": "/var/lib/dpkg/status",
+            "accessPath": "/var/lib/dpkg/status",
+            "annotations": {
+              "evidence": "primary"
+            }
+          }
+        ],
+        "metadata": {
+          "package": "openssh-server",
+          "source": "openssh",
+          "version": "1:9.6p1-3ubuntu13.2",
+          "sourceVersion": "1:9.6p1-3ubuntu13.2",
+          "architecture": "amd64",
+          "maintainer": "Ubuntu Developers",
+          "installedSize": 0,
+          "files": []
+        }
+      }
+    ]
+  },
+  "os-fixed": {
+    "case": "os-fixed",
+    "sha256": "45db2e1460319e8f166ab00df06ad39094d100c67f0fa5df264f8a9186176c76",
+    "isolation": {
+      "network": "none",
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "effective_caps": 0,
+      "docker_socket": "absent"
+    },
+    "distro": {
+      "prettyName": "Ubuntu 24.04 LTS",
+      "name": "Ubuntu",
+      "id": "ubuntu",
+      "versionID": "24.04",
+      "versionCodename": "noble"
+    },
+    "artifacts": [
+      {
+        "name": "openssh-server",
+        "version": "1:9.6p1-3ubuntu13.3",
+        "type": "deb",
+        "foundBy": "dpkg-db-cataloger",
+        "purl": "",
+        "locations": [
+          {
+            "path": "/var/lib/dpkg/status",
+            "accessPath": "/var/lib/dpkg/status",
+            "annotations": {
+              "evidence": "primary"
+            }
+          }
+        ],
+        "metadata": {
+          "package": "openssh-server",
+          "source": "openssh",
+          "version": "1:9.6p1-3ubuntu13.3",
+          "sourceVersion": "1:9.6p1-3ubuntu13.3",
+          "architecture": "amd64",
+          "maintainer": "Ubuntu Developers",
+          "installedSize": 0,
+          "files": []
+        }
+      }
+    ]
+  },
+  "pyjwt": {
+    "case": "pyjwt",
+    "sha256": "90685ee7326637eb9cffd56efe2d2846cca5bcbea8eaaae119c93b835a3c1e68",
+    "isolation": {
+      "network": "none",
+      "interfaces": [
+        "lo"
+      ],
+      "ipv4_routes": 0,
+      "external_socket": "denied",
+      "inherited_environment_keys": 0,
+      "effective_caps": 0,
+      "docker_socket": "absent"
+    },
+    "distro": {},
+    "artifacts": [
+      {
+        "name": "pyjwt",
+        "version": "2.13.0",
+        "type": "python",
+        "foundBy": "python-installed-package-cataloger",
+        "purl": "pkg:pypi/pyjwt@2.13.0",
+        "locations": [
+          {
+            "path": "/pyjwt-2.13.0.dist-info/METADATA",
+            "accessPath": "/pyjwt-2.13.0.dist-info/METADATA",
+            "annotations": {
+              "evidence": "primary"
+            }
+          }
+        ],
+        "metadata": {
+          "name": "PyJWT",
+          "version": "2.13.0",
+          "author": "",
+          "platform": "",
+          "sitePackagesRootPath": "/",
+          "requiresPython": ">=3.9",
+          "requiresDist": [
+            "typing_extensions>=4.0; python_version < \"3.11\"",
+            "cryptography>=3.4.0; extra == \"crypto\""
+          ],
+          "providesExtra": [
+            "crypto"
+          ]
+        }
+      }
+    ],
+    "receipt_redaction": "Publisher author contact omitted from metadata receipt; fixed original SBOM digest unchanged."
+  }
+}

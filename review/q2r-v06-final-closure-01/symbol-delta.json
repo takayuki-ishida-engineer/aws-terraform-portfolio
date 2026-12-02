@@ -1,0 +1,143 @@
+[
+  {
+    "tuple": [
+      "go.opentelemetry.io/otel",
+      "1.46.0",
+      "GO-2026-6975"
+    ],
+    "official_advisory_url": "https://vuln.go.dev/ID/GO-2026-6975.json",
+    "advisory_sha256": "5bb408f5e093c6839b598c05dc9354cc267aa3f8fc14f3452690b836c69a85c6",
+    "comparison": [
+      {
+        "import_path": "go.opentelemetry.io/otel/baggage",
+        "compiled_path_present": false,
+        "required_symbols": [
+          "Parse",
+          "parseMember"
+        ],
+        "compiled_required_symbols": [],
+        "package_wide": false
+      },
+      {
+        "import_path": "go.opentelemetry.io/otel/propagation",
+        "compiled_path_present": true,
+        "required_symbols": [
+          "Baggage.Extract"
+        ],
+        "compiled_required_symbols": [],
+        "package_wide": false
+      }
+    ],
+    "required_import_and_symbol_seen": false
+  },
+  {
+    "tuple": [
+      "golang.org/x/crypto",
+      "0.58.0",
+      "GO-2026-5932"
+    ],
+    "official_advisory_url": "https://vuln.go.dev/ID/GO-2026-5932.json",
+    "advisory_sha256": "bde8769150ec1368d9a8dbd61fbbde52296de692c57147e02e3ae295e1981f11",
+    "comparison": [
+      {
+        "import_path": "golang.org/x/crypto/openpgp",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      },
+      {
+        "import_path": "golang.org/x/crypto/openpgp/packet",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      },
+      {
+        "import_path": "golang.org/x/crypto/openpgp/armor",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      },
+      {
+        "import_path": "golang.org/x/crypto/openpgp/clearsign",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      },
+      {
+        "import_path": "golang.org/x/crypto/openpgp/errors",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      },
+      {
+        "import_path": "golang.org/x/crypto/openpgp/elgamal",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      },
+      {
+        "import_path": "golang.org/x/crypto/openpgp/s2k",
+        "compiled_path_present": false,
+        "required_symbols": [],
+        "compiled_required_symbols": [],
+        "package_wide": true
+      }
+    ],
+    "required_import_and_symbol_seen": false
+  },
+  {
+    "tuple": [
+      "golang.org/x/net",
+      "0.61.0",
+      "GO-2026-6860"
+    ],
+    "official_advisory_url": "https://vuln.go.dev/ID/GO-2026-6860.json",
+    "advisory_sha256": "443304c129b9540dc46d28392b973a136db90644019dc20c3e25941833d49df3",
+    "comparison": [
+      {
+        "import_path": "golang.org/x/net/html",
+        "compiled_path_present": false,
+        "required_symbols": [
+          "Parse",
+          "ParseFragment",
+          "ParseFragmentWithOptions",
+          "ParseWithOptions",
+          "parser.addText",
+          "parser.fosterParent",
+          "parser.parse"
+        ],
+        "compiled_required_symbols": [],
+        "package_wide": false
+      }
+    ],
+    "required_import_and_symbol_seen": false
+  },
+  {
+    "tuple": [
+      "golang.org/x/net",
+      "0.61.0",
+      "GO-2026-6866"
+    ],
+    "official_advisory_url": "https://vuln.go.dev/ID/GO-2026-6866.json",
+    "advisory_sha256": "c0d687be9779f000941b6c847646075598b659cdd51476951559208956bd0f82",
+    "comparison": [
+      {
+        "import_path": "golang.org/x/net/html",
+        "compiled_path_present": false,
+        "required_symbols": [
+          "Render",
+          "childTextNodesAreLiteral"
+        ],
+        "compiled_required_symbols": [],
+        "package_wide": false
+      }
+    ],
+    "required_import_and_symbol_seen": false
+  }
+]

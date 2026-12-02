@@ -1,0 +1,6 @@
+{
+  "os-old/var/lib/dpkg/status": "Package: openssh-server\nStatus: install ok installed\nArchitecture: amd64\nVersion: 1:9.6p1-3ubuntu13.2\nSource: openssh (1:9.6p1-3ubuntu13.2)\nMaintainer: Ubuntu Developers\nDescription: synthetic calibration metadata only\n\n",
+  "os-old/etc/os-release": "ID=ubuntu\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION_CODENAME=noble\nPRETTY_NAME=\"Ubuntu 24.04 LTS\"\n",
+  "os-fixed/var/lib/dpkg/status": "Package: openssh-server\nStatus: install ok installed\nArchitecture: amd64\nVersion: 1:9.6p1-3ubuntu13.3\nSource: openssh (1:9.6p1-3ubuntu13.3)\nMaintainer: Ubuntu Developers\nDescription: synthetic calibration metadata only\n\n",
+  "os-fixed/etc/os-release": "ID=ubuntu\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION_CODENAME=noble\nPRETTY_NAME=\"Ubuntu 24.04 LTS\"\n"
+}

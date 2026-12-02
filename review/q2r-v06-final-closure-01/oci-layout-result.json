@@ -1,0 +1,146 @@
+{
+  "phase": "OCI_LAYOUT_READY",
+  "source_index_sha256": "4a7dc37f85ad8987ece1cf5df55e607aa17a879a6faa76f5258c5bf182fbdfff",
+  "selected_manifest": "e724af79c6630a5633219425f4d51edb60e6f71d548e973606e786e2e604db30",
+  "config": "62b89a39b75b6704ddc4fef2a658a7c953659fd9e202b7ae61f78ad9eb9f6bc4",
+  "layers": [
+    {
+      "layer": "sha256:5bb0d38130d9b5c614b88c33f2e0e688a119c053ab56364649114b07b6dc2413",
+      "size": 2651670,
+      "members": 2594,
+      "whiteouts": 0,
+      "opaque_markers": 0
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "size": 16644,
+      "members": 0,
+      "whiteouts": 0,
+      "opaque_markers": 0
+    },
+    {
+      "layer": "sha256:2d5bf6e7303a76e170bdf309c3b51a4ba40fd2871a581d75deada0642f871a2a",
+      "size": 36559962,
+      "members": 1,
+      "whiteouts": 0,
+      "opaque_markers": 0
+    }
+  ],
+  "cataloging_allowed": false,
+  "path_errors": [
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": true,
+      "path_prefix": "/var"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": true,
+      "path_prefix": "/var"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": true,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    },
+    {
+      "layer": "sha256:dd4a436d5dccce223e3833a061ce1572061391e4f81fee7b8b7d95e0539129fd",
+      "status": "ABSOLUTE_PATH",
+      "directory": false,
+      "path_prefix": "/var/run/ko"
+    }
+  ],
+  "isolation": {
+    "network": "none",
+    "interfaces": [
+      "lo"
+    ],
+    "ipv4_routes": 0,
+    "external_socket": "denied",
+    "inherited_environment_keys": 0,
+    "effective_caps": 0,
+    "docker_socket": "absent"
+  },
+  "possible_package_databases": [
+    "var/lib/rpm/rpmdb.sqlite",
+    "var/lib/rpm/rpmdb.sqlite-shm",
+    "var/lib/rpm/rpmdb.sqlite-wal"
+  ],
+  "elf_candidates": [],
+  "other_package_meta": []
+}

@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "os-old": {
+      "var/lib/dpkg/status": "397754e9e8394ad0f6207a3cd561968f03cc1424a0b1f659731420a9518a2614",
+      "etc/os-release": "73b5b715baa0d1ba56d68515bbc4c7bfa6c59aaa2c81ebb5666eec61a3a2907c"
+    },
+    "os-fixed": {
+      "var/lib/dpkg/status": "07d9462cb22f13e05b5af7987f9e7f07e734c4034bf109f3da1510598cba98ba",
+      "etc/os-release": "73b5b715baa0d1ba56d68515bbc4c7bfa6c59aaa2c81ebb5666eec61a3a2907c"
+    }
+  },
+  "profiles": {
+    "os-old": "dpkg-db-cataloger",
+    "os-fixed": "dpkg-db-cataloger",
+    "pyjwt": "python-installed-package-cataloger"
+  },
+  "pyjwt": {
+    "wheel_sha256": "66adcc2aff09b3f1bbd95fc1e1577df8ac8723c978552fd43304c8a290ac5728",
+    "member": "pyjwt-2.13.0.dist-info/METADATA",
+    "metadata_sha256": "0d1b1321a5a688caacd763e006fbbe11f60110e9fe27ff8d23a679863d01a63c",
+    "identity": "pkg:pypi/pyjwt@2.13.0",
+    "extracted_code_files": 0
+  },
+  "syft_binary_sha256": "17cc40c1e40dbfdeb8c84b6d9928909bceb793f22e8a8023ef408625f1d96ec5",
+  "archive_sha256": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b"
+}

@@ -1,0 +1,7 @@
+# Reproduction
+
+Use the retained qualified scanner binaries and approved network-none launcher. Stage the existing DB over stdin with db-inspect-and-match.py. It checks the original and hydrated DB hashes, active freshness settings, and performs an immutable DB query. The isolated Syft capture script reads three inputs under explicit single-Cataloger scopes and expects the DB namespace receipt first. Two OS subjects use the exact pinned Fixture text, and one Python subject uses only the METADATA member from the exact PyJWT Wheel. Grype receives fixed captured SBOMs and the prior SPDX. It never sees the raw inputs. Only the authorized single fixed-SPDX comparison was repeated. Approved old Grype/Cosign/Python/JAR results and prior negative controls are referenced by Digest.
+
+Run derive-verified-results.py with arguments for the retained cataloging closure directory and retained artifact-qualification-04 directory. evidence-pins.json binds each named input to its origin-relative path and digest. The final aggregate is expected to exit 1 with HOLD until the exact outstanding conditions are resolved.
+
+OCI staging uses only the three authorized fixed registry endpoints. The first audit stopped safely, then staged the full data before separately reporting structural diagnostics. OCI readback validates six digests through a read-only mount supplied to the existing isolation runner. The holder's bounded lease maintains the volatile layout. No further reads of the publisher layers are needed to explain the blocked cataloging outcome.

@@ -1,0 +1,1 @@
+{"readonly": true, "isolation": {"network": "none", "interfaces": ["lo"], "ipv4_routes": 0, "external_socket": "denied", "inherited_environment_keys": 0, "effective_caps": 0, "docker_socket": "absent"}, "verified_blobs": 6, "layout_index_sha256": "8597cd80b97702d57a0a81e1573b7fbc2f687e17f21a30c2112d62fc14734426", "container_image_launches": 0}

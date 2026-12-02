@@ -1,0 +1,56 @@
+{
+  "os-old": {
+    "catalogers": {
+      "requested": {
+        "default": [
+          "dpkg-db-cataloger"
+        ],
+        "removal": [
+          "deb-archive-cataloger",
+          "file"
+        ]
+      },
+      "used": [
+        "dpkg-db-cataloger"
+      ]
+    },
+    "archive_depth": 0,
+    "sha256": "f3b1ecf693527be4dd1c4370c49e3f75ed77c10af4f60124d86b6b1082b0d137"
+  },
+  "os-fixed": {
+    "catalogers": {
+      "requested": {
+        "default": [
+          "dpkg-db-cataloger"
+        ],
+        "removal": [
+          "deb-archive-cataloger",
+          "file"
+        ]
+      },
+      "used": [
+        "dpkg-db-cataloger"
+      ]
+    },
+    "archive_depth": 0,
+    "sha256": "45db2e1460319e8f166ab00df06ad39094d100c67f0fa5df264f8a9186176c76"
+  },
+  "pyjwt": {
+    "catalogers": {
+      "requested": {
+        "default": [
+          "python-installed-package-cataloger"
+        ],
+        "removal": [
+          "deb-archive-cataloger",
+          "file"
+        ]
+      },
+      "used": [
+        "python-installed-package-cataloger"
+      ]
+    },
+    "archive_depth": 0,
+    "sha256": "90685ee7326637eb9cffd56efe2d2846cca5bcbea8eaaae119c93b835a3c1e68"
+  }
+}

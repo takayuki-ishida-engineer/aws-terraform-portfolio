@@ -1,0 +1,112 @@
+{
+  "ubuntu": {
+    "USN": "https://ubuntu.com/security/notices/USN-6859-1",
+    "sha256": "2e43cefa4ef247946816decd6ad63ed1b31146af8c862a98663fbf209ae335ea",
+    "official_source_binary_mapping": "The noble row for openssh-server links to Launchpad source openssh and to the exact fixed version 1:9.6p1-3ubuntu13.3.",
+    "affected_binary_publication_row_found": false,
+    "actual_os_inventory": false,
+    "limited_launchpad_results": [
+      0,
+      0
+    ],
+    "note": "The old-version dpkg row was synthesized with independently confirmed Source-family mapping; no Debian package body or OS image was downloaded."
+  },
+  "python": {
+    "wheel": "pyjwt-2.13.0-py3-none-any.whl",
+    "pypi_record_sha256": "5e003431d4acafcf7df206ffaefacc8a7630ce85f3f9461ccf544023b6432e69",
+    "wheel_sha256": "66adcc2aff09b3f1bbd95fc1e1577df8ac8723c978552fd43304c8a290ac5728",
+    "lock_sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce",
+    "registry_advisory": {
+      "id": "GHSA-2gx3-rcp4-g85q",
+      "aliases": [
+        "CVE-2026-101917",
+        "PYSEC-2026-4140"
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "pyjwt",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/pyjwt"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "2.14.0"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.1",
+            "0.1.2",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.8",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.3",
+            "0.3.0",
+            "0.3.1",
+            "0.3.2",
+            "0.4.0",
+            "0.4.1",
+            "0.4.2",
+            "0.4.3",
+            "1.0.0",
+            "1.0.1",
+            "1.1.0",
+            "1.3.0",
+            "1.4.0",
+            "1.4.1",
+            "1.4.2",
+            "1.5.0",
+            "1.5.1",
+            "1.5.2",
+            "1.5.3",
+            "1.6.0",
+            "1.6.1",
+            "1.6.3",
+            "1.6.4",
+            "1.7.0",
+            "1.7.1",
+            "2.0.0",
+            "2.0.0a1",
+            "2.0.0a2",
+            "2.0.1",
+            "2.1.0",
+            "2.10.0",
+            "2.10.1",
+            "2.11.0",
+            "2.12.0",
+            "2.12.1",
+            "2.13.0",
+            "2.2.0",
+            "2.3.0",
+            "2.4.0",
+            "2.5.0",
+            "2.6.0",
+            "2.7.0",
+            "2.8.0",
+            "2.9.0"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-2gx3-rcp4-g85q/GHSA-2gx3-rcp4-g85q.json",
+            "last_known_affected_version_range": "<= 2.13.0"
+          }
+        }
+      ],
+      "source": "https://osv.dev/vulnerability/GHSA-2gx3-rcp4-g85q",
+      "reply_sha256": "1a44ebe1758a53e3556a956e5e8560fd75e1a0ca1a11d98640563b05680e696b"
+    }
+  }
+}

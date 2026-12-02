@@ -1,0 +1,22 @@
+test_advisory (__main__.TestEvidence.test_advisory) ... ok
+test_alias (__main__.TestEvidence.test_alias) ... ok
+test_bad_actual_cataloger (__main__.TestEvidence.test_bad_actual_cataloger) ... ok
+test_duplicates (__main__.TestEvidence.test_duplicates) ... ok
+test_empty_expectation (__main__.TestEvidence.test_empty_expectation) ... ok
+test_evidence_change (__main__.TestEvidence.test_evidence_change) ... ok
+test_extra_case (__main__.TestEvidence.test_extra_case) ... ok
+test_identity (__main__.TestEvidence.test_identity) ... ok
+test_manual_boolean (__main__.TestEvidence.test_manual_boolean) ... ok
+test_missing_case (__main__.TestEvidence.test_missing_case) ... ok
+test_nonzero_exit (__main__.TestEvidence.test_nonzero_exit) ... ok
+test_purl (__main__.TestEvidence.test_purl) ... ok
+test_scope (__main__.TestEvidence.test_scope) ... ok
+test_unresolved_nonzero (__main__.TestEvidence.test_unresolved_nonzero) ... ok
+test_version (__main__.TestEvidence.test_version) ... ok
+test_wrong_subject (__main__.TestEvidence.test_wrong_subject) ... ok
+test_zero_is_distinct (__main__.TestEvidence.test_zero_is_distinct) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.001s
+
+OK
