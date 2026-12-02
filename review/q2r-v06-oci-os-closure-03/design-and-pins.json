@@ -1,0 +1,160 @@
+{
+  "decision": "OD-Q2R-V06-OCI-OS-CLOSURE-03",
+  "status": "PASS_CONDITIONAL_FOR_FIXED_IMAGE_PREFLIGHT",
+  "policy": "v16.0 V06 representative real coverage remains separate from V07/B03 per-artifact qualification",
+  "basis": "Previously fixed member of the 21-image inventory, no new version/adoption. Required OCI layout, overlay, actual OS inventory, Go and all applicable package surfaces, and separate matching remain unchanged. Karpenter absolute path and RPM WAL remain HOLD in B03/V07.",
+  "dockerfile_url": "https://github.com/kubernetes/kube-state-metrics/blob/v2.20.0/Dockerfile",
+  "dockerfile_sha256": "832a63e825212c38f9814b5a3af5ef21d5736272dcaae7b48f34a046a9435257",
+  "descriptor_receipts": [
+    {
+      "sha256": "42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+      "size": 1728,
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/manifests/sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b"
+    },
+    {
+      "sha256": "01171220c7c059afc85034ffe687bfe7249e41c0cc46fbe9a5128503ceee3016",
+      "size": 3233,
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/manifests/sha256:01171220c7c059afc85034ffe687bfe7249e41c0cc46fbe9a5128503ceee3016"
+    },
+    {
+      "sha256": "a635e3d8e1a4f75a18349bdea3fccfcf84ac6da920eeed1eb3313d8065ab7bdd",
+      "size": 3260,
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:a635e3d8e1a4f75a18349bdea3fccfcf84ac6da920eeed1eb3313d8065ab7bdd"
+    }
+  ],
+  "local_layout_entry": {
+    "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+    "size": 3233,
+    "digest": "sha256:01171220c7c059afc85034ffe687bfe7249e41c0cc46fbe9a5128503ceee3016",
+    "platform": {
+      "architecture": "amd64",
+      "os": "linux"
+    }
+  },
+  "layers": [
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 85857,
+      "digest": "sha256:1eed391ea893e6015bf4ce4ed366909975d2acdbe907670919236a8d18ea6b07",
+      "diff_id": "sha256:50abe06dfc0957e14cb8332ed242e8b884ef2563a9eb202e5172f243f62792f7",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:1eed391ea893e6015bf4ce4ed366909975d2acdbe907670919236a8d18ea6b07"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 12675,
+      "digest": "sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0",
+      "diff_id": "sha256:621c35e751a51a9a9dc3e80aa0b7fe8be2a93402ea6ccd307d30852cd7776cda",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 288536,
+      "digest": "sha256:99515e7b4d35e0652d3b0fde571b6ec269222ecacc506f026e1758d6261e9109",
+      "diff_id": "sha256:c8b007d0206e4b10ed4d3b3d99dfeab47c2648e82011989fd78a5731baf33fc3",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:99515e7b4d35e0652d3b0fde571b6ec269222ecacc506f026e1758d6261e9109"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 254453,
+      "digest": "sha256:99ba982a9142213c751a1709dcf088e63d8601f03b3f211bae037be698fef270",
+      "diff_id": "sha256:bec7e6bb35e05d1284f28b10d2150c259717d91c658c4c10c08424bb9466caba",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:99ba982a9142213c751a1709dcf088e63d8601f03b3f211bae037be698fef270"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 32093,
+      "digest": "sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28",
+      "diff_id": "sha256:275a30dd8ce958b21daa9ad962c6fbc09f98306ee2f486b65c9075dc257b1412",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 67,
+      "digest": "sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+      "diff_id": "sha256:4d049f83d9cf21d1f5cc0e11deaf36df02790d0e60c1a3829538fb4b61685368",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 188,
+      "digest": "sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+      "diff_id": "sha256:af5aa97ebe6ce1604747ec1e21af7136ded391bcabe4acef882e718a87c86bcc",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 123,
+      "digest": "sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+      "diff_id": "sha256:6f1cdceb6a3146f0ccb986521156bef8a422cdbb0863396f7f751f575ba308f4",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 162,
+      "digest": "sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+      "diff_id": "sha256:bd3cdfae1d3fdd83a2231d608969b38b82349777c2fff9a7c12d54f8ac5c9b38",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 80,
+      "digest": "sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+      "diff_id": "sha256:4cde6b0bb6f50a5f255eef7b2a42162c661cf776b803225dcac9a659e396bb6b",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 351,
+      "digest": "sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+      "diff_id": "sha256:ad51d0769d16ba578106a177987dfe3d2e02c1668c852b795b2f6b024068242a",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 311,
+      "digest": "sha256:ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795",
+      "diff_id": "sha256:187cfc6d1e3e8a40a5e64653bcd3239c140807dcf1c09e48021178705a5a6139",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:ebddc55facdc6b1f7e0f30816a5fc7cc62f38abdf76c0a8b0a0ce52085754795"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 136993,
+      "digest": "sha256:bdfd7f7e5bf6fc27e70b59101db21c3d8284d283884419dd5fe7020583bb79ca",
+      "diff_id": "sha256:5fd2536c39c0700be8b7b4344e375196da2f126842fd8ede66996a18860a3890",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:bdfd7f7e5bf6fc27e70b59101db21c3d8284d283884419dd5fe7020583bb79ca"
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "size": 18441786,
+      "digest": "sha256:053239cf84f41f61af98030be3e1a79c8e957c259869c02a9da194904460f964",
+      "diff_id": "sha256:0e588eed50dc48fa4f85c2968ed097bf2741ed4155012ecaa2b65491c6f6f48f",
+      "url": "https://registry.k8s.io/v2/kube-state-metrics/kube-state-metrics/blobs/sha256:053239cf84f41f61af98030be3e1a79c8e957c259869c02a9da194904460f964"
+    }
+  ],
+  "transfer_order": [
+    5,
+    9,
+    7,
+    8,
+    6,
+    11,
+    10,
+    1,
+    4,
+    0,
+    12,
+    3,
+    2,
+    13
+  ],
+  "limits": {
+    "per_layer_uncompressed": 160000000,
+    "total_uncompressed": 268435456,
+    "oci_tmpfs": 402653184,
+    "syft_memory": 2147483648,
+    "db_tmpfs": 6442450944,
+    "grype_memory": 7516192768
+  },
+  "guard": "Require fixed compressed size/digest and config diff IDs. Refuse absolute names, traversal, invalid links, special files, unsupported overlay evidence and unproven package surfaces. No scope substitution.",
+  "retention": "Private managed tmpfs for a bounded holder during the work; no durable layer copy unless sufficient capacity exists."
+}

@@ -1,0 +1,1 @@
+{"scope": {"network": "none", "interfaces": ["lo"], "ipv4_routes": 0, "external_socket": "denied", "inherited_environment_keys": 0, "effective_caps": 0, "docker_socket": "absent"}, "free_bytes": 402653184, "writable": true}

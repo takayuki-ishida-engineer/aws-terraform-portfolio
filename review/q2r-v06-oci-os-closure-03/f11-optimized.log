@@ -1,0 +1,13 @@
+test_chain (__main__.Binding.test_chain) ... ok
+test_db_age (__main__.Binding.test_db_age) ... ok
+test_finding_missing (__main__.Binding.test_finding_missing) ... ok
+test_finding_wrong_purl (__main__.Binding.test_finding_wrong_purl) ... ok
+test_unapproved_cataloger (__main__.Binding.test_unapproved_cataloger) ... ok
+test_wrong_capture (__main__.Binding.test_wrong_capture) ... ok
+test_wrong_location (__main__.Binding.test_wrong_location) ... ok
+test_wrong_metadata (__main__.Binding.test_wrong_metadata) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK

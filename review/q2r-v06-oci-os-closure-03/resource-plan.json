@@ -1,0 +1,9 @@
+{
+  "pre_acquisition_mem_available_bytes": 34390446080,
+  "private_layout_tmpfs_cap": 402653184,
+  "standalone_db_tmpfs_cap": 6442450944,
+  "solver": "OCI and transient raw TAR in 384MiB tmpfs, Syft cap 2GiB; no concurrent DB until Catalog exit. Grype later cap 7GiB with only sealed SBOM and 6GiB tmpfs.",
+  "phase_transfer_time_limit_seconds_per_layer": 45,
+  "bounded_holder_seconds": 600,
+  "evidence_private_only": true
+}

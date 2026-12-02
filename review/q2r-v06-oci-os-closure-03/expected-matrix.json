@@ -1,0 +1,24 @@
+{
+  "COV-OCI": {
+    "required": [
+      "all unmodified fixed layers",
+      "linux/amd64 OCI directory",
+      "safe squashed final inventory",
+      "all applicable Catalogers",
+      "exact SBOM Matching",
+      "repeat witnesses"
+    ],
+    "expected_go": "k8s.io/kube-state-metrics and nonempty modules"
+  },
+  "COV-OS": {
+    "required": [
+      "actual Debian 13 metadata",
+      "nonempty dpkg database",
+      "names versions arch and source identities",
+      "matching and retained Ubuntu control"
+    ],
+    "expected_finding_count": null
+  },
+  "F11": "Independent verification of prior full linkage from fixed Bundle and original npm Metadata to effective Cataloger, fixed SBOM and exact Finding; zero scanner runs.",
+  "failure": "Any failure yields HOLD for the dependent scope. Preserve old records and all eleven identifiers."
+}

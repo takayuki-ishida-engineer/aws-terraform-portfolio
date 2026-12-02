@@ -1,0 +1,87 @@
+{
+  "gate": "HOLD",
+  "exit": 1,
+  "counts": {
+    "PASS": 9,
+    "PARTIAL": 1,
+    "HOLD": 1
+  },
+  "cases": [
+    {
+      "case": "COV-GO",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-OS",
+      "prior": "PARTIAL",
+      "supplement": "PARTIAL"
+    },
+    {
+      "case": "COV-PY",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-ACTION",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-JAR",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "COV-OCI",
+      "prior": "HOLD",
+      "supplement": "HOLD"
+    },
+    {
+      "case": "COV-SBOM",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "NEG-INPUT",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "NEG-DB-MISSING",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "NEG-DB-EXPIRED",
+      "prior": "PASS",
+      "supplement": "PASS"
+    },
+    {
+      "case": "REPRO",
+      "prior": "PASS",
+      "supplement": "PASS"
+    }
+  ],
+  "closed_scope": {
+    "F11": "PASS_RETAINED_METADATA_ONLY"
+  },
+  "unmet": {
+    "COV-OCI": "UNSAFE_LINK before layout assembly, cataloging, matching or repeat",
+    "COV-OS": "Retained Ubuntu control only; real Debian inventory and matching not tested"
+  },
+  "execution": {
+    "full_layout": "NOT_CREATED",
+    "syft": "NOT_RUN",
+    "grype": "NOT_RUN",
+    "db": "NO_NEW_DB_USED_OR_FETCHED",
+    "go_binary_identity": "NOT_TESTED",
+    "new_repro": "NOT_TESTED"
+  },
+  "historical_limits": {
+    "F09": "DB stage age and fixed execution source retained. Per-case timestamps and emitted effective-config receipt absent in earlier runs.",
+    "F10": "Historical repeat receipts retained; full per-repeat tuples are unavailable"
+  },
+  "publication": "LOCAL_REVIEW_CANDIDATE",
+  "technical_acceptance": "PENDING_INDEPENDENT_REVIEW"
+}

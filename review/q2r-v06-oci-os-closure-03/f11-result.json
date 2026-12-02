@@ -1,0 +1,60 @@
+{
+  "F11": "PASS",
+  "scope": "Retained Bundle-bound official metadata only",
+  "capture_sha256": "51e98c05acbd0c69c0fec1069ae67e5cbb77de234ff9353050c477d3d5f6d390",
+  "matches": [
+    {
+      "name": "axios",
+      "version": "1.16.0",
+      "purl": "pkg:npm/axios@1.16.0",
+      "id": "GHSA-gcfj-64vw-6mp9",
+      "aliases": [
+        "CVE-2026-67320"
+      ]
+    }
+  ],
+  "effective_cataloger": {
+    "requested": {
+      "default": [
+        "javascript-package-cataloger"
+      ],
+      "removal": [
+        "deb-archive-cataloger",
+        "file"
+      ]
+    },
+    "used": [
+      "javascript-package-cataloger"
+    ]
+  },
+  "executed_utc": "2026-12-02T22:51:55.870256+00:00",
+  "new_scanner_runs": 0,
+  "direct_bundle_cataloging": false,
+  "git_tree_receipt": [
+    {
+      "path": "action.yml",
+      "git_blob": "ef1cd42b799c7e9ebadc004874225d75c162887d",
+      "mode": "100644",
+      "size": 1410,
+      "sha256": "58857435ba4ba181aed7b2af574bc947afd723f680dd0db40752f4acb714d651"
+    },
+    {
+      "path": "dist/index.js",
+      "git_blob": "22e9073ce92922b73befce7551cd3e4e594026c4",
+      "mode": "100644",
+      "size": 2423395,
+      "sha256": "52c9c8e12291795eebab7b0b59976eb5bce06adffe7bcd9d6177d06b6480be00"
+    },
+    {
+      "path": "package-lock.json",
+      "git_blob": "1443c79ca9cd5a072cb973814ee6d502e6716667",
+      "mode": "100644",
+      "size": 273257,
+      "sha256": "4252300c85533172fd616bc5d28cf12e540c80748098e2104dd404cbdc6653a7"
+    }
+  ],
+  "package_json_sha256": "ee55b586acc0b267a95faa5ae9b66727bfd48f9940e4b69ccd2f70c4ef34259a",
+  "binding_receipt_sha256": "39d9d2a5038bb33e27a87c68440803eceb211190a4ebbed94a8d226569db4fba",
+  "capture_receipt_sha256": "c57d28ab5240e9fbe13fa4f0c73bc24bfe4d594161d244060c7b21a0537f7131",
+  "matching_receipt_sha256": "1c5136beeb1376fc69d699b9111c7091072ead5ce181453f0a831be58e04fe02"
+}

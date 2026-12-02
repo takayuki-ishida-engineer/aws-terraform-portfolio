@@ -1,0 +1,177 @@
+{
+  "task": "OD-Q2R-V06-OCI-OS-CLOSURE-03",
+  "base_commit": "e5666372cceb50c156c841f9563fb3335bf45f16",
+  "base_tree": "bdbe7bf87ed15dec41d4681f17eb3375e46e9ba7",
+  "directory": "review/q2r-v06-oci-os-closure-03/",
+  "verdict": "HOLD",
+  "review": "LOCAL_CANDIDATE",
+  "excluded": [
+    "MANIFEST.json",
+    "SHA256SUMS",
+    "private raw artifacts and SBOMs",
+    "DB"
+  ],
+  "entries": [
+    {
+      "path": "capacity-probe.json",
+      "mode": "100644",
+      "size_bytes": 224,
+      "sha256": "01012f14628c1f38e8f4fda0795052523e2947b84158d3f541791f41d54663ca",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "derive-oci-os.py",
+      "mode": "100644",
+      "size_bytes": 3744,
+      "sha256": "fb797d25574b44a4a79fac323dffff6e4c40a7a8674b3347c268cd5d429b2d82",
+      "role": "authored review source"
+    },
+    {
+      "path": "design-and-pins.json",
+      "mode": "100644",
+      "size_bytes": 8799,
+      "sha256": "1d77ab0cdceb658301936a488f29ec04e3e0ad5fd42ba7431851f6605a470834",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "diagnose-link.py",
+      "mode": "100644",
+      "size_bytes": 1517,
+      "sha256": "4c21916a93e33113a45ea0b2d323e8cbf8506bb9663681377f7a480bf819305e",
+      "role": "authored review source"
+    },
+    {
+      "path": "expected-matrix.json",
+      "mode": "100644",
+      "size_bytes": 848,
+      "sha256": "8b99050fcb954fd2c7a2c14776b7ef1bb76f0c4fdfcbd10a1b2b21b893ea2e53",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "f11-binding.py",
+      "mode": "100644",
+      "size_bytes": 5671,
+      "sha256": "f93a7a281350531b32233a97295fbc590f7e6f9afb3b317d388bbe18b793de50",
+      "role": "authored review source"
+    },
+    {
+      "path": "f11-normal.log",
+      "mode": "100644",
+      "size_bytes": 612,
+      "sha256": "c048faa35deeeadf3a7de6abd6256ac127d9ec809f9237f30c4f9a198b92ba74",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "f11-optimized.log",
+      "mode": "100644",
+      "size_bytes": 612,
+      "sha256": "c048faa35deeeadf3a7de6abd6256ac127d9ec809f9237f30c4f9a198b92ba74",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "f11-result.json",
+      "mode": "100644",
+      "size_bytes": 1862,
+      "sha256": "9bee55b292ddc0d07c98535ca614dfd768706ca42a255c381f1d59b06166537c",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "fetch-pinned.py",
+      "mode": "100644",
+      "size_bytes": 905,
+      "sha256": "b3191eb52144fcd3d4652451ca23565f47f0184bfcc61a09f61a1289162b23de",
+      "role": "authored review source"
+    },
+    {
+      "path": "frozen-checkpoints.txt",
+      "mode": "100644",
+      "size_bytes": 418,
+      "sha256": "d89a2da28c8334a22f52b7ebeeda23292224a998a2686d9dcf643869b8527ce9",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "isolation.py",
+      "mode": "100644",
+      "size_bytes": 1073,
+      "sha256": "343602bdf2d25eb31b67223c7ccc2694b8c00543b5ad2672083b811dc2d06ac4",
+      "role": "authored review source"
+    },
+    {
+      "path": "layer-preflight.py",
+      "mode": "100644",
+      "size_bytes": 7397,
+      "sha256": "f4e509a5e2b311012ebea65496b76b8152ae2b3ca6351dfb70cbc318ebdbe7c5",
+      "role": "authored review source"
+    },
+    {
+      "path": "link-diagnostic.json",
+      "mode": "100644",
+      "size_bytes": 605,
+      "sha256": "711bd9a72e3c999e30bd9ab058fab21784b1979854f473123c1425432b1ee555",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "reproduction.md",
+      "mode": "100644",
+      "size_bytes": 2754,
+      "sha256": "57522ed1264d2e2c9c8264f042f75642238effc74e43b610cfb9e7c6df0ad502",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "resource-plan.json",
+      "mode": "100644",
+      "size_bytes": 427,
+      "sha256": "34091291aab77c0d75506b7d653872055c6211a9cb91b2fba059d5f6a24bdb98",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "security-and-gates.md",
+      "mode": "100644",
+      "size_bytes": 5199,
+      "sha256": "1234c9934f7d7c3cfa8a55d6205e71a56cc841aa739cdf213668574ec062e224",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "self-review.md",
+      "mode": "100644",
+      "size_bytes": 1432,
+      "sha256": "2e82f08423582833ff86b861ac261c8c88e1bb38116b1a3d4f8e85a4710dcb57",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "small-safety.json",
+      "mode": "100644",
+      "size_bytes": 893,
+      "sha256": "d340a3c0ba2fcc641b85fdb5d341baf153c2ab4de09af961892a0e028a793929",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "small-transfer.json",
+      "mode": "100644",
+      "size_bytes": 2255,
+      "sha256": "2901928488760579424f5586babdd614ce80a28d5c3e02304e149edbed749d1b",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "test-f11.py",
+      "mode": "100644",
+      "size_bytes": 3403,
+      "sha256": "7009d9dcef65eeac638a3652c9d1bed733973e64ac4001be51a43510c4abb1af",
+      "role": "authored review source"
+    },
+    {
+      "path": "v06-supplement.json",
+      "mode": "100644",
+      "size_bytes": 1942,
+      "sha256": "724f2cd3c6bfd10996ad8000dccc281dddf6560733052676497de093ea7ebe36",
+      "role": "authored review evidence or fixed reference"
+    },
+    {
+      "path": "verdict-exit.txt",
+      "mode": "100644",
+      "size_bytes": 69,
+      "sha256": "cc171b8b27445d2d7ac287943c8e6889e5ac44bc64867dc4d1bd2e9696997767",
+      "role": "authored review evidence or fixed reference"
+    }
+  ]
+}
