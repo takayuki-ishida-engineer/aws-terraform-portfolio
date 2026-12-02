@@ -1,0 +1,88 @@
+{
+ "task": "Q2R-ARTIFACT-QUALIFICATION-02",
+ "reviewer": "Claude (independent qualification role)",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "formal_gate_releases": 0,
+ "artifact_executions": 0,
+ "unqualified_artifact_acquisitions": 0,
+ "candidates": [
+  {
+   "id": "AC-VERIFY-01",
+   "action": "acquire + isolated execute",
+   "artifacts": [
+    {
+     "name": "cosign-linux-amd64 v3.1.4",
+     "url": "https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64",
+     "sha256": "424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa"
+    },
+    {
+     "name": "sigstore-python 4.5.1 closure",
+     "lock": "sigstore-4.5.1.lock.txt",
+     "lock_sha256": "333df6e71576798682c5c243f59d9a326185a715a9615a76cd569ac2c9a7f4c0",
+     "install": "pip install --require-hashes --no-deps --only-binary :all: into scratch venv (python3.13)"
+    },
+    {
+     "name": "Sigstore TUF root v16 + trusted_root target",
+     "root_sha256": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f"
+    }
+   ],
+   "conditions": [
+    "iso_run.sh controls (network none) for every execution",
+    "V05 positive + 12 negatives, both implementations agree",
+    "no self-verification as sole basis"
+   ],
+   "actor": "Claude"
+  },
+  {
+   "id": "AC-JDK-01",
+   "action": "acquire + isolated execute after 2026-12-02T20:39:00Z",
+   "artifacts": [
+    {
+     "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz",
+     "sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4"
+    },
+    {
+     "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz.sig",
+     "sha256": "40ac93892c4b8c529de614298cd72508d9450490461ffc3e57ce1bb47743066f"
+    }
+   ],
+   "conditions": [
+    "re-run gpgv with fingerprint 3B04D753C9050D9A5D343F39843C48A565F8F04B",
+    "confirm jdk-17.0.21.1+2 source tag includes 2026-11-17 fixes",
+    "iso_run.sh, -Xmx bounded, RLIMIT_AS 4096 MiB"
+   ],
+   "actor": "Claude"
+  },
+  {
+   "id": "AC-B06-01",
+   "action": "acquire + static listing (no execution), then classpath check under AC-JDK-01",
+   "artifacts": "16 B06 entries with Codex-recorded sha256 (glue converter 2.0.2 b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede first)",
+   "actor": "Claude"
+  },
+  {
+   "id": "AC-MWAA-01",
+   "action": "acquire 156 wheels by hash + isolated DAG import test with /usr/bin/python3.12",
+   "lock_sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce",
+   "conditions": [
+    "--require-hashes --only-binary :all:",
+    "iso_run.sh",
+    "DAG positive/negative cases fixed beforehand by Codex"
+   ],
+   "actor": "Claude; DAG sources by Codex"
+  },
+  {
+   "id": "AC-OCI-01",
+   "action": "acquire chart/image raw bodies by digest (12 charts, 21 images) and verify with VERIFY pair",
+   "depends_on": "AC-VERIFY-01",
+   "actor": "Claude"
+  },
+  {
+   "id": "AC-SCAN-01",
+   "action": "acquire grype 0.122.1 (sha256 f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538) + DB within 24h, scan OCI/JAR closures offline",
+   "depends_on": "AC-VERIFY-01",
+   "actor": "Claude"
+  }
+ ]
+}

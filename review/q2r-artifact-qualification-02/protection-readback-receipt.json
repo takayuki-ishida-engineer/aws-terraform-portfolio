@@ -1,0 +1,32 @@
+{
+ "task": "Q2R-ARTIFACT-QUALIFICATION-02",
+ "reviewer": "Claude (independent qualification role)",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "formal_gate_releases": 0,
+ "artifact_executions": 0,
+ "unqualified_artifact_acquisitions": 0,
+ "scope": "Raw GitHub API originals (read-only)",
+ "files": {
+  "branch-protection-main.json": {
+   "endpoint": "GET /repos/takayuki-ishida-engineer/aws-terraform-portfolio/branches/main/protection",
+   "http": 200,
+   "sha256": "bfd58bee2d9f4f98de4033c24ebe60c5bc56c34af079a145eaa711e172ac89e2",
+   "prior_identical_readback_utc": "2026-12-02T14:13:40Z"
+  },
+  "ruleset-28391004.json": {
+   "endpoint": "GET /repos/takayuki-ishida-engineer/aws-terraform-portfolio/rulesets/28391004",
+   "http": 200,
+   "sha256": "1838ade4097081bd2075895486b54857e3aef75253851feaada64d71ae6f9548"
+  }
+ },
+ "fetched_utc": "2026-12-02T14:38:18Z",
+ "client": "gh CLI in Claude cloud session; credential not recorded; response headers not stored",
+ "screening": {
+  "token_patterns": 0,
+  "email_addresses": 0,
+  "secrets": 0
+ },
+ "publication_eligibility": "ELIGIBLE: public repository configuration, no secret or personal data beyond the public repository path"
+}

@@ -1,0 +1,247 @@
+{
+ "task": "Q2R-ARTIFACT-QUALIFICATION-02",
+ "reviewer": "Claude (independent qualification role)",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+ "status": "OFFICIAL_SOURCE_RESOLVED_PENDING_DECISION",
+ "formal_gate_releases": 0,
+ "artifact_executions": 0,
+ "unqualified_artifact_acquisitions": 0,
+ "scope": "B-04 disputed controls from official Security Hub documentation",
+ "sources": {
+  "regions-controls.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/regions-controls.html",
+   "sha256": "171cea315a8526dfe70a2014ca257d0ffd35d4f477f81e6803c768d5326e3888"
+  },
+  "fsbp-standard.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/fsbp-standard.html",
+   "sha256": "f2a681189a16e47a92478e782ece0aa7ba456e20eb07c4f34a186c42a9e175da"
+  },
+  "cis-aws-foundations-benchmark.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/cis-aws-foundations-benchmark.html",
+   "sha256": "8cc764a2795daeb12287b85fd79bb65404845443087ab1fb4a2547350ca8aaef"
+  },
+  "cloudtrail-controls.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/cloudtrail-controls.html",
+   "sha256": "bcb36537220efc08f3cfab599bf1b29a1050d7da09148993868b1e9b293698ab"
+  },
+  "cognito-controls.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/cognito-controls.html",
+   "sha256": "78c23962408925393624ae1be1de1948a8b7514e84691cb2af652d7921f2ef78"
+  },
+  "rds-controls.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/rds-controls.html",
+   "sha256": "ce62aeedc31a4c65eb22f4b2a9fcc1e9ea51412ec4b330420551738a2f9f3b06"
+  },
+  "servicecatalog-controls.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/servicecatalog-controls.html",
+   "sha256": "6f4de0859af29e3c6fab81ebc7ed8009f8f4c803e7db818e145e702b20f9b708"
+  },
+  "workspaces-controls.html": {
+   "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/workspaces-controls.html",
+   "sha256": "0ea7a1be9b2da692a6883ccfedff8c48e149fb4c58d2a2ea038b307a7db14283"
+  }
+ },
+ "region_page_semantics": "Page states it specifies which controls aren't available in specific Regions; unlisted controls are available",
+ "ca_central_1_unavailable_all": [
+  "AppRunner.1",
+  "AppRunner.2",
+  "BedrockAgentCore.3",
+  "CloudFront.1",
+  "CloudFront.10",
+  "CloudFront.12",
+  "CloudFront.13",
+  "CloudFront.14",
+  "CloudFront.15",
+  "CloudFront.16",
+  "CloudFront.17",
+  "CloudFront.3",
+  "CloudFront.4",
+  "CloudFront.5",
+  "CloudFront.6",
+  "CloudFront.7",
+  "CloudFront.8",
+  "CloudFront.9",
+  "CodeArtifact.1",
+  "CodeGuruProfiler.1",
+  "CodeGuruReviewer.1",
+  "DynamoDB.3",
+  "DynamoDB.7",
+  "EC2.173",
+  "EC2.24",
+  "ECR.4",
+  "FraudDetector.1",
+  "FraudDetector.2",
+  "FraudDetector.3",
+  "FraudDetector.4",
+  "GlobalAccelerator.1",
+  "IAM.26",
+  "IVS.1",
+  "IVS.2",
+  "IVS.3",
+  "Inspector.3",
+  "IoTTwinMaker.1",
+  "IoTTwinMaker.2",
+  "IoTTwinMaker.3",
+  "IoTTwinMaker.4",
+  "IoTWireless.1",
+  "IoTWireless.2",
+  "IoTWireless.3",
+  "Kinesis.3",
+  "RDS.31",
+  "Route53.1",
+  "Route53.2",
+  "S3.24",
+  "S3.25",
+  "WAF.1",
+  "WAF.6",
+  "WAF.7",
+  "WAF.8"
+ ],
+ "fsbp_total": 368,
+ "fsbp_unavailable_ca_central_1": [
+  "CloudFront.1",
+  "CloudFront.3",
+  "CloudFront.4",
+  "CloudFront.5",
+  "CloudFront.6",
+  "CloudFront.7",
+  "CloudFront.8",
+  "CloudFront.9",
+  "CloudFront.10",
+  "CloudFront.12",
+  "CloudFront.13",
+  "CloudFront.15",
+  "CloudFront.16",
+  "CloudFront.17",
+  "DynamoDB.3",
+  "DynamoDB.7",
+  "EC2.24",
+  "EC2.173",
+  "Inspector.3",
+  "Kinesis.3",
+  "Route53.2",
+  "S3.24",
+  "S3.25",
+  "WAF.1",
+  "WAF.6",
+  "WAF.7",
+  "WAF.8"
+ ],
+ "cis_5_0_0": {
+  "count": 40,
+  "control_ids": [
+   "Account.1",
+   "CloudTrail.1",
+   "CloudTrail.2",
+   "CloudTrail.4",
+   "CloudTrail.7",
+   "Config.1",
+   "EC2.2",
+   "EC2.6",
+   "EC2.7",
+   "EC2.8",
+   "EC2.21",
+   "EC2.53",
+   "EC2.54",
+   "EFS.1",
+   "EFS.8",
+   "IAM.2",
+   "IAM.3",
+   "IAM.4",
+   "IAM.5",
+   "IAM.6",
+   "IAM.9",
+   "IAM.15",
+   "IAM.16",
+   "IAM.18",
+   "IAM.22",
+   "IAM.26",
+   "IAM.27",
+   "IAM.28",
+   "KMS.4",
+   "RDS.2",
+   "RDS.3",
+   "RDS.5",
+   "RDS.13",
+   "RDS.15",
+   "S3.1",
+   "S3.5",
+   "S3.8",
+   "S3.20",
+   "S3.22",
+   "S3.23"
+  ],
+  "unavailable_ca_central_1": [
+   "IAM.26"
+  ]
+ },
+ "disputed": {
+  "CloudTrail.2": {
+   "in_fsbp": true,
+   "in_cis500": true,
+   "unavailable_ca_central_1": false,
+   "schedule": "Periodic",
+   "config_rule": "cloud-trail-encryption-enabled",
+   "resolution": "MANDATORY_ENABLE (FSBP + CIS 5.0.0/3.5); requires trail KMS key (S1/S3, B-05)"
+  },
+  "Cognito.1": {
+   "in_fsbp": false,
+   "in_cis500": false,
+   "unavailable_ca_central_1": false,
+   "schedule": "Change triggered",
+   "config_rule": "cognito-user-pool-advanced-security-enabled",
+   "resolution": "NOT_IN_SELECTED_STANDARDS (FSBP lists Cognito.2-6 only); not a disablement"
+  },
+  "RDS.38": {
+   "in_fsbp": false,
+   "in_cis500": false,
+   "unavailable_ca_central_1": false,
+   "schedule": "Periodic",
+   "config_rule": "rds-postgres-instance-encrypted-in-transit",
+   "resolution": "NOT_IN_SELECTED_STANDARDS; keep X04 rds.force_ssl=1 in C5 as design witness"
+  },
+  "RDS.39": {
+   "in_fsbp": false,
+   "in_cis500": false,
+   "unavailable_ca_central_1": false,
+   "schedule": "Periodic",
+   "config_rule": "rds-mysql-instance-encrypted-in-transit",
+   "resolution": "NOT_IN_SELECTED_STANDARDS; no MySQL in design"
+  },
+  "ServiceCatalog.1": {
+   "in_fsbp": true,
+   "in_cis500": false,
+   "unavailable_ca_central_1": false,
+   "schedule": "Change triggered",
+   "config_rule": "service-catalog-shared-within-organization",
+   "resolution": "ENABLE with FSBP; cadence conflict resolved to Change triggered"
+  },
+  "WorkSpaces.1": {
+   "in_fsbp": true,
+   "in_cis500": false,
+   "unavailable_ca_central_1": false,
+   "canonical_title": "WorkSpaces user volumes should be encrypted at rest",
+   "config_rule": "workspaces-user-volume-encryption-enabled",
+   "resolution": "ENABLE with FSBP (no WorkSpaces resources in design)"
+  },
+  "WorkSpaces.2": {
+   "in_fsbp": true,
+   "in_cis500": false,
+   "unavailable_ca_central_1": false,
+   "canonical_title": "WorkSpaces root volumes should be encrypted at rest",
+   "config_rule": "workspaces-root-volume-encryption-enabled",
+   "resolution": "ENABLE with FSBP"
+  }
+ },
+ "codex_matrix_correction": "Codex matrix 54138596... marks 358 ca-central-1 rows CONTROL_SUPPORT_NOT_ESTABLISHED; official page semantics make unlisted controls available. FSBP 368 total, 27 unavailable in ca-central-1.",
+ "regionally_unavailable_mandatory": {
+  "IAM.26 (CIS 5.0.0)": "documented unavailable in ca-central-1: record as REGIONAL_EXCEPTION with source, not silent disablement",
+  "CloudFront.* (FSBP)": "documented unavailable in ca-central-1; if edge/CloudFront selected, enable in us-east-1 via explicit Decision"
+ },
+ "not_verified": [
+  "account/Org/Config Recorder coverage",
+  "quota/AZ",
+  "live availability"
+ ]
+}

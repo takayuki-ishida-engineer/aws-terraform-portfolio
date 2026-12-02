@@ -1,0 +1,97 @@
+{
+ "task": "Q2R-ARTIFACT-QUALIFICATION-02",
+ "reviewer": "Claude (independent qualification role)",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "formal_gate_releases": 0,
+ "artifact_executions": 0,
+ "unqualified_artifact_acquisitions": 0,
+ "scope": "Temurin 17.0.21.1+2 qualification; JDK not acquired or executed here",
+ "reused_codex_evidence": {
+  "archive_sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4",
+  "sig": "VALIDSIG 3B04D753C9050D9A5D343F39843C48A565F8F04B (Codex OD-Q2R-QUALIFICATION-06)"
+ },
+ "independent_digest_path": {
+  "source": "https://api.adoptium.net/v3/assets/release_name/eclipse/jdk-17.0.21.1%2B2",
+  "checksum": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4",
+  "release_timestamp": "2026-11-18T20:39:00Z",
+  "match": true
+ },
+ "age": {
+  "eligible_from": "2026-12-02T20:39:00Z",
+  "status_at_review": "NOT_YET (review at 2026-12-02T14:4xZ)"
+ },
+ "security": {
+  "source": "OpenJDK Vulnerability Advisories (openjdk.org), page bodies not redistributed",
+  "advisories": {
+   "2026-10-21": {
+    "sha256": "0b61dbb8d8fab8cd924cd81beefe87874a68f21d1bc8fc2285918f9b7fafc31f",
+    "affected_17": "17.0.21 and earlier"
+   },
+   "2026-10-24": {
+    "sha256": "a64f25d914ddb6610b43a79c78a40781395efcb9590775ba380673020c49a82b",
+    "affected_17": "17.0.21.0.2 and earlier"
+   },
+   "2026-11-17": {
+    "sha256": "fdef5a73e4357104296f80e70d471d34504512454bbe62399d227d29b4916da3",
+    "affected_17": "17.0.21.0.3 and earlier",
+    "jdk17_cves": [
+     "CVE-2026-114938 8.1",
+     "CVE-2026-114939 7.4",
+     "CVE-2026-114940 7.4",
+     "CVE-2026-114942 7.0",
+     "CVE-2026-114943 6.5",
+     "CVE-2026-114944 5.9",
+     "CVE-2026-114945 5.3",
+     "CVE-2026-114946 4.8"
+    ]
+   }
+  },
+  "codex_record_correction": "Oracle CPU Oct-2026 rows (17.0.20.1) are superseded; the 2026-11-17 advisory is the latest applicable",
+  "disposition": "FIXED_BY_VERSION_ORDER (17.0.21.1 > 17.0.21.0.3) pending source-tag confirmation of jdk-17.0.21.1+2",
+  "kev_hits": 0
+ },
+ "isolation_controls": {
+  "harness": "iso_run.sh",
+  "harness_sha256": "cd4ae4c9662cb93f9b4e58f44b28728e505ce84e5100b71064b0d1eec0d55019",
+  "probe": "probe.py",
+  "probe_sha256": "49f7261045b8015c75d7ba067f2729aec9338c08aaf7dddc19425bb93df7c07f",
+  "result": "iso_probe_result.json",
+  "result_sha256": "6a48c12eb035908153617078501af83af7510c1fa1a05e581a32c3f2450e1a4c",
+  "measured": {
+   "network_external": "DENIED ENETUNREACH",
+   "loopback_proxy": "DENIED",
+   "dns": "DENIED",
+   "interfaces": [
+    "lo"
+   ],
+   "home_root_tmp_masked": "0 entries each",
+   "environment": [
+    "HOME",
+    "ISO_OUT",
+    "LANG",
+    "PATH",
+    "TMPDIR"
+   ],
+   "pid1_environ": "same 5 keys (namespace started with env -i)",
+   "visible_pids": 1,
+   "input_write": "DENIED (ro bind)",
+   "docker_socket": "absent",
+   "memory_2GiB_alloc": "DENIED (RLIMIT_AS)",
+   "cpu_loop": "killed at RLIMIT_CPU 2s",
+   "output_size": "capped at 128 MiB (RLIMIT_FSIZE)"
+  },
+  "defects_fixed_during_review": [
+   "namespace init inherited host environment -> outer env -i",
+   "probe could print values -> value-safe probe"
+  ],
+  "residual": [
+   "no seccomp filter",
+   "no mount of fresh /proc without pid ns (pid ns used)",
+   "user ns maps uid 0 (no host privilege)"
+  ],
+  "status": "ISOLATION_CONTROLS_MEASURED_PASS"
+ },
+ "classpath": "NOT_TESTED (requires Age at 20:39Z and AC-JDK-01/AC-B06-01)"
+}

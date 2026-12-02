@@ -1,0 +1,57 @@
+{
+ "task": "Q2R-ARTIFACT-QUALIFICATION-02",
+ "reviewer": "Claude (independent qualification role)",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+ "status": "PARTIAL_RESIDUALS_RECORDED",
+ "formal_gate_releases": 0,
+ "artifact_executions": 0,
+ "unqualified_artifact_acquisitions": 0,
+ "scope": "Residual gaps of fixed artifacts; metadata and publisher-signature checks only",
+ "B-07_resolved_items": {
+  "terraform_1.17.0_SHA256SUMS": {
+   "sha256": "8a324f66c91b6d741e88eed20f655bcf4d92dbe34bdcc894d085dfaf3d432abd",
+   "sig_sha256": "a60e7fe7227eb40282357e73728d902deaa5c2532bd4cd878352ac3737a543e3",
+   "gpgv": "VALIDSIG 374EC75B485913604A831CC7C820C6D5CD27AB87 primary C874011F0AB405110D02105534365D9472D7468F",
+   "negative": "BADSIG on modified input",
+   "linux_amd64_zip_sha256": "c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67"
+  },
+  "terraform-provider-aws_6.72.0_SHA256SUMS": {
+   "sha256": "07582d6cca8a614744220731eebd85c47f078a5cda69183f08ee13d5b1aabc30",
+   "sig_sha256": "74b4dd0299ca4e4f5b1f1f7c3fffddaa8e534ccd235d60126a3125a4ef82bd04",
+   "gpgv": "VALIDSIG same signer/primary",
+   "linux_amd64_zip_sha256": "2ffb6b2caaf320b61b406cff192d6e4303b64e32990b69384a056fe5af3d015b"
+  },
+  "key_paths": {
+   "repo_anchor": "scripts/ci/integration_provenance.py hashicorp_pgp_public.asc sha256 c2f5bc1163bd8d15a711616b587bcede212d045a5b8b52df01c74095897cd065",
+   "wellknown": "https://www.hashicorp.com/.well-known/pgp-key.txt same sha256"
+  },
+  "codex_status_change": "signature_status NOT_VERIFIED -> PUBLISHER_SIGNATURE_PASS (awscc 1.109.0 not checked)"
+ },
+ "B-06_findings": {
+  "connect-api_3.7.0_pom_sha256": "0cad736b25417f81f886c75f01060a47c59de3fc5ea046cf333629621ce6a0fc",
+  "kafka-clients_3.7.0": {
+   "GHSA-5qcv-4rpc-jp93": "HIGH CVE-2026-35554 fixed 3.9.2/4.0.2/4.1.2",
+   "GHSA-2x2g-32r7-p4x8": "MODERATE fixed 3.7.1",
+   "GHSA-vgq5-3255-v292": "MODERATE fixed 3.9.1",
+   "GHSA-wf66-mphr-4c4r": "MODERATE fixed 3.9.2",
+   "kev": 0
+  },
+  "glue_converter_2.0.2_pom_sha256": "a7a962a082c349921a31835a8759f34e5d48c4aca9635000fb138fb5b97f1cf7",
+  "glue_license": "Apache-2.0 (POM)",
+  "glue_effective_classpath": "NOT_TESTED: shaded uber-jar (73 MB) contents require AC-B06-01 static listing",
+  "required": "plugin ZIP must not bundle kafka-clients (provided by MSK Connect worker); worker 3.7.x kafka-clients risk is AWS-managed/Live-only"
+ },
+ "B-02_B-03": {
+  "retained_candidates": "12 charts / 21 images in Codex artifact-qualification.json (digests reused, not re-fetched)",
+  "remaining_per_artifact": [
+   "raw bytes by digest",
+   "Sigstore signature/attestation with VERIFY pair",
+   "SBOM+license",
+   "grype scan with fresh DB",
+   "offline render with qualified helm",
+   "CRD lock"
+  ],
+  "dependency": "AC-VERIFY-01 then AC-OCI-01/AC-SCAN-01"
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "alloc_2GiB": {
+  "detail": "MemoryError",
+  "result": "DENIED"
+ },
+ "dns_resolve": {
+  "detail": "gaierror",
+  "result": "DENIED"
+ },
+ "docker_socket_exists": {
+  "detail": 0,
+  "result": "ALLOWED"
+ },
+ "env_key_names": [
+  "HOME",
+  "ISO_OUT",
+  "LANG",
+  "PATH",
+  "TMPDIR"
+ ],
+ "home_dir_entries": {
+  "detail": 0,
+  "result": "ALLOWED"
+ },
+ "ifaces": [
+  "lo"
+ ],
+ "input_read": "probe",
+ "net_external_1.1.1.1_443": {
+  "detail": "OSError",
+  "result": "DENIED"
+ },
+ "net_loopback_35451": {
+  "detail": "OSError",
+  "result": "DENIED"
+ },
+ "pid1_environ_key_names": {
+  "detail": [
+   "HOME",
+   "ISO_OUT",
+   "LANG",
+   "PATH",
+   "TMPDIR"
+  ],
+  "result": "ALLOWED"
+ },
+ "rlimit_as": [
+  1073741824,
+  1073741824
+ ],
+ "rlimit_cpu": [
+  30,
+  30
+ ],
+ "root_dir_entries": {
+  "detail": 0,
+  "result": "ALLOWED"
+ },
+ "tmp_dir_entries": {
+  "detail": 0,
+  "result": "ALLOWED"
+ },
+ "uid": 0,
+ "visible_pids": {
+  "detail": 1,
+  "result": "ALLOWED"
+ },
+ "write_input": {
+  "detail": "OSError",
+  "result": "DENIED"
+ },
+ "write_output": {
+  "detail": 2,
+  "result": "ALLOWED"
+ }
+}

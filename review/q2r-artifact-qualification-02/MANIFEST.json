@@ -1,0 +1,76 @@
+{
+ "schema": "review-candidate-v1",
+ "task": "Q2R-ARTIFACT-QUALIFICATION-02",
+ "implementation_head": "33f6b2b2a25aa564972903cbd17202c0095ed718",
+ "implementation_tree": "95bb46b054de42bca9dcfb6b7af7a9a000a02d76",
+ "status": "REVIEW_CANDIDATE_NOT_FORMAL_ACCEPTANCE",
+ "publication_authorized": false,
+ "excluded_third_party_bodies": [
+  "AWS documentation pages",
+  "OpenJDK advisories",
+  "CISA KEV",
+  "Sigstore TUF root",
+  "PyPI/Go proxy metadata",
+  "MWAA constraints",
+  "Maven POMs",
+  "HashiCorp SUMS/signature/key"
+ ],
+ "files": {
+  "authorization-candidates.json": {
+   "bytes": 3406,
+   "sha256": "d9c6b2ae233538b5cfe9878d50be6ebf961efe659e62a3d7341131947d5338bb"
+  },
+  "b02-b07-residuals.json": {
+   "bytes": 2894,
+   "sha256": "c34454dc1a85ba49fcff31ab6d1dd50fcec6094694cd44072d6a1e4a8f5a10ee"
+  },
+  "b04-resolution.json": {
+   "bytes": 7032,
+   "sha256": "1fc0710e4ddf08527545c9234085e5cbeab117c7c42d2dbc1fbdb8c459af1520"
+  },
+  "branch-protection-main.json": {
+   "bytes": 1439,
+   "sha256": "bfd58bee2d9f4f98de4033c24ebe60c5bc56c34af079a145eaa711e172ac89e2"
+  },
+  "dagtest-3.3.1.lock.txt": {
+   "bytes": 224258,
+   "sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce"
+  },
+  "iso_probe_result.json": {
+   "bytes": 1085,
+   "sha256": "6a48c12eb035908153617078501af83af7510c1fa1a05e581a32c3f2450e1a4c"
+  },
+  "iso_run.sh": {
+   "bytes": 1414,
+   "sha256": "cd4ae4c9662cb93f9b4e58f44b28728e505ce84e5100b71064b0d1eec0d55019"
+  },
+  "mwaa-b01-candidate.json": {
+   "bytes": 4903,
+   "sha256": "3ee2551c538dbceccc15703bde1800d251260712c8e7cfc6da738d3a8409cc1a"
+  },
+  "probe.py": {
+   "bytes": 1736,
+   "sha256": "49f7261045b8015c75d7ba067f2729aec9338c08aaf7dddc19425bb93df7c07f"
+  },
+  "protection-readback-receipt.json": {
+   "bytes": 1331,
+   "sha256": "80366741754ee3e193f087a2286e34b3c193346c72e0bb656d5ede4ab1349c55"
+  },
+  "ruleset-28391004.json": {
+   "bytes": 1406,
+   "sha256": "1838ade4097081bd2075895486b54857e3aef75253851feaada64d71ae6f9548"
+  },
+  "sigstore-4.5.1.lock.txt": {
+   "bytes": 45761,
+   "sha256": "333df6e71576798682c5c243f59d9a326185a715a9615a76cd569ac2c9a7f4c0"
+  },
+  "temurin-isolation.json": {
+   "bytes": 3560,
+   "sha256": "f5353cd6233627698090b1303e2a4cdf74f18b181be0761e8125d5567643d771"
+  },
+  "verify-qualification.json": {
+   "bytes": 4784,
+   "sha256": "099ad41256ab93037b4f7a7fc0ceefeafdb1e002e2bb6fae27f0651dc37c20e0"
+  }
+ }
+}
