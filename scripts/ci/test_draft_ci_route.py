@@ -52,7 +52,16 @@ class ExactRoute(unittest.TestCase):
                 reader.get("/actions/runs/3/dispatches")
 
     def test_required_workflow_identity_has_no_candidate_replacement_or_missing_pin(self):
-        from draft_ci_route import verify_required_workflow_blobs
+        from draft_ci_route import main_required_checks, verify_required_workflow_blobs
+        check = {"context": "PR Safety CI", "app_id": 15368}
+        self.assertTrue(main_required_checks({"strict": True, "checks": [check]}))
+        for readback in (
+            {"strict": 1, "checks": [check]},
+            {"strict": True, "checks": []},
+            {"strict": True, "checks": [check, check]},
+            {"strict": True, "checks": [check | {"app_id": None}]},
+        ):
+            self.assertFalse(main_required_checks(readback))
         baseline = {SAFETY: ("100644", "blob", "a" * 40), OFFLINE: ("100644", "blob", "b" * 40)}
         verify_required_workflow_blobs(baseline, baseline.copy())
         for candidate in ({SAFETY: baseline[SAFETY]},

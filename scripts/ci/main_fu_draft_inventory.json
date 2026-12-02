@@ -219,12 +219,13 @@
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit",
         "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_documented_control_and_config_exclusions",
         "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_substituted_regional_manifest_is_refused",
-        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable"
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable",
+        "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_reviewed_source_separates_region_standard_and_activation"
       ],
       "test_sources": {
         "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "7a0dbfa7337668144372388b5d83d3b3325389813d9830bfe34bbb369d5e2a17",
         "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl": "dbcb48d6dd7613b71348eb868cc5c98d5fbf3230e49df30f1e1770220442525f",
-        "docs/step3/pr-s/S4/test_regional_control_binding.py": "3f3e8267b78a7e8b9b61f4063b50ad91fbdc51423fb6b870c668adbd501d07d9"
+        "docs/step3/pr-s/S4/test_regional_control_binding.py": "aeaadb56bfefccbfd32cc0c877ff19b5bf85f9b36914fa625b2c316ebaf3b377"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
@@ -1083,7 +1084,8 @@
         "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unknown_send_reconciles_with_exact_receipt_after_lease_takeover",
         "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused",
         "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_audit_and_approval_history_survives_direct_dml_and_replace",
-        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_aud94_refuses_large_unscoped_or_secret_workflow_payload"
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_aud94_refuses_large_unscoped_or_secret_workflow_payload",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_alarm_delivery_scope_replay_dedup_and_suppression"
       ],
       "test_sources": {
         "docs/step3/pr-o/O4/test_draft_consumption.py": "5344c15a7f4d41284c8541845a548abdb571536d76b359bd30e286609baa8503",
@@ -1091,7 +1093,7 @@
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "3ff417e377d9a412fc2798042e9e3a1fefad907582d59c75a3801acc7266f5e5",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca",
         "docs/step3/pr-o/O4/test_approval_readback_asl.py": "6dc319c963aaf48e79225857bbf0c4339df72198e17a46a70cbda33eeeef2765",
-        "docs/step3/pr-o/O4/test_runbook_journal.py": "8e43f3413f4bac5b6a74a152c0826983d116f5398ae8d523156642127bae8485"
+        "docs/step3/pr-o/O4/test_runbook_journal.py": "f5738dff4de4ad39f389266834f15c3a7c0b62f227284c9a3bb05ace3fef174e"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"

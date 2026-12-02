@@ -14,7 +14,7 @@ sys.path.insert(0, str(OPS))
 try:
     from m2a_approval_contract import Approval, Consumption, ConsumptionExpectation, Refused, Scope
     from m2a_runbook_journal import (
-        Journal, QueueReadback, Receipt, Replay, Request, SSM, request_digest, verify_sfn_readback,
+        AlarmReceipt, Journal, QueueReadback, Receipt, Replay, Request, SSM, digest, request_digest, verify_sfn_readback,
     )
 finally:
     sys.path.remove(str(OPS))
@@ -274,6 +274,47 @@ class RunbookJournal(unittest.TestCase):
         ):
             with self.subTest(reason=expected), self.assertRaisesRegex(Refused, expected):
                 verify_sfn_readback(raw, evidence_reference=ref)
+
+    def test_alarm_delivery_scope_replay_dedup_and_suppression(self):
+        arn = "arn:aws:cloudwatch:ca-central-1:000000000000:alarm:fixture"
+        event = {"schema": "alarm-envelope-v1", "source": "aws.cloudwatch", "type": "CloudWatch Alarm State Change",
+                 "account": "000000000000", "region": "ca-central-1", "alarm": arn, "id": "alarm-1",
+                 "generation": 2, "state": "ALARM"}
+        proof = AlarmReceipt("000000000000", "ca-central-1", arn, "alarm-1", digest(event), 2, 100, 200,
+                             False, False, False, True, "BUS")
+        with self.assertRaisesRegex(Refused, "alarm-delivery"):
+            self.journal.record_alarm(event | {"source": "fixture.spoof"}, proof, now=120)
+        changed = event | {"state": "OK"}
+        with self.assertRaisesRegex(Refused, "alarm-delivery-digest"):
+            self.journal.record_alarm(changed, proof, now=120)
+        self.assertEqual(self.journal.record_alarm(event, proof, now=120)["status"],
+                         "RECORDED_PENDING_SEPARATE_APPROVAL")
+        reread = Journal(self.path)
+        self.assertEqual(reread.record_alarm(event, proof, now=120)["status"], "DUPLICATE")
+        with self.assertRaisesRegex(Refused, "alarm-delivery-rewrite"):
+            reread.record_alarm(changed, replace(proof, envelope_sha256=digest(changed)), now=120)
+        cases = [
+            ({"generation":1}, {}, "STALE"),
+            ({"generation":3, "replay_name":"fixture-replay"}, {"generation":3}, "REPLAY_OR_DLQ"),
+            ({"generation":4}, {"generation":4, "channel":"DLQ"}, "REPLAY_OR_DLQ"),
+            ({"generation":4}, {"generation":4}, "RECORDED_PENDING_SEPARATE_APPROVAL"),
+            ({"generation":5}, {"generation":5, "suppressed":True}, "SUPPRESSED_OR_INACTIVE"),
+            ({"generation":6}, {"generation":6, "maintenance":True}, "SUPPRESSED_OR_INACTIVE"),
+            ({"generation":7}, {"generation":7, "stopped":True}, "SUPPRESSED_OR_INACTIVE"),
+        ]
+        for i, (changes, trust, state) in enumerate(cases, 2):
+            name = f"alarm-{i}"
+            with self.subTest(state=state):
+                delivered = event | changes | {"id": name}
+                receipt = replace(proof, delivery_id=name, envelope_sha256=digest(delivered), **trust)
+                self.assertEqual(reread.record_alarm(delivered, receipt, now=120),
+                                 {"status": state, "side_effect": "PROHIBITED"})
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM alarm_intake").fetchone()[0], 8)
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM alarm_intake")
+        with self.assertRaisesRegex(Refused, "alarm-readback"):
+            reread.record_alarm(event, proof, now=200)
 
     def test_one_destination_receipt_cannot_prove_two_originals_were_sent(self):
         lease = self.open_replay()

@@ -132,6 +132,25 @@ def verify_sfn_readback(raw, *, evidence_reference=None):
     return value
 
 
+@dataclass(frozen=True)
+class AlarmReceipt:
+    """Exact scope and state from the independent delivery and alarm readbacks."""
+
+    account_id: str
+    region: str
+    alarm_arn: str
+    delivery_id: str
+    envelope_sha256: str
+    generation: int
+    observed_at: int
+    valid_until: int
+    suppressed: bool
+    maintenance: bool
+    stopped: bool
+    active: bool
+    channel: str
+
+
 class Journal:
     def __init__(self, path):
         self.path = path
@@ -151,6 +170,17 @@ class Journal:
                 sent_id TEXT, PRIMARY KEY(operation_id, original_id), UNIQUE(operation_id, business_id))""")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_destination_receipt ON messages(operation_id,sent_id)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_ssm_execution ON operations(execution_id)")
+            db.execute("""CREATE TABLE IF NOT EXISTS alarm_intake (
+                delivery_id TEXT PRIMARY KEY, alarm_arn TEXT NOT NULL, generation INTEGER NOT NULL,
+                envelope_digest TEXT NOT NULL, disposition TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS alarm_intake_append_update
+                BEFORE UPDATE ON alarm_intake BEGIN SELECT RAISE(ABORT,'immutable-alarm-intake'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS alarm_intake_append_delete
+                BEFORE DELETE ON alarm_intake BEGIN SELECT RAISE(ABORT,'immutable-alarm-intake'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS alarm_intake_append_replace
+                BEFORE INSERT ON alarm_intake WHEN EXISTS (
+                    SELECT 1 FROM alarm_intake WHERE delivery_id=NEW.delivery_id)
+                BEGIN SELECT RAISE(ABORT,'immutable-alarm-intake'); END""")
             db.execute("""CREATE TABLE IF NOT EXISTS events (
                 id INTEGER PRIMARY KEY, operation_id TEXT NOT NULL REFERENCES operations(operation_id),
                 happened_at INTEGER NOT NULL, original_id TEXT, transition TEXT NOT NULL,
@@ -189,6 +219,49 @@ class Journal:
             raise Refused("journal-identity-or-writer-conflict") from exc
         finally:
             db.close()  # Also rolls back any incomplete transaction.
+
+    def record_alarm(self, event, receipt, *, now):
+        """Record a bounded, authenticated offline envelope. No action dispatcher."""
+        check(isinstance(receipt, AlarmReceipt) and receipt.account_id == "000000000000"
+              and receipt.region == "ca-central-1" and isinstance(receipt.alarm_arn, str) and re.fullmatch(
+                  r"arn:aws:cloudwatch:ca-central-1:000000000000:alarm:[A-Za-z0-9_.-]{1,128}", receipt.alarm_arn)
+              and is_id(receipt.delivery_id) and is_digest(receipt.envelope_sha256)
+              and type(now) is int and type(receipt.observed_at) is int and type(receipt.valid_until) is int
+              and receipt.observed_at <= now < receipt.valid_until and type(receipt.generation) is int
+              and receipt.generation >= 0 and all(type(value) is bool for value in
+                  (receipt.suppressed, receipt.maintenance, receipt.stopped, receipt.active))
+              and isinstance(receipt.channel, str) and receipt.channel in {"BUS", "ARCHIVE_REPLAY", "DLQ"}, "alarm-readback")
+        fields = {"schema", "source", "type", "account", "region", "alarm", "id", "generation", "state"}
+        check(isinstance(event, dict) and set(event) in (fields, fields | {"replay_name"})
+              and event["schema"] == "alarm-envelope-v1" and event["source"] == "aws.cloudwatch"
+              and event["type"] == "CloudWatch Alarm State Change"
+              and (event["account"], event["region"], event["alarm"], event["id"]) ==
+                  (receipt.account_id, receipt.region, receipt.alarm_arn, receipt.delivery_id)
+              and type(event["generation"]) is int and 0 <= event["generation"] <= receipt.generation
+              and event["state"] in ("ALARM", "OK", "INSUFFICIENT_DATA")
+              and ("replay_name" not in event or is_id(event["replay_name"])), "alarm-delivery")
+        envelope = digest(event)
+        check(envelope == receipt.envelope_sha256, "alarm-delivery-digest")
+        with self.transaction() as db:
+            prior = db.execute("SELECT envelope_digest FROM alarm_intake WHERE delivery_id=?",
+                               (receipt.delivery_id,)).fetchone()
+            if prior is not None:
+                check(prior["envelope_digest"] == envelope, "alarm-delivery-rewrite")
+                return {"status": "DUPLICATE", "side_effect": "PROHIBITED"}
+            previous = db.execute("""SELECT max(generation) FROM alarm_intake
+                WHERE alarm_arn=? AND disposition IN ('RECORDED_PENDING_SEPARATE_APPROVAL','SUPPRESSED_OR_INACTIVE')""",
+                                  (receipt.alarm_arn,)).fetchone()[0]
+            if receipt.channel != "BUS" or "replay_name" in event:
+                status = "REPLAY_OR_DLQ"
+            elif event["generation"] != receipt.generation or (previous is not None and event["generation"] <= previous):
+                status = "STALE"
+            elif not receipt.active or event["state"] != "ALARM" or receipt.suppressed or receipt.maintenance or receipt.stopped:
+                status = "SUPPRESSED_OR_INACTIVE"
+            else:
+                status = "RECORDED_PENDING_SEPARATE_APPROVAL"
+            db.execute("INSERT INTO alarm_intake VALUES (?,?,?,?,?)",
+                       (receipt.delivery_id, receipt.alarm_arn, event["generation"], envelope, status))
+        return {"status": status, "side_effect": "PROHIBITED"}
 
     def _event(self, db, operation_id, now, transition, original=None, evidence=None, external_id=None):
         db.execute("INSERT INTO events(operation_id,happened_at,original_id,transition,evidence_digest,external_id) "

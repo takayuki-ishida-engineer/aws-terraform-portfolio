@@ -50,7 +50,8 @@
       "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unknown_send_reconciles_with_exact_receipt_after_lease_takeover",
       "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused",
       "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_audit_and_approval_history_survives_direct_dml_and_replace",
-      "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_aud94_refuses_large_unscoped_or_secret_workflow_payload"
+      "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_aud94_refuses_large_unscoped_or_secret_workflow_payload",
+      "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_alarm_delivery_scope_replay_dedup_and_suppression"
     ]
   },
   "annex_test_ids": [
