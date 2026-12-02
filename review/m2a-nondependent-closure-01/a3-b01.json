@@ -1,0 +1,211 @@
+{
+  "path": "data/dags/warehouse_dbt.py",
+  "sha256": "5e3626c489baf2c38349b974f1c7046090c8d3f11341930483099502458e46c4",
+  "blob": "0185bc002fd8c734eada164f62e3ef0f608448eb",
+  "candidate": {
+    "airflow": "3.3.1",
+    "python": "3.12",
+    "aws_availability": "2026-09-01",
+    "latest_supported": true
+  },
+  "constraints": {
+    "url": "https://raw.githubusercontent.com/apache/airflow/constraints-3.3.1/constraints-3.12.txt",
+    "sha256": "ecc0b5b2902beb8a2127e8d38776a3d43a7bb5ea68cf86a1d77db1b16841c699",
+    "osv_packages_with_findings": 34,
+    "kev_hits": 0
+  },
+  "closure": {
+    "count": 156,
+    "sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce",
+    "cncf_kubernetes_provider_in_lock": false,
+    "advisory_reference_ids": {
+      "Mako==1.4.1": [
+        "GHSA-5639-2j2p-m4mx",
+        "PYSEC-2026-4243"
+      ],
+      "PyJWT==2.13.0": [
+        "GHSA-2gx3-rcp4-g85q",
+        "GHSA-42vr-xj54-vc7v",
+        "GHSA-8wjv-2p76-3863",
+        "GHSA-9j54-fg26-wv3r",
+        "GHSA-9v7f-9g4p-ffgj",
+        "GHSA-ffc3-869f-jxw9",
+        "GHSA-gvp8-978c-rx2q",
+        "GHSA-hxm8-2xgr-2p9m",
+        "GHSA-jwrc-g2q2-pq5p",
+        "GHSA-p4g4-x82p-q773",
+        "GHSA-pxh4-856f-4h89",
+        "GHSA-r6x4-923q-g947",
+        "GHSA-w2cx-738m-mc7w",
+        "GHSA-w6j9-cwv2-h6wq",
+        "GHSA-x33g-cr3x-6449",
+        "PYSEC-2026-4140",
+        "PYSEC-2026-4141",
+        "PYSEC-2026-4142",
+        "PYSEC-2026-4143",
+        "PYSEC-2026-4144",
+        "PYSEC-2026-4145",
+        "PYSEC-2026-4146",
+        "PYSEC-2026-4147",
+        "PYSEC-2026-4148",
+        "PYSEC-2026-4149",
+        "PYSEC-2026-4150",
+        "PYSEC-2026-4151",
+        "PYSEC-2026-4152",
+        "PYSEC-2026-4183"
+      ],
+      "aiohttp==3.14.3": [
+        "GHSA-24c4-3p7v-29cm",
+        "GHSA-28qf-cpwq-vmc2",
+        "GHSA-2g87-pp6c-29x5",
+        "GHSA-3rp8-rxj8-mvjw",
+        "GHSA-494j-54xm-rwp3",
+        "GHSA-5pv8-vvhc-h7jv",
+        "GHSA-5rmc-48h2-hvcm",
+        "GHSA-5wr8-gcqf-gqf3",
+        "GHSA-6cjc-53gc-5rqm",
+        "GHSA-9xw5-w5jj-pvcg",
+        "GHSA-f9xw-jh8m-3mwq",
+        "GHSA-gx76-c99x-2c96",
+        "GHSA-h4cc-hm5h-fmm9",
+        "GHSA-jm3w-gw2p-xjfj",
+        "GHSA-pqxq-w44r-73xw",
+        "GHSA-pw86-h8fm-j323",
+        "GHSA-xgw8-8ccx-rmqh",
+        "PYSEC-2026-4365",
+        "PYSEC-2026-4366",
+        "PYSEC-2026-4367",
+        "PYSEC-2026-4368",
+        "PYSEC-2026-4369",
+        "PYSEC-2026-4370",
+        "PYSEC-2026-4371",
+        "PYSEC-2026-4389",
+        "PYSEC-2026-4391",
+        "PYSEC-2026-4392",
+        "PYSEC-2026-4393",
+        "PYSEC-2026-4394",
+        "PYSEC-2026-4395",
+        "PYSEC-2026-4397",
+        "PYSEC-2026-4398",
+        "PYSEC-2026-4399",
+        "PYSEC-2026-4400"
+      ],
+      "apache-airflow-providers-smtp==3.0.3": [
+        "PYSEC-2026-4396"
+      ],
+      "certifi==2026.7.22": [
+        "GHSA-6q48-6c7w-9gw2",
+        "PYSEC-2026-4320"
+      ],
+      "dnspython==2.8.0": [
+        "GHSA-45c3-73f7-pv4m",
+        "GHSA-vvf4-9x63-8xvv"
+      ],
+      "multidict==6.7.1": [
+        "GHSA-54p9-h82j-f925",
+        "PYSEC-2026-4244"
+      ],
+      "opentelemetry-api==1.44.0": [
+        "GHSA-mf5v-w3w3-f6cg",
+        "GHSA-xcq7-p3pf-p88h"
+      ],
+      "setuptools==83.0.0": [
+        "GHSA-xmj3-9gf7-h52w"
+      ],
+      "soupsieve==2.9.2": [
+        "GHSA-4j63-6c4x-wfg4",
+        "GHSA-6655-6qjp-jx7x",
+        "GHSA-7g44-g9rc-x53w",
+        "GHSA-mmhr-3c5m-f64f"
+      ],
+      "sqlparse==0.5.5": [
+        "GHSA-3496-9g83-7v6x",
+        "GHSA-cfqr-cjx5-5jcm",
+        "GHSA-f2ff-p2ww-7p4p",
+        "GHSA-prg7-hcfm-mfcr",
+        "GHSA-pwgv-4x5q-6m9f",
+        "PYSEC-2026-3696",
+        "PYSEC-2026-3697",
+        "PYSEC-2026-3698",
+        "PYSEC-2026-3699",
+        "PYSEC-2026-3923"
+      ],
+      "urllib3==2.7.0": [
+        "GHSA-8988-9cw3-xx77",
+        "GHSA-gh4c-6fx4-qh6g",
+        "GHSA-vxq7-64xx-v4gw",
+        "PYSEC-2026-4175",
+        "PYSEC-2026-4176",
+        "PYSEC-2026-4177"
+      ]
+    }
+  },
+  "imports": [
+    {
+      "line": 8,
+      "symbol": [
+        "datetime.datetime",
+        "datetime.timedelta",
+        "datetime.timezone"
+      ]
+    },
+    {
+      "line": 9,
+      "symbol": [
+        "re"
+      ]
+    },
+    {
+      "line": 51,
+      "symbol": [
+        "airflow.sdk.DAG"
+      ]
+    },
+    {
+      "line": 52,
+      "symbol": [
+        "airflow.providers.cncf.kubernetes.operators.pod.KubernetesPodOperator"
+      ]
+    }
+  ],
+  "top_level_ast": [
+    {
+      "node": "Expr",
+      "line": 1
+    },
+    {
+      "node": "ImportFrom",
+      "line": 8
+    },
+    {
+      "node": "Import",
+      "line": 9
+    },
+    {
+      "node": "FunctionDef",
+      "line": 12
+    },
+    {
+      "node": "FunctionDef",
+      "line": 22
+    }
+  ],
+  "task": {
+    "name": "dbt_build",
+    "operator": "KubernetesPodOperator",
+    "lines": "57–80",
+    "identity": "account/region ECR SHA-256, namespace, ServiceAccount, role and Kubernetes connection"
+  },
+  "binding_caveat": "The role ARN is validated for the account and is not passed to KPO. External ServiceAccount/IRSA provisioning must prove E072. No deployment caller or global DAG object in this candidate.",
+  "required_runtime": [
+    "pinned CNCF provider closure or independently supported compatible equivalent",
+    "exact reviewed E072 registration and binding",
+    "scoped Kubernetes API and image access plus pod IRSA and actual dbt project/package closure",
+    "isolated offline import decision and any runtime witness required by the original contract"
+  ],
+  "finding_scope": [
+    "Static module has stdlib imports and declarations only. Constructor makes no direct HTTP/AWS call; the task launches through Kubernetes and the runtime has additional attack surfaces.",
+    "No direct CLI token API, network HTTP client, SQL parser, or template-input call from this source. Retained PyJWT/aiohttp/urllib3/sqlparse findings still apply to review of the full managed runtime and provider closure. Last published limited isolated assessment is narrower than actual Airflow DAG import.",
+    "B01 BLOCKING_SECURITY HOLD; A3 Runtime NOT_TESTED."
+  ]
+}

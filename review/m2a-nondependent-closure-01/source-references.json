@@ -1,0 +1,129 @@
+{
+  "fixed_sources": {
+    "review/q2r-artifact-qualification-02/codex-handover.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "ad6e8e363dd20cd9fca31461a128d746879c6bd9df5b730903ca7d539253599b"
+    },
+    "review/q2r-artifact-qualification-02/dagtest-3.3.1.lock.txt": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce"
+    },
+    "review/q2r-artifact-qualification-02/mwaa-b01-candidate.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "3ee2551c538dbceccc15703bde1800d251260712c8e7cfc6da738d3a8409cc1a"
+    },
+    "review/q2r-artifact-qualification-03/remaining-gates.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "cf1eb91566d809e568351dc97195f3898992414deb649c7d94dc376bd507e2df"
+    },
+    "review/q2r-artifact-qualification-04/chart-oci-ledger.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "b5315e1b23a56d2a15c43815bb264451fe8c212cb966b7bce0870ea799d4323e"
+    },
+    "review/q2r-artifact-qualification-04/jdk-result.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "fbd185a03a6d1f66e4d5b337b7213fb291553dc3aabce4971daf44c077b49795"
+    },
+    "review/q2r-artifact-qualification-04/scope-and-trust.md": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "a8617b37459cb9577a114031845d6e862cd1a48682639d7f106f4505ff9c4f66"
+    },
+    "review/q2r-codex-handover-02/classification-ledger.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "2ba923dfdd6ebf89c6c0b553091a38be32828b901cf4bfc3eeac9e08db690966"
+    },
+    "review/q2r-codex-handover-02/closure-ledger.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "bfe3a6b0898843d42449a215352e18f807b3334f4439118bc5eedb709d1ce4f2"
+    },
+    "review/q2r-codex-handover-02/p1-p2-projections.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "ac63ea32f09a469b19554dbb70c31661c1c3eeea1a9ab91784d8c6cee6fb4ac5"
+    },
+    "review/q2r-codex-handover-02/readback-classification.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "9315a2e3ee982551dcf4fc3115cb2d15e67907e08aa0add2af5e495f6a3c2873"
+    },
+    "review/q2r-codex-handover-02/security-closure-candidate.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "e7eba82edc449f65ca3d54e15b1a4a64da286e40bb7f370df2cdebe8108959b6"
+    },
+    "review/q2r-scanner-cataloging-closure-01/jar-catalog-result.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "70c160003724c2bb024352f5cc86d3836e7df7334810f672fcefd05989bb7898"
+    },
+    "review/q2r-scanner-cataloging-closure-01/jar-match-result.jsonl": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "f7d0ee458d7b745388f5d6762dcf1d3e8242698d5ac155a3272fe2fa649b323c"
+    },
+    "review/q2r-scanner-cataloging-closure-01/jar-plan.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "ca5054feb6b7832be80738616048bd9040c2abaf5e19ff08379bed08856ac18b"
+    },
+    "review/q2r-v06-oci-os-closure-03/f11-result.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "9bee55b292ddc0d07c98535ca614dfd768706ca42a255c381f1d59b06166537c"
+    },
+    "review/q2r-v06-residual-closure-02/axios-bundle-binding.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "39d9d2a5038bb33e27a87c68440803eceb211190a4ebbed94a8d226569db4fba"
+    },
+    "review/q2r-v06-residual-closure-02/stereo-identity.json": {
+      "commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+      "sha256": "d937b5a1d6d8f11de241dfc451510886b3e7f21fd733eecba8f54bb379e8d2e9"
+    },
+    "M1/COMPLETION/20261201/M1_Completion_Decision.json": {
+      "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "sha256": "7ee572798d1c443556bcad9773c731f1318a99bdd02ffe22b14c29877c787bdb"
+    },
+    "M1/OD-HO-06/REG-V4/OD_HO_06_Decision.json": {
+      "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "sha256": "8525a945ef5796b37ac0593644d9eb377ca46a6b94069a866ec16ad853f58f0c"
+    },
+    "M1/CI-FIX-REG-R2/20261201/ACCEPT/REG_R2_Acceptance.json": {
+      "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "sha256": "1a8457e2ea4a40c6f02470dbfecdd3a8e044ed34ec876d61767f5115e3719b51"
+    },
+    "M1/CI-FIX-REG-R2/20261201/PREPR/Security_Record_Original.json": {
+      "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "sha256": "8bd5952209feb4548fce33e6d32a473d9778fc50cb8a1fee86fd12d13e068056"
+    },
+    "M1/CI-CONS-01/20261201/POSTMERGE/CI_CONS_01_Acceptance_Decision.json": {
+      "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "sha256": "a7ea162ce7a376f34f1306ecffefdcf044e746596cbdefe1a0b4bcdca93fc3eb"
+    },
+    "M1/CI-CONS-01/20261201/PREPR/Security_Record_Original.json": {
+      "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+      "sha256": "b195f563794f334dbcb33c3be5a20dee8af897f49b2dfaa000cc669f601bb2b9"
+    }
+  },
+  "policy_pdf_hash": "99c694d8b9bd516f63f9d5c11d666ebed412e4aa62f50e54cbc69defae7d94c6",
+  "embedded_manifest_hash": "60ce3bf5c5efb2925e95b934f5b6d9d1b011a8df242c0e9a397084f541c62b36",
+  "retained_oci_source_receipts": {
+    "sha256": "003735c7e7c28ff170209555242e946dff7bad434be19292da76fe991f400b91",
+    "members_verified": 14
+  },
+  "artifact_availability": [
+    {
+      "name": "kube-state-metrics fixed descriptors 3 and small layers 13",
+      "holder": "Codex private Scratch",
+      "receipt_path": "review/q2r-v06-oci-os-closure-03/design-and-pins.json",
+      "large_layer": "NOT_ACQUIRED",
+      "complete_layout": "NOT_CREATED"
+    },
+    {
+      "name": "axios official tarball, fixed Action originals and private SBOM",
+      "holder": "Codex private Scratch",
+      "receipt_path": "review/q2r-v06-oci-os-closure-03/f11-result.json"
+    },
+    {
+      "name": "Glue / Lenses original assets",
+      "holder": "Codex private Scratch",
+      "receipt_path": "b06-static-and-findings.json"
+    },
+    {
+      "name": "Historical DB and complete prior OCI layout",
+      "availability": "not available as a retained current complete layout or DB; preserve historical receipts"
+    }
+  ]
+}

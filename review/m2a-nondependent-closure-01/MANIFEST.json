@@ -1,0 +1,81 @@
+{
+  "decision": "OD-M2A-NONDEPENDENT-CLOSURE-01",
+  "disposition": "LOCAL_REVIEW_CANDIDATE",
+  "base_commit": "623f98570fc31f7c666fc29ab7e58ad51f586a80",
+  "base_tree": "387b53c61b29e74240fd5e088ca1850e76ba63c4",
+  "directory": "review/m2a-nondependent-closure-01",
+  "full_security_status": "HOLD",
+  "original_implementation": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+  "entries": [
+    {
+      "path": "a3-b01.json",
+      "mode": "100644",
+      "size_bytes": 6133,
+      "sha256": "7cefa8dcad6c35dd676503dd12df51d656d75784e4c277a35c2e92f84e22f493",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "b06-static-and-findings.json",
+      "mode": "100644",
+      "size_bytes": 48776,
+      "sha256": "969c2988ff4b84ea25141de43e145cd6fa3ae8a2f1e428405b972c265b152ef9",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "b07-action-findings.json",
+      "mode": "100644",
+      "size_bytes": 37199,
+      "sha256": "4ee90415d8766bdc9e10815dae49ae7a40ba086c6f1b996593705ac95c5a94be",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "chart-oci-33.json",
+      "mode": "100644",
+      "size_bytes": 169270,
+      "sha256": "8d39dfb15d9a0eedd50dae2f7aab13f172b3db825337e4b9198f0c1de3fd3aef",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "gates-and-next.md",
+      "mode": "100644",
+      "size_bytes": 4575,
+      "sha256": "892bff640687ba03486a68c5ac05275c5f5a499858be19483d74795dc95a9e42",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "handover.md",
+      "mode": "100644",
+      "size_bytes": 3702,
+      "sha256": "3822d0ae22433f3932de650896de39a0acfbc35d4a566c6157d0511c96f844c1",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "m2a-tree-and-scope.json",
+      "mode": "100644",
+      "size_bytes": 347510,
+      "sha256": "68512d42829f2f73c3b0906ad230180d036768d1f237e82b7eeeca684312a596",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "oci-virtual-root-design.md",
+      "mode": "100644",
+      "size_bytes": 4051,
+      "sha256": "c12eb9a71921f39a431f163101cb18e1d59def68bdd9b1c37ef1818e0f7223b2",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "self-review.md",
+      "mode": "100644",
+      "size_bytes": 1906,
+      "sha256": "7b1a1ee412fa7aa42c79121194fd9660c3acd744a2f3a3a55ee2e27198b678f8",
+      "role": "authored review evidence and fixed references"
+    },
+    {
+      "path": "source-references.json",
+      "mode": "100644",
+      "size_bytes": 6414,
+      "sha256": "0822246651a709f969ee0842f9fe322c5c81f487bdbd0424823da7ef935539cf",
+      "role": "authored review evidence and fixed references"
+    }
+  ]
+}

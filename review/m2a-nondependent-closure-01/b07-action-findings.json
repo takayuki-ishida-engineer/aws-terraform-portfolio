@@ -1,0 +1,935 @@
+{
+  "fixed_action": "hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e",
+  "sha256_of_retained_report": "b3c5033ae34719d3abe5326ad6780c858ae748faf1bde7aeeffdde701233ca77",
+  "source_anchors": [
+    "action.yml:20–22",
+    "dist/index.js:130–158,6086,6193–6200,6249–6265,48964,52121",
+    ".github/workflows/pr-safety-ci.yml:12–17,374–385",
+    ".github/workflows/terraform-offline-ci.yml:294–305"
+  ],
+  "axios_count": 20,
+  "total_setup_lock_findings": 38,
+  "finding_rows": [
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101898",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101898",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "Explicit HTTP/2 version/config path is absent from the fixed request wrapper; Node adapter defaults to HTTP/1.",
+      "official": {
+        "ghsa_id": "GHSA-3pq3-5fj3-cg6v",
+        "summary": "Axios: HTTP/2 adapter bypasses configured DNS lookup and proxy controls",
+        "severity": "high",
+        "html_url": "https://github.com/advisories/GHSA-3pq3-5fj3-cg6v",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.13.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "545f42b03bd85a3032d1d5a6c2019863c047f61b087005f1e6cffe06aea89451"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101899",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101899",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Need exact ambient proxy/NO_PROXY and inherited config constraints.",
+      "official": {
+        "ghsa_id": "GHSA-44g4-m2mj-wpvx",
+        "summary": "Axios: CIDR-form NO_PROXY entries are ignored, causing proxy exclusion bypass for internal IP ranges",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-44g4-m2mj-wpvx",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "7d7e784498b7d1883f3cee1043dcec5f62dbdf22c95e180acfc8994d07568a81"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101900",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101900",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Need independent adapter selection and bootstrap trust proof to exclude fetch path.",
+      "official": {
+        "ghsa_id": "GHSA-4hqw-qxg8-jxx2",
+        "summary": "Axios: Fetch Adapter Header Injection via Inherited FormData getHeaders",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-4hqw-qxg8-jxx2",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.12.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "5f38844f5bfcd06ad2b9b89d8f01c9e5f7c60fef7029583bcc513462d2a52a34"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101901",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101901",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "Fixed wrapper omits HTTP/2 config and uses the default HTTP/1 path.",
+      "official": {
+        "ghsa_id": "GHSA-542g-h47m-68v8",
+        "summary": "Axios: Denial of Service via Unhandled 'error' Event in HTTP/2 ClientHttp2Session Initialization",
+        "severity": "high",
+        "html_url": "https://github.com/advisories/GHSA-542g-h47m-68v8",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.13.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "d450adb8dccbc695f9a3f9980749b96b4c79cf4306107e75567e0e0b0fccdd1d"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101902",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "0.34.0, 1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101902",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "GET is explicit at caller, but inherited-config handling must be bound for this finding.",
+      "official": {
+        "ghsa_id": "GHSA-9fr6-4gfg-395g",
+        "summary": "Axios: Prototype-Pollution Gadget in the Default Instance Allows Inherited Object.prototype.method to Override HTTP Method",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-9fr6-4gfg-395g",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.34.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.27.2, < 0.34.0"
+          },
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.0.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "aedd344b73dfd912da0e3f568780ae099aa619b252556a33217b38b708bb93d4"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101904",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101904",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "No caller-supplied headers in workflow. Need full module graph for header trust and config prerequisites.",
+      "official": {
+        "ghsa_id": "GHSA-j8rh-479h-cp32",
+        "summary": "Axios: Header Injection via Inherited headers After Minimal Interceptor",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-j8rh-479h-cp32",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.0.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "7108b398f86beb0dce9282130f69a1fad78c315fb8bd551a1161889736953d2b"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101905",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101905",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin the effective Node agent and trusted configuration through redirects.",
+      "official": {
+        "ghsa_id": "GHSA-m8m8-qj5v-23w3",
+        "summary": "Axios: Node HTTP adapter prototype-pollution gadget allows request socket hijack via inherited createConnection",
+        "severity": "high",
+        "html_url": "https://github.com/advisories/GHSA-m8m8-qj5v-23w3",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.2, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "b8807c2bbaa7c9699bc7da658b73571acd9718887f91f13928976be8b0c3a0f1"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101906",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101906",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "HTTPS starting URL is fixed. Real redirect trust policy remains to be verified.",
+      "official": {
+        "ghsa_id": "GHSA-mghh-pgcx-3jjj",
+        "summary": "Axios: ReDoS (O(N²)) in shouldBypassProxy host normalization, reachable via untrusted redirect Location",
+        "severity": "high",
+        "html_url": "https://github.com/advisories/GHSA-mghh-pgcx-3jjj",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "a9557fc0346dc35b94261fd5d3dc012fbdf2c8fe275c5c4e130e1986e212919c"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101908",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101908",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Need independent adapter selection and bootstrap trust proof to exclude fetch path.",
+      "official": {
+        "ghsa_id": "GHSA-vh66-26gq-q6x8",
+        "summary": "Axios: Prototype pollution gadget in fetch adapter can alter outbound requests",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-vh66-26gq-q6x8",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.7.0, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "9a06a8b550dc2077b1b62233e5c4b8bc6f6b66be203db830ec679292a8c12b03"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-101909",
+      "severity": "HIGH",
+      "fixed_version_advisory": "0.34.0, 1.20.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-101909",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "Fixed GET takes no caller data and never uses the form serializer.",
+      "official": {
+        "ghsa_id": "GHSA-x97p-jq2g-jp4f",
+        "summary": "Axios: Prototype Pollution Gadget in axios toFormData Options",
+        "severity": "high",
+        "html_url": "https://github.com/advisories/GHSA-x97p-jq2g-jp4f",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.34.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.28.0, < 0.34.0"
+          },
+          {
+            "first_patched_version": "1.20.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.1, < 1.20.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "40b887b2ffd4dc78e4afa64980e2fe72918ad268afb80cc1c19741d5eb2c906a"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67312",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "0.33.0, 1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67312",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "Fixed GET takes no request data and never uses form-data processing.",
+      "official": {
+        "ghsa_id": "GHSA-pmv8-rq9r-6j72",
+        "summary": "Axios: Deep formToJSON Key Recursion Can Cause Denial of Service",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-pmv8-rq9r-6j72",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.28.0, < 0.33.0"
+          },
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.0.0, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "6711427173745acf7c038cda2519c430c30f963f7f3e94f22fc2c226f4d43c47"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67313",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "0.33.0, 1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67313",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "Fixed GET takes no request data and never uses form-data processing.",
+      "official": {
+        "ghsa_id": "GHSA-42h9-826w-cgv3",
+        "summary": "Axios: Excessive recursion in formDataToJSON can cause denial of service",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-42h9-826w-cgv3",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.28.0, < 0.33.0"
+          },
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.0.0, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "163a18fd175e9dace21e502327b61f6e82db4ec4ae37e507f751e2c27e616bd9"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67314",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67314",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "No Axios auth supplied in fixed wrapper. Object/config trust precondition unresolved.",
+      "official": {
+        "ghsa_id": "GHSA-xj6q-8x83-jv6g",
+        "summary": "Axios: Prototype pollution auth subfields can inject Basic auth",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-xj6q-8x83-jv6g",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.2, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "7b051c0da1b5009559373fee021e66fd8044ddc49aa7277b70d8ecb7ad8ac07c"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67315",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.18.0, 0.33.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67315",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Proxy and redirect/NO_PROXY assumptions require actual trusted runner boundary.",
+      "official": {
+        "ghsa_id": "GHSA-f4gw-2p7v-4548",
+        "summary": "Axios: NO_PROXY bypass for 0.0.0.0 local addresses in axios",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-f4gw-2p7v-4548",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.0, < 1.18.0"
+          },
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.31.0, < 0.33.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "b50faea09d7220d9de290185d0b0a39c868669d568106aebb9e5c3fba9137eda"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67316",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.18.0, 0.33.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67316",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Confirm complete production module graph excludes ambient object/config mutation.",
+      "official": {
+        "ghsa_id": "GHSA-mmx7-hfxf-jppx",
+        "summary": "Axios: Prototype pollution gadgets can alter axios request construction",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-mmx7-hfxf-jppx",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.0.0, < 1.18.0"
+          },
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": "< 0.33.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "173e216ff98129ee0157c47c804e6485c52c67a3d1d8ff70e1fbc99467185137"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67317",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67317",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "No outbound ReadableStream body is constructed on the bound release-index GET.",
+      "official": {
+        "ghsa_id": "GHSA-jqh4-m9w3-8hp9",
+        "summary": "Axios: Fetch adapter `ReadableStream` uploads bypass `maxBodyLength`",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-jqh4-m9w3-8hp9",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.7.0, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "7e8f91bd1d21757cbd407618f03d12aeb106aed78126587bb1c0e5fdb440956f"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67318",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67318",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "HTTP/2 request and caller-provided streamed request body are both absent on release-index GET.",
+      "official": {
+        "ghsa_id": "GHSA-mwf2-3pr3-8698",
+        "summary": "Axios: HTTP/2 streamed uploads bypass `maxBodyLength`",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-mwf2-3pr3-8698",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.13.0, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "f827848b52d13c6bab361c5a4a0e529324a0fbbdace6753424da5964117242ca"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67319",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "0.33.0, 1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67319",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Need official affected code-path mapping for fixed production module and bootstrap trust.",
+      "official": {
+        "ghsa_id": "GHSA-7q8q-rj6j-mhjq",
+        "summary": "Axios: Nested axios option objects can consume polluted prototype values",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-7q8q-rj6j-mhjq",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.8.0, < 0.33.0"
+          },
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.0.0, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "abb8ba8d8bed5b9a19164fc0edfb51e97d5090f4681cd0d036a4ee5921b822e9"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67320",
+      "severity": "HIGH",
+      "fixed_version_advisory": "0.33.0, 1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67320",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "NOT_AFFECTED_SCOPED",
+      "rationale": "Retained official GHSA requires an interceptor to replace the merged request config for the described bypass. Fixed instance has no request interceptor registration, calls a fixed HTTPS index, adds only User-Agent, and supplies no explicit Terraform credential token. Proxy inputs can exist on a runner and are not assumed empty.",
+      "official": {
+        "ghsa_id": "GHSA-gcfj-64vw-6mp9",
+        "summary": "Axios Node HTTP adapter can use an inherited proxy after interceptor config cloning",
+        "severity": "high",
+        "html_url": "https://github.com/advisories/GHSA-gcfj-64vw-6mp9",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.31.1, < 0.33.0"
+          },
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.2, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "b9d71c5246f6f3a13188e40e6136a0d1e9ef1cc91bd85120c4aad1123e217b99"
+    },
+    {
+      "package": "axios",
+      "version": "1.16.0",
+      "id": "CVE-2026-67321",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "0.33.0, 1.18.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-67321",
+      "scope": "fixed release-index request",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "No caller-provided body, but the actual affected serialization path still needs official-scope binding.",
+      "official": {
+        "ghsa_id": "GHSA-hcpx-6fm6-wx23",
+        "summary": "Axios form serializer maxDepth bypass via {} metatoken",
+        "severity": "medium",
+        "html_url": "https://github.com/advisories/GHSA-hcpx-6fm6-wx23",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "0.33.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 0.31.1, < 0.33.0"
+          },
+          {
+            "first_patched_version": "1.18.0",
+            "package": {
+              "ecosystem": "npm",
+              "name": "axios"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": ">= 1.15.1, < 1.18.0"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "9730f3a13ec8b6ceebbcaf44ff2ca0b957d89303ae2c7991828aaf6370f90ccc"
+    },
+    {
+      "package": "follow-redirects",
+      "version": "1.16.0",
+      "id": "CVE-2026-111755",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.16.1",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-111755",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "follow-redirects",
+      "version": "1.16.0",
+      "id": "CVE-2026-111756",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.16.1",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-111756",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "follow-redirects",
+      "version": "1.16.0",
+      "id": "CVE-2026-116689",
+      "severity": "HIGH",
+      "fixed_version_advisory": "1.16.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-116689",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "form-data",
+      "version": "4.0.5",
+      "id": "CVE-2026-12143",
+      "severity": "HIGH",
+      "fixed_version_advisory": "2.5.6, 3.0.5, 4.0.6",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-12143",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-109383",
+      "severity": "HIGH",
+      "fixed_version_advisory": "6.29.1, 7.30.1, 8.12.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-109383",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-109869",
+      "severity": "HIGH",
+      "fixed_version_advisory": "6.29.1, 7.30.1, 8.12.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-109869",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-109924",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "6.29.1, 7.30.1, 8.12.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-109924",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-109932",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "6.29.1, 7.30.1, 8.12.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-109932",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-11525",
+      "severity": "LOW",
+      "fixed_version_advisory": "6.27.0, 7.28.0, 8.5.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-11525",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-12151",
+      "severity": "HIGH",
+      "fixed_version_advisory": "6.27.0, 7.28.0, 8.5.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-12151",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-15157",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "6.28.0, 7.29.0, 8.9.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-15157",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-16728",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "6.28.0, 7.29.0, 8.9.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-16728",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-16729",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "6.28.0, 7.29.0, 8.9.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-16729",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-18540",
+      "severity": "LOW",
+      "fixed_version_advisory": "6.28.1, 7.29.1, 8.10.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-18540",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-19534",
+      "severity": "HIGH",
+      "fixed_version_advisory": "6.28.1, 7.29.1, 8.10.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-19534",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-6733",
+      "severity": "LOW",
+      "fixed_version_advisory": "6.27.0, 7.28.0, 8.5.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-6733",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-87018",
+      "severity": "HIGH",
+      "fixed_version_advisory": "6.29.1, 7.30.1, 8.12.2",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-87018",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    },
+    {
+      "package": "undici",
+      "version": "6.24.1",
+      "id": "CVE-2026-9679",
+      "severity": "MEDIUM",
+      "fixed_version_advisory": "6.27.0, 7.28.0, 8.5.0",
+      "advisory_url": "https://avd.aquasec.com/nvd/cve-2026-9679",
+      "scope": "historical lock match, bundle identity unresolved",
+      "disposition_candidate": "UNDER_INVESTIGATION",
+      "rationale": "Pin actual distributed module version and affected path before applying a lock-level advisory."
+    }
+  ],
+  "f11_reused": {
+    "F11": "PASS",
+    "scope": "Retained Bundle-bound official metadata only",
+    "capture_sha256": "51e98c05acbd0c69c0fec1069ae67e5cbb77de234ff9353050c477d3d5f6d390",
+    "matches": [
+      {
+        "name": "axios",
+        "version": "1.16.0",
+        "purl": "pkg:npm/axios@1.16.0",
+        "id": "GHSA-gcfj-64vw-6mp9",
+        "aliases": [
+          "CVE-2026-67320"
+        ]
+      }
+    ],
+    "effective_cataloger": {
+      "requested": {
+        "default": [
+          "javascript-package-cataloger"
+        ],
+        "removal": [
+          "deb-archive-cataloger",
+          "file"
+        ]
+      },
+      "used": [
+        "javascript-package-cataloger"
+      ]
+    },
+    "executed_utc": "2026-12-02T22:51:55.870256+00:00",
+    "new_scanner_runs": 0,
+    "direct_bundle_cataloging": false,
+    "git_tree_receipt": [
+      {
+        "path": "action.yml",
+        "git_blob": "ef1cd42b799c7e9ebadc004874225d75c162887d",
+        "mode": "100644",
+        "size": 1410,
+        "sha256": "58857435ba4ba181aed7b2af574bc947afd723f680dd0db40752f4acb714d651"
+      },
+      {
+        "path": "dist/index.js",
+        "git_blob": "22e9073ce92922b73befce7551cd3e4e594026c4",
+        "mode": "100644",
+        "size": 2423395,
+        "sha256": "52c9c8e12291795eebab7b0b59976eb5bce06adffe7bcd9d6177d06b6480be00"
+      },
+      {
+        "path": "package-lock.json",
+        "git_blob": "1443c79ca9cd5a072cb973814ee6d502e6716667",
+        "mode": "100644",
+        "size": 273257,
+        "sha256": "4252300c85533172fd616bc5d28cf12e540c80748098e2104dd404cbdc6653a7"
+      }
+    ],
+    "package_json_sha256": "ee55b586acc0b267a95faa5ae9b66727bfd48f9940e4b69ccd2f70c4ef34259a",
+    "binding_receipt_sha256": "39d9d2a5038bb33e27a87c68440803eceb211190a4ebbed94a8d226569db4fba",
+    "capture_receipt_sha256": "c57d28ab5240e9fbe13fa4f0c73bc24bfe4d594161d244060c7b21a0537f7131",
+    "matching_receipt_sha256": "1c5136beeb1376fc69d699b9111c7091072ead5ce181453f0a831be58e04fe02"
+  },
+  "independence": "Static source mapping. Scoped rows are limited candidates; no runtime proof or formal disposition.",
+  "other_blockers": "Checkout undici version unbound in actual bundle; follow-redirects/form-data/undici setup lock data do not establish shipped identity. No fixed or residual-risk waivers issued."
+}

@@ -1,0 +1,1139 @@
+{
+  "match_count": 94,
+  "exact_subject_package_version_advisory_tuples": 94,
+  "duplicate_rows": 0,
+  "alias_accounting": "Match capture only includes triples. Do not merge CVE/GHSA IDs without official Alias set; do not merge artifacts or package versions.",
+  "priority": "Start with actual Snappy artifact/wrapper and Kafka/Connect binding; bind matched High findings against canonical Maven group/artifact/version and actual managed load order. No new mitigation or risk disposition.",
+  "finding_rows": [
+    {
+      "subject": "glue",
+      "package": "commons-lang3",
+      "version": "3.8.1",
+      "advisory": "GHSA-j288-q9x7-2f5v",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "guava",
+      "version": "32.0.0-jre",
+      "advisory": "GHSA-xxph-c9ww-hj94",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "json",
+      "version": "20231013",
+      "advisory": "GHSA-ghc9-756g-vrcv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "lz4-java",
+      "version": "1.10.2",
+      "advisory": "GHSA-343h-94h5-c4wr",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "lz4-java",
+      "version": "1.10.2",
+      "advisory": "GHSA-4v53-57pg-c464",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "lz4-java",
+      "version": "1.10.2",
+      "advisory": "GHSA-6cx8-rjf8-pr8g",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "lz4-java",
+      "version": "1.10.2",
+      "advisory": "GHSA-gm45-99xc-r7wv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "lz4-java",
+      "version": "1.10.2",
+      "advisory": "GHSA-mcr4-qmvw-px4g",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "glue",
+      "package": "lz4-java",
+      "version": "1.10.2",
+      "advisory": "GHSA-xx22-p4ch-683r",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "aircompressor",
+      "version": "2.0.2",
+      "advisory": "GHSA-vx9q-rhv9-3jvg",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "bcprov-jdk15on",
+      "version": "1.70",
+      "advisory": "GHSA-4h8f-2wvx-gg5w",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "bcprov-jdk15on",
+      "version": "1.70",
+      "advisory": "GHSA-8xfc-gm6g-vgpv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "bcprov-jdk15on",
+      "version": "1.70",
+      "advisory": "GHSA-hr8g-6v94-x4m9",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "bcprov-jdk15on",
+      "version": "1.70",
+      "advisory": "GHSA-v435-xc8x-wvr9",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "commons-configuration2",
+      "version": "2.12.0",
+      "advisory": "GHSA-337m-mw94-2v6g",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "commons-lang3",
+      "version": "3.17.0",
+      "advisory": "GHSA-j288-q9x7-2f5v",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "guava",
+      "version": "33.3.1-jre",
+      "advisory": "GHSA-xxph-c9ww-hj94",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "httpclient5",
+      "version": "5.5",
+      "advisory": "GHSA-hjcp-jmpx-g3qm",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "httpcore5",
+      "version": "5.3.4",
+      "advisory": "GHSA-hf6x-8p5f-cgmf",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "httpcore5-h2",
+      "version": "5.3.4",
+      "advisory": "GHSA-v3jc-474w-2wm6",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-core",
+      "version": "2.19.1",
+      "advisory": "GHSA-72hv-8253-57qq",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-core",
+      "version": "2.19.1",
+      "advisory": "GHSA-7hhh-6rmp-j9qf",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-core",
+      "version": "2.19.1",
+      "advisory": "GHSA-p6pp-m3f8-5c89",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-core",
+      "version": "2.19.1",
+      "advisory": "GHSA-r7wm-3cxj-wff9",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-3pjw-73gf-8qr5",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-5gvw-p9qm-jgwh",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-5jmj-h7xm-6q6v",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-cxp5-3px4-pw24",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-gx83-3vf8-gh7j",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-hgj6-7826-r7m5",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-j3rv-43j4-c7qm",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-q4xh-88c3-wmh7",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-rmj7-2vxq-3g9f",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-vvgp-rfg2-7rr6",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-wjgm-6hv5-3cvf",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jackson-databind",
+      "version": "2.19.1",
+      "advisory": "GHSA-wv8q-qhhj-9h54",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jawn-parser_2.13",
+      "version": "1.2.0",
+      "advisory": "GHSA-cc4v-rvgp-2pf3",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jawn-parser_2.13",
+      "version": "1.2.0",
+      "advisory": "GHSA-vc89-hccf-rq55",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "jawn-parser_2.13",
+      "version": "1.2.0",
+      "advisory": "GHSA-w4cm-gvhj-cgw6",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "json",
+      "version": "20250107",
+      "advisory": "GHSA-ghc9-756g-vrcv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "kerby-asn1",
+      "version": "2.0.3",
+      "advisory": "GHSA-x6vc-x4v4-hjhr",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "log4j-api",
+      "version": "2.25.0",
+      "advisory": "GHSA-qv9r-c865-cp47",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "logback-core",
+      "version": "1.5.18",
+      "advisory": "GHSA-25qh-j22f-pwp8",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "logback-core",
+      "version": "1.5.18",
+      "advisory": "GHSA-jhq6-gfmj-v8fx",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "logback-core",
+      "version": "1.5.18",
+      "advisory": "GHSA-p47f-322f-whfh",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "logback-core",
+      "version": "1.5.18",
+      "advisory": "GHSA-qqpg-mvqg-649v",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-343h-94h5-c4wr",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-4v53-57pg-c464",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-6cx8-rjf8-pr8g",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-cmp6-m4wj-q63q",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-gm45-99xc-r7wv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-mcr4-qmvw-px4g",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-vqf4-7m7x-wgfc",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "lz4-java",
+      "version": "1.8.0",
+      "advisory": "GHSA-xx22-p4ch-683r",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-compression",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-3p8m-j85q-pgmj",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-compression",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-558v-64gr-wgg4",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-compression",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-mj4r-2hfc-f8p6",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-38f8-5428-x5cv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-4mp9-239f-g9hg",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-57rv-r2g8-2cj3",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-6cqp-g7gg-8hr5",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-6jqx-86gh-f27w",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-84h7-rjj3-6jx4",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-8c42-7qj2-3j46",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-f6hv-jmp6-3vwv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-fghv-69vj-qj49",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-gcjf-9mgh-3p7g",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-hvcg-qmg6-jm4c",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-jppx-w49h-x2qq",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-m4cv-j2px-7723",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-mvh2-crg5-v77c",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-pwqr-wmgm-9rr8",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-q4f6-jm68-57ww",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-v8h7-rr48-vmmv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-xxqh-mfjm-7mv9",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-563q-j3cm-6jxm",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-5x3r-wrvg-rp6q",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-93wv-jw9v-4972",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-c2gf-v879-257j",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-c69g-56f8-xwqj",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-f6hv-jmp6-3vwv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-prj3-ccx8-p6x4",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "advisory": "GHSA-w9fj-cfpg-grvv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-handler",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-3qp7-7mw8-wx86",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-handler",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-c4c3-7fpv-j4q5",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-handler",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-c653-97m9-rcg9",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-handler",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-fccg-mwvh-qqg4",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "netty-handler",
+      "version": "4.2.2.Final",
+      "advisory": "GHSA-x4gw-5cx5-pgmh",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "snappy-java",
+      "version": "1.1.10.7",
+      "advisory": "GHSA-gwq9-9ffj-mvrv",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Matcher version 1.1.10.7 is not yet bound to 40 embedded Java fingerprints. Native 1.1.10 and build declaration 1.1.10.5 are different identity surfaces. Compare independently pinned upstream wrapper classes and specific Worker loaded API before applying the advisory.",
+      "official": {
+        "cve_id": "CVE-2026-93451",
+        "ghsa_id": "GHSA-gwq9-9ffj-mvrv",
+        "html_url": "https://github.com/advisories/GHSA-gwq9-9ffj-mvrv",
+        "severity": "high",
+        "summary": "snappy-java: Heap buffer overflow in Snappy.uncompress*Array typed-array methods",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.1.10.9",
+            "package": {
+              "ecosystem": "maven",
+              "name": "org.xerial.snappy:snappy-java"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": "<= 1.1.10.8"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "e31d3e6cf59ccf725c2e0216304b38ae2a93c1aaaa8f2cf1c09378b1cbf50556"
+    },
+    {
+      "subject": "lenses",
+      "package": "snappy-java",
+      "version": "1.1.10.7",
+      "advisory": "GHSA-q233-g92q-qxp6",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Matcher version 1.1.10.7 is not yet bound to 40 embedded Java fingerprints. Native 1.1.10 and build declaration 1.1.10.5 are different identity surfaces. Compare independently pinned upstream wrapper classes and specific Worker loaded API before applying the advisory.",
+      "official": {
+        "cve_id": "CVE-2026-108106",
+        "ghsa_id": "GHSA-q233-g92q-qxp6",
+        "html_url": "https://github.com/advisories/GHSA-q233-g92q-qxp6",
+        "severity": "high",
+        "summary": "snappy-java: Unbounded memory allocation from attacker-declared uncompressed lengtha",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.1.10.9",
+            "package": {
+              "ecosystem": "maven",
+              "name": "org.xerial.snappy:snappy-java"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": "<= 1.1.10.8"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "bd1005e12f5264f30bec53678a9522942b0dab7bf6d481077775d2501328e36f"
+    },
+    {
+      "subject": "lenses",
+      "package": "snappy-java",
+      "version": "1.1.10.7",
+      "advisory": "GHSA-xqrx-qh46-34m7",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Matcher version 1.1.10.7 is not yet bound to 40 embedded Java fingerprints. Native 1.1.10 and build declaration 1.1.10.5 are different identity surfaces. Compare independently pinned upstream wrapper classes and specific Worker loaded API before applying the advisory.",
+      "official": {
+        "cve_id": "CVE-2026-116590",
+        "ghsa_id": "GHSA-xqrx-qh46-34m7",
+        "html_url": "https://github.com/advisories/GHSA-xqrx-qh46-34m7",
+        "severity": "medium",
+        "summary": "snappy-java: JVM crash from unchecked ranges in Snappy.arrayCopy and SnappyOutputStream.rawWrite",
+        "vulnerabilities": [
+          {
+            "first_patched_version": "1.1.10.9",
+            "package": {
+              "ecosystem": "maven",
+              "name": "org.xerial.snappy:snappy-java"
+            },
+            "vulnerable_functions": [],
+            "vulnerable_version_range": "<= 1.1.10.8"
+          }
+        ]
+      },
+      "official_normalized_receipt_sha256": "7aa243733f2ca649b27ca664241d84e0eeb39e59bdb449e27f71017c0e337d4e"
+    },
+    {
+      "subject": "lenses",
+      "package": "zookeeper",
+      "version": "3.8.3",
+      "advisory": "GHSA-7xrh-hqfc-g7qr",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "zookeeper",
+      "version": "3.8.3",
+      "advisory": "GHSA-crhr-qqj8-rpxc",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    },
+    {
+      "subject": "lenses",
+      "package": "zookeeper",
+      "version": "3.8.3",
+      "advisory": "GHSA-r978-9m6m-6gm6",
+      "count": 1,
+      "disposition": "UNDER_INVESTIGATION",
+      "next": "Bind shading/loaded class and runtime entry to retained advisory; exact matching is package evidence. Check section notes for priority."
+    }
+  ],
+  "snappy_wrapper_40": {
+    "org/xerial/snappy/BitShuffle.class": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+    "org/xerial/snappy/BitShuffleNative.class": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+    "org/xerial/snappy/BitShuffleType.class": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+    "org/xerial/snappy/OSInfo.class": "8c32a9d98c4edd708365b452a4d3050ce42e89ed8dc8f4328ba5f7eda35657bb",
+    "org/xerial/snappy/PureJavaCrc32C.class": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+    "org/xerial/snappy/Snappy.class": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+    "org/xerial/snappy/SnappyApi.class": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+    "org/xerial/snappy/SnappyBundleActivator.class": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+    "org/xerial/snappy/SnappyCodec.class": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+    "org/xerial/snappy/SnappyError.class": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+    "org/xerial/snappy/SnappyErrorCode.class": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+    "org/xerial/snappy/SnappyException.class": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+    "org/xerial/snappy/SnappyFramed.class": "53628582a914857a571b309bb6afe3646c95e592334bda49811b47cb58d49c41",
+    "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class": "ae22703f1ae09b53992cf01d6d29ebbdf36fae4806a76937a0be3877b5ee585d",
+    "org/xerial/snappy/SnappyFramedInputStream$FrameData.class": "576513e848b077dfd6c3483767d5b5697bac5084acd80f5e709a4d7ce37e4610",
+    "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class": "5115f695cb2fe8c1200fe7651f3a69f5156855e154d2e8d5553ae6ef02b60274",
+    "org/xerial/snappy/SnappyFramedInputStream.class": "05252ae87b113271ea352e4ac605e5b2a2d1bead9ac3536b2ee78ab333a2361f",
+    "org/xerial/snappy/SnappyFramedOutputStream.class": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+    "org/xerial/snappy/SnappyHadoopCompatibleOutputStream.class": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+    "org/xerial/snappy/SnappyIOException.class": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+    "org/xerial/snappy/SnappyInputStream.class": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+    "org/xerial/snappy/SnappyLoader.class": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+    "org/xerial/snappy/SnappyNative.class": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+    "org/xerial/snappy/SnappyOutputStream.class": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+    "org/xerial/snappy/buffer/BufferAllocator.class": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+    "org/xerial/snappy/buffer/BufferAllocatorFactory.class": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+    "org/xerial/snappy/buffer/CachedBufferAllocator$1.class": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+    "org/xerial/snappy/buffer/CachedBufferAllocator.class": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+    "org/xerial/snappy/buffer/DefaultBufferAllocator$1.class": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+    "org/xerial/snappy/buffer/DefaultBufferAllocator.class": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+    "org/xerial/snappy/pool/BufferPool.class": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+    "org/xerial/snappy/pool/CachingBufferPool$1.class": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+    "org/xerial/snappy/pool/CachingBufferPool$2.class": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+    "org/xerial/snappy/pool/CachingBufferPool$IntFunction.class": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+    "org/xerial/snappy/pool/CachingBufferPool.class": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+    "org/xerial/snappy/pool/DefaultPoolFactory.class": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+    "org/xerial/snappy/pool/DirectByteBuffers$1.class": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+    "org/xerial/snappy/pool/DirectByteBuffers$2.class": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+    "org/xerial/snappy/pool/DirectByteBuffers.class": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+    "org/xerial/snappy/pool/QuiescentBufferPool.class": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df"
+  },
+  "snappy_native_only": {
+    "embedded_version": null,
+    "declared_upstream_runtime_version": "1.1.10.5",
+    "member_sha256": "dd8fd6bcf2cd8c59fbbfc3805cf6bab2bfc57d47cf83c77063a63e1b004066a2",
+    "provenance": "embedded native version; Java wrapper metadata absent",
+    "embedded_native_version": "1.1.10"
+  },
+  "nine_byte_different": {
+    "org/apache/kafka/connect/data/ConnectSchema$1.class": {
+      "embedded_sha256": "eb1837050c1d87374305e4e6c86e42d3ed7c71573e8bf08ceb3b43ade8816172",
+      "retained_sha256": "b91491b30601f6b623b94fd0b7d56edd45a94b04f0a633fbb5e78edd265217e8",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/ConnectSchema.class": {
+      "embedded_sha256": "568e7cc4df1db64bcb0ba5851c784bfd91d80b834a61362e6a9fb5fb6d91aa40",
+      "retained_sha256": "3debea81e3417f2f978055735a19c598ef8419d79e59e8fd6dc1c3b68af2b3bd",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/SchemaBuilder.class": {
+      "embedded_sha256": "502c798c7d6af32f51d2197df947cbc724431823c1ab833e031bd71011607daf",
+      "retained_sha256": "b31969072a88b460171a9f9960dfb18760e76aff608993dafade24490bbe6c96",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/SchemaProjector.class": {
+      "embedded_sha256": "7219bd5d296b762e2105be814f8d097c186684c7e52bb3e549d60f1c503a18a1",
+      "retained_sha256": "88cbdb0d1cb14f461aea47fe5495737d8a6521ea5442dc7fab07dedf9e0ccd2a",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/Values$1.class": {
+      "embedded_sha256": "b982f4514871c979080e42e0f14ccea6ce38cccd08436533b2140bb4282ba4cb",
+      "retained_sha256": "9e0b4c7d328df75f07b96eccfef58fdabcda77c1b7cfa51876b287589f9c132f",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/Values$Parser.class": {
+      "embedded_sha256": "89f2fc51ff5ff98e1464ec6acfbfd0d4824139d45618c6db0c40da19a9882d9a",
+      "retained_sha256": "38a2da30dfdb41ccaa015b53e2f888d8857f0eea1159849202c9fa31325c09e4",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/Values$SchemaDetector.class": {
+      "embedded_sha256": "4f9ce099a7f9324175a37295d76857ced774198664551cb3c1c03fb50d2db9c1",
+      "retained_sha256": "ca7f41e7a103da2d037921586cb1df0380c0e1ba631a32c7e6ab0e5cacd5cb51",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    },
+    "org/apache/kafka/connect/data/Values.class": {
+      "embedded_sha256": "f2e0b2e948abffea143d542f44daedff97586c4a9bf60c0d7bd5bae95740ee6f",
+      "retained_sha256": "d19a69be0d6a8149427dc18f954e10b5dcbd9a0b3c7db9f5d7453bbb0b75b96e",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": [
+        [
+          "method",
+          "canParseSingleTokenLiteral",
+          "(Lorg/apache/kafka/connect/data/Values$Parser;ZLjava/lang/String;)Z"
+        ],
+        [
+          "method",
+          "commonSchemaFor",
+          "(Lorg/apache/kafka/connect/data/Schema;Lorg/apache/kafka/connect/data/SchemaAndValue;)Lorg/apache/kafka/connect/data/Schema;"
+        ],
+        [
+          "method",
+          "parse",
+          "(Lorg/apache/kafka/connect/data/Values$Parser;Z)Lorg/apache/kafka/connect/data/SchemaAndValue;"
+        ]
+      ]
+    },
+    "org/apache/kafka/connect/storage/SimpleHeaderConverter.class": {
+      "embedded_sha256": "03031a4c70f140cda027196daf5bef3ff43c88f33452ef6adc20697cf83f9bbd",
+      "retained_sha256": "7b2b4e2297fd10eb4aa12e7fe1dbf3e43b3f98695ce8d08dad67b17ee2111cad",
+      "parents_equal": true,
+      "class_flag_equal": true,
+      "major": {
+        "embedded": 52,
+        "retained": 52
+      },
+      "added_public_or_protected": [],
+      "removed_public_or_protected": []
+    }
+  },
+  "previous_reference_check": {
+    "glue": {
+      "inspected_classes": 139,
+      "direct_references_to_removed_descriptors": []
+    },
+    "lenses": {
+      "inspected_classes": 988,
+      "direct_references_to_removed_descriptors": []
+    },
+    "limits": "Reflection, native methods, worker classloader selection and actual class linkage were not exercised."
+  },
+  "same_kafka_3_9_2_reused": {
+    "version": "3.9.2",
+    "byte_matched_classes": 3849,
+    "advisory": {
+      "id": "GHSA-5qcv-4rpc-jp93",
+      "cve": "CVE-2026-35554",
+      "severity": "high",
+      "vulnerable_ranges": [
+        ">= 2.8.0, < 3.9.2",
+        ">= 4.0.0, < 4.0.2",
+        ">= 4.1.0, < 4.1.2"
+      ],
+      "conclusion": "OUTSIDE_AFFECTED_RANGE_FOR_EMBEDDED_3_9_2",
+      "effective_managed_worker_classpath": "NOT_TESTED"
+    }
+  },
+  "jdk": {
+    "status": "PASS_JDK_ONLY",
+    "sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4"
+  },
+  "classloader": "HOLD; local JDK standalone qualification complete. Static evidence cannot establish worker parent/child precedence, reflection, dynamic class loading, or actual managed descriptors.",
+  "source_b06_static_sha256": "e38d79adeddf00eee938b095654407106e0620e473d07854ae5155bc0a188d26",
+  "retained_inputs": [
+    {
+      "name": "lenses-s3-11.7.3.zip",
+      "size": 118643663,
+      "sha256": "a1ac8438643189b8e44a778879a9ff918e974feec811dfac29d6af8d1a4f1933",
+      "holder": "Codex private scratch"
+    },
+    {
+      "name": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+      "size": 73305855,
+      "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+      "holder": "Codex private scratch"
+    }
+  ],
+  "assembly_member": {
+    "lenses_member": "kafka-connect-aws-s3-11.7.3/kafka-connect-aws-s3-assembly-11.7.3.jar",
+    "member_sha256": "e4a568c101f9dc006a8817796016ba1bafea8d88f2ce3ee47cd74ae415c678ee",
+    "member_bytes": 133108706
+  }
+}
