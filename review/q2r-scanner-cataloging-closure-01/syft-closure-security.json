@@ -1,0 +1,71 @@
+{
+  "advisory_query": {
+    "endpoint": "https://api.osv.dev/v1/querybatch",
+    "query_scope_count": 297,
+    "result_count": 297,
+    "exact_local_compiled_module_count": 296,
+    "query_sha256": "9173d96dd684dc874a5d8b13b1dd272336a0aae98d8296ae5c3c036e7055a5b6",
+    "response_sha256": "0b2040f518ddd421e474808bf3cbc6e7e128012d3b01ddbcb464ab8273cce91a",
+    "hits": [
+      {
+        "input": {
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/blakesmith/ar"
+          },
+          "version": "0.0.0-20190502131153-809d4375e1fb"
+        },
+        "ids": [
+          "GHSA-8r27-mm5g-38ww",
+          "GO-2026-6905"
+        ]
+      },
+      {
+        "input": {
+          "package": {
+            "ecosystem": "Go",
+            "name": "golang.org/x/crypto"
+          },
+          "version": "0.58.0"
+        },
+        "ids": [
+          "GO-2026-5932"
+        ]
+      },
+      {
+        "input": {
+          "package": {
+            "ecosystem": "Go",
+            "name": "stdlib"
+          },
+          "version": "1.27.3"
+        },
+        "ids": [
+          "GO-2026-6859"
+        ]
+      }
+    ]
+  },
+  "retained_same_component_alias_kevs": 0,
+  "prior": {
+    "file": "v06-scanner-receipt.json@3e31dead96db31a640b8a9a7ae7553ec22c87e55",
+    "note": "Prior GHSA/Go DB and KEV dispositions reused for the same exact Go stdlib and affected components. The Syft binary closure was freshly queried."
+  },
+  "scope_disposition": {
+    "GHSA-8r27-mm5g-38ww / GO-2026-6905": "NOT_AFFECTED_SCOPED candidate for the measured exact GO, installed Python, dpkg metadata and Java-only selectors. Direct Debian archives are excluded; generic nested traversal disabled. Other raw selectors remain HOLD.",
+    "GO-2026-5932": "Only openpgp package family affected. Measured cataloger code routes parse binary metadata or installed package metadata and Java archive metadata; remote Go license lookup disabled. No openpgp operation is invoked by these routes.",
+    "GO-2026-6859": "HTTP server path required. Selected scan commands start no listener; network none and actual external connect denied. No generalized stdlib clearance."
+  },
+  "release": [
+    "syft",
+    "1.57.2",
+    "2026-11-16T20:05:41Z",
+    "2026-11-30T20:05:41Z"
+  ],
+  "license": {
+    "classification": "Apache-2.0",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "elapsed_age": true,
+  "interpretation": "For bounded local measurement. Formal tool adoption or unrestricted scanner use not established."
+}

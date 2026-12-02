@@ -1,0 +1,53 @@
+{
+  "grype": {
+    "packages": 321,
+    "catalogers": [
+      "go-module-binary-cataloger"
+    ],
+    "source_name": "grype",
+    "sha256": "839c5d42f5d057600102cd8d3a973e271e9cd2dff24cad6911646b34f2d5aa21",
+    "catalog_set_hashes": [
+      "4229a34659fc4574d6517d701a37add21987d46496064879633b7502988e207b",
+      "4229a34659fc4574d6517d701a37add21987d46496064879633b7502988e207b"
+    ],
+    "gzip_sha256": "9898c8f3cd6050589294ce2143efbca552f81e7f0ac092d412133c20e657e023"
+  },
+  "cosign": {
+    "packages": 255,
+    "catalogers": [
+      "go-module-binary-cataloger"
+    ],
+    "source_name": "cosign",
+    "sha256": "1e62777aa32a0fc0efb21c35bba66648d291547b98b31d1831035e86e0166a06",
+    "catalog_set_hashes": [
+      "292cd7c63aeef6e5bdefd70b149427932d4fee5b22acddfca6b1d75f09cda7aa",
+      "292cd7c63aeef6e5bdefd70b149427932d4fee5b22acddfca6b1d75f09cda7aa"
+    ],
+    "gzip_sha256": "e492716afc28112f500b2a390c165dbedf405750a46b30025f71c1fa208d7c90"
+  },
+  "python": {
+    "packages": 29,
+    "catalogers": [
+      "python-installed-package-cataloger"
+    ],
+    "source_name": "/mnt/site",
+    "sha256": "ea616dee64c5d79cdf79c659491c548896ccee2f7eca7da8b134e60d5babb37c",
+    "catalog_set_hashes": [
+      "6b60141bf9a3098b01daae2204ab47becc83dc288ec02d3c952af4857fa65493",
+      "6b60141bf9a3098b01daae2204ab47becc83dc288ec02d3c952af4857fa65493"
+    ],
+    "gzip_sha256": "60b78c6af01a39458e825fa282f892aaf3bb3971d15f86def77fc0606569a0f8"
+  },
+  "os": {
+    "packages": 1,
+    "catalogers": [
+      "dpkg-db-cataloger"
+    ],
+    "source_name": "/mnt/calibration",
+    "sha256": "319f2dfbdc7baf37cc193931c2afb5eb71a556d19a093d3980eff4397382a30f",
+    "catalog_set_hashes": [
+      "a5111a9d98c3608329971e62c25647f0aa845d5665148058fd6c4dd318d5088d"
+    ],
+    "gzip_sha256": "f3a153ba903a58959ddc15ab0ce79f976a3f127c27173189bfc0ec0301e2fc35"
+  }
+}

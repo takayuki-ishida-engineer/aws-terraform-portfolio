@@ -1,0 +1,10 @@
+{
+  "b01": "Blocking Security unchanged",
+  "a3_dag": "not tested",
+  "b06": "HOLD: Glue wrapper, Connect API and managed Worker evidence",
+  "chart_oci": "HOLD: Karpenter 3/3 compressed OCI layer checks added. 12 Chart/21 OCI prior scope unchanged.",
+  "temurin": "Prior JDK-only result reused; no JVM execution.",
+  "previous_implementation": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+  "previous_review": "6fa25ba20a3a8098e029bfd86adc1f15f82aabac",
+  "original_coverage_sha256": "d5ea6ee545d48bde6c8db41d5cdaf39052c33e04d5f8b6eb406d6aa5fa937f4e"
+}

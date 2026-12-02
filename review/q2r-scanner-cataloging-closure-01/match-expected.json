@@ -1,0 +1,8 @@
+{
+ "db":{"archive_sha256":"a9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db","bytes":212364345,"built":"2026-12-02T06:27:14Z","schema":"v6.1.10","file_after_hydration_sha256":"269359ef718c44aea7988720fb0b443dc68f30fe3f84e36e7b3377fac7bb2254"},
+ "scan_triples":"(artifact name, artifact version normalized Go prefix, vulnerability ID), sorted and deduplicated",
+ "expected_ids":{"os":["CVE-2024-6387"]},
+ "repeat":{"grype":2,"cosign":2,"python":2,"os":1},
+ "fixed_schemes":["sbom:/run/dbwork/grype.json","sbom:/run/dbwork/cosign.json","sbom:/run/dbwork/python.json","sbom:/run/dbwork/os.json"],
+ "raw_source_disabled":"file only with nonexistent literal sbom: path; no raw mounts"
+}

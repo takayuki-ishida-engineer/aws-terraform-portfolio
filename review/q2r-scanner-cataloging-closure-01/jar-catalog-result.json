@@ -1,0 +1,109 @@
+{
+  "glue": {
+    "gzip_sha256": "1889f91faaf5313f4981648f62895de13d82684315e45f5a1443cee7baa99b2f",
+    "sha256": "30459bafdf03505cbdc346ea449ac60bcbe4cd2648c209e3f3c133d78492774b",
+    "packages": 75,
+    "source_name": "glue.jar",
+    "catalogers": [
+      "java-archive-cataloger"
+    ],
+    "selected_metadata": [
+      {
+        "name": "glue",
+        "version": "2.32.25",
+        "purl": "pkg:maven/software.amazon.awssdk/glue@2.32.25"
+      },
+      {
+        "name": "schema-registry-kafkaconnect-converter",
+        "version": "2.0.2",
+        "purl": "pkg:maven/software.amazon.glue/schema-registry-kafkaconnect-converter@2.0.2"
+      }
+    ]
+  },
+  "lenses": {
+    "gzip_sha256": "528dce3a00f85b48fa0ade04eea6f965924ffd1ed98b17fc022c4071e6fa03da",
+    "sha256": "71d12f4013b0d7fea5647c67f6f79c4f064a9bf320c71328b08661062f49bcb9",
+    "packages": 243,
+    "source_name": "lenses.jar",
+    "catalogers": [
+      "java-archive-cataloger"
+    ],
+    "selected_metadata": [
+      {
+        "name": "kafka-avro-serializer",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-avro-serializer@8.1.0"
+      },
+      {
+        "name": "kafka-clients",
+        "version": "8.1.0-ccs",
+        "purl": "pkg:maven/org.apache.kafka/kafka-clients@8.1.0-ccs"
+      },
+      {
+        "name": "kafka-connect-avro-converter",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-connect-avro-converter@8.1.0"
+      },
+      {
+        "name": "kafka-connect-avro-data",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-connect-avro-data@8.1.0"
+      },
+      {
+        "name": "kafka-json-schema-provider",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-json-schema-provider@8.1.0"
+      },
+      {
+        "name": "kafka-json-schema-serializer",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-json-schema-serializer@8.1.0"
+      },
+      {
+        "name": "kafka-json-serializer",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-json-serializer@8.1.0"
+      },
+      {
+        "name": "kafka-schema-converter",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-schema-converter@8.1.0"
+      },
+      {
+        "name": "kafka-schema-registry-client",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-schema-registry-client@8.1.0"
+      },
+      {
+        "name": "kafka-schema-registry-client-encryption",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-schema-registry-client-encryption@8.1.0"
+      },
+      {
+        "name": "kafka-schema-registry-client-encryption-tink",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-schema-registry-client-encryption-tink@8.1.0"
+      },
+      {
+        "name": "kafka-schema-rules",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-schema-rules@8.1.0"
+      },
+      {
+        "name": "kafka-schema-serializer",
+        "version": "8.1.0",
+        "purl": "pkg:maven/io.confluent/kafka-schema-serializer@8.1.0"
+      },
+      {
+        "name": "lenses",
+        "version": "11.7.3",
+        "purl": "pkg:maven/io.lenses/lenses@11.7.3"
+      },
+      {
+        "name": "snappy-java",
+        "version": "1.1.10.7",
+        "purl": "pkg:maven/org.xerial.snappy/snappy-java@1.1.10.7"
+      }
+    ]
+  }
+}

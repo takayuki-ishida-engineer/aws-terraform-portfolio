@@ -1,0 +1,94 @@
+{
+  "gate": "HOLD",
+  "strict_harness_exit": 1,
+  "cases": [
+    {
+      "id": "COV-GO",
+      "status": "PASS",
+      "evaluated": true,
+      "why": "Both measured subjects produced Go module identities and compiled symbols. Grype retained ar.Reader.Read and Go advisories are identified separately from runtime applicability.",
+      "expected_assertions_matched": true
+    },
+    {
+      "id": "COV-OS",
+      "status": "FAIL",
+      "evaluated": true,
+      "why": "Ubuntu noble openssh-server 1:9.6p1-3ubuntu13.2 was cataloged from the synthetic fixture. Expected CVE-2024-6387 was absent. No qualified retained real OS inventory. No repeat with the same DB and fixture."
+    },
+    {
+      "id": "COV-PY",
+      "status": "PARTIAL",
+      "evaluated": true,
+      "why": "29 fixed installed package identities matched, with two identical zero-finding results against the current DB. DAG lock metadata is available, but a qualified installed DAG package set is absent."
+    },
+    {
+      "id": "COV-ACTION",
+      "status": "HOLD",
+      "evaluated": true,
+      "why": "Rehashed retained fixed source, bundle and lock and carried forward concrete advisory rows. Exact module-to-bundle attribution, embedded Node version and advisory paths remain unproved."
+    },
+    {
+      "id": "COV-JAR",
+      "status": "PARTIAL",
+      "evaluated": true,
+      "why": "Glue 75 packages / 9 matches; Lenses 243 / 85. Shaded Glue Kafka 3.9.2 remains outside catalog visibility but is confirmed by prior static evidence. Lenses kafka-clients 8.1.0-ccs and Snappy 1.1.10.7 are separate from the unidentified Glue wrapper and unresolved Connect descriptors; no managed runtime evidence.",
+      "jar_matches": {
+        "glue": 9,
+        "lenses": 85
+      }
+    },
+    {
+      "id": "COV-OCI",
+      "status": "PARTIAL",
+      "evaluated": true,
+      "why": "Retained index, amd64 child and config and 3/3 streamed Karpenter compressed layer digests and sizes matched. Streamed bytes were not persisted. No OCI catalog or package completeness proof. Requires a complete read-only layout and eligible catalogers."
+    },
+    {
+      "id": "COV-SBOM",
+      "status": "PARTIAL",
+      "evaluated": true,
+      "why": "All 255 normalized Cosign PURLs agreed. Prior SPDX gave 9 finding tuples and recorded GO-2026-5932. Symbol-enabled Syft gave 5 tuples, omitting that advisory with no OpenPGP import symbols captured. The retained SPDX result includes a tuple digest and a named module advisory, but not all nine tuples."
+    },
+    {
+      "id": "NEG-INPUT",
+      "status": "PASS",
+      "evaluated": true,
+      "why": "Five input/capability boundary refusals tested with inert fixtures before any scanner launch.",
+      "scanner_launches": 0,
+      "prelaunch_controls": {
+        "forbidden_input": true,
+        "missing_input": true,
+        "unrecognized_sbom": true,
+        "unpinned_digest": true,
+        "forbidden_cataloger": true
+      }
+    },
+    {
+      "id": "NEG-DB-MISSING",
+      "status": "PASS",
+      "evaluated": true,
+      "why": "Accepted prior control reused.",
+      "receipt_sha256": "ad688fbe5e76e8eceb87b7ada14c225fb5370217ddb982d5d585b75cf1fadfd1",
+      "exit": 1,
+      "expected_reason_match": true,
+      "reason": "database control"
+    },
+    {
+      "id": "NEG-DB-EXPIRED",
+      "status": "PASS",
+      "evaluated": true,
+      "why": "Accepted prior control reused.",
+      "receipt_sha256": "27b87847128a9d223ff4fa0ccf8a2cf6df01e7da3320524f844c1d85c263e4fe",
+      "exit": 1,
+      "expected_reason_match": true,
+      "reason": "database control"
+    },
+    {
+      "id": "REPRO",
+      "status": "PARTIAL",
+      "evaluated": true,
+      "why": "Two catalogs and two matches per fixed Go input and the 29 retained Python packages reproduced their result sets. DAG-installed scope is not covered.",
+      "fixed_result_sets_equal": true
+    }
+  ]
+}

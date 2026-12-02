@@ -1,0 +1,76 @@
+{
+  "decision": "OD-Q2R-SCANNER-CATALOGING-CLOSURE-01",
+  "cases": [
+    "COV-GO",
+    "COV-OS",
+    "COV-PY",
+    "COV-ACTION",
+    "COV-JAR",
+    "COV-OCI",
+    "COV-SBOM",
+    "NEG-INPUT",
+    "NEG-DB-MISSING",
+    "NEG-DB-EXPIRED",
+    "REPRO"
+  ],
+  "allowed_catalogers": {
+    "go": [
+      "go-module-binary-cataloger"
+    ],
+    "os-calibration": [
+      "dpkg-db-cataloger"
+    ],
+    "python": [
+      "python-installed-package-cataloger"
+    ],
+    "java-conditional": [
+      "java-archive-cataloger"
+    ],
+    "oci-conditional": [
+      "dpkg-db-cataloger",
+      "go-module-binary-cataloger"
+    ]
+  },
+  "expected_subjects": {
+    "grype": "322a7839c1c9f6c1b6ac0aa6b61a7d94139b7f24780b82a05b63caab56d4286b",
+    "cosign": "424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa",
+    "os-calibration": "CVE-2024-6387, Ubuntu 24.04 noble amd64 openssh-server 1:9.6p1-3ubuntu13.2; fixture only",
+    "python": "29 retained installed wheels; no inherited finding count"
+  },
+  "scanner_binary_sha256": "17cc40c1e40dbfdeb8c84b6d9928909bceb793f22e8a8023ef408625f1d96ec5",
+  "release_age_floor": "2026-11-30T20:05:41Z",
+  "prohibition": [
+    "deb-archive-cataloger",
+    "archive-cataloger",
+    "raw Grype input",
+    "unrecognized or unpinned SBOM",
+    "unmatched advisory",
+    "unproven repro"
+  ],
+  "matching_expectations": {
+    "os-calibration": {
+      "required": [
+        "CVE-2024-6387"
+      ]
+    },
+    "grype": {
+      "known_module_advisories": [
+        "GHSA-8r27-mm5g-38ww",
+        "GO-2026-6905",
+        "GO-2026-5932",
+        "GO-2026-6859"
+      ]
+    },
+    "cosign": {
+      "compare_with_prior_spdx_distinguishing_symbol_matching": true
+    },
+    "python": {
+      "record_all_new_finding_tuples": true
+    }
+  },
+  "fixture_bytes": {
+    "etc/os-release": "73b5b715baa0d1ba56d68515bbc4c7bfa6c59aaa2c81ebb5666eec61a3a2907c",
+    "var/lib/dpkg/status": "c65a73d1098282f6b97e7025423c2e7c6498aeea5fd321f2efbdc2f2eba6d7fa"
+  },
+  "wheel_ledger_sha256": "a948eb59a8ca46c3a108b1544d237b0fe95409bc8493e8efaabf19df6ac1425a"
+}

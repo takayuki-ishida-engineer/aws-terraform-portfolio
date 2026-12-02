@@ -1,0 +1,405 @@
+{
+  "checkout": {
+    "pins": {
+      "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "verification": {
+        "verified": true,
+        "reason": "valid"
+      },
+      "tree": "150e70ecad5ebf06a559a01ea3a56d9a3236d2b1"
+    },
+    "node_runtime_declared": "node24",
+    "source_bundle_lock_sha256": {
+      "action.yml": "d59219cb79590abdb877deaa14e3b65a00c05318bf5a6f3b989b9162b5d08c35",
+      "dist/index.js": "b604bf1c08a471aedf51ddddbd3e8d03041683db270692d66cd1b4b097457818",
+      "package-lock.json": "4f8c64aa3807a20365c0b9c1ef4c4639549146a1ebd9ebe379e8fde1dff7938e",
+      "package.json": "8b1127cee8fbd48ed687737f631f6e49a767a8e9484a87a7fb8fe913118d52c4",
+      "src/git-command-manager.ts": "39ba33fed160031cca20f6481fc25e65803cbf4c0a711ce9604ac0d139e3e7e0",
+      "src/git-source-provider.ts": "aaad769029fde263ba2c9fd26287ada2eed4d7d0c89676a04b78c0bfd52dc7a2",
+      "src/main.ts": "26d15de4fa7438812cfcea26dda135ae224d4003bc7eedbe7056a2ebba507858"
+    },
+    "lock_package_entries": 586,
+    "previous_source_receipt_sha256": "6f7fb951031a3b763fbe0112f4711928897ea228923c88ea084cb2c25dc07f1d",
+    "selected_lock_versions": {
+      "node_modules/undici": "6.27.0"
+    },
+    "retained_advisories": [
+      {
+        "advisory_id": "CVE-2026-109383",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109869",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-19534",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-87018",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109924",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109932",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-15157",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-16728",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-16729",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-85024",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-18540",
+        "package_instance": "pkg:npm/undici@6.27.0",
+        "severity": "LOW",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      }
+    ],
+    "state": "HOLD",
+    "gap": "Bundle marker not an exact bundled module-to-lock binding. Embedded Node patch and advisory-specific path reachability remain unproved."
+  },
+  "setup": {
+    "pins": {
+      "sha": "dfe3c3f87815947d99a8997f908cb6525fc44e9e",
+      "verification": {
+        "verified": false,
+        "reason": "unsigned"
+      },
+      "tree": "8768bb8a231bb06813d42e2540ed313d8f9e5a10"
+    },
+    "node_runtime_declared": "node24",
+    "source_bundle_lock_sha256": {
+      "action.yml": "58857435ba4ba181aed7b2af574bc947afd723f680dd0db40752f4acb714d651",
+      "dist/index.js": "52c9c8e12291795eebab7b0b59976eb5bce06adffe7bcd9d6177d06b6480be00",
+      "dist/index1.js": "59fa9a1e16e243d30ce9195c2f4e9727ce1432d686cb4d2d159e941b850b256a",
+      "lib/setup-terraform.js": "396162bd96153f14f261cc4ccebc731aac4c2389af20de0ed04bc6bbdc8c67af",
+      "package-lock.json": "4252300c85533172fd616bc5d28cf12e540c80748098e2104dd404cbdc6653a7",
+      "package.json": "21d2850fc3863879ad034226ce2f4c469abaf21c36fcedfe30845814129b8cd8"
+    },
+    "lock_package_entries": 541,
+    "previous_source_receipt_sha256": "6f7fb951031a3b763fbe0112f4711928897ea228923c88ea084cb2c25dc07f1d",
+    "selected_lock_versions": {
+      "node_modules/axios": "1.16.0",
+      "node_modules/follow-redirects": "1.16.0",
+      "node_modules/form-data": "4.0.5",
+      "node_modules/undici": "6.24.1"
+    },
+    "retained_advisories": [
+      {
+        "advisory_id": "CVE-2026-101898",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101901",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101905",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101906",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101909",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67320",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101899",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101900",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101902",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101904",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-101908",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67312",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67313",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67314",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67315",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67316",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67317",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67318",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67319",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-67321",
+        "package_instance": "pkg:npm/axios@1.16.0",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-111755",
+        "package_instance": "pkg:npm/follow-redirects@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-111756",
+        "package_instance": "pkg:npm/follow-redirects@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-116689",
+        "package_instance": "pkg:npm/follow-redirects@1.16.0",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-12143",
+        "package_instance": "pkg:npm/form-data@4.0.5",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109383",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109869",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-12151",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-19534",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-87018",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "HIGH",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109924",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-109932",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-15157",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-16728",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-16729",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-9679",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "MEDIUM",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-11525",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "LOW",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-18540",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "LOW",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      },
+      {
+        "advisory_id": "CVE-2026-6733",
+        "package_instance": "pkg:npm/undici@6.24.1",
+        "severity": "LOW",
+        "disposition": "UNDER_INVESTIGATION",
+        "code_reachability": "No complete advisory-to-function call graph or runtime trigger witness."
+      }
+    ],
+    "state": "HOLD",
+    "gap": "Bundle marker not an exact bundled module-to-lock binding. Embedded Node patch and advisory-specific path reachability remain unproved."
+  }
+}

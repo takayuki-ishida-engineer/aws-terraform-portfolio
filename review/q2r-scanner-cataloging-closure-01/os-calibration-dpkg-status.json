@@ -1,0 +1,5 @@
+{
+  "encoding": "utf-8",
+  "text": "Package: openssh-server\nStatus: install ok installed\nArchitecture: amd64\nVersion: 1:9.6p1-3ubuntu13.2\nMaintainer: Ubuntu Developers\nDescription: synthetic calibration metadata only\n\n",
+  "sha256": "c65a73d1098282f6b97e7025423c2e7c6498aeea5fd321f2efbdc2f2eba6d7fa"
+}

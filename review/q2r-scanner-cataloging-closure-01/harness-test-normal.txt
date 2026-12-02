@@ -1,0 +1,22 @@
+test_advisory_missing (__main__.Controls.test_advisory_missing) ... ok
+test_cataloger_not_allowed (__main__.Controls.test_cataloger_not_allowed) ... ok
+test_duplicate (__main__.Controls.test_duplicate) ... ok
+test_expired_exit_zero (__main__.Controls.test_expired_exit_zero) ... ok
+test_expired_wrong_reason (__main__.Controls.test_expired_wrong_reason) ... ok
+test_extra (__main__.Controls.test_extra) ... ok
+test_fixture_valid (__main__.Controls.test_fixture_valid) ... ok
+test_forbidden_cataloger_even_if_configured (__main__.Controls.test_forbidden_cataloger_even_if_configured) ... ok
+test_missing (__main__.Controls.test_missing) ... ok
+test_missing_negative_input_witness (__main__.Controls.test_missing_negative_input_witness) ... ok
+test_missing_path (__main__.Controls.test_missing_path) ... ok
+test_raw_input (__main__.Controls.test_raw_input) ... ok
+test_repro (__main__.Controls.test_repro) ... ok
+test_synthetic_sbom_shape (__main__.Controls.test_synthetic_sbom_shape) ... ok
+test_unknown_sbom (__main__.Controls.test_unknown_sbom) ... ok
+test_unverified (__main__.Controls.test_unverified) ... ok
+test_wrong_digest (__main__.Controls.test_wrong_digest) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.003s
+
+OK
