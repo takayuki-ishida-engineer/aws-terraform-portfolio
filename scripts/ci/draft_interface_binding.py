@@ -192,6 +192,47 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     return receipt
 
 
+def bind_regional_rest_origin(snapshots, envelopes, *, expected_scope, context_bytes, context_digest, now):
+    """Resolve the three reviewed edges for the REST origin with mTLS selected.
+
+    The result contains reference metadata only. It cannot select policies,
+    configure DNS, fetch a certificate value, or activate a distribution.
+    """
+    required = {"E052": None, "E053": True, "E054": True}
+    require(isinstance(snapshots, dict) and isinstance(envelopes, dict)
+            and set(snapshots) <= required.keys() and set(envelopes) <= required.keys(), "origin-edge-inventory")
+    edges, *_ = catalog()
+    blocked, verified = {}, {}
+    for edge_id, selected in required.items():
+        outcome = bind_producer_output(
+            edge_id, snapshots.get(edge_id, {}), envelopes.get(edge_id),
+            consumer_phase="edge:origin-ready", expected_scope=expected_scope,
+            context_bytes=context_bytes, context_digest=context_digest, predicate_value=selected, now=now,
+        )
+        if outcome["status"] == "READY_OFFLINE":
+            verified[edges[edge_id]["interface_id"]] = outcome["payload"]
+        else:
+            blocked[edge_id] = outcome["reason"]
+    if blocked:
+        return {"status": "BLOCKED", "edges": blocked}
+    distribution = verified["edge-ref"]
+    rest = verified["api-ref"]
+    certificate = verified["certificate-ref"]
+    account, region = expected_scope["account_id"], expected_scope["region"]
+    require(distribution["distribution_arn"]
+            == f"arn:aws:cloudfront::{account}:distribution/{distribution['distribution_id']}", "origin-distribution-identity")
+    require(bool(rest.get("authorizer_id")), "origin-rest-authorizer-required")
+    parameter = "/{project}/{environment}/{region}/pki/backend-client-certificate-arn".format(**expected_scope)
+    require(certificate["certificate_parameter_name"] == parameter, "origin-certificate-parameter-scope")
+    if certificate["state"] != "READY" or not certificate.get("certificate_arn"):
+        return {"status": "BLOCKED", "edges": {"E054": "certificate-not-initialized"}}
+    require(re.fullmatch(rf"arn:aws:acm:{region}:{account}:certificate/[0-9a-f]{{8}}-(?:[0-9a-f]{{4}}-){{3}}[0-9a-f]{{12}}",
+                         certificate["certificate_arn"]) is not None, "origin-certificate-service")
+    return {"status": "READY_OFFLINE", "activation": "DRAFT_ONLY", "distribution_id": distribution["distribution_id"],
+            "rest_api_id": rest["rest_api_id"], "stage_name": rest["stage_name"], "authorizer_id": rest["authorizer_id"],
+            "certificate_parameter_name": parameter, "certificate_parameter_version": certificate["parameter_version"]}
+
+
 def compose_network_v1_binding(v1, v2, raw_receipt, *, expected_receipt_digest, expected_scope, now):
     """Compose the nonsecret v1/v2 projection from an independently pinned receipt."""
     require(isinstance(raw_receipt, bytes) and len(raw_receipt) <= 128_000, "network-receipt-size")

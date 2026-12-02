@@ -11,6 +11,8 @@
     "integration_contracts": [
       "S6/catalog-contract",
       "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/certificate_automation/tests/q2r_residual_mock.tftest.hcl::residual_positive",
+      "infra/modules/certificate_automation/tests/q2r_residual_mock.tftest.hcl::residual_unqualified_input_rejected",
       "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
       "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
       "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"

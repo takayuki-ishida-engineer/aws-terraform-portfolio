@@ -16,15 +16,15 @@
       "type": "object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-audit-trail\" && var.configuration.bucket_name == \"fixture-dev-audit\" && var.configuration.bucket_kms_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.recorder_role_arn == \"\" && var.configuration.config_channel_bucket == \"\")}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
     }
   },
   "resource": {
     "aws_cloudtrail": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "s3_bucket_name": "${each.value.bucket_name}",
         "kms_key_id": "${each.value.bucket_kms_arn}",
@@ -39,7 +39,7 @@
     },
     "aws_config_configuration_recorder": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "name": "${each.value.name}",
         "role_arn": "${each.value.recorder_role_arn}",
         "recording_group": {
@@ -50,7 +50,7 @@
     },
     "aws_config_delivery_channel": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "name": "${each.value.name}",
         "s3_bucket_name": "${each.value.config_channel_bucket}",
         "depends_on": [
@@ -60,7 +60,7 @@
     },
     "aws_config_configuration_recorder_status": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "name": "${aws_config_configuration_recorder.this[each.key].name}",
         "is_enabled": false,
         "depends_on": [
@@ -73,5 +73,8 @@
     "recorder_name": {
       "value": "${try(aws_config_configuration_recorder.this[\"candidate\"].name, null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-audit-trail\" && var.configuration.bucket_name == \"fixture-dev-audit\" && var.configuration.bucket_kms_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.recorder_role_arn == \"\" && var.configuration.config_channel_bucket == \"\") ? var.configuration : null)}"
   }
 }

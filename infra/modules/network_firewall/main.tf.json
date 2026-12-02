@@ -16,15 +16,15 @@
       "type": "object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0)}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
     }
   },
   "resource": {
     "aws_networkfirewall_firewall_policy": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${each.value.name}",
         "firewall_policy": {
           "stateless_default_actions": [
@@ -45,7 +45,7 @@
     },
     "aws_networkfirewall_firewall": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "name": "${each.value.name}",
         "vpc_id": "${each.value.vpc_id}",
         "delete_protection": true,
@@ -66,7 +66,7 @@
     },
     "aws_networkfirewall_logging_configuration": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "firewall_arn": "${aws_networkfirewall_firewall.this[each.key].arn}",
         "logging_configuration": {
           "log_destination_config": [
@@ -93,5 +93,8 @@
     "firewall_arn": {
       "value": "${try(aws_networkfirewall_firewall.this[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0) ? var.configuration : null)}"
   }
 }

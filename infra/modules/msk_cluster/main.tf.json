@@ -16,15 +16,15 @@
       "type": "object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, schemas_registry_name = optional(string) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0)}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
     }
   },
   "resource": {
     "aws_msk_cluster": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "cluster_name": "${each.value.name}",
         "kafka_version": "${each.value.kafka_version}",
         "number_of_broker_nodes": "${each.value.broker_count}",
@@ -53,7 +53,7 @@
     },
     "aws_glue_registry": {
       "streaming": {
-        "for_each": "${try(var.configuration.schemas_registry_name, null) == null ? {} : { candidate = var.configuration.schemas_registry_name }}",
+        "for_each": "${try(local.fixture_configuration.schemas_registry_name, null) == null ? {} : { candidate = local.fixture_configuration.schemas_registry_name }}",
         "registry_name": "${each.value}",
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-registry-streaming\")}",
@@ -69,5 +69,8 @@
     "schemas_registry_arn": {
       "value": "${try(aws_glue_registry.streaming[\"candidate\"].arn, null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0) ? var.configuration : null)}"
   }
 }

@@ -16,15 +16,15 @@
       "type": "object({ domain_name = string })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.domain_name == \"backend.example.invalid\")}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
     }
   },
   "resource": {
     "aws_acm_certificate": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${{}}",
         "domain_name": "${each.value.domain_name}",
         "validation_method": "DNS",
         "options": {
@@ -41,7 +41,7 @@
     },
     "aws_ssm_parameter": {
       "backend_client_certificate": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
         "name": "${format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region)}",
         "description": "Backend client certificate ARN reference. The certificate workflow owns updating the ARN.",
         "type": "String",
@@ -66,5 +66,8 @@
     "backend_client_parameter_name": {
       "value": "${try(aws_ssm_parameter.backend_client_certificate[\"candidate\"].name, null)}"
     }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.domain_name == \"backend.example.invalid\") ? var.configuration : null)}"
   }
 }
