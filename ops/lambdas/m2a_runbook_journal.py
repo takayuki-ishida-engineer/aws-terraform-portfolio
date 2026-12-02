@@ -1,0 +1,315 @@
+"""Durable local Q2R reference for RB-07 and SSM approval readback.
+
+Callers must independently verify authority, time, inventory and service receipts.
+The journal accepts narrow fixture identities and returns draft intent metadata.
+It opens no cloud connection and performs no send, delete or SSM operation.
+"""
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import re
+import sqlite3
+
+from m2a_approval_contract import Refused, Scope, first_effect
+
+
+@dataclass(frozen=True)
+class Request:
+    operation_id: str
+    target: str
+    scope: Scope
+    policy_digest: str
+
+
+@dataclass(frozen=True)
+class Replay:
+    request: Request
+    source_queue: str
+    destination_queue: str
+    route_id: str
+    generation: int
+    cap: int
+    messages: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class SSM:
+    request: Request
+    document: str
+    document_version: int
+    parameters_digest: str
+
+
+@dataclass(frozen=True)
+class Lease:
+    operation_id: str
+    owner: str
+    fence: int
+
+
+@dataclass(frozen=True)
+class Receipt:
+    attempt_id: str
+    resource: str
+    external_id: str
+    evidence_digest: str
+
+
+@dataclass(frozen=True)
+class QueueReadback:
+    # source_generation binds the fixed initial inventory and exclusive drain.
+    source_queue: str
+    source_generation: str
+    exact_visible: int
+    exact_in_flight: int
+    exact_delayed: int
+    quiesced: bool
+    evidence_digest: str
+
+
+def digest(value):
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def request_digest(spec):
+    return digest(asdict(spec))
+
+
+def check(condition, reason):
+    if not condition:
+        raise Refused(reason)
+
+
+def is_id(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._:/-]{1,160}", value) is not None
+
+
+def is_digest(value):
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
+
+
+SSM_NONTERMINAL = frozenset({"Pending", "InProgress", "Waiting"})
+SSM_TERMINAL = frozenset({"Success", "Failed", "Cancelled", "TimedOut", "Rejected"})
+
+
+class Journal:
+    def __init__(self, path):
+        self.path = path
+        with self.transaction() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS operations (
+                operation_id TEXT PRIMARY KEY, approval_id TEXT NOT NULL UNIQUE,
+                kind TEXT NOT NULL, payload TEXT NOT NULL, request_digest TEXT NOT NULL,
+                deadline INTEGER NOT NULL, source_queue TEXT, replay_key TEXT UNIQUE,
+                lease_owner TEXT, lease_until INTEGER, fence INTEGER NOT NULL DEFAULT 0,
+                last_time INTEGER NOT NULL, closed INTEGER NOT NULL DEFAULT 0,
+                execution_id TEXT, observed_seq INTEGER NOT NULL DEFAULT 0, ssm_status TEXT)""")
+            db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS one_open_replay
+                ON operations(source_queue) WHERE kind='RB07' AND closed=0""")
+            db.execute("""CREATE TABLE IF NOT EXISTS messages (
+                operation_id TEXT NOT NULL REFERENCES operations(operation_id),
+                original_id TEXT NOT NULL, business_id TEXT NOT NULL, state TEXT NOT NULL,
+                sent_id TEXT, PRIMARY KEY(operation_id, original_id), UNIQUE(operation_id, business_id))""")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_destination_receipt ON messages(operation_id,sent_id)")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_ssm_execution ON operations(execution_id)")
+            db.execute("""CREATE TABLE IF NOT EXISTS events (
+                id INTEGER PRIMARY KEY, operation_id TEXT NOT NULL REFERENCES operations(operation_id),
+                happened_at INTEGER NOT NULL, original_id TEXT, transition TEXT NOT NULL,
+                evidence_digest TEXT, external_id TEXT)""")
+
+    @contextmanager
+    def transaction(self):
+        db = sqlite3.connect(self.path, isolation_level=None, timeout=5)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("BEGIN IMMEDIATE")
+            yield db
+            db.commit()
+        except sqlite3.IntegrityError as exc:
+            db.rollback()
+            raise Refused("journal-identity-or-writer-conflict") from exc
+        finally:
+            db.close()  # Also rolls back any incomplete transaction.
+
+    def _event(self, db, operation_id, now, transition, original=None, evidence=None, external_id=None):
+        db.execute("INSERT INTO events(operation_id,happened_at,original_id,transition,evidence_digest,external_id) "
+                   "VALUES (?,?,?,?,?,?)", (operation_id, now, original, transition, evidence, external_id))
+
+    def _authorize(self, db, kind, spec, now, approval, consumption, expectation, **identity):
+        request = spec.request
+        check(is_id(request.operation_id) and type(now) is int and now >= 0, "operation-identity")
+        # Fixture boundary remains in place until the AWS persistence and IAM contracts are accepted.
+        check(request.scope.account_id == "000000000000" and request.scope.environment == "dev", "fixture-scope")
+        check(approval.operation_id == request.operation_id, "approval-operation")
+        binding = request_digest(spec)
+        first_effect(approval=approval, approved_scope=request.scope, policy_digest=request.policy_digest,
+                     request_digest=binding, target=request.target, latest_consumption_receipt=consumption,
+                     expected_consumption=expectation, now=datetime.fromtimestamp(now, timezone.utc))
+        deadline = int(approval.issued_at.timestamp()) + approval.ttl_seconds
+        db.execute("""INSERT INTO operations(operation_id,approval_id,kind,payload,request_digest,deadline,
+                   source_queue,replay_key,last_time) VALUES (?,?,?,?,?,?,?,?,?)""",
+                   (request.operation_id, approval.approval_id, kind, json.dumps(asdict(spec)), binding, deadline,
+                    identity.get("source_queue"), identity.get("replay_key"), now))
+
+    def open_replay(self, spec, *, now, approval, consumption, expectation):
+        request = spec.request
+        scope = request.scope
+        prefix = f"arn:{scope.partition}:sqs:{scope.region}:{scope.account_id}:"
+
+        def source_bound(arn):
+            return (isinstance(arn, str) and arn.startswith(prefix)
+                    and re.fullmatch(r"[A-Za-z0-9_-]{1,75}(?:\.fifo)?", arn.removeprefix(prefix)) is not None)
+
+        check(source_bound(spec.source_queue) and source_bound(spec.destination_queue)
+              and spec.source_queue != spec.destination_queue and request.target == spec.destination_queue
+              and spec.source_queue.endswith(".fifo") == spec.destination_queue.endswith(".fifo"), "queue-binding")
+        check(type(spec.cap) is int and spec.cap > 0 and type(spec.generation) is int and spec.generation >= 0
+              and is_id(spec.route_id) and isinstance(spec.messages, tuple) and len(spec.messages) <= spec.cap,
+              "hard-cap-or-replay-identity")
+        check(all(isinstance(pair, tuple) and len(pair) == 2 and all(is_id(part) for part in pair)
+                  for pair in spec.messages), "exact-original-inventory")
+        # One operation per physical source/route/generation. The stored inventory also
+        # reserves the complete maximum send count before the first dispatch is eligible.
+        key = digest([spec.source_queue, spec.route_id, spec.generation])
+        operation = request.operation_id
+        with self.transaction() as db:
+            self._authorize(db, "RB07", spec, now, approval, consumption, expectation,
+                            source_queue=spec.source_queue, replay_key=key)
+            db.executemany("INSERT INTO messages VALUES (?,?,?,'RESERVED',NULL)",
+                           [(operation, original, business) for original, business in spec.messages])
+            self._event(db, operation, now, "APPROVAL_CONSUMED_AND_INVENTORY_RESERVED", evidence=request_digest(spec))
+
+    def _row(self, db, kind, operation, now):
+        row = db.execute("SELECT * FROM operations WHERE operation_id=? AND kind=?", (operation, kind)).fetchone()
+        check(row is not None and type(now) is int and now >= row["last_time"], "operation-or-clock")
+        db.execute("UPDATE operations SET last_time=? WHERE operation_id=?", (now, operation))
+        return row
+
+    def lease(self, operation, owner, *, now, seconds):
+        check(is_id(owner) and type(seconds) is int and 1 <= seconds <= 900, "lease-input")
+        with self.transaction() as db:
+            row = self._row(db, "RB07", operation, now)
+            check(not row["closed"] and (row["lease_until"] is None or now >= row["lease_until"]), "lease-active-or-closed")
+            fence = row["fence"] + 1
+            db.execute("UPDATE operations SET lease_owner=?,lease_until=?,fence=? WHERE operation_id=?",
+                       (owner, now + seconds, fence, operation))
+            self._event(db, operation, now, "LEASE_ACQUIRED", external_id=owner)
+            return Lease(operation, owner, fence)
+
+    def _leased(self, db, lease, now):
+        row = self._row(db, "RB07", lease.operation_id, now)
+        check(not row["closed"] and type(lease.fence) is int and lease.fence > 0
+              and (row["lease_owner"], row["fence"]) == (lease.owner, lease.fence)
+              and now < row["lease_until"], "lease-fence")
+        return row
+
+    def _message(self, db, operation, original):
+        row = db.execute("SELECT * FROM messages WHERE operation_id=? AND original_id=?", (operation, original)).fetchone()
+        check(row is not None, "unreserved-original")
+        return row
+
+    def _set_message(self, db, operation, original, state, sent_id):
+        db.execute("UPDATE messages SET state=?,sent_id=? WHERE operation_id=? AND original_id=?",
+                   (state, sent_id, operation, original))
+
+    def begin_replay_step(self, lease, original, *, step, now):
+        check(step in {"SEND", "DELETE"}, "replay-step")
+        expected = "RESERVED" if step == "SEND" else "SENT"
+        with self.transaction() as db:
+            row = self._leased(db, lease, now)
+            check(now < row["deadline"], "approval-window-expired")
+            pending = db.execute("SELECT 1 FROM messages WHERE operation_id=? AND "
+                                 "state IN ('SEND_INTENT','SEND_UNKNOWN','DELETE_INTENT','DELETE_UNKNOWN') LIMIT 1",
+                                 (lease.operation_id,)).fetchone()
+            check(pending is None, "reconcile-before-new-intent")
+            message = self._message(db, lease.operation_id, original)
+            check(message["state"] == expected, "send-or-delete-order")
+            self._set_message(db, lease.operation_id, original, step + "_INTENT", message["sent_id"])
+            token = digest([row["request_digest"], original, message["business_id"], step])
+            self._event(db, lease.operation_id, now, step + "_INTENT", original, external_id=token)
+            return {"attempt_id": token, "side_effect": "PROHIBITED"}
+
+    def reconcile_replay_step(self, lease, original, *, step, now, receipt=None):
+        check(step in {"SEND", "DELETE"}, "replay-step")
+        with self.transaction() as db:
+            row = self._leased(db, lease, now)
+            message = self._message(db, lease.operation_id, original)
+            check(message["state"] in {step + "_INTENT", step + "_UNKNOWN"}, "missing-replay-intent")
+            if receipt is None:
+                self._set_message(db, lease.operation_id, original, step + "_UNKNOWN", message["sent_id"])
+                self._event(db, lease.operation_id, now, step + "_UNKNOWN", original)
+                return "RECONCILE_ONLY"
+            spec = json.loads(row["payload"])
+            target = spec["destination_queue"] if step == "SEND" else spec["source_queue"]
+            token = digest([row["request_digest"], original, message["business_id"], step])
+            check(isinstance(receipt, Receipt) and receipt.attempt_id == token and receipt.resource == target
+                  and is_id(receipt.external_id) and is_digest(receipt.evidence_digest), "replay-receipt-binding")
+            if step == "DELETE":
+                check(receipt.external_id == original, "delete-original-id")
+            state = "SENT" if step == "SEND" else "DELETED"
+            sent_id = receipt.external_id if step == "SEND" else message["sent_id"]
+            self._set_message(db, lease.operation_id, original, state, sent_id)
+            self._event(db, lease.operation_id, now, state, original, receipt.evidence_digest, receipt.external_id)
+            return state
+
+    def close_replay(self, lease, readback, *, now):
+        with self.transaction() as db:
+            row = self._leased(db, lease, now)
+            check(isinstance(readback, QueueReadback) and readback.source_queue == row["source_queue"]
+                  and readback.source_generation == row["request_digest"] and readback.quiesced is True
+                  and all(type(count) is int and count == 0 for count in
+                          (readback.exact_visible, readback.exact_in_flight, readback.exact_delayed))
+                  and is_digest(readback.evidence_digest), "independent-exact-queue-readback")
+            pending = db.execute("SELECT 1 FROM messages WHERE operation_id=? AND state!='DELETED' LIMIT 1",
+                                 (lease.operation_id,)).fetchone()
+            check(pending is None, "unresolved-replay-inventory")
+            db.execute("UPDATE operations SET closed=1 WHERE operation_id=?", (lease.operation_id,))
+            self._event(db, lease.operation_id, now, "EXACT_ZERO_RECORDED", evidence=readback.evidence_digest)
+
+    def open_ssm(self, spec, *, now, approval, consumption, expectation):
+        check(is_id(spec.document) and type(spec.document_version) is int and spec.document_version > 0
+              and is_digest(spec.parameters_digest), "ssm-exact-document-version")
+        with self.transaction() as db:
+            self._authorize(db, "SSM", spec, now, approval, consumption, expectation)
+            operation = spec.request.operation_id
+            token = digest(["SSM", request_digest(spec)])
+            self._event(db, operation, now, "SSM_START_INTENT", external_id=token)
+            return {"attempt_id": token, "side_effect": "PROHIBITED"}
+
+    def reconcile_ssm(self, operation, *, now, receipt, document_version, status, sequence):
+        with self.transaction() as db:
+            row = self._row(db, "SSM", operation, now)
+            spec = json.loads(row["payload"])
+            check(not row["closed"] and type(sequence) is int and sequence > row["observed_seq"], "ssm-observation-order")
+            check(type(document_version) is int and document_version == spec["document_version"], "ssm-document-version")
+            if receipt is None:
+                check(status == "Unknown" and row["execution_id"] is None, "ssm-ambiguous-receipt")
+                db.execute("UPDATE operations SET observed_seq=? WHERE operation_id=?", (sequence, operation))
+                self._event(db, operation, now, "SSM_START_UNKNOWN")
+                return {"status": "RECONCILE_ONLY", "side_effect": "PROHIBITED"}
+            check(isinstance(receipt, Receipt) and receipt.attempt_id == digest(["SSM", row["request_digest"]])
+                  and receipt.resource == spec["document"] and is_id(receipt.external_id)
+                  and is_digest(receipt.evidence_digest)
+                  and row["execution_id"] in (None, receipt.external_id), "ssm-execution-binding")
+            check(status in SSM_NONTERMINAL | SSM_TERMINAL, "ssm-execution-status")
+            terminal = status in SSM_TERMINAL
+            db.execute("UPDATE operations SET execution_id=?,observed_seq=?,ssm_status=?,closed=? WHERE operation_id=?",
+                       (receipt.external_id, sequence, status, terminal, operation))
+            self._event(db, operation, now, "SSM_" + status.upper(), evidence=receipt.evidence_digest,
+                        external_id=receipt.external_id)
+            return {"status": status, "side_effect": "PROHIBITED"}
+
+    def ssm_projection(self, operation):
+        """Provide the offline ASL input from a persisted, bound execution readback."""
+        with self.transaction() as db:
+            row = db.execute("SELECT execution_id,ssm_status FROM operations WHERE operation_id=? AND kind='SSM'",
+                             (operation,)).fetchone()
+            check(row is not None, "ssm-projection-operation")
+            projection = {"approval": "CONSUMED_ONCE_VERIFIED"}
+            if row["execution_id"] is not None:
+                projection["execution"] = row["ssm_status"]
+            return projection

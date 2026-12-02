@@ -1054,14 +1054,36 @@
         "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_approval_ttl_design_max_keeps_runtime_blocked",
         "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_denial_expiry_failure_stopped_and_unknown_are_blocked",
         "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_no_task_or_retry_in_offline_machine",
-        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_only_verified_approval_and_success_project_completion"
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py::ApprovalReadbackASL.test_only_verified_approval_and_success_project_completion",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_approximate_zero_unquiesced_or_pending_never_close_replay",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_cap_and_reserved_identity_persist_after_reopen",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_crash_after_send_intent_blocks_new_send_and_delete",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_delete_requires_its_source_receipt_and_exact_original",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_duplicate_original_or_business_id_rolls_back_admission",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_duplicate_send_and_delete_before_send_are_refused",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_exact_cap_plus_one_refuses_all_reservations",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_exact_zero_records_append_only_trace_after_all_deletions",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_expired_approval_disallows_new_intent_but_permits_exact_reconciliation",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_one_destination_receipt_cannot_prove_two_originals_were_sent",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_one_ssm_execution_cannot_be_claimed_by_another_operation",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_replayed_approval_cannot_start_a_second_operation",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_second_generation_cannot_write_same_open_source",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_failed_execution_preserves_its_failure_without_retry",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_projection_requires_persisted_execution_before_asl_completion",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_rejects_latest_document_or_unconsumed_approval",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_unknown_intent_survives_reopen_without_a_second_start",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_ssm_waiting_and_success_are_distinct_and_terminal_is_immutable",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_two_contenders_get_only_one_lease",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unknown_send_reconciles_with_exact_receipt_after_lease_takeover",
+        "docs/step3/pr-o/O4/test_runbook_journal.py::RunbookJournal.test_unregistered_queue_cross_account_or_queue_type_refused"
       ],
       "test_sources": {
         "docs/step3/pr-o/O4/test_draft_consumption.py": "5344c15a7f4d41284c8541845a548abdb571536d76b359bd30e286609baa8503",
         "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl": "f45e9331cb82f1715fa32e114738ce1f9e1431b57f869cb7ac5ea6d077b7d75d",
         "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "3ff417e377d9a412fc2798042e9e3a1fefad907582d59c75a3801acc7266f5e5",
         "infra/stacks/ops-automation/tests/composition.tftest.hcl": "93fc921d2e5cbef2cc5ab009356a6baa851441ddfb8deeeba133895c1edc25ca",
-        "docs/step3/pr-o/O4/test_approval_readback_asl.py": "6dc319c963aaf48e79225857bbf0c4339df72198e17a46a70cbda33eeeef2765"
+        "docs/step3/pr-o/O4/test_approval_readback_asl.py": "6dc319c963aaf48e79225857bbf0c4339df72198e17a46a70cbda33eeeef2765",
+        "docs/step3/pr-o/O4/test_runbook_journal.py": "da45e45b04f5d945fed44c0aade6df92996c620e547e988f8b0ca664a93744eb"
       },
       "historic": false,
       "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303"
