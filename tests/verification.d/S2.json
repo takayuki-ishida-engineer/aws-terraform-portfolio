@@ -1,0 +1,17 @@
+{
+  "checks": [
+    {
+      "paths": [
+        "docs/step3/pr-s/S2/draft_access_contract.py"
+      ],
+      "step": "integration_contracts",
+      "suite": "fu_s2_fixture"
+    }
+  ],
+  "fu": "S2",
+  "roots": [
+    "access"
+  ],
+  "schema": 1,
+  "source_revision": "01e03b09fcbeea3db5d314cecc055672e7f00bfb"
+}

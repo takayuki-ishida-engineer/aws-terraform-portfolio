@@ -1,6 +1,10 @@
 output "network" {
   description = "Candidate minimal network interface; not automatically published and not proof of actual account authorization. No state/secret exposure."
-  value = {
+  value       = local.network_v1
+}
+
+locals {
+  network_v1 = {
     interface_version                 = module.network.interface_version
     scope                             = { environment = local.environment, region = local.region, partition = "aws", account_id = var.aws_account_id }
     vpc_id                            = module.network.vpc_id
@@ -18,4 +22,13 @@ output "network" {
     endpoint_ids                      = module.network.endpoint_ids
     routing_mode                      = module.network.routing_mode
   }
+}
+
+output "network_v2" {
+  description = "Additive projection from the same VPC resources. Availability Zone IDs come from the provider."
+  value = merge(local.network_v1, {
+    interface_version = 2
+    scope             = module.context.scope
+    subnet_az_ids     = module.network.subnet_az_ids
+  })
 }

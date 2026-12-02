@@ -1,0 +1,84 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O1",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "observability.amp": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        true
+      ],
+      "dependencies": [],
+      "source": "Rev5 P07"
+    },
+    "observability.profile": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "aws_native",
+        "datadog",
+        "datadog"
+      ],
+      "dependencies": [
+        "datadog => security.network_firewall and reviewed FQDN allowlist (B-09)"
+      ],
+      "source": "Rev5 P07; X13",
+      "values": [
+        "aws_native",
+        "datadog"
+      ]
+    }
+  },
+  "operator_contracts": {
+    "observability": [
+      {
+        "name": "profile",
+        "type": "flag aws_native|datadog",
+        "status": "SPECIFIED",
+        "source": "DP-05"
+      },
+      {
+        "name": "alarm_catalog",
+        "type": "alerts.d fragments",
+        "status": "SPECIFIED",
+        "source": "Rev5 P24"
+      },
+      {
+        "name": "amp",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "Rev5"
+      },
+      {
+        "name": "synthetics",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "D-14"
+      },
+      {
+        "name": "investigations",
+        "type": "flag",
+        "status": "OPEN_OWNER_OR_EVIDENCE",
+        "source": "flag",
+        "open_reason": "ca-central-1 not documented (OD-R6-01)",
+        "required_evidence": "B-04 region evidence",
+        "owner": "O2",
+        "stop_gate": "O2 pre-implementation for selected region; PV-13 before affected profile readiness/INT-00 review; M6 witness",
+        "current_condition": "Canada R1-R4 fail closed; desired flag retained; no implicit E3"
+      },
+      {
+        "name": "datadog_site_and_fqdn",
+        "type": "site enum + exact FQDN list",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "feature-specific endpoints",
+        "required_evidence": "B-09 effective configuration",
+        "owner": "O1",
+        "stop_gate": "O1/S7/C1 before affected implementation/route activation; PV-06",
+        "current_condition": "Site/feature exact config and flows before use; no automatic fallback"
+      }
+    ]
+  }
+}

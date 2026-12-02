@@ -1,0 +1,69 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S1",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "kms_mode": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "aws_managed",
+        "customer_managed",
+        "customer_managed"
+      ],
+      "dependencies": [
+        "strict => customer_managed (DP-17)",
+        "typed per-resource exceptions (OD-R03)"
+      ],
+      "source": "DP-17; OD-R03",
+      "values": [
+        "aws_managed",
+        "customer_managed"
+      ]
+    }
+  },
+  "operator_contracts": {
+    "kms": [
+      {
+        "name": "kms_mode",
+        "type": "enum aws_managed|customer_managed",
+        "status": "SPECIFIED",
+        "source": "flag"
+      },
+      {
+        "name": "key_domains",
+        "type": "array enum logs|data|ops|security|backup|eks-secrets",
+        "status": "SPECIFIED",
+        "source": "Rev5 S1"
+      },
+      {
+        "name": "key_rotation_enabled",
+        "type": "const true",
+        "status": "SPECIFIED",
+        "source": "Rev5 S1"
+      },
+      {
+        "name": "key_administrator_principal_arns",
+        "type": "array ARN (existing_input)",
+        "status": "OPEN_EVIDENCE",
+        "source": "local.auto.tfvars",
+        "open_reason": "exact administrator and user principals per key domain",
+        "required_evidence": "B-05 key policy matrix",
+        "owner": "S1",
+        "stop_gate": "INT-00 X04; S1 pre-implementation",
+        "current_condition": "Exact principal policy; operator-specific ARNs at plan time; no wildcard admin"
+      },
+      {
+        "name": "deletion_window_days",
+        "type": "integer 7..30",
+        "status": "OPEN_EVIDENCE",
+        "source": "profile",
+        "open_reason": "tied to retention of protected data",
+        "required_evidence": "B-05 retention matrix",
+        "owner": "S1",
+        "stop_gate": "M0 approved design; INT-00 X04; S1",
+        "current_condition": "30d; no delete permission or actual scheduling implied"
+      }
+    ]
+  }
+}

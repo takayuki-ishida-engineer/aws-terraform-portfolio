@@ -1,0 +1,70 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O6",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "backup.air_gapped_vault": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict"
+      ],
+      "source": "Rev5 P07"
+    },
+    "backup.vault_lock_mode": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "governance",
+        "governance",
+        "governance"
+      ],
+      "dependencies": [
+        "compliance => strict + individual Owner approval (D-13)"
+      ],
+      "source": "Rev5 P07; D-13",
+      "values": [
+        "governance",
+        "compliance"
+      ],
+      "rev6_change": "PROD compliance only after the individual D-13 approval; fixture default governance."
+    }
+  },
+  "operator_contracts": {
+    "backup": [
+      {
+        "name": "vault_lock_mode",
+        "type": "flag governance|compliance",
+        "status": "SPECIFIED",
+        "source": "D-13"
+      },
+      {
+        "name": "air_gapped_vault",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "Rev5"
+      },
+      {
+        "name": "selections",
+        "type": "backup-target-ref",
+        "status": "SPECIFIED",
+        "source": "E063"
+      },
+      {
+        "name": "retention_matrix",
+        "type": "per resource retention and key",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "per-resource retention/restore",
+        "required_evidence": "B-05",
+        "owner": "O6",
+        "stop_gate": "INT-00 X04; O6 pre-implementation",
+        "current_condition": "Approved candidates and native/Backup ownership; exact per-resource retention before use"
+      }
+    ]
+  }
+}

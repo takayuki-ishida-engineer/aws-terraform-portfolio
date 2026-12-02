@@ -1,0 +1,112 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "C4",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "api.v7_backend": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "none",
+        "private_nlb",
+        "private_nlb"
+      ],
+      "dependencies": [
+        "private_nlb => capability pki and platform",
+        "lambda => serverless-api and accepted explicit-serverless-ref"
+      ],
+      "source": "Rev5 P07; D-11",
+      "values": [
+        "none",
+        "private_nlb",
+        "lambda"
+      ]
+    },
+    "edge.cloudfront": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "capability edge",
+        "custom domain + ACM us-east-1 input (D-08)",
+        "RX-01/RX-02"
+      ],
+      "source": "Rev5 P07; R10-02"
+    },
+    "edge.origin_mtls": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "edge.cloudfront",
+        "capability pki",
+        "valid imported certificate"
+      ],
+      "source": "X07 (Rev5 dependency direction reversed)",
+      "rev6_change": "X07: origin mTLS depends on edge+pki; automation depends on origin mTLS."
+    },
+    "security.waf_bot_control": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "D-14"
+      ],
+      "source": "Rev5 P07"
+    }
+  },
+  "operator_contracts": {
+    "api": [],
+    "edge": [
+      {
+        "name": "api_edge_behavior",
+        "type": "api-edge-behavior-v2",
+        "status": "SPECIFIED",
+        "source": "restored RC-02 schema"
+      },
+      {
+        "name": "waf_bot_control",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "D-14"
+      },
+      {
+        "name": "origin_mtls",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "X07"
+      },
+      {
+        "name": "custom_domain",
+        "type": "domain name",
+        "status": "OPEN_EXTERNAL_INPUT",
+        "source": "Owner (D-08)",
+        "open_reason": "external prerequisite",
+        "required_evidence": "domain ownership evidence",
+        "owner": "Owner",
+        "stop_gate": "M0 typed contract; before affected plan/activation",
+        "current_condition": "Operator value and independent identity evidence; no implicit existing resource change"
+      },
+      {
+        "name": "viewer_certificate_arn",
+        "type": "ACM ARN in us-east-1 (RX-01)",
+        "status": "OPEN_EXTERNAL_INPUT",
+        "source": "Owner (D-08)",
+        "open_reason": "external prerequisite",
+        "required_evidence": "issued public certificate",
+        "owner": "Owner",
+        "stop_gate": "M0 typed contract; before affected plan/activation",
+        "current_condition": "Operator value and independent identity evidence; no implicit existing resource change"
+      }
+    ]
+  }
+}

@@ -558,6 +558,9 @@
     "infra/services/dev/ca-central-1/observability": [],
     "infra/services/dev/ca-central-1/ops-automation": [],
     "infra/services/dev/ca-central-1/platform-addons": [],
-    "infra/services/dev/ca-central-1/security-baseline": []
+    "infra/services/dev/ca-central-1/security-baseline": [],
+    "infra/stacks/serverless-api": [
+      "root_integration"
+    ]
   }
 }

@@ -1,0 +1,103 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "C5",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "database.backup_mode": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "continuous",
+        "continuous",
+        "continuous"
+      ],
+      "dependencies": [
+        "one retention owner per mode (DP-20)"
+      ],
+      "source": "Rev5 P07; X02",
+      "values": [
+        "continuous",
+        "native"
+      ]
+    },
+    "database.engine": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "rds",
+        "aurora",
+        "aurora"
+      ],
+      "dependencies": [
+        "engine change on populated state is a migration, never a moved block"
+      ],
+      "source": "X02 policy alignment",
+      "values": [
+        "rds",
+        "aurora"
+      ],
+      "rev6_change": "STG default restored to aurora (MASTER_POLICY §06/§09)."
+    }
+  },
+  "operator_contracts": {
+    "database": [
+      {
+        "name": "engine",
+        "type": "flag rds|aurora",
+        "status": "SPECIFIED",
+        "source": "X02"
+      },
+      {
+        "name": "multi_az",
+        "type": "boolean (prod true)",
+        "status": "SPECIFIED",
+        "source": "Rev5 R3"
+      },
+      {
+        "name": "deletion_protection",
+        "type": "boolean by environment",
+        "status": "SPECIFIED",
+        "source": "policy"
+      },
+      {
+        "name": "backup_mode",
+        "type": "flag continuous|native",
+        "status": "SPECIFIED",
+        "source": "DP-20"
+      },
+      {
+        "name": "master_user_secret",
+        "type": "service-managed (Approach A)",
+        "status": "SPECIFIED",
+        "source": "D-01"
+      },
+      {
+        "name": "subnet_keys",
+        "type": "from network-v2",
+        "status": "SPECIFIED",
+        "source": "E011"
+      },
+      {
+        "name": "instance_class",
+        "type": "string",
+        "status": "OPEN_EVIDENCE",
+        "source": "profile",
+        "open_reason": "availability per region and engine",
+        "required_evidence": "B-04 regional availability and quota",
+        "owner": "C5",
+        "stop_gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+        "current_condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults"
+      },
+      {
+        "name": "performance_insights_retention_days",
+        "type": "integer",
+        "status": "OPEN_DESIGN_VALUE",
+        "source": "design",
+        "open_reason": "value not fixed",
+        "required_evidence": "none (design value)",
+        "owner": "C5",
+        "stop_gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+        "current_condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "checks": [
+    {
+      "paths": [
+        "docs/step3/pr-o/O2/draft_alarm_event_contract.py"
+      ],
+      "step": "integration_contracts",
+      "suite": "fu_o2_fixture"
+    }
+  ],
+  "fu": "O2",
+  "roots": [
+    "observability"
+  ],
+  "schema": 1,
+  "source_revision": "741180aa36b8776c67c43ecb498085d266574e5a"
+}

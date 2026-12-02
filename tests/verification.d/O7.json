@@ -1,0 +1,39 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O7",
+  "authorizes_execution": false,
+  "expected_test_intent": [
+    "IX-03",
+    "OP-04",
+    "OP-07",
+    "OP-08",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "SC-02",
+    "SC-03",
+    "SC-09"
+  ],
+  "witness_ids": [
+    "AUD-07",
+    "AUD-19",
+    "AUD-36",
+    "AUD-69",
+    "AUD-92",
+    "AUD-94"
+  ],
+  "edge_ids": [
+    "E035",
+    "E036",
+    "E066",
+    "E067",
+    "E087"
+  ],
+  "gate_dependencies": [
+    "B-04",
+    "B-05"
+  ],
+  "root_ids": [
+    "ops-automation"
+  ],
+  "selection": "NOT_REGISTERED"
+}

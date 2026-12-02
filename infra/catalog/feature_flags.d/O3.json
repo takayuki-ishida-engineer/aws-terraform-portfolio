@@ -1,0 +1,51 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O3",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {},
+  "operator_contracts": {
+    "ops-automation": [
+      {
+        "name": "policy_store",
+        "type": "AppConfig application/environment/profile names",
+        "status": "SPECIFIED",
+        "source": "naming rule"
+      },
+      {
+        "name": "tables",
+        "type": "4 tables with Rev5 key layout",
+        "status": "SPECIFIED",
+        "source": "Rev5 P09"
+      },
+      {
+        "name": "runbook_catalog",
+        "type": "runbook_contracts (RB-01..17)",
+        "status": "SPECIFIED",
+        "source": "PLAN-02"
+      },
+      {
+        "name": "runbook_iam",
+        "type": "per-runbook actions/resources/conditions",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "exact conditions",
+        "required_evidence": "B-05",
+        "owner": "O4",
+        "stop_gate": "O4 pre-implementation; INT-00 shared authority",
+        "current_condition": "Exact operation policy and runbook cap/reconciliation; RB07 zero witness unchanged"
+      },
+      {
+        "name": "approval_max_ttl_seconds",
+        "type": "integer",
+        "status": "OPEN_DESIGN_VALUE",
+        "source": "policy store",
+        "open_reason": "fixture uses 3600",
+        "required_evidence": "none (policy value)",
+        "owner": "O4",
+        "stop_gate": "M0 approved design; INT-00 review; O4",
+        "current_condition": "900 seconds; anchored trusted policy and boundary tests"
+      }
+    ]
+  }
+}

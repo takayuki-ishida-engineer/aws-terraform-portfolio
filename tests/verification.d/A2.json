@@ -1,0 +1,39 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A2",
+  "authorizes_execution": false,
+  "expected_test_intent": [
+    "OP-11",
+    "OP-12",
+    "SC-03",
+    "SC-04",
+    "SC-09"
+  ],
+  "witness_ids": [
+    "AUD-10",
+    "AUD-14",
+    "AUD-16",
+    "AUD-35",
+    "AUD-48",
+    "AUD-57"
+  ],
+  "edge_ids": [
+    "E014",
+    "E041",
+    "E042",
+    "E069",
+    "E070",
+    "E071",
+    "E072",
+    "E073",
+    "E090"
+  ],
+  "gate_dependencies": [
+    "B-05",
+    "B-06"
+  ],
+  "root_ids": [
+    "data-warehouse"
+  ],
+  "selection": "NOT_REGISTERED"
+}

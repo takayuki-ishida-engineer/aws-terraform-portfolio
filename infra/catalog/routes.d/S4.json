@@ -1,0 +1,127 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S4",
+  "authorizes_execution": false,
+  "edge_contracts": [
+    {
+      "consumer": "security-baseline:base",
+      "edge_id": "E025",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_security_baseline_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:base",
+      "edge_id": "E026",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_security_baseline_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:certificate-ready",
+      "edge_id": "E047",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "pki-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:backend-ready",
+      "edge_id": "E049",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "certificate-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:certificate-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "backend_mtls",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "edge:origin-ready",
+      "edge_id": "E054",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "certificate-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:certificate-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "origin_mtls",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "security-baseline:base",
+      "edge_id": "E082",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_security_baseline",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    }
+  ],
+  "unknown_edges": [],
+  "effective_route": "BLOCKED_PENDING_EFFECTIVE_BINDINGS"
+}

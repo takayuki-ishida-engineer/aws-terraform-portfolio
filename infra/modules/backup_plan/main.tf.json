@@ -16,8 +16,8 @@
       "type": "object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string), restore_test = optional(object({ schedule = string, role_arn = string, resource_type = string, resource_arns = set(string), recovery_point_types = set(string), recovery_algorithm = string })), lock = optional(object({ min_days = number, max_days = number, changeable_for_days = optional(number) })), air_gapped = optional(object({ min_days = number, max_days = number })) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
-        "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
+        "condition": "${var.configuration == null ? true : (var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.configuration.restore_test == null && var.configuration.lock == null && var.configuration.air_gapped == null)}",
+        "error_message": "Only the synthetic ca-central-1 DEV periodic-only fixture is enabled. Restore testing, Vault Lock and air-gap are separately gated."
       }
     }
   },
@@ -129,6 +129,6 @@
     }
   },
   "locals": {
-    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
+    "fixture_configuration": "${var.configuration == null ? null : (var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.configuration.restore_test == null && var.configuration.lock == null && var.configuration.air_gapped == null ? var.configuration : null)}"
   }
 }

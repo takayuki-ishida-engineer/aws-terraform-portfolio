@@ -1,0 +1,61 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A1",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {},
+  "operator_contracts": {
+    "data-streaming": [
+      {
+        "name": "topic_catalog",
+        "type": "routes.d fragments",
+        "status": "SPECIFIED",
+        "source": "route catalog"
+      },
+      {
+        "name": "msk_kafka_version",
+        "type": "3.9.x candidate",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "exact version pin",
+        "required_evidence": "B-06 connector compatibility",
+        "owner": "A1",
+        "stop_gate": "A1 pre-implementation",
+        "current_condition": "Exact supported API token/mode and regional evidence"
+      },
+      {
+        "name": "broker_instance_type_and_count",
+        "type": "string/integer",
+        "status": "OPEN_EVIDENCE",
+        "source": "profile",
+        "open_reason": "regional quota",
+        "required_evidence": "B-04 quota",
+        "owner": "A1",
+        "stop_gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+        "current_condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults"
+      },
+      {
+        "name": "connector_artifact",
+        "type": "Lenses S3 sink release + digest",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "release not fixed",
+        "required_evidence": "B-06",
+        "owner": "A1",
+        "stop_gate": "A1 pre-implementation",
+        "current_condition": "Plugin artifact and compatibility/CVE/license lock"
+      },
+      {
+        "name": "flink_runtime_and_connector",
+        "type": "Flink 1.20.5 + connector 3.3.0-1.20 vs 3.4.0-1.20",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "documented conflict KC-02",
+        "required_evidence": "B-06",
+        "owner": "A1",
+        "stop_gate": "A1 pre-implementation",
+        "current_condition": "Managed runtime token, secure compatible actual closure; no silent upgrade"
+      }
+    ]
+  }
+}

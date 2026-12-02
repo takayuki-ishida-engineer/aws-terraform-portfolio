@@ -1,0 +1,10 @@
+{
+  "fu": "A6",
+  "schema": 1,
+  "source_revision": "02dbe68efc0e1f0ceac80fcd7d604090e2e9e7d6",
+  "suites": {
+    "fu_a6_fixture": {
+      "tests": 10
+    }
+  }
+}

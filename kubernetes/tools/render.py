@@ -206,11 +206,21 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--helm", required=True)
     parser.add_argument("--fixture", action="store_true")
-    parser.add_argument("--np2b-offline-input", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--np2b-offline-input", type=Path)
+    modes.add_argument("--np2b-receipt", type=Path)
+    parser.add_argument("--np2b-receipt-sha256")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     data = parse(args.input.read_text())
-    if args.np2b_offline_input:
+    need(bool(args.np2b_receipt_sha256) == bool(args.np2b_receipt), "NP-2B receipt requires a fixed digest")
+    if args.np2b_receipt:
+        from common import np2b_scoped_fixture
+        need(args.fixture, "NP-2B requires explicit fixture mode")
+        bound = np2b_scoped_fixture(data, parse(args.np2b_receipt.read_text()), args.np2b_receipt_sha256)
+        result, evidence = render_np2b(data, bound, args.helm)
+        evidence["fixture_receipt_sha256"] = args.np2b_receipt_sha256
+    elif args.np2b_offline_input:
         need(args.fixture, "NP-2B requires explicit fixture mode")
         result, evidence = render_np2b(data, parse(args.np2b_offline_input.read_text()), args.helm)
     else:

@@ -1,0 +1,8 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A2",
+  "authorizes_execution": false,
+  "signal_edges": [],
+  "notification_targets": [],
+  "activation": "BLOCKED_PENDING_SIGNAL_AND_TARGET_CONTRACT"
+}

@@ -1,0 +1,17 @@
+{
+  "checks": [
+    {
+      "paths": [
+        "docs/step3/pr-c/C1/draft_network_contract.py"
+      ],
+      "step": "integration_contracts",
+      "suite": "fu_c1_fixture"
+    }
+  ],
+  "fu": "C1",
+  "roots": [
+    "network"
+  ],
+  "schema": 1,
+  "source_revision": "9c493c6d28fc2640e83e357433f48ef1ea642a4e"
+}

@@ -143,6 +143,30 @@ def np2b_fixture_digests(bindings):
     return cidr_receipts, paired
 
 
+def np2b_scoped_fixture(legacy, receipt, pinned_digest):
+    """Bind a separate offline producer receipt to the existing runtime input."""
+    def digest(obj):
+        return sha(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode())
+
+    need(isinstance(receipt, dict) and set(receipt) == {"schema", "activation", "scope", "runtime_sha256", "bindings"}
+         and receipt["schema"] == "np2b-scoped-fixture-v1" and receipt["activation"] == "PAUSED"
+         and legacy.get("fixture") is True, "NP-2B scoped fixture boundary")
+    need(isinstance(pinned_digest, str) and re.fullmatch(r"[a-f0-9]{64}", pinned_digest)
+         and digest(receipt) == pinned_digest, "NP-2B independent fixture pin")
+    ingress = legacy["private_ingress"]
+    controller = legacy["controller_identity"]
+    runtime_scope = {"project": legacy["runtime"]["project"], **ingress["scope"]}
+    need(ingress["scope"] == controller["scope"]
+         and runtime_scope["account_id"] == "000000000000" and runtime_scope["partition"] == "aws"
+         and runtime_scope["environment"] == "dev" and runtime_scope["region"] == "ca-central-1"
+         and receipt["scope"] == runtime_scope and receipt["runtime_sha256"] == digest(legacy),
+         "NP-2B runtime subject")
+    bindings = receipt["bindings"]
+    np2b_offline_inputs(bindings)
+    need(bindings["backend_port"] == ingress["backend_target_port"], "NP-2B scoped backend port")
+    return bindings
+
+
 def np2b_offline_inputs(bindings):
     """Resolve fixture inputs for the paused NP-2B source-only renderer."""
     from ipaddress import ip_network

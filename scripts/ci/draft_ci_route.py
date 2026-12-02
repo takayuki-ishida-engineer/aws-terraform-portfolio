@@ -3,21 +3,59 @@
 Uses the existing premerge readback validator through a read-only API adapter.
 This module does not post a status, run checks, or enable a hosted workflow.
 """
+from base64 import b64decode
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 import hashlib
 import json
 import re
 import subprocess
+from urllib.parse import parse_qsl, urlsplit
 
+from draft_large_change import full_coverage, independent_tree, local_tree
 from draft_trusted_manifest import FUS, identity, require, safe_path, verify_manifest
 from integration_catalog import strict_json
-from integration_premerge import EVENTS, exact_diff, latest_ci_run, tree_readback
+from integration_premerge import EVENTS, latest_ci_run
 
 SAFETY = ".github/workflows/pr-safety-ci.yml"
 OFFLINE = ".github/workflows/aws-emulator-contracts.yml"
 SHARDS = ("PR Safety plan", "PR Safety contracts", "PR Safety Terraform")
 MAX_CHANGED_FILES = 300
+REPOSITORY = "takayuki-ishida-engineer/aws-terraform-portfolio"
+_MAIN_READ_PATHS = tuple(re.compile(pattern) for pattern in (
+    r"/branches/main(?:/protection/required_status_checks)?",
+    r"/pulls/[1-9][0-9]*",
+    r"/compare/[a-f0-9]{40}[.]{3}[a-f0-9]{40}",
+    r"/git/(?:commits|trees|blobs)/[a-f0-9]{40}",
+    r"/actions/workflows/(?:pr-safety-ci|aws-emulator-contracts)[.]yml/runs",
+    r"/actions/runs/[1-9][0-9]*(?:/attempts/[1-9][0-9]*/jobs)?",
+    r"/commits/[a-f0-9]{40}/check-runs",
+))
+_MAIN_READ_QUERY = {"head_sha", "event", "check_name", "filter", "per_page", "page"}
+QUALIFICATION_DIR = "docs/step3/qualification/"
+
+
+class MainReadOnly:
+    """Main-only GET capability. Its caller supplies the independently trusted reader."""
+
+    repo = REPOSITORY
+
+    def __init__(self, get_json):
+        self._read = get_json
+
+    def get(self, path):
+        require(isinstance(path, str) and path.startswith("/") and not path.startswith("//"), "main-read-path")
+        require("\\" not in path and not any(ord(c) < 32 for c in path), "main-read-path")
+        parsed = urlsplit(path)
+        require(not (parsed.scheme or parsed.netloc or parsed.fragment)
+                and any(pattern.fullmatch(parsed.path) for pattern in _MAIN_READ_PATHS), "main-read-path")
+        try:
+            query = parse_qsl(parsed.query, keep_blank_values=True, strict_parsing=True, max_num_fields=6)
+        except ValueError:
+            require(False, "main-read-query")
+        require(len({name for name, _ in query}) == len(query)
+                and all(name in _MAIN_READ_QUERY and value for name, value in query), "main-read-query")
+        return self._read(path)
 
 
 def objects(repo, base, head):
@@ -48,9 +86,31 @@ def objects(repo, base, head):
     return tree, result
 
 
-def bind_main_pull(api, event, base):
+def complete_tree(api, commit):
+    record = api.get("/git/commits/" + commit)
+    tree = record["tree"]["sha"]
+    require(record["sha"] == commit and re.fullmatch(r"[a-f0-9]{40}", tree), "main-git-subject")
+    return record, independent_tree(lambda oid: api.get("/git/trees/" + oid), tree)
+
+
+def complete_delta(before, after):
+    delta = []
+    for path in sorted(before.keys() | after.keys()):
+        old, new = before.get(path), after.get(path)
+        if old == new:
+            continue
+        require(new is not None and new[:2] == ("100644", "blob")
+                and (old is None or old[:2] == new[:2]), "unsafe-main-delta")
+        delta.append({"path": path, "status": "A" if old is None else "M", "mode": new[0], "blob": new[2]})
+    require(bool(delta), "empty-main-delta")
+    return delta
+
+
+def bind_main_pull(api, event, base, repo):
     number = event["number"]
     require(type(number) is int and number > 0 and event["action"] in EVENTS, "pull-event")
+    require(event["pull_request"]["base"]["ref"] == "main"
+            and event["repository"]["full_name"] == REPOSITORY, "main-only-event")
     branch = api.get("/branches/main")
     required = api.get("/branches/main/protection/required_status_checks")
     require(branch["protected"] is True and branch["commit"]["sha"] == base
@@ -68,15 +128,71 @@ def bind_main_pull(api, event, base):
             "pull-objects")
     compare = api.get(f"/compare/{base}...{head}")
     require(compare["behind_by"] == 0 and compare["merge_base_commit"]["sha"] == base, "pull-ancestry")
-    _, base_files = tree_readback(api, base)
-    head_commit, head_files = tree_readback(api, head)
-    merge_commit, merge_files = tree_readback(api, merge)
+    base_commit, base_files = complete_tree(api, base)
+    head_commit, head_files = complete_tree(api, head)
+    merge_commit, merge_files = complete_tree(api, merge)
     tree = head_commit["tree"]["sha"]
     require([p["sha"] for p in merge_commit["parents"]] == [base, head]
             and merge_commit["tree"]["sha"] == tree and merge_files == head_files, "pull-test-tree")
-    delta = exact_diff(base_files, head_files)
-    require(pr["changed_files"] == delta["total"], "pull-diff-count")
+    for revision, commit, rows in ((base, base_commit, base_files), (head, head_commit, head_files)):
+        local_root = subprocess.run(["git", "--no-replace-objects", "-C", str(repo), "rev-parse",
+                                     revision + "^{tree}"], check=True, capture_output=True).stdout.decode().strip()
+        require(local_root == commit["tree"]["sha"] and local_tree(repo, local_root) == rows, "main-tree-disagreement")
+    delta = complete_delta(base_files, head_files)
+    require(type(pr["changed_files"]) is int and pr["changed_files"] == len(delta), "pull-diff-count")
     return ({"head": head, "base": base, "tree": tree, "branch": pr["head"]["ref"], "repo_id": repo_id}, delta)
+
+
+def read_blob(api, path, oid, mode, repo):
+    record = api.get("/git/blobs/" + oid)
+    require(record.get("sha") == oid and record.get("encoding") == "base64"
+            and type(record.get("size")) is int and isinstance(record.get("content"), str), "main-blob-record")
+    try:
+        raw = b64decode(record["content"].replace("\n", ""), validate=True)
+    except ValueError:
+        require(False, "main-blob-base64")
+    local = subprocess.run(["git", "--no-replace-objects", "-C", str(repo), "cat-file", "blob", oid],
+                           check=True, capture_output=True).stdout
+    observed = identity(raw, mode)
+    require(safe_path(path) and observed.oid == oid and raw == local and record["size"] == len(raw),
+            "main-blob-mismatch")
+    return observed
+
+
+def protected_bytes(api, repo, base, path, expected_sha256):
+    require(safe_path(path) and re.fullmatch(r"[a-f0-9]{64}", expected_sha256), "protected-record-identity")
+    raw = subprocess.run(["git", "--no-replace-objects", "-C", str(repo), "show", base + ":" + path],
+                         check=True, capture_output=True).stdout
+    blob = identity(raw, "100644")
+    entry = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", "-C", str(repo),
+                            "ls-tree", "-z", base, "--", path], check=True, capture_output=True).stdout
+    require(entry == f"100644 blob {blob.oid}\t{path}\0".encode(), "protected-record-mode-or-path")
+    require(blob.sha256 == expected_sha256, "protected-plan-digest")
+    # The base tree audit proves the path-to-blob binding. This proves the exact bytes too.
+    require(blob == read_blob(api, path, blob.oid, blob.mode, repo), "protected-record-readback")
+    return raw
+
+
+def verify_qualification(api, repo, base, plan, now):
+    require(isinstance(plan["qualification"], dict) and set(plan["qualification"]) == FUS,
+            "protected-qualification-set")
+    for fu, item in plan["qualification"].items():
+        require(isinstance(item, dict) and set(item) == {"record_sha256"}, "unqualified-fu:" + fu)
+        raw = protected_bytes(api, repo, base, QUALIFICATION_DIR + fu + ".json", item["record_sha256"])
+        row = strict_json(raw.decode())
+        require(isinstance(row, dict) and set(row) == {"fu", "version", "decision", "registration",
+                "gate_status", "valid_until", "inventory_sha256"} and row["fu"] == fu
+                and type(row["version"]) is int and row["version"] > 0
+                and isinstance(row["decision"], str) and re.fullmatch(r"OD-[A-Z0-9-]+", row["decision"])
+                and row["registration"] == "REGISTERED_EXACT" and row["gate_status"] == "CLOSED_FOR_SCOPE"
+                and row["inventory_sha256"] == hashlib.sha256(
+                    json.dumps(plan["fus"][fu], sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+                "unqualified-fu:" + fu)
+        try:
+            expiry = datetime.fromisoformat(row["valid_until"])
+        except (TypeError, ValueError):
+            require(False, "invalid-fu-expiry:" + fu)
+        require(expiry.tzinfo is not None and now < expiry, "expired-fu:" + fu)
 
 
 def full_and_offline(api, pr):
@@ -91,12 +207,14 @@ def full_and_offline(api, pr):
     return {"safety": safety, "full_shards": shards, "offline_contracts": offline}
 
 
-def observe(*, api, event, repo, anchor_path, anchor, now):
+def observe(*, api, event, repo, anchor_path, anchor, full_receipt, now):
     """Evaluate independently read Base/API receipts and reread to detect races.
 
     The trusted caller must establish the anchor, the reviewed validator bytes,
-    and separate q3 registrations. Receipt production is observation only.
+    and separate q3 registrations. The sanitized FULL receipt must come from
+    independent job evidence for the latest attempt. Nothing here posts status.
     """
+    require(isinstance(api, MainReadOnly), "main-readonly-required")
     require(anchor["base_ref"] == "refs/heads/main" and safe_path(anchor_path)
             and anchor_path == anchor["path"], "anchor-path")
     require(anchor["retrieved_at"].tzinfo is not None and now.tzinfo is not None
@@ -104,37 +222,42 @@ def observe(*, api, event, repo, anchor_path, anchor, now):
     require(anchor["mode"] == "FULL" and anchor["repository"] == api.repo, "anchor-route")
     require(anchor["plan_origin"] == "INDEPENDENT_PROTECTED_MAIN_READBACK", "anchor-origin")
     base = anchor["base"]
-    pr, delta = bind_main_pull(api, event, base)
-    tree, blobs = objects(repo, base, pr["head"])
-    require({row["path"]: (row["mode"], row["blob"]) for row in delta["entries"]}
-            == {path: (blob.mode, blob.oid) for path, blob in blobs.items()}, "pull-delta-mismatch")
-    require(pr["tree"] == tree, "api-tree-mismatch")
-    record = subprocess.run(["git", "--no-replace-objects", "-C", str(repo), "show",
-                             base + ":" + anchor_path], check=True, capture_output=True).stdout
-    require(hashlib.sha256(record).hexdigest() == anchor["sha256"], "protected-plan-digest")
+    pr, delta = bind_main_pull(api, event, base, repo)
+    tree = pr["tree"]
+    record = protected_bytes(api, repo, base, anchor_path, anchor["sha256"])
     plan = strict_json(record.decode())
-    fields = {"schema", "mode", "valid_until", "fus", "qualification"}
+    fields = {"schema", "mode", "valid_until", "fus", "qualification", "coverage"}
     require(isinstance(plan, dict) and set(plan) == fields and type(plan["schema"]) is int
             and plan["schema"] == 1 and plan["mode"] == "FULL", "protected-plan-schema")
-    require(isinstance(plan["qualification"], dict) and set(plan["qualification"]) == FUS,
-            "protected-qualification-set")
-    for fu, item in plan["qualification"].items():
-        require(isinstance(item, dict) and set(item) == {"registration", "gate_status", "record_sha256"}
-                and item["registration"] == "REGISTERED_EXACT"
-                and item["gate_status"] == "CLOSED_FOR_SCOPE" and isinstance(item["record_sha256"], str)
-                and re.fullmatch(r"[a-f0-9]{64}", item["record_sha256"]), "unqualified-fu:" + fu)
+    require(isinstance(plan["fus"], dict) and set(plan["fus"]) == FUS
+            and all(isinstance(group, dict) and group for group in plan["fus"].values()), "protected-plan-fus")
+    planned_paths = [path for group in plan["fus"].values() for path in group]
+    require(len(planned_paths) == len(set(planned_paths)) and set(planned_paths) == {row["path"] for row in delta},
+            "protected-path-inventory")
+    verify_qualification(api, repo, base, plan, now)
     # A committed record cannot contain the SHA of its own commit. Bind exact
     # dynamic identities through the independent readback anchor.
     bound = json.dumps({"base": base, "head": anchor["head"], "tree": anchor["tree"],
                         "valid_until": plan["valid_until"], "fus": plan["fus"]}).encode()
+    blobs = {row["path"]: read_blob(api, row["path"], row["blob"], row["mode"], repo) for row in delta}
     binding = verify_manifest(base_ref=anchor["base_ref"], base_sha=pr["base"],
                               expected_base=base, pinned_record_sha256=hashlib.sha256(bound).hexdigest(),
                               protected_record_bytes=bound, candidate_identities=blobs,
                               expected_head_sha=anchor["head"], candidate_head_sha=pr["head"],
                               expected_tree=anchor["tree"], observed_tree=tree, now=now)
     runs = full_and_offline(api, pr)
-    require(all(row["tree"] == tree for row in (runs["safety"], runs["offline_contracts"])), "receipt-tree")
-    require((pr, delta) == bind_main_pull(api, event, base)
+    safety = runs["safety"]
+    require(all(row["tree"] == tree for row in (safety, runs["offline_contracts"])), "receipt-tree")
+    require(isinstance(full_receipt, dict) and full_receipt.get("base") == base
+            and full_receipt.get("run") == safety["run"] and full_receipt.get("attempt") == safety["attempt"],
+            "full-receipt-attempt")
+    coverage = plan["coverage"]
+    require(isinstance(coverage, dict) and set(coverage) == {"steps", "counts", "baseline_steps", "baseline_counts"},
+            "full-expectation-shape")
+    coverage_result = full_coverage(coverage["steps"], coverage["counts"], full_receipt, head=pr["head"],
+                                    tree=tree, baseline_steps=coverage["baseline_steps"],
+                                    baseline_counts=coverage["baseline_counts"])
+    require((pr, delta) == bind_main_pull(api, event, base, repo)
             and runs == full_and_offline(api, pr), "subject-changed")
-    return {"status": "DRAFT_READBACK", "binding": binding, "readback": runs,
+    return {"status": "DRAFT_READBACK", "binding": binding, "coverage": coverage_result, "readback": runs,
             "blobs": {path: asdict(blob) for path, blob in blobs.items()}}

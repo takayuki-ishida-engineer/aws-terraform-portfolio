@@ -1,0 +1,10 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A6",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {},
+  "operator_contracts": {
+    "registry": []
+  }
+}

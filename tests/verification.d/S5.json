@@ -1,0 +1,36 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S5",
+  "authorizes_execution": false,
+  "expected_test_intent": [
+    "IX-01",
+    "IX-04",
+    "OP-11",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-03",
+    "SC-04"
+  ],
+  "witness_ids": [
+    "AUD-16",
+    "AUD-57",
+    "AUD-78",
+    "AUD-79"
+  ],
+  "edge_ids": [
+    "E025",
+    "E026",
+    "E047",
+    "E049",
+    "E054",
+    "E082"
+  ],
+  "gate_dependencies": [
+    "B-04",
+    "B-05"
+  ],
+  "root_ids": [
+    "security-baseline"
+  ],
+  "selection": "NOT_REGISTERED"
+}

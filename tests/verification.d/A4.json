@@ -1,0 +1,34 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A4",
+  "authorizes_execution": false,
+  "expected_test_intent": [
+    "IX-04",
+    "KR-10",
+    "OP-11",
+    "SC-03",
+    "SC-05"
+  ],
+  "witness_ids": [
+    "AUD-41",
+    "AUD-77"
+  ],
+  "edge_ids": [
+    "E014",
+    "E041",
+    "E042",
+    "E069",
+    "E070",
+    "E071",
+    "E072",
+    "E073",
+    "E090"
+  ],
+  "gate_dependencies": [
+    "B-05"
+  ],
+  "root_ids": [
+    "data-warehouse"
+  ],
+  "selection": "NOT_REGISTERED"
+}

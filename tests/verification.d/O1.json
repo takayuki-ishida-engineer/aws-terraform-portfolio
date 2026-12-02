@@ -1,0 +1,48 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O1",
+  "authorizes_execution": false,
+  "expected_test_intent": [
+    "AC-04",
+    "AC-09",
+    "IX-02",
+    "IX-03",
+    "KR-06",
+    "KR-09",
+    "SC-05",
+    "SC-06",
+    "SC-07"
+  ],
+  "witness_ids": [
+    "AUD-01",
+    "AUD-02",
+    "AUD-12",
+    "AUD-13",
+    "AUD-23",
+    "AUD-40",
+    "AUD-59",
+    "AUD-60",
+    "AUD-61",
+    "AUD-67",
+    "AUD-86"
+  ],
+  "edge_ids": [
+    "E033",
+    "E034",
+    "E065",
+    "E067",
+    "E086"
+  ],
+  "gate_dependencies": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-06",
+    "B-07",
+    "B-09"
+  ],
+  "root_ids": [
+    "observability"
+  ],
+  "selection": "NOT_REGISTERED"
+}

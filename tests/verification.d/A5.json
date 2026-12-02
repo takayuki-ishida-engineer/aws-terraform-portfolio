@@ -1,0 +1,32 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A5",
+  "authorizes_execution": false,
+  "expected_test_intent": [
+    "AC-12",
+    "CI-10",
+    "OP-14",
+    "SC-03",
+    "SC-05"
+  ],
+  "witness_ids": [
+    "AUD-37",
+    "AUD-38",
+    "AUD-39"
+  ],
+  "edge_ids": [
+    "E012",
+    "E045",
+    "E046",
+    "E092"
+  ],
+  "gate_dependencies": [
+    "B-05",
+    "B-06",
+    "B-07"
+  ],
+  "root_ids": [
+    "ec2-service"
+  ],
+  "selection": "NOT_REGISTERED"
+}

@@ -1,0 +1,91 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A3",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "data.glue_data_quality": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "capability data_platform"
+      ],
+      "source": "Rev5 P07"
+    }
+  },
+  "operator_contracts": {
+    "data-warehouse": [
+      {
+        "name": "glue_data_quality",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "DP-06"
+      },
+      {
+        "name": "opensearch",
+        "type": "flag",
+        "status": "SPECIFIED",
+        "source": "DP-07"
+      },
+      {
+        "name": "mwaa_version",
+        "type": "3.3.1 candidate",
+        "status": "BLOCKED_RELEASE",
+        "source": "design",
+        "open_reason": "external release blocker: no patched supported runtime yet; no downgrade, substitute or waiver (OD-R10)",
+        "required_evidence": "B-01: AWS-supported patched MWAA runtime and its constraints file",
+        "owner": "A3",
+        "stop_gate": "A3 affected MWAA implementation/use/deployment; M6/M7 affected acceptance HOLD",
+        "current_condition": "Vendor-supported secure release and compatibility; no waiver or substitute"
+      },
+      {
+        "name": "mwaa_environment_class",
+        "type": "string",
+        "status": "OPEN_EVIDENCE",
+        "source": "profile",
+        "open_reason": "after B-01",
+        "required_evidence": "B-01, B-04",
+        "owner": "A3",
+        "stop_gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+        "current_condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults"
+      },
+      {
+        "name": "redshift_base_capacity",
+        "type": "integer RPU",
+        "status": "OPEN_DESIGN_VALUE",
+        "source": "design",
+        "open_reason": "value not fixed",
+        "required_evidence": "none (design value)",
+        "owner": "A2",
+        "stop_gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+        "current_condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults"
+      },
+      {
+        "name": "emr_release",
+        "type": "emr-spark-8.2.0 candidate",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "exact release and AZ",
+        "required_evidence": "B-04, B-07",
+        "owner": "A3",
+        "stop_gate": "A3 pre-implementation",
+        "current_condition": "Exact release/region/runtime and lock"
+      },
+      {
+        "name": "dbt_image_digest",
+        "type": "sha256 digest",
+        "status": "OPEN_EVIDENCE",
+        "source": "build",
+        "open_reason": "image not built",
+        "required_evidence": "B-07",
+        "owner": "A6",
+        "stop_gate": "A6 pre-implementation input lock; generated output before use",
+        "current_condition": "Published image: raw digest before use; self-built: base and deps pinned before build, output digest after build"
+      }
+    ]
+  }
+}

@@ -1,14 +1,154 @@
+from base64 import b64encode
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from draft_ci_route import SHARDS, full_and_offline, objects
-from draft_trusted_manifest import Rejected, identity
+from draft_ci_route import MainReadOnly, REPOSITORY, SHARDS, full_and_offline, objects, observe
+from draft_trusted_manifest import FUS, Rejected, identity
 
 
 class ExactRoute(unittest.TestCase):
+    def test_main_reader_refuses_write_foreign_and_unbounded_routes(self):
+        calls = []
+        reader = MainReadOnly(calls.append)
+        reader.get("/branches/main")
+        for path in ("/branches/integration/step3-v4", "/statuses/" + "a" * 40,
+                     "//api.github.com/repos/elsewhere/pr", "/git/trees/" + "a" * 40 + "?recursive=1",
+                     "/pulls/1?page=2&page=3", "/actions/runs/3/dispatches"):
+            with self.subTest(path=path), self.assertRaisesRegex(Rejected, "main-read"):
+                reader.get(path)
+        self.assertEqual(calls, ["/branches/main"])
+        self.assertFalse(hasattr(reader, "status"))
+
+    def test_observe_binds_all_302_blobs_to_main_and_rejects_incomplete_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+
+            def git(*args):
+                return subprocess.run(["git", "-C", tmp, "-c", "user.name=fixture", "-c",
+                                       "user.email=fixture@example.invalid", *args], check=True,
+                                      capture_output=True).stdout
+
+            def put(path, raw):
+                target = repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(raw)
+
+            def revision(*args):
+                return git(*args).decode().strip()
+
+            def encode(value):
+                return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+
+            git("init", "--quiet")
+            fus = sorted(FUS)
+            scopes = {fu: {} for fu in fus}
+            for number in range(302):
+                path = f"draft/files/{number:03}.json"
+                blob = identity((path + "\n").encode(), "100644")
+                scopes[fus[number % len(fus)]][path] = {"mode": blob.mode, "oid": blob.oid, "sha256": blob.sha256}
+            deadline = "2026-12-03T00:00:00+00:00"
+            qualifications = {}
+            for fu, scope in scopes.items():
+                raw = encode(dict(fu=fu, version=1, decision="OD-TEST", registration="REGISTERED_EXACT",
+                                  gate_status="CLOSED_FOR_SCOPE", valid_until=deadline,
+                                  inventory_sha256=sha256(encode(scope)).hexdigest()))
+                qualifications[fu] = {"record_sha256": sha256(raw).hexdigest()}
+                put(f"docs/step3/qualification/{fu}.json", raw)
+            steps = [f"step{i}" for i in range(42)]
+            counts = {f"suite{i}": {f"count{j}": 1 for j in range(5)} for i in range(38)}
+            coverage = dict(steps=steps, counts=counts, baseline_steps=steps, baseline_counts=counts)
+            plan = encode(dict(schema=1, mode="FULL", valid_until=deadline, fus=scopes, qualification=qualifications,
+                               coverage=coverage))
+            plan_path = "docs/step3/qualification/main-plan.json"
+            put(plan_path, plan)
+            git("add", ".")
+            git("commit", "-qm", "base")
+            base = revision("rev-parse", "HEAD")
+            for scope in scopes.values():
+                for path in scope:
+                    put(path, (path + "\n").encode())
+            git("add", ".")
+            git("commit", "-qm", "head")
+            head = revision("rev-parse", "HEAD")
+            tree = revision("rev-parse", "HEAD^{tree}")
+            merge = revision("commit-tree", tree, "-p", base, "-p", head, "-m", "fixture merge")
+            repo_id = {"full_name": REPOSITORY, "id": 17}
+            subject = {"base": {"repo": repo_id, "ref": "main", "sha": base},
+                       "head": {"repo": repo_id, "ref": "impl/draft", "sha": head}}
+            event = {"number": 2, "action": "opened", "repository": repo_id, "pull_request": subject}
+            now = datetime(2026, 12, 2, tzinfo=timezone.utc)
+            anchor = {"base_ref": "refs/heads/main", "path": plan_path, "retrieved_at": now, "mode": "FULL",
+                      "repository": REPOSITORY, "plan_origin": "INDEPENDENT_PROTECTED_MAIN_READBACK",
+                      "base": base, "head": head, "tree": tree, "sha256": sha256(plan).hexdigest()}
+            perturb = None
+            hits = []
+
+            def get(path):
+                hits.append(path)
+                if path == "/branches/main":
+                    return {"protected": True, "commit": {"sha": base}}
+                if path == "/branches/main/protection/required_status_checks":
+                    return {"strict": perturb != "strict", "checks": [{"context": "PR Safety CI", "app_id": 15368}]}
+                if path == "/pulls/2":
+                    return subject | {"number": 2, "state": "open", "merge_commit_sha": merge,
+                                      "changed_files": 300 if perturb == "cap" else 302}
+                if path.startswith("/compare/"):
+                    return {"behind_by": 0, "merge_base_commit": {"sha": base}}
+                oid = path.rsplit("/", 1)[1]
+                if "/commits/" in path:
+                    parents = revision("show", "-s", "--format=%P", oid).split()
+                    return {"sha": oid, "tree": {"sha": revision("rev-parse", oid + "^{tree}")},
+                            "parents": [{"sha": parent} for parent in parents]}
+                if "/trees/" in path:
+                    rows = []
+                    for entry in git("ls-tree", "-z", oid).split(b"\0")[:-1]:
+                        meta, name = entry.split(b"\t", 1)
+                        mode, kind, blob = meta.decode().split()
+                        rows.append(dict(mode=mode, type=kind, sha=blob, path=name.decode()))
+                    if perturb == "omitted" and len(rows) == 302:
+                        rows.pop()
+                    return {"sha": oid, "truncated": False, "tree": rows}
+                raw = git("cat-file", "blob", oid)
+                if perturb == "forged" and raw == b"draft/files/301.json\n":
+                    raw = b"forged\n"
+                return {"sha": oid, "encoding": "base64", "size": len(raw), "content": b64encode(raw).decode()}
+
+            full_receipt = dict(base=base, head=head, tree=tree, run=17, attempt=1, app_id=15368, mode="FULL",
+                                steps=dict.fromkeys(steps, "success"), counts=counts)
+            args = dict(api=MainReadOnly(get), event=event, repo=repo, anchor_path=plan_path, anchor=anchor,
+                        full_receipt=full_receipt, now=now)
+            with patch("draft_ci_route.full_and_offline",
+                       return_value={"safety": {"tree": tree, "run": 17, "attempt": 1},
+                                     "offline_contracts": {"tree": tree}}):
+                result = observe(**args)
+                self.assertEqual(result["binding"], {"fu_count": 27, "paths": 302, "tree": tree})
+                self.assertEqual(result["coverage"], "OBSERVED_FULL_COVERAGE")
+                self.assertIn("draft/files/301.json", result["blobs"])
+                self.assertFalse(any("recursive" in path or "/statuses/" in path for path in hits))
+                for fault, reason in (("strict", "protected-base"), ("cap", "pull-diff-count"),
+                                      ("omitted", "tree-hash-or-bound"), ("forged", "main-blob-mismatch")):
+                    perturb = fault
+                    with self.subTest(fault=fault), self.assertRaisesRegex(Rejected, reason):
+                        observe(**args)
+                perturb = None
+                wrong = event | {"pull_request": subject | {"base": subject["base"] | {"ref": "integration/step3-v4"}}}
+                with self.assertRaisesRegex(Rejected, "main-only-event"):
+                    observe(**(args | {"event": wrong}))
+                wrong_anchor = anchor | {"sha256": "f" * 64}
+                with self.assertRaisesRegex(Rejected, "protected-plan-digest"):
+                    observe(**(args | {"anchor": wrong_anchor}))
+                with self.assertRaisesRegex(Rejected, "full-receipt-attempt"):
+                    observe(**(args | {"full_receipt": full_receipt | {"attempt": 2}}))
+                partial = full_receipt | {"steps": full_receipt["steps"] | {steps[-1]: "skipped"}}
+                with self.assertRaisesRegex(Rejected, "incomplete-full-steps"):
+                    observe(**(args | {"full_receipt": partial}))
+
     def test_local_git_delta_checks_cardinality_before_reading_blobs(self):
         entries = [(b"A", f"fixture/{index:03}.json".encode()) for index in range(301)]
         for count in (0, 300, 301):

@@ -303,7 +303,7 @@ def main():
  if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps(report,indent=2))
 def check_np2b_offline(helm):
-    from common import np2b_fixture_digests
+    from common import np2b_fixture_digests, np2b_scoped_fixture
     from render import render_np2b, render_np2b_policies
     from validate import verify_np2b_policies
 
@@ -319,6 +319,29 @@ def check_np2b_offline(helm):
             "controller":{"namespace":"kube-system","match_labels":{"app.kubernetes.io/name":"aws-load-balancer-controller"}},
         })
     bindings["source_evidence"], bindings["paired_flow_evidence"] = np2b_fixture_digests(bindings)
+    def digest(value):
+        return sha(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode())
+
+    producer = {"schema": "np2b-scoped-fixture-v1", "activation": "PAUSED",
+                "scope": {"project": project, **legacy["private_ingress"]["scope"]},
+                "runtime_sha256": digest(legacy), "bindings": bindings}
+    pin = digest(producer)
+    fixture_cases = (
+        ("wrong-pin", legacy, producer, "f" * 64),
+        ("activation", legacy, dict(producer, activation="ACTIVE"), None),
+        ("other-project", legacy, dict(producer, scope=dict(producer["scope"], project="other")), None),
+        ("stale-runtime", dict(legacy, runtime=dict(legacy["runtime"], backend_hostname="other.example.invalid")),
+         producer, None),
+        ("foreign-controller", dict(legacy, controller_identity=dict(legacy["controller_identity"],
+             scope=dict(legacy["controller_identity"]["scope"], account_id="111111111111"))), producer, None),
+    )
+    for label, consumer, receipt, supplied in fixture_cases:
+        try:
+            np2b_scoped_fixture(consumer, receipt, supplied if supplied is not None else digest(receipt))
+        except ValueError:
+            continue
+        raise ValueError("accepted scoped fixture mutation " + label)
+    bindings = np2b_scoped_fixture(legacy, producer, pin)
     policies = render_np2b_policies(project, bindings)
     if verify_np2b_policies(policies, project, bindings) != 5:
         raise ValueError('five policies')
@@ -346,7 +369,8 @@ def check_np2b_offline(helm):
             continue
         raise ValueError('accepted input '+field)
     _, receipt = render_np2b(legacy, bindings, helm)
-    return {**receipt, 'negative_cases_rejected': 10, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
+    return {**receipt, 'negative_cases_rejected': 10, 'scoped_fixture_cases_rejected': 5,
+            'fixture_receipt_sha256': pin, 'aws_api_calls': 0, 'kubernetes_api_calls': 0}
 
 
 if __name__ == "__main__":

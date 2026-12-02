@@ -43,3 +43,18 @@ run "non_synthetic_scope_refused" {
   }
   expect_failures = [var.configuration]
 }
+
+run "vault_lock_outside_periodic_slice_refused" {
+  command = plan
+  variables {
+    configuration = {
+      name                             = "fixture-dev-backup"
+      key_arn                          = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000000"
+      approved_periodic_retention_days = 30
+      selection_role_arn               = "arn:aws:iam::000000000000:role/fixture-backup"
+      periodic_source_arns             = ["arn:aws:rds:ca-central-1:000000000000:db:fixture"]
+      lock                             = { min_days = 10, max_days = 90 }
+    }
+  }
+  expect_failures = [var.configuration]
+}

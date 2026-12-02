@@ -1,0 +1,69 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S7",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "security.network_firewall": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict => true"
+      ],
+      "source": "Rev5 P07; X05; OD-R04"
+    }
+  },
+  "operator_contracts": {
+    "network-protection": [
+      {
+        "name": "firewall_az_ids",
+        "type": "array AZ ID (from network-v2)",
+        "status": "SPECIFIED",
+        "source": "E002"
+      },
+      {
+        "name": "route53_resolved_ip_validation",
+        "type": "provider attribute (aws 6.72.0)",
+        "status": "SPECIFIED",
+        "source": "provider source (v0.8 P2)"
+      },
+      {
+        "name": "dns_firewall_domain_lists",
+        "type": "object allow/deny lists",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "exact domains per enabled flow",
+        "required_evidence": "B-05 flow catalog, B-09 Datadog FQDN",
+        "owner": "S7",
+        "stop_gate": "INT-00 X01/X04 shared invariant; S7 pre-implementation; dependent route readiness",
+        "current_condition": "Exact per-feature FQDN/CNAME and resolver boundary before dependent protected route; no fallback"
+      },
+      {
+        "name": "nfw_stateful_domain_rules",
+        "type": "rule group definition",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "exact FQDN and port per enabled flow",
+        "required_evidence": "B-05 flow catalog, B-09",
+        "owner": "S7",
+        "stop_gate": "INT-00 shared invariant; S7 pre-implementation; X05 activation approval",
+        "current_condition": "Exact same-domain SNI/IP, AZ and symmetric route; no bypass"
+      },
+      {
+        "name": "firewall_logging",
+        "type": "destinations and retention",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "per-resource key and retention",
+        "required_evidence": "B-05 retention/KMS matrix",
+        "owner": "S7",
+        "stop_gate": "INT-00 X04; S7 pre-implementation",
+        "current_condition": "FLOW/ALERT split approved; exact destination/key/retention before implementation"
+      }
+    ]
+  }
+}
