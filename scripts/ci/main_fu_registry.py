@@ -141,15 +141,31 @@ def draft_inventory(read, tracked):
             fields(verification, {"schema","fu","status","authorizes_execution","source_revision","roots","checks",
                                   "annex_test_ids","witness_ids","gate_dependencies"}, "main_fu_verification")
             fields(counts, {"schema","fu","source_revision","suites"}, "main_fu_counts")
+            suite = "fu_" + fu.lower() + "_draft"
             need(verification == {"schema":"main-fu-verification-v1","fu":fu,"status":"DRAFT_UNREGISTERED",
                                   "authorizes_execution":False,"source_revision":row["source_revision"],"roots":row["roots"],
                                   "checks":{STEP:row["test_ids"]},"annex_test_ids":row["annex_tests"],
                                   "witness_ids":row["witnesses"],"gate_dependencies":row["gates"]}
                  and counts == {"schema":"main-fu-counts-v1","fu":fu,"source_revision":row["source_revision"],
-                                "suites":{"fu_"+fu.lower()+"_draft":{"checks":len(row["test_ids"])}}},
+                                "suites":{suite:{"checks":len(row["test_ids"])}}}
+                 and type(counts["suites"][suite]["checks"]) is int,
                  "main_fu_test_and_counts_binding")
         result[fu] = row
     return result
+
+
+def preserve_protected_tests(base, proposed):
+    """Prevent an internally consistent proposal from dropping protected test IDs."""
+    if INVENTORY not in base.fileset:
+        return
+    previous = strict_json(base.read(INVENTORY))
+    fields(previous, {"schema", "rows"}, "main_fu_protected_inventory")
+    need(previous["schema"] == "main-fu-draft-inventory-v1" and set(previous["rows"]) == FUS,
+         "main_fu_protected_inventory")
+    for fu, row in previous["rows"].items():
+        prior_ids = unique_strings(row["test_ids"], "main_fu_protected_test_ids")
+        need(bool(prior_ids) and prior_ids <= set(proposed[fu]["test_ids"]),
+             "main_fu_protected_test_reduction:" + fu)
 
 
 def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
@@ -170,6 +186,7 @@ def active_registry(base, head, *, base_ref, event_head, tested_tree, now):
     need(digest(head.read(INVENTORY)) == anchor["inventory_sha256"] and set(anchor["authorized_rows"]) == FUS,
          "main_fu_anchor_inventory")
     draft = draft_inventory(head.read, head.fileset)
+    preserve_protected_tests(base, draft)
     for fu, expected in anchor["authorized_rows"].items():
         fields(expected, {"status","gates","fragment_sha256"}, "main_fu_qualified_row")
         need(expected["status"] == "CLOSED_FOR_SCOPE" and set(expected["gates"]) == set(draft[fu]["gates"])

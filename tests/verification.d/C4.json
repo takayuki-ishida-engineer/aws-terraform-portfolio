@@ -28,7 +28,17 @@
       "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_changed_outputs_and_foreign_edge_are_refused",
       "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_uninitialized_certificate_is_blocked",
       "scripts/ci/test_draft_rest_origin_binding.py::RegionalRestOrigin.test_incompatible_scoped_references_are_refused",
-      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_IX_02_SC_05_AUD81_retains_old_link_and_refuses_inactive"
+      "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py::Draft.test_IX_02_SC_05_AUD81_retains_old_link_and_refuses_inactive",
+      "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_OP_01_AUD28_no_shared_cache_and_origin_host",
+      "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_OP_01_AUD28_rejects_cache_error_ttl_and_header_drift",
+      "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_AUD64_uses_exact_waf_targets_and_preserves_http_iam",
+      "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py::EdgeOriginPrerequisite.test_IX_02_AUD28_AUD64_rejects_direct_origin_and_wrong_sni",
+      "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl::reject_unqualified_cache_policy",
+      "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::synthetic_contract",
+      "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::non_synthetic_scope_refused",
+      "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::regional_origin_mtls_fixed",
+      "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl::foreign_truststore_refused",
+      "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl::regional_stage_association_fixed"
     ]
   },
   "annex_test_ids": [

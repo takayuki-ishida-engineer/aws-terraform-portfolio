@@ -13,7 +13,7 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ waf_web_acl = optional(object({ name = string, regional_rest_stage_arn = string })), cloudfront_distribution = optional(object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string })) })",
+      "type": "object({ waf_web_acl = optional(object({ name = string, regional_rest_stage_arn = string, viewer_host = optional(string) })), cloudfront_distribution = optional(object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string, origin_client_cert_arn = string })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
@@ -30,7 +30,7 @@
     "cloudfront_distribution": {
       "source": "../../modules/cloudfront_distribution",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.cloudfront_distribution, null)}"
+      "configuration": "${try(var.configuration.cloudfront_distribution, null) == null ? null : merge(var.configuration.cloudfront_distribution, { web_acl_arn = module.waf_web_acl.cloudfront_waf_arn })}"
     }
   },
   "output": {
