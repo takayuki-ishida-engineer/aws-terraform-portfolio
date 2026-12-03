@@ -1,0 +1,16 @@
+{
+  "status":"EXPECTED_ONLY_STOPPED_BEFORE_LAUNCH",
+  "obs01":"Retained only; not repeated",
+  "profile":{"launcher":"existing scan-launch.sh unchanged","network":"none","root":"read-only","input":"/mnt/in read-only","cache_output":"/tmp tmpfs 160 MiB noexec,nosuid,nodev, exact synthetic trace/output names","namespaces":"container PID/mount/network; no Host PID","cap_eff":0,"no_new_privs":1,"seccomp":"builtin unchanged","credentials":"none","docker_socket":"absent","inherited_fds":"0–2 only, N03 synthetic differentiation exception","memory":"existing 7 GiB cgroup; 256 MiB RLIMIT_AS per observer/tracee","pids":128,"observer_case_timeout_s":12,"launcher_outer_limits_s":{"OBS-02":45,"OBS-03":105},"log_limit_bytes_per_case":131072},
+  "stop":"Any unexpected refusal, inherited FD, identity/limits mismatch or incomplete observation stops the dependent work. No added capability, alternate seccomp or bypass.",
+  "cases":[
+    {"id":"OBS-02","expected":"Boundary checks, exact FD path/read bytes, Observer and tracee-terminal exit 0","actual":"NOT_RUN"},
+    {"id":"OBS-P01","expected":"Approved synthetic input exact read path/FD and bytes","actual":"NOT_RUN"},
+    {"id":"OBS-P02","expected":"Only scoped cache/output write; observe path/FD and exact bytes","actual":"NOT_RUN"},
+    {"id":"OBS-P03","expected":"Observe descendant PID/FD read and both exits","actual":"NOT_RUN"},
+    {"id":"OBS-N01","expected":"Synthetic mode-000 decoy denial and no successful read","actual":"NOT_RUN"},
+    {"id":"OBS-N02","expected":"Read-only Input write denied; exact digest unchanged","actual":"NOT_RUN"},
+    {"id":"OBS-N03","expected":"Detect extra harmless synthetic /dev/null FD by metadata; no target read or mapping","actual":"NOT_RUN"},
+    {"id":"OBS-N04","expected":"Adjudicator faults for missing/tail-truncated trace, nonzero observer status and overlimit record fail closed. No kernel fault-delivery claim.","actual":"NOT_RUN"}
+  ]
+}

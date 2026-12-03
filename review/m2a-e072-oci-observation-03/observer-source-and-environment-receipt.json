@@ -1,0 +1,90 @@
+{
+  "status": "PLANNED_PROFILE_ONLY_LAUNCH_BLOCKED",
+  "freeze_limit": "Record captures retained planned source identities; the execution wrapper failed before its freeze-and-launch commands could execute. No runtime run used these pins.",
+  "observer_version": "strace 6.13",
+  "launcher_source": "/workspace/scratch/q2r-artifact04.JUp9fa/scan-launch.sh",
+  "sources_and_assets": [
+    {
+      "path": "/workspace/scratch/q2r-artifact04.JUp9fa/scan-launch.sh",
+      "size_bytes": 1612,
+      "sha256": "f692860f0acefd21d2af300ca4ade2b9e98cb5dcf92040b4a4f28e836a0786ef"
+    },
+    {
+      "path": "/usr/bin/strace",
+      "size_bytes": 2189792,
+      "sha256": "69f88291a4e47f258b8e32b089c919a247509f063ef3d6afe5389939051102b3"
+    },
+    {
+      "path": "/lib/x86_64-linux-gnu/libunwind-ptrace.so.0",
+      "size_bytes": 18752,
+      "sha256": "4ee27f69f3097980f79fa22ca54f533d3dded0e8c9ca11ce8f67be241ee6dc61"
+    },
+    {
+      "path": "/lib/x86_64-linux-gnu/libunwind-x86_64.so.8",
+      "size_bytes": 80184,
+      "sha256": "16e5e304811046269edc71fadea00ded923d0d7c8cfac2ce4a5e1fe8447d0012"
+    },
+    {
+      "path": "/lib/x86_64-linux-gnu/libunwind.so.8",
+      "size_bytes": 72088,
+      "sha256": "2da9fe641c4824df74830606e6e6b6642ed9fb530ed7a67c4aff54afa08dfa45"
+    },
+    {
+      "path": "synthetic/isolation.py",
+      "size_bytes": 1073,
+      "sha256": "343602bdf2d25eb31b67223c7ccc2694b8c00543b5ad2672083b811dc2d06ac4"
+    },
+    {
+      "path": "synthetic/obs02.py",
+      "size_bytes": 337,
+      "sha256": "fa16c8f1f7fceaaae925acaefc5b0c4b21f1535d53d106267bbebeb27dfc419c"
+    },
+    {
+      "path": "synthetic/obs03.py",
+      "size_bytes": 2062,
+      "sha256": "698e9fe948aebe399b79d228118dae5224b0d44861cf6770b696698d5eb17656"
+    },
+    {
+      "path": "synthetic/observer_common.py",
+      "size_bytes": 3645,
+      "sha256": "a8d13038ffc32830d75bf02c2cafaadf486ce32d544e682ae49528b43dd96a78"
+    },
+    {
+      "path": "synthetic/tracee.py",
+      "size_bytes": 1668,
+      "sha256": "ded54ea1df17ec6c5ef34a3930c038218d21cb1d11936ade889729d4cafdbdcd"
+    },
+    {
+      "path": "synthetic/input/approved",
+      "size_bytes": 13,
+      "sha256": "b4776d3a68a4dffb3a9e183d09813420c6fe262b9843fb1ce2e3233cdf731c33"
+    },
+    {
+      "path": "records/observer-expected.json",
+      "size_bytes": 1944,
+      "sha256": "e02057fd2eddf3c8109ade5de490fd1c86a39197fbf16ee3bf0f5afffbd1b6ab"
+    },
+    {
+      "path": "synthetic/input/decoy",
+      "size_bytes": 16,
+      "sha256": "ffd27b1ef1d3277d65069cc32d7a69756e4a60b8a94c5e9f375a546611d893c7",
+      "digest_basis": "exact authored bytes before chmod 000, never read after restricting mode",
+      "mode": "0000"
+    }
+  ],
+  "docker_profile_read_only_discovery": {
+    "release": "29.9.2",
+    "rootless": true,
+    "builtin_seccomp": true,
+    "cgroupns": true
+  },
+  "actual_cloud_diagnostic": {
+    "overlay_use": "100%",
+    "available_kib_before_cleanup": 0,
+    "available_kib_after_only_ephemeral_copies_cleanup": 2128,
+    "free_inodes": 4138900
+  },
+  "no_observer_trace": true,
+  "tool_binary_libraries": "Pre-existing system strace and required libs were hashed. Temporary staged copies removed due to ENOSPC; originals retained. No software installed.",
+  "approval_boundary": "No added mount or permission to the approved OCI launcher. Capacity remediation affected only scratch preparatory copies and did not start the observer."
+}

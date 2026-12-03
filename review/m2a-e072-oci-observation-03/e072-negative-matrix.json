@@ -1,0 +1,15 @@
+{
+  "status":"EXPECTED_ONLY",
+  "cases":[
+    {"id":"E072-P01","condition":"Both trusted fresh envelopes, true predicate, matching generation and independent trust anchor","expected":"READY_OFFLINE and Stage 3 candidate; Stage 4 BLOCKED","actual":"NOT_TESTED"},
+    {"id":"E072-N01","condition":"Missing envelope, unknown predicate, open gate or missing approval/evidence","expected":"BLOCKED; no registration","actual":"NOT_TESTED"},
+    {"id":"E072-N02","condition":"False predicate without E072 / false with E072 present","expected":"NOT_SELECTED / reject respectively; no registration","actual":"NOT_TESTED"},
+    {"id":"E072-N03","condition":"Missing Artifact, mixed Source and metadata generation, partial S3 sync or duplicate manifest","expected":"Reject generation, no fallback","actual":"NOT_TESTED"},
+    {"id":"E072-N04","condition":"Changed Source, metadata or payload; self-digest update or in-band key substitution","expected":"Independent pin and signature fail; no payload executable loaded","actual":"NOT_TESTED"},
+    {"id":"E072-N05","condition":"Context beyond 30m, expired or revoked generation, unknown UTC","expected":"No registration; apply independently designed freeze/admission denial for previously scheduled work","actual":"NOT_TESTED"},
+    {"id":"E072-N06","condition":"Anchor rollback, cross-scope envelope, ECR tag or unverified Pod IRSA","expected":"No registration or runtime grant","actual":"NOT_TESTED"},
+    {"id":"E072-N07","condition":"Stale Serialized DAG, queued task or running Worker after revocation","expected":"Deny new execution, independently cancel/isolate and confirm reconciliation before re-registration","actual":"NOT_TESTED"},
+    {"id":"E072-N08","condition":"Import would need network, AWS, credentials or unsupported source loading","expected":"Reject package and registration without access","actual":"NOT_TESTED"},
+    {"id":"E072-N09","condition":"No activation approval despite valid discovery","expected":"No task or Pod execution; pause alone insufficient","actual":"NOT_TESTED"}
+  ]
+}

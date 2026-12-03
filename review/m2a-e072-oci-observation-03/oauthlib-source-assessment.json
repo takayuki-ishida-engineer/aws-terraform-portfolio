@@ -1,0 +1,152 @@
+{
+  "status": "REVIEWABLE_STATIC_SUBPATH_ONLY_B01_HOLD",
+  "fixed_lock": "156 retained + 8 additions, unchanged",
+  "oauthlib_version": "3.3.1",
+  "advisories": [
+    {
+      "id": "GHSA-7984-qgvg-3j9c",
+      "aliases": [
+        "CVE-2026-118669"
+      ],
+      "official_url": "https://github.com/oauthlib/oauthlib/security/advisories/GHSA-7984-qgvg-3j9c",
+      "retained_advisory_sha256": "17a42ff66d7c63436162f3bb9b7b242027eff1c529deed4d860e448da6a4092b",
+      "official_fixed_ranges": [
+        "4.0.0"
+      ],
+      "affected_source_use": "Server-side token grant client authentication/authorization binding across multiple grant implementations. Requires a deployed authorization-server path invoking affected grant validation.",
+      "upstream_fix_commit": "c951a1d09f99f14e3240973fa83c4f4287d4753d",
+      "affected_file_surface_readback": [
+        "docs/oauth2/server.rst",
+        "oauthlib/oauth2/rfc6749/grant_types/authorization_code.py",
+        "oauthlib/oauth2/rfc6749/grant_types/base.py",
+        "oauthlib/oauth2/rfc6749/grant_types/client_credentials.py",
+        "oauthlib/oauth2/rfc6749/grant_types/refresh_token.py",
+        "oauthlib/oauth2/rfc6749/grant_types/resource_owner_password_credentials.py",
+        "oauthlib/oauth2/rfc6749/request_validator.py",
+        "oauthlib/oauth2/rfc8628/grant_types/device_code.py",
+        "tests/oauth2/rfc6749/endpoints/test_error_responses.py",
+        "tests/oauth2/rfc6749/endpoints/test_scope_handling.py",
+        "tests/oauth2/rfc6749/grant_types/test_authorization_code.py",
+        "tests/oauth2/rfc6749/grant_types/test_refresh_token.py",
+        "tests/oauth2/rfc6749/test_server.py",
+        "tests/oauth2/rfc8628/grant_types/test_device_code.py",
+        "tests/openid/connect/core/endpoints/test_claims_handling.py",
+        "tests/openid/connect/core/endpoints/test_refresh_token.py",
+        "tests/openid/connect/core/grant_types/test_authorization_code.py"
+      ],
+      "disposition": "UNDER_INVESTIGATION_HOLD"
+    },
+    {
+      "id": "GHSA-3jp2-3mrg-2vxc",
+      "aliases": [
+        "CVE-2026-49272"
+      ],
+      "official_url": "https://github.com/oauthlib/oauthlib/security/advisories/GHSA-3jp2-3mrg-2vxc",
+      "retained_advisory_sha256": "fe2ce6db0c2e876d612f97cb713aa8b5e710fdf92cc88a651c1d7bd38150053c",
+      "official_fixed_ranges": [
+        "4.0.1"
+      ],
+      "affected_source_use": "Server-side device authorization/token workflow requires affected RFC8628 endpoint/grant enabled and invoked. Client-side outbound requests do not themselves instantiate it.",
+      "upstream_fix_commit": "77a5f1c8ce00da2b0b8c5f6e9cc129920085f114",
+      "affected_file_surface_readback": [
+        "docs/oauth2/endpoints/device.rst",
+        "oauthlib/common.py",
+        "oauthlib/oauth2/rfc6749/grant_types/base.py",
+        "oauthlib/oauth2/rfc8628/endpoints/device_authorization.py",
+        "oauthlib/oauth2/rfc8628/grant_types/device_code.py",
+        "oauthlib/oauth2/rfc8628/request_validator.py",
+        "tests/oauth2/rfc8628/endpoints/test_error_responses.py",
+        "tests/oauth2/rfc8628/grant_types/test_device_code.py",
+        "tests/oauth2/rfc8628/test_server.py"
+      ],
+      "disposition": "UNDER_INVESTIGATION_HOLD"
+    }
+  ],
+  "fixed_sources": [
+    {
+      "repository": "oauthlib/oauthlib",
+      "commit": "a2779c65b3e961f1b49c05a2417c0ae819f3f8c4",
+      "path": "oauthlib/oauth2/rfc6749/endpoints/token.py",
+      "url": "https://github.com/oauthlib/oauthlib/blob/a2779c65b3e961f1b49c05a2417c0ae819f3f8c4/oauthlib/oauth2/rfc6749/endpoints/token.py",
+      "size_bytes": 4595,
+      "sha256": "8890e569291547c53ab35fd3f5f8b25672e07c280e5acabd3c50dc9b32fbe07e"
+    },
+    {
+      "repository": "oauthlib/oauthlib",
+      "commit": "a2779c65b3e961f1b49c05a2417c0ae819f3f8c4",
+      "path": "oauthlib/oauth2/rfc6749/grant_types/client_credentials.py",
+      "url": "https://github.com/oauthlib/oauthlib/blob/a2779c65b3e961f1b49c05a2417c0ae819f3f8c4/oauthlib/oauth2/rfc6749/grant_types/client_credentials.py",
+      "size_bytes": 5051,
+      "sha256": "bc843de7a32ad881ce3f70cb3e774ffbe1d829e2c59a5e5d3c976381bde3c776"
+    },
+    {
+      "repository": "oauthlib/oauthlib",
+      "commit": "a2779c65b3e961f1b49c05a2417c0ae819f3f8c4",
+      "path": "oauthlib/oauth2/rfc8628/grant_types/device_code.py",
+      "url": "https://github.com/oauthlib/oauthlib/blob/a2779c65b3e961f1b49c05a2417c0ae819f3f8c4/oauthlib/oauth2/rfc8628/grant_types/device_code.py",
+      "size_bytes": 4265,
+      "sha256": "0e3e9c095d42aeb72dd45a2139e418f0e8fcb7d664437de57ab38e76d17102d1"
+    },
+    {
+      "repository": "oauthlib/oauthlib",
+      "commit": "a2779c65b3e961f1b49c05a2417c0ae819f3f8c4",
+      "path": "oauthlib/oauth2/rfc8628/endpoints/device_authorization.py",
+      "url": "https://github.com/oauthlib/oauthlib/blob/a2779c65b3e961f1b49c05a2417c0ae819f3f8c4/oauthlib/oauth2/rfc8628/endpoints/device_authorization.py",
+      "size_bytes": 9721,
+      "sha256": "b5bc9e419f370e966570245281bb498904fccb0aaf906037f38af42a6682dfda"
+    },
+    {
+      "repository": "requests/requests-oauthlib",
+      "commit": "7af9125a4fb3a21fbff4b829449a090469cf32b4",
+      "path": "requests_oauthlib/oauth2_session.py",
+      "url": "https://github.com/requests/requests-oauthlib/blob/7af9125a4fb3a21fbff4b829449a090469cf32b4/requests_oauthlib/oauth2_session.py",
+      "size_bytes": 23932,
+      "sha256": "2b85ed769353894e83abc26f12c8fc694a4c75abd6482640b9339cff1859701c"
+    },
+    {
+      "repository": "kubernetes-client/python",
+      "commit": "67e7d9abfc6fe6629fa650d9b0abf4c99ef8c39c",
+      "path": "kubernetes/base/config/kube_config.py",
+      "url": "https://github.com/kubernetes-client/python/blob/67e7d9abfc6fe6629fa650d9b0abf4c99ef8c39c/kubernetes/base/config/kube_config.py",
+      "size_bytes": 32048,
+      "sha256": "d3d764a18c70338bc9364db6664d9960ece21e76d4dd1b5dfe2e138034dc025c"
+    },
+    {
+      "repository": "tomplus/kubernetes_asyncio",
+      "commit": "7ddbf3037cdb0f9a152c9f0c06e003fc5fc98db5",
+      "path": "kubernetes_asyncio/config/kube_config.py",
+      "url": "https://github.com/tomplus/kubernetes_asyncio/blob/7ddbf3037cdb0f9a152c9f0c06e003fc5fc98db5/kubernetes_asyncio/config/kube_config.py",
+      "size_bytes": 28925,
+      "sha256": "3e5fa495834f788a87def3e0dc3b904ccb17c6da8379c156e08f0ddd28d10c82"
+    },
+    {
+      "repository": "tomplus/kubernetes_asyncio",
+      "commit": "7ddbf3037cdb0f9a152c9f0c06e003fc5fc98db5",
+      "path": "kubernetes_asyncio/config/openid.py",
+      "url": "https://github.com/tomplus/kubernetes_asyncio/blob/7ddbf3037cdb0f9a152c9f0c06e003fc5fc98db5/kubernetes_asyncio/config/openid.py",
+      "size_bytes": 3090,
+      "sha256": "30c16fafccab41a05dee7d4700e619db4e458d5c2833a7f3c80406074a88d090"
+    }
+  ],
+  "client_edges": [
+    {
+      "source": "requests_oauthlib/oauth2_session.py:3–6,202–221,423–488",
+      "result": "Uses OAuthLib client classes and outbound session request/refresh methods. No token issuance in this observed subpath."
+    },
+    {
+      "source": "kubernetes/base/config/kube_config.py:27–30,382–437",
+      "result": "Configured OIDC refresh fetches provider metadata and invokes requests-oauthlib OAuth2Session.refresh_token as a client. This is a static capability; no kubeconfig or provider execution was tested."
+    },
+    {
+      "source": "kubernetes_asyncio/config/kube_config.py:311–338; kubernetes_asyncio/config/openid.py:41–69",
+      "result": "OIDC path uses its OpenIDRequestor with aiohttp outbound client methods. Separate from synchronous requests-oauthlib. Config/plugin selection remains out of this Source assessment."
+    }
+  ],
+  "boundaries": [
+    "Source tags resolved to fixed commits, including kubernetes_asyncio tag 36.1.0 without v. No wheel-to-source/native/runtime equivalence asserted.",
+    "Package-level applicability remains. Inspected paths are client-side. No proof that all entrypoints of 164 packages, Airflow auth managers, provider extensions, deployed HTTP routes or plugins are client-only.",
+    "Do not claim NOT_AFFECTED_SCOPED for the full Runtime from this subpath. Need an independently bound exposure and production entrypoint/route/plugin inventory, closure-wide binding, and an approved policy decision for remaining High risk."
+  ],
+  "package_version_changed": false,
+  "installation_or_runtime_executed": false
+}

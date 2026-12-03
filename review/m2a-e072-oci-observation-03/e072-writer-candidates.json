@@ -1,0 +1,14 @@
+{
+  "status":"DESIGN_ONLY",
+  "writer_candidates":[
+    {"owner":"C2 / PR-C","path":"infra/services/dev/ca-central-1/platform-addons/main.tf.json","basis":"Existing candidate Producer path; BLOCKED/null preserved."},
+    {"owner":"A3 / PR-A","path":"infra/services/dev/ca-central-1/data-warehouse/main.tf.json","basis":"Existing consumer Root candidate; INPUT_REQUIRED preserved."},
+    {"owner":"A3 / PR-A","path":"data/dags/warehouse_dbt.py","basis":"Existing Builder. Future discovery only under approved trust path."},
+    {"owner":"A3 / PR-A","path":"data/dags/test_warehouse_dbt.py","basis":"Existing Builder test. Stage 3 fixtures require authorization."},
+    {"owner":"Proposed A3 / PR-A under existing data/dags directory Writer","path":"data/dags/warehouse_dbt.deployment.json","basis":"Proposed local metadata basename; separate adoption required."},
+    {"owner":"Proposed A3 / PR-A under existing data/dags directory Writer","path":"data/dags/build_warehouse_dbt_package.py","basis":"Separate offline generator for the exact package; excluded from MWAA discovery inventory. Additional decision."},
+    {"owner":"Proposed A3 / PR-A under existing data/dags directory Writer","path":"data/dags/warehouse_dbt.deployment.schema.json","basis":"Package-only schema; keeps canonical E071/E072 interface schema intact. Additional decision."},
+    {"owner":"Proposed A3 / PR-A under existing data/dags directory Writer","path":"data/dags/test_warehouse_dbt_package.py","basis":"Exact package and partial delivery negatives; excluded from MWAA discovery inventory. Additional decision."}
+  ],
+  "delivery_writer":{"repo_path":null,"owner":null,"reason":"Unassigned; decision must define exact S3 bucket/path, distribution and signer privileges, anchor delivery, and revocation operation. Do not infer a different FU Writer."}
+}

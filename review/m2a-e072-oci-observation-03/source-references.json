@@ -1,0 +1,70 @@
+{
+  "fixed_sources": {
+    "scripts/ci/draft_interface_binding.py": {
+      "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+      "sha256": "a98d9f6c424e3a1f9cdb1f7a653dfbd38a1ae39750435a0b116283322333f6ba",
+      "size_bytes": 23657
+    },
+    "infra/catalog/interfaces/contracts.json": {
+      "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+      "sha256": "c22815957ff6968aab68faca536e7f175b1c71d78b47463364cbd6844045808f",
+      "size_bytes": 76624
+    },
+    "infra/catalog/dependencies.json": {
+      "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+      "sha256": "45ff9e50f24fd7896ac9f9feb81e52a7325065e4846614784275fc1a11ed00c8",
+      "size_bytes": 84981
+    },
+    "data/dags/warehouse_dbt.py": {
+      "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+      "sha256": "5e3626c489baf2c38349b974f1c7046090c8d3f11341930483099502458e46c4",
+      "size_bytes": 3644
+    },
+    "infra/services/dev/ca-central-1/platform-addons/main.tf.json": {
+      "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+      "sha256": "13fcea38b8d35595c19f28ba9bba26812f9a1e1c84746e509e23f2cb78b41470",
+      "size_bytes": 6699
+    },
+    "infra/services/dev/ca-central-1/data-warehouse/main.tf.json": {
+      "commit": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+      "sha256": "45c0695469e90287d35736d4ab5cef96eeb4bb48d9986e2c6c8373a306cc3461",
+      "size_bytes": 7120
+    },
+    "review/m2a-targeted-closure-02/oci-observer-contract.md": {
+      "commit": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+      "sha256": "13e7d1a476ff8048bcf2e40d8debdd72a3cd61b9f8ec46dab5f87fd42d17b139",
+      "size_bytes": 4811
+    },
+    "review/m2a-targeted-closure-02/oci-observer-receipt.json": {
+      "commit": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+      "sha256": "8ca55c0314eb5b30b3e769f271f7198455542b6af7c22546681a1df7764aab64",
+      "size_bytes": 1925
+    },
+    "review/m2a-targeted-closure-02/registry-manifest-receipts.json": {
+      "commit": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+      "sha256": "83ee686f7f0b1458d93d741864ad676e1fac49118544eb568c10efa599b9195e",
+      "size_bytes": 6217
+    },
+    "review/m2a-targeted-closure-02/b06-wrapper-delta.json": {
+      "commit": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+      "sha256": "949265ea4d98c3228bbeb9cdc1afba862854d94ff99f2be2cea8fa43d1ad059d",
+      "size_bytes": 70654
+    },
+    "review/m2a-targeted-closure-02/b07-proxy-redirect-delta.json": {
+      "commit": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+      "sha256": "5eaadc39bfa98926e207d11e94a4b0045dad7e0630c45465a19e2711bec7f07f",
+      "size_bytes": 4058
+    },
+    "review/m2a-targeted-closure-02/a3-provider-closure.json": {
+      "commit": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+      "sha256": "8013bba8a9b30cc2e954449d749cc2f79fce2352a1ce5218e20c2ec910e93258",
+      "size_bytes": 26052
+    }
+  },
+  "AWS_public_document": {
+    "url": "https://docs.aws.amazon.com/mwaa/latest/userguide/configuring-dag-folder.html",
+    "sha256": "718943f7edf45466a0b15904e8b24db59da4403617d21446e73a47492d84fa92",
+    "use": "Periodic S3 object synchronization; no atomic release transaction established."
+  },
+  "private_availability": "Fixed downloaded source and generated synthetic source remain in this task scratch. No new trace to retrieve. Original Scan/Layer fixtures and old results remain private at prior paths."
+}

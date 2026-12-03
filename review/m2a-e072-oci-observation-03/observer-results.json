@@ -1,0 +1,9 @@
+{
+  "qualified_observer_coverage":"NOT_TESTED",
+  "OBS-01":"Previously accepted scoped receipt, no replay",
+  "OBS-02":{"status":"BLOCKED_BEFORE_LAUNCH","cloud_exec_status":101,"failure":"Cloud execution sandbox could not create synthetic bubblewrap mount marker (ENOSPC). No OCI launcher / Observer / tracee process for the probe started.","launcher_exit":null,"observer_exit":null,"tracee_exit":null,"trace_sha256":null,"trace_size_bytes":null,"trace_holder":null,"trace_availability":"NOT_GENERATED"},
+  "OBS-03":{"status":"NOT_RUN","reason":"OBS-02 prerequisite unmet","cases":{"OBS-P01":"NOT_RUN","OBS-P02":"NOT_RUN","OBS-P03":"NOT_RUN","OBS-N01":"NOT_RUN","OBS-N02":"NOT_RUN","OBS-N03":"NOT_RUN","OBS-N04":"NOT_RUN"}},
+  "storage_diagnostic":"Workspace and /tmp writable overlay use 100%; available blocks 0, free inodes present. Only this task's temporary copies of strace and three dependency libraries were removed. 2128 KiB recovered, below the roughly 2306 KiB staged binaries alone before Docker import overhead. No older artifacts or originals removed.",
+  "isolation_status":"Actual OBS-02 boundary unmeasured. Existing seccomp, network and mount requirements remain. Cloud storage failure, no observed ptrace refusal on OBS-02.",
+  "alternative":"Restore sufficient managed scratch capacity and authorize exact unchanged launcher and frozen pins before any new invocation. If permission barriers remain later, propose resolver-level auditing plus independently enforced input/path allowlist and deny unobservable I/O. Separate Decision required; no alternative executed."
+}

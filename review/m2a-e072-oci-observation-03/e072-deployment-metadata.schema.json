@@ -1,0 +1,426 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "review_status",
+    "activation",
+    "generation",
+    "scope",
+    "mwaa_dbt",
+    "e071",
+    "e072",
+    "workload",
+    "mwaa",
+    "source",
+    "context",
+    "verification"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "review_status": {
+      "const": "DESIGN_ONLY"
+    },
+    "activation": {
+      "const": "BLOCKED"
+    },
+    "generation": {
+      "type": "object",
+      "required": [
+        "id",
+        "ordinal",
+        "issued_at",
+        "expires_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issued_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "expires_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "project",
+        "environment",
+        "partition",
+        "account_id",
+        "region"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "partition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "account_id": {
+          "type": "string",
+          "pattern": "^[0-9]{12}$"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      }
+    },
+    "mwaa_dbt": {
+      "const": true
+    },
+    "e071": {
+      "type": "object",
+      "required": [
+        "edge_id",
+        "interface_id",
+        "envelope_sha256",
+        "payload_canonical_sha256",
+        "producer_commit",
+        "state_identity_sha256",
+        "issued_at",
+        "expires_at",
+        "approval_ref",
+        "approval_expires_at",
+        "evidence_refs",
+        "earliest_evidence_expiry"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "edge_id": {
+          "const": "E071"
+        },
+        "interface_id": {
+          "const": "mwaa-ref"
+        },
+        "envelope_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "payload_canonical_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "producer_commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "state_identity_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "issued_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "expires_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "approval_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "approval_expires_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "earliest_evidence_expiry": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "e072": {
+      "type": "object",
+      "required": [
+        "edge_id",
+        "interface_id",
+        "envelope_sha256",
+        "payload_canonical_sha256",
+        "producer_commit",
+        "state_identity_sha256",
+        "issued_at",
+        "expires_at",
+        "approval_ref",
+        "approval_expires_at",
+        "evidence_refs",
+        "earliest_evidence_expiry"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "edge_id": {
+          "const": "E072"
+        },
+        "interface_id": {
+          "const": "dbt-execution-ref"
+        },
+        "envelope_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "payload_canonical_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "producer_commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "state_identity_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "issued_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "expires_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "approval_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "approval_expires_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "earliest_evidence_expiry": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "workload": {
+      "type": "object",
+      "required": [
+        "repository",
+        "image_digest",
+        "namespace",
+        "service_account",
+        "pod_irsa_role_arn",
+        "irsa_binding_receipt_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "image_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "service_account": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "pod_irsa_role_arn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "irsa_binding_receipt_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "mwaa": {
+      "type": "object",
+      "required": [
+        "environment_arn",
+        "execution_role_arn",
+        "dag_bucket_arn",
+        "delivery_key",
+        "object_version_id",
+        "kubernetes_connection_ref",
+        "kubernetes_connection_binding_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "environment_arn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "execution_role_arn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "dag_bucket_arn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "delivery_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "object_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "kubernetes_connection_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "kubernetes_connection_binding_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "commit",
+        "dag_path",
+        "dag_sha256",
+        "immutable_inventory_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "dag_path": {
+          "const": "data/dags/warehouse_dbt.py"
+        },
+        "dag_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "immutable_inventory_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": [
+        "external_context_sha256",
+        "retrieved_at",
+        "recorded_now",
+        "stage1_binding_receipt_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "external_context_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "recorded_now": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "stage1_binding_receipt_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "out_of_band_anchor_id",
+        "signer_id",
+        "detached_signature_ref",
+        "canonicalization_id",
+        "effective_discovery_expiry"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "out_of_band_anchor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "signer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "detached_signature_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "canonicalization_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "effective_discovery_expiry": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "E072 deployment metadata candidate",
+  "$comment": "Design only. External anchor supplies signer, generation, independently expected metadata digest and signature policy; fields name references only. JSON Schema cannot implement the cross-field conditions in the companion design. Reject unknown fields, duplicate input keys, untrusted clocks or unsupported canonicalization.",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

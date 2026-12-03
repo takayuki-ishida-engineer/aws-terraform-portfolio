@@ -1,0 +1,100 @@
+{
+  "decision": "OD-M2A-E072-OCI-OBSERVATION-03",
+  "status": "LOCAL_REVIEW_CANDIDATE",
+  "parent": "94462914b1937590cf4ff992bd75e5fbbcf3cd50",
+  "parent_tree": "8030031826900795f598860cffde40346a57cdd8",
+  "immutable_implementation": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+  "directory": "review/m2a-e072-oci-observation-03/",
+  "entries": [
+    {
+      "path": "e072-deployment-metadata.schema.json",
+      "mode": "100644",
+      "size_bytes": 10781,
+      "sha256": "596c5c3f3ac839a13c66eb72f853db13129559cf72f942732c2794e99ff12003",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "e072-independent-design-review.md",
+      "mode": "100644",
+      "size_bytes": 4687,
+      "sha256": "7ae62db7c54823314df37aac04f186b664e27ab5ec56e20e159343189b6b2c7e",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "e072-negative-matrix.json",
+      "mode": "100644",
+      "size_bytes": 2050,
+      "sha256": "fba8a127d8d40ec460978d7b50a771dca26e45d8c79f012a10e7a6d936dbda87",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "e072-writer-candidates.json",
+      "mode": "100644",
+      "size_bytes": 1832,
+      "sha256": "5540dd9b8613e5207a7f75fbb040c773233341118e877e66af88fda6843ac01b",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "gaps-and-next-decisions.md",
+      "mode": "100644",
+      "size_bytes": 1759,
+      "sha256": "51eead72d597a7646820f6cefac3d2a007f54dd3a011e0dc69f93c6049426b35",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "oauthlib-source-assessment.json",
+      "mode": "100644",
+      "size_bytes": 8382,
+      "sha256": "21d8b6d05442089b62e01ef716283918aef45731719719cb685313ab208affce",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "observer-coverage-boundary.md",
+      "mode": "100644",
+      "size_bytes": 1694,
+      "sha256": "fb46c873f9df4d15398337b33b1422fac489bf7ef70acc6bd7b7812b35f50909",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "observer-expected.json",
+      "mode": "100644",
+      "size_bytes": 1944,
+      "sha256": "e02057fd2eddf3c8109ade5de490fd1c86a39197fbf16ee3bf0f5afffbd1b6ab",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "observer-results.json",
+      "mode": "100644",
+      "size_bytes": 1589,
+      "sha256": "8a8ee362e0f7fb9786cd3158eae4313626380507e60f2318220f95b4a152824d",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "observer-source-and-environment-receipt.json",
+      "mode": "100644",
+      "size_bytes": 3423,
+      "sha256": "8f500d4304d069a2f5bbb5fda91a92d9c07a581f492bffc02ceeead620804730",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "self-review.md",
+      "mode": "100644",
+      "size_bytes": 1306,
+      "sha256": "92dfb8df65374151f3d87da33bddb980232d84a9aebe50c9de0eec3c0ef7e434",
+      "role": "authored design/evidence and fixed source identity"
+    },
+    {
+      "path": "source-references.json",
+      "mode": "100644",
+      "size_bytes": 3371,
+      "sha256": "b47644e4b619581b6be991ac5efd29bed640f803fe57927cb40d5ad5612be701",
+      "role": "authored design/evidence and fixed source identity"
+    }
+  ],
+  "excluded": [
+    "MANIFEST.json",
+    "SHA256SUMS",
+    "raw sources and private staged files",
+    "no trace generated"
+  ]
+}
