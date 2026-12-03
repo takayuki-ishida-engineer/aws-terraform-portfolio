@@ -1,0 +1,23 @@
+{
+  "subject": "aws-privateca-issuer v1.12.0",
+  "prior_url": "https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-1.12.0.tgz",
+  "prior_expected_size": 9379,
+  "corrected_url": "https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-v1.12.0.tgz",
+  "commit": "730b36c97d190d2ff4e3381c6acadae1fda10e05",
+  "tree": "af4a96d7a4cd5cf98ddcdb2666162619aa6f459e",
+  "chart": {
+    "blob": "e41a4abb2a0e09ca1adb915b64f71392ff811363",
+    "size": 8725,
+    "sha256": "063f5a5c46a9a01c47d71132d9c2e05dff14b6b5f484c209e97ef6a65579fd39"
+  },
+  "index": {
+    "blob": "b09c28849c804759d19eed25d29e20caaccd18f9",
+    "size": 14615,
+    "sha256": "8c48d5905fba7892314622814ce5633a5a811cbbff83514a25b3cc8e90922e97"
+  },
+  "receipt_origin": "ChatGPT independent byte retrieval and Index-to-Chart digest verification accepted per OD-M2A-TARGETED-CLOSURE-02",
+  "raw_availability": "Official fixed Git objects stated above. Codex did not need a retained archive or re-fetch the original.",
+  "result": "CORRECTED_FIXED_ROOT_IDENTITY",
+  "candidate_roots": "12/12 combined accepted evidence",
+  "formal_gate": "Publisher Trust, License, Cataloging, Render, V07 and adoption remain HOLD"
+}

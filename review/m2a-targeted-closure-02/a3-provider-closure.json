@@ -1,0 +1,803 @@
+{
+  "scope": "new dependency closure over fixed old lock. Existing base dependency graph consumed as a locked boundary; selected extras re-evaluated.",
+  "marker_environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.12.0",
+    "os_name": "posix",
+    "platform_machine": "x86_64",
+    "platform_release": "",
+    "platform_system": "Linux",
+    "platform_version": "",
+    "python_full_version": "3.12.0",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.12",
+    "sys_platform": "linux"
+  },
+  "checked_patch_endpoint": "3.12.99",
+  "old_count": 156,
+  "unchanged_locked_versions": true,
+  "constraints_sha256": "ecc0b5b2902beb8a2127e8d38776a3d43a7bb5ea68cf86a1d77db1b16841c699",
+  "old_lock_sha256": "4d1a2a380d1baaa26d91089e0be1d31c968722f9c49a2269100bc000849146ce",
+  "existing_shared_lock": [
+    {
+      "package": "aiohttp",
+      "version": "3.14.3"
+    },
+    {
+      "package": "apache-airflow",
+      "version": "3.3.1"
+    },
+    {
+      "package": "apache-airflow-providers-common-compat",
+      "version": "1.18.0"
+    },
+    {
+      "package": "asgiref",
+      "version": "3.12.1"
+    },
+    {
+      "package": "certifi",
+      "version": "2026.7.22"
+    },
+    {
+      "package": "cryptography",
+      "version": "50.0.0"
+    },
+    {
+      "package": "python-dateutil",
+      "version": "2.9.0.post0"
+    },
+    {
+      "package": "pyyaml",
+      "version": "6.0.3"
+    },
+    {
+      "package": "requests",
+      "version": "2.34.2"
+    },
+    {
+      "package": "six",
+      "version": "1.17.0"
+    },
+    {
+      "package": "urllib3",
+      "version": "2.7.0"
+    }
+  ],
+  "new_packages": {
+    "aiofiles": {
+      "version": "24.1.0",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/aiofiles/24.1.0/json",
+      "metadata_sha256": "355d67ca859f5c6f911eab74fedf58b63b2c91ce974a6dade99735a58a1c8b1c",
+      "requires_python": ">=3.8",
+      "license_expression": null,
+      "license": "Apache-2.0",
+      "requires_dist": [],
+      "files": [
+        {
+          "filename": "aiofiles-24.1.0-py3-none-any.whl",
+          "upload_time_iso_8601": "2024-06-24T11:02:01.529179Z",
+          "sha256": "b4ec55f4195e3eb5d7abd1bf7e061763e864dd4954231fb8539a0ef8bb8260e5",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "aiofiles-24.1.0.tar.gz",
+          "upload_time_iso_8601": "2024-06-24T11:02:03.584750Z",
+          "sha256": "22a075c9e5a3810f0c2e48f3008c94d68c65d763b9b03857924c99e57355166c",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2024-06-24T11:02:03.584750Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [
+          "aiofiles-24.1.0-py3-none-any.whl"
+        ],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "apache-airflow-providers-cncf-kubernetes": {
+      "version": "10.21.0",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/apache-airflow-providers-cncf-kubernetes/10.21.0/json",
+      "metadata_sha256": "2a91684e403a42605840f39ee862820f67e22d6c2bbeffbdaf7116bae1a417a8",
+      "requires_python": ">=3.10",
+      "license_expression": "Apache-2.0",
+      "license": null,
+      "requires_dist": [
+        "aiofiles>=23.2.0",
+        "apache-airflow>=2.11.0",
+        "apache-airflow-providers-common-compat>=1.15.0",
+        "asgiref>=3.5.2; python_version < \"3.14\"",
+        "asgiref>=3.11.1; python_version >= \"3.14\"",
+        "cryptography>=44.0.3",
+        "kubernetes!=36.0.0,<37.0.0,>=35.0.0",
+        "urllib3!=2.6.0,>=2.1.0",
+        "kubernetes_asyncio<37.0.0,>=32.0.0"
+      ],
+      "files": [
+        {
+          "filename": "apache_airflow_providers_cncf_kubernetes-10.21.0-py3-none-any.whl",
+          "upload_time_iso_8601": "2026-08-10T15:39:28.915494Z",
+          "sha256": "1253fc4c8c8d12a1eefa61a45bc11c9c70ce600ccd3506b14818d7dc531e78de",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "apache_airflow_providers_cncf_kubernetes-10.21.0.tar.gz",
+          "upload_time_iso_8601": "2026-08-10T15:39:44.061285Z",
+          "sha256": "7b18f248b5d6c1a60b7c38949aeca39bf532d8415e0674041cf559ba341b6416",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2026-08-10T15:39:44.061285Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [
+          "apache_airflow_providers_cncf_kubernetes-10.21.0-py3-none-any.whl"
+        ],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "durationpy": {
+      "version": "0.10",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/durationpy/0.10/json",
+      "metadata_sha256": "31f852262bcbac475b42cab138c59f25ab3d018a3e2c2f8c71421daf10551568",
+      "requires_python": null,
+      "license_expression": null,
+      "license": "MIT",
+      "requires_dist": [],
+      "files": [
+        {
+          "filename": "durationpy-0.10-py3-none-any.whl",
+          "upload_time_iso_8601": "2025-05-17T13:52:36.463582Z",
+          "sha256": "3b41e1b601234296b4fb368338fdcd3e13e0b4fb5b67345948f4f2bf9868b286",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "durationpy-0.10.tar.gz",
+          "upload_time_iso_8601": "2025-05-17T13:52:37.260610Z",
+          "sha256": "1fa6893409a6e739c9c72334fc65cca1f355dbdd93405d30f726deb5bde42fba",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2025-05-17T13:52:37.260610Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [
+          "durationpy-0.10-py3-none-any.whl"
+        ],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "kubernetes": {
+      "version": "36.0.3",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/kubernetes/36.0.3/json",
+      "metadata_sha256": "6b350c535f4543915c0f414501de31cf0bd041afa0b427b6e1b5548617278f9c",
+      "requires_python": ">=3.10",
+      "license_expression": null,
+      "license": "Apache License Version 2.0",
+      "requires_dist": [
+        "certifi>=14.05.14",
+        "six>=1.9.0",
+        "python-dateutil>=2.5.3",
+        "pyyaml>=6.0.3",
+        "websocket-client!=0.40.0,!=0.41.*,!=0.42.*,>=0.32.0",
+        "requests",
+        "requests-oauthlib",
+        "urllib3!=2.6.0,>=1.24.2",
+        "durationpy>=0.7",
+        "certifi>=14.05.14",
+        "six>=1.9.0",
+        "python-dateutil>=2.5.3",
+        "pyyaml>=6.0.3",
+        "urllib3!=2.6.0,>=1.24.2",
+        "aiohttp<4.0.0,>=3.13.5",
+        "google-auth>=1.0.1; extra == \"google-auth\""
+      ],
+      "files": [
+        {
+          "filename": "kubernetes-36.0.3-py2.py3-none-any.whl",
+          "upload_time_iso_8601": "2026-07-13T20:38:10.172959Z",
+          "sha256": "8fde9241c4b298e6374a069dcf728359b4e72c2fb29489a975ba4e1c047cf10f",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "kubernetes-36.0.3.tar.gz",
+          "upload_time_iso_8601": "2026-07-13T20:38:12.128498Z",
+          "sha256": "36993ed25ce59b789c9341473a228fcf268504a2fec7c2b2b1531d73072e5ce7",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2026-07-13T20:38:12.128498Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "kubernetes-asyncio": {
+      "version": "36.1.0",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/kubernetes-asyncio/36.1.0/json",
+      "metadata_sha256": "747f0ef21eb7a2a7c2ba6f5eaadacd0f568e7aea1bd790ce3c4560652347acde",
+      "requires_python": ">=3.10",
+      "license_expression": "Apache-2.0",
+      "license": null,
+      "requires_dist": [
+        "aiohttp<4.0.0,>=3.9.0",
+        "certifi>=14.05.14",
+        "python-dateutil>=2.5.3",
+        "pyyaml>=3.12",
+        "six>=1.9.0",
+        "urllib3>=1.24.2"
+      ],
+      "files": [
+        {
+          "filename": "kubernetes_asyncio-36.1.0-py3-none-any.whl",
+          "upload_time_iso_8601": "2026-06-04T19:42:43.840253Z",
+          "sha256": "6d25915d1abff24fceda551a502208d986f674d72586297aa58bc7d55e7feaf3",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "kubernetes_asyncio-36.1.0.tar.gz",
+          "upload_time_iso_8601": "2026-06-04T19:42:45.669917Z",
+          "sha256": "6d979d82e5ebe490bea298e7843732a2336173236bae28e200434889443d4443",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2026-06-04T19:42:45.669917Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [
+          "kubernetes_asyncio-36.1.0-py3-none-any.whl"
+        ],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "oauthlib": {
+      "version": "3.3.1",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/oauthlib/3.3.1/json",
+      "metadata_sha256": "c20a5a43084809d1974fe0f5b84c9a5fbae64ecefac6f180539778bd141d53bd",
+      "requires_python": ">=3.8",
+      "license_expression": null,
+      "license": "BSD-3-Clause",
+      "requires_dist": [
+        "cryptography>=3.0.0; extra == \"rsa\"",
+        "cryptography>=3.0.0; extra == \"signedtoken\"",
+        "pyjwt<3,>=2.0.0; extra == \"signedtoken\"",
+        "blinker>=1.4.0; extra == \"signals\""
+      ],
+      "files": [
+        {
+          "filename": "oauthlib-3.3.1-py3-none-any.whl",
+          "upload_time_iso_8601": "2025-06-19T22:48:06.508410Z",
+          "sha256": "88119c938d2b8fb88561af5f6ee0eec8cc8d552b7bb1f712743136eb7523b7a1",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "oauthlib-3.3.1.tar.gz",
+          "upload_time_iso_8601": "2025-06-19T22:48:08.269738Z",
+          "sha256": "0f0f8aa759826a193cf66c12ea1af1637f87b9b4622d46e866952bb022e538c9",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [
+        "GHSA-3jp2-3mrg-2vxc",
+        "GHSA-7984-qgvg-3j9c",
+        "GHSA-hj66-6f7g-4r5v",
+        "GHSA-xpv3-w29h-x7cv",
+        "PYSEC-2026-4113",
+        "PYSEC-2026-4114"
+      ],
+      "security_status": "ADVISORY_MATCH_REQUIRES_REVIEW",
+      "age": {
+        "latest_pypi_upload_utc": "2025-06-19T22:48:08.269738Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [
+          "oauthlib-3.3.1-py3-none-any.whl"
+        ],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "requests-oauthlib": {
+      "version": "2.0.0",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/requests-oauthlib/2.0.0/json",
+      "metadata_sha256": "a9b92f6c975ebc99dcc16a15472313b20f6f06e5fa22522eb1399e802e6eebf5",
+      "requires_python": ">=3.4",
+      "license_expression": null,
+      "license": "ISC",
+      "requires_dist": [
+        "oauthlib>=3.0.0",
+        "requests>=2.0.0",
+        "oauthlib[signedtoken]>=3.0.0; extra == \"rsa\""
+      ],
+      "files": [
+        {
+          "filename": "requests_oauthlib-2.0.0-py2.py3-none-any.whl",
+          "upload_time_iso_8601": "2024-03-22T20:32:28.055244Z",
+          "sha256": "7dd8a5c40426b779b0868c404bdef9768deccf22749cde15852df527e6269b36",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "requests-oauthlib-2.0.0.tar.gz",
+          "upload_time_iso_8601": "2024-03-22T20:32:29.939715Z",
+          "sha256": "b3dffaebd884d8cd778494369603a9e7b58d29111bf6b41bdc2dcd87203af4e9",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2024-03-22T20:32:29.939715Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    },
+    "websocket-client": {
+      "version": "1.8.0",
+      "scope": "new",
+      "url": "https://pypi.org/pypi/websocket-client/1.8.0/json",
+      "metadata_sha256": "76990ecd62e875ecb74043ee9176691c1195ddce6380dccd35a07a75b4ddf266",
+      "requires_python": ">=3.8",
+      "license_expression": null,
+      "license": "Apache-2.0",
+      "requires_dist": [
+        "Sphinx>=6.0; extra == \"docs\"",
+        "sphinx-rtd-theme>=1.1.0; extra == \"docs\"",
+        "myst-parser>=2.0.0; extra == \"docs\"",
+        "python-socks; extra == \"optional\"",
+        "wsaccel; extra == \"optional\"",
+        "websockets; extra == \"test\""
+      ],
+      "files": [
+        {
+          "filename": "websocket_client-1.8.0-py3-none-any.whl",
+          "upload_time_iso_8601": "2024-04-23T22:16:14.422737Z",
+          "sha256": "17b44cc997f5c498e809b22cdf2d9c7a9e71c02c8cc2b6c56e7c2d1239bfa526",
+          "yanked": false,
+          "packagetype": "bdist_wheel"
+        },
+        {
+          "filename": "websocket_client-1.8.0.tar.gz",
+          "upload_time_iso_8601": "2024-04-23T22:16:16.976512Z",
+          "sha256": "3239df9f44da632f96012472805d40a23281a991027ce11d2f45a6f24ac4c3da",
+          "yanked": false,
+          "packagetype": "sdist"
+        }
+      ],
+      "license_qualification": "HOLD_ARTIFACT_LICENSE_NOTICE_NOT_VERIFIED",
+      "trust_qualification": "HOLD_SELECTED_FILE_AND_PUBLISHER_INDEPENDENT_PROOF_PENDING",
+      "osv_matches": [],
+      "security_status": "NO_MATCH_IN_THIS_QUERY__NOT_SECURITY_ACCEPTANCE",
+      "age": {
+        "latest_pypi_upload_utc": "2024-04-23T22:16:16.976512Z",
+        "all_listed_uploads_at_least_14_days": true,
+        "py3_none_any_wheel_candidates": [
+          "websocket_client-1.8.0-py3-none-any.whl"
+        ],
+        "observed_utc": "2026-12-03T00:45:27.474692+00:00",
+        "scope": "PyPI registry timestamps only; exact file qualification and independent release lineage pending"
+      }
+    }
+  },
+  "inspected_existing_extra": {},
+  "edges": [
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "aiofiles",
+      "version": "24.1.0",
+      "requirements": ">=23.2.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "apache-airflow",
+      "version": "3.3.1",
+      "requirements": ">=2.11.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "apache-airflow-providers-common-compat",
+      "version": "1.18.0",
+      "requirements": ">=1.15.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "asgiref",
+      "version": "3.12.1",
+      "requirements": ">=3.5.2",
+      "marker": "python_version < \"3.14\"",
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "cryptography",
+      "version": "50.0.0",
+      "requirements": ">=44.0.3",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "kubernetes",
+      "version": "36.0.3",
+      "requirements": "!=36.0.0,<37.0.0,>=35.0.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "urllib3",
+      "version": "2.7.0",
+      "requirements": "!=2.6.0,>=2.1.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "apache-airflow-providers-cncf-kubernetes",
+      "from_extra": "",
+      "to": "kubernetes-asyncio",
+      "version": "36.1.0",
+      "requirements": "<37.0.0,>=32.0.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "certifi",
+      "version": "2026.7.22",
+      "requirements": ">=14.05.14",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "six",
+      "version": "1.17.0",
+      "requirements": ">=1.9.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "python-dateutil",
+      "version": "2.9.0.post0",
+      "requirements": ">=2.5.3",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "pyyaml",
+      "version": "6.0.3",
+      "requirements": ">=6.0.3",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "websocket-client",
+      "version": "1.8.0",
+      "requirements": "!=0.40.0,!=0.41.*,!=0.42.*,>=0.32.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "requests",
+      "version": "2.34.2",
+      "requirements": "",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "requests-oauthlib",
+      "version": "2.0.0",
+      "requirements": "",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "urllib3",
+      "version": "2.7.0",
+      "requirements": "!=2.6.0,>=1.24.2",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "durationpy",
+      "version": "0.10",
+      "requirements": ">=0.7",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "certifi",
+      "version": "2026.7.22",
+      "requirements": ">=14.05.14",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "six",
+      "version": "1.17.0",
+      "requirements": ">=1.9.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "python-dateutil",
+      "version": "2.9.0.post0",
+      "requirements": ">=2.5.3",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "pyyaml",
+      "version": "6.0.3",
+      "requirements": ">=6.0.3",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "urllib3",
+      "version": "2.7.0",
+      "requirements": "!=2.6.0,>=1.24.2",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes",
+      "from_extra": "",
+      "to": "aiohttp",
+      "version": "3.14.3",
+      "requirements": "<4.0.0,>=3.13.5",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes-asyncio",
+      "from_extra": "",
+      "to": "aiohttp",
+      "version": "3.14.3",
+      "requirements": "<4.0.0,>=3.9.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes-asyncio",
+      "from_extra": "",
+      "to": "certifi",
+      "version": "2026.7.22",
+      "requirements": ">=14.05.14",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes-asyncio",
+      "from_extra": "",
+      "to": "python-dateutil",
+      "version": "2.9.0.post0",
+      "requirements": ">=2.5.3",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes-asyncio",
+      "from_extra": "",
+      "to": "pyyaml",
+      "version": "6.0.3",
+      "requirements": ">=3.12",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes-asyncio",
+      "from_extra": "",
+      "to": "six",
+      "version": "1.17.0",
+      "requirements": ">=1.9.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "kubernetes-asyncio",
+      "from_extra": "",
+      "to": "urllib3",
+      "version": "2.7.0",
+      "requirements": ">=1.24.2",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "requests-oauthlib",
+      "from_extra": "",
+      "to": "oauthlib",
+      "version": "3.3.1",
+      "requirements": ">=3.0.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    },
+    {
+      "from": "requests-oauthlib",
+      "from_extra": "",
+      "to": "requests",
+      "version": "2.34.2",
+      "requirements": ">=2.0.0",
+      "marker": null,
+      "extras": [],
+      "satisfies": true
+    }
+  ],
+  "resolution_blockers": [],
+  "candidate_lock_policy": "Metadata only. Fixed per-file Artifact selection, Publisher Trust, Security/License/NOTICE review, Age and install qualification pending.",
+  "lock_git_blob": "874b6881874ecb4472341069b4dcab7d166d8b31",
+  "constraints_git_blob": "f6723c1fcb6177e7e50394cde3cc457484dc3ca5",
+  "optional_google_auth": "Not selected by default metadata. Explicit kubernetes-asyncio[google-auth] or actual deployment Google authentication would trigger separate closure; existing candidate does not establish that deployment use.",
+  "oauthlib_advisories_deduplicated": [
+    {
+      "id": "GHSA-3jp2-3mrg-2vxc",
+      "aliases": [
+        "CVE-2026-49272"
+      ],
+      "severity": "HIGH",
+      "fixed_candidates": [
+        "4.0.1"
+      ],
+      "receipt_sha256": "fe2ce6db0c2e876d612f97cb713aa8b5e710fdf92cc88a651c1d7bd38150053c"
+    },
+    {
+      "id": "GHSA-7984-qgvg-3j9c",
+      "aliases": [
+        "CVE-2026-118669"
+      ],
+      "severity": "HIGH",
+      "fixed_candidates": [
+        "4.0.0"
+      ],
+      "receipt_sha256": "17a42ff66d7c63436162f3bb9b7b242027eff1c529deed4d860e448da6a4092b"
+    },
+    {
+      "id": "GHSA-hj66-6f7g-4r5v",
+      "aliases": [
+        "CVE-2026-49264",
+        "PYSEC-2026-4113"
+      ],
+      "severity": "MODERATE",
+      "fixed_candidates": [
+        "4.0.0"
+      ],
+      "receipt_sha256": "f5375561159aae6e3974e50c7f22a8c1fd9e0e112860d6c84f848c998a1cf966"
+    },
+    {
+      "id": "GHSA-xpv3-w29h-x7cv",
+      "aliases": [
+        "CVE-2026-49265",
+        "PYSEC-2026-4114"
+      ],
+      "severity": "MODERATE",
+      "fixed_candidates": [
+        "4.0.0"
+      ],
+      "receipt_sha256": "0858c630a4af4acf72384328807cfe2776b7aa5f7d57670a54d0e44ae0ae3350"
+    }
+  ],
+  "osv_request_sha256": "4586587c8f56b0c39ba83c652b6e1362515910432c5602fd296bdfc36475af96",
+  "osv_response_sha256": "2802cc19373720b5383fb09a288794d88bfdf1e8bc58576b5d3ca319709b646c",
+  "security_qualification": "HOLD_NO_INSTALL"
+}

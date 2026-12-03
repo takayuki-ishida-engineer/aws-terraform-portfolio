@@ -1,0 +1,133 @@
+[
+  {
+    "subject": "cloudwatch-agent/cloudwatch-agent",
+    "index_pin": "f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+    "amd64_pin": "cc169bdfffee5f795cd0a534660d6721d987b1cb9e0a39df8174147a36ae0086",
+    "utc": "2026-12-03T00:42:32.687554+00:00",
+    "method_change": "fresh 401 registry challenge; public anonymous bearer, index-only / image-only Accept, 4 MB cap instead of untrusted HEAD length, no redirects, revalidation request",
+    "token_http": 200,
+    "manifest_requests": [
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent/manifests/sha256:f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+        "accept": [
+          "application/vnd.oci.image.index.v1+json",
+          "application/vnd.docker.distribution.manifest.list.v2+json"
+        ],
+        "http": 200,
+        "candidate_expected_size": null,
+        "response_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+        "response_size": 1333,
+        "docker_content_digest": null,
+        "retry_after": null,
+        "sha256": "f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent/manifests/sha256:cc169bdfffee5f795cd0a534660d6721d987b1cb9e0a39df8174147a36ae0086",
+        "accept": [
+          "application/vnd.oci.image.manifest.v1+json",
+          "application/vnd.docker.distribution.manifest.v2+json"
+        ],
+        "http": 200,
+        "candidate_expected_size": 949,
+        "response_type": "application/vnd.docker.distribution.manifest.v2+json",
+        "response_size": 949,
+        "docker_content_digest": null,
+        "retry_after": null,
+        "sha256": "cc169bdfffee5f795cd0a534660d6721d987b1cb9e0a39df8174147a36ae0086",
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "status": "MANIFEST_IDENTITY_MATCH",
+    "historical_attempt": {
+      "url": "https://public.ecr.aws/v2/cloudwatch-agent/cloudwatch-agent/manifests/sha256:f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+      "expected_sha256": "f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+      "expected_size": 1333,
+      "preflight_http": 200,
+      "status": "HOLD",
+      "reason": "GET failed",
+      "curl_exit": 22
+    },
+    "legacy_size_explanation": "Old HEAD 200 said 1333 B; subsequent GET curl exit 22 retained no HTTP response code. Exact prior failure cause cannot be recovered.",
+    "tested_source": "Canonical official public ECR Registry. No fixed-byte official mirror was needed or validated.",
+    "retained_originals": [
+      {
+        "digest": "f6ce19de7f57fe9c536eb01dbebfb4c997fa053fa891d02711858642dda8a3f4",
+        "size": 1333,
+        "private_holder": "Codex Scratch/read"
+      },
+      {
+        "digest": "cc169bdfffee5f795cd0a534660d6721d987b1cb9e0a39df8174147a36ae0086",
+        "size": 949,
+        "private_holder": "Codex Scratch/read"
+      }
+    ],
+    "layers_requested": 0,
+    "formal_status": "HOLD"
+  },
+  {
+    "subject": "aws-observability/aws-otel-collector",
+    "index_pin": "955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+    "amd64_pin": "77af752aec9a0c9487009fc3040335af781a69ae581169acf243a6466e4ffd0e",
+    "utc": "2026-12-03T00:42:32.688725+00:00",
+    "method_change": "fresh 401 registry challenge; public anonymous bearer, index-only / image-only Accept, 4 MB cap instead of untrusted HEAD length, no redirects, revalidation request",
+    "token_http": 200,
+    "manifest_requests": [
+      {
+        "url": "https://public.ecr.aws/v2/aws-observability/aws-otel-collector/manifests/sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+        "accept": [
+          "application/vnd.oci.image.index.v1+json",
+          "application/vnd.docker.distribution.manifest.list.v2+json"
+        ],
+        "http": 200,
+        "candidate_expected_size": null,
+        "response_type": "application/vnd.oci.image.index.v1+json",
+        "response_size": 1609,
+        "docker_content_digest": null,
+        "retry_after": null,
+        "sha256": "955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+        "status": "BYTE_IDENTITY_MATCH"
+      },
+      {
+        "url": "https://public.ecr.aws/v2/aws-observability/aws-otel-collector/manifests/sha256:77af752aec9a0c9487009fc3040335af781a69ae581169acf243a6466e4ffd0e",
+        "accept": [
+          "application/vnd.oci.image.manifest.v1+json",
+          "application/vnd.docker.distribution.manifest.v2+json"
+        ],
+        "http": 200,
+        "candidate_expected_size": 1618,
+        "response_type": "application/vnd.oci.image.manifest.v1+json",
+        "response_size": 1618,
+        "docker_content_digest": null,
+        "retry_after": null,
+        "sha256": "77af752aec9a0c9487009fc3040335af781a69ae581169acf243a6466e4ffd0e",
+        "status": "BYTE_IDENTITY_MATCH"
+      }
+    ],
+    "status": "MANIFEST_IDENTITY_MATCH",
+    "historical_attempt": {
+      "url": "https://public.ecr.aws/v2/aws-observability/aws-otel-collector/manifests/sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+      "expected_sha256": "955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+      "expected_size": 66,
+      "preflight_http": 429,
+      "status": "HOLD",
+      "reason": "HTTP, missing fixed length, or 4 MB per-object storage ceiling"
+    },
+    "legacy_size_explanation": "429 attempt recorded 66 B; original response body was not retained in that receipt. The 66 B is not the pinned Manifest body size.",
+    "tested_source": "Canonical official public ECR Registry. No fixed-byte official mirror was needed or validated.",
+    "retained_originals": [
+      {
+        "digest": "955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d",
+        "size": 1609,
+        "private_holder": "Codex Scratch/read"
+      },
+      {
+        "digest": "77af752aec9a0c9487009fc3040335af781a69ae581169acf243a6466e4ffd0e",
+        "size": 1618,
+        "private_holder": "Codex Scratch/read"
+      }
+    ],
+    "layers_requested": 0,
+    "formal_status": "HOLD"
+  }
+]

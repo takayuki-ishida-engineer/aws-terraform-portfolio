@@ -1,0 +1,91 @@
+{
+  "decision": "OD-M2A-TARGETED-CLOSURE-02",
+  "review_status": "LOCAL_REVIEW_CANDIDATE",
+  "base_commit": "03202ab333e12bced1219fbba8af7613825e9606",
+  "base_tree": "8b4af16ae728ef8fcae9f017582bea8bab7632cb",
+  "unchanged_implementation": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+  "directory": "review/m2a-targeted-closure-02/",
+  "entries": [
+    {
+      "path": "a3-draft.json",
+      "mode": "100644",
+      "size_bytes": 4876,
+      "sha256": "99203d15823fb6fb58173449554934b98dd1a967990f2aaef5d49016aca8e2eb",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "a3-provider-closure.json",
+      "mode": "100644",
+      "size_bytes": 26052,
+      "sha256": "8013bba8a9b30cc2e954449d749cc2f79fce2352a1ce5218e20c2ec910e93258",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "b06-wrapper-delta.json",
+      "mode": "100644",
+      "size_bytes": 70654,
+      "sha256": "949265ea4d98c3228bbeb9cdc1afba862854d94ff99f2be2cea8fa43d1ad059d",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "b07-proxy-redirect-delta.json",
+      "mode": "100644",
+      "size_bytes": 4058,
+      "sha256": "5eaadc39bfa98926e207d11e94a4b0045dad7e0630c45465a19e2711bec7f07f",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "gate-delta-and-availability.md",
+      "mode": "100644",
+      "size_bytes": 4369,
+      "sha256": "48eeb63b8c296fd3eb3097870c05d5d1ba6b3dc0f192d148d6c473177e7003b7",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "oci-observer-contract.md",
+      "mode": "100644",
+      "size_bytes": 4811,
+      "sha256": "13e7d1a476ff8048bcf2e40d8debdd72a3cd61b9f8ec46dab5f87fd42d17b139",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "oci-observer-receipt.json",
+      "mode": "100644",
+      "size_bytes": 1925,
+      "sha256": "8ca55c0314eb5b30b3e769f271f7198455542b6af7c22546681a1df7764aab64",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "privateca-chart-correction.json",
+      "mode": "100644",
+      "size_bytes": 1209,
+      "sha256": "94eb90eb7ba27afd4f49bce3abf8a30b76ae60b923182add31d589f9b051ba8e",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "registry-manifest-receipts.json",
+      "mode": "100644",
+      "size_bytes": 6217,
+      "sha256": "83ee686f7f0b1458d93d741864ad676e1fac49118544eb568c10efa599b9195e",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    },
+    {
+      "path": "self-review.md",
+      "mode": "100644",
+      "size_bytes": 1902,
+      "sha256": "ed86f5f76e45e1e0c525b5a68470b0e299fe9976a86b681ec480531fb95212b6",
+      "role": "authored review evidence, normalized metadata or fixed references"
+    }
+  ],
+  "excluded": [
+    "MANIFEST.json",
+    "SHA256SUMS",
+    "private artifacts and raw trace"
+  ],
+  "correction_decision": "OD-M2A-TARGETED-CORRECTION-02",
+  "superseded_unpublished_candidate": {
+    "commit": "9c5d536f95f4c30c6606a3bd9685d776d5d22210",
+    "tree": "6d4c1d8009c2012bdd418c34df628dc46ef730de",
+    "publication_authorization": "REVOKED"
+  }
+}

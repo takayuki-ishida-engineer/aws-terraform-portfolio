@@ -1,0 +1,65 @@
+{
+  "fixed_action": "dfe3c3f87815947d99a8997f908cb6525fc44e9e",
+  "fixed_bundle_blob": "22e9073ce92922b73befce7551cd3e4e594026c4",
+  "bundle_sha256": "52c9c8e12291795eebab7b0b59976eb5bce06adffe7bcd9d6177d06b6480be00",
+  "scope": "Fixed setup-terraform release-index GET; no general Node or other HTTP consumer exclusion.",
+  "workflows": [
+    ".github/workflows/pr-safety-ci.yml:12–17,374–385",
+    ".github/workflows/terraform-offline-ci.yml:294–305"
+  ],
+  "source_ranges": [
+    "6193–6201 fixed HTTPS URL/User-Agent",
+    "6249–6265 conditional agent and proxy=false",
+    "51105–51129 ALL_PROXY/NO_PROXY fallback",
+    "51547–51590 shouldBypassProxy",
+    "51951–51959 environment fallback",
+    "52115–52138 own httpVersion(default 1)",
+    "52400–52419 follow-redirects"
+  ],
+  "environment_cases": [
+    "With HTTP_PROXY/http_proxy/HTTPS_PROXY/https_proxy the setup client sets own proxy:false and selected explicit agents. Do not assume explicit agents enforce the checkout environment or redirect policy.",
+    "If these four variables are absent setup adds no explicit proxy override. The shipped Axios env path can include ALL_PROXY/all_proxy and NO_PROXY/no_proxy.",
+    "Workflow pins Terraform Version and does not supply cli_config_credentials_token; inherited runner env and egress remain unverified."
+  ],
+  "updated_cases": {
+    "GHSA-3pq3-5fj3-cg6v": {
+      "cve": "CVE-2026-101898",
+      "disposition": "NOT_AFFECTED_SCOPED_CANDIDATE",
+      "defensive_basis": "HTTP/2-specific proxy and DNS handling. Fixed GET supplies no own httpVersion, so the Node HTTP adapter defaults to 1.",
+      "official_url": "https://github.com/advisories/GHSA-3pq3-5fj3-cg6v"
+    },
+    "GHSA-542g-h47m-68v8": {
+      "cve": "CVE-2026-101901",
+      "disposition": "NOT_AFFECTED_SCOPED_CANDIDATE",
+      "defensive_basis": "Same fixed no-HTTP/2 boundary for HTTP/2 setup errors.",
+      "official_url": "https://github.com/advisories/GHSA-542g-h47m-68v8"
+    },
+    "GHSA-m8m8-qj5v-23w3": {
+      "cve": "CVE-2026-101905",
+      "disposition": "UNDER_INVESTIGATION_HOLD",
+      "defensive_basis": "Fixed setup does not take a createConnection setting from the workflow. Dependence on effective ambient Node/Agent/config integrity and absence of upstream prototype pollution remains unproved. Source-only explicit settings do not establish effective options.",
+      "official_url": "https://github.com/advisories/GHSA-m8m8-qj5v-23w3"
+    },
+    "GHSA-mghh-pgcx-3jjj": {
+      "cve": "CVE-2026-101906",
+      "disposition": "UNDER_INVESTIGATION_HOLD",
+      "defensive_basis": "Redirect transport is enabled by the default path. Axios environment fallback and shouldBypassProxy are present. Exact redirect destinations, actual proxy environment and runner egress are not verified.",
+      "official_url": "https://github.com/advisories/GHSA-mghh-pgcx-3jjj"
+    },
+    "GHSA-x97p-jq2g-jp4f": {
+      "cve": "CVE-2026-101909",
+      "disposition": "NOT_AFFECTED_SCOPED_CANDIDATE",
+      "defensive_basis": "Fixed release-index GET supplies no caller body or form serializer input.",
+      "official_url": "https://github.com/advisories/GHSA-x97p-jq2g-jp4f"
+    },
+    "GHSA-gcfj-64vw-6mp9": {
+      "cve": "CVE-2026-67320",
+      "disposition": "NOT_AFFECTED_SCOPED_CANDIDATE",
+      "defensive_basis": "Fixed instance has no request-config-cloning interceptor. Specific interceptor-dependent mechanism excluded in this Source scope.",
+      "official_url": "https://github.com/advisories/GHSA-gcfj-64vw-6mp9"
+    }
+  },
+  "other_previous_candidates": "Four of the prior 8 reused unchanged, without new independent evaluation. No new Gate releases.",
+  "safe_migration_decision": "Only after approving an exact replacement Action SHA with provenance, LFS-free shipped Bundle and audited lock-to-bundle identity, confirmed official fixed ranges for both High advisory paths, explicit trusted proxy/redirect and credential boundaries, and Security/CI exact-tree review. No candidate selection in this task.",
+  "formal_status": "HOLD"
+}

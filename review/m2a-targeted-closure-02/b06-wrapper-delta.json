@@ -1,0 +1,1337 @@
+{
+  "class_sample": 40,
+  "maven": {
+    "1.1.10.5": {
+      "coordinate": "org.xerial.snappy:snappy-java:1.1.10.5",
+      "url": "https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.5/snappy-java-1.1.10.5.jar",
+      "sha256": "0f3f1857ed33116583f480b4df5c0218836c47bfbc9c6221c0d73f356decf37b",
+      "size": 2299797,
+      "maven_sidecar_sha1": "ac605269f3598506196e469f1fb0d7ed5c55059e",
+      "pom_sha256": "65f5b83e48d9e494482ad03f184c9e57af348d78f4aebe00cd6afdc67681ed8d",
+      "license_declarations": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
+        }
+      ],
+      "license_NOTICE_archive_members": [],
+      "original_scope": "Codex private Scratch; Maven official path and same-origin checksum, publisher signature not independently verified",
+      "exact_matches": 40,
+      "missing_class_paths": [],
+      "differing_class_paths": [],
+      "candidate_hashes": {
+        "org/xerial/snappy/BitShuffle.class": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+        "org/xerial/snappy/BitShuffleNative.class": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+        "org/xerial/snappy/BitShuffleType.class": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+        "org/xerial/snappy/OSInfo.class": "8c32a9d98c4edd708365b452a4d3050ce42e89ed8dc8f4328ba5f7eda35657bb",
+        "org/xerial/snappy/PureJavaCrc32C.class": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+        "org/xerial/snappy/Snappy.class": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+        "org/xerial/snappy/SnappyApi.class": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+        "org/xerial/snappy/SnappyBundleActivator.class": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+        "org/xerial/snappy/SnappyCodec.class": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+        "org/xerial/snappy/SnappyError.class": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+        "org/xerial/snappy/SnappyErrorCode.class": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+        "org/xerial/snappy/SnappyException.class": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+        "org/xerial/snappy/SnappyFramed.class": "53628582a914857a571b309bb6afe3646c95e592334bda49811b47cb58d49c41",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class": "ae22703f1ae09b53992cf01d6d29ebbdf36fae4806a76937a0be3877b5ee585d",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameData.class": "576513e848b077dfd6c3483767d5b5697bac5084acd80f5e709a4d7ce37e4610",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class": "5115f695cb2fe8c1200fe7651f3a69f5156855e154d2e8d5553ae6ef02b60274",
+        "org/xerial/snappy/SnappyFramedInputStream.class": "05252ae87b113271ea352e4ac605e5b2a2d1bead9ac3536b2ee78ab333a2361f",
+        "org/xerial/snappy/SnappyFramedOutputStream.class": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+        "org/xerial/snappy/SnappyHadoopCompatibleOutputStream.class": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+        "org/xerial/snappy/SnappyIOException.class": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+        "org/xerial/snappy/SnappyInputStream.class": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+        "org/xerial/snappy/SnappyLoader.class": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+        "org/xerial/snappy/SnappyNative.class": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+        "org/xerial/snappy/SnappyOutputStream.class": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+        "org/xerial/snappy/buffer/BufferAllocator.class": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+        "org/xerial/snappy/buffer/BufferAllocatorFactory.class": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+        "org/xerial/snappy/buffer/CachedBufferAllocator$1.class": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+        "org/xerial/snappy/buffer/CachedBufferAllocator.class": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+        "org/xerial/snappy/buffer/DefaultBufferAllocator$1.class": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+        "org/xerial/snappy/buffer/DefaultBufferAllocator.class": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+        "org/xerial/snappy/pool/BufferPool.class": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+        "org/xerial/snappy/pool/CachingBufferPool$1.class": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+        "org/xerial/snappy/pool/CachingBufferPool$2.class": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+        "org/xerial/snappy/pool/CachingBufferPool$IntFunction.class": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+        "org/xerial/snappy/pool/CachingBufferPool.class": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+        "org/xerial/snappy/pool/DefaultPoolFactory.class": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+        "org/xerial/snappy/pool/DirectByteBuffers$1.class": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+        "org/xerial/snappy/pool/DirectByteBuffers$2.class": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+        "org/xerial/snappy/pool/DirectByteBuffers.class": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+        "org/xerial/snappy/pool/QuiescentBufferPool.class": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df"
+      }
+    },
+    "1.1.10.7": {
+      "coordinate": "org.xerial.snappy:snappy-java:1.1.10.7",
+      "url": "https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.7/snappy-java-1.1.10.7.jar",
+      "sha256": "4c766cb3f855415ee734b2392949a0b6f12a60879334a74518deaf6270d32e36",
+      "size": 2338496,
+      "maven_sidecar_sha1": "3049f95640f4625a945cfab85715f603fa4c8f80",
+      "pom_sha256": "509da127808a02ed64238fa97a0ac5beb187c3d7a6c1bf910595cb51923f9cf4",
+      "license_declarations": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
+        }
+      ],
+      "license_NOTICE_archive_members": [],
+      "original_scope": "Codex private Scratch; Maven official path and same-origin checksum, publisher signature not independently verified",
+      "exact_matches": 34,
+      "missing_class_paths": [],
+      "differing_class_paths": [
+        "org/xerial/snappy/OSInfo.class",
+        "org/xerial/snappy/SnappyFramed.class",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameData.class",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class",
+        "org/xerial/snappy/SnappyFramedInputStream.class"
+      ],
+      "candidate_hashes": {
+        "org/xerial/snappy/BitShuffle.class": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+        "org/xerial/snappy/BitShuffleNative.class": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+        "org/xerial/snappy/BitShuffleType.class": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+        "org/xerial/snappy/OSInfo.class": "4b33ce10e093057dae7fb10e86ac87549da14b1d4c55e5ca6d90f9f14ffa433d",
+        "org/xerial/snappy/PureJavaCrc32C.class": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+        "org/xerial/snappy/Snappy.class": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+        "org/xerial/snappy/SnappyApi.class": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+        "org/xerial/snappy/SnappyBundleActivator.class": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+        "org/xerial/snappy/SnappyCodec.class": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+        "org/xerial/snappy/SnappyError.class": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+        "org/xerial/snappy/SnappyErrorCode.class": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+        "org/xerial/snappy/SnappyException.class": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+        "org/xerial/snappy/SnappyFramed.class": "b8d4f5184a4ac8ccdd6927049b17a491c488be888d48a5a13e4b9424b07aaa93",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class": "579eb1da956ab27d25a167ded19e21b150e0b7a5b42862994aff9f1bf6a91926",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameData.class": "6718825e7e10b995d945dbdff9bf1eb90f230859590167a1795263ae3709350e",
+        "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class": "e63bb124a988d29f65cdb626726381a14e0684e7060e2a04aaf94c52b78a34e0",
+        "org/xerial/snappy/SnappyFramedInputStream.class": "642332c611cf85c6ba3c940c02012fb444b5e0f1c0632eb2af196072ebbf4fc8",
+        "org/xerial/snappy/SnappyFramedOutputStream.class": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+        "org/xerial/snappy/SnappyHadoopCompatibleOutputStream.class": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+        "org/xerial/snappy/SnappyIOException.class": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+        "org/xerial/snappy/SnappyInputStream.class": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+        "org/xerial/snappy/SnappyLoader.class": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+        "org/xerial/snappy/SnappyNative.class": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+        "org/xerial/snappy/SnappyOutputStream.class": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+        "org/xerial/snappy/buffer/BufferAllocator.class": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+        "org/xerial/snappy/buffer/BufferAllocatorFactory.class": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+        "org/xerial/snappy/buffer/CachedBufferAllocator$1.class": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+        "org/xerial/snappy/buffer/CachedBufferAllocator.class": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+        "org/xerial/snappy/buffer/DefaultBufferAllocator$1.class": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+        "org/xerial/snappy/buffer/DefaultBufferAllocator.class": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+        "org/xerial/snappy/pool/BufferPool.class": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+        "org/xerial/snappy/pool/CachingBufferPool$1.class": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+        "org/xerial/snappy/pool/CachingBufferPool$2.class": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+        "org/xerial/snappy/pool/CachingBufferPool$IntFunction.class": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+        "org/xerial/snappy/pool/CachingBufferPool.class": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+        "org/xerial/snappy/pool/DefaultPoolFactory.class": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+        "org/xerial/snappy/pool/DirectByteBuffers$1.class": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+        "org/xerial/snappy/pool/DirectByteBuffers$2.class": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+        "org/xerial/snappy/pool/DirectByteBuffers.class": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+        "org/xerial/snappy/pool/QuiescentBufferPool.class": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df"
+      }
+    }
+  },
+  "static_identity": "Glue alone: 40/40 with Maven 1.1.10.5, 34/40 with Maven 1.1.10.7. Lenses assembly: 0/40 compared with the Glue class set. Lenses version remains unconfirmed by this comparison.",
+  "changed_1_1_10_7_classes": [
+    {
+      "path": "org/xerial/snappy/OSInfo.class",
+      "classfile_versions": [
+        [
+          52,
+          0
+        ],
+        [
+          52,
+          0
+        ]
+      ],
+      "descriptors_added": [],
+      "descriptors_removed": [],
+      "common_method_code_hash_differences": 1,
+      "common_method_flag_differences": 0,
+      "field_signatures_equal": false,
+      "constant_pool_utf8_sets_equal": false
+    },
+    {
+      "path": "org/xerial/snappy/SnappyFramed.class",
+      "classfile_versions": [
+        [
+          52,
+          0
+        ],
+        [
+          52,
+          0
+        ]
+      ],
+      "descriptors_added": [],
+      "descriptors_removed": [
+        [
+          "lambda$static$0",
+          "(Ljava/lang/invoke/MethodHandle;)Ljava/util/zip/Checksum;"
+        ]
+      ],
+      "common_method_code_hash_differences": 1,
+      "common_method_flag_differences": 0,
+      "field_signatures_equal": true,
+      "constant_pool_utf8_sets_equal": false
+    },
+    {
+      "path": "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class",
+      "classfile_versions": [
+        [
+          52,
+          0
+        ],
+        [
+          52,
+          0
+        ]
+      ],
+      "descriptors_added": [],
+      "descriptors_removed": [],
+      "common_method_code_hash_differences": 0,
+      "common_method_flag_differences": 0,
+      "field_signatures_equal": true,
+      "constant_pool_utf8_sets_equal": true
+    },
+    {
+      "path": "org/xerial/snappy/SnappyFramedInputStream$FrameData.class",
+      "classfile_versions": [
+        [
+          52,
+          0
+        ],
+        [
+          52,
+          0
+        ]
+      ],
+      "descriptors_added": [],
+      "descriptors_removed": [],
+      "common_method_code_hash_differences": 0,
+      "common_method_flag_differences": 0,
+      "field_signatures_equal": true,
+      "constant_pool_utf8_sets_equal": true
+    },
+    {
+      "path": "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class",
+      "classfile_versions": [
+        [
+          52,
+          0
+        ],
+        [
+          52,
+          0
+        ]
+      ],
+      "descriptors_added": [],
+      "descriptors_removed": [],
+      "common_method_code_hash_differences": 0,
+      "common_method_flag_differences": 0,
+      "field_signatures_equal": true,
+      "constant_pool_utf8_sets_equal": true
+    },
+    {
+      "path": "org/xerial/snappy/SnappyFramedInputStream.class",
+      "classfile_versions": [
+        [
+          52,
+          0
+        ],
+        [
+          52,
+          0
+        ]
+      ],
+      "descriptors_added": [],
+      "descriptors_removed": [
+        [
+          "getCrc32c",
+          "(Ljava/nio/ByteBuffer;)I"
+        ]
+      ],
+      "common_method_code_hash_differences": 2,
+      "common_method_flag_differences": 0,
+      "field_signatures_equal": true,
+      "constant_pool_utf8_sets_equal": false
+    }
+  ],
+  "comparison_limits": "Code digest includes constant-pool indexes. Differences establish nonidentity; semantic equivalence is not inferred. No JVM class loading.",
+  "native_receipt": {
+    "subject": {
+      "subject": "Glue Kafka Connect Converter 2.0.2",
+      "outer_artifact": {
+        "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+        "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+        "size_bytes": 73305855
+      },
+      "archive_member": {
+        "path": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+        "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+        "size_bytes": 73305855,
+        "container_relationship": "Outer artifact itself is the class-containing JAR; no nested JAR."
+      }
+    },
+    "version_metadata_member": {
+      "path": "org/xerial/snappy/VERSION",
+      "sha256": "dd8fd6bcf2cd8c59fbbfc3805cf6bab2bfc57d47cf83c77063a63e1b004066a2",
+      "size_bytes": 47
+    },
+    "embedded_native_version": "1.1.10",
+    "declared_upstream_runtime_version": "1.1.10.5",
+    "scope": "Glue VERSION metadata. Java wrapper identity and loaded native binaries are separate. Lenses native version and loaded Worker native binary remain unverified."
+  },
+  "snappy_advisories": [
+    {
+      "ghsa_id": "GHSA-gwq9-9ffj-mvrv",
+      "cve_id": "CVE-2026-93451",
+      "severity": "high",
+      "vulnerabilities": [
+        {
+          "first_patched_version": "1.1.10.9",
+          "package": {
+            "ecosystem": "maven",
+            "name": "org.xerial.snappy:snappy-java"
+          },
+          "vulnerable_functions": [],
+          "vulnerable_version_range": "<= 1.1.10.8"
+        }
+      ],
+      "html_url": "https://github.com/advisories/GHSA-gwq9-9ffj-mvrv"
+    },
+    {
+      "ghsa_id": "GHSA-q233-g92q-qxp6",
+      "cve_id": "CVE-2026-108106",
+      "severity": "high",
+      "vulnerabilities": [
+        {
+          "first_patched_version": "1.1.10.9",
+          "package": {
+            "ecosystem": "maven",
+            "name": "org.xerial.snappy:snappy-java"
+          },
+          "vulnerable_functions": [],
+          "vulnerable_version_range": "<= 1.1.10.8"
+        }
+      ],
+      "html_url": "https://github.com/advisories/GHSA-q233-g92q-qxp6"
+    },
+    {
+      "ghsa_id": "GHSA-xqrx-qh46-34m7",
+      "cve_id": "CVE-2026-116590",
+      "severity": "medium",
+      "vulnerabilities": [
+        {
+          "first_patched_version": "1.1.10.9",
+          "package": {
+            "ecosystem": "maven",
+            "name": "org.xerial.snappy:snappy-java"
+          },
+          "vulnerable_functions": [],
+          "vulnerable_version_range": "<= 1.1.10.8"
+        }
+      ],
+      "html_url": "https://github.com/advisories/GHSA-xqrx-qh46-34m7"
+    }
+  ],
+  "security": "Glue static version-range assessment only for the three official advisories (two High and one Medium). Lenses Scanner result 1.1.10.7 and its three matches remain unchanged. No new Scanner Findings.",
+  "remaining": "Managed Worker Classloader and Runtime applicability HOLD. Lenses version is unconfirmed by this class comparison. No adoption.",
+  "traceability": {
+    "decision": "OD-M2A-TARGETED-CORRECTION-02",
+    "superseded_unpublished_candidate": "9c5d536f95f4c30c6606a3bd9685d776d5d22210",
+    "superseded_tree": "6d4c1d8009c2012bdd418c34df628dc46ef730de",
+    "superseded_b06_blob_sha256": "38753d1b386c08326803fadcfe5b53b9b81e07a9d9f9e7f2ad6fe796304abfbf",
+    "publication_authorization_for_prior_candidate": "REVOKED",
+    "fixed_base_and_only_parent": "03202ab333e12bced1219fbba8af7613825e9606",
+    "reason": "Preflight found the 40-class set belongs to Glue while the scanner rows belong to Lenses.",
+    "previous_conflicting_statements": {
+      "static_identity": "All 40 retained wrapper class digests match official Maven 1.1.10.5; 34 match 1.1.10.7. Class identity only. Lenses archive and three ABI descriptor findings otherwise unchanged.",
+      "security": "Retained 1.1.10.7 scanner rows bound by name but version superseded by class evidence for this 40-class sample. Both fixed comparison candidates fall within the same 3 official advisory ranges. Two High and one Medium remain applicable at version level; execution reachability and worker precedence HOLD.",
+      "native_receipt": "Prior embedded native 1.1.10 remains separate from the Java wrapper identity."
+    },
+    "prior_statements_status": "Historical; superseded for subject binding."
+  },
+  "subjects": {
+    "glue": {
+      "subject": "Glue Kafka Connect Converter 2.0.2",
+      "outer_artifact": {
+        "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+        "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+        "size_bytes": 73305855
+      },
+      "archive_member": {
+        "path": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+        "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+        "size_bytes": 73305855,
+        "container_relationship": "Outer artifact itself is the class-containing JAR; no nested JAR."
+      }
+    },
+    "lenses": {
+      "subject": "Lenses Kafka Connect AWS S3 11.7.3",
+      "outer_artifact": {
+        "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/lenses-s3-11.7.3.zip",
+        "sha256": "a1ac8438643189b8e44a778879a9ff918e974feec811dfac29d6af8d1a4f1933",
+        "size_bytes": 118643663
+      },
+      "archive_member": {
+        "path": "kafka-connect-aws-s3-11.7.3/kafka-connect-aws-s3-assembly-11.7.3.jar",
+        "sha256": "e4a568c101f9dc006a8817796016ba1bafea8d88f2ce3ee47cd74ae415c678ee",
+        "size_bytes": 133108706
+      }
+    }
+  },
+  "comparison_receipts": [
+    {
+      "subject": {
+        "subject": "Glue Kafka Connect Converter 2.0.2",
+        "outer_artifact": {
+          "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+          "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+          "size_bytes": 73305855
+        },
+        "archive_member": {
+          "path": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+          "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+          "size_bytes": 73305855,
+          "container_relationship": "Outer artifact itself is the class-containing JAR; no nested JAR."
+        }
+      },
+      "comparison_artifact": {
+        "kind": "retained official Maven JAR",
+        "version": "1.1.10.5",
+        "coordinate": "org.xerial.snappy:snappy-java:1.1.10.5",
+        "uri": "https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.5/snappy-java-1.1.10.5.jar",
+        "outer_artifact": {
+          "path": "/workspace/scratch/m2a-targeted02.Cetk9X/read/maven/snappy-java-1.1.10.5.jar",
+          "sha256": "0f3f1857ed33116583f480b4df5c0218836c47bfbc9c6221c0d73f356decf37b",
+          "size_bytes": 2299797
+        },
+        "archive_member": {
+          "path": "snappy-java-1.1.10.5.jar",
+          "sha256": "0f3f1857ed33116583f480b4df5c0218836c47bfbc9c6221c0d73f356decf37b",
+          "size_bytes": 2299797,
+          "container_relationship": "Class-containing JAR is the outer artifact."
+        }
+      },
+      "class_set_size": 40,
+      "classes": [
+        {
+          "class_path": "org/xerial/snappy/BitShuffle.class",
+          "class_sha256": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+          "comparison_class_sha256": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/BitShuffleNative.class",
+          "class_sha256": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+          "comparison_class_sha256": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/BitShuffleType.class",
+          "class_sha256": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+          "comparison_class_sha256": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/OSInfo.class",
+          "class_sha256": "8c32a9d98c4edd708365b452a4d3050ce42e89ed8dc8f4328ba5f7eda35657bb",
+          "comparison_class_sha256": "8c32a9d98c4edd708365b452a4d3050ce42e89ed8dc8f4328ba5f7eda35657bb",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/PureJavaCrc32C.class",
+          "class_sha256": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+          "comparison_class_sha256": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/Snappy.class",
+          "class_sha256": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+          "comparison_class_sha256": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyApi.class",
+          "class_sha256": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+          "comparison_class_sha256": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyBundleActivator.class",
+          "class_sha256": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+          "comparison_class_sha256": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyCodec.class",
+          "class_sha256": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+          "comparison_class_sha256": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyError.class",
+          "class_sha256": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+          "comparison_class_sha256": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyErrorCode.class",
+          "class_sha256": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+          "comparison_class_sha256": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyException.class",
+          "class_sha256": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+          "comparison_class_sha256": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramed.class",
+          "class_sha256": "53628582a914857a571b309bb6afe3646c95e592334bda49811b47cb58d49c41",
+          "comparison_class_sha256": "53628582a914857a571b309bb6afe3646c95e592334bda49811b47cb58d49c41",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class",
+          "class_sha256": "ae22703f1ae09b53992cf01d6d29ebbdf36fae4806a76937a0be3877b5ee585d",
+          "comparison_class_sha256": "ae22703f1ae09b53992cf01d6d29ebbdf36fae4806a76937a0be3877b5ee585d",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameData.class",
+          "class_sha256": "576513e848b077dfd6c3483767d5b5697bac5084acd80f5e709a4d7ce37e4610",
+          "comparison_class_sha256": "576513e848b077dfd6c3483767d5b5697bac5084acd80f5e709a4d7ce37e4610",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class",
+          "class_sha256": "5115f695cb2fe8c1200fe7651f3a69f5156855e154d2e8d5553ae6ef02b60274",
+          "comparison_class_sha256": "5115f695cb2fe8c1200fe7651f3a69f5156855e154d2e8d5553ae6ef02b60274",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream.class",
+          "class_sha256": "05252ae87b113271ea352e4ac605e5b2a2d1bead9ac3536b2ee78ab333a2361f",
+          "comparison_class_sha256": "05252ae87b113271ea352e4ac605e5b2a2d1bead9ac3536b2ee78ab333a2361f",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedOutputStream.class",
+          "class_sha256": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+          "comparison_class_sha256": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyHadoopCompatibleOutputStream.class",
+          "class_sha256": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+          "comparison_class_sha256": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyIOException.class",
+          "class_sha256": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+          "comparison_class_sha256": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyInputStream.class",
+          "class_sha256": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+          "comparison_class_sha256": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyLoader.class",
+          "class_sha256": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+          "comparison_class_sha256": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyNative.class",
+          "class_sha256": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+          "comparison_class_sha256": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyOutputStream.class",
+          "class_sha256": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+          "comparison_class_sha256": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/BufferAllocator.class",
+          "class_sha256": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+          "comparison_class_sha256": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/BufferAllocatorFactory.class",
+          "class_sha256": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+          "comparison_class_sha256": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/CachedBufferAllocator$1.class",
+          "class_sha256": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+          "comparison_class_sha256": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/CachedBufferAllocator.class",
+          "class_sha256": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+          "comparison_class_sha256": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/DefaultBufferAllocator$1.class",
+          "class_sha256": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+          "comparison_class_sha256": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/DefaultBufferAllocator.class",
+          "class_sha256": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+          "comparison_class_sha256": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/BufferPool.class",
+          "class_sha256": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+          "comparison_class_sha256": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$1.class",
+          "class_sha256": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+          "comparison_class_sha256": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$2.class",
+          "class_sha256": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+          "comparison_class_sha256": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$IntFunction.class",
+          "class_sha256": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+          "comparison_class_sha256": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool.class",
+          "class_sha256": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+          "comparison_class_sha256": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DefaultPoolFactory.class",
+          "class_sha256": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+          "comparison_class_sha256": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers$1.class",
+          "class_sha256": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+          "comparison_class_sha256": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers$2.class",
+          "class_sha256": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+          "comparison_class_sha256": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers.class",
+          "class_sha256": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+          "comparison_class_sha256": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/QuiescentBufferPool.class",
+          "class_sha256": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df",
+          "comparison_class_sha256": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df",
+          "result": "MATCH"
+        }
+      ],
+      "matches": 40,
+      "mismatches": 0,
+      "scanner_finding_binding": "No substitution of any Scanner Finding.",
+      "conclusion_scope": "Glue embedded 40-class static comparison only. No Lenses, full package or runtime conclusion."
+    },
+    {
+      "subject": {
+        "subject": "Glue Kafka Connect Converter 2.0.2",
+        "outer_artifact": {
+          "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+          "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+          "size_bytes": 73305855
+        },
+        "archive_member": {
+          "path": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+          "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+          "size_bytes": 73305855,
+          "container_relationship": "Outer artifact itself is the class-containing JAR; no nested JAR."
+        }
+      },
+      "comparison_artifact": {
+        "kind": "retained official Maven JAR",
+        "version": "1.1.10.7",
+        "coordinate": "org.xerial.snappy:snappy-java:1.1.10.7",
+        "uri": "https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.7/snappy-java-1.1.10.7.jar",
+        "outer_artifact": {
+          "path": "/workspace/scratch/m2a-targeted02.Cetk9X/read/maven/snappy-java-1.1.10.7.jar",
+          "sha256": "4c766cb3f855415ee734b2392949a0b6f12a60879334a74518deaf6270d32e36",
+          "size_bytes": 2338496
+        },
+        "archive_member": {
+          "path": "snappy-java-1.1.10.7.jar",
+          "sha256": "4c766cb3f855415ee734b2392949a0b6f12a60879334a74518deaf6270d32e36",
+          "size_bytes": 2338496,
+          "container_relationship": "Class-containing JAR is the outer artifact."
+        }
+      },
+      "class_set_size": 40,
+      "classes": [
+        {
+          "class_path": "org/xerial/snappy/BitShuffle.class",
+          "class_sha256": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+          "comparison_class_sha256": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/BitShuffleNative.class",
+          "class_sha256": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+          "comparison_class_sha256": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/BitShuffleType.class",
+          "class_sha256": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+          "comparison_class_sha256": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/OSInfo.class",
+          "class_sha256": "8c32a9d98c4edd708365b452a4d3050ce42e89ed8dc8f4328ba5f7eda35657bb",
+          "comparison_class_sha256": "4b33ce10e093057dae7fb10e86ac87549da14b1d4c55e5ca6d90f9f14ffa433d",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/PureJavaCrc32C.class",
+          "class_sha256": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+          "comparison_class_sha256": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/Snappy.class",
+          "class_sha256": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+          "comparison_class_sha256": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyApi.class",
+          "class_sha256": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+          "comparison_class_sha256": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyBundleActivator.class",
+          "class_sha256": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+          "comparison_class_sha256": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyCodec.class",
+          "class_sha256": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+          "comparison_class_sha256": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyError.class",
+          "class_sha256": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+          "comparison_class_sha256": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyErrorCode.class",
+          "class_sha256": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+          "comparison_class_sha256": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyException.class",
+          "class_sha256": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+          "comparison_class_sha256": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramed.class",
+          "class_sha256": "53628582a914857a571b309bb6afe3646c95e592334bda49811b47cb58d49c41",
+          "comparison_class_sha256": "b8d4f5184a4ac8ccdd6927049b17a491c488be888d48a5a13e4b9424b07aaa93",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class",
+          "class_sha256": "ae22703f1ae09b53992cf01d6d29ebbdf36fae4806a76937a0be3877b5ee585d",
+          "comparison_class_sha256": "579eb1da956ab27d25a167ded19e21b150e0b7a5b42862994aff9f1bf6a91926",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameData.class",
+          "class_sha256": "576513e848b077dfd6c3483767d5b5697bac5084acd80f5e709a4d7ce37e4610",
+          "comparison_class_sha256": "6718825e7e10b995d945dbdff9bf1eb90f230859590167a1795263ae3709350e",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class",
+          "class_sha256": "5115f695cb2fe8c1200fe7651f3a69f5156855e154d2e8d5553ae6ef02b60274",
+          "comparison_class_sha256": "e63bb124a988d29f65cdb626726381a14e0684e7060e2a04aaf94c52b78a34e0",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream.class",
+          "class_sha256": "05252ae87b113271ea352e4ac605e5b2a2d1bead9ac3536b2ee78ab333a2361f",
+          "comparison_class_sha256": "642332c611cf85c6ba3c940c02012fb444b5e0f1c0632eb2af196072ebbf4fc8",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedOutputStream.class",
+          "class_sha256": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+          "comparison_class_sha256": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyHadoopCompatibleOutputStream.class",
+          "class_sha256": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+          "comparison_class_sha256": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyIOException.class",
+          "class_sha256": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+          "comparison_class_sha256": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyInputStream.class",
+          "class_sha256": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+          "comparison_class_sha256": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyLoader.class",
+          "class_sha256": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+          "comparison_class_sha256": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyNative.class",
+          "class_sha256": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+          "comparison_class_sha256": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyOutputStream.class",
+          "class_sha256": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+          "comparison_class_sha256": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/BufferAllocator.class",
+          "class_sha256": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+          "comparison_class_sha256": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/BufferAllocatorFactory.class",
+          "class_sha256": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+          "comparison_class_sha256": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/CachedBufferAllocator$1.class",
+          "class_sha256": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+          "comparison_class_sha256": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/CachedBufferAllocator.class",
+          "class_sha256": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+          "comparison_class_sha256": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/DefaultBufferAllocator$1.class",
+          "class_sha256": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+          "comparison_class_sha256": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/DefaultBufferAllocator.class",
+          "class_sha256": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+          "comparison_class_sha256": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/BufferPool.class",
+          "class_sha256": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+          "comparison_class_sha256": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$1.class",
+          "class_sha256": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+          "comparison_class_sha256": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$2.class",
+          "class_sha256": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+          "comparison_class_sha256": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$IntFunction.class",
+          "class_sha256": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+          "comparison_class_sha256": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool.class",
+          "class_sha256": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+          "comparison_class_sha256": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DefaultPoolFactory.class",
+          "class_sha256": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+          "comparison_class_sha256": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers$1.class",
+          "class_sha256": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+          "comparison_class_sha256": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers$2.class",
+          "class_sha256": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+          "comparison_class_sha256": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers.class",
+          "class_sha256": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+          "comparison_class_sha256": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+          "result": "MATCH"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/QuiescentBufferPool.class",
+          "class_sha256": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df",
+          "comparison_class_sha256": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df",
+          "result": "MATCH"
+        }
+      ],
+      "matches": 34,
+      "mismatches": 6,
+      "scanner_finding_binding": "No substitution of any Scanner Finding.",
+      "conclusion_scope": "Glue embedded 40-class static comparison only. No Lenses, full package or runtime conclusion."
+    },
+    {
+      "subject": {
+        "subject": "Lenses Kafka Connect AWS S3 11.7.3",
+        "outer_artifact": {
+          "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/lenses-s3-11.7.3.zip",
+          "sha256": "a1ac8438643189b8e44a778879a9ff918e974feec811dfac29d6af8d1a4f1933",
+          "size_bytes": 118643663
+        },
+        "archive_member": {
+          "path": "kafka-connect-aws-s3-11.7.3/kafka-connect-aws-s3-assembly-11.7.3.jar",
+          "sha256": "e4a568c101f9dc006a8817796016ba1bafea8d88f2ce3ee47cd74ae415c678ee",
+          "size_bytes": 133108706
+        }
+      },
+      "comparison_artifact": {
+        "kind": "Glue class sample",
+        "artifact": {
+          "subject": "Glue Kafka Connect Converter 2.0.2",
+          "outer_artifact": {
+            "path": "/workspace/scratch/b06-wp01.Lb2NPK/originals/software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+            "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+            "size_bytes": 73305855
+          },
+          "archive_member": {
+            "path": "software.amazon.glue.schema-registry-kafkaconnect-converter.2.0.2.jar",
+            "sha256": "b1b9007306e5575e3ec219859734ca2d946547cfe4eeceeccfb8a002d7d66ede",
+            "size_bytes": 73305855,
+            "container_relationship": "Outer artifact itself is the class-containing JAR; no nested JAR."
+          }
+        },
+        "maven_comparator": null,
+        "reference_context": "Glue sample is bound separately to Maven 1.1.10.5. No Maven version was inferred for Lenses."
+      },
+      "class_set_size": 40,
+      "classes": [
+        {
+          "class_path": "org/xerial/snappy/BitShuffle.class",
+          "class_sha256": "500b88471e5ee986874fe3e4667b8d108857c1673392bdc99e9024784c130876",
+          "comparison_class_sha256": "3092730dd2ad51e33c2c88f544c83c89d646a7a4aaa2596ad38f85eb75b7d902",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/BitShuffleNative.class",
+          "class_sha256": "7443c934d61d8d6aaee7a8fcd3359e2b825fa2dbb9fbe0d07f1458711164bf71",
+          "comparison_class_sha256": "b90485b6d836a14ffebbdc0e802ad8b40bbe3284e29261532054346e0a17c109",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/BitShuffleType.class",
+          "class_sha256": "f7927d6fca300ff65028fdaf6f33fcef85fe38cef8a3420347c1651980cb03e8",
+          "comparison_class_sha256": "c15daa4a59b8b18b44918fef8396fbf9b1c015ad46579618a03065939f286c60",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/OSInfo.class",
+          "class_sha256": "ddfae7c10537ab18f1d413b904bdee752286476adb0df37ec8a6471ee06327c3",
+          "comparison_class_sha256": "8c32a9d98c4edd708365b452a4d3050ce42e89ed8dc8f4328ba5f7eda35657bb",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/PureJavaCrc32C.class",
+          "class_sha256": "bbacdd709bceead527719f53bc35a7ebed3a1f700a08d578a74f9a63be868c07",
+          "comparison_class_sha256": "872879a38c03238b92347d7b343512970f20e6a8ea2d652b658909d6748c41d5",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/Snappy.class",
+          "class_sha256": "b0c2fe8a5a716854b53dbe0d4b0570dc6245e4c45881bfcef8d29cfa104dd97f",
+          "comparison_class_sha256": "56b41b7443fb3ba03250ac9fb50b68bcccbe645aee06d6c30f2b02cfe28e85f6",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyApi.class",
+          "class_sha256": "044b8ba0e9686d0d23c4b1c7c5a7c02b8faa4f5e4160cbd2f8bca17477dfb1d0",
+          "comparison_class_sha256": "12ffb73add495551f9ac829e2a3491602d897db083b39a01f71ceb045f9ecc87",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyBundleActivator.class",
+          "class_sha256": "91633154374ee7038d8608baf83094309e9706ec1f98c4f24ff4e6e988f06058",
+          "comparison_class_sha256": "3dd2e726c84164d673aa56eef43360954137449c5eef6aff3e44fbf92caa4a34",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyCodec.class",
+          "class_sha256": "f879ef559dfa0dc8e95d91f44e34a59f2a427674b17b8e813e4e4e65c196f42c",
+          "comparison_class_sha256": "a0090d594bc2bc80ebdfd1933cf69cb3630ba47c1024ba54ae31c9dafa152117",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyError.class",
+          "class_sha256": "49ac91177f5fd22aefad8af229a4c087919f194a9964ab9130974964fa371f4f",
+          "comparison_class_sha256": "25ed77a4d77f62d467da27326fef70f1a4f3d41d207764f3f2b81a6d9ca89784",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyErrorCode.class",
+          "class_sha256": "e61c9423935c8677db402a996d3697021333c42b19c4631fcdb932f5d0ab5eb6",
+          "comparison_class_sha256": "7d652ca2be67b7f32546abff61601e84791403aac5387535410a004a02cfdc23",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyException.class",
+          "class_sha256": "5d8a236b5e04abe1efd32063750046e2304b2a435be11baddfa0b11a5e561049",
+          "comparison_class_sha256": "408b2fedb8a9aa479c4781839364e4c7f005c8d612f5cb3f5ca093f387703083",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramed.class",
+          "class_sha256": "6ac14c1938f5319b7477e022d1ee9d83b940b29ce44aed562d33856c9f74899b",
+          "comparison_class_sha256": "53628582a914857a571b309bb6afe3646c95e592334bda49811b47cb58d49c41",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameAction.class",
+          "class_sha256": "a02a73a1b281cada3af7a2eab8c0ccc3a853522fff09ba8713b74ef8548bd42f",
+          "comparison_class_sha256": "ae22703f1ae09b53992cf01d6d29ebbdf36fae4806a76937a0be3877b5ee585d",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameData.class",
+          "class_sha256": "a3c5f4513e0d8c3a910df20fe5b2252fb6219b9e23945871c818aef7c6f03374",
+          "comparison_class_sha256": "576513e848b077dfd6c3483767d5b5697bac5084acd80f5e709a4d7ce37e4610",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream$FrameMetaData.class",
+          "class_sha256": "a1637089322391386e7f8aebfbf22573a7797f6ebd05f62b16eb5138c753e66d",
+          "comparison_class_sha256": "5115f695cb2fe8c1200fe7651f3a69f5156855e154d2e8d5553ae6ef02b60274",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedInputStream.class",
+          "class_sha256": "592ce0e49b20a55e9d56954db635c288c77e2246c368dd8c5fcbe6020f44df1f",
+          "comparison_class_sha256": "05252ae87b113271ea352e4ac605e5b2a2d1bead9ac3536b2ee78ab333a2361f",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyFramedOutputStream.class",
+          "class_sha256": "766770cbb7562c9d35cdca6dd7763174e0f6138c3ff2d3f52637a174aa8d17a2",
+          "comparison_class_sha256": "04ab37cece59b592f20e65e75886c6f05b238b160f8c39e949844931e64e9270",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyHadoopCompatibleOutputStream.class",
+          "class_sha256": "414afa1ef9e650c5b4f5c5799568b4df2dd270f3b42b084d244f20a2a1f2bda1",
+          "comparison_class_sha256": "4d8403945fa67730cba8a3a873dda7307e1a6859f1032215d0998fd652becb03",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyIOException.class",
+          "class_sha256": "f1b76519c6e1767f50751d7be1904111144d38260d050b12d555c3d284d61cd0",
+          "comparison_class_sha256": "1506bb11b7b527b58aadedd31e2bafb0d086191d816a2a806333acbcdd20fa56",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyInputStream.class",
+          "class_sha256": "2b98de5b26be17fcfe1e6ebf2ad2d6facae6a3fd864e197582f4b1e11440fd21",
+          "comparison_class_sha256": "e8981b765d7466e15926221a76009dfb96fb1c14da51c916a22f4ec8d3323850",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyLoader.class",
+          "class_sha256": "7cffef81663c6f104b2be571440afd4c90f90aa5b3f16f991765135ce027eb53",
+          "comparison_class_sha256": "c143ebcdbef0606bdaf7cb2da6d2d994f7b353824c97e7f4e0a360eca2a2ab55",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyNative.class",
+          "class_sha256": "598a22147dca8c321d7b16981cfbf050f5f5a69dcca55db128486133322e02b0",
+          "comparison_class_sha256": "003302be577bb0b4bdae949f98c553bcbf7e4efbe1a56a6408b735778b91a00b",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/SnappyOutputStream.class",
+          "class_sha256": "92967999da9684692c8b89b0e9c9ebd699cdd303367048194bfa8da152abdb1e",
+          "comparison_class_sha256": "7019a32fe178b9e1cbf675d9b22c67e735c314674815e8276b051d8bf3358fb9",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/BufferAllocator.class",
+          "class_sha256": "b73f8fc2d52ac8fe9c7052c74028dc0c90b8f5c9f9bfd3a5df65624fa46cfdff",
+          "comparison_class_sha256": "c94393c000e5e04a1d0bc6e2102a0acfda7a0f05fec2468742bd50f6fb88a357",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/BufferAllocatorFactory.class",
+          "class_sha256": "fbf1d6f0f37f1b026adb3998b10059106748112aaba45443f2c1b58a263d5e44",
+          "comparison_class_sha256": "ea3974820fcf8091cc2414d720943b9c14bb4d6c76b9149818d863fa90b351ed",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/CachedBufferAllocator$1.class",
+          "class_sha256": "edb67e112318a8621201201615713497f58b68a74da59a4f7debb439813027ff",
+          "comparison_class_sha256": "9c2bdc62d2eac94dd85369c3ddd10454ada3e74a23e629718969ad64c9445985",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/CachedBufferAllocator.class",
+          "class_sha256": "be380abc850abadca3c7cea70fe036f31dd587b151c988c791a28d19fd0f4262",
+          "comparison_class_sha256": "7f396b4036bc3032ab0f1df2b4c2ca8f59ac46f7ce7dde7024688128fb1072ec",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/DefaultBufferAllocator$1.class",
+          "class_sha256": "fe0d3bbb7a032071415bbb802b2fda10d2dc437d8f0c2830c8026826039c1981",
+          "comparison_class_sha256": "e5ee26ef4acd883c625070b9f3d17b1f27778b7b4ac1fe4167a27527f60931ec",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/buffer/DefaultBufferAllocator.class",
+          "class_sha256": "095527fc9549945210ba4483bc9d168b6fe952917798d6506b84f4fb8e303411",
+          "comparison_class_sha256": "78ac916db4d3af151c4ffe90f64a9d78d4365520785657e24031dd517976654a",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/BufferPool.class",
+          "class_sha256": "0339b4a0f705113d88432878334b725af1a23dfb36a42b251e254ca3f895c5c4",
+          "comparison_class_sha256": "be67b4d6aa5019d24204e143fc41bf6b79444903402913939a64856e94f8370f",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$1.class",
+          "class_sha256": "8037ed4d2d1fe28a0c3c7c282741770a0896f8b4607ebc381e22ea85956457ba",
+          "comparison_class_sha256": "9a40e1040dc2a0bf717223bd5b0de2229c9cb8cc59403ae1ae68ca3bd167836c",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$2.class",
+          "class_sha256": "3020c6c05ac821bdba0a5a50beb480a4a1ef05114b9605ec7131ac01b5e94df9",
+          "comparison_class_sha256": "25d95efc0d29a05474a2b83633d5972627eba00f2baa20db4d659af72ff6a1c0",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool$IntFunction.class",
+          "class_sha256": "53d33f915a001c76f2eb8cd380fd2a90841fd3f8b9db43e3f02e1cda5a010d28",
+          "comparison_class_sha256": "5c132fee81c9b10f78b20b9d30572f82a70f7905964cbb617f1f52698534a9a3",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/CachingBufferPool.class",
+          "class_sha256": "c0d025107a04a5253bff107ab3b58222a0d7e06e5f7cb77137543bb5456c030a",
+          "comparison_class_sha256": "c2492b6e3b1bf3cf2d4f1c6b1ec396963121fb5b4e40663700c125b19d380142",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DefaultPoolFactory.class",
+          "class_sha256": "bafc09681729848a0301ebb02563419d0db05ef073896fe0334016998badc6f7",
+          "comparison_class_sha256": "eaa9efb8a3f5a53465c53fb5bfa9d22b1c2772d02070ecb25f6a9badfee4ff89",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers$1.class",
+          "class_sha256": "d6e5de5e0c4f4b0e2b77a0d3177103bf74cf4a68c25b80cbf8e6600c4cfa82bc",
+          "comparison_class_sha256": "f08e35842ee0302859d9f59f62bdd2f40c820058daa8a1dbb08c3e1d52cc74c3",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers$2.class",
+          "class_sha256": "92b9a8fbc4dc74730bbe239fd29d194a953f5807626afe7b3e6ecf440aa6c650",
+          "comparison_class_sha256": "2ee9a960c9ebcf9020a9765fe5ded27bb5579024b3ff61bc22376f4a4b62fad9",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/DirectByteBuffers.class",
+          "class_sha256": "8ab1efb54b5d71bda23c89c679b4f33452e69a5761762e22dbced57194982d6e",
+          "comparison_class_sha256": "becd99f7e334ac50fe7ec38e7d311d78a10827843370ef3adbf29439737cc9b4",
+          "result": "DIFFERENT"
+        },
+        {
+          "class_path": "org/xerial/snappy/pool/QuiescentBufferPool.class",
+          "class_sha256": "2a72212807bf21a6fa0858bb27687e50134ef398b66d4d64f0de23f5164e77d9",
+          "comparison_class_sha256": "7415022f9aa172900001367011c334afb6039e6982d06d62e615c63e34d667df",
+          "result": "DIFFERENT"
+        }
+      ],
+      "matches": 0,
+      "mismatches": 40,
+      "scanner_finding_binding": "Existing Lenses scanner package/version and all three Lenses findings retained unchanged.",
+      "conclusion_scope": "0/40 Linkage between these two samples. Lenses Java version cannot be inferred from this difference."
+    }
+  ],
+  "glue_static_advisory_applicability": {
+    "subject": "glue",
+    "count": 3,
+    "ids": [
+      "GHSA-gwq9-9ffj-mvrv",
+      "GHSA-q233-g92q-qxp6",
+      "GHSA-xqrx-qh46-34m7"
+    ],
+    "basis": "The Glue 40-class set matches Maven 1.1.10.5, within the retained official advisory ranges. No runtime reachability or Scanner result inferred."
+  },
+  "retained_scanner_evidence": {
+    "fixed_commit": "03202ab333e12bced1219fbba8af7613825e9606",
+    "match_result_path": "review/q2r-scanner-cataloging-closure-01/jar-match-result.jsonl",
+    "match_result_sha256": "f7d0ee458d7b745388f5d6762dcf1d3e8242698d5ac155a3272fe2fa649b323c",
+    "finding_ledger_path": "review/m2a-nondependent-closure-01/b06-static-and-findings.json",
+    "finding_ledger_sha256": "969c2988ff4b84ea25141de43e145cd6fa3ae8a2f1e428405b972c265b152ef9",
+    "total_finding_count": 94,
+    "counts_by_subject": {
+      "glue": 9,
+      "lenses": 85
+    },
+    "lenses_snappy_rows": [
+      {
+        "subject": "lenses",
+        "package": "snappy-java",
+        "version": "1.1.10.7",
+        "advisory": "GHSA-gwq9-9ffj-mvrv",
+        "count": 1,
+        "disposition": "UNDER_INVESTIGATION",
+        "next": "Matcher version 1.1.10.7 is not yet bound to 40 embedded Java fingerprints. Native 1.1.10 and build declaration 1.1.10.5 are different identity surfaces. Compare independently pinned upstream wrapper classes and specific Worker loaded API before applying the advisory.",
+        "official": {
+          "cve_id": "CVE-2026-93451",
+          "ghsa_id": "GHSA-gwq9-9ffj-mvrv",
+          "html_url": "https://github.com/advisories/GHSA-gwq9-9ffj-mvrv",
+          "severity": "high",
+          "summary": "snappy-java: Heap buffer overflow in Snappy.uncompress*Array typed-array methods",
+          "vulnerabilities": [
+            {
+              "first_patched_version": "1.1.10.9",
+              "package": {
+                "ecosystem": "maven",
+                "name": "org.xerial.snappy:snappy-java"
+              },
+              "vulnerable_functions": [],
+              "vulnerable_version_range": "<= 1.1.10.8"
+            }
+          ]
+        },
+        "official_normalized_receipt_sha256": "e31d3e6cf59ccf725c2e0216304b38ae2a93c1aaaa8f2cf1c09378b1cbf50556"
+      },
+      {
+        "subject": "lenses",
+        "package": "snappy-java",
+        "version": "1.1.10.7",
+        "advisory": "GHSA-q233-g92q-qxp6",
+        "count": 1,
+        "disposition": "UNDER_INVESTIGATION",
+        "next": "Matcher version 1.1.10.7 is not yet bound to 40 embedded Java fingerprints. Native 1.1.10 and build declaration 1.1.10.5 are different identity surfaces. Compare independently pinned upstream wrapper classes and specific Worker loaded API before applying the advisory.",
+        "official": {
+          "cve_id": "CVE-2026-108106",
+          "ghsa_id": "GHSA-q233-g92q-qxp6",
+          "html_url": "https://github.com/advisories/GHSA-q233-g92q-qxp6",
+          "severity": "high",
+          "summary": "snappy-java: Unbounded memory allocation from attacker-declared uncompressed lengtha",
+          "vulnerabilities": [
+            {
+              "first_patched_version": "1.1.10.9",
+              "package": {
+                "ecosystem": "maven",
+                "name": "org.xerial.snappy:snappy-java"
+              },
+              "vulnerable_functions": [],
+              "vulnerable_version_range": "<= 1.1.10.8"
+            }
+          ]
+        },
+        "official_normalized_receipt_sha256": "bd1005e12f5264f30bec53678a9522942b0dab7bf6d481077775d2501328e36f"
+      },
+      {
+        "subject": "lenses",
+        "package": "snappy-java",
+        "version": "1.1.10.7",
+        "advisory": "GHSA-xqrx-qh46-34m7",
+        "count": 1,
+        "disposition": "UNDER_INVESTIGATION",
+        "next": "Matcher version 1.1.10.7 is not yet bound to 40 embedded Java fingerprints. Native 1.1.10 and build declaration 1.1.10.5 are different identity surfaces. Compare independently pinned upstream wrapper classes and specific Worker loaded API before applying the advisory.",
+        "official": {
+          "cve_id": "CVE-2026-116590",
+          "ghsa_id": "GHSA-xqrx-qh46-34m7",
+          "html_url": "https://github.com/advisories/GHSA-xqrx-qh46-34m7",
+          "severity": "medium",
+          "summary": "snappy-java: JVM crash from unchecked ranges in Snappy.arrayCopy and SnappyOutputStream.rawWrite",
+          "vulnerabilities": [
+            {
+              "first_patched_version": "1.1.10.9",
+              "package": {
+                "ecosystem": "maven",
+                "name": "org.xerial.snappy:snappy-java"
+              },
+              "vulnerable_functions": [],
+              "vulnerable_version_range": "<= 1.1.10.8"
+            }
+          ]
+        },
+        "official_normalized_receipt_sha256": "7aa243733f2ca649b27ca664241d84e0eeb39e59bdb449e27f71017c0e337d4e"
+      }
+    ],
+    "scanner_reexecuted": false
+  }
+}

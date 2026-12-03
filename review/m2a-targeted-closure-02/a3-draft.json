@@ -1,0 +1,156 @@
+{
+  "implementation_base": "6c82df30e6a9d9e7d8909a5b892b0c42e5929349",
+  "implementation_tree": "54e24615373d59f6fd3d330cd2f3d531475ac3ca",
+  "result": "HOLD_MISSING_TRUSTED_E072_DEPLOYMENT_HANDOFF",
+  "writer_candidate": {
+    "path": "data/dags",
+    "match": "DIRECTORY",
+    "owner": "PR-A",
+    "branch": "integration",
+    "status": "CANDIDATE",
+    "write_mode": "EXCLUSIVE",
+    "fu": "A3",
+    "allow_delete": false
+  },
+  "edge": {
+    "edge_id": "E072",
+    "producer": "platform-addons:workloads",
+    "consumer": "data-warehouse:dag",
+    "interface_id": "dbt-execution-ref",
+    "required_when": "mwaa_dbt",
+    "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+    "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+    "evidence_gate_ids": [
+      "B-01",
+      "B-05",
+      "B-07",
+      "V-01"
+    ],
+    "on_missing": "BLOCK",
+    "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE",
+    "graph": "deploy",
+    "evidence_gate_ids_rc01": [
+      "B01",
+      "B05",
+      "B07",
+      "V01"
+    ]
+  },
+  "source_checks": [
+    {
+      "path": "data/dags/warehouse_dbt.py",
+      "sha256": "5e3626c489baf2c38349b974f1c7046090c8d3f11341930483099502458e46c4",
+      "blob": "0185bc002fd8c734eada164f62e3ef0f608448eb",
+      "ast_compile": "PASS",
+      "top_level": [
+        {
+          "kind": "Expr",
+          "line": 1
+        },
+        {
+          "kind": "ImportFrom",
+          "line": 8
+        },
+        {
+          "kind": "Import",
+          "line": 9
+        },
+        {
+          "kind": "FunctionDef",
+          "line": 12
+        },
+        {
+          "kind": "FunctionDef",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "data/dags/test_warehouse_dbt.py",
+      "sha256": "f6cefce5471ad93123d0c829d5cd9347eccc54344ebc4ba46594aceeae2feb19",
+      "blob": "fc337e5d1d9bc611aea8bc5f98b3e22021dfd365",
+      "ast_compile": "PASS",
+      "top_level": [
+        {
+          "kind": "Expr",
+          "line": 1
+        },
+        {
+          "kind": "ImportFrom",
+          "line": 3
+        },
+        {
+          "kind": "Import",
+          "line": 4
+        },
+        {
+          "kind": "ImportFrom",
+          "line": 5
+        },
+        {
+          "kind": "Import",
+          "line": 6
+        },
+        {
+          "kind": "ImportFrom",
+          "line": 7
+        },
+        {
+          "kind": "Import",
+          "line": 9
+        },
+        {
+          "kind": "Assign",
+          "line": 12
+        },
+        {
+          "kind": "Assign",
+          "line": 13
+        },
+        {
+          "kind": "Assign",
+          "line": 14
+        },
+        {
+          "kind": "Assign",
+          "line": 15
+        },
+        {
+          "kind": "ClassDef",
+          "line": 23
+        },
+        {
+          "kind": "If",
+          "line": 85
+        }
+      ]
+    }
+  ],
+  "exact_diff": [],
+  "candidate_commit": null,
+  "candidate_tree": null,
+  "existing_contract_lines": {
+    "infra/services/dev/ca-central-1/platform-addons/main.tf.json": "155–158: BLOCKED producer and null value",
+    "infra/services/dev/ca-central-1/data-warehouse/main.tf.json": "101–108: INPUT_REQUIRED with draft binder",
+    "infra/catalog/interfaces/contracts.json": "967–996,1981–1985: interface shape and B01 runtime block",
+    "scripts/ci/draft_interface_binding.py": "150–191: READY_OFFLINE receipt and independent envelope check; no MWAA handoff",
+    "data/dags/test_warehouse_dbt.py": "81–82: current behavior has no automatic registration"
+  },
+  "required_additional_path_candidates": [
+    {
+      "path": "data/dags/warehouse_dbt.deployment.json",
+      "reason": "Proposed basename for a versioned, locally delivered, read-only per-environment manifest. Schema/digest/trusted publisher/installation route require a new Decision. Never include credentials."
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/platform-addons/main.tf.json",
+      "reason": "Current producer exports BLOCKED/null. Any source changes to publish a verified E072 output require the producer Writer and gate-specific decision."
+    },
+    {
+      "path": "infra/services/dev/ca-central-1/data-warehouse/main.tf.json",
+      "reason": "Current consumer is INPUT_REQUIRED. Deployment receipt and the approved packaging/bucket delivery binding must be established if this root owns publication. Exact authorization required."
+    }
+  ],
+  "deployment_proof_needed": "Bind independently verified E072 in the same project/environment/partition/account/region to the exact packaged DAG metadata. Bind repository+image Digest and Namespace/ServiceAccount to a verified IRSA trust/annotation; MWAA execution role and scoped Kubernetes connection remain independent. No import-time network or credential acquisition.",
+  "observed_runtime": "A3 NOT_TESTED",
+  "b01": "BLOCKING_SECURITY_HOLD"
+}

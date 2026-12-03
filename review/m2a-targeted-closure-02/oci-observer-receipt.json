@@ -1,0 +1,41 @@
+{
+  "source_identities": [
+    {
+      "file": "filenode.go",
+      "url": "https://raw.githubusercontent.com/anchore/stereoscope/61e46aa6b120bc8f09130a3d03baf3bad09befd6/pkg/filetree/filenode/filenode.go",
+      "sha256": "d099a1bfa332f9c22d6ddb95c48927e52100532ada6f7ff0c65270a6be78965b"
+    },
+    {
+      "file": "symlink_overlay_test.go",
+      "url": "https://raw.githubusercontent.com/anchore/stereoscope/61e46aa6b120bc8f09130a3d03baf3bad09befd6/pkg/image/symlink_overlay_test.go",
+      "sha256": "6cbc2f896918718c31ae7d496bb6dab7a8bd76421746f11783851889a7c4cfdb"
+    },
+    {
+      "file": "image_source_provider.go",
+      "url": "https://raw.githubusercontent.com/anchore/syft/1a72047fd46c72e0a12ee77e24b23d2316753d08/syft/source/stereoscopesource/image_source_provider.go",
+      "sha256": "d33f6ee21fd6ccb4305a170f66d5a7a7f8426420e5178a9ec2bafc3f0b990ef9"
+    },
+    {
+      "file": "image_source.go",
+      "url": "https://raw.githubusercontent.com/anchore/syft/1a72047fd46c72e0a12ee77e24b23d2316753d08/syft/source/stereoscopesource/image_source.go",
+      "sha256": "346559ef4dfc7ccb317d8092754cf2922dd7d095a6d770c59eea5a40ce0b16a1"
+    },
+    {
+      "file": "source_providers.go",
+      "url": "https://raw.githubusercontent.com/anchore/syft/1a72047fd46c72e0a12ee77e24b23d2316753d08/syft/source/sourceproviders/source_providers.go",
+      "sha256": "de72705c988ef20765234c0e702b316ce7b41ea7aea58065a0dbc99a3f3b7847"
+    }
+  ],
+  "can_trace_baseline": true,
+  "exit": 0,
+  "line_count": 6,
+  "private_trace_sha256": "e6120ba81a75e800aa94a6594f9ee815a1f35be263d478299a7f642c788e8e23",
+  "process_limits": {
+    "CapEff": "0",
+    "NoNewPrivs": 1,
+    "Seccomp": 2
+  },
+  "actual_oci_fixture_or_scanner_executions": 0,
+  "future_isolated_launcher_observation": "NOT_TESTED",
+  "prior_position": "Retain UNSAFE_LINK on existing Guard and preserve originals; fixture and Guard contract are separate decisions."
+}
