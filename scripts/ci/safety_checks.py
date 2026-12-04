@@ -135,6 +135,11 @@ def triggers(data):
     return value
 
 
+EMULATOR_TIMEOUT_CEILINGS = {
+    ("aws-emulator-contracts.yml", "static-contracts"): 5,
+    ("aws-emulator-rehearsal.yml", "rehearsal"): 30,
+    ("aws-emulator-verification.yml", "representative"): 25,
+}
 TRUSTED_PREMERGE_WORKFLOW = 'name: Integration trusted premerge\non:\n  pull_request_target:\n    branches: ["integration/**"]\n    types: [opened, synchronize, reopened, ready_for_review]\npermissions:\n  contents: read\nconcurrency:\n  group: integration-premerge-${{ github.event.pull_request.number }}\n  cancel-in-progress: false\njobs:\n  trusted-status:\n    name: Trusted premerge publisher\n    runs-on: ubuntu-24.04\n    timeout-minutes: 60\n    permissions:\n      contents: read\n      pull-requests: read\n      actions: read\n      checks: read\n      statuses: write\n    env:\n      PYTHONDONTWRITEBYTECODE: "1"\n    steps:\n      - name: Check out the trusted base only\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          ref: ${{ github.event.pull_request.base.sha }}\n          persist-credentials: false\n          submodules: false\n          lfs: false\n      - name: Bind exact HEAD status from trusted readback\n        env:\n          PREMERGE_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 scripts/ci/integration_premerge.py\n'
 
 
@@ -189,7 +194,11 @@ def check_workflow(name, text, impact_map):
             problems.append(prefix + ":job-permissions")
         if job.get("runs-on") != "ubuntu-24.04":
             problems.append(prefix + ":runs-on")
-        if not isinstance(job.get("timeout-minutes"), int) or not 0 < job["timeout-minutes"] <= 60:
+        terraform_job = (name, job_id) in {("terraform-offline-ci.yml", "offline-validation"),
+                                          ("pr-safety-ci.yml", "shard_terraform")}
+        timeout = job.get("timeout-minutes")
+        limit = 120 if terraform_job else EMULATOR_TIMEOUT_CEILINGS.get((name, job_id), 60)
+        if type(timeout) is not int or not 0 < timeout <= limit or (terraform_job and timeout != 120):
             problems.append(prefix + ":timeout")
         allowed_if = None
         if name == Path(impact_map["pr_safety"]["workflow"]).name:

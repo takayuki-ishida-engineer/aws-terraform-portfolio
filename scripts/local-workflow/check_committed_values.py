@@ -376,7 +376,22 @@ def normalized_address(address):
     return re.sub(index, "", address)
 
 
-def verify_mock_plan_event(name, events):
+def successor_serverless_address(address):
+    for move in LEGACY_FUTURE_MOVES:
+        old = move["from"]
+        if address.startswith(old + ".") or address.startswith(old + "["):
+            return move["to"] + address[len(old):]
+    raise ValueError("unregistered_serverless_address:" + address)
+
+
+def expected_addresses(name, source_addresses, nested):
+    addresses = source_addresses[name]
+    if nested and name == "serverless-api":
+        return {successor_serverless_address(address) for address in addresses}
+    return set(addresses)
+
+
+def verify_mock_plan_event(name, events, *, nested=False):
     """Read the Terraform 1.17 test renderer's plan, not a saved-plan show document.
 
     The fresh mock run has no real state. A zero-count declaration is checked
@@ -399,6 +414,7 @@ def verify_mock_plan_event(name, events):
     changes = plan.get("resource_changes")
     require(isinstance(changes, list), "test_plan_changes_missing:" + name)
     managed = set()
+    declarations = expected_addresses(name, LEGACY_DECLARATIONS, nested)
     for change in changes:
         require(isinstance(change, dict) and change.get("mode") in ("managed", "data"), "resource_mode:" + name)
         action = change.get("change", {}).get("actions")
@@ -407,13 +423,13 @@ def verify_mock_plan_event(name, events):
             continue
         address = change.get("address")
         declaration = normalized_address(address)
-        require(declaration in LEGACY_DECLARATIONS[name] and address not in managed,
+        require(declaration in declarations and address not in managed,
                 "unknown_or_duplicate_address:" + name + ":" + address)
         require(change.get("provider_name") == "registry.terraform.io/hashicorp/aws" and
                 action == ["create"] and not change.get("deposed") and
                 change.get("previous_address", address) == address, "fresh_mock_action:" + name + ":" + address)
         managed.add(address)
-    expected = set(LEGACY_INSTANCES[name])
+    expected = expected_addresses(name, LEGACY_INSTANCES, nested)
     require(managed == expected, "instance_inventory:" + name + ":missing=" +
             repr(sorted(expected - managed)) + ":extra=" + repr(sorted(managed - expected)))
     instances = sorted(managed)
@@ -451,25 +467,55 @@ def verify_legacy_source(name, root, catalog):
     sources = tf_sources(root)
     text = "\n".join(sources.values())
     require(not re.search(r"(?m)^\s*resource\s+", text), "unexpected_root_resource:" + name)
-    module_headers = re.findall(r'(?m)^module\s+"([A-Za-z_][A-Za-z0-9_-]*)"\s*\{', text)
-    blocks = re.findall(r'(?ms)^module\s+"([A-Za-z_][A-Za-z0-9_-]*)"\s*\{(.*?)^\}', text)
-    require(len(module_headers) == len(blocks) == len(set(module_headers)) and
-            set(module_headers) == set(LEGACY_MODULES[name]), "legacy_module_inventory:" + name)
+    nested = name == "serverless-api" and bool(re.search(r'^module "serverless_api" \{', text, re.M))
+    context = root / "context.tf"
+    # Select an exact checked-in layout. Each recognized module still binds a local source.
+    expected_modules = {"serverless_api": "stacks/serverless-api"} if nested else {
+        label: "modules/" + target for label, target in LEGACY_MODULES[name].items()}
+    if context in sources:
+        region = re.escape(LEGACY_PROVIDER_REGIONS[name])
+        require(re.fullmatch(r'\s*module "context" \{\s*source\s*=\s*"../../../../modules/context"\s*'
+                             r'scope\s*=\s*\{\s*project\s*=\s*var.project\s*'
+                             r'environment\s*=\s*local.environment\s*partition\s*=\s*"aws"\s*'
+                             r'account_id\s*=\s*var.aws_account_id\s*region\s*=\s*' + region + r'\s*\}\s*\}\s*',
+                             sources[context]), "context_scope_contract:" + name)
+        expected_modules["context"] = "modules/context"
+    require(not nested or context in sources, "serverless_context_missing")
     declarations = []
-    for call, body in blocks:
-        module = LEGACY_MODULES[name][call]
-        source = re.findall(r'(?m)^\s+source\s*=\s*"([^"\n]+)"\s*$', body)
-        require(len(source) == 1 and (root / source[0]).resolve() == (repository / "infra" / "modules" / module).resolve(),
-                "legacy_module_source:" + name + ":" + call)
-        require(not re.search(r"(?m)^\s+(?:count|for_each)\s*=", body), "legacy_module_instance_change:" + call)
-        child = tf_sources(repository / "infra" / "modules" / module)
-        for path, content in child.items():
-            require(not re.search(r"(?m)^\s*module\s+", content), "unexpected_nested_module:" + call)
-            headers = re.findall(r'(?m)^resource\s+"([A-Za-z0-9_-]+)"\s+"([A-Za-z0-9_-]+)"\s*\{', content)
-            require(len(headers) == len(re.findall(r"(?m)^\s*resource\s+", content)), "resource_declaration_shape:" + str(path))
-            declarations.extend("module." + call + "." + kind + "." + key for kind, key in headers)
-        sources.update(child)
-    require(sorted(declarations) == LEGACY_DECLARATIONS[name], "legacy_declaration_inventory:" + name)
+
+    def check_modules(directory, module_sources, modules, prefix):
+        combined = "\n".join(module_sources.values())
+        headers = re.findall(r'(?m)^module\s+"([A-Za-z_][A-Za-z0-9_-]*)"\s*\{', combined)
+        blocks = re.findall(r'(?ms)^module\s+"([A-Za-z_][A-Za-z0-9_-]*)"\s*\{(.*?)^\}', combined)
+        require(len(headers) == len(blocks) == len(set(headers)) and set(headers) == set(modules),
+                "legacy_module_inventory:" + name)
+        for call, body in blocks:
+            target = repository / "infra" / modules[call]
+            source = re.findall(r'(?m)^\s+source\s*=\s*"([^"\n]+)"\s*$', body)
+            require(len(source) == 1 and not Path(source[0]).is_absolute()
+                    and (directory / source[0]).resolve() == target.resolve(),
+                    "legacy_module_source:" + name + ":" + call)
+            require(not re.search(r"(?m)^\s+(?:count|for_each)\s*=", body), "legacy_module_instance_change:" + call)
+            child_prefix = prefix + "module." + call + "."
+            child = tf_sources(target)
+            if call == "serverless_api" and nested and not prefix:
+                require(not any(re.search(r"(?m)^\s*resource\s+", value) for value in child.values()),
+                        "unexpected_serverless_stack_resource")
+                check_modules(target, child, {label:"modules/" + module for label, module in LEGACY_MODULES[name].items()},
+                              child_prefix)
+            else:
+                for path, content in child.items():
+                    require(not re.search(r"(?m)^\s*module\s+", content), "unexpected_nested_module:" + call)
+                    headers = re.findall(r'(?m)^resource\s+"([A-Za-z0-9_-]+)"\s+"([A-Za-z0-9_-]+)"\s*\{', content)
+                    require(len(headers) == len(re.findall(r"(?m)^\s*resource\s+", content)),
+                            "resource_declaration_shape:" + str(path))
+                    declarations.extend(child_prefix + kind + "." + key for kind, key in headers)
+            sources.update(child)
+
+    check_modules(root, dict(sources), expected_modules, "")
+    require(len(declarations) == len(set(declarations)) and
+            set(declarations) == expected_addresses(name, LEGACY_DECLARATIONS, nested),
+            "legacy_declaration_inventory:" + name)
     provider_labels = re.findall(r'(?m)^provider\s+"([^"]+)"\s*\{', text)
     require(provider_labels == ["aws"] and not re.search(r"(?m)^\s*alias\s*=", text) and
             re.search(r"(?m)^\s+region\s*=\s*" + re.escape(LEGACY_PROVIDER_REGIONS[name]) + r"\s*$", text) and
@@ -489,9 +535,14 @@ def verify_legacy_source(name, root, catalog):
     expected_moves = [m for m in LEGACY_HISTORICAL_MOVES
                       if (name == "network" and m["file"].startswith("infra/modules/vpc/")) or
                       (name == "serverless-api" and "/serverless-api/" in m["file"])]
+    if nested:
+        move_file = (root / "moved.tf").relative_to(repository).as_posix()
+        expected_moves += [{"file": move_file, **move} for move in LEGACY_FUTURE_MOVES]
     sort_key = lambda m: (m["file"], m["from"], m["to"])
     require(sorted(moves, key=sort_key) == sorted(expected_moves, key=sort_key), "legacy_moved_inventory:" + name)
-    return {"declared_address_count": len(declarations), "historical_moved_blocks": moves,
+    return {"declared_address_count": len(declarations),
+            "historical_moved_blocks": [move for move in moves if move in LEGACY_HISTORICAL_MOVES],
+            "applied_module_moves": [move for move in moves if move not in LEGACY_HISTORICAL_MOVES],
             "backend": "LOCAL", "optional_s3_key_template": LEGACY_BACKEND_KEYS[name],
             "provider": "aws"}
 
@@ -504,7 +555,7 @@ def clean_environment(extra=None):
     return env
 
 
-def committed_plan(name, root, terraform):
+def committed_plan(name, root, terraform, *, nested=False):
     """Mock plan of the root with only the committed values as inputs."""
     header = (root / "tests" / HEADERS[name]).read_text(encoding="utf-8").split('\nrun "', 1)[0]
     header, removed = re.subn(r"(?m)^variables \{[^}]*\}\n", "", header)
@@ -533,7 +584,7 @@ def committed_plan(name, root, terraform):
             and summaries == [{"status": "pass", "passed": 1, "failed": 0, "errored": 0, "skipped": 0}]
             and [(run["run"], run["status"]) for run in runs] == [("committed_values", "pass")],
             "committed_plan_failed:" + name + ":" + "; ".join(errors or [process.stderr.strip()[:300]]))
-    witness = verify_mock_plan_event(name, events)
+    witness = verify_mock_plan_event(name, events, nested=nested)
     return {"mock_plan": "pass", "header_variable_blocks_removed": removed, **witness}
 
 
@@ -612,7 +663,7 @@ def main():
             source_reports[name] = verify_legacy_source(name, root, catalog)
             require((root / ".terraform").is_dir(), "root_not_initialized:" + name)
             require(not (root / preflight.LOCAL_FILE).exists(), "unexpected_local_tfvars_in_checkout:" + name)
-            reports.append({"root": name, **committed_plan(name, root, args.terraform), **preflight_copy(name, root, args.terraform)})
+            reports.append({"root": name, **committed_plan(name, root, args.terraform, nested=bool(source_reports[name]["applied_module_moves"])), **preflight_copy(name, root, args.terraform)})
     except (ValueError, KeyError, OSError, preflight.PreflightError) as error:
         print("Committed-values validation failed: " + str(error), file=sys.stderr)
         return 1

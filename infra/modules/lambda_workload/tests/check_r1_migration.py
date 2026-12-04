@@ -18,8 +18,12 @@ MOVES = {f'module.{old}.{kind}.this': f'module.lambda_workload.{kind}.this' for 
     ('lambda_execution_role', 'aws_iam_role_policy'), ('lambda_logs', 'aws_cloudwatch_log_group'))}
 R2_MOVES = {'module.api_access_logs.aws_cloudwatch_log_group.this': 'module.http_api.aws_cloudwatch_log_group.this'}
 ALL_MOVES = {**MOVES, **R2_MOVES}
+CHILDREN = {"artifact_bucket": "s3_artifact_bucket", "secret_metadata": "secrets_manager",
+            "lambda_workload": "lambda_workload", "http_api": "api_gateway_http"}
+MODULE_MOVES = {f"module.{name}": f"module.serverless_api.module.{name}" for name in CHILDREN}
 RESOURCES = {destination.split('.', 2)[2] for destination in MOVES.values()}
 RUNS = {'default_secret_read_disabled', 'enabled_exact_secret_read', 'node_runtime', 'java_runtime'}
+TEARDOWN_RUN = 'teardown_log_protection_off'
 
 
 def require(condition, reason):
@@ -27,11 +31,43 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def verify_moves(pairs):
-    require(len(pairs) == 5 and len(dict(pairs)) == 5, 'five_resource_moves')
+def verify_moves(pairs, nested=False):
+    expected = {**ALL_MOVES, **(MODULE_MOVES if nested else {})}
+    require(len(pairs) == len(expected) == len(dict(pairs)), 'resource_and_module_move_count')
     for old, new in MOVES.items():
         require(dict(pairs).get(old) == new, 'retained_r1_move:' + old)
-    require(dict(pairs) == ALL_MOVES, 'exact_r2_move')
+    require(dict(pairs) == expected, 'exact_move_inventory')
+    return expected
+
+
+def destination(address, moves):
+    seen = set()
+    while True:
+        require(address not in seen, 'move_cycle')
+        seen.add(address)
+        matches = [old for old in moves if address == old or address.startswith(old + '.') or address.startswith(old + '[')]
+        if not matches:
+            return address
+        old = max(matches, key=len)
+        address = moves[old] + address[len(old):]
+
+
+def root_modules():
+    text = (ROOT / 'main.tf').read_text()
+    def calls(source):
+        return re.findall(r'^module "([^"]+)"', source, re.M)
+    labels = calls(text)
+    if labels == ['serverless_api']:
+        require(re.findall(r'^  source\s*=\s*"([^"]+)"$', text, re.M) ==
+                ['../../../../stacks/serverless-api'], 'root_stack_source')
+        stack = (REPO / 'infra/stacks/serverless-api/main.tf').read_text()
+        require(sorted(calls(stack)) == sorted(CHILDREN), 'stack_four_modules')
+        for name, target in CHILDREN.items():
+            match = re.search(r'^module "' + name + r'" \{\n  source\s*=\s*"([^"]+)"$', stack, re.M)
+            require(match and match[1] == '../../modules/' + target, 'stack_child_source:' + name)
+        return True
+    require(sorted(labels) == sorted(CHILDREN), 'root_four_modules')
+    return False
 
 
 def migration_mutations():
@@ -65,9 +101,29 @@ def verify_structure(module_sources=None):
     require('aws_cloudwatch_log_group.this.arn' in sources['policies.tf'], 'source_policy_group_binding')
     moved = (ROOT / 'moved.tf').read_text()
     pairs = re.findall(r'moved\s*\{\s*from\s*=\s*(\S+)\s+to\s*=\s*(\S+)\s*\}', moved)
-    verify_moves(pairs)
-    calls = re.findall(r'^module "([^"]+)"', (ROOT / 'main.tf').read_text(), re.M)
-    require(set(calls) == {'artifact_bucket', 'secret_metadata', 'lambda_workload', 'http_api'} and len(calls) == 4, 'root_four_modules')
+    nested = root_modules()
+    moves = verify_moves(pairs, nested)
+    require(len(pairs) == len(re.findall(r'^moved\s*\{', moved, re.M)), 'move_block_shape')
+    if nested:
+        for old, middle in ALL_MOVES.items():
+            require(destination(old, moves) == 'module.serverless_api.' + middle, 'inexact_move_destination:' + old)
+        for old in MODULE_MOVES:
+            witness = old + '["fixture"].aws_example.this[0]'
+            require(destination(witness, moves) == MODULE_MOVES[old] + '["fixture"].aws_example.this[0]',
+                    'module_instance_key_changed:' + old)
+        for altered in (pairs[:-1], pairs + [pairs[-1]], pairs[:-1] + [(pairs[-1][0], pairs[-1][0])]):
+            try:
+                verify_moves(altered, nested=True)
+            except ValueError as exc:
+                require(str(exc) in ('resource_and_module_move_count', 'exact_move_inventory'), 'wrong_move_rejection')
+            else:
+                raise ValueError('unsafe_nested_move_accepted')
+        try:
+            destination('module.a', {'module.a': 'module.b', 'module.b': 'module.a'})
+        except ValueError as exc:
+            require(str(exc) == 'move_cycle', 'wrong_cycle_rejection')
+        else:
+            raise ValueError('cycle_accepted')
     return {'moves': MOVES, 'resources': sorted(RESOURCES), 'root_module_instances': 4, 'r2_moves': R2_MOVES, 'retained_r1_move_mutations': migration_mutations(),
             'ordering_evidence': 'Source dependency contract plus actual resource bindings; no service propagation or live state verified.'}
 
@@ -91,13 +147,14 @@ def structure_mutations():
     return len(cases)
 
 
-def capture(path):
+def capture(path, *, teardown=False):
     plans, passed, summaries = {}, set(), []
     schemas = None
     for line in Path(path).open():
         event = json.loads(line)
         if event.get('type') == 'test_run' and 'status' in event.get('test_run', {}):
-            require(event['test_run']['status'] == 'pass', 'comparison_nonpassing_run')
+            require(event['test_run']['status'] == 'pass' and event['@testrun'] not in passed,
+                    'comparison_nonpassing_or_duplicate_run')
             passed.add(event['@testrun'])
         if event.get('type') == 'test_plan':
             name = event['@testrun']
@@ -109,8 +166,9 @@ def capture(path):
                 schemas = schemas or p.get('provider_schemas')
         if event.get('type') == 'test_summary':
             summaries.append(event['test_summary'])
-    require(summaries == [{'status': 'pass', 'passed': 5, 'failed': 0, 'errored': 0, 'skipped': 0}]
-        and set(plans) == RUNS and passed == RUNS | {'invalid_account_id'}, 'comparison_capture_incomplete')
+    expected = RUNS | {'invalid_account_id'} | ({TEARDOWN_RUN} if teardown else set())
+    require(summaries == [{'status': 'pass', 'passed': len(expected), 'failed': 0, 'errored': 0, 'skipped': 0}]
+        and set(plans) == RUNS and passed == expected, 'comparison_capture_incomplete')
     return plans, schemas
 
 
@@ -126,14 +184,25 @@ def configured_fields(source):
 
 
 def compare(before, after, baseline):
-    old, schemas = capture(before)
-    new, _ = capture(after)
+    def baseline_source(path):
+        return subprocess.check_output(['git', 'show', baseline + ':' + path.relative_to(REPO).as_posix()],
+                                       cwd=REPO, text=True)
+
+    old_source = baseline_source(ROOT / 'tests/root_integration.tftest.hcl')
+    new_source = (ROOT / 'tests/root_integration.tftest.hcl').read_text()
+    old, schemas = capture(before, teardown=f'run "{TEARDOWN_RUN}"' in old_source)
+    new, _ = capture(after, teardown=f'run "{TEARDOWN_RUN}"' in new_source)
     require(schemas is not None, 'comparison_provider_schema_required')
     provider = schemas['registry.terraform.io/hashicorp/aws']['resource_schemas']
     # These are source locations, not IDs or state. Reject an unavailable baseline.
     module_map = {'artifact_bucket': 's3_artifact_bucket', 'secret_metadata': 'secrets_manager',
         'api_access_logs': 'cloudwatch_logs', 'lambda_logs': 'cloudwatch_logs',
         'lambda_function': 'lambda', 'lambda_execution_role': 'lambda_execution_role', 'http_api': 'api_gateway_http'}
+    baseline_modules = sorted(re.findall(r'^module "([^"]+)"', baseline_source(ROOT / 'main.tf'), re.M))
+    historical = baseline_modules == sorted(module_map)
+    require(historical or baseline_modules == sorted(CHILDREN), 'comparison_baseline_module_inventory')
+    if not historical:
+        module_map = CHILDREN
     fields = {}
     for instance, module in module_map.items():
         files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', baseline, '--', f'infra/modules/{module}'], cwd=REPO, text=True).splitlines()
@@ -143,12 +212,14 @@ def compare(before, after, baseline):
         new_source = '\n'.join(p.read_text() for p in (REPO / 'infra/modules' / current).glob('*.tf'))
         fields[instance] = configured_fields(old_source) | configured_fields(new_source)
     ignored = set()
+    nested = root_modules()
+    moves = {**ALL_MOVES, **(MODULE_MOVES if nested else {})}
     for run in sorted(RUNS):
-        expected = {ALL_MOVES.get(r['address'], r['address']): r for r in old[run]['resource_changes']}
+        expected = {destination(r['address'], moves): r for r in old[run]['resource_changes']}
         actual = {r['address']: r for r in new[run]['resource_changes']}
         require(len(expected) == len(actual) == 17 and set(actual) == set(expected), 'comparison_address_inventory')
         unchanged = sum(r['address'] not in ALL_MOVES for r in old[run]['resource_changes'])
-        require(unchanged == 12, 'comparison_twelve_pre_r1_addresses_retained')
+        require(unchanged == (12 if historical else 17), 'comparison_legacy_resource_move_count')
         for address, old_resource in expected.items():
             current = actual[address]
             require(old_resource['type'] == current['type'] and old_resource['mode'] == current['mode'] == 'managed'
@@ -168,7 +239,9 @@ def compare(before, after, baseline):
                 ignored.add(current['type'] + '.' + field)
         require(old[run]['output_changes'] == new[run]['output_changes'], 'comparison_root_output_changes')
     return {'positive_plan_pairs': len(RUNS), 'managed_resources_per_plan': 17,
-        'mapped_resources': 5, 'retained_r1_mappings': 4, 'additional_r2_mappings': 1, 'unchanged_addresses': 12, 'root_outputs_equal': 8,
+        'mapped_resources': len(ALL_MOVES) if historical else 0, 'retained_r1_mappings': len(MOVES) if historical else 0,
+        'additional_r2_mappings': len(R2_MOVES) if historical else 0, 'unchanged_addresses': unchanged, 'root_outputs_equal': 8,
+        'stack_module_mappings': len(MODULE_MOVES) if nested else 0, 'final_unchanged_addresses': 0 if nested else unchanged,
         'unconfigured_provider_computed_metadata_differences': sorted(ignored),
         'limitations': 'Native empty-state mock create plans do not prove actual state moves, recreation avoidance or AWS propagation.'}
 

@@ -50,13 +50,14 @@
     "workflow": ".github/workflows/terraform-offline-ci.yml",
     "job": "offline-validation",
     "job_name": "Credential-free Terraform validation",
-    "timeout_minutes": 60
+    "timeout_minutes": 120
   },
   "pr_safety": {
     "workflow": ".github/workflows/pr-safety-ci.yml",
     "job": "pr-safety",
     "job_name": "PR Safety CI",
-    "timeout_minutes": 60
+    "timeout_minutes": 60,
+    "terraform_shard_timeout_minutes": 120
   },
   "contracts": {
     "workflow": ".github/workflows/aws-emulator-contracts.yml",

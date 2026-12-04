@@ -714,7 +714,7 @@ def run_contracts():
     base = comparison_base(root)
     base_tree = impact.Tree(base)
     from main_fu_registry import (ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG, active_registry, execute_registry,
-                                  main_pull, permanent_registry, source_full_anchor, validate_initial_anchors)
+                                  main_pull, permanent_registry, source_full_anchor, validate_anchor_recovery, validate_initial_anchors)
     if ANCHOR in base_tree.fileset:
         from datetime import datetime, timezone
         event_head = (impact.git("rev-parse", "HEAD^2").strip()
@@ -723,6 +723,13 @@ def run_contracts():
         if pr_main or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
             head_tree = impact.Tree("HEAD")
             rows = permanent_registry(base_tree, head_tree)
+            if rows is None and pr_main and any(path in head_tree.fileset and path in base_tree.fileset
+                    and base_tree.read(path) != head_tree.read(path) for path in (ANCHOR, LARGE_FULL_ANCHOR)):
+                tested_tree = impact.git("rev-parse", "HEAD^{tree}").strip()
+                validate_anchor_recovery(base_tree, head_tree, event_head=event_head, tested_tree=tested_tree,
+                                         now=datetime.now(timezone.utc))
+                print("integration_contracts: recovery shape checked; FU authorization awaits protected main")
+                return 0
             if rows is None and pr_main:
                 tested_tree = impact.git("rev-parse", "HEAD^{tree}").strip()
                 rows = active_registry(base_tree, head_tree, base_ref="main", event_head=event_head,

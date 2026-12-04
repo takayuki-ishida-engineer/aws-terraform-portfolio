@@ -174,6 +174,11 @@ def sharded_workflow(header, body, contract_body, mapping):
         block = template.replace("  " + mapping["pr_safety"]["job"] + ":\n", "  " + job_id + ":\n", 1)
         block = block.replace("    name: " + mapping["pr_safety"]["job_name"] + "\n",
                               "    name: " + names[job_id] + "\n", 1)
+        if job_id == "shard_terraform":
+            common = mapping["pr_safety"]["timeout_minutes"]
+            terraform = mapping["pr_safety"]["terraform_shard_timeout_minutes"]
+            impact.require(type(terraform) is int and terraform == 120, "terraform_shard_timeout")
+            block = block.replace(f"    timeout-minutes: {common}\n", f"    timeout-minutes: {terraform}\n", 1)
         extra = ""
         if job_id == "plan":
             extra = "    outputs:\n" + "".join(

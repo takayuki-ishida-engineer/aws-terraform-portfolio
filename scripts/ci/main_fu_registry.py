@@ -330,6 +330,101 @@ def validate_initial_anchors(base, head, changes):
          "main_fu_anchor_registration_scope")
 
 
+RECOVERY_BASE = "01702c8c410f20bce43e1bcbd4933b8eb429c577"
+RECOVERY_OLD_ANCHORS = {
+    ANCHOR: "1755d24fdc3b47162adf0c53ab9ca690e3ff515e",
+    LARGE_FULL_ANCHOR: "3a29e2e7a87ce933d07e925c8b2b430393723d13",
+}
+RECOVERY_OLD_DECISION = "OD-V17-A2-FULL-01"
+RECOVERY_OLD_EXPIRY = "2026-12-07T13:57:44+00:00"
+RECOVERY_OLD_DELTA = "3f18cce6b000c9c96882717571194b93a6b020445240d3935dd2509e839a0a66"
+RECOVERY_CONTRACT = "scripts/ci/integration_contract.json"
+# These names constrain a Git delta. They are not Python imports or runnable
+# step inputs. Derive CI filenames from stems rather than following their code.
+RECOVERY_CI_STEMS = {
+    "impact", "integration_catalog", "main_fu_registry", "pr_safety_workflow",
+    "safety_checks", "test_ci", "test_main_fu_registry",
+}
+RECOVERY_PATHS = {
+    *RECOVERY_OLD_ANCHORS, RECOVERY_CONTRACT,
+    *("/".join(("scripts", "ci", stem + ".py")) for stem in RECOVERY_CI_STEMS),
+    ".github/workflows/pr-safety-ci.yml", ".github/workflows/terraform-offline-ci.yml",
+    "scripts/ci/impact_map.json", "tests/expected-counts.json",
+    *("/".join(("infra", "modules", module, "tests", "check_" + check + ".py"))
+      for module, check in (("cognito_auth", "rejections"), ("lambda_workload", "r1_migration"),
+                            ("vpc", "network_configuration"))),
+    "/".join(("infra", "services", "dev", "ca-central-1", "serverless-api", "tests",
+              "check_" + "root_integration" + ".py")),
+    "/".join(("scripts", "local-workflow", "check_" + "committed_values" + ".py")),
+}
+
+
+def validate_anchor_recovery(base, head, *, event_head, tested_tree, now):
+    """Validate a replacement proposal. Keep its FU authorization inactive in this PR.
+
+    The existing Closure requalification binds the independently reviewed record.
+    The proposal may not supply authority to run its own replacement registry.
+    """
+    from draft_large_change import git
+    from integration_evidence import git_tree, require_current_requalification
+
+    need(base.rev == RECOVERY_BASE and head.rev and head.cwd == base.cwd, "main_fu_recovery_protected_base")
+    repo = base.cwd
+    before, after = git_tree(repo, base.rev), git_tree(repo, head.rev)
+    need(not (all_paths() & (base.fileset | head.fileset)), "main_fu_recovery_consumed_or_product")
+    for path, blob in RECOVERY_OLD_ANCHORS.items():
+        need(before.get(path) == ("100644", "blob", blob), "main_fu_recovery_old_anchor:" + path)
+    changes = {path for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
+    need({*RECOVERY_OLD_ANCHORS, RECOVERY_CONTRACT} <= changes <= RECOVERY_PATHS,
+         "main_fu_recovery_exact_paths")
+    need(all(path in before and path in after and before[path][:2] == after[path][:2] == ("100644", "blob")
+             for path in changes), "main_fu_recovery_mode")
+    need(git(repo, "show", "-s", "--format=%P", head.rev).decode().split() == [base.rev, event_head]
+         and git(repo, "show", "-s", "--format=%P", event_head).decode().split() == [base.rev]
+         and all(git(repo, "rev-parse", rev + "^{tree}").decode().strip() == tested_tree
+                 for rev in (event_head, head.rev)), "main_fu_recovery_parents_tree")
+
+    old, old_large = (strict_json(base.read(path)) for path in RECOVERY_OLD_ANCHORS)
+    new, new_large = (strict_json(head.read(path)) for path in RECOVERY_OLD_ANCHORS)
+    need(old["version"] == 1 and all((record["decision"], record["expires_at"], record["delta_sha256"]) ==
+             (RECOVERY_OLD_DECISION, RECOVERY_OLD_EXPIRY, RECOVERY_OLD_DELTA) for record in (old, old_large)),
+         "main_fu_recovery_old_decision")
+    need(new.keys() == old.keys() and new_large.keys() == old_large.keys()
+         and type(new["version"]) is int and new["version"] == 2, "main_fu_recovery_version")
+    need(all(record["expires_at"] == RECOVERY_OLD_EXPIRY for record in (new, new_large))
+         and now.tzinfo and now < datetime.fromisoformat(RECOVERY_OLD_EXPIRY), "main_fu_recovery_expiry")
+    need(re.fullmatch(r"OD-[A-Z0-9-]+", new["decision"]) and new["decision"] != RECOVERY_OLD_DECISION
+         and not new["decision"].endswith("-PENDING")
+         and new["decision"] == new_large["decision"], "main_fu_recovery_new_decision")
+    need(HEX.fullmatch(new["delta_sha256"]) and new["delta_sha256"] != RECOVERY_OLD_DELTA
+         and new["delta_sha256"] == new_large["delta_sha256"], "main_fu_recovery_delta")
+    need(all(new[k] == old[k] for k in ("schema", "exact_writers", "inventory_sha256", "authorized_rows"))
+         and all(new_large[k] == old_large[k] for k in ("schema", "paths")), "main_fu_recovery_writer_inventory")
+
+    base_contract, candidate = (strict_json(tree.read(RECOVERY_CONTRACT)) for tree in (base, head))
+    scope = candidate["core"]["closure"]
+    need(scope["security_record"] != base_contract["core"]["closure"]["security_record"],
+         "main_fu_recovery_unissued_record")
+    require_current_requalification(base_contract, candidate, protected_base=base.rev)
+    record = scope["security_record"]
+    checked_at, valid_until = (datetime.fromisoformat(record[k]) for k in ("checked_at", "valid_until"))
+    need(checked_at <= now < valid_until <= datetime.fromisoformat(RECOVERY_OLD_EXPIRY),
+         "main_fu_recovery_requalification_window")
+    expected_record = {
+        "old_base": base.rev, "old_anchors": RECOVERY_OLD_ANCHORS, "old_decision": RECOVERY_OLD_DECISION,
+        "old_version": 1, "old_delta_sha256": RECOVERY_OLD_DELTA, "expires_at": RECOVERY_OLD_EXPIRY,
+        "new_decision": new["decision"], "new_version": 2, "new_delta_sha256": new["delta_sha256"],
+        "new_anchors": {path: after[path][2] for path in RECOVERY_OLD_ANCHORS},
+        "writer_sha256": digest(json.dumps(new["exact_writers"], sort_keys=True, separators=(",", ":"))),
+        "changes": {path: {"old": before[path][2], "new": after[path][2], "mode": "100644"}
+                    for path in sorted(changes - {RECOVERY_CONTRACT})},
+    }
+    need(scope.get("anchor_recovery") == expected_record, "main_fu_recovery_scope")
+    need(all(scope["delta_blobs"].get(path) == after[path][2]
+             for path in changes - {RECOVERY_CONTRACT, *RECOVERY_OLD_ANCHORS}), "main_fu_recovery_closure_pins")
+    return new["decision"]
+
+
 def source_full_anchor(base):
     if ANCHOR not in base.fileset:
         return False
