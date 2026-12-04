@@ -1,0 +1,15 @@
+{
+  "fu": "S8",
+  "status": "BLOCKED",
+  "required": [
+    "restricted-psa",
+    "digest-pinned-images",
+    "verified-signature"
+  ],
+  "scanner_qualification": {
+    "trivy": null,
+    "checkov": null,
+    "cosign": null
+  },
+  "enforcement_activation": false
+}

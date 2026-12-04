@@ -1,0 +1,42 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "S5",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "security-baseline"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S5/catalog-contract",
+      "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::existing_lake_does_not_create",
+      "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_missing_org_trail",
+      "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::reject_unapproved_default_key",
+      "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl::synthetic_cmk_with_org_trail",
+      "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_creation_personal_trail_and_other_scope_are_refused",
+      "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_existing_trail_binds_its_independent_home_region_and_owner",
+      "docs/step3/pr-s/S5/test_security_lake_binding.py::SecurityLakeTrail.test_untrusted_bytes_or_incorrect_trail_coordinate_are_refused"
+    ]
+  },
+  "annex_test_ids": [
+    "IX-01",
+    "IX-04",
+    "OP-11",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-03",
+    "SC-04"
+  ],
+  "witness_ids": [
+    "AUD-16",
+    "AUD-57",
+    "AUD-78",
+    "AUD-79"
+  ],
+  "gate_dependencies": [
+    "B-04",
+    "B-05"
+  ]
+}

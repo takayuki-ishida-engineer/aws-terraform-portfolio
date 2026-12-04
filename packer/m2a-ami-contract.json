@@ -1,0 +1,9 @@
+{
+  "fu": "A5",
+  "status": "BLOCKED",
+  "source_ami_id": null,
+  "ansible_role_lock": null,
+  "imdsv2_required": true,
+  "allow_public_ip": false,
+  "publish": false
+}

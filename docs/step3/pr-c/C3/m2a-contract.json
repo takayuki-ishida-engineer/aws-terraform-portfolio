@@ -1,0 +1,94 @@
+{
+  "fu": "C3",
+  "writer": "PR-C",
+  "stage": "M2A_DRAFT",
+  "purpose": "GitOps：argocd_capability（ aws_eks_capability 、Identity Center）、Access Policy の関連付け（Namespace スコープ）、AppProject workloads 、Application。Cluster スコープの Object は Platform Bootstrap Bundle",
+  "roots": [
+    "platform-addons"
+  ],
+  "modules": {
+    "argocd_capability": {
+      "fu": "C3",
+      "root": "platform-addons",
+      "blocked_fields": [
+        "identity_center_mapping",
+        "protected_bootstrap_digest",
+        "namespace_role_mapping"
+      ],
+      "resources": [
+        "aws_eks_capability.this"
+      ]
+    }
+  },
+  "cross_contracts": "ARG-01, K8X-01",
+  "open_gates": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "V-02, OD-R6-02",
+  "binding_inputs": [
+    {
+      "root": "platform-addons",
+      "name": "chart_versions_and_digests",
+      "type": "per add-on chart/image digests",
+      "reason": "archives and child manifests",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "platform-addons",
+      "name": "protected_bootstrap_bundle_sha256",
+      "type": "sha256",
+      "reason": "produced by render",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "platform-addons",
+      "name": "identity_center_mapping",
+      "type": "Argo identity mapping",
+      "reason": "external prerequisite",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E043",
+    "E044",
+    "E055",
+    "E056",
+    "E057",
+    "E058",
+    "E059",
+    "E060",
+    "E072",
+    "E091"
+  ],
+  "original_test_requirements": [
+    "AC-04",
+    "KR-04",
+    "KR-05",
+    "KR-06",
+    "KR-07",
+    "KR-10",
+    "KR-12",
+    "OP-13"
+  ],
+  "witnesses_pending": [
+    "AUD-04",
+    "AUD-05",
+    "AUD-51",
+    "AUD-52",
+    "AUD-62",
+    "AUD-66",
+    "AUD-87",
+    "AUD-88",
+    "G3-009",
+    "G3-015"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

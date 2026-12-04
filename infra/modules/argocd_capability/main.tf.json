@@ -1,0 +1,68 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string, approved_access = optional(object({ policy_arn = string, principal_arn = string, namespaces = set(string) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (try(var.configuration.cluster_name == \"fixture-dev-eks\" && var.configuration.capability_name == \"fixture-dev-argocd\" && var.configuration.capability_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-argocd\" && var.configuration.instance_arn == \"arn:aws:sso:::instance/ssoins-0000000000000001\" && var.configuration.approved_access.policy_arn == \"arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy\" && var.configuration.approved_access.principal_arn == \"arn:aws:iam::000000000000:role/fixture-dev-argocd\" && toset(var.configuration.approved_access.namespaces) == toset([\"workloads\"]), false)))}",
+        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_eks_capability": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "cluster_name": "${each.value.cluster_name}",
+        "capability_name": "${each.value.capability_name}",
+        "type": "ARGOCD",
+        "role_arn": "${each.value.capability_role_arn}",
+        "delete_propagation_policy": "RETAIN",
+        "configuration": {
+          "argo_cd": {
+            "namespace": "argocd",
+            "aws_idc": {
+              "idc_instance_arn": "${each.value.instance_arn}"
+            }
+          }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"eks\", \"eks-capability\")}",
+          "service": "eks"
+        }
+      }
+    },
+    "aws_eks_access_policy_association": {
+      "argocd_workloads": {
+        "for_each": "${try(var.configuration.approved_access, null) == null ? {} : { candidate = var.configuration.approved_access }}",
+        "cluster_name": "${var.configuration.cluster_name}",
+        "principal_arn": "${each.value.principal_arn}",
+        "policy_arn": "${each.value.policy_arn}",
+        "access_scope": {
+          "type": "namespace",
+          "namespaces": "${each.value.namespaces}"
+        },
+        "depends_on": [
+          "aws_eks_capability.this"
+        ]
+      }
+    }
+  },
+  "output": {
+    "capability_arn": {
+      "value": "${try(aws_eks_capability.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+version: 2
+sources:
+  - name: reviewed_warehouse
+    database: "{{ var('warehouse_input_database') }}"
+    schema: "{{ var('warehouse_input_schema') }}"
+    quoting:
+      database: true
+      schema: true
+      identifier: true
+    tables:
+      - name: warehouse_input
+        identifier: "{{ var('warehouse_input_table') }}"

@@ -1,0 +1,146 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ msk_cluster = optional(object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, schemas_registry_name = optional(string) })), msk_connect = optional(object({ name = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string, mcu_count = number, worker_count = number, plugin_revision = number, approved_connect_version = string, execution_role_arn = string, bootstrap_servers = string, subnets = list(string), security_groups = list(string), connector_configuration = map(string) })), flink_application = optional(object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })), firehose_stream = optional(object({ name = string, bucket_arn = string, role_arn = string, key_arn = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/data-streaming/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/data-streaming",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}",
+      "flink_artifact": "${var.flink_artifact == null ? null : { artifact_bucket_arn = local.flink_manifest.bucket_arn, artifact_key = local.flink_manifest.key, artifact_version = local.flink_manifest.version_id }}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "edge": "E013",
+            "source_phase": "network:ready",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "vpc_data_streaming",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E039",
+            "source_phase": "kms:base",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "cmk_data_streaming_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E040",
+            "source_phase": "access:base",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "access_data_streaming_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "stream-ref@data-streaming:base": {
+            "interface": "stream-ref",
+            "edge": "E068",
+            "source_phase": "data-streaming:base",
+            "consumer_phase": "data-streaming:delivery",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "data-sink-ref@data-warehouse:base": {
+            "interface": "data-sink-ref",
+            "edge": "E069",
+            "source_phase": "data-warehouse:base",
+            "consumer_phase": "data-streaming:delivery",
+            "predicate": "stream_warehouse_sink",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E089",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "data-streaming:base",
+            "predicate": "s3_data_streaming",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "stream-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "data-route-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    }
+  },
+  "moved": [
+    {
+      "from": "module.msk_cluster",
+      "to": "module.composition.module.msk_cluster"
+    },
+    {
+      "from": "module.msk_connect",
+      "to": "module.composition.module.msk_connect"
+    },
+    {
+      "from": "module.flink_application",
+      "to": "module.composition.module.flink_application"
+    },
+    {
+      "from": "module.firehose_stream",
+      "to": "module.composition.module.firehose_stream"
+    }
+  ]
+}

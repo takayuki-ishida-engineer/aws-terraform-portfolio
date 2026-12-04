@@ -1,0 +1,45 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "C6",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "platform"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "C6/catalog-contract",
+      "docs/step3/pr-c/C6/test_draft_network_policy.py::NetworkPolicyDraft.test_np2b_requires_exact_network_binding_without_activation"
+    ]
+  },
+  "annex_test_ids": [
+    "AC-04",
+    "KR-01",
+    "KR-02",
+    "KR-03",
+    "KR-05",
+    "KR-06",
+    "KR-07",
+    "KR-08",
+    "KR-10",
+    "OP-03",
+    "Rev6 fixtures: RS-*, CX-04, CX-04b",
+    "SC-05"
+  ],
+  "witness_ids": [
+    "AUD-24",
+    "AUD-51",
+    "AUD-58",
+    "AUD-74",
+    "G3-001",
+    "G3-002",
+    "G3-016"
+  ],
+  "gate_dependencies": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-07"
+  ]
+}

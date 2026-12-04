@@ -1,0 +1,120 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ backup_plan = optional(object({ name = string, key_arn = string, approved_periodic_retention_days = number, selection_role_arn = string, periodic_source_arns = set(string), restore_test = optional(object({ schedule = string, role_arn = string, resource_type = string, resource_arns = set(string), recovery_point_types = set(string), recovery_algorithm = string })), lock = optional(object({ min_days = number, max_days = number, changeable_for_days = optional(number) })), air_gapped = optional(object({ min_days = number, max_days = number })) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/backup/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "backup_plan": {
+      "source": "../../../../modules/backup_plan",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.backup_plan, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E037",
+            "source_phase": "kms:base",
+            "consumer_phase": "backup:vault",
+            "predicate": "cmk_backup_vault",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E038",
+            "source_phase": "access:base",
+            "consumer_phase": "backup:vault",
+            "predicate": "access_backup_vault",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "vault-ref@backup:vault": {
+            "interface": "vault-ref",
+            "edge": "E062",
+            "source_phase": "backup:vault",
+            "consumer_phase": "backup:association",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backup-target-ref@database:resource": {
+            "interface": "backup-target-ref",
+            "edge": "E063",
+            "source_phase": "database:resource",
+            "consumer_phase": "backup:association",
+            "predicate": "backup_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E088",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "backup:vault",
+            "predicate": "s3_backup",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "vault-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "backup-coverage": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "backup_plan": "${module.backup_plan}"
+      }
+    }
+  }
+}

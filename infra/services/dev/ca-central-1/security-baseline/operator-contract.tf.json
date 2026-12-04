@@ -1,0 +1,45 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ service_modes = optional(map(string)), securityhub_standards = optional(set(string)), notification_email = optional(string), pca_subjects_and_validity = optional(map(object({ common_name = string, validity_days = number }))), certificate_parameter_name = optional(string) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "service_modes": {
+          "design_type": "object cloudtrail|config|securityhub_cspm|securityhub_unified|guardduty|inspector|access_analyzer|macie|security_lake -> create|existing|disabled",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.service_modes, null) != null}",
+          "status": "${try(var.operator_inputs.service_modes, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "securityhub_standards": {
+          "design_type": "array of standard/control ids",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "notification_email": {
+          "design_type": "string (local.auto.tfvars, non-secret)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.notification_email, null) != null}",
+          "status": "${try(var.operator_inputs.notification_email, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "pca_subjects_and_validity": {
+          "design_type": "object root/subordinate subject, validity",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "certificate_parameter_name": {
+          "design_type": "pattern /<project>/<env>/<region>/pki/backend-client-certificate-arn",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.certificate_parameter_name, null) != null}",
+          "status": "${try(var.operator_inputs.certificate_parameter_name, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        }
+      }
+    }
+  }
+}

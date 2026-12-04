@@ -1,0 +1,16 @@
+{
+  "schema": "main-fu-schedulers-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O5",
+  "authorizes_execution": false,
+  "activation": "DISABLED",
+  "schedule": [
+    {
+      "zone": "America/Toronto",
+      "start": "cron(0 8 ? * MON-FRI *)",
+      "stop": "cron(0 19 ? * MON-FRI *)",
+      "state": "DISABLED"
+    }
+  ],
+  "remaining": "Independent target/Principal binding"
+}

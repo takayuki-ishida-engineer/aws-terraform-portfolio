@@ -1,0 +1,136 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string, origin_client_cert_arn = string, web_acl_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.viewer_domain == \"viewer.fixture.invalid\" && var.configuration.origin_domain == \"origin.fixture.invalid\" && var.configuration.viewer_certificate_arn == \"arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000001\" && var.configuration.origin_request_policy_id == \"b689b0a8-53d0-40ab-baf2-68738e2966ac\" && var.configuration.cache_policy_id == \"4135ea2d-6df8-44a3-9df3-4b5a84be39ad\" && var.configuration.origin_client_cert_arn == \"arn:aws:acm:us-east-1:000000000000:certificate/11111111-1111-1111-1111-111111111111\" && var.configuration.web_acl_arn == \"arn:aws:wafv2:us-east-1:000000000000:global/webacl/fixture-dev-global-waf/22222222-2222-2222-2222-222222222222\"))}",
+        "error_message": "Only the exact synthetic plan fixture is admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_cloudfront_distribution": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "enabled": false,
+        "aliases": "${[each.value.viewer_domain]}",
+        "origin": {
+          "domain_name": "${each.value.origin_domain}",
+          "origin_id": "regional-rest",
+          "custom_origin_config": {
+            "http_port": 80,
+            "https_port": 443,
+            "origin_protocol_policy": "https-only",
+            "origin_ssl_protocols": [
+              "TLSv1.2"
+            ],
+            "origin_mtls_config": {
+              "client_certificate_arn": "${each.value.origin_client_cert_arn}"
+            }
+          }
+        },
+        "default_cache_behavior": {
+          "target_origin_id": "regional-rest",
+          "viewer_protocol_policy": "https-only",
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "OPTIONS",
+            "PUT",
+            "POST",
+            "PATCH",
+            "DELETE"
+          ],
+          "cached_methods": [
+            "GET",
+            "HEAD"
+          ],
+          "cache_policy_id": "${each.value.cache_policy_id}",
+          "origin_request_policy_id": "${each.value.origin_request_policy_id}"
+        },
+        "restrictions": {
+          "geo_restriction": {
+            "restriction_type": "none"
+          }
+        },
+        "viewer_certificate": {
+          "acm_certificate_arn": "${each.value.viewer_certificate_arn}",
+          "ssl_support_method": "sni-only",
+          "minimum_protocol_version": "TLSv1.2_2021"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"cloudfront\", \"cloudfront-distribution\")}",
+          "service": "cloudfront"
+        },
+        "custom_error_response": [
+          {
+            "error_code": 400,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 403,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 404,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 405,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 414,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 416,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 500,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 501,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 502,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 503,
+            "error_caching_min_ttl": 0
+          },
+          {
+            "error_code": 504,
+            "error_caching_min_ttl": 0
+          }
+        ],
+        "web_acl_id": "${each.value.web_acl_arn}"
+      }
+    }
+  },
+  "output": {
+    "distribution_arn": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].arn, null)}"
+    },
+    "distribution_id": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].id, null)}"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "main-fu-feature-flags-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "C6",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "k8s.network_policy_mode": {
+      "type": "enum",
+      "defaults_dev_stg_prod": [
+        "np1",
+        "np1",
+        "np1"
+      ],
+      "dependencies": [
+        "np2b requires NP-2B approval and the RT-01 merge (PAUSED)"
+      ],
+      "source": "Rev5 P07; X09; AGENTS.md (NP-2B PAUSED)",
+      "values": [
+        "np1",
+        "np2b"
+      ],
+      "rev6_change": "Effective default np1 everywhere while NP-2B is PAUSED; desired np2b recorded separately.",
+      "defaults_desired_dev_stg_prod": [
+        "np1",
+        "np2b",
+        "np2b"
+      ],
+      "defaults_effective_dev_stg_prod": [
+        "np1",
+        "np1",
+        "np1"
+      ],
+      "activation_gate": [
+        "NP-2B approval",
+        "RT-01 merged and synced",
+        "webhook port alignment in np2b-v6"
+      ]
+    },
+    "k8s.vpc_cni_network_policy": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "k8s.network_policy_mode=np2b",
+        "standard mode only",
+        "separate activation approval"
+      ],
+      "source": "Rev5 P07; X09",
+      "rev6_change": "Effective false everywhere until separately authorized (desired true for stg/prod only as request).",
+      "defaults_desired_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "defaults_effective_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "activation_gate": [
+        "NP-2B approval",
+        "RT-01 merged and synced",
+        "webhook port alignment in np2b-v6"
+      ]
+    }
+  },
+  "operator_contracts": {
+    "platform": []
+  }
+}

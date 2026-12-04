@@ -1,0 +1,1202 @@
+{
+  "blocker_contracts": [
+    {
+      "affected_findings": [
+        "AUD-09",
+        "AUD-50",
+        "AUD-90",
+        "G3-015"
+      ],
+      "affected_fus": [
+        "A3",
+        "A6",
+        "C2",
+        "C3",
+        "S8"
+      ],
+      "affected_prs": [
+        "PR-A",
+        "PR-C",
+        "PR-S"
+      ],
+      "affected_roots": [
+        "data-warehouse"
+      ],
+      "earliest_gate": "A3 affected MWAA only; M6/M7",
+      "evidence_format": "AWS runtime evidence, constraints hash, DAG test report, review",
+      "id": "B-01",
+      "latest_gate": "before affected A3 implementation/use and required M6/M7",
+      "missing_evidence": "AWS-supported patched MWAA runtime (or AWS patch evidence) for the recorded CVEs and the fixed constraints file of that Airflow version",
+      "name": "MWAA supported security patch",
+      "original_class": "EXTERNAL_RELEASE_BLOCKER",
+      "owner_scope": "A3/MWAA",
+      "procedure": "AWS supported secure managed release and official constraints; exact runtime & Python, scan and isolated DAG tests with parity limitation; no downgrade/self-managed substitute.",
+      "prohibited_and_independent_scope": "No affected MWAA build/use/activation or required M6/M7 acceptance. Other A3 scope only if independent.",
+      "reject_or_hold": "No supported patched release or unknown CVE applicability -> HOLD.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "secure AWS-supported runtime; no unpatched use"
+    },
+    {
+      "affected_findings": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-03",
+        "AUD-04",
+        "AUD-05",
+        "AUD-11",
+        "AUD-23",
+        "AUD-27",
+        "AUD-44",
+        "AUD-51",
+        "AUD-52",
+        "AUD-58",
+        "AUD-59",
+        "AUD-60",
+        "AUD-61",
+        "AUD-62",
+        "AUD-65",
+        "AUD-66",
+        "AUD-67",
+        "AUD-68",
+        "AUD-73",
+        "AUD-74",
+        "AUD-86",
+        "AUD-87",
+        "AUD-88",
+        "G3-001",
+        "G3-004",
+        "G3-009",
+        "G3-010",
+        "G3-015"
+      ],
+      "affected_fus": [
+        "A3",
+        "A6",
+        "C2",
+        "C3",
+        "C6",
+        "O1",
+        "RT-01",
+        "S2",
+        "S4",
+        "S6",
+        "S8"
+      ],
+      "affected_prs": [
+        "PR-A",
+        "PR-C",
+        "PR-O",
+        "PR-S",
+        "RT-01"
+      ],
+      "affected_roots": [
+        "platform-addons"
+      ],
+      "earliest_gate": "C2 and any dependent chart/CRD use before implementation; M3 render",
+      "evidence_format": "raw manifest and tgz, descriptor graph, inventory, render and signed lock",
+      "id": "B-02",
+      "latest_gate": "before affected implementation/use; M3 consolidation, LAND and mandatory acceptance",
+      "missing_evidence": "published karpenter and karpenter-crd chart archives 1.15.2 (bytes and sha256)",
+      "name": "Karpenter chart and CRD archives",
+      "original_class": "PREPLAN_ARTIFACT_INPUT",
+      "owner_scope": "C2; S6/O1/S8 related charts",
+      "procedure": "Fetch exact published Chart/CRD archive/OCI manifest/config/layer; hash bytes and publisher signature/provenance, age and dependency closure; helm offline render fixed values and Kubernetes target; CRD inventory and one owner.",
+      "prohibited_and_independent_scope": "Karpenter/affected chart-dependent work blocked; nondependent roots only.",
+      "reject_or_hold": "Metadata, source tarball, tag alone, mismatch, missing CRD, duplicate writer or render fail -> HOLD.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "published archive/OCI bytes, independent CRD lock, signature and render inventory"
+    },
+    {
+      "affected_findings": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-03",
+        "AUD-04",
+        "AUD-05",
+        "AUD-11",
+        "AUD-23",
+        "AUD-27",
+        "AUD-44",
+        "AUD-51",
+        "AUD-52",
+        "AUD-58",
+        "AUD-59",
+        "AUD-60",
+        "AUD-61",
+        "AUD-62",
+        "AUD-65",
+        "AUD-66",
+        "AUD-67",
+        "AUD-68",
+        "AUD-73",
+        "AUD-74",
+        "AUD-86",
+        "AUD-87",
+        "AUD-88",
+        "G3-001",
+        "G3-004",
+        "G3-009",
+        "G3-010",
+        "G3-015"
+      ],
+      "affected_fus": [
+        "A3",
+        "A6",
+        "C2",
+        "C3",
+        "C6",
+        "O1",
+        "RT-01",
+        "S2",
+        "S4",
+        "S6",
+        "S8"
+      ],
+      "affected_prs": [
+        "PR-A",
+        "PR-C",
+        "PR-O",
+        "PR-S",
+        "RT-01"
+      ],
+      "affected_roots": [
+        "platform-addons"
+      ],
+      "earliest_gate": "before any affected image-dependent implementation or render; M3",
+      "evidence_format": "raw OCI graph, scan/provenance, image closure and negative tests",
+      "id": "B-03",
+      "latest_gate": "before affected implementation/use; M3 consolidation, LAND and mandatory acceptance",
+      "missing_evidence": "raw linux/amd64 child manifest bytes and hash of the Karpenter controller; acmesolver image decision",
+      "name": "Karpenter linux/amd64 child manifest; acmesolver",
+      "original_class": "PREPLAN_ARTIFACT_INPUT",
+      "owner_scope": "All image consumers",
+      "procedure": "Retrieve index+amd64 child manifests/config/layer descriptors; verify digest chain, platform and signed provenance/security/license; identify generated pods/hooks including acmesolver; validate actual mirrored lock offline; no pull-through.",
+      "prohibited_and_independent_scope": "No affected image adoption/use; retain ACME deny and acmesolver inventory.",
+      "reject_or_hold": "Index only, missing child, dynamic unbound image, wrong arch, unsigned non-exempt or CVE -> HOLD.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "actual manifest chain, integrity, signature/security; acmesolver retained"
+    },
+    {
+      "affected_findings": [
+        "AUD-22",
+        "AUD-30",
+        "AUD-42",
+        "AUD-69",
+        "AUD-72",
+        "AUD-78",
+        "AUD-80",
+        "G3-007"
+      ],
+      "affected_fus": [
+        "A3",
+        "C1",
+        "INT-00",
+        "O2",
+        "O7",
+        "S3",
+        "S4",
+        "S5",
+        "S7"
+      ],
+      "affected_prs": [
+        "INT-00",
+        "PR-A",
+        "PR-C",
+        "PR-O",
+        "PR-S"
+      ],
+      "affected_roots": [
+        "observability",
+        "security-baseline",
+        "api",
+        "data-streaming",
+        "data-warehouse"
+      ],
+      "earliest_gate": "INT-00 X01/X03 shared model; feature-specific FU before implementation and profile activation",
+      "evidence_format": "feature catalog, source bytes/hash, review, typed negative fixtures",
+      "id": "B-04",
+      "latest_gate": "before affected implementation/use; M3 consolidation, LAND and mandatory acceptance",
+      "missing_evidence": "unified Security Hub feature/control table by region, Investigations treatment (ca-central-1 NOT_DOCUMENTED), AZ IDs per feature, quotas",
+      "name": "Regional / feature / AZ capability",
+      "original_class": "PREPLAN_FACT_INPUT",
+      "owner_scope": "INT-00 and affected FU",
+      "procedure": "Confirm per-feature, per-Region, account, AZ ID, mode, quota/provider/Config mapping; compare FSBP/CIS membership and discrepancies; use independent official/authorized readback evidence.",
+      "prohibited_and_independent_scope": "Shared model missing -> INT-00 HOLD; otherwise affected feature/profile only.",
+      "reject_or_hold": "Unlisted/unknown is not unsupported proof; no auto waiver/exclusion or region fallback; only approved flags.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "regional capability/ownership/quotas, explicit blocked profile; no E3 without separate approval"
+    },
+    {
+      "affected_findings": [
+        "AUD-06",
+        "AUD-07",
+        "AUD-08",
+        "AUD-09",
+        "AUD-10",
+        "AUD-12",
+        "AUD-13",
+        "AUD-15",
+        "AUD-16",
+        "AUD-17",
+        "AUD-20",
+        "AUD-21",
+        "AUD-26",
+        "AUD-29",
+        "AUD-37",
+        "AUD-41",
+        "AUD-43",
+        "AUD-54",
+        "AUD-55",
+        "AUD-57",
+        "AUD-65",
+        "AUD-70",
+        "AUD-75",
+        "AUD-79",
+        "AUD-82",
+        "AUD-83",
+        "AUD-85",
+        "AUD-91",
+        "AUD-95",
+        "G2-007",
+        "G3-003",
+        "G3-005",
+        "G3-011",
+        "G3-016"
+      ],
+      "affected_fus": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "O1",
+        "O3",
+        "O4",
+        "O5",
+        "O6",
+        "O7",
+        "RT-01",
+        "S1",
+        "S2",
+        "S3",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "affected_prs": [
+        "PR-A",
+        "PR-C",
+        "PR-O",
+        "PR-S",
+        "RT-01"
+      ],
+      "affected_roots": [
+        "kms",
+        "access",
+        "security-baseline",
+        "network-protection",
+        "edge",
+        "database",
+        "observability",
+        "ops-automation",
+        "backup",
+        "data-streaming",
+        "data-warehouse",
+        "platform-addons",
+        "ec2-service"
+      ],
+      "earliest_gate": "INT-00 X01-X04 shared contract BEFORE OD-HO-06; affected FU exact row before implementation",
+      "evidence_format": "per resource and flow contract IDs/hash, rendered IAM and mock plans, tests",
+      "id": "B-05",
+      "latest_gate": "before affected implementation/use; M3 consolidation, LAND and mandatory acceptance",
+      "missing_evidence": "per-resource key/algorithm/retention and per-route principal/action/resource/condition/SG/NetworkPolicy/endpoint/FQDN/port matrices",
+      "name": "IAM / KMS / route matrix",
+      "original_class": "PREPLAN_DESIGN_INPUT",
+      "owner_scope": "INT-00 and affected FU",
+      "procedure": "Build reviewed principal/action/resource/condition/trust/PassRole/key/endpoint matrix with typed exceptions; flow route/SG/NP/AZ/DNS/TLS/return; retention/rotation and runbook action cap.",
+      "prohibited_and_independent_scope": "Shared X01–04 absent -> INT-00 HOLD. Exact unresolved rows prevent affected implementation or use.",
+      "reject_or_hold": "No wildcard by convenience, missing row, stale/unverified policy or route, unreviewed key consumers -> NOT_READY.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "common invariants and ownership required for INT-00; exact route/principal/resource/key/retention contract before affected code/use; no placeholder PASS"
+    },
+    {
+      "affected_findings": [
+        "AUD-09",
+        "AUD-11",
+        "AUD-18",
+        "AUD-39",
+        "AUD-40",
+        "AUD-46",
+        "AUD-47",
+        "AUD-49",
+        "AUD-50",
+        "AUD-56",
+        "AUD-73",
+        "AUD-76",
+        "AUD-90",
+        "AUD-93",
+        "G3-010",
+        "G3-015"
+      ],
+      "affected_fus": [
+        "A1",
+        "A3",
+        "A5",
+        "A6",
+        "C2",
+        "C3",
+        "O1",
+        "O2",
+        "O4",
+        "S8"
+      ],
+      "affected_prs": [
+        "PR-A",
+        "PR-C",
+        "PR-O",
+        "PR-S"
+      ],
+      "affected_roots": [
+        "data-streaming",
+        "data-warehouse"
+      ],
+      "earliest_gate": "A-series affected data FU before implementation",
+      "evidence_format": "raw hashes, resolved graph/SBOM, linkage and recovery tests",
+      "id": "B-06",
+      "latest_gate": "before affected implementation/use; M3 consolidation, LAND and mandatory acceptance",
+      "missing_evidence": "Lenses S3 sink release with Java 17 / Connect 3.7 compatibility; flink-connector-kafka 3.3.0-1.20 vs 3.4.0-1.20 resolution; Glue serde 1.1.27 bytes and hash",
+      "name": "Data connectors",
+      "original_class": "PREPLAN_ARTIFACT_INPUT",
+      "owner_scope": "A-series and related FU",
+      "procedure": "Fetch exact plugin ZIP/JAR/POM/BOM/wheel, enumerate shaded/provided/duplicates and license, effective classpath, Java/Python ABI, CVE, schema/wire/state recovery.",
+      "prohibited_and_independent_scope": "Affected connector/runtime implementation/use blocked; unrelated scopes may progress.",
+      "reject_or_hold": "Mismatch, unknown transitive, unsupported runtime or vulnerable dependency -> HOLD; no silent version change.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "secure compatible plugin/runtime and dependency closure"
+    },
+    {
+      "affected_findings": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-03",
+        "AUD-04",
+        "AUD-05",
+        "AUD-09",
+        "AUD-11",
+        "AUD-18",
+        "AUD-23",
+        "AUD-27",
+        "AUD-39",
+        "AUD-40",
+        "AUD-44",
+        "AUD-46",
+        "AUD-47",
+        "AUD-49",
+        "AUD-50",
+        "AUD-51",
+        "AUD-52",
+        "AUD-56",
+        "AUD-58",
+        "AUD-59",
+        "AUD-60",
+        "AUD-61",
+        "AUD-62",
+        "AUD-65",
+        "AUD-66",
+        "AUD-67",
+        "AUD-68",
+        "AUD-73",
+        "AUD-74",
+        "AUD-76",
+        "AUD-86",
+        "AUD-87",
+        "AUD-88",
+        "AUD-90",
+        "AUD-93",
+        "G3-001",
+        "G3-004",
+        "G3-009",
+        "G3-010",
+        "G3-015"
+      ],
+      "affected_fus": [
+        "A1",
+        "A3",
+        "A5",
+        "A6",
+        "C2",
+        "C3",
+        "C6",
+        "O1",
+        "O2",
+        "O4",
+        "RT-01",
+        "S2",
+        "S4",
+        "S6",
+        "S8"
+      ],
+      "affected_prs": [
+        "PR-A",
+        "PR-C",
+        "PR-O",
+        "PR-S",
+        "RT-01"
+      ],
+      "affected_roots": [
+        "platform",
+        "platform-addons",
+        "observability",
+        "ec2-service"
+      ],
+      "earliest_gate": "Before use of any new/changed required tool in its actual closure or affected FU; VERIFY/TQ only where applicable.",
+      "evidence_format": "per-tool use map, exact locks and signed provenance, test report",
+      "id": "B-07",
+      "latest_gate": "Before affected usage or adoption.",
+      "missing_evidence": "Required pin/provenance/security/license/age/compatibility for actual use scope; existing CORE decision applies only to its fixed scope.",
+      "name": "Supply chain / full locks",
+      "original_class": "PREPLAN_ARTIFACT_INPUT",
+      "owner_scope": "CI-INT-01 first; then each tool consumer",
+      "procedure": "CORE C00-C07 for CI closure; VERIFY for FU-specific verifier/scanner; TQ separate adoption. Reuse accepted evidence, evaluate concrete changes only.",
+      "prohibited_and_independent_scope": "If needed in CI-INT-01, M1 HOLD; otherwise block corresponding FU, not entire M0.",
+      "reject_or_hold": "Required tool unknown or age/signature/scan/regression failed -> HOLD; buildx/BuildKit candidates not adopted.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "Applicable tool qualification; no mandatory unresolved finding or unknown scope."
+    },
+    {
+      "affected_findings": [],
+      "affected_fus": [],
+      "affected_prs": [],
+      "affected_roots": [],
+      "earliest_gate": "historical limitation only",
+      "evidence_format": "record of limitation",
+      "id": "B-08",
+      "latest_gate": "none",
+      "missing_evidence": "none: the eight historical image names are not reconstructed (provenance limitation)",
+      "name": "Codex historical eight image names",
+      "original_class": "PROVENANCE_LIMITATION",
+      "owner_scope": "Historical only",
+      "procedure": "Preserve provenance limitation, no inference of eight names or rerun to recreate history.",
+      "prohibited_and_independent_scope": "No extra gate; other required evidence still needed.",
+      "reject_or_hold": "Any fabricated historical recovery rejected.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "retain provenance; no reconstructed names or rerun for historical recovery"
+    },
+    {
+      "affected_findings": [
+        "AUD-02",
+        "AUD-12",
+        "AUD-13",
+        "AUD-29",
+        "AUD-67",
+        "G3-003"
+      ],
+      "affected_fus": [
+        "C1",
+        "O1",
+        "S7"
+      ],
+      "affected_prs": [
+        "PR-C",
+        "PR-O",
+        "PR-S"
+      ],
+      "affected_roots": [
+        "observability",
+        "network-protection"
+      ],
+      "earliest_gate": "O1/S7/C1 affected route and profile before implementation; PV-06",
+      "evidence_format": "effective Config/CRD, 42 endpoint rows, 15 flows, positive/negative fixtures",
+      "id": "B-09",
+      "latest_gate": "before affected implementation/use; M3 consolidation, LAND and mandatory acceptance",
+      "missing_evidence": "effective Datadog Agent/Operator configuration per site and enabled feature; exact FQDN list (no wildcard, no NAT fallback)",
+      "name": "Datadog effective FQDN",
+      "original_class": "PREPLAN_FACT_INPUT",
+      "owner_scope": "O1/S7/C1",
+      "procedure": "Render approved pinned Datadog/ADOT/site feature settings; exact endpoint/CNAME/TLS/auth/flow, pre-sampling trace metrics and SLO; check same-AZ SNI+resolved-IP with DNS return; no fallback.",
+      "prohibited_and_independent_scope": "Affected profile/route/implementation blocked; native paths only if independently approved and satisfied.",
+      "reject_or_hold": "Any unknown endpoint, sampling bias, broad permissions, duplicate signal or alternate route -> HOLD.",
+      "release_authority": "Target-specific Decision under OD-DELEGATION-01; independent review and applicable evidence; no waiver.",
+      "release_condition": "exact effective FQDN/Config and DNS/CNAME/TLS/SG/NP, no wildcard/fallback"
+    }
+  ],
+  "execution_status": "NOT_TESTED_FIELD_SPECIFIC; existing gates retained",
+  "region_capabilities": {
+    "$comment": "B-04 partial: only facts with recorded evidence; everything else OPEN (fail closed).",
+    "all_other_features": "OPEN (B-04)",
+    "apigateway.vpc_link_v2_az_ids": {
+      "ca-central-1": [
+        "cac1-az1",
+        "cac1-az2"
+      ],
+      "source": "API Gateway VPC link v2 AZ list (RESOLUTION-RESEARCH-01)",
+      "us-east-1": [
+        "use1-az1",
+        "use1-az2",
+        "use1-az4",
+        "use1-az5",
+        "use1-az6"
+      ],
+      "us-east-2": [
+        "use2-az1",
+        "use2-az2",
+        "use2-az3"
+      ]
+    },
+    "emr_serverless.az_ids": {
+      "ca-central-1": [
+        "cac1-az1",
+        "cac1-az2",
+        "cac1-az4"
+      ],
+      "source": "EMR Serverless endpoints (RESOLUTION-RESEARCH-01)"
+    },
+    "observability.investigations": {
+      "ca-central-1": "NOT_DOCUMENTED",
+      "source": "CloudWatch Investigations supported Regions (RESOLUTION-RESEARCH-01, v0.7 P1)",
+      "us-east-1": "DOCUMENTED",
+      "us-east-2": "DOCUMENTED"
+    },
+    "securityhub.unified_features_and_controls": "OPEN (B-04)"
+  },
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
+  "typed_input_boundaries": [
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "Exact principal policy; operator-specific ARNs at plan time; no wildcard admin",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "key_administrator_principal_arns",
+      "gate": "INT-00 X04; S1 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S1",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05 key policy matrix",
+      "root": "kms"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "30d; no delete permission or actual scheduling implied",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "deletion_window_days",
+      "gate": "M0 approved design; INT-00 X04; S1",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S1",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05 retention matrix",
+      "root": "kms"
+    },
+    {
+      "blockers": [],
+      "condition": "Operator value and independent identity evidence; no implicit existing resource change",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "identity_center.instance_arn",
+      "gate": "M0 typed contract; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_OPERATOR_PARAMETER",
+      "owner": "Owner",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "Identity Center instance evidence",
+      "root": "access"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "Protected boundary and trust model at INT-00; exact actions/resources/conditions before S2",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "permission_boundary_statements",
+      "gate": "INT-00 X01/X03; S2 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S2",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05 action/resource/condition matrix",
+      "root": "access"
+    },
+    {
+      "blockers": [
+        "B-04"
+      ],
+      "condition": "FSBP/CIS candidates; exact membership and Config mapping; no automatic waiver",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "securityhub_standards",
+      "gate": "S4 pre-implementation; INT-00 X03 shared ownership",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "S4",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-04 per-region control catalog",
+      "root": "security-baseline"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "Approved validity, exact issuer/subject/template/ownership, no early certificate generation",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "pca_subjects_and_validity",
+      "gate": "INT-00 review; S6 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S6",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "none (design value)",
+      "root": "security-baseline"
+    },
+    {
+      "blockers": [
+        "B-05",
+        "B-09"
+      ],
+      "condition": "Exact per-feature FQDN/CNAME and resolver boundary before dependent protected route; no fallback",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "dns_firewall_domain_lists",
+      "gate": "INT-00 X01/X04 shared invariant; S7 pre-implementation; dependent route readiness",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S7",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05 flow catalog, B-09 Datadog FQDN",
+      "root": "network-protection"
+    },
+    {
+      "blockers": [
+        "B-05",
+        "B-09"
+      ],
+      "condition": "Exact same-domain SNI/IP, AZ and symmetric route; no bypass",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "nfw_stateful_domain_rules",
+      "gate": "INT-00 shared invariant; S7 pre-implementation; X05 activation approval",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S7",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05 flow catalog, B-09",
+      "root": "network-protection"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "FLOW/ALERT split approved; exact destination/key/retention before implementation",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "firewall_logging",
+      "gate": "INT-00 X04; S7 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "S7",
+      "pr": [
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05 retention/KMS matrix",
+      "root": "network-protection"
+    },
+    {
+      "blockers": [],
+      "condition": "Operator value and independent identity evidence; no implicit existing resource change",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "custom_domain",
+      "gate": "M0 typed contract; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_OPERATOR_PARAMETER",
+      "owner": "Owner",
+      "pr": [
+        "PR-C"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "domain ownership evidence",
+      "root": "edge"
+    },
+    {
+      "blockers": [],
+      "condition": "Operator value and independent identity evidence; no implicit existing resource change",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "viewer_certificate_arn",
+      "gate": "M0 typed contract; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_OPERATOR_PARAMETER",
+      "owner": "Owner",
+      "pr": [
+        "PR-C"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "issued public certificate",
+      "root": "edge"
+    },
+    {
+      "blockers": [
+        "B-04"
+      ],
+      "condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "instance_class",
+      "gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_CAPACITY_PARAMETER",
+      "owner": "C5",
+      "pr": [
+        "PR-C"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-04 regional availability and quota",
+      "root": "database"
+    },
+    {
+      "blockers": [],
+      "condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "performance_insights_retention_days",
+      "gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_CAPACITY_PARAMETER",
+      "owner": "C5",
+      "pr": [
+        "PR-C"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "none (design value)",
+      "root": "database"
+    },
+    {
+      "blockers": [
+        "B-04"
+      ],
+      "condition": "Canada R1-R4 fail closed; desired flag retained; no implicit E3",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "investigations",
+      "gate": "O2 pre-implementation for selected region; PV-13 before affected profile readiness/INT-00 review; M6 witness",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "O2",
+      "pr": [
+        "PR-O"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-04 region evidence",
+      "root": "observability"
+    },
+    {
+      "blockers": [
+        "B-09"
+      ],
+      "condition": "Site/feature exact config and flows before use; no automatic fallback",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "datadog_site_and_fqdn",
+      "gate": "O1/S7/C1 before affected implementation/route activation; PV-06",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "O1",
+      "pr": [
+        "PR-O"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-09 effective configuration",
+      "root": "observability"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "Exact operation policy and runbook cap/reconciliation; RB07 zero witness unchanged",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "runbook_iam",
+      "gate": "O4 pre-implementation; INT-00 shared authority",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "O4",
+      "pr": [
+        "PR-O"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05",
+      "root": "ops-automation"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "900 seconds; anchored trusted policy and boundary tests",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "approval_max_ttl_seconds",
+      "gate": "M0 approved design; INT-00 review; O4",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "O4",
+      "pr": [
+        "PR-O"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "none (policy value)",
+      "root": "ops-automation"
+    },
+    {
+      "blockers": [
+        "B-05"
+      ],
+      "condition": "Approved candidates and native/Backup ownership; exact per-resource retention before use",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "retention_matrix",
+      "gate": "INT-00 X04; O6 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_DESIGN",
+      "owner": "O6",
+      "pr": [
+        "PR-O"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-05",
+      "root": "backup"
+    },
+    {
+      "blockers": [
+        "B-06"
+      ],
+      "condition": "Exact supported API token/mode and regional evidence",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "msk_kafka_version",
+      "gate": "A1 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "A1",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-06 connector compatibility",
+      "root": "data-streaming"
+    },
+    {
+      "blockers": [
+        "B-04"
+      ],
+      "condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "broker_instance_type_and_count",
+      "gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_CAPACITY_PARAMETER",
+      "owner": "A1",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-04 quota",
+      "root": "data-streaming"
+    },
+    {
+      "blockers": [
+        "B-06"
+      ],
+      "condition": "Plugin artifact and compatibility/CVE/license lock",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "connector_artifact",
+      "gate": "A1 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "A1",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-06",
+      "root": "data-streaming"
+    },
+    {
+      "blockers": [
+        "B-06"
+      ],
+      "condition": "Managed runtime token, secure compatible actual closure; no silent upgrade",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "flink_runtime_and_connector",
+      "gate": "A1 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "A1",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-06",
+      "root": "data-streaming"
+    },
+    {
+      "blockers": [
+        "B-01"
+      ],
+      "condition": "Vendor-supported secure release and compatibility; no waiver or substitute",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "mwaa_version",
+      "gate": "A3 affected MWAA implementation/use/deployment; M6/M7 affected acceptance HOLD",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "EXTERNAL_RELEASE_BLOCKER",
+      "owner": "A3",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-01: AWS-supported patched MWAA runtime and its constraints file",
+      "root": "data-warehouse"
+    },
+    {
+      "blockers": [
+        "B-01",
+        "B-04"
+      ],
+      "condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "mwaa_environment_class",
+      "gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_CAPACITY_PARAMETER",
+      "owner": "A3",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-01, B-04",
+      "root": "data-warehouse"
+    },
+    {
+      "blockers": [],
+      "condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "redshift_base_capacity",
+      "gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_CAPACITY_PARAMETER",
+      "owner": "A2",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "none (design value)",
+      "root": "data-warehouse"
+    },
+    {
+      "blockers": [
+        "B-04",
+        "B-07"
+      ],
+      "condition": "Exact release/region/runtime and lock",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "emr_release",
+      "gate": "A3 pre-implementation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "A3",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-04, B-07",
+      "root": "data-warehouse"
+    },
+    {
+      "blockers": [
+        "B-07"
+      ],
+      "condition": "Published image: raw digest before use; self-built: base and deps pinned before build, output digest after build",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "dbt_image_digest",
+      "gate": "A6 pre-implementation input lock; generated output before use",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "A6",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-07",
+      "root": "data-warehouse"
+    },
+    {
+      "blockers": [
+        "B-02",
+        "B-03",
+        "B-07"
+      ],
+      "condition": "Raw published chart, CRD, image closure and verified dependency/privilege inventory; all 21 image candidates retained",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "chart_versions_and_digests",
+      "gate": "C2/O1/S6/S8 before respective artifact-dependent implementation/render",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "PREPLAN_EVIDENCE",
+      "owner": "C2/O1/S6/S8",
+      "pr": [
+        "PR-C",
+        "PR-O",
+        "PR-S"
+      ],
+      "procedure": "Resolve linked blocker evidence and exact contract; check approved condition and relevant positive/negative witnesses.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-02, B-03, B-07",
+      "root": "platform-addons"
+    },
+    {
+      "blockers": [],
+      "condition": "Measured final bundle digest, not invented preplan value",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "protected_bootstrap_bundle_sha256",
+      "gate": "C3 after implementation; before dependent activation/acceptance",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "POST_IMPLEMENTATION_WITNESS",
+      "owner": "C3",
+      "pr": [
+        "PR-C"
+      ],
+      "procedure": "Measure final generated artifact from reviewed input locks and bind SHA to exact source and scope.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "render of fixed artifacts",
+      "root": "platform-addons"
+    },
+    {
+      "blockers": [],
+      "condition": "Operator value and independent identity evidence; no implicit existing resource change",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "identity_center_mapping",
+      "gate": "M0 typed contract; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_OPERATOR_PARAMETER",
+      "owner": "Owner",
+      "pr": [
+        "PR-C"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "Identity Center instance",
+      "root": "platform-addons"
+    },
+    {
+      "blockers": [
+        "B-07"
+      ],
+      "condition": "Operator value and independent identity evidence; no implicit existing resource change",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "ami_id",
+      "gate": "M0 typed contract; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_OPERATOR_PARAMETER",
+      "owner": "A5",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "B-07 Packer/Ansible archives",
+      "root": "ec2-service"
+    },
+    {
+      "blockers": [],
+      "condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults",
+      "evidence_format": "reviewed scoped record, SHA-256 and validation result",
+      "field": "instance_type",
+      "gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+      "latest_gate": "before relevant plan/implementation/activation as specified; final witness at M3/LAND/ACC",
+      "original_class": "TYPED_CAPACITY_PARAMETER",
+      "owner": "A5",
+      "pr": [
+        "PR-A"
+      ],
+      "procedure": "Validate explicit typed value and review independent scope/capability/identity evidence; no fixture default at deploy.",
+      "reject": "missing/ambiguous/unapproved value or evidence -> BLOCKED; no default/fallback",
+      "release_authority": "Target-specific Decision after applicable evidence and independent review; operator-specific values explicitly supplied.",
+      "required_evidence": "none (design value)",
+      "root": "ec2-service"
+    }
+  ]
+}

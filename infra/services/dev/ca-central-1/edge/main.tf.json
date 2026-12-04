@@ -1,0 +1,134 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ waf_web_acl = optional(object({ name = string, regional_rest_stage_arn = string })), cloudfront_distribution = optional(object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/edge/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/edge",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E029",
+            "source_phase": "kms:base",
+            "consumer_phase": "edge:base",
+            "predicate": "cmk_edge_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E030",
+            "source_phase": "access:base",
+            "consumer_phase": "edge:base",
+            "predicate": "access_edge_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "edge-ref@edge:base": {
+            "interface": "edge-ref",
+            "edge": "E052",
+            "source_phase": "edge:base",
+            "consumer_phase": "edge:origin-ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "api-ref@api:backend-ready": {
+            "interface": "api-ref",
+            "edge": "E053",
+            "source_phase": "api:backend-ready",
+            "consumer_phase": "edge:origin-ready",
+            "predicate": "edge_rest_origin",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "certificate-ref@security-baseline:certificate-ready": {
+            "interface": "certificate-ref",
+            "edge": "E054",
+            "source_phase": "security-baseline:certificate-ready",
+            "consumer_phase": "edge:origin-ready",
+            "predicate": "origin_mtls",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E084",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "edge:base",
+            "predicate": "s3_edge",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "edge-ref": {
+            "status": "PRODUCER_WIRED",
+            "value": "${{ distribution_id = module.composition.candidate_resources.cloudfront_distribution.distribution_id, distribution_arn = module.composition.candidate_resources.cloudfront_distribution.distribution_arn }}",
+            "authority": "Requires independent edge-binding validation."
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    }
+  },
+  "moved": [
+    {
+      "from": "module.waf_web_acl",
+      "to": "module.composition.module.waf_web_acl"
+    },
+    {
+      "from": "module.cloudfront_distribution",
+      "to": "module.composition.module.cloudfront_distribution"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "main-fu-routes-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A6",
+  "authorizes_execution": false,
+  "edge_contracts": [
+    {
+      "consumer": "registry:base",
+      "edge_id": "E023",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_registry_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "registry:base",
+      "edge_id": "E024",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_registry_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:prerequisites",
+      "edge_id": "E056",
+      "evidence_gate_ids": [
+        "B-02",
+        "B-03",
+        "B-07",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B02",
+        "B03",
+        "B07",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "artifact-ref",
+      "on_missing": "BLOCK",
+      "producer": "registry:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "addons_private_artifacts",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "registry:base",
+      "edge_id": "E078",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_registry",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    }
+  ],
+  "unknown_edges": [],
+  "effective_route": "BLOCKED_PENDING_EFFECTIVE_BINDINGS"
+}

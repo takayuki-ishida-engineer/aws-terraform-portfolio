@@ -1,0 +1,73 @@
+{
+  "fu": "C5",
+  "writer": "PR-C",
+  "stage": "M2A_DRAFT",
+  "purpose": "rds_postgres（Aurora は選択式）",
+  "roots": [
+    "database"
+  ],
+  "modules": {
+    "rds_postgres": {
+      "fu": "C5",
+      "root": "database",
+      "blocked_fields": [
+        "instance_capacity_region_and_tls_parameter_group",
+        "postgres_version_and_access",
+        "aurora_stg_prod_and_recovery"
+      ],
+      "resources": [
+        "aws_db_instance.this"
+      ]
+    }
+  },
+  "cross_contracts": "DAT-01, SEC-01",
+  "open_gates": [
+    "B-04",
+    "B-05"
+  ],
+  "original_start_gate": "B-04",
+  "binding_inputs": [
+    {
+      "root": "database",
+      "name": "instance_class",
+      "type": "string",
+      "reason": "availability per region and engine",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "database",
+      "name": "performance_insights_retention_days",
+      "type": "integer",
+      "reason": "value not fixed",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E011",
+    "E031",
+    "E032",
+    "E061",
+    "E063",
+    "E064",
+    "E085"
+  ],
+  "original_test_requirements": [
+    "IX-04",
+    "KR-10",
+    "OP-11",
+    "Rev6 fixtures: PF-*",
+    "SC-04",
+    "ST-06",
+    "ST-08"
+  ],
+  "witnesses_pending": [
+    "AUD-21",
+    "AUD-55",
+    "AUD-77",
+    "AUD-91"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

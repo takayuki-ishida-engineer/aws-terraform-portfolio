@@ -1,0 +1,43 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ vault_lock_mode = optional(string), air_gapped_vault = optional(bool), selections = optional(map(object({ resource_arn = string, source_region = string }))), retention_matrix = optional(map(object({ retention_days = number, recovery_key_arn = string }))) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
+      "validation": {
+        "condition": "${(try(var.operator_inputs.vault_lock_mode, null) == null ? true : contains([\"governance\", \"compliance\"], try(var.operator_inputs.vault_lock_mode, null)))}",
+        "error_message": "The candidate input violates an exact design value or enumeration."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "vault_lock_mode": {
+          "design_type": "flag governance|compliance",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.vault_lock_mode, null) != null}",
+          "status": "${try(var.operator_inputs.vault_lock_mode, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "air_gapped_vault": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.air_gapped_vault, null) != null}",
+          "status": "${try(var.operator_inputs.air_gapped_vault, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "selections": {
+          "design_type": "backup-target-ref",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.selections, null) != null}",
+          "status": "${try(var.operator_inputs.selections, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "retention_matrix": {
+          "design_type": "per resource retention and key",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    }
+  }
+}

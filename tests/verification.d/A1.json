@@ -1,0 +1,53 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "A1",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "data-streaming"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "A1/catalog-contract",
+      "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
+      "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/msk_cluster/tests/q2r_residual_mock.tftest.hcl::residual_positive",
+      "infra/modules/msk_cluster/tests/q2r_residual_mock.tftest.hcl::residual_unqualified_input_rejected",
+      "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/stacks/data-streaming/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/data-streaming/tests/composition.tftest.hcl::operational_configuration_closed",
+      "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+      "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected"
+    ]
+  },
+  "annex_test_ids": [
+    "AC-02",
+    "AC-09",
+    "AC-11",
+    "IX-03",
+    "OP-10",
+    "SC-03",
+    "SC-04",
+    "SC-08",
+    "SC-09"
+  ],
+  "witness_ids": [
+    "AUD-15",
+    "AUD-17",
+    "AUD-18",
+    "AUD-46",
+    "AUD-47",
+    "AUD-85"
+  ],
+  "gate_dependencies": [
+    "B-05",
+    "B-06",
+    "B-07"
+  ]
+}

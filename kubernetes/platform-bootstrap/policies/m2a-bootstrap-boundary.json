@@ -1,0 +1,11 @@
+{
+  "fu": "C3",
+  "status": "BLOCKED",
+  "guard": {
+    "cluster_scoped_bootstrap_owner": "protected-bootstrap",
+    "workload_sync_scope": "namespace-only",
+    "namespace_mapping": null,
+    "bundle_sha256": null,
+    "registration_effect": "none"
+  }
+}

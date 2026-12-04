@@ -1,0 +1,50 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ kms_mode = optional(string), key_domains = optional(set(string)), key_rotation_enabled = optional(bool), key_administrator_principal_arns = optional(set(string)), deletion_window_days = optional(number) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
+      "validation": {
+        "condition": "${(try(var.operator_inputs.kms_mode, null) == null ? true : contains([\"aws_managed\", \"customer_managed\"], try(var.operator_inputs.kms_mode, null))) && (try(var.operator_inputs.key_rotation_enabled, null) == null ? true : try(var.operator_inputs.key_rotation_enabled, null) == true)}",
+        "error_message": "The candidate input violates an exact design value or enumeration."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "kms_mode": {
+          "design_type": "enum aws_managed|customer_managed",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.kms_mode, null) != null}",
+          "status": "${try(var.operator_inputs.kms_mode, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "key_domains": {
+          "design_type": "array enum logs|data|ops|security|backup|eks-secrets",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.key_domains, null) != null}",
+          "status": "${try(var.operator_inputs.key_domains, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "key_rotation_enabled": {
+          "design_type": "const true",
+          "design_status": "SPECIFIED",
+          "bound": true,
+          "status": "DESIGN_FIXED",
+          "value": true
+        },
+        "key_administrator_principal_arns": {
+          "design_type": "array ARN (existing_input)",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "deletion_window_days": {
+          "design_type": "integer 7..30",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, runtime = string, role_arn = string, artifact_bucket_arn = string, artifact_key = string, artifact_version = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-flink\" && var.configuration.runtime == \"FLINK-2_2\" && var.configuration.role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-flink\" && var.configuration.artifact_bucket_arn == \"arn:aws:s3:::fixture-artefacts-do-not-use\" && var.configuration.artifact_key == \"fixture/flink-not-deployable.zip\" && var.configuration.artifact_version == \"fixture-not-an-s3-version\"))}",
+        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
+      }
+    },
+    "flink_artifact": {
+      "type": "object({ artifact_bucket_arn = string, artifact_key = string, artifact_version = string })",
+      "default": null
+    }
+  },
+  "resource": {
+    "aws_kinesisanalyticsv2_application": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "runtime_environment": "${each.value.runtime}",
+        "service_execution_role": "${each.value.role_arn}",
+        "application_configuration": {
+          "application_code_configuration": {
+            "code_content_type": "ZIPFILE",
+            "code_content": {
+              "s3_content_location": {
+                "bucket_arn": "${each.value.artifact_bucket_arn}",
+                "file_key": "${each.value.artifact_key}",
+                "object_version": "${each.value.artifact_version}"
+              }
+            }
+          },
+          "flink_application_configuration": {
+            "checkpoint_configuration": {
+              "configuration_type": "DEFAULT"
+            }
+          },
+          "application_snapshot_configuration": {
+            "snapshots_enabled": true
+          }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"flink\", \"kinesisanalyticsv2-application\")}",
+          "service": "flink"
+        },
+        "lifecycle": {
+          "precondition": {
+            "condition": "${var.flink_artifact == null ? true : each.value.artifact_bucket_arn == var.flink_artifact.artifact_bucket_arn && each.value.artifact_key == var.flink_artifact.artifact_key && each.value.artifact_version == var.flink_artifact.artifact_version}",
+            "error_message": "The Flink versioned S3 object must match the admitted artifact."
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "application_arn": {
+      "value": "${try(aws_kinesisanalyticsv2_application.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

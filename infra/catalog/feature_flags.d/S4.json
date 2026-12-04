@@ -1,0 +1,90 @@
+{
+  "schema": "main-fu-feature-flags-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S4",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "security.exposure_findings_automation": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "securityhub_unified",
+        "Owner approval (D-10)"
+      ],
+      "source": "Rev5 P07; X14"
+    },
+    "security.macie": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict => true"
+      ],
+      "source": "Rev5 P07; D-14"
+    },
+    "security.securityhub_unified": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        true,
+        true,
+        true
+      ],
+      "dependencies": [
+        "requires CSPM enabled (D-10)"
+      ],
+      "source": "Rev5 P07"
+    }
+  },
+  "operator_contracts": {
+    "security-baseline": [
+      {
+        "name": "service_modes",
+        "type": "object cloudtrail|config|securityhub_cspm|securityhub_unified|guardduty|inspector|access_analyzer|macie|security_lake -> create|existing|disabled",
+        "status": "SPECIFIED",
+        "source": "OD-R02"
+      },
+      {
+        "name": "securityhub_standards",
+        "type": "array of standard/control ids",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "control availability differs by region",
+        "required_evidence": "B-04 per-region control catalog",
+        "owner": "S4",
+        "stop_gate": "S4 pre-implementation; INT-00 X03 shared ownership",
+        "current_condition": "FSBP/CIS candidates; exact membership and Config mapping; no automatic waiver"
+      },
+      {
+        "name": "notification_email",
+        "type": "string (local.auto.tfvars, non-secret)",
+        "status": "SPECIFIED",
+        "source": "AGENTS.md"
+      },
+      {
+        "name": "pca_subjects_and_validity",
+        "type": "object root/subordinate subject, validity",
+        "status": "OPEN_DESIGN_VALUE",
+        "source": "design",
+        "open_reason": "values not fixed in approved documents",
+        "required_evidence": "none (design value)",
+        "owner": "S6",
+        "stop_gate": "INT-00 review; S6 pre-implementation",
+        "current_condition": "Approved validity, exact issuer/subject/template/ownership, no early certificate generation"
+      },
+      {
+        "name": "certificate_parameter_name",
+        "type": "pattern /<project>/<env>/<region>/pki/backend-client-certificate-arn",
+        "status": "SPECIFIED",
+        "source": "OD-R05"
+      }
+    ]
+  }
+}

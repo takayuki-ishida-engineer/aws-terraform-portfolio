@@ -1,0 +1,132 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ dynamodb_table = optional(object({ key_arns = map(string), approved_pitr_days = number })), ops_automation = optional(object({ application_name = string, workflow_name = string, state_machine_role_arn = string, state_machine_definition = string })), ssm_operations = optional(object({ schedule_group = string, queue_arn = string, scheduler_role_arn = string, window_name = string, approved_patch_cron = string, duration_hours = number, cutoff_hours = number })), eventing = optional(object({ name = string, key_arn = string, retention_days = number, event_pattern = string, pipe = optional(object({ role_arn = string, source_arn = string })) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/ops-automation/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/ops-automation",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E035",
+            "source_phase": "kms:base",
+            "consumer_phase": "ops-automation:base",
+            "predicate": "cmk_ops_automation_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E036",
+            "source_phase": "access:base",
+            "consumer_phase": "ops-automation:base",
+            "predicate": "access_ops_automation_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "operations-ref@ops-automation:base": {
+            "interface": "operations-ref",
+            "edge": "E066",
+            "source_phase": "ops-automation:base",
+            "consumer_phase": "ops-automation:dispatch",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "signal-ref@observability:signals": {
+            "interface": "signal-ref",
+            "edge": "E067",
+            "source_phase": "observability:signals",
+            "consumer_phase": "ops-automation:dispatch",
+            "predicate": "ops_observability",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E087",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "ops-automation:base",
+            "predicate": "s3_ops_automation",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "operations-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    }
+  },
+  "moved": [
+    {
+      "from": "module.dynamodb_table",
+      "to": "module.composition.module.dynamodb_table"
+    },
+    {
+      "from": "module.ops_automation",
+      "to": "module.composition.module.ops_automation"
+    },
+    {
+      "from": "module.ssm_operations",
+      "to": "module.composition.module.ssm_operations"
+    },
+    {
+      "from": "module.eventing",
+      "to": "module.composition.module.eventing"
+    }
+  ]
+}

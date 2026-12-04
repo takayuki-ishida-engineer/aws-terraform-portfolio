@@ -1,0 +1,70 @@
+{
+  "schema": "main-fu-feature-flags-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S8",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "security.cluster_signature_verification": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        true,
+        true
+      ],
+      "dependencies": [
+        "strict => true (D-15)"
+      ],
+      "source": "Rev5 P07; OD-R08"
+    }
+  },
+  "operator_contracts": {
+    "platform-addons": [
+      {
+        "name": "karpenter_isolated_vpc",
+        "type": "const true",
+        "status": "SPECIFIED",
+        "source": "Rev5 C2"
+      },
+      {
+        "name": "argocd_namespace",
+        "type": "dedicated namespace",
+        "status": "SPECIFIED",
+        "source": "DP-04"
+      },
+      {
+        "name": "chart_versions_and_digests",
+        "type": "per add-on chart/image digests",
+        "status": "OPEN_EVIDENCE",
+        "source": "lock",
+        "open_reason": "archives and child manifests",
+        "required_evidence": "B-02, B-03, B-07",
+        "owner": "C2/O1/S6/S8",
+        "stop_gate": "C2/O1/S6/S8 before respective artifact-dependent implementation/render",
+        "current_condition": "Raw published chart, CRD, image closure and verified dependency/privilege inventory; all 21 image candidates retained"
+      },
+      {
+        "name": "protected_bootstrap_bundle_sha256",
+        "type": "sha256",
+        "status": "OPEN_EVIDENCE",
+        "source": "render",
+        "open_reason": "produced by render",
+        "required_evidence": "render of fixed artifacts",
+        "owner": "C3",
+        "stop_gate": "C3 after implementation; before dependent activation/acceptance",
+        "current_condition": "Measured final bundle digest, not invented preplan value"
+      },
+      {
+        "name": "identity_center_mapping",
+        "type": "Argo identity mapping",
+        "status": "OPEN_EXTERNAL_INPUT",
+        "source": "Owner",
+        "open_reason": "external prerequisite",
+        "required_evidence": "Identity Center instance",
+        "owner": "Owner",
+        "stop_gate": "M0 typed contract; before affected plan/activation",
+        "current_condition": "Operator value and independent identity evidence; no implicit existing resource change"
+      }
+    ]
+  }
+}

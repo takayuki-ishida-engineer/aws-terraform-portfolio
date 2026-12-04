@@ -1,0 +1,5 @@
+# Issuance requires an approved CertificateRequest and an explicitly bound IAM identity.
+disableApprovedCheck: false
+disableClientSideRateLimiting: false
+disableClusterIssuerAmbientCredentials: true
+enableIssuerAmbientCredentials: false

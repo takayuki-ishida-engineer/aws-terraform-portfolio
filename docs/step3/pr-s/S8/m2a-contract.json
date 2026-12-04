@@ -1,0 +1,87 @@
+{
+  "fu": "S8",
+  "writer": "PR-S",
+  "stage": "M2A_DRAFT",
+  "purpose": "Supply Chain と Admission：Renovate 設定、Trivy / Checkov の Policy、Cosign、PSA、ValidatingAdmissionPolicy、policy-controller（strict）",
+  "roots": [
+    "platform-addons"
+  ],
+  "modules": {},
+  "cross_contracts": "SUP-01, ARG-01",
+  "open_gates": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "B-07, OD-R6-05",
+  "binding_inputs": [
+    {
+      "root": "platform-addons",
+      "name": "chart_versions_and_digests",
+      "type": "per add-on chart/image digests",
+      "reason": "archives and child manifests",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "platform-addons",
+      "name": "protected_bootstrap_bundle_sha256",
+      "type": "sha256",
+      "reason": "produced by render",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "platform-addons",
+      "name": "identity_center_mapping",
+      "type": "Argo identity mapping",
+      "reason": "external prerequisite",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E043",
+    "E044",
+    "E055",
+    "E056",
+    "E057",
+    "E058",
+    "E059",
+    "E060",
+    "E072",
+    "E091"
+  ],
+  "original_test_requirements": [
+    "AC-01",
+    "AC-04",
+    "AC-05",
+    "AC-06",
+    "AC-07",
+    "AC-13",
+    "AC-14",
+    "IX-03",
+    "KR-05",
+    "KR-06",
+    "KR-07",
+    "OP-07",
+    "OP-13",
+    "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08"
+  ],
+  "witnesses_pending": [
+    "AUD-01",
+    "AUD-44",
+    "AUD-58",
+    "AUD-59",
+    "AUD-74",
+    "AUD-88",
+    "AUD-90",
+    "AUD-93",
+    "G3-004",
+    "G3-010"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

@@ -1,0 +1,55 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ deny_policy_documents = map(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (length(var.configuration.deny_policy_documents) == 1 && try(jsondecode(var.configuration.deny_policy_documents[\"fixture-dev-scp-guardrail\"]) == local.fixture_guardrail, false)))}",
+        "error_message": "Only the exact synthetic plan fixture is admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_organizations_policy": {
+      "guardrail": {
+        "for_each": "${var.configuration == null ? {} : var.configuration.deny_policy_documents}",
+        "name": "${each.key}",
+        "content": "${each.value}",
+        "type": "SERVICE_CONTROL_POLICY",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"organizations\", \"organizations-policy-guardrail\")}",
+          "service": "organizations"
+        }
+      }
+    }
+  },
+  "output": {
+    "policy_ids": {
+      "value": "${{for name, policy in aws_organizations_policy.guardrail : name => policy.id}}"
+    }
+  },
+  "locals": {
+    "fixture_guardrail": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Deny",
+          "Action": "organizations:LeaveOrganization",
+          "Resource": "*"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, ami_id = string, instance_type = string, private_subnet_ids = list(string), security_group_ids = list(string), instance_profile_arn = string, min_size = number, max_size = number, desired_capacity = number })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-ec2\" && var.configuration.ami_id == \"ami-00000000000000000\" && var.configuration.instance_type == \"t4g.micro\" && var.configuration.instance_profile_arn == \"arn:aws:iam::000000000000:instance-profile/fixture-dev-profile\" && var.configuration.min_size == 0 && var.configuration.max_size == 0 && var.configuration.desired_capacity == 0 && tolist(var.configuration.private_subnet_ids) == tolist([\"subnet-00000000\"]) && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]))}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
+      }
+    },
+    "admitted_ami_id": {
+      "type": "string",
+      "default": null
+    }
+  },
+  "resource": {
+    "aws_launch_template": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "name_prefix": "${each.value.name}",
+        "image_id": "${each.value.ami_id}",
+        "instance_type": "${each.value.instance_type}",
+        "iam_instance_profile": {
+          "arn": "${each.value.instance_profile_arn}"
+        },
+        "metadata_options": {
+          "http_tokens": "required"
+        },
+        "network_interfaces": {
+          "associate_public_ip_address": false,
+          "security_groups": "${each.value.security_group_ids}"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"lt\", \"launch-template\")}",
+          "service": "lt"
+        },
+        "lifecycle": {
+          "precondition": {
+            "condition": "${var.admitted_ami_id == null ? true : each.value.ami_id == var.admitted_ami_id}",
+            "error_message": "The EC2 launch template AMI must match the admitted Packer artifact."
+          }
+        }
+      }
+    },
+    "aws_autoscaling_group": {
+      "this": {
+        "for_each": "${{}}",
+        "name": "${each.value.name}",
+        "min_size": "${each.value.min_size}",
+        "max_size": "${each.value.max_size}",
+        "desired_capacity": "${each.value.desired_capacity}",
+        "vpc_zone_identifier": "${each.value.private_subnet_ids}",
+        "launch_template": {
+          "id": "${aws_launch_template.this[each.key].id}",
+          "version": "${tostring(aws_launch_template.this[each.key].latest_version)}"
+        }
+      }
+    }
+  },
+  "output": {
+    "asg_arn": {
+      "value": "${try(aws_autoscaling_group.this[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-ec2\" && var.configuration.ami_id == \"ami-00000000000000000\" && var.configuration.instance_type == \"t4g.micro\" && var.configuration.instance_profile_arn == \"arn:aws:iam::000000000000:instance-profile/fixture-dev-profile\" && var.configuration.min_size == 0 && var.configuration.max_size == 0 && var.configuration.desired_capacity == 0 && tolist(var.configuration.private_subnet_ids) == tolist([\"subnet-00000000\"]) && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"])) ? var.configuration : null)}"
+  }
+}

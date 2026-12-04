@@ -1,0 +1,64 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ topic_catalog = optional(map(string)), msk_kafka_version = optional(string), broker_instance_type_and_count = optional(object({ instance_type = string, count = number })), connector_artifact = optional(object({ version = string, sha256 = string })), flink_runtime_and_connector = optional(object({ runtime = string, connector = string })) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+    },
+    "flink_artifact": {
+      "type": "object({ manifest_json = string, manifest_sha256 = string })",
+      "default": null,
+      "description": "Exact manifest bytes with a digest obtained from independent review. Offline handoff."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "topic_catalog": {
+          "design_type": "routes.d fragments",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.topic_catalog, null) != null}",
+          "status": "${try(var.operator_inputs.topic_catalog, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "msk_kafka_version": {
+          "design_type": "3.9.x candidate",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "broker_instance_type_and_count": {
+          "design_type": "string/integer",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "connector_artifact": {
+          "design_type": "Lenses S3 sink release + digest",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "flink_runtime_and_connector": {
+          "design_type": "Flink 1.20.5 + connector 3.3.0-1.20 vs 3.4.0-1.20",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    },
+    "flink_artifact": {
+      "value": {
+        "status": "${var.flink_artifact == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+        "activation": "BLOCKED",
+        "input": "${var.flink_artifact == null ? null : { artifact_bucket_arn = local.flink_manifest.bucket_arn, artifact_key = local.flink_manifest.key, artifact_version = local.flink_manifest.version_id, sha256 = local.flink_manifest.sha256, sql_sha256 = local.flink_manifest.sql_sha256, provenance_sha256 = local.flink_manifest.provenance_sha256 }}"
+      },
+      "precondition": {
+        "condition": "${var.flink_artifact == null ? true : try(length(var.flink_artifact.manifest_json) <= 16384 && sha256(var.flink_artifact.manifest_json) == var.flink_artifact.manifest_sha256 && local.flink_manifest.scope.project == var.scope.project && local.flink_manifest.scope.account_id == var.scope.account_id && local.flink_manifest.scope.region == var.scope.region && local.flink_manifest.scope.environment == var.scope.environment && local.flink_manifest.scope.partition == var.scope.partition && local.flink_manifest.schema == \"flink-versioned-jar-v1\" && can(regex(\"^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", local.flink_manifest.bucket_arn)) && can(regex(\"^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]jar$\", local.flink_manifest.key)) && can(regex(\"^[A-Za-z0-9._~+/-]+$\", local.flink_manifest.version_id)) && length(local.flink_manifest.version_id) <= 1024 && local.flink_manifest.version_id != \"null\" && can(regex(\"^[0-9a-f]{64}$\", local.flink_manifest.sha256)) && can(regex(\"^[0-9a-f]{64}$\", local.flink_manifest.sql_sha256)) && can(regex(\"^[0-9a-f]{64}$\", local.flink_manifest.provenance_sha256)), false)}",
+        "error_message": "flink_artifact requires the independently pinned, scoped manifest and exact artifact coordinates."
+      }
+    }
+  },
+  "locals": {
+    "flink_manifest": "${try(jsondecode(var.flink_artifact.manifest_json), null)}"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "O1",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "observability"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O1/catalog-contract",
+      "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+      "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+      "infra/stacks/observability/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/observability/tests/composition.tftest.hcl::operational_configuration_closed",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_documented_trace_route_keeps_activation_blocked",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_downgrade_extra_path_cross_site_and_tampered_evidence_are_refused",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_missing_or_duplicated_site_is_refused",
+      "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py::DatadogEndpoint.test_noncanonical_host_and_wrong_header_are_refused"
+    ]
+  },
+  "annex_test_ids": [
+    "AC-04",
+    "AC-09",
+    "IX-02",
+    "IX-03",
+    "KR-06",
+    "KR-09",
+    "SC-05",
+    "SC-06",
+    "SC-07"
+  ],
+  "witness_ids": [
+    "AUD-01",
+    "AUD-02",
+    "AUD-12",
+    "AUD-13",
+    "AUD-23",
+    "AUD-40",
+    "AUD-59",
+    "AUD-60",
+    "AUD-61",
+    "AUD-67",
+    "AUD-86"
+  ],
+  "gate_dependencies": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-06",
+    "B-07",
+    "B-09"
+  ]
+}

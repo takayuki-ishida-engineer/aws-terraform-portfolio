@@ -1,0 +1,9 @@
+{
+  "fu": "C1",
+  "status": "BLOCKED",
+  "activate_firewall": false,
+  "preserve_existing_addresses": true,
+  "target_route_table": null,
+  "firewall_endpoint_by_az": null,
+  "bidirectional_flow_evidence": null
+}

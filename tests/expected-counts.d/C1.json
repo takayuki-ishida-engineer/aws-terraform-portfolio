@@ -1,0 +1,10 @@
+{
+  "fu": "C1",
+  "schema": 1,
+  "source_revision": "9c493c6d28fc2640e83e357433f48ef1ea642a4e",
+  "suites": {
+    "fu_c1_fixture": {
+      "tests": 10
+    }
+  }
+}

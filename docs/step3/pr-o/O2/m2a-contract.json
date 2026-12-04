@@ -1,0 +1,101 @@
+{
+  "fu": "O2",
+  "writer": "PR-O",
+  "stage": "M2A_DRAFT",
+  "purpose": "検知：observability_alarms（Alarm、Composite Alarm と抑制）、log_detection（Anomaly Detector、定期クエリと Investigation Group は awscc）、synthetics_canary（選択式）、Kubernetes Event の原文（Fluent Bit の kubernetes_events Input → CloudWatch Logs → Logs Insights と Metric Filter）。kube-state-metrics の Rule は補助",
+  "roots": [
+    "observability"
+  ],
+  "modules": {
+    "log_detection": {
+      "fu": "O2",
+      "root": "observability",
+      "blocked_fields": [
+        "investigations_canada_fail_closed",
+        "scheduled_query_provider_and_regional_support",
+        "event_redaction_and_delivery"
+      ],
+      "resources": [
+        "aws_cloudwatch_log_anomaly_detector.this"
+      ]
+    },
+    "observability_alarms": {
+      "fu": "O2",
+      "root": "observability",
+      "blocked_fields": [
+        "exact_alarm_action_route",
+        "approved_thresholds_and_suppression_intervals"
+      ],
+      "resources": [
+        "aws_cloudwatch_metric_alarm.this",
+        "aws_cloudwatch_composite_alarm.this"
+      ]
+    },
+    "synthetics_canary": {
+      "fu": "O2",
+      "root": "observability",
+      "blocked_fields": [
+        "canary_artifact_iam_vpc_and_safe_provenance"
+      ],
+      "resources": [
+        "aws_synthetics_canary.this"
+      ]
+    }
+  },
+  "cross_contracts": "OBS-01, OPS-01",
+  "open_gates": [
+    "B-04",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "B-04, OD-R6-01",
+  "binding_inputs": [
+    {
+      "root": "observability",
+      "name": "investigations",
+      "type": "flag",
+      "reason": "ca-central-1 not documented (OD-R6-01)",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "observability",
+      "name": "datadog_site_and_fqdn",
+      "type": "site enum + exact FQDN list",
+      "reason": "feature-specific endpoints",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E033",
+    "E034",
+    "E065",
+    "E067",
+    "E086"
+  ],
+  "original_test_requirements": [
+    "AC-09",
+    "IX-01",
+    "IX-03",
+    "OP-04",
+    "OP-07",
+    "OP-08",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "SC-02",
+    "SC-03",
+    "SC-05"
+  ],
+  "witnesses_pending": [
+    "AUD-19",
+    "AUD-30",
+    "AUD-42",
+    "AUD-56",
+    "AUD-72",
+    "AUD-92",
+    "AUD-94"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

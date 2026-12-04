@@ -1,0 +1,81 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ kms_key = optional(object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/kms/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "kms_key": {
+      "source": "../../../../modules/kms_key",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.kms_key, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E080",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "kms:base",
+            "predicate": "s3_kms",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "key-ref": {
+            "status": "PRODUCER_WIRED",
+            "value": "${module.kms_key.key_ref}",
+            "authority": "Requires independent edge-binding validation."
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "kms_key": "${module.kms_key}"
+      }
+    }
+  }
+}

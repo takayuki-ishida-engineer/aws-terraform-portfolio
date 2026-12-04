@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["github-actions", "terraform", "helm-values", "dockerfile"],
+  "automerge": false,
+  "dependencyDashboard": {"enabled": true},
+  "dependencyDashboardApproval": true,
+  "minimumReleaseAge": "14 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions", "dockerfile", "helm-values"],
+      "pinDigests": true
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+---
+- name: Provision the approved local RPM set for the private EC2 service image
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Require explicitly locked RPM inputs
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == 'RedHat'
+          - image_patch_packages | length > 0
+          - image_patch_packages | map(attribute='path') | unique | length == image_patch_packages | length
+    - name: Check each approved local RPM identity
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        follow: false
+        checksum_algorithm: sha256
+      loop: "{{ image_patch_packages }}"
+      register: patch_files
+    - name: Reject substituted or unlocked packages
+      ansible.builtin.assert:
+        that:
+          - item.item.path is match('^/var/tmp/approved-rpms/[A-Za-z0-9._+-]+\.rpm$')
+          - item.item.sha256 is match('^[a-f0-9]{64}$')
+          - item.stat.isreg | default(false)
+          - not (item.stat.islnk | default(false))
+          - item.stat.checksum | default('') == item.item.sha256
+      loop: "{{ patch_files.results }}"
+    - name: Configure signature enforcement for local RPMs
+      ansible.builtin.copy:
+        dest: /etc/dnf/portfolio-image.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [main]
+          gpgcheck=True
+          localpkg_gpgcheck=True
+    - name: Install signed RPMs without enabling network repositories
+      ansible.builtin.dnf:
+        conf_file: /etc/dnf/portfolio-image.conf
+        name: "{{ image_patch_packages | map(attribute='path') | list }}"
+        state: present
+        disablerepo: "*"
+        disable_gpg_check: false

@@ -1,0 +1,12 @@
+{
+  "fu": "A2",
+  "state": "BLOCKED",
+  "migrations": ["schema", "copy_job", "external_schema", "least_privilege_grants"],
+  "writer": "PR-A/A2",
+  "rollback": "preserve original namespace and source data",
+  "execution_identity": null,
+  "database_and_schema": null,
+  "staging_bucket_version": null,
+  "migration_manifest_sha256": null,
+  "run_sql": false
+}
