@@ -1,5 +1,9 @@
 """CI-INT-01 fixed tests, implemented incrementally on the unmerged branch."""
+from contextlib import contextmanager
 import hashlib
+import io
+import subprocess
+import tarfile
 import json
 from datetime import datetime, timedelta, timezone
 import tempfile
@@ -13,7 +17,35 @@ from integration_evidence import (EvidenceError, SOURCES, capture, target, verif
     compare_closure, security_reassessment, verify_exact_readback, verify_postmerge_readback,
     repository_closure, git_tree, scoped_changes, security_gate)
 from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archive,
-                                    manifest_digest, verify_status)
+                                    install_archive, manifest_digest, verify_status)
+
+
+REVIEWED_MAIN = "9eaf64c91d5732add30ccd8f6ac728db5699c437"
+
+
+@contextmanager
+def historical_closure_fixture():
+    """Run the unmodified closure check on exact protected Git bytes."""
+    from unittest.mock import patch
+    from integration_provenance import GPG_BINARY_PINS
+    repository = Path(__file__).resolve().parents[2]
+    raw = subprocess.check_output(["git", "--no-replace-objects", "archive", REVIEWED_MAIN],
+                                  cwd=repository)
+    frozen = git_tree(repository, REVIEWED_MAIN)
+
+    def snapshot(_root, rev):
+        return frozen.copy() if rev == "HEAD" else git_tree(repository, rev)
+
+    with tempfile.TemporaryDirectory(prefix="closure-history-") as scratch:
+        with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+            archive.extractall(scratch, filter="data")
+        root = Path(scratch)
+        contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
+        # Git/source/inventory inputs remain real. Only the installed Runner
+        # binary readback is represented here; the installer checks it separately.
+        with patch("integration_evidence.qualified_executables",
+                   return_value=sorted(path + "=" + pin for path, pin in GPG_BINARY_PINS.items())):
+            yield root, contract, snapshot
 
 
 class ExternalReferenceTests(unittest.TestCase):
@@ -92,6 +124,76 @@ class ProvenanceTests(unittest.TestCase):
         wrong.chmod(0o700)
         with self.assertRaisesRegex(ProvenanceError, "unsafe_installed_executable_path"):
             bind_archive(self.archive, self.digest, wrong, self.root)
+
+
+    def test_T143_install_authenticated_binary_only(self):
+        with zipfile.ZipFile(self.archive, "a") as package:
+            package.writestr("../../outside", "unrelated entry")
+        pin = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        actual = install_archive(self.archive, pin, self.root, self.root)
+        binary = self.root / "bin/terraform"
+        self.assertEqual(binary.read_bytes(), self.binary)
+        self.assertEqual(binary.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(actual["installed_path"], str(binary))
+        self.assertEqual(list(binary.parent.iterdir()), [binary])
+
+    def test_T144_refuse_unverified_archive_or_existing_install(self):
+        with self.assertRaisesRegex(ProvenanceError, "archive_digest_mismatch"):
+            install_archive(self.archive, "0" * 64, self.root, self.root)
+        self.assertFalse((self.root / "bin").exists())
+        (self.root / "bin").mkdir()
+        occupied = self.root / "bin/terraform"
+        occupied.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError):
+            install_archive(self.archive, self.digest, self.root, self.root)
+        self.assertEqual(occupied.read_bytes(), b"existing")
+
+    def test_T145_protected_closure_transaction_identity(self):
+        from copy import deepcopy
+        from integration_evidence import requalification_scope_sha256, require_current_requalification, security_reassessment
+
+        base = "a" * 40
+        original = {"core": {"closure_zip_sha256": "a" * 64, "finding_index_sha256": "b" * 64,
+                             "m1_m2_zip_sha256": "c" * 64,
+                             "dispositions": {"FIXED": 88, "UNDER_INVESTIGATION": 0}}}
+        core = original["core"]
+        readback = {"closure_sha256": core["closure_zip_sha256"], "finding_index_sha256": core["finding_index_sha256"],
+                    "m1_m2_sha256": core["m1_m2_zip_sha256"], "dispositions": core["dispositions"],
+                    "trigger_events": []}
+        core["closure"] = {"decision": "HISTORICAL", "delta_blobs": {"fixture": "a" * 40},
+                           "inventory": {"imports": []},
+                           "security_record": {"checked_at": "2026-12-01T00:00:00+00:00", "readback": readback}}
+        require_current_requalification(original, deepcopy(original), protected_base=base)
+        changed = deepcopy(original)
+        scope = changed["core"]["closure"]
+        scope["decision"] = "OD-INDEPENDENT-REQUALIFICATION"
+        scope["delta_blobs"]["fixture"] = "b" * 40
+        record = scope["security_record"]
+        record.update(checked_at="2026-12-02T00:00:00+00:00", valid_until="2026-12-09T00:00:00+00:00")
+        with self.assertRaisesRegex(EvidenceError, "requalification_scope_missing"):
+            require_current_requalification(original, changed, protected_base=base)
+        approval = {"protected_base": base, "decision": scope["decision"],
+                    "scope_sha256": requalification_scope_sha256(scope, base)}
+        record["requalification"] = approval
+        require_current_requalification(original, changed, protected_base=base)
+        require_current_requalification(changed, deepcopy(changed), protected_base="d" * 40)
+        checked, until = [datetime.fromisoformat(record[key]) for key in ("checked_at", "valid_until")]
+        self.assertTrue(security_reassessment(changed["core"], record["readback"], checked, until, now=checked))
+        with self.assertRaisesRegex(EvidenceError, "requalification_base_mismatch"):
+            require_current_requalification(original, changed, protected_base="d" * 40)
+        for key, value in (("delta_blobs", {"fixture": "c" * 40}), ("inventory", {"imports": ["json"]})):
+            with self.subTest(key=key):
+                drift = deepcopy(changed)
+                drift["core"]["closure"][key] = value
+                with self.assertRaisesRegex(EvidenceError, "requalification_scope_mismatch"):
+                    require_current_requalification(original, drift, protected_base=base)
+        for key, value in (("valid_until", "2026-12-10T00:00:00+00:00"),
+                           ("checked_at", "2026-12-01T00:00:00+00:00")):
+            with self.subTest(key=key):
+                drift = deepcopy(changed)
+                drift["core"]["closure"]["security_record"][key] = value
+                with self.assertRaisesRegex(EvidenceError, "requalification_scope_mismatch"):
+                    require_current_requalification(original, drift, protected_base=base)
 
 
 class ShardTests(unittest.TestCase):
@@ -281,9 +383,12 @@ class CatalogTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         for name in ("terraform-offline-ci.yml", "pr-safety-ci.yml"):
             text = (root / ".github/workflows" / name).read_text()
-            proof = text.index('python3 scripts/ci/integration_provenance.py "$provenance_dir"')
+            proof = text.index('python3 scripts/ci/integration_provenance.py --install "$provenance_dir"')
             invocation = text.index("          terraform version")
-            self.assertLess(proof, invocation)
+            self.assertLess(text.index("        id: terraform"), proof)
+            self.assertLess(proof, text.index("        id: format"))
+            self.assertLess(text.index("        id: format"), invocation)
+            self.assertNotIn("hashicorp/setup-terraform@", text)
             self.assertNotRegex(text[:proof], r"(?m)^\s*terraform\s+(?:version|init|fmt|validate|test|plan|apply)\b")
 
 
@@ -310,11 +415,10 @@ class TrustTests(unittest.TestCase):
 
     def test_T26_unchanged_core_closure(self):
         self.assertTrue(compare_closure(self.closure, self.closure.copy()))
-        root = Path(__file__).resolve().parents[2]
-        contract = json.loads((root / "scripts/ci/integration_contract.json").read_text())
-        # Hosted positive exercises the actual fixed repository inventory, not
-        # a candidate-authored stand-in; no verifier executable is invoked.
-        self.assertEqual(repository_closure(root, contract)["unknown"], 0)
+        with historical_closure_fixture() as (root, contract, tree):
+            result = repository_closure(root, contract, tree_reader=tree, current_base=REVIEWED_MAIN)
+        self.assertEqual(result["unknown"], 0)
+        self.assertEqual(result["comparison_base"], REVIEWED_MAIN)
 
     def test_T27_unknown_executable_action_download(self):
         for key in ("executables", "actions", "downloads", "imports", "locks", "repository_paths", "unknown"):
@@ -328,7 +432,7 @@ class TrustTests(unittest.TestCase):
                 rows["scripts/ci/unapproved-new-tool.py"] = ("100644", "blob", "f" * 40)
             return rows
         with self.assertRaisesRegex(EvidenceError, "unqualified_repository_delta"):
-            repository_closure(root, contract, tree_reader=changed_tree)
+            repository_closure(root, contract, tree_reader=changed_tree, current_base=REVIEWED_MAIN)
 
     def test_T28_fixed_finding_scope_and_reevaluation_trigger(self):
         self.assertTrue(security_reassessment(self.core, self.risk, self.now, self.now + timedelta(minutes=1)))
@@ -378,18 +482,19 @@ class ClosureRegressionTests(unittest.TestCase):
         self.after = self.until + timedelta(seconds=1)
 
     def test_T33_nonclosure_fu_and_evidence_changes_allowed(self):
-        current = git_tree(self.root, "HEAD")
         synthetic_base = "a" * 40
         additions = {"infra/modules/example/main.tf": ("100644", "blob", "b" * 40),
                      "docs/evidence/example.json": ("100644", "blob", "c" * 40)}
-        def changed_tree(folder, revision):
-            if revision == synthetic_base:
-                return current.copy()
-            if revision == "HEAD":
-                return {**current, **additions}
-            return git_tree(folder, revision)
-        result = repository_closure(self.root, self.contract, tree_reader=changed_tree,
-                                    current_base=synthetic_base, now=self.after)
+        with historical_closure_fixture() as (root, contract, tree):
+            current = tree(root, "HEAD")
+            def changed_tree(folder, revision):
+                if revision == synthetic_base:
+                    return current.copy()
+                if revision == "HEAD":
+                    return {**current, **additions}
+                return tree(folder, revision)
+            result = repository_closure(root, contract, tree_reader=changed_tree,
+                                        current_base=synthetic_base, now=self.after)
         self.assertEqual(result["unknown"], 0)
         self.assertEqual(result["current_closure_changes"], [])
         self.assertEqual(result["security_status"], "SECURITY_REASSESSMENT_DUE")
@@ -1133,7 +1238,7 @@ class RegRemediationTests(unittest.TestCase):
 
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136', "T137", "T138", "T140", "T142"))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136', "T137", "T138", "T140", "T142", "T144", "T145"))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -1152,7 +1257,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 143)}
+    expected_ids = {"T%02d" % i for i in range(1, 146)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):

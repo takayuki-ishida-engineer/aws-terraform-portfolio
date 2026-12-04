@@ -354,6 +354,60 @@ def approved_lock_reuse(root, baseline, head, scope, current_base):
     return allowed
 
 
+def qualified_executables(pins):
+    observed = []
+    for path, pin in sorted(pins.items()):
+        binary = Path(path)
+        require(binary.is_file() and not binary.is_symlink(), "missing_qualified_executable:" + path)
+        with binary.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        require(actual == pin, "unqualified_executable:" + path)
+        observed.append(path + "=" + actual)
+    return observed
+
+
+def requalification_scope_sha256(scope, protected_base):
+    """Digest the proposed registry and time window without hashing its own approval."""
+    record = scope["security_record"]
+    subject = {
+        "protected_base": protected_base,
+        "closure": {key: value for key, value in scope.items() if key != "security_record"},
+        "checked_at": record["checked_at"],
+        "valid_until": record["valid_until"],
+    }
+    return hashlib.sha256(json.dumps(subject, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def require_current_requalification(base_contract, candidate_contract, *, protected_base=None):
+    """Check the independently reviewed scope; PR review establishes who issued it."""
+    old = base_contract["core"]["closure"]
+    new = candidate_contract["core"]["closure"]
+    for field in ("closure_zip_sha256", "finding_index_sha256", "m1_m2_zip_sha256", "dispositions"):
+        require(candidate_contract["core"][field] == base_contract["core"][field], "historical_security_scope_changed")
+    if new == old:
+        return
+    before, after = old["security_record"], new["security_record"]
+    approval = after.get("requalification")
+    require(isinstance(approval, dict) and set(approval) == {"protected_base", "decision", "scope_sha256"},
+            "closure_requalification_scope_missing")
+    subject_base = approval["protected_base"]
+    require(isinstance(subject_base, str) and re.fullmatch(r"[0-9a-f]{40}", subject_base)
+            and (protected_base is None or subject_base == protected_base), "closure_requalification_base_mismatch")
+    decision = approval["decision"]
+    require(isinstance(decision, str) and re.fullmatch(r"OD-[A-Z0-9]+(?:-[A-Z0-9]+)*", decision)
+            and decision == new["decision"] and decision != old["decision"], "closure_requalification_decision")
+    require(approval["scope_sha256"] == requalification_scope_sha256(new, subject_base),
+            "closure_requalification_scope_mismatch")
+    require(all(isinstance(after.get(field), str) for field in ("checked_at", "valid_until")),
+            "closure_requalification_requires_current_security")
+    old_time = datetime.fromisoformat(before["checked_at"])
+    new_time = datetime.fromisoformat(after["checked_at"])
+    until = datetime.fromisoformat(after["valid_until"])
+    require(old_time.tzinfo and new_time.tzinfo and new_time > old_time
+            and until.tzinfo and new_time <= until and after["readback"] == before["readback"],
+            "closure_requalification_requires_current_security")
+
+
 def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=None,
                        current_base=None, now=None):
     """Compare the reviewed finite CORE snapshot and exact scoped delta.
@@ -406,26 +460,25 @@ def repository_closure(root, contract, *, tree_reader=git_tree, executable_pins=
     downloads = sorted(set(re.findall(r"https://[A-Za-z0-9._/~%+?=&-]+", all_text)))
     imports, processes = closure_source_refs(root, approved)
     # Read exact qualified verifier bytes before any use, without executing them.
-    observed_tools = []
     pins = GPG_BINARY_PINS if executable_pins is None else executable_pins
     require(pins == GPG_BINARY_PINS, "verifier_inventory_changed")
-    for path, pin in sorted(pins.items()):
-        binary = Path(path)
-        require(binary.is_file() and not binary.is_symlink(), "missing_qualified_executable:" + path)
-        with binary.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        require(digest == pin, "unqualified_executable:" + path)
-        observed_tools.append(path + "=" + digest)
+    observed_tools = qualified_executables(pins)
     observed = {"executables": sorted(processes + observed_tools), "actions": actions,
                 "downloads": downloads, "imports": imports, "locks": locks(head),
                 "repository_paths": sorted(path + "=" + head[path][2] for path in expected_paths),
                 "unknown": unknown}
-    lock_expected = {**base, **{path: head[path] for path in reuse}}
+    # A permanent requalification pins each added/changed lock explicitly in
+    # delta_blobs. Retain the independently authorized one-shot reuse route.
+    registered_locks = {path for path in approved if lock_path(path)}
+    lock_expected = {**base, **{path: head[path] for path in reuse | registered_locks}}
     expected = {**scope["inventory"], "locks": locks(lock_expected),
                 "repository_paths": sorted(path + "=" + digest for path, digest in expected_paths.items())}
     require(compare_closure(expected, observed), "closure_diff")
     risk = scope["security_record"]
     current_delta = scoped_changes(tree_reader(root, pr_base), head, scope) - reuse
+    approval = risk.get("requalification")
+    if current_delta and approval is not None:
+        require(approval["protected_base"] == pr_base, "closure_requalification_base_mismatch")
     security_status = security_gate(core, risk["readback"], datetime.fromisoformat(risk["checked_at"]),
                                     datetime.fromisoformat(risk["valid_until"]), bool(current_delta), now=now)
     return {"status": "passed_finite_scope", "decision": scope["decision"], "base": scope["base"],
@@ -442,7 +495,15 @@ def closure_main():
     root = Path(__file__).resolve().parents[2]
     try:
         contract = strict_json((root / "scripts/ci/integration_contract.json").read_text(encoding="utf-8"))
-        result = repository_closure(root, contract)
+        import subprocess
+
+        base_ref = comparison_base(root)
+        approved = subprocess.check_output(
+            ["git", "--no-replace-objects", "show", base_ref + ":scripts/ci/integration_contract.json"],
+            cwd=root, text=True,
+        )
+        require_current_requalification(strict_json(approved), contract, protected_base=base_ref)
+        result = repository_closure(root, contract, current_base=base_ref)
         print("CI_CLOSURE_DIFF=" + json.dumps(result, sort_keys=True))
         if result["security_status"] == "SECURITY_REASSESSMENT_DUE":
             notice = ("SECURITY_REASSESSMENT_DUE: unchanged qualified closure; "
