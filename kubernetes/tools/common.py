@@ -111,3 +111,102 @@ def helm(helm,key,values,ns,version):
   vf=Path(tmp)/'values.json';vf.write_text(json.dumps(values))
   p=subprocess.run([helm,'template',key,str(path),'--namespace',ns,'--kube-version',version+'.0','--include-crds','-f',str(vf)],env=env,capture_output=True,text=True,check=True)
  return docs(p.stdout)
+
+
+def np2b_draft_preview(bindings):
+    """Describe unresolved NP-2B inputs without creating an applyable bundle."""
+    required = (
+        "app_dns_selector", "app_xds_and_ca_identity", "gateway_backend_selectors",
+        "nlb_source_cidr_provenance", "control_plane_webhook_path", "paired_flow_evidence",
+    )
+    if not isinstance(bindings, dict) or set(bindings) - set(required):
+        raise ValueError("unknown NP-2B binding")
+    return {
+        "runtime_contract": "np2b-v6",
+        "status": "BLOCKED",
+        "effective_contract": "np1-v5",
+        "activation": "PAUSED",
+        "missing_bindings": [name for name in required if not bindings.get(name)],
+        "required_review": ["exact selectors", "both directions", "webhook port alignment", "NP-2B Decision"],
+    }
+
+
+def np2b_fixture_digests(bindings):
+    """Synthetic receipts cover the exact selectors, CIDRs and backend port."""
+    def digest(value):
+        return sha(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())
+
+    cidr_keys = ("eks_cluster_subnet_cidrs", "nlb_subnet_cidrs")
+    cidr_receipts = {key: digest({"fixture": True, "field": key, "values": bindings[key]}) for key in cidr_keys}
+    paired = digest({"fixture": True, "contract": "np2b-v6", "selectors": bindings["selectors"],
+                     "backend_port": bindings["backend_port"], "cidr_receipts": cidr_receipts})
+    return cidr_receipts, paired
+
+
+def np2b_scoped_fixture(legacy, receipt, pinned_digest):
+    """Bind a separate offline producer receipt to the existing runtime input."""
+    def digest(obj):
+        return sha(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode())
+
+    need(isinstance(receipt, dict) and set(receipt) == {"schema", "activation", "scope", "runtime_sha256", "bindings"}
+         and receipt["schema"] == "np2b-scoped-fixture-v1" and receipt["activation"] == "PAUSED"
+         and legacy.get("fixture") is True, "NP-2B scoped fixture boundary")
+    need(isinstance(pinned_digest, str) and re.fullmatch(r"[a-f0-9]{64}", pinned_digest)
+         and digest(receipt) == pinned_digest, "NP-2B independent fixture pin")
+    ingress = legacy["private_ingress"]
+    controller = legacy["controller_identity"]
+    runtime_scope = {"project": legacy["runtime"]["project"], **ingress["scope"]}
+    need(ingress["scope"] == controller["scope"]
+         and runtime_scope["account_id"] == "000000000000" and runtime_scope["partition"] == "aws"
+         and runtime_scope["environment"] == "dev" and runtime_scope["region"] == "ca-central-1"
+         and receipt["scope"] == runtime_scope and receipt["runtime_sha256"] == digest(legacy),
+         "NP-2B runtime subject")
+    bindings = receipt["bindings"]
+    np2b_offline_inputs(bindings)
+    need(bindings["backend_port"] == ingress["backend_target_port"], "NP-2B scoped backend port")
+    return bindings
+
+
+def np2b_offline_inputs(bindings):
+    """Resolve fixture inputs for the paused NP-2B source-only renderer."""
+    from ipaddress import ip_network
+
+    names = ("app", "resolver", "istiod", "gateway", "controller")
+    cidr_keys = ("eks_cluster_subnet_cidrs", "nlb_subnet_cidrs")
+    keys = {"selectors", "backend_port", "source_evidence", "paired_flow_evidence", "fixture", *cidr_keys}
+    need(isinstance(bindings, dict) and set(bindings) == keys and bindings["fixture"] is True, "NP-2B fixture boundary")
+    selectors = bindings["selectors"]
+    need(isinstance(selectors, dict) and set(selectors) == set(names), "NP-2B selector identities")
+    namespace_pattern = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    label_pattern = r"(?:[a-z0-9][a-z0-9.-]{0,252}/)?[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?"
+    for role, selector in selectors.items():
+        need(isinstance(selector, dict) and set(selector) == {"namespace", "match_labels"}
+             and isinstance(selector["namespace"], str) and re.fullmatch(namespace_pattern, selector["namespace"]),
+             "NP-2B selector namespace " + role)
+        labels = selector["match_labels"]
+        need(isinstance(labels, dict) and bool(labels) and all(isinstance(k, str) and isinstance(v, str)
+             and re.fullmatch(label_pattern, k) and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?", v)
+             for k, v in labels.items()), "NP-2B selector labels " + role)
+    fingerprints = {json.dumps(value, sort_keys=True) for value in selectors.values()}
+    need(len(fingerprints) == len(selectors), "NP-2B duplicate identities")
+    need(type(bindings["backend_port"]) is int and 1024 <= bindings["backend_port"] <= 65535
+         and not 15000 <= bindings["backend_port"] <= 15090, "NP-2B target port")
+    refs = bindings["source_evidence"]
+    need(isinstance(refs, dict) and set(refs) == set(cidr_keys)
+         and all(isinstance(ref, str) and re.fullmatch(r"[a-f0-9]{64}", ref) for ref in refs.values()),
+         "NP-2B CIDR provenance")
+    need(isinstance(bindings["paired_flow_evidence"], str)
+         and re.fullmatch(r"[a-f0-9]{64}", bindings["paired_flow_evidence"]), "NP-2B paired-flow evidence fixture")
+    networks = {}
+    for name in cidr_keys:
+        cidrs = bindings[name]
+        need(isinstance(cidrs, list) and 0 < len(cidrs) <= 16 and
+             all(isinstance(item, str) for item in cidrs), "NP-2B CIDR list")
+        parsed = [ip_network(item, strict=True) for item in cidrs]
+        need(all(n.version == 4 and n.prefixlen >= 16 and n.is_private for n in parsed) and
+             len(set(parsed)) == len(parsed), "NP-2B narrow IPv4 CIDRs")
+        networks[name] = tuple(str(n) for n in sorted(parsed))
+    cidr_digests, paired_digest = np2b_fixture_digests(bindings)
+    need(refs == cidr_digests, "NP-2B CIDR receipt mismatch")
+    need(bindings["paired_flow_evidence"] == paired_digest, "NP-2B paired-flow receipt mismatch")
+    return selectors, networks

@@ -8,6 +8,7 @@ post-merge tree check (merge_check.py) and the always-on safety checks
 fails; a crash is a test failure. No network, AWS or Kubernetes access.
 """
 import copy
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -1263,7 +1264,7 @@ def tree():
 def analysis():
     global _ANALYSIS
     if _ANALYSIS is None:
-        _ANALYSIS = impact.Analysis(tree())
+        _ANALYSIS = impact.repository_analysis()
     return _ANALYSIS
 
 
@@ -1351,9 +1352,23 @@ def pair(changes_by_path):
     return module_analysis(impact, changes_by_path)
 
 
+@lru_cache(maxsize=1)
+def fixture_registered_rows():
+    """Use the actual catalogs for in-memory selection probes after A2."""
+    from main_fu_registry import all_paths, draft_inventory
+    current = tree()
+    if all_paths() & current.fileset:
+        return draft_inventory(current.read, current.fileset)
+    return None
+
+
+def fixture_analysis(module, head, base=None):
+    return module.Analysis(head, base, permanent_rows=fixture_registered_rows())
+
+
 def module_analysis(module, changes_by_path):
     base = module.Tree()
-    return module.Analysis(base.with_files(changes_by_path), base)
+    return fixture_analysis(module, base.with_files(changes_by_path), base)
 
 
 def apply_fake_change():
@@ -1373,7 +1388,7 @@ def impact_map():
 # ---- probes: each raises AssertionError when a (mutant) module breaks its contract ----
 
 def probe_unmapped(module):
-    analysis = module.Analysis(module.Tree())
+    analysis = fixture_analysis(module, module.Tree())
     assert fails_with(module, analysis.select, changes("new-top-level/file.txt")), "unmapped path accepted"
 
 
@@ -1386,7 +1401,7 @@ def fails_with(module, function, *args):
 
 
 def probe_too_many(module):
-    analysis = module.Analysis(module.Tree())
+    analysis = fixture_analysis(module, module.Tree())
     assert fails_with(module, analysis.select, changes(*["docs/x%d.md" % index for index in range(301)])), "301 files accepted"
 
 
@@ -1400,18 +1415,18 @@ def probe_merge(module):
 
 
 def probe_companion(module):
-    analysis = module.Analysis(module.Tree())
+    analysis = fixture_analysis(module, module.Tree())
     assert "storage_after_first_init" in analysis.expand({"dev"}), "companion step dropped"
 
 
 def probe_prerequisites(module):
-    analysis = module.Analysis(module.Tree())
+    analysis = fixture_analysis(module, module.Tree())
     selected = analysis.expand({"lambda_workload"})
     assert {"reference", "iam", "account_policies"} <= set(selected), "prerequisites dropped"
 
 
 def probe_dependents(module):
-    analysis = module.Analysis(module.Tree())
+    analysis = fixture_analysis(module, module.Tree())
     steps, reasons = analysis.map_file("infra/modules/cognito_auth/main.tf")
     assert "api" in steps and "sourced by infra/services/dev/ca-central-1/api" in reasons, "sourcing root not selected"
 
@@ -1450,7 +1465,7 @@ def probe_imports(module):
 
 
 def probe_high_risk(module):
-    analysis = module.Analysis(module.Tree())
+    analysis = fixture_analysis(module, module.Tree())
     report = analysis.select(changes("scripts/local-workflow/preflight.py"))
     assert report["full_ci_required"] and "security-boundary" in report["high_risk"], "high-risk path not reported"
 
@@ -1478,7 +1493,7 @@ def probe_verify(module):
 
 def probe_coverage(module):
     base = module.Tree().with_files({"orphan/area/file.bin": "x"})
-    assert fails_with(module, lambda: module.Analysis(base).coverage()), "unmapped tracked file accepted"
+    assert fails_with(module, lambda: fixture_analysis(module, base).coverage()), "unmapped tracked file accepted"
 
 
 def probe_classification(module):
@@ -1864,7 +1879,7 @@ IMPACT, TRIGGER, SAFETY_CHECKS, GENERATOR, MERGE = "impact.py", "full_ci_trigger
 COUNTS_MODULE = "expected_counts.py"
 MUTATIONS = [
     (IMPACT, 'require(not unmapped, "unmapped_paths', 'require(True or not unmapped, "unmapped_paths', probe_unmapped),
-    (IMPACT, 'len(changes) <= self.mapping["max_changed_files"],', 'True,', probe_too_many),
+    (IMPACT, 'if len(changes) > self.mapping["max_changed_files"]:', 'if False:', probe_too_many),
     (IMPACT, 'require(parents[2:3] == [head_sha_expected],', 'require(True,', probe_merge),
     (IMPACT, 'require(len(parents) == 3, "checkout_is_not_a_merge_commit")', 'require(True, "checkout_is_not_a_merge_commit")', probe_merge),
     (IMPACT, '*self.mapping["companions"].get(current, ())', '*()', probe_companion),
@@ -1931,7 +1946,7 @@ MUTATIONS = [
     (IMPACT, 'require(set(self.suite_steps) == set(expected_counts.SCHEMA),', 'require(True,', probe_counts_suites_loaded),
     (IMPACT, 'require(computed == mapping["high_risk"]["terraform-security-boundary"],', 'require(True,', probe_terraform_security_list),
     (IMPACT, 'if lines is None or any(re.search(keywords, line, re.I) for line in lines):', 'if False:', probe_diff_risk),
-    (IMPACT, 'automatic = any(matches(path, self.full_ci_paths()) for path in changed_paths)', 'automatic = True', probe_diff_risk),
+    (IMPACT, 'automatic = large_decision is not None or any(matches(path, self.full_ci_paths()) for path in changed_paths)', 'automatic = True', probe_diff_risk),
     (IMPACT, '"owner_dispatch_required": required and not automatic}', '"owner_dispatch_required": False}', probe_guard_diff),
     (IMPACT, 'required = bool(risks)', 'required = False', probe_automatic),
     (IMPACT, '    if report["owner_dispatch_required"]:', '    if False:', probe_verdict),
@@ -1999,7 +2014,7 @@ class ImpactTests(unittest.TestCase):
         # actually have tracked top-level Terraform files. Fixed roots remain
         # mandatory; an unregistered extra or missing fixed root must fail.
         present = {name for name in planned if any(
-            Path(path).parent.as_posix() == name and path.endswith(".tf")
+            Path(path).parent.as_posix() == name and path.endswith((".tf", ".tf.json"))
             for path in tree().files)}
         self.assertEqual(set(analysis().terraform.configurations), fixed | present)
         context = "infra/modules/context"
@@ -2008,7 +2023,14 @@ class ImpactTests(unittest.TestCase):
         # to fixed in a future separately reviewed map change.
         if context in optional_map["configurations"]:
             optional_map.setdefault("planned_configurations", {})[context] = optional_map["configurations"].pop(context)
-        absent = tree().with_files({p: None for p in tree().under(context)})
+        snapshot = tree()
+        dependents = analysis().terraform.all_dependents(context)
+        absent = snapshot.with_files({p: None for p in snapshot.under(context)})
+        if dependents:
+            with self.assertRaisesRegex(impact.ImpactError, "module_source_not_a_configuration"):
+                impact.Terraform(absent, optional_map)
+            self.assertTrue(dependents <= planned)
+            absent = absent.with_files({p: None for conf in dependents for p in snapshot.under(conf)})
         self.assertNotIn(context, impact.Terraform(absent, optional_map).configurations)
         added = absent.with_files({context + "/main.tf": "locals {}\n"})
         self.assertEqual(set(impact.Terraform(added, optional_map).configurations),

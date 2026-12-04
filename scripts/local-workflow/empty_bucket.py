@@ -25,8 +25,8 @@ ROOT_BY_PURPOSE = {"artifact": "serverless-api", "tfstate": "tfstate"}
 
 
 def aws_json(aws, arguments, env):
-    process = subprocess.run([aws] + arguments + ["--region", preflight.REGION, "--output", "json"], env=env,
-                             capture_output=True, text=True, check=False)
+    process = subprocess.run([aws] + arguments + ["--region", preflight.REGION, "--output", "json"],
+                             env=preflight.aws_cli_environment(env, arguments), capture_output=True, text=True, check=False)
     if process.returncode != 0:
         raise preflight.PreflightError("aws_failed:" + " ".join(arguments[:2]))
     return json.loads(process.stdout) if process.stdout.strip() else {}
@@ -102,6 +102,9 @@ def empty_bucket(bucket, aws="aws", services=preflight.SERVICES, env=None, confi
         if result.get("Errors"):
             out("Some deletions failed; rerun after checking: " + json.dumps(result["Errors"][:3]))
             return 1
+    if object_versions(aws, bucket, account, environment):
+        out("Stopped: the owner-verified final inventory still contains versions or delete markers.")
+        return 1
     out(f"Deleted {len(items)} object versions and delete markers from {bucket}.")
     return 0
 

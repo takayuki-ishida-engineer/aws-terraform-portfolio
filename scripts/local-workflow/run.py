@@ -8,8 +8,8 @@ and the read-only preflight; this script never reads them.
 
 Sequence: terraform init (committed lock, read-only) -> offline and live
 preflight -> saved plan -> typed confirmation (apply/destroy) -> apply of that
-exact saved plan. The saved plan is written inside the root under an ignored
-name and deleted afterwards, because a plan can contain sensitive values.
+exact saved plan. An operation-private plan outside the Git worktree is removed
+when the operation exits. Apply consumes a sealed snapshot of the approved bytes.
 
 `publish-artifact` (serverless-api, finding F2) creates the artifact bucket with
 a targeted plan, uploads the committed function/function.zip and writes the
@@ -25,10 +25,16 @@ registry, platform, developer-access, then serverless-api and api. Destroy in
 the reverse order.
 Cross-root hand-off is still manual (platform needs the network output in its
 local.auto.tfvars).
+
+The separate offline-mock command covers the 13 nonlegacy DEV roots using the
+reviewed infrastructure tree, fixed Terraform and provider files, and a
+disposable plan-only mock workspace.
 """
 import argparse
 import hashlib
 import re
+import signal
+import stat
 import uuid
 import zipfile
 from contextlib import contextmanager
@@ -38,13 +44,27 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+if sys.platform == "linux":
+    import fcntl
+
+    # Linux UAPI (linux/fcntl.h). Some Python builds omit these constants
+    # even though the kernel implements file sealing.
+    F_ADD_SEALS = getattr(fcntl, "F_ADD_SEALS", 1033)
+    F_GET_SEALS = getattr(fcntl, "F_GET_SEALS", 1034)
+    REQUIRED_PLAN_SEALS = (getattr(fcntl, "F_SEAL_SEAL", 0x0001) |
+                           getattr(fcntl, "F_SEAL_SHRINK", 0x0002) |
+                           getattr(fcntl, "F_SEAL_GROW", 0x0004) |
+                           getattr(fcntl, "F_SEAL_WRITE", 0x0008))
+
 import handoff  # noqa: E402
 import preflight  # noqa: E402
 
 PLAN_FILE = "dev-local.tfplan"
+PLAN_RUNTIME_PARENT = Path("/tmp")
 ARTIFACT_FILE = "function/function.zip"
 # Findings expected before the first upload: the version does not exist yet.
 ARTIFACT_PENDING = {"placeholder:artifact_object_version", "local_value_missing:artifact_object_version"}
@@ -84,6 +104,121 @@ def guarded_plan_operation(root):
     finally:
         os.umask(old_umask)
         marker.unlink(missing_ok=True)
+
+
+@contextmanager
+def interruptible_operation():
+    """Unwind the private workspace on normal SIGTERM delivery."""
+    def stop(_signum, _frame):
+        raise preflight.Rejected("operation_interrupted")
+
+    previous = signal.signal(signal.SIGTERM, stop)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def private_plan_runtime(root):
+    preflight.require(sys.platform == "linux" and hasattr(os, "memfd_create") and
+                      Path("/proc/self/fd").is_dir(), "private_plan_platform_unsupported")
+    directory = PLAN_RUNTIME_PARENT / f"aws-portfolio-plans-{os.getuid()}"
+    try:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        info = directory.lstat()
+    except OSError:
+        raise preflight.Rejected("unsafe_plan_runtime") from None
+    preflight.require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and
+                      stat.S_IMODE(info.st_mode) == 0o700, "unsafe_plan_runtime")
+    preflight.require(not directory.resolve().is_relative_to(preflight.git_work_tree(root).resolve()),
+                      "plan_runtime_inside_worktree")
+    return directory
+
+
+@contextmanager
+def lock_state_slot(directory, slot):
+    """Keep stable lock inodes so concurrent processes cannot split the lock."""
+    lock = directory / (preflight.canonical(slot) + ".lock")
+    try:
+        fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    except OSError:
+        raise preflight.Rejected("unsafe_state_lock") from None
+    try:
+        info = os.fstat(fd)
+        preflight.require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and
+                          stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, "unsafe_state_lock")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise preflight.Rejected("state_operation_in_progress") from None
+        yield
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def owned_state_slots(root, backend, directory):
+    # Scope the lock by storage location alone. A different declared account,
+    # root alias, action or changing State serial must not split one lock.
+    path = str((root / "terraform.tfstate").resolve())
+    with lock_state_slot(directory, ("LOCAL", path)):
+        if backend is None:
+            yield
+        else:
+            with lock_state_slot(directory, ("S3", backend["bucket"], backend["key"])):
+                yield
+
+
+@contextmanager
+def private_plan(directory, operation):
+    with TemporaryDirectory(prefix=operation + "-", dir=directory) as folder:
+        yield Path(folder) / "approved.tfplan"
+
+
+def locked_plan_scope(root_name, root, backend, env):
+    account = preflight.local_value(root, "aws_account_id")
+    preflight.require(isinstance(account, str) and re.fullmatch(r"[0-9]{12}", account) and
+                      account not in preflight.PLACEHOLDER_ACCOUNTS, "plan_lock_account")
+    values = {"aws_account_id": account, "project": preflight.local_value(root, "project")}
+    initialized, kind, identity = preflight.verified_backend(root, root_name, values, env)
+    preflight.require(initialized == backend, "plan_lock_scope_changed")
+    return root_name, account, kind, identity
+
+def require_locked_plan_scope(observation, expected):
+    actual = (observation["root"], observation["scope"]["account_id"], observation["backend_kind"],
+              observation["backend_identity"])
+    preflight.require(actual == expected, "plan_lock_scope_changed")
+
+
+@contextmanager
+def sealed_plan(plan, expected_digest):
+    """Hash the exact immutable bytes inherited by the apply executable."""
+    try:
+        fd = os.memfd_create("portfolio-approved-plan", os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+    except OSError:
+        raise preflight.Rejected("private_plan_snapshot_failed") from None
+    try:
+        try:
+            source = os.open(plan, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(source, "rb") as stream, os.fdopen(os.dup(fd), "w+b") as snapshot:
+                info = os.fstat(stream.fileno())
+                preflight.require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and
+                                  not info.st_mode & 0o077 and info.st_nlink == 1, "unsafe_private_plan")
+                while block := stream.read(1024 * 1024):
+                    snapshot.write(block)
+                snapshot.flush()
+                fcntl.fcntl(fd, F_ADD_SEALS, REQUIRED_PLAN_SEALS)
+                applied = fcntl.fcntl(fd, F_GET_SEALS)
+                preflight.require(applied & REQUIRED_PLAN_SEALS == REQUIRED_PLAN_SEALS, "private_plan_snapshot_unsealed")
+                snapshot.seek(0)
+                preflight.require(hashlib.file_digest(snapshot, "sha256").hexdigest() == expected_digest,
+                                  "saved_plan_changed_after_approval")
+                snapshot.seek(0)
+        except OSError:
+            raise preflight.Rejected("private_plan_snapshot_failed") from None
+        yield fd
+    finally:
+        os.close(fd)
 
 
 PLAN_ARCHIVE_MEMBERS = ("tfplan", "tfstate", "tfstate-prev", ".terraform.lock.hcl")
@@ -185,7 +320,7 @@ def observe_saved_plan(root_name, root, action, plan, terraform, aws, env, opera
                       root.resolve() == (preflight.REPOSITORY / roots[root_name]["dev_path"]).resolve(),
                       "binding_root_path")
     commit, tree = preflight.git_identity(root, env)
-    values = preflight.effective_values(root, terraform, env)
+    values = preflight.effective_values(root, terraform, env, workstation=True)
     preflight.require(purpose in ("root", "artifact-bootstrap") and
                       (purpose != "artifact-bootstrap" or (root_name == "serverless-api" and action == "apply")),
                       "binding_purpose")
@@ -259,10 +394,13 @@ def verify_runtime_binding(*, approval, anchor, observed, initial, now):
     return "STATE_BINDING_VERIFIED"
 
 
-def authorize_saved_plan(root_name, root, action, plan, terraform, aws, env, confirm, out, *, purpose="root"):
+def authorize_saved_plan(root_name, root, action, plan, terraform, aws, env, confirm, out, *, purpose="root",
+                         locked_scope=None):
     """No execution if the independent approval is absent, stale, or the plan has changed."""
     operation_id = "guard-" + uuid.uuid4().hex
     initial = observe_saved_plan(root_name, root, action, plan, terraform, aws, env, operation_id, purpose=purpose)
+    if locked_scope is not None:
+        require_locked_plan_scope(initial, locked_scope)
     # Only a derived binding record (no raw state, variables, plan, or credentials).
     out("Binding receipt for independent Owner approval: " + json.dumps(initial, sort_keys=True))
     approval_path = confirm("Path to independently approved binding JSON (outside repository): ").strip()
@@ -275,16 +413,37 @@ def authorize_saved_plan(root_name, root, action, plan, terraform, aws, env, con
     preflight.require(result == "STATE_BINDING_VERIFIED", "state_binding_not_verified")
     out(result)
     preflight.require(digest_file(plan) == observed["plan_sha256"], "saved_plan_changed_after_approval")
-    return result
+    if locked_scope is None:
+        return result
+    return observed | {"approval_expires_at": preflight.timestamp(approval["expires_at"])}
 
 
-def terraform_step(terraform, root, arguments, env):
-    process = subprocess.run([terraform, "-chdir=" + str(root)] + arguments, env=preflight.terraform_environment(root, env), check=False)
+def terraform_step(terraform, root, arguments, env, *, pass_fds=()):
+    process = subprocess.run([terraform, "-chdir=" + str(root)] + arguments,
+                             env=preflight.terraform_environment(root, env), check=False, pass_fds=pass_fds)
     if process.returncode != 0:
         raise preflight.PreflightError("terraform_failed:" + arguments[0])
 
 
-def migrate_state(root_name, root, terraform, aws, environment, out):
+def apply_authorized_plan(root_name, root, action, plan, terraform, aws, env, confirm, out, locked_scope,
+                          *, purpose="root"):
+    observed = authorize_saved_plan(root_name, root, action, plan, terraform, aws, env, confirm, out,
+                                    purpose=purpose, locked_scope=locked_scope)
+    with sealed_plan(plan, observed["plan_sha256"]) as fd:
+        values = {"aws_account_id": locked_scope[1], "project": observed["scope"]["project"]}
+        backend, kind, identity = preflight.verified_backend(root, root_name, values, env)
+        preflight.require((kind, identity) == locked_scope[2:] and
+                          preflight.local_value(root, "aws_account_id") == locked_scope[1],
+                          "plan_lock_scope_changed")
+        current = preflight.current_state(root, terraform, env, backend)
+        preflight.require(current == (observed["state_presence"], observed["state_lineage"], observed["state_serial"]),
+                          "state_changed_before_dispatch")
+        preflight.require(datetime.now(timezone.utc) < observed["approval_expires_at"],
+                          "approval_expired_before_dispatch")
+        terraform_step(terraform, root, ["apply", "-input=false", f"/proc/self/fd/{fd}"], env, pass_fds=(fd,))
+
+
+def migrate_state(root_name, root, terraform, aws, environment, out, backend):
     """Move the root's local State into the S3 backend after the checks pass."""
     if not (root / preflight.BACKEND_OVERRIDE).is_file():
         out("Refused: copy backend_override.tf.example and backend.s3.tfbackend.example first (see the README).")
@@ -293,7 +452,7 @@ def migrate_state(root_name, root, terraform, aws, environment, out):
     if findings:
         out("Migration checks failed for " + root_name + ": " + ", ".join(findings))
         return 1
-    preflight.pre_init_backend(root_name, root)
+    preflight.require(preflight.pre_init_backend(root_name, root) == backend, "plan_lock_scope_changed")
     terraform_step(terraform, root, ["init", "-lockfile=readonly", "-backend-config=" + preflight.BACKEND_CONFIG,
                                      "-migrate-state"], environment)
     report = preflight.preflight(root_name, terraform, aws, live=True, services=root.parent, env=environment, root=root)
@@ -302,22 +461,24 @@ def migrate_state(root_name, root, terraform, aws, environment, out):
     return 0 if report["status"] == "passed" else 1
 
 
-def publish_artifact(root, terraform, aws, environment, confirm, out):
+def publish_artifact(root, terraform, aws, environment, confirm, out, backend, directory):
     """Finding F2: create the artifact bucket first, upload the Lambda ZIP, record its version."""
-    report = preflight.preflight("serverless-api", terraform, aws, live=False, services=root.parent, env=environment, root=root)
+    report = preflight.preflight("serverless-api", terraform, aws, live=False, services=root.parent, env=environment,
+                                 root=root, workstation_console=True)
     blocking = [f for f in report["findings"] if f not in ARTIFACT_PENDING]
     if blocking:
         out("Preflight failed for serverless-api: " + ", ".join(blocking))
         return 1
-    values = preflight.effective_values(root, terraform, environment)
+    values = preflight.effective_values(root, terraform, environment, workstation=True)
     caller = preflight.caller_findings(values["aws_account_id"], aws, environment)
     if caller:
         out("Refused: " + ", ".join(caller))
         return 1
-    plan = root / PLAN_FILE
-    try:
+    scope = locked_plan_scope("serverless-api", root, backend, environment)
+    with private_plan(directory, "artifact-bootstrap") as plan:
         process = subprocess.run([terraform, "-chdir=" + str(root), "plan", "-input=false", "-detailed-exitcode",
-                                  "-target=module.artifact_bucket", "-out=" + PLAN_FILE], env=preflight.terraform_environment(root, environment), check=False)
+                                  "-target=module.artifact_bucket", "-out=" + str(plan)],
+                                 env=preflight.terraform_environment(root, environment), check=False)
         if process.returncode not in (0, 2):
             raise preflight.PreflightError("terraform_failed:plan")
         if process.returncode == 2:
@@ -325,12 +486,8 @@ def publish_artifact(root, terraform, aws, environment, confirm, out):
             if answer.strip() != "serverless-api":
                 out("Not confirmed; nothing was changed.")
                 return 1
-            preflight.require(authorize_saved_plan("serverless-api", root, "apply", plan, terraform, aws, environment, confirm, out,
-                                               purpose="artifact-bootstrap") ==
-                              "STATE_BINDING_VERIFIED", "state_binding_not_verified")
-            terraform_step(terraform, root, ["apply", "-input=false", PLAN_FILE], environment)
-    finally:
-        plan.unlink(missing_ok=True)
+            apply_authorized_plan("serverless-api", root, "apply", plan, terraform, aws, environment,
+                                  confirm, out, scope, purpose="artifact-bootstrap")
     bucket = values["project"] + "-dev-s3-artifact"
     if confirm("Type serverless-api to upload the reviewed function archive: ").strip() != "serverless-api":
         out("Not confirmed; nothing was uploaded.")
@@ -360,35 +517,40 @@ def run(root_name, command, terraform="terraform", aws="aws", services=preflight
     if any(preflight.git_state_findings(root, root / name, "plan") for name in (PLAN_FILE, "dev-local.guard.tfplan")):
         out("Refused: the saved plan or operation marker is not ignored by Git.")
         return 1
-    with guarded_plan_operation(root):
-        return run_guarded(root_name, root, command, terraform, aws, services, environment, confirm, out)
+    directory = private_plan_runtime(root)
+    with interruptible_operation(), guarded_plan_operation(root):
+        try:
+            backend = preflight.pre_init_backend(root_name, root)
+        except preflight.Rejected as error:
+            if command != "migrate-state":
+                raise
+            out("Migration checks failed: " + str(error))
+            return 1
+        with owned_state_slots(root, backend, directory):
+            return run_guarded(root_name, root, command, terraform, aws, services, environment, confirm, out,
+                               backend, directory)
 
 
-def run_guarded(root_name, root, command, terraform, aws, services, environment, confirm, out):
+def run_guarded(root_name, root, command, terraform, aws, services, environment, confirm, out, backend, directory):
     if command == "migrate-state":
-        return migrate_state(root_name, root, terraform, aws, environment, out)
+        return migrate_state(root_name, root, terraform, aws, environment, out, backend)
     if command == "publish-artifact":
         if root_name != "serverless-api":
             out("Refused: publish-artifact applies only to serverless-api.")
             return 1
-        backend = ["-backend-config=" + preflight.BACKEND_CONFIG] if preflight.pre_init_backend(root_name, root) else []
-        terraform_step(terraform, root, ["init", "-input=false", "-lockfile=readonly"] + backend, environment)
-        return publish_artifact(root, terraform, aws, environment, confirm, out)
-    plan = root / PLAN_FILE
-    work_tree = preflight.git_work_tree(root)
-    if subprocess.run(["git", "-C", str(work_tree), "check-ignore", "-q", "--", os.path.relpath(plan, work_tree)],
-                      capture_output=True, check=False).returncode != 0:
-        out("Refused: the saved plan path is not ignored by Git: " + str(plan))
-        return 1
-    backend = ["-backend-config=" + preflight.BACKEND_CONFIG] if preflight.pre_init_backend(root_name, root) else []
-    terraform_step(terraform, root, ["init", "-input=false", "-lockfile=readonly"] + backend, environment)
+        backend_args = ["-backend-config=" + preflight.BACKEND_CONFIG] if backend else []
+        terraform_step(terraform, root, ["init", "-input=false", "-lockfile=readonly"] + backend_args, environment)
+        return publish_artifact(root, terraform, aws, environment, confirm, out, backend, directory)
+    backend_args = ["-backend-config=" + preflight.BACKEND_CONFIG] if backend else []
+    terraform_step(terraform, root, ["init", "-input=false", "-lockfile=readonly"] + backend_args, environment)
     report = preflight.preflight(root_name, terraform, aws, live=True, services=services, env=environment)
     if report["status"] != "passed":
         out("Preflight failed for " + root_name + ": " + ", ".join(report["findings"]))
         return 1
     out("Preflight passed for " + root_name + ".")
-    try:
-        terraform_step(terraform, root, ["plan", "-input=false", "-out=" + PLAN_FILE]
+    scope = locked_plan_scope(root_name, root, backend, environment)
+    with private_plan(directory, command) as plan:
+        terraform_step(terraform, root, ["plan", "-input=false", "-out=" + str(plan)]
                        + (["-destroy"] if command == "destroy" else []), environment)
         if command == "plan":
             return 0
@@ -396,22 +558,71 @@ def run_guarded(root_name, root, command, terraform, aws, services, environment,
         if answer.strip() != root_name:
             out("Not confirmed; nothing was changed.")
             return 1
-        preflight.require(authorize_saved_plan(root_name, root, command, plan, terraform, aws, environment, confirm, out) ==
-                          "STATE_BINDING_VERIFIED", "state_binding_not_verified")
-        terraform_step(terraform, root, ["apply", "-input=false", PLAN_FILE], environment)
+        apply_authorized_plan(root_name, root, command, plan, terraform, aws, environment, confirm, out, scope)
         return 0
+
+
+# The reviewed infrastructure snapshot contains only the bounded synthetic
+# fixtures for this route. A change to the snapshot requires a new readback.
+OFFLINE_INFRA_TREE = "7dcb7c9828d79e8b6a407a1ad9101964114c608f"
+OFFLINE_CASES = {"canonical_local_draft_scope", "wrong_environment_refused"}
+
+
+def offline_mock_root(root_name, terraform, mirror, *, unpacked_archive=None, repository=None):
+    """Plan the exact synthetic fixture in disposable Git-derived source."""
+    roots = preflight.check_catalog(preflight.load_root_catalog(), preflight.ROOT_CATALOG_CANONICAL_SHA256)
+    row = roots.get(root_name)
+    preflight.require(row is not None and row["legacy"] is False and "LOCAL" in row["backend_modes"],
+                      "offline_mock_root_not_eligible")
+    preflight.require(mirror is not None and Path(terraform).is_absolute() and Path(mirror).is_absolute(),
+                      "offline_mock_absolute_toolchain_required")
+    preflight.require(unpacked_archive is None or Path(unpacked_archive).is_absolute(),
+                      "offline_mock_absolute_archive_required")
+    repository = Path(__file__).resolve().parents[2] if repository is None else repository
+    git = ["git", "--no-replace-objects", "-C", str(repository)]
+    try:
+        identities = subprocess.run([*git, "rev-parse", "HEAD", "HEAD:infra"], check=True,
+                                    capture_output=True, text=True, timeout=15).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError):
+        raise preflight.Rejected("offline_mock_git_identity") from None
+    preflight.require(len(identities) == 2 and identities[1] == OFFLINE_INFRA_TREE, "offline_mock_unreviewed_infra")
+
+    ci = Path(__file__).resolve().parents[1] / "ci"
+    sys.path.insert(0, str(ci))
+    try:
+        from integration_catalog import CatalogError
+        from main_fu_registry import offline_mock, prepare_offline_workspace
     finally:
-        plan.unlink(missing_ok=True)
+        sys.path.pop(0)
+    try:
+        with TemporaryDirectory(prefix="dev-root-offline-") as directory:
+            workspace = Path(directory)
+            lock = prepare_offline_workspace(repository, workspace, revision=identities[0])
+            root = workspace / "infra/services/dev/ca-central-1" / root_name
+            preflight.require((root / ".terraform.lock.hcl").read_bytes() == lock, "offline_mock_lock")
+            fixture = root / "tests/q1g_draft_contract.tftest.hcl"
+            offline_mock(fixture, OFFLINE_CASES, toolchain=(terraform, mirror), unpacked_archive=unpacked_archive)
+    except (CatalogError, OSError, subprocess.SubprocessError) as error:
+        raise preflight.Rejected("offline_mock_failed:" + type(error).__name__) from None
+    return {"root": root_name, "status": "OFFLINE_MOCK_PASS", "source_commit": identities[0],
+            "infra_tree": identities[1], "tests": len(OFFLINE_CASES), "skips": 0}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("root", choices=sorted(preflight.ENVIRONMENT_INPUTS))
-    parser.add_argument("command", choices=["plan", "apply", "destroy", "migrate-state", "publish-artifact"])
+    parser.add_argument("root")
+    parser.add_argument("command", choices=["plan", "apply", "destroy", "migrate-state", "publish-artifact", "offline-mock"])
     parser.add_argument("--terraform", default="terraform")
     parser.add_argument("--aws", default="aws")
+    parser.add_argument("--provider-mirror")
+    parser.add_argument("--unpacked-provider-archive")
     args = parser.parse_args(argv)
     try:
+        if args.command == "offline-mock":
+            receipt = offline_mock_root(args.root, args.terraform, args.provider_mirror,
+                                        unpacked_archive=args.unpacked_provider_archive)
+            print(json.dumps(receipt, sort_keys=True))
+            return 0
         return run(args.root, args.command, args.terraform, args.aws)
     except preflight.PreflightError as error:
         print("Stopped: " + str(error), file=sys.stderr)

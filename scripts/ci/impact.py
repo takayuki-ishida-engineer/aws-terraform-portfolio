@@ -361,7 +361,7 @@ class Terraform:
 
     def __init__(self, tree, mapping):
         self.configurations = sorted({posixpath.dirname(name) for name in tree.files
-                                      if name.startswith("infra/") and name.endswith(".tf")})
+                                      if name.startswith("infra/") and name.endswith((".tf", ".tf.json"))})
         fixed = mapping["configurations"]
         planned = mapping.get("planned_configurations", {})
         require(not set(fixed) & set(planned), "duplicate_planned_configuration")
@@ -372,10 +372,20 @@ class Terraform:
         self.dependents = collections.defaultdict(set)
         for config in self.configurations:
             for name in tree.under(config):
-                if not (name.endswith(".tf") or name.endswith(".tf.json") or name.endswith(".tftest.hcl")):
+                if not name.endswith((".tf", ".tf.json", ".tftest.hcl")) or self.configuration_of(name) != config:
                     continue
                 base = config if name.endswith(".tftest.hcl") else posixpath.dirname(name)
-                for value in SOURCE.findall(tree.read(name)):
+                text = tree.read(name)
+                if name.endswith(".tf.json"):
+                    try:
+                        modules = integration_catalog.strict_json(text).get("module", {})
+                        sources = [item["source"] for item in modules.values()]
+                    except (ValueError, AttributeError, KeyError, TypeError) as error:
+                        raise ImpactError("invalid_json_module_source:" + name) from error
+                    require(all(isinstance(value, str) for value in sources), "invalid_json_module_source:" + name)
+                else:
+                    sources = SOURCE.findall(text)
+                for value in sources:
                     if value.startswith("./") or value.startswith("../"):
                         target = posixpath.normpath(posixpath.join(base, value))
                         require(target in self.configurations, "module_source_not_a_configuration:" + name + ":" + value)
@@ -386,7 +396,7 @@ class Terraform:
 
     def configuration_of(self, path):
         owners = [config for config in self.configurations if path.startswith(config + "/")]
-        return owners[0] if owners else None
+        return max(owners, key=len, default=None)
 
     def all_dependents(self, config):
         seen, queue = set(), list(self.dependents.get(config, ()))
@@ -447,8 +457,10 @@ def changed_lines(base_tree, head_tree, path):
 
 
 class Analysis:
-    def __init__(self, head_tree, base_tree=None):
+    def __init__(self, head_tree, base_tree=None, *, main_proposal=None, permanent_rows=None):
         self.head, self.base = head_tree, base_tree
+        self.main_proposal = main_proposal
+        self.permanent_rows = permanent_rows
         self.mapping = load_map(head_tree)
         self.steps = Steps(head_tree, self.mapping)
         self.terraform = Terraform(head_tree, self.mapping)
@@ -497,7 +509,17 @@ class Analysis:
         require(COUNTS_FILE in self.head.fileset, "counts_file_missing")
         try:
             counts = expected_counts.parse(self.head.read(COUNTS_FILE))["suites"]
-            if self.base is not None:
+            if self.permanent_rows is not None:
+                from main_fu_registry import as_selection
+                self.fragments = as_selection(self.permanent_rows)
+            elif self.main_proposal is not None:
+                from datetime import datetime, timezone
+                from main_fu_registry import active_registry, as_selection
+                event_head, tested_tree = self.main_proposal
+                rows = active_registry(self.base, self.head, base_ref="main", event_head=event_head,
+                                       tested_tree=tested_tree, now=datetime.now(timezone.utc))
+                self.fragments = as_selection(rows)
+            elif self.base is not None:
                 self.fragments = integration_catalog.base_fragments(self.base, self.head, self.mapping, counts)
             else:
                 # No independently identified base: do not accept any new registration.
@@ -580,9 +602,19 @@ class Analysis:
         return [step_id for step_id in self.steps.order if step_id in selected]
 
     def select(self, changes):
-        require(len(changes) <= self.mapping["max_changed_files"],
-                "too_many_changed_files:%d>%d (GitHub path filters evaluate at most 300; split the pull request)"
-                % (len(changes), self.mapping["max_changed_files"]))
+        large_decision = None
+        if len(changes) > self.mapping["max_changed_files"]:
+            require(self.main_proposal is not None and self.base is not None,
+                    "too_many_changed_files:%d>%d (protected main large FULL authorization required)"
+                    % (len(changes), self.mapping["max_changed_files"]))
+            from datetime import datetime, timezone
+            from main_fu_registry import LARGE_FULL_ANCHOR, large_full_scope
+            event_head, tested_tree = self.main_proposal
+            try:
+                large_decision = large_full_scope(self.base, self.head, event_head=event_head,
+                    tested_tree=tested_tree, changes=changes, now=datetime.now(timezone.utc))
+            except (integration_catalog.CatalogError, ValueError, TypeError) as error:
+                raise ImpactError(str(error)) from error
         rows, unmapped, chosen, risks = [], [], set(), collections.defaultdict(list)
         counts = {"changed_suites": [], "approved_reductions": []}
         for status, path in changes:
@@ -610,7 +642,11 @@ class Analysis:
             definitions, notes = changed_step_definitions(self.steps, self.base, self.mapping, self.selectable)
             chosen |= definitions
         selected = self.expand(chosen)
-        automatic = any(matches(path, self.full_ci_paths()) for path in changed_paths)
+        if large_decision:
+            selected = list(self.selectable)
+            notes.append("Exact protected main large FULL: " + large_decision)
+            risks["protected-main-large-full"].append(LARGE_FULL_ANCHOR)
+        automatic = large_decision is not None or any(matches(path, self.full_ci_paths()) for path in changed_paths)
         required = bool(risks)
         return {"selected": selected, "always": self.always,
                 "skipped": [step_id for step_id in self.selectable if step_id not in selected],
@@ -808,6 +844,36 @@ def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
         report["owner_dispatch_required"] = False
 
 
+def protected_main_analysis(base, head, *, event_head=None, tested_tree=None):
+    from main_fu_registry import ANCHOR, permanent_registry, source_full_anchor
+
+    base_tree, head_tree = Tree(base), Tree(head)
+    rows = permanent_registry(base_tree, head_tree)
+    if rows is not None:
+        return Analysis(head_tree, base_tree, permanent_rows=rows)
+    require(event_head or not source_full_anchor(base_tree), "main_fu_full_pending_pr_required")
+    proposal = (event_head, tested_tree) if event_head and ANCHOR in base_tree.fileset else None
+    return Analysis(head_tree, base_tree, main_proposal=proposal)
+
+
+def repository_analysis():
+    """Use a protected main merge parent for the regular hosted map check."""
+    from main_fu_registry import ANCHOR, main_pull
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+        pull = event["pull_request"]
+        expected_head = pull["head"]["sha"]
+        if pull["base"]["ref"] == "main":
+            base, head = merge_changes(expected_head)
+            if ANCHOR in Tree(base).fileset and main_pull(base, expected_head):
+                tested_tree = git("rev-parse", "--verify", head + "^{tree}").strip()
+                return protected_main_analysis(base, head, event_head=expected_head, tested_tree=tested_tree)
+    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        from integration_evidence import comparison_base
+        return protected_main_analysis(comparison_base(REPO), "HEAD")
+    return Analysis(Tree())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -839,10 +905,18 @@ def main(argv=None):
             else:
                 base, head = merge_changes(args.event_head)
             base_tree = Tree(base)
-            analysis = Analysis(Tree(head), base_tree)
             tested_tree = git("rev-parse", "--verify", head + "^{tree}").strip()
+            from main_fu_registry import ANCHOR, main_pull
+            analysis = (protected_main_analysis(base, head, event_head=args.event_head, tested_tree=tested_tree)
+                        if not args.base and ANCHOR in base_tree.fileset and main_pull(base, args.event_head)
+                        else Analysis(Tree(head), base_tree))
             changes = diff(base, head)
             report = {"base": base, "head": head, "tested_tree": tested_tree, **analysis.select(changes)}
+            if analysis.main_proposal:
+                require("integration_contracts" in report["selected"], "main_fu_contracts_not_selected")
+                report["full_ci_required"] = True
+                report["high_risk"]["main-fu-registry"] = [ANCHOR]
+                report["owner_dispatch_required"] = not report["full_ci_automatic"]
             if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" and not args.base:
                 pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
                 require(pull["base"]["sha"] == base and pull["head"]["sha"] == args.event_head, "integration_event_parent_mismatch")
@@ -867,7 +941,7 @@ def main(argv=None):
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
                     output.write(text)
         elif args.command == "check":
-            analysis = Analysis(Tree())
+            analysis = repository_analysis()
             print(json.dumps({"status": "passed", "tracked_files_mapped": analysis.coverage(),
                               "configurations": len(analysis.terraform.configurations),
                               "selectable_steps": len(analysis.selectable), "always_steps": len(analysis.always)}))
