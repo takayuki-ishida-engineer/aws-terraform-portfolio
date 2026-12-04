@@ -71,3 +71,11 @@ output "interface_version" {
   description = "Candidate extension interface version; V1-C01 still requires review acceptance before merge."
   value       = 1
 }
+
+output "subnet_az_ids" {
+  description = "Provider-observed Availability Zone IDs keyed by existing subnet identities."
+  value = {
+    private = tomap({ for key, subnet in aws_subnet.private : key => subnet.availability_zone_id })
+    public  = tomap({ for key, subnet in aws_subnet.public : key => subnet.availability_zone_id })
+  }
+}

@@ -1,0 +1,5 @@
+# Protected bootstrap owns the CRDs and the ClusterIssuer objects.
+crds:
+  enabled: false
+  keep: true
+disableAutoApproval: true

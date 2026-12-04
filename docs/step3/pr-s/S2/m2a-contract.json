@@ -1,0 +1,87 @@
+{
+  "fu": "S2",
+  "writer": "PR-S",
+  "stage": "M2A_DRAFT",
+  "purpose": "IAM、Identity Center、F6 / F10（access Root）",
+  "roots": [
+    "access"
+  ],
+  "modules": {
+    "org_guardrail_policies": {
+      "fu": "S2",
+      "root": "access",
+      "blocked_fields": [
+        "organizations_readonly_identity",
+        "identity_center_assignment_and_boundary",
+        "no_organization_creation_or_attachment"
+      ],
+      "resources": [
+        "aws_organizations_policy.guardrail"
+      ]
+    }
+  },
+  "cross_contracts": "SEC-01, IFC-01",
+  "open_gates": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-07"
+  ],
+  "original_start_gate": "B-05",
+  "binding_inputs": [
+    {
+      "root": "access",
+      "name": "identity_center.instance_arn",
+      "type": "ARN (external prerequisite)",
+      "reason": "pre-existing external instance",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "access",
+      "name": "permission_boundary_statements",
+      "type": "IAM policy document",
+      "reason": "exact statements per automation role",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E016",
+    "E018",
+    "E020",
+    "E022",
+    "E024",
+    "E026",
+    "E028",
+    "E030",
+    "E032",
+    "E034",
+    "E036",
+    "E038",
+    "E040",
+    "E042",
+    "E044",
+    "E046",
+    "E081"
+  ],
+  "original_test_requirements": [
+    "IX-01",
+    "KR-07",
+    "OP-02",
+    "OP-03",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-03",
+    "SC-06"
+  ],
+  "witnesses_pending": [
+    "AUD-43",
+    "AUD-45",
+    "AUD-65",
+    "AUD-82",
+    "G3-011"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

@@ -1,0 +1,51 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, ruleset = string, database_name = string, table_name = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-quality\" && var.configuration.ruleset == \"Rules = [RowCount > 0]\" && var.configuration.database_name == \"fixture_db\" && var.configuration.table_name == \"fixture_table\")}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
+      }
+    }
+  },
+  "resource": {
+    "aws_glue_data_quality_ruleset": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "name": "${each.value.name}",
+        "ruleset": "${each.value.ruleset}",
+        "target_table": {
+          "database_name": "${each.value.database_name}",
+          "table_name": "${each.value.table_name}",
+          "catalog_id": "${var.scope.account_id}"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-data-quality-ruleset\")}",
+          "service": "glue"
+        }
+      }
+    }
+  },
+  "output": {
+    "ruleset_arn": {
+      "value": "${try(aws_glue_data_quality_ruleset.this[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-quality\" && var.configuration.ruleset == \"Rules = [RowCount > 0]\" && var.configuration.database_name == \"fixture_db\" && var.configuration.table_name == \"fixture_table\")}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+  }
+}

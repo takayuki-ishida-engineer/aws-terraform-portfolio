@@ -1,0 +1,44 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "S7",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "network-protection"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S7/catalog-contract",
+      "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
+      "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/network_firewall/tests/q2r_residual_mock.tftest.hcl::residual_positive",
+      "infra/modules/network_firewall/tests/q2r_residual_mock.tftest.hcl::residual_unqualified_input_rejected"
+    ]
+  },
+  "annex_test_ids": [
+    "KR-10",
+    "P6-01",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-05",
+    "SC-06",
+    "SC-07",
+    "SC-08"
+  ],
+  "witness_ids": [
+    "AUD-12",
+    "AUD-29",
+    "AUD-80",
+    "AUD-95",
+    "G2-007",
+    "G3-003"
+  ],
+  "gate_dependencies": [
+    "B-04",
+    "B-05",
+    "B-09"
+  ]
+}

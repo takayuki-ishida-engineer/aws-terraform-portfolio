@@ -1,0 +1,11 @@
+{
+  "fu": "S8",
+  "status": "BLOCKED",
+  "install": false,
+  "chart_blob_sha256": null,
+  "rendered_manifest_sha256": null,
+  "inputs": {
+    "namespace_enforcement": "restricted",
+    "fail_closed": true
+  }
+}

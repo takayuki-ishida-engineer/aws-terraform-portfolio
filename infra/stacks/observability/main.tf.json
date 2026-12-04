@@ -1,0 +1,56 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ amp_workspace = optional(object({ alias = string, kms_key_arn = string })), observability_alarms = optional(object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, action_arns = list(string), suppressor_arn = string })), log_detection = optional(object({ log_group_arn = string, detector_name = string, kms_key_arn = string })), synthetics_canary = optional(object({ name = string, bucket_location = string, code_bucket = string, code_key = string, code_version = string, execution_role_arn = string, runtime_version = string, private_subnet_ids = set(string), security_group_ids = set(string), endpoint = optional(string) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "module": {
+    "amp_workspace": {
+      "source": "../../modules/amp_workspace",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.amp_workspace, null)}"
+    },
+    "observability_alarms": {
+      "source": "../../modules/observability_alarms",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.observability_alarms, null)}"
+    },
+    "log_detection": {
+      "source": "../../modules/log_detection",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.log_detection, null)}"
+    },
+    "synthetics_canary": {
+      "source": "../../modules/synthetics_canary",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.synthetics_canary, null)}"
+    }
+  },
+  "output": {
+    "candidate_resources": {
+      "value": {
+        "amp_workspace": "${module.amp_workspace}",
+        "observability_alarms": "${module.observability_alarms}",
+        "log_detection": "${module.log_detection}",
+        "synthetics_canary": "${module.synthetics_canary}"
+      }
+    }
+  }
+}

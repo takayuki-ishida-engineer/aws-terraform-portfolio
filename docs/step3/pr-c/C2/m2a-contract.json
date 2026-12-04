@@ -1,0 +1,109 @@
+{
+  "fu": "C2",
+  "writer": "PR-C",
+  "stage": "M2A_DRAFT",
+  "purpose": "EKS：MNG ベース Node（Label のみ）、Karpenter（NodePool に Taint、Controller は MNG に固定、 settings.isolatedVPC=true ）、platform-addons Root（karpenter_prereqs、新規 Controller の IRSA Role）。metrics-server と CloudWatch Observability は Helm Chart を Argo CD で導入（Part 27.1）",
+  "roots": [
+    "platform",
+    "platform-addons"
+  ],
+  "modules": {
+    "karpenter_prereqs": {
+      "fu": "C2",
+      "root": "platform-addons",
+      "blocked_fields": [
+        "karpenter_chart_and_crds",
+        "closed_controller_policy",
+        "regional_vpc_endpoints_and_event_sources"
+      ],
+      "resources": [
+        "aws_sqs_queue.this",
+        "aws_iam_role.this"
+      ]
+    }
+  },
+  "cross_contracts": "K8X-01, SUP-01",
+  "open_gates": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "B-02, B-03",
+  "binding_inputs": [
+    {
+      "root": "platform-addons",
+      "name": "chart_versions_and_digests",
+      "type": "per add-on chart/image digests",
+      "reason": "archives and child manifests",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "platform-addons",
+      "name": "protected_bootstrap_bundle_sha256",
+      "type": "sha256",
+      "reason": "produced by render",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "platform-addons",
+      "name": "identity_center_mapping",
+      "type": "Argo identity mapping",
+      "reason": "external prerequisite",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E009",
+    "E017",
+    "E018",
+    "E043",
+    "E044",
+    "E050",
+    "E055",
+    "E056",
+    "E057",
+    "E058",
+    "E059",
+    "E060",
+    "E072",
+    "E075",
+    "E091"
+  ],
+  "original_test_requirements": [
+    "AC-02",
+    "AC-03",
+    "AC-04",
+    "IX-03",
+    "KR-01",
+    "KR-02",
+    "KR-04",
+    "KR-06",
+    "KR-07",
+    "KR-08",
+    "KR-10",
+    "KR-11",
+    "OP-13",
+    "SC-04",
+    "SC-08",
+    "ST-08"
+  ],
+  "witnesses_pending": [
+    "AUD-11",
+    "AUD-24",
+    "AUD-58",
+    "AUD-61",
+    "AUD-68",
+    "AUD-85",
+    "AUD-91",
+    "G3-009",
+    "G3-015"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

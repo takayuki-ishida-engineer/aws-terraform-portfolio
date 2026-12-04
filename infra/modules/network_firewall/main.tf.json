@@ -1,0 +1,100 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0)}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_networkfirewall_firewall_policy": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "name": "${each.value.name}",
+        "firewall_policy": {
+          "stateless_default_actions": [
+            "aws:forward_to_sfe"
+          ],
+          "stateless_fragment_default_actions": [
+            "aws:forward_to_sfe"
+          ],
+          "stateful_rule_group_reference": {
+            "resource_arn": "${each.value.rule_group_arn}"
+          }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"nfw\", \"networkfirewall-firewall-policy\")}",
+          "service": "nfw"
+        }
+      }
+    },
+    "aws_networkfirewall_firewall": {
+      "this": {
+        "for_each": "${{}}",
+        "name": "${each.value.name}",
+        "vpc_id": "${each.value.vpc_id}",
+        "delete_protection": true,
+        "firewall_policy_arn": "${aws_networkfirewall_firewall_policy.this[each.key].arn}",
+        "dynamic": {
+          "subnet_mapping": {
+            "for_each": "${each.value.subnet_ids}",
+            "content": {
+              "subnet_id": "${subnet_mapping.value}"
+            }
+          }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"nfw\", \"networkfirewall-firewall\")}",
+          "service": "nfw"
+        }
+      }
+    },
+    "aws_networkfirewall_logging_configuration": {
+      "this": {
+        "for_each": "${{}}",
+        "firewall_arn": "${aws_networkfirewall_firewall.this[each.key].arn}",
+        "logging_configuration": {
+          "log_destination_config": [
+            {
+              "log_type": "FLOW",
+              "log_destination_type": "CloudWatchLogs",
+              "log_destination": {
+                "logGroup": "${each.value.flow_log_group}"
+              }
+            },
+            {
+              "log_type": "ALERT",
+              "log_destination_type": "CloudWatchLogs",
+              "log_destination": {
+                "logGroup": "${each.value.alert_log_group}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "output": {
+    "firewall_arn": {
+      "value": "${try(aws_networkfirewall_firewall.this[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0) ? var.configuration : null)}"
+  }
+}

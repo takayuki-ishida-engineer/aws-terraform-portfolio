@@ -1,0 +1,32 @@
+{
+  "fu": "A6",
+  "status": "BLOCKED",
+  "required_platform": "linux/amd64",
+  "new_images": {
+    "dbt": {
+      "digest": null,
+      "provenance": null
+    },
+    "flink": {
+      "digest": null,
+      "provenance": null
+    },
+    "spark": {
+      "digest": null,
+      "provenance": null
+    },
+    "synthetic-app": {
+      "digest": null,
+      "provenance": null
+    },
+    "operations-lambda": {
+      "digest": null,
+      "provenance": null
+    }
+  },
+  "legacy_ecr": {
+    "encryption": "AES256",
+    "immutable_tags": true,
+    "force_delete": false
+  }
+}

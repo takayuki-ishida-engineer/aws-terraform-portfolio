@@ -1,0 +1,71 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, kms_key_id = string, base_capacity = number, subnet_ids = list(string), security_group_ids = list(string), secret_key_id = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-warehouse\" && var.configuration.kms_key_id == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.base_capacity == 8 && var.configuration.secret_key_id == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && tolist(var.configuration.subnet_ids) == tolist([\"subnet-00000000\", \"subnet-00000001\", \"subnet-00000002\"]) && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]))}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
+      }
+    }
+  },
+  "resource": {
+    "aws_redshiftserverless_namespace": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "namespace_name": "${each.value.name}",
+        "kms_key_id": "${each.value.kms_key_id}",
+        "manage_admin_password": true,
+        "admin_password_secret_kms_key_id": "${each.value.secret_key_id}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"redshift\", \"redshiftserverless-namespace\")}",
+          "service": "redshift"
+        }
+      }
+    },
+    "aws_redshiftserverless_workgroup": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "workgroup_name": "${each.value.name}",
+        "base_capacity": "${each.value.base_capacity}",
+        "namespace_name": "${aws_redshiftserverless_namespace.this[each.key].namespace_name}",
+        "publicly_accessible": false,
+        "enhanced_vpc_routing": true,
+        "subnet_ids": "${each.value.subnet_ids}",
+        "security_group_ids": "${each.value.security_group_ids}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"redshift\", \"redshiftserverless-workgroup\")}",
+          "service": "redshift"
+        }
+      }
+    }
+  },
+  "output": {
+    "namespace_arn": {
+      "value": "${try(aws_redshiftserverless_namespace.this[\"candidate\"].arn, null)}"
+    },
+    "warehouse_ref": {
+      "value": {
+        "namespace_arn": "${try(aws_redshiftserverless_namespace.this[\"candidate\"].arn, null)}",
+        "workgroup_arn": "${try(aws_redshiftserverless_workgroup.this[\"candidate\"].arn, null)}",
+        "workgroup_name": "${try(aws_redshiftserverless_workgroup.this[\"candidate\"].workgroup_name, null)}"
+      }
+    }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-warehouse\" && var.configuration.kms_key_id == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.base_capacity == 8 && var.configuration.secret_key_id == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && tolist(var.configuration.subnet_ids) == tolist([\"subnet-00000000\", \"subnet-00000001\", \"subnet-00000002\"]) && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]))}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+  }
+}

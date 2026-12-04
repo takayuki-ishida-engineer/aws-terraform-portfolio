@@ -1,0 +1,65 @@
+{
+  "schema": "main-fu-feature-flags-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A5",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {
+    "compute.ec2_service": {
+      "type": "bool",
+      "defaults_dev_stg_prod": [
+        false,
+        false,
+        false
+      ],
+      "dependencies": [
+        "root ec2-service selected"
+      ],
+      "source": "Rev5 P07"
+    }
+  },
+  "operator_contracts": {
+    "ec2-service": [
+      {
+        "name": "asg_bounds",
+        "type": "min <= desired <= max (AUD-38)",
+        "status": "SPECIFIED",
+        "source": "RC-03 §6"
+      },
+      {
+        "name": "schedule",
+        "type": "America/Toronto weekdays 08:00 / 19:00",
+        "status": "SPECIFIED",
+        "source": "PLAN-02 RB-05"
+      },
+      {
+        "name": "patch_group",
+        "type": "naming rule",
+        "status": "SPECIFIED",
+        "source": "RB-08"
+      },
+      {
+        "name": "ami_id",
+        "type": "AMI id from Packer",
+        "status": "OPEN_EVIDENCE",
+        "source": "build",
+        "open_reason": "image not built",
+        "required_evidence": "B-07 Packer/Ansible archives",
+        "owner": "A5",
+        "stop_gate": "M0 typed contract; before affected plan/activation",
+        "current_condition": "Operator value and independent identity evidence; no implicit existing resource change"
+      },
+      {
+        "name": "instance_type",
+        "type": "string",
+        "status": "OPEN_DESIGN_VALUE",
+        "source": "profile",
+        "open_reason": "value not fixed",
+        "required_evidence": "none (design value)",
+        "owner": "A5",
+        "stop_gate": "M0 typed contract; INT-00 where original gate requires; before affected plan/activation",
+        "current_condition": "No deployment default; explicit selected value, capability/quota/compatibility evidence; fixture only defaults"
+      }
+    ]
+  }
+}

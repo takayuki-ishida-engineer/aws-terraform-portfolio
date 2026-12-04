@@ -1,0 +1,94 @@
+{
+  "fu": "C4",
+  "writer": "PR-C",
+  "stage": "M2A_DRAFT",
+  "purpose": "API（V7-B/C/D、Backend mTLS）と Edge（CloudFront、WAF、Origin mTLS）",
+  "roots": [
+    "api",
+    "edge"
+  ],
+  "modules": {
+    "cloudfront_distribution": {
+      "fu": "C4",
+      "root": "edge",
+      "blocked_fields": [
+        "origin_mtls_and_truststore",
+        "viewer_domain_and_us_east_1_certificate",
+        "uncached_authenticated_request_receipt"
+      ],
+      "resources": [
+        "aws_cloudfront_distribution.this"
+      ]
+    },
+    "waf_web_acl": {
+      "fu": "C4",
+      "root": "edge",
+      "blocked_fields": [
+        "regional_stage_identity",
+        "origin_bypass_coverage",
+        "no_bot_control_without_selection"
+      ],
+      "resources": [
+        "aws_wafv2_web_acl.this",
+        "aws_wafv2_web_acl_association.this"
+      ]
+    }
+  },
+  "cross_contracts": "PKI-01, SCP-01",
+  "open_gates": [
+    "B-05"
+  ],
+  "original_start_gate": "B-05",
+  "binding_inputs": [
+    {
+      "root": "edge",
+      "name": "custom_domain",
+      "type": "domain name",
+      "reason": "external prerequisite",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "edge",
+      "name": "viewer_certificate_arn",
+      "type": "ACM ARN in us-east-1 (RX-01)",
+      "reason": "external prerequisite",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E019",
+    "E020",
+    "E029",
+    "E030",
+    "E048",
+    "E049",
+    "E050",
+    "E051",
+    "E052",
+    "E053",
+    "E054",
+    "E076",
+    "E084"
+  ],
+  "original_test_requirements": [
+    "IX-02",
+    "OP-01",
+    "OP-02",
+    "OP-03",
+    "SC-03",
+    "SC-05"
+  ],
+  "witnesses_pending": [
+    "AUD-20",
+    "AUD-28",
+    "AUD-53",
+    "AUD-64",
+    "AUD-81",
+    "AUD-82",
+    "AUD-89"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

@@ -1,0 +1,180 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ redshift_serverless = optional(object({ name = string, kms_key_id = string, base_capacity = number, subnet_ids = list(string), security_group_ids = list(string), secret_key_id = string })), glue_catalog = optional(object({ database_name = string, location_uri = string })), emr_serverless = optional(object({ name = string, approved_release_label = string, subnet_ids = list(string), security_group_ids = list(string) })), mwaa_environment = optional(object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, startup_script = optional(object({ path = string, object_version = string })), subnet_ids = list(string), security_group_ids = list(string) })), glue_data_quality = optional(object({ name = string, ruleset = string, database_name = string, table_name = string })), opensearch = optional(object({ name = string, engine_version = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, master_role_arn = string, access_policy_json = string, instance_type = string, volume_size = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/data-warehouse/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/data-warehouse",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}",
+      "delivery": "${try(var.operator_inputs.mwaa_delivery, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "edge": "E014",
+            "source_phase": "network:ready",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "vpc_data_warehouse",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E041",
+            "source_phase": "kms:base",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "cmk_data_warehouse_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E042",
+            "source_phase": "access:base",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "access_data_warehouse_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "warehouse-ref@data-warehouse:base": {
+            "interface": "warehouse-ref",
+            "edge": "E070",
+            "source_phase": "data-warehouse:base",
+            "consumer_phase": "data-warehouse:mwaa-ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "mwaa-ref@data-warehouse:mwaa-ready": {
+            "interface": "mwaa-ref",
+            "edge": "E071",
+            "source_phase": "data-warehouse:mwaa-ready",
+            "consumer_phase": "data-warehouse:dag",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "dbt-execution-ref@platform-addons:workloads": {
+            "interface": "dbt-execution-ref",
+            "edge": "E072",
+            "source_phase": "platform-addons:workloads",
+            "consumer_phase": "data-warehouse:dag",
+            "predicate": "mwaa_dbt",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "data-route-ref@data-streaming:delivery": {
+            "interface": "data-route-ref",
+            "edge": "E073",
+            "source_phase": "data-streaming:delivery",
+            "consumer_phase": "data-warehouse:dag",
+            "predicate": "dag_stream_input",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E090",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "data-warehouse:base",
+            "predicate": "s3_data_warehouse",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "data-sink-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "warehouse-ref": {
+            "status": "PRODUCER_WIRED",
+            "value": "${module.composition.candidate_resources.redshift_serverless.warehouse_ref}",
+            "authority": "Requires independent edge-binding validation."
+          },
+          "mwaa-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    },
+    "candidate_mwaa_delivery": {
+      "value": "${module.composition.mwaa_delivery}"
+    }
+  },
+  "moved": [
+    {
+      "from": "module.redshift_serverless",
+      "to": "module.composition.module.redshift_serverless"
+    },
+    {
+      "from": "module.glue_catalog",
+      "to": "module.composition.module.glue_catalog"
+    },
+    {
+      "from": "module.emr_serverless",
+      "to": "module.composition.module.emr_serverless"
+    },
+    {
+      "from": "module.mwaa_environment",
+      "to": "module.composition.module.mwaa_environment"
+    },
+    {
+      "from": "module.glue_data_quality",
+      "to": "module.composition.module.glue_data_quality"
+    },
+    {
+      "from": "module.opensearch",
+      "to": "module.composition.module.opensearch"
+    }
+  ]
+}

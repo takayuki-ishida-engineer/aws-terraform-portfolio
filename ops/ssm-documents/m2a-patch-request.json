@@ -1,0 +1,15 @@
+{
+  "fu": "O5",
+  "status": "BLOCKED",
+  "document": "AWS-RunPatchBaseline",
+  "target_scope": "standalone-ec2",
+  "approved_patch_group": null,
+  "maintenance_window_id": null,
+  "maximum_errors": null,
+  "excluded": [
+    "MNG",
+    "Karpenter",
+    "unapproved repository"
+  ],
+  "enabled": false
+}

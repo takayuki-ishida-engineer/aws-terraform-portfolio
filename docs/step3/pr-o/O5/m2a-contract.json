@@ -1,0 +1,86 @@
+{
+  "fu": "O5",
+  "writer": "PR-O",
+  "stage": "M2A_DRAFT",
+  "purpose": "ssm_operations：Patch、State、Inventory、Maintenance Window、EC2 の停止 Schedule",
+  "roots": [
+    "ops-automation",
+    "ec2-service"
+  ],
+  "modules": {
+    "ssm_operations": {
+      "fu": "O5",
+      "root": "ops-automation",
+      "blocked_fields": [
+        "os_repository_fqdn_list",
+        "ssm_patch_target_rbac",
+        "target_standalone_ec2_and_event_dedupe"
+      ],
+      "resources": [
+        "aws_scheduler_schedule.dev",
+        "aws_ssm_maintenance_window.this"
+      ]
+    }
+  },
+  "cross_contracts": "RBK-01",
+  "open_gates": [
+    "B-05"
+  ],
+  "original_start_gate": "V-01",
+  "binding_inputs": [
+    {
+      "root": "ops-automation",
+      "name": "runbook_iam",
+      "type": "per-runbook actions/resources/conditions",
+      "reason": "exact conditions",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "ops-automation",
+      "name": "approval_max_ttl_seconds",
+      "type": "integer",
+      "reason": "MASTER_POLICY v16.0 §17 permits approval TTL 1–900 seconds. Runtime store and exact policy readback remain blocked.",
+      "value": 900,
+      "status": "DRAFT_VALUE_FIXED"
+    },
+    {
+      "root": "ec2-service",
+      "name": "ami_id",
+      "type": "AMI id from Packer",
+      "reason": "image not built",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "ec2-service",
+      "name": "instance_type",
+      "type": "string",
+      "reason": "value not fixed",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E012",
+    "E035",
+    "E036",
+    "E045",
+    "E046",
+    "E066",
+    "E067",
+    "E087",
+    "E092"
+  ],
+  "original_test_requirements": [
+    "OP-14",
+    "SC-03",
+    "SC-05"
+  ],
+  "witnesses_pending": [
+    "AUD-37",
+    "AUD-38"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

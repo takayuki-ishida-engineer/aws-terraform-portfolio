@@ -1,0 +1,9 @@
+{
+  "schema": "main-fu-schedulers-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O7",
+  "authorizes_execution": false,
+  "activation": "DISABLED",
+  "schedule": [],
+  "remaining": "No scheduler selection inferred"
+}

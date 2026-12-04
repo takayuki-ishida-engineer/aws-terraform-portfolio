@@ -1,0 +1,47 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "A2",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "data-warehouse"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "A2/catalog-contract",
+      "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::bounded_synthetic_contract",
+      "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl::foreign_scope_refused",
+      "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
+      "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_OP11_SC09_AUD14_restore_and_duplicate_safe_replay",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_OP11_SC09_AUD14_reject_foreign_duplicate_or_tampered",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_migration_sql_is_scoped_and_manual",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_OP11_AUD48_bootstrap_replay_noop_and_historical_bytes",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_OP11_AUD48_midway_failure_rolls_back_schema_and_ledger",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_OP11_KR10_AUD77_distinct_expected_roles_with_verified_tls",
+      "data/redshift-migrations/test_operation_contract.py::DatabaseWitnesses.test_OP11_KR10_AUD77_never_share_master_or_grants"
+    ]
+  },
+  "annex_test_ids": [
+    "OP-11",
+    "OP-12",
+    "SC-03",
+    "SC-04",
+    "SC-09"
+  ],
+  "witness_ids": [
+    "AUD-10",
+    "AUD-14",
+    "AUD-16",
+    "AUD-35",
+    "AUD-48",
+    "AUD-57"
+  ],
+  "gate_dependencies": [
+    "B-05",
+    "B-06"
+  ]
+}

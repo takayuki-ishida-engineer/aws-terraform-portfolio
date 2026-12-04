@@ -1,0 +1,39 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "O3",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "ops-automation"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O3/catalog-contract",
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_01",
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_02",
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_03",
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_O3_B05_04",
+      "docs/step3/pr-o/O3/b05_ddb_retention_contract.py::Draft.test_OP_12_AUD35_inventory_window_and_last_item_image"
+    ]
+  },
+  "annex_test_ids": [
+    "IX-04",
+    "OP-04",
+    "OP-05",
+    "OP-08",
+    "OP-12",
+    "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "Rev6 fixtures: PF-*",
+    "ST-06"
+  ],
+  "witness_ids": [
+    "AUD-31",
+    "AUD-35",
+    "AUD-70",
+    "AUD-94"
+  ],
+  "gate_dependencies": [
+    "B-05"
+  ]
+}

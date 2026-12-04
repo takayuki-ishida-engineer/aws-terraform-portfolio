@@ -1,0 +1,3 @@
+# The committed scope is synthetic. This file is a draft input example.
+# Keep operator context local and supply no credentials, state, or secret values.
+operator_inputs = null

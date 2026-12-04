@@ -1,0 +1,24 @@
+# O1 candidate values. Chart and image selection remain independently gated.
+alertmanager:
+  enabled: true
+prometheusOperator:
+  enabled: true
+prometheus:
+  enabled: true
+grafana:
+  enabled: false
+kubeStateMetrics:
+  enabled: true
+kube-state-metrics:
+  prometheusScrape: false
+  prometheus:
+    monitor:
+      enabled: true
+nodeExporter:
+  enabled: false
+defaultRules:
+  rules:
+    kubePrometheusNodeRecording: false
+    node: false
+    nodeExporterAlerting: false
+    nodeExporterRecording: false

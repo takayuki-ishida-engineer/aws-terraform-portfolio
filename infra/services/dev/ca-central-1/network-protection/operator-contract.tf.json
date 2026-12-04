@@ -1,0 +1,45 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ firewall_az_ids = optional(set(string)), route53_resolved_ip_validation = optional(bool), dns_firewall_domain_lists = optional(object({ allow = set(string), deny = set(string) })), nfw_stateful_domain_rules = optional(map(object({ domain = string, action = string }))), firewall_logging = optional(map(object({ destination_arn = string, retention_days = number }))) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "firewall_az_ids": {
+          "design_type": "array AZ ID (from network-v2)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.firewall_az_ids, null) != null}",
+          "status": "${try(var.operator_inputs.firewall_az_ids, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "route53_resolved_ip_validation": {
+          "design_type": "provider attribute (aws 6.72.0)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.route53_resolved_ip_validation, null) != null}",
+          "status": "${try(var.operator_inputs.route53_resolved_ip_validation, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "dns_firewall_domain_lists": {
+          "design_type": "object allow/deny lists",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "nfw_stateful_domain_rules": {
+          "design_type": "rule group definition",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "firewall_logging": {
+          "design_type": "destinations and retention",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    }
+  }
+}

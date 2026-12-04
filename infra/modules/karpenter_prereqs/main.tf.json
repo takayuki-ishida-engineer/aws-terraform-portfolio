@@ -1,0 +1,74 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string, node_profile = optional(object({ name = string, existing_node_role_name = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.queue_name == \"fixture-dev-karpenter\" && var.configuration.role_name == \"\" && var.configuration.exact_controller_trust_json == \"\" && var.configuration.queue_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.node_profile == null)}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_sqs_queue": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "name": "${each.value.queue_name}",
+        "kms_master_key_id": "${each.value.queue_key_arn}",
+        "message_retention_seconds": 300,
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"sqs\", \"sqs-queue\")}",
+          "service": "sqs"
+        }
+      }
+    },
+    "aws_iam_role": {
+      "this": {
+        "for_each": "${{}}",
+        "name": "${each.value.role_name}",
+        "assume_role_policy": "${each.value.exact_controller_trust_json}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"role\", \"iam-role\")}",
+          "service": "role"
+        }
+      }
+    },
+    "aws_iam_instance_profile": {
+      "node": {
+        "for_each": "${{}}",
+        "name": "${each.value.name}",
+        "role": "${each.value.existing_node_role_name}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"profile\", \"iam-instance-profile-node\")}",
+          "service": "profile"
+        }
+      }
+    }
+  },
+  "output": {
+    "controller_role_arn": {
+      "value": "${try(aws_iam_role.this[\"candidate\"].arn, null)}"
+    },
+    "interruption_queue_arn": {
+      "value": "${try(aws_sqs_queue.this[\"candidate\"].arn, null)}"
+    },
+    "instance_profile_name": {
+      "value": "${try(aws_iam_instance_profile.node[\"candidate\"].name, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.queue_name == \"fixture-dev-karpenter\" && var.configuration.role_name == \"\" && var.configuration.exact_controller_trust_json == \"\" && var.configuration.queue_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.node_profile == null) ? var.configuration : null)}"
+  }
+}

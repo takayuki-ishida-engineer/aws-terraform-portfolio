@@ -1,0 +1,10 @@
+{
+  "fu": "O2",
+  "schema": 1,
+  "source_revision": "741180aa36b8776c67c43ecb498085d266574e5a",
+  "suites": {
+    "fu_o2_fixture": {
+      "tests": 10
+    }
+  }
+}

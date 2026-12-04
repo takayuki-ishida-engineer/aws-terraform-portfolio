@@ -1,0 +1,131 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ audit_logging = optional(object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })), threat_detection = optional(object({ analyzer_name = string, approved_standard_arns = set(string), macie_enabled = optional(bool, false), securityhub_unified = optional(bool, true) })), security_lake = optional(object({ key_arn = string, registration_role_arn = string, retention_days = number })), private_ca = optional(object({ organization = string, common_name = string })), certificate_automation = optional(object({ domain_name = string })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/security-baseline/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/security",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E025",
+            "source_phase": "kms:base",
+            "consumer_phase": "security-baseline:base",
+            "predicate": "cmk_security_baseline_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E026",
+            "source_phase": "access:base",
+            "consumer_phase": "security-baseline:base",
+            "predicate": "access_security_baseline_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "pki-ref@security-baseline:base": {
+            "interface": "pki-ref",
+            "edge": "E047",
+            "source_phase": "security-baseline:base",
+            "consumer_phase": "security-baseline:certificate-ready",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E082",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "security-baseline:base",
+            "predicate": "s3_security_baseline",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "pki-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "certificate-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    }
+  },
+  "moved": [
+    {
+      "from": "module.audit_logging",
+      "to": "module.composition.module.audit_logging"
+    },
+    {
+      "from": "module.threat_detection",
+      "to": "module.composition.module.threat_detection"
+    },
+    {
+      "from": "module.security_lake",
+      "to": "module.composition.module.security_lake"
+    },
+    {
+      "from": "module.private_ca",
+      "to": "module.composition.module.private_ca"
+    },
+    {
+      "from": "module.certificate_automation",
+      "to": "module.composition.module.certificate_automation"
+    }
+  ]
+}

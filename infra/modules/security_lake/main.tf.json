@@ -1,0 +1,54 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ key_arn = optional(string), registration_role_arn = optional(string), retention_days = optional(number), mode = optional(string), org_trail_arn = optional(string), existing_ref = optional(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (((var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.registration_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-security-lake\" && var.configuration.retention_days == 30 && var.configuration.mode == \"create\" && var.configuration.org_trail_arn == \"arn:aws:cloudtrail:ca-central-1:000000000000:trail/fixture-org-trail\" && var.configuration.existing_ref == null) || (var.configuration.mode == \"existing\" && var.configuration.existing_ref == \"fixture-existing-security-lake\" && var.configuration.key_arn == null && var.configuration.registration_role_arn == null && var.configuration.retention_days == null && var.configuration.org_trail_arn == null) || (var.configuration.mode == \"disabled\" && var.configuration.existing_ref == null && var.configuration.key_arn == null && var.configuration.registration_role_arn == null && var.configuration.retention_days == null && var.configuration.org_trail_arn == null))))}",
+        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_securitylake_data_lake": {
+      "this": {
+        "for_each": "${try(var.configuration.mode, null) == \"create\" ? { candidate = var.configuration } : {}}",
+        "meta_store_manager_role_arn": "${each.value.registration_role_arn}",
+        "configuration": {
+          "region": "${var.scope.region}",
+          "encryption_configuration": [
+            {
+              "kms_key_id": "${each.value.key_arn}"
+            }
+          ],
+          "lifecycle_configuration": {
+            "expiration": {
+              "days": "${each.value.retention_days}"
+            }
+          }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"securitylake\", \"securitylake-data-lake\")}",
+          "service": "securitylake"
+        }
+      }
+    }
+  },
+  "output": {
+    "data_lake_arn": {
+      "value": "${try(aws_securitylake_data_lake.this[\"candidate\"].arn, null)}"
+    }
+  }
+}

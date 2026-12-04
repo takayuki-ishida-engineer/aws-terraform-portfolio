@@ -1,0 +1,102 @@
+{
+  "fu": "S7",
+  "writer": "PR-S",
+  "stage": "M2A_DRAFT",
+  "purpose": "dns_firewall、network_firewall（Module）",
+  "roots": [
+    "network-protection"
+  ],
+  "modules": {
+    "dns_firewall": {
+      "fu": "S7",
+      "root": "network-protection",
+      "blocked_fields": [
+        "domain_lists_and_false_positive_review",
+        "vpc_ownership"
+      ],
+      "resources": [
+        "aws_route53_resolver_firewall_domain_list.this",
+        "aws_route53_resolver_firewall_rule_group.this",
+        "aws_route53_resolver_firewall_rule.this",
+        "aws_route53_resolver_firewall_rule_group_association.this"
+      ]
+    },
+    "network_firewall": {
+      "fu": "S7",
+      "root": "network-protection",
+      "blocked_fields": [
+        "stateful_rule_approved_domains",
+        "bilateral_routes_and_sg",
+        "flow_alert_keys_and_retention"
+      ],
+      "resources": [
+        "aws_networkfirewall_firewall_policy.this",
+        "aws_networkfirewall_firewall.this",
+        "aws_networkfirewall_logging_configuration.this"
+      ]
+    }
+  },
+  "cross_contracts": "NFW-01, SEC-01",
+  "open_gates": [
+    "B-04",
+    "B-05",
+    "B-09"
+  ],
+  "original_start_gate": "B-04, B-05",
+  "binding_inputs": [
+    {
+      "root": "network-protection",
+      "name": "dns_firewall_domain_lists",
+      "type": "object allow/deny lists",
+      "reason": "exact domains per enabled flow",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "network-protection",
+      "name": "nfw_stateful_domain_rules",
+      "type": "rule group definition",
+      "reason": "exact FQDN and port per enabled flow",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "network-protection",
+      "name": "firewall_logging",
+      "type": "destinations and retention",
+      "reason": "per-resource key and retention",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E001",
+    "E002",
+    "E003",
+    "E004",
+    "E005",
+    "E027",
+    "E028",
+    "E083"
+  ],
+  "original_test_requirements": [
+    "KR-10",
+    "P6-01",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-05",
+    "SC-06",
+    "SC-07",
+    "SC-08"
+  ],
+  "witnesses_pending": [
+    "AUD-12",
+    "AUD-29",
+    "AUD-80",
+    "AUD-95",
+    "G2-007",
+    "G3-003"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

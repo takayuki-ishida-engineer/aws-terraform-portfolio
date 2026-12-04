@@ -1,0 +1,48 @@
+{
+  "schema": "main-fu-alerts-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "O2",
+  "authorizes_execution": false,
+  "signal_edges": [
+    {
+      "consumer": "observability:signals",
+      "edge_id": "E065",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "telemetry-ref",
+      "on_missing": "BLOCK",
+      "producer": "observability:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:dispatch",
+      "edge_id": "E067",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "signal-ref",
+      "on_missing": "BLOCK",
+      "producer": "observability:signals",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "ops_observability",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    }
+  ],
+  "notification_targets": [],
+  "activation": "BLOCKED_PENDING_SIGNAL_AND_TARGET_CONTRACT"
+}

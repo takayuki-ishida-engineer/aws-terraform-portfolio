@@ -1,0 +1,52 @@
+{
+  "schema": "main-fu-feature-flags-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "S2",
+  "authorizes_execution": false,
+  "effective_activation": "BLOCKED_PENDING_APPLICABLE_GATES",
+  "flag_definitions": {},
+  "operator_contracts": {
+    "access": [
+      {
+        "name": "identity_center",
+        "type": "identity-center-prerequisite-v2",
+        "status": "SPECIFIED",
+        "source": "restored RC-02 schema"
+      },
+      {
+        "name": "identity_center.instance_arn",
+        "type": "ARN (external prerequisite)",
+        "status": "OPEN_EXTERNAL_INPUT",
+        "source": "Owner",
+        "open_reason": "pre-existing external instance",
+        "required_evidence": "Identity Center instance evidence",
+        "owner": "Owner",
+        "stop_gate": "M0 typed contract; before affected plan/activation",
+        "current_condition": "Operator value and independent identity evidence; no implicit existing resource change"
+      },
+      {
+        "name": "operator_principal_arns",
+        "type": "array ARN (existing_input)",
+        "status": "SPECIFIED",
+        "source": "local.auto.tfvars"
+      },
+      {
+        "name": "bootstrap_admin_role_arn",
+        "type": "ARN (existing_input)",
+        "status": "SPECIFIED",
+        "source": "existing platform input"
+      },
+      {
+        "name": "permission_boundary_statements",
+        "type": "IAM policy document",
+        "status": "OPEN_EVIDENCE",
+        "source": "design",
+        "open_reason": "exact statements per automation role",
+        "required_evidence": "B-05 action/resource/condition matrix",
+        "owner": "S2",
+        "stop_gate": "INT-00 X01/X03; S2 pre-implementation",
+        "current_condition": "Protected boundary and trust model at INT-00; exact actions/resources/conditions before S2"
+      }
+    ]
+  }
+}

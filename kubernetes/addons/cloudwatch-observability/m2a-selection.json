@@ -1,0 +1,16 @@
+{
+  "fu": "O1",
+  "status": "BLOCKED",
+  "install": false,
+  "chart_blob_sha256": null,
+  "rendered_manifest_sha256": null,
+  "inputs": {
+    "aws_cloudwatch_observability_for": [
+      "ContainerInsights",
+      "container-logs"
+    ],
+    "otel_mode": false,
+    "kube_state_metrics": false,
+    "node_exporter": false
+  }
+}

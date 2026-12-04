@@ -1,0 +1,82 @@
+{
+  "fu": "O1",
+  "writer": "PR-O",
+  "stage": "M2A_DRAFT",
+  "purpose": "Observability：CloudWatch Observability Chart 7.0.1（Container Insights と Container Log。OTel Mode は無効で、kube-state-metrics と node-exporter を作らない）、kube-prometheus-stack 93.2.2（Prometheus Operator、Prometheus、Alertmanager、kube-state-metrics の唯一の所有者。node-exporter は無効）、Grafana 14.4.1、ADOT Collector、Datadog Operator（Datadog Profile）、AMP（選択式）、Kubernetes Event Collector（aws-for-fluent-bit 3.5.6）",
+  "roots": [
+    "observability"
+  ],
+  "modules": {
+    "amp_workspace": {
+      "fu": "O1",
+      "root": "observability",
+      "blocked_fields": [
+        "approved_collectors_and_datadog_endpoints"
+      ],
+      "resources": [
+        "aws_prometheus_workspace.this"
+      ]
+    }
+  },
+  "cross_contracts": "OBS-01, K8X-01",
+  "open_gates": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-06",
+    "B-07",
+    "B-09"
+  ],
+  "original_start_gate": "B-09, OD-R6-04",
+  "binding_inputs": [
+    {
+      "root": "observability",
+      "name": "investigations",
+      "type": "flag",
+      "reason": "ca-central-1 not documented (OD-R6-01)",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "observability",
+      "name": "datadog_site_and_fqdn",
+      "type": "site enum + exact FQDN list",
+      "reason": "feature-specific endpoints",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E033",
+    "E034",
+    "E065",
+    "E067",
+    "E086"
+  ],
+  "original_test_requirements": [
+    "AC-04",
+    "AC-09",
+    "IX-02",
+    "IX-03",
+    "KR-06",
+    "KR-09",
+    "SC-05",
+    "SC-06",
+    "SC-07"
+  ],
+  "witnesses_pending": [
+    "AUD-01",
+    "AUD-02",
+    "AUD-12",
+    "AUD-13",
+    "AUD-23",
+    "AUD-40",
+    "AUD-59",
+    "AUD-60",
+    "AUD-61",
+    "AUD-67",
+    "AUD-86"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

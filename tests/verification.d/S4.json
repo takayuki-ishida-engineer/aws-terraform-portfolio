@@ -1,0 +1,49 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "S4",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "security-baseline"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S4/catalog-contract",
+      "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::existing_guardduty_does_not_create",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_existing_without_reference",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::reject_unreviewed_standard",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected_services",
+      "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl::unified_and_strict_macie_are_explicit",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_documented_control_and_config_exclusions",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_substituted_regional_manifest_is_refused",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_unlisted_and_missing_support_never_enable",
+      "docs/step3/pr-s/S4/test_regional_control_binding.py::RegionalControl.test_reviewed_source_separates_region_standard_and_activation"
+    ]
+  },
+  "annex_test_ids": [
+    "AC-08",
+    "IX-01",
+    "IX-03",
+    "KR-06",
+    "OP-04",
+    "P6-01",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "SC-02"
+  ],
+  "witness_ids": [
+    "AUD-03",
+    "AUD-22",
+    "AUD-27",
+    "AUD-69",
+    "AUD-71"
+  ],
+  "gate_dependencies": [
+    "B-02",
+    "B-03",
+    "B-04",
+    "B-07"
+  ]
+}

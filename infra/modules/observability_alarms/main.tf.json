@@ -1,0 +1,72 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, action_arns = list(string), suppressor_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && length(var.configuration.action_arns) == 0 && can(regex(\"^arn:aws:cloudwatch:ca-central-1:000000000000:alarm:[a-z0-9-]+$\", var.configuration.suppressor_arn)))}",
+        "error_message": "Only scoped offline fixture input is admitted. Operational selection remains closed."
+      }
+    }
+  },
+  "resource": {
+    "aws_cloudwatch_metric_alarm": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "alarm_name": "${each.value.name}",
+        "namespace": "${each.value.namespace}",
+        "metric_name": "${each.value.metric_name}",
+        "dimensions": "${each.value.dimensions}",
+        "threshold": "${each.value.threshold}",
+        "period": 60,
+        "evaluation_periods": 3,
+        "comparison_operator": "GreaterThanThreshold",
+        "statistic": "Sum",
+        "treat_missing_data": "missing",
+        "actions_enabled": false,
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"alarm\", \"cloudwatch-metric-alarm\")}",
+          "service": "alarm"
+        }
+      }
+    },
+    "aws_cloudwatch_composite_alarm": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "alarm_name": "${\"${each.value.name}-composite\"}",
+        "alarm_rule": "${format(\"ALARM(%s)\", aws_cloudwatch_metric_alarm.this[each.key].arn)}",
+        "actions_enabled": false,
+        "alarm_actions": "${each.value.action_arns}",
+        "actions_suppressor": {
+          "alarm": "${each.value.suppressor_arn}",
+          "extension_period": 60,
+          "wait_period": 60
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"alarm\", \"cloudwatch-composite-alarm\")}",
+          "service": "alarm"
+        }
+      }
+    }
+  },
+  "output": {
+    "alarm_arn": {
+      "value": "${try(aws_cloudwatch_metric_alarm.this[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && length(var.configuration.action_arns) == 0 && can(regex(\"^arn:aws:cloudwatch:ca-central-1:000000000000:alarm:[a-z0-9-]+$\", var.configuration.suppressor_arn)) ? var.configuration : null)}"
+  }
+}

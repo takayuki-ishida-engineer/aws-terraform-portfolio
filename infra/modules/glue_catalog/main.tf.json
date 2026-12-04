@@ -1,0 +1,46 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ database_name = string, location_uri = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && can(regex(\"^s3://[a-z0-9][a-z0-9.-]+/[a-z0-9/_-]+/$\", var.configuration.location_uri)))}",
+        "error_message": "Only scoped offline fixture input is admitted. Operational selection remains closed."
+      }
+    }
+  },
+  "resource": {
+    "aws_glue_catalog_database": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "name": "${each.value.database_name}",
+        "location_uri": "${each.value.location_uri}",
+        "catalog_id": "${var.scope.account_id}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-catalog-database\")}",
+          "service": "glue"
+        }
+      }
+    }
+  },
+  "output": {
+    "database_arn": {
+      "value": "${try(aws_glue_catalog_database.this[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && can(regex(\"^s3://[a-z0-9][a-z0-9.-]+/[a-z0-9/_-]+/$\", var.configuration.location_uri)) ? var.configuration : null)}"
+  }
+}

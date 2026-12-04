@@ -1,0 +1,8 @@
+name: portfolio_warehouse
+version: "1.0.0"
+config-version: 2
+profile: portfolio_warehouse
+model-paths: ["models"]
+models:
+  portfolio_warehouse:
+    +materialized: view

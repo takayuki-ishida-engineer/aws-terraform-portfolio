@@ -25,3 +25,23 @@ moved {
   from = module.api_access_logs.aws_cloudwatch_log_group.this
   to   = module.http_api.aws_cloudwatch_log_group.this
 }
+
+moved {
+  from = module.artifact_bucket
+  to   = module.serverless_api.module.artifact_bucket
+}
+
+moved {
+  from = module.secret_metadata
+  to   = module.serverless_api.module.secret_metadata
+}
+
+moved {
+  from = module.lambda_workload
+  to   = module.serverless_api.module.lambda_workload
+}
+
+moved {
+  from = module.http_api
+  to   = module.serverless_api.module.http_api
+}

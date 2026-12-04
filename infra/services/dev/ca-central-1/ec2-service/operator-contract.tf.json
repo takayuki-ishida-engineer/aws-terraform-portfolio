@@ -1,0 +1,64 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ asg_bounds = optional(object({ min = number, desired = number, max = number })), schedule = optional(object({ timezone = string, start_cron = string, stop_cron = string, enabled = bool })), patch_group = optional(string), ami_id = optional(string), instance_type = optional(string) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+    },
+    "verified_ami": {
+      "type": "object({ manifest_json = string, manifest_sha256 = string })",
+      "default": null,
+      "description": "Exact manifest bytes with a digest obtained from independent review. Offline handoff."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "asg_bounds": {
+          "design_type": "min <= desired <= max (AUD-38)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.asg_bounds, null) != null}",
+          "status": "${try(var.operator_inputs.asg_bounds, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "schedule": {
+          "design_type": "America/Toronto weekdays 08:00 / 19:00",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.schedule, null) != null}",
+          "status": "${try(var.operator_inputs.schedule, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "patch_group": {
+          "design_type": "naming rule",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.patch_group, null) != null}",
+          "status": "${try(var.operator_inputs.patch_group, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "ami_id": {
+          "design_type": "AMI id from Packer",
+          "design_status": "INDEPENDENT_ARTIFACT_REVIEW_REQUIRED",
+          "bound": "${var.verified_ami != null}",
+          "status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "instance_type": {
+          "design_type": "string",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    },
+    "verified_ami": {
+      "value": {
+        "status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+        "activation": "BLOCKED",
+        "input": "${var.verified_ami == null ? null : { ami_id = local.ami_manifest.ami_id, architecture = local.ami_manifest.architecture, provenance_sha256 = local.ami_manifest.provenance_sha256, patch_manifest_sha256 = local.ami_manifest.patch_manifest_sha256 }}"
+      },
+      "precondition": {
+        "condition": "${var.verified_ami == null ? true : try(length(var.verified_ami.manifest_json) <= 16384 && sha256(var.verified_ami.manifest_json) == var.verified_ami.manifest_sha256 && local.ami_manifest.scope.project == var.scope.project && local.ami_manifest.scope.account_id == var.scope.account_id && local.ami_manifest.scope.region == var.scope.region && local.ami_manifest.scope.environment == var.scope.environment && local.ami_manifest.scope.partition == var.scope.partition && local.ami_manifest.schema == \"ec2-packer-ami-v1\" && can(regex(\"^ami-[0-9a-f]{17}$\", local.ami_manifest.ami_id)) && can(regex(\"^ami-[0-9a-f]{17}$\", local.ami_manifest.source_ami_id)) && local.ami_manifest.architecture == \"arm64\" && can(regex(\"^[0-9a-f]{64}$\", local.ami_manifest.patch_manifest_sha256)) && can(regex(\"^[0-9a-f]{64}$\", local.ami_manifest.provenance_sha256)) && (try(var.operator_inputs.ami_id, null) == null || var.operator_inputs.ami_id == local.ami_manifest.ami_id), false)}",
+        "error_message": "verified_ami requires the independently pinned, scoped manifest and exact artifact coordinates."
+      }
+    }
+  },
+  "locals": {
+    "ami_manifest": "${try(jsondecode(var.verified_ami.manifest_json), null)}"
+  }
+}

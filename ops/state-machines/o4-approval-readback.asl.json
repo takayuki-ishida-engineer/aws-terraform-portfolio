@@ -1,0 +1,63 @@
+{
+  "Comment": "Offline O4 projection of independently verified approval and execution readbacks.",
+  "StartAt": "CheckApproval",
+  "States": {
+    "CheckApproval": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {"Variable": "$.approval", "IsPresent": true},
+            {"Variable": "$.approval", "IsString": true},
+            {"Variable": "$.approval", "StringEquals": "CONSUMED_ONCE_VERIFIED"}
+          ],
+          "Next": "CheckExecution"
+        }
+      ],
+      "Default": "Blocked"
+    },
+    "CheckExecution": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {"Variable": "$.execution", "IsPresent": true},
+            {"Variable": "$.execution", "IsString": true},
+            {"Variable": "$.execution", "StringEquals": "Success"}
+          ],
+          "Next": "CompletedReadback"
+        },
+        {
+          "And": [
+            {"Variable": "$.execution", "IsPresent": true},
+            {"Variable": "$.execution", "IsString": true},
+            {
+              "Or": [
+                {"Variable": "$.execution", "StringEquals": "Pending"},
+                {"Variable": "$.execution", "StringEquals": "InProgress"},
+                {"Variable": "$.execution", "StringEquals": "Waiting"}
+              ]
+            }
+          ],
+          "Next": "WaitingForReadback"
+        }
+      ],
+      "Default": "Blocked"
+    },
+    "CompletedReadback": {
+      "Type": "Pass",
+      "Result": {"status": "EXECUTION_SUCCESS_READBACK", "side_effect": "PROHIBITED"},
+      "End": true
+    },
+    "WaitingForReadback": {
+      "Type": "Pass",
+      "Result": {"status": "EXECUTION_PENDING_READBACK", "side_effect": "PROHIBITED"},
+      "End": true
+    },
+    "Blocked": {
+      "Type": "Pass",
+      "Result": {"status": "BLOCKED", "side_effect": "PROHIBITED"},
+      "End": true
+    }
+  }
+}
