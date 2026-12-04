@@ -311,6 +311,7 @@ jobs:
             https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip \
             --output "$provenance_dir/terraform_1.17.0_linux_amd64.zip"
           python3 scripts/ci/integration_provenance.py --install "$provenance_dir"
+          printf 'binary=%s/bin/terraform\n' "$provenance_dir" >> "$GITHUB_OUTPUT"
 
       - name: Check repository formatting
         id: format
@@ -352,6 +353,7 @@ jobs:
           import test_ci_integration
           test_ci_integration.run_contract(load("ci_int_contract"))
           PYCI
+          python3 scripts/ci/p1_trust_tests.py
           python3 scripts/ci/pr_safety_workflow.py --check
           python3 scripts/ci/impact.py check
           python3 scripts/ci/safety_checks.py workflows
@@ -1099,6 +1101,8 @@ jobs:
               raise SystemExit("Actual Helm/schema/TLS/RBAC/mutation/evidence validation failed")
           print("Observed Kubernetes runtime checks (not Terraform native cases):", report)
           PYRUNTIME
+          python3 kubernetes/tests/check_runtime.py --np2b-offline --helm "$RUNNER_TEMP/v5-tools/helm"
+          python3 -m unittest discover -s kubernetes/tools -p test_rotation_receipts.py
 
       - name: Verify the Kubernetes runtime input builder, offline plan, read-only status, receipt safety foundation and fake apply engine (items 6c-A, 6c-B1, 6c-B3a, 6c-B3b-Apply-A)
         id: kubernetes_runtime_plan
@@ -1467,6 +1471,12 @@ jobs:
           # root with its committed values, the offline preflight and the S3 backend
           # examples in temporary copies. The live preflight is never run in CI.
           python3 scripts/local-workflow/test_local_workflow.py
+          python3 - <<'PYGUARD'
+          import sys, unittest
+          sys.path.insert(0, "scripts/local-workflow")
+          import test_b_close_endpoint_guard
+          unittest.main(module=test_b_close_endpoint_guard)
+          PYGUARD
           python3 scripts/local-workflow/check_committed_values.py --terraform terraform > "$RUNNER_TEMP/committed-values.json"
           python3 - <<'PY'
           import json
@@ -1522,8 +1532,14 @@ jobs:
 
       - name: Execute registered integration contracts (offline)
         id: integration_contracts
+        env:
+          MAIN_FU_TERRAFORM_BINARY: ${{ steps.terraform.outputs.binary }}
+          MAIN_FU_PROVIDER_ARCHIVE_URL: https://releases.hashicorp.com/terraform-provider-aws/6.72.0/terraform-provider-aws_6.72.0_linux_amd64.zip
         run: |
           set -euo pipefail
+          export MAIN_FU_PROVIDER_MIRROR
+          MAIN_FU_PROVIDER_MIRROR=$(mktemp -d "$RUNNER_TEMP/main-fu-provider-mirror.XXXXXX")
+          trap 'rm -rf -- "$MAIN_FU_PROVIDER_MIRROR"' EXIT
           python3 scripts/ci/integration_catalog.py run-contracts
 
       - name: Summarize actual validation results

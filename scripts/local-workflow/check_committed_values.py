@@ -541,11 +541,18 @@ def preflight_copy(name, root, terraform):
     """Run the offline preflight against a committed-files copy, then with local values."""
     with tempfile.TemporaryDirectory(prefix="." + name + "-committed-", dir=root.parent) as temporary:
         copy = Path(temporary)
+        backend_file = root / "backend.tf"
+        require(backend_file.is_file() and not backend_file.is_symlink() and
+                re.fullmatch(r"(?:[ \t]*#[^\n]*\n)*terraform\s*\{\s*backend\s+\"local\"\s*\{\s*\}\s*\}\s*",
+                             backend_file.read_text(encoding="utf-8")), "unexpected_console_backend:" + name)
+        # Keep the full input validation graph. Omit only the reviewed backend
+        # declaration from the console copy so no backend metadata is created.
         for source in list(root.glob("*.tf")) + [root / "terraform.tfvars", root / "features.auto.tfvars", root / ".terraform.lock.hcl"]:
-            if source.is_file():
+            if source != backend_file and source.is_file():
                 shutil.copy2(source, copy / source.name)
         env = clean_environment({"TF_DATA_DIR": str(copy / ".terraform")})
-        init = subprocess.run([terraform, "init", "-input=false", "-lockfile=readonly", "-no-color"], cwd=copy, env=env,
+        init = subprocess.run([terraform, "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color"],
+                              cwd=copy, env=env,
                               capture_output=True, text=True, check=False)
         require(init.returncode == 0, "copy_init_failed:" + name + ":" + init.stderr.strip()[:300])
         refused = preflight.preflight(name, terraform, live=False, env=env, root=copy)
@@ -560,6 +567,7 @@ def preflight_copy(name, root, terraform):
                 "synthetic_values_refused:" + name + ":" + ",".join(accepted["findings"]))
         values = preflight.effective_values(copy, terraform, env)
         require(values["project"] == "ciproj" and values["aws_account_id"] == ACCOUNT, "local_override_not_effective:" + name)
+        shutil.copy2(backend_file, copy / backend_file.name)
         backend = backend_examples(name, root, copy, terraform, env)
     return {"committed_values_refused": expected, "synthetic_local_values": "passed", "local_override_effective": True,
             "backend_examples": backend}

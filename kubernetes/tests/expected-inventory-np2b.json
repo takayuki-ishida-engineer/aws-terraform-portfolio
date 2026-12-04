@@ -1,0 +1,9 @@
+{
+  "contract_id": "np2b-v6",
+  "status": "BLOCKED_RENDER_REQUIRED",
+  "expected_objects": 67,
+  "expected_crd": 17,
+  "expected_non_crd": 50,
+  "expected_network_policies": 6,
+  "rendered_inventory": null
+}

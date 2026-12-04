@@ -1,0 +1,7 @@
+{
+  "contract_id": "np2b-v6",
+  "status": "BLOCKED_RENDER_REQUIRED",
+  "expected_stages": 9,
+  "stage_counts": null,
+  "stage_order_source": "kubernetes/tests/expected-stages.json"
+}

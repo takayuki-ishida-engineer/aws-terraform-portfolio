@@ -616,10 +616,93 @@ def contract_target(base_contract, changed_paths):
     raise CatalogError("NOT_REGISTERED:integration_contract_target")
 
 
+# The initial register uses only these previously approved RT/GUARD bytes.
+# The append-only GUARD roster remains subject to its existing rule after bootstrap.
+BOOTSTRAP_WRITER_PINS = {
+    'kubernetes/platform/istio/np2b-policies.yaml': ('RT-01', None, 'bb9645b51f45ddf8ad2c7269cb8fe6238647a5ea', '100644'),
+    'kubernetes/tests/check_runtime.py': ('RT-01', 'c9880e65c4603cfc1227a2e880977c760e7368fe', 'e38fc4cd0faab7f022f431aa5e725f39f476e210', '100644'),
+    'kubernetes/tests/expected-inventory-np2b.json': ('RT-01', None, '07ad9025754fca1873a325e21536660d0bf8f9cc', '100644'),
+    'kubernetes/tests/expected-np2b-offline.json': ('RT-01', None, '8c41c379bed836b273ba489165c62b4fab6ee318', '100644'),
+    'kubernetes/tests/expected-stages-np2b.json': ('RT-01', None, '2734fc0f79970797f3938d21d0493680206bd361', '100644'),
+    'kubernetes/tools/common.py': ('RT-01', 'fdeee69a0ab4a344c19b61eb1d906527f70375b6', '72e9e252aa0c2cdd73a406f55e870bb5509118c5', '100644'),
+    'kubernetes/tools/render.py': ('RT-01', '550884f5f24731ab2c15d8b57c1c0bcf0a30041d', '2054f56a85301f39dcabe13cf2a605c15746975b', '100644'),
+    'kubernetes/tools/rotation_receipts.py': ('RT-01', None, '81c0ae251c847ad86e552f9adb5a40883c8663be', '100644'),
+    'kubernetes/tools/test_rotation_receipts.py': ('RT-01', None, 'd90c9c414eab4d55f29f514206f8b076cf3594a5', '100644'),
+    'kubernetes/tools/validate.py': ('RT-01', '14419e5731cd6fd96ba5baf420675af500c64c84', 'd8f531ac291d1bb14fe75a839578396d12b6632b', '100644'),
+    'scripts/local-workflow/check_committed_values.py': ('GUARD-01', 'a9495898499a29c5e168279a3d7e67707c53d119', '719aca1cdd8bb56f1b26881977952f8e81363b55', '100644'),
+    'scripts/local-workflow/empty_bucket.py': ('GUARD-01', '8ef5e74fb69c45c39b307e8d9518d26f98ca1eed', '1ddce0d7321f7e7edfc1a35860f7349896778c1b', '100644'),
+    'scripts/local-workflow/handoff.py': ('GUARD-01', '972f9053a6e1192ff4e83cabc5ccabf29f2a272e', '7c3027dc0e2f53383d62e28f99cfb5fa42eaed67', '100644'),
+    'scripts/local-workflow/preflight.py': ('GUARD-01', '470011729905a0419ea9f844810c6f43707bc462', '484d8913d318065dc40ff3ea10550a5e0a5cbe71', '100644'),
+    'scripts/local-workflow/run.py': ('GUARD-01', 'cc5bd1e96e700702a35a63fe9840abe4ce596dd0', 'e1f6136febc8bee699bcb827b9bc352b66b2ff18', '100644'),
+    'scripts/local-workflow/test_b_close_endpoint_guard.py': ('GUARD-01', None, '9583103c86db3e19e7ff95b62105a5c14823fd8a', '100644'),
+    'scripts/local-workflow/test_guard_g2_004_adapter.py': ('GUARD-01', None, '32fc7cb27df8647155a282061f5d834f7ef7b131', '100644'),
+    'scripts/local-workflow/test_local_workflow.py': ('GUARD-01', '43072db23d1da3f4f9dc326a66206d874b310d96', 'da38835e2fddfb3d6aa374593bdbc23ccbdbf783', '100644'),
+}
+BOOTSTRAP_LOCK_ROOTS = {
+    'access',
+    'backup',
+    'data-streaming',
+    'data-warehouse',
+    'database',
+    'ec2-service',
+    'edge',
+    'kms',
+    'network-protection',
+    'observability',
+    'ops-automation',
+    'platform-addons',
+    'security-baseline',
+}
+
+
+def writer_catalog_bootstrap(root, base, head, changes):
+    """Check the finite writer-table add in the existing Closure requalification route."""
+    from integration_evidence import git_tree, repository_closure, require_current_requalification
+    from main_fu_registry import ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG
+
+    if WRITER_CATALOG not in changes or WRITER_CATALOG in base.fileset:
+        return False
+    locks = {f"infra/services/dev/ca-central-1/{service}/.terraform.lock.hcl"
+             for service in BOOTSTRAP_LOCK_ROOTS} & changes
+    bounded = changes & BOOTSTRAP_WRITER_PINS.keys()
+    workflows = {".github/workflows/pr-safety-ci.yml", ".github/workflows/terraform-offline-ci.yml"}
+    allowed = {WRITER_CATALOG, "tests/expected-counts.json"} | workflows | bounded | locks
+    require(not ({ANCHOR, LARGE_FULL_ANCHOR} & head.fileset)
+            and all(name in allowed or name.startswith("scripts/ci/") for name in changes),
+            "main_fu_bootstrap_scope")
+    # The old protected verifier can independently compare this same historical
+    # Closure delta. Hosted success does not issue its Owner/Security decision.
+    contract = strict_json(head.read(CONTRACT_PATH))
+    require(CONTRACT_PATH in changes
+            and WRITER_CATALOG in contract["core"]["closure"]["delta_blobs"],
+            "main_fu_bootstrap_closure_pin")
+    rules = strict_json(head.read(WRITER_CATALOG))["writer_catalog"]["rules"]
+    require(isinstance(rules, list) and len(rules) == 431, "main_fu_bootstrap_writer_rules")
+    protected = strict_json(base.read(CONTRACT_PATH))
+    require_current_requalification(protected, contract, protected_base=base.rev)
+    if bounded or locks:
+        before, after = git_tree(root, base.rev), git_tree(root, head.rev)
+        registered = contract["core"]["closure"]["delta_blobs"]
+        for name in sorted(bounded):
+            _, old_blob, new_blob, mode = BOOTSTRAP_WRITER_PINS[name]
+            require(before.get(name) == (None if old_blob is None else (mode, "blob", old_blob))
+                    and after.get(name) == (mode, "blob", new_blob) and registered.get(name) == new_blob,
+                    "main_fu_bootstrap_writer_pin:" + name)
+        qualified = protected["core"]["closure"]["qualified_terraform_lock_blobs"]
+        for name in sorted(locks):
+            entry = after.get(name)
+            require(name not in before and entry and entry[:2] == ("100644", "blob")
+                    and entry[2] in qualified and registered.get(name) == entry[2],
+                    "main_fu_bootstrap_lock_pin:" + name)
+    repository_closure(root, contract, current_base=base.rev)
+    return True
+
+
 def run_contracts():
     """Execute the exact INT witness, only when authorized by reviewed base.
     Ordinary main CI-FIX/GUARD with no INT/FU target performs a no-target inventory check.
     """
+    import os
     import subprocess
     import sys
     import unittest
@@ -630,9 +713,42 @@ def run_contracts():
     root = Path(__file__).resolve().parents[2]
     base = comparison_base(root)
     base_tree = impact.Tree(base)
+    from main_fu_registry import (ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG, active_registry, execute_registry,
+                                  main_pull, permanent_registry, source_full_anchor, validate_initial_anchors)
+    if ANCHOR in base_tree.fileset:
+        from datetime import datetime, timezone
+        event_head = (impact.git("rev-parse", "HEAD^2").strip()
+                      if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" else None)
+        pr_main = event_head and main_pull(base, event_head)
+        if pr_main or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+            head_tree = impact.Tree("HEAD")
+            rows = permanent_registry(base_tree, head_tree)
+            if rows is None and pr_main:
+                tested_tree = impact.git("rev-parse", "HEAD^{tree}").strip()
+                rows = active_registry(base_tree, head_tree, base_ref="main", event_head=event_head,
+                                       tested_tree=tested_tree, now=datetime.now(timezone.utc))
+            require(rows is not None or not source_full_anchor(base_tree), "main_fu_full_pending_pr_required")
+            if rows is not None:
+                results = execute_registry(root, rows)
+                print(json.dumps({"integration_contracts":"main-fu-registry","suites":results,"status":"passed"}, sort_keys=True))
+                return 0
     approved = strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {}
     changes = impact.diff(base, "HEAD")
-    target = contract_target(approved, [path for _, path in changes])
+    changed = {path for _, path in changes}
+    if changed & {ANCHOR, LARGE_FULL_ANCHOR}:
+        require(os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
+                and main_pull(base, impact.git("rev-parse", "HEAD^2").strip()), "main_fu_anchor_requires_main_pr")
+        validate_initial_anchors(base_tree, impact.Tree("HEAD"), changes)
+        print("integration_contracts: initial anchor shape checked; FU authorization awaits protected main")
+        return 0
+    if WRITER_CATALOG in changed:
+        event = os.environ.get("GITHUB_EVENT_NAME")
+        bootstrap_main = (event == "workflow_dispatch" or
+                          event == "pull_request" and main_pull(base, impact.git("rev-parse", "HEAD^2").strip()))
+        if bootstrap_main and writer_catalog_bootstrap(root, base_tree, impact.Tree("HEAD"), changed):
+            print("integration_contracts: writer inventory checked by Closure requalification")
+            return 0
+    target = contract_target(approved, changed)
     if target is None:
         print("integration_contracts: NO_ELIGIBLE_INT_TARGET; inventory checked; no FU acceptance")
         return 0

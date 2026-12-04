@@ -48,6 +48,60 @@ def historical_closure_fixture():
             yield root, contract, snapshot
 
 
+def registered_impact_inputs(*, cover_candidate=False):
+    from impact import Tree
+    from main_fu_registry import ANCHOR, DIRECTORIES, INVENTORY, WRITER_CATALOG, digest, draft_inventory, path
+    current = Tree()
+    rows = draft_inventory(current.read, current.fileset)
+    approved = {
+        "schema": "main-fu-source-full-v1",
+        "delta_sha256": "a" * 64,
+        "decision": "OD-TEST-SOURCE-REGISTRY",
+        "version": 1,
+        "expires_at": "2090-01-01T00:00:00+00:00",
+        "inventory_sha256": digest(current.read(INVENTORY)),
+        "authorized_rows": {
+            fu: {"status": "AUTHORIZED_FOR_FULL_CI", "gates": row["gates"],
+                 "fragment_sha256": {kind: digest(current.read(path(kind, fu))) for kind in DIRECTORIES}}
+            for fu, row in rows.items()
+        },
+        "exact_writers": {name: writer for name, writer in registered_fixture_paths(cover_candidate)},
+    }
+    text = json.dumps(approved)
+    return current.with_files({ANCHOR: text}), Tree(REVIEWED_MAIN).with_files({ANCHOR: text, WRITER_CATALOG: current.read(WRITER_CATALOG)})
+
+
+def registered_fixture_paths(cover_candidate):
+    from main_fu_registry import exclusive_writer, path, WRITER_CATALOG
+    root = Path(__file__).resolve().parents[2]
+    names = {path("verification", "A3")}
+    if cover_candidate:
+        output = subprocess.check_output(["git", "diff", "--name-only", REVIEWED_MAIN], text=True, cwd=root)
+        names.update(output.splitlines())
+    rules = json.loads((root / WRITER_CATALOG).read_bytes())["writer_catalog"]["rules"]
+    result = []
+    for name in sorted(names):
+        try:
+            result.append((name, exclusive_writer(rules, name)))
+        except CatalogError as error:
+            if not str(error).startswith(("main_fu_source_writer_unassigned:", "main_fu_source_writer_not_exclusive:")):
+                raise
+    return result
+
+
+@contextmanager
+def registered_impact_fixture(*, cover_candidate=False):
+    from unittest.mock import patch
+    from main_fu_registry import path
+    # Only event/object identities are synthetic. The production registry
+    # validates the exact candidate's inventory, tests, and fragments.
+    with (patch("main_fu_registry.candidate_delta", return_value="a" * 64),
+          patch("main_fu_registry.candidate_entries",
+                return_value=[[name, None, ("100644", "blob", "b" * 40)]
+                              for name, _ in registered_fixture_paths(cover_candidate)])):
+        yield
+
+
 class ExternalReferenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -147,6 +201,7 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             install_archive(self.archive, self.digest, self.root, self.root)
         self.assertEqual(occupied.read_bytes(), b"existing")
+
 
     def test_T145_protected_closure_transaction_identity(self):
         from copy import deepcopy
@@ -432,7 +487,7 @@ class TrustTests(unittest.TestCase):
                 rows["scripts/ci/unapproved-new-tool.py"] = ("100644", "blob", "f" * 40)
             return rows
         with self.assertRaisesRegex(EvidenceError, "unqualified_repository_delta"):
-            repository_closure(root, contract, tree_reader=changed_tree, current_base=REVIEWED_MAIN)
+            repository_closure(root, contract, tree_reader=changed_tree)
 
     def test_T28_fixed_finding_scope_and_reevaluation_trigger(self):
         self.assertTrue(security_reassessment(self.core, self.risk, self.now, self.now + timedelta(minutes=1)))
@@ -711,7 +766,20 @@ class CIFixTests(unittest.TestCase):
         with self.assertRaisesRegex(impact.ImpactError,"integration_full_required"):impact.integration_selection_gate("integration/step3","impl/int-00",None,[],{"full_ci_required":True})
     def test_T74_integration_step_reachable(self):
         import impact
-        a=impact.Analysis(impact.Tree());self.assertGreater(a.coverage(),0)
+        from main_fu_registry import all_paths
+        if not (all_paths() & impact.Tree().fileset):
+            a=impact.Analysis(impact.Tree());self.assertGreater(a.coverage(),0)
+            for path in ("infra/modules/context/main.tf","infra/catalog/dependencies.json","docs/step3/pr-c/C1/test_contract.py","tests/verification.d/C1.json","scripts/ci/integration_catalog.py"):
+                self.assertIn("integration_contracts",a.map_file(path)[0])
+            return
+        with self.assertRaisesRegex(impact.ImpactError, "unregistered_fragment_before_trusted_catalog"):
+            impact.Analysis(impact.Tree())
+        current, base = registered_impact_inputs(cover_candidate=True)
+        with registered_impact_fixture(cover_candidate=True):
+            a = impact.Analysis(current, base, main_proposal=("a" * 40, "b" * 40))
+        stable = impact.Tree(REVIEWED_MAIN)
+        self.assertGreater(impact.Analysis(stable, stable).coverage(), 0)
+        self.assertIn("integration_contracts", a.map_file("tests/verification.d/A3.json")[0])
         for path in ("infra/modules/context/main.tf","infra/catalog/dependencies.json","docs/step3/pr-c/C1/test_contract.py","tests/verification.d/C1.json","scripts/ci/integration_catalog.py"):
             self.assertIn("integration_contracts",a.map_file(path)[0])
     def test_T75_not_registered(self):
@@ -731,18 +799,64 @@ class CIFixTests(unittest.TestCase):
         self.assertNotIn("full_mode",steps);self.assertNotIn("storage_after_modules",steps["selectable"])
         steps["full_mode"]={"storage_after_modules":steps["full_only"].pop("storage_after_modules")}
         old=old.with_files({"scripts/ci/impact_map.json":json.dumps(legacy)})
-        a=impact.Analysis(old,old);b=impact.Analysis(cur,cur)
+        a = impact.Analysis(old, old)
+        from main_fu_registry import all_paths
+        # Integration contracts bind the F38 source inventory through the GUARD
+        # pin. The independently protected A2 delta excludes emulator changes.
+        expanded = {"account_policies", "iam", "reference", "lambda_workload", "integration_contracts"}
+        additional_by_path = {
+            "infra/modules/vpc/main.tf": {"integration_contracts"},
+            "infra/services/dev/ca-central-1/registry/main.tf": expanded,
+            "scripts/local-workflow/preflight.py": expanded,
+        }
+        if not (all_paths() & cur.fileset):
+            b = impact.Analysis(cur, cur)
+            for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
+                x=a.select([("M",path)]);y=b.select([("M",path)])
+                for key in ("full_ci_required", "high_risk"):
+                    self.assertEqual(x[key], y[key], (path, key))
+                self.assertEqual(set(y["selected"]), set(x["selected"]) | additional_by_path.get(path, set()), path)
+            # Guard-change detection stays content-sensitive on the current map:
+            # a synthetic real-operation line is detected; a benign line is not.
+            guard="scripts/local-workflow/preflight.py";text=cur.read(guard)
+            hit=impact.Analysis(cur.with_files({guard:text+"\nTOOL = \"terraform\"\n"}),cur).select([("M",guard)])
+            self.assertIn("real-operation-guard-change",hit["high_risk"]);self.assertTrue(hit["full_ci_required"])
+            quiet=impact.Analysis(cur.with_files({guard:text+"\n# benign comment\n"}),cur).select([("M",guard)])
+            self.assertNotIn("real-operation-guard-change",quiet["high_risk"])
+            self.assertEqual(quiet["high_risk"],y["high_risk"])
+            return
+        cur, protected = registered_impact_inputs()
+        proposal = ("a" * 40, "b" * 40)
+        with registered_impact_fixture():
+            b = impact.Analysis(cur, protected, main_proposal=proposal)
+        stable = impact.Tree(REVIEWED_MAIN)
+        readback = impact.Analysis(stable, stable)
         for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
-            x=a.select([("M",path)]);y=b.select([("M",path)])
-            for key in ("selected","full_ci_required","high_risk"):self.assertEqual(x[key],y[key],(path,key))
+            x = a.select([("M", path)])
+            protected_result = readback.select([("M", path)])
+            y = b.select([("M", path)])
+            for key in ("selected", "full_ci_required", "high_risk"):
+                self.assertEqual(x[key], protected_result[key], (path, key))
+            self.assertEqual(y["full_ci_required"], protected_result["full_ci_required"], path)
+            expected_risk = protected_result["high_risk"].copy()
+            if path == "scripts/local-workflow/preflight.py":
+                expected_risk["real-operation-guard-change"] = [path]
+            self.assertEqual(y["high_risk"], expected_risk, path)
+            self.assertEqual(set(protected_result["selected"]) - set(y["selected"]), set(), path)
+            self.assertEqual(set(y["selected"]) - set(protected_result["selected"]),
+                             additional_by_path.get(path, set()), path)
         # Guard-change detection stays content-sensitive on the current map:
         # a synthetic real-operation line is detected; a benign line is not.
         guard="scripts/local-workflow/preflight.py";text=cur.read(guard)
-        hit=impact.Analysis(cur.with_files({guard:text+"\nTOOL = \"terraform\"\n"}),cur).select([("M",guard)])
+        with registered_impact_fixture():
+            hit = impact.Analysis(cur.with_files({guard:text+"\nTOOL = \"terraform\"\n"}), cur,
+                                  main_proposal=proposal).select([("M",guard)])
         self.assertIn("real-operation-guard-change",hit["high_risk"]);self.assertTrue(hit["full_ci_required"])
-        quiet=impact.Analysis(cur.with_files({guard:text+"\n# benign comment\n"}),cur).select([("M",guard)])
+        with registered_impact_fixture():
+            quiet = impact.Analysis(cur.with_files({guard:text+"\n# benign comment\n"}), cur,
+                                    main_proposal=proposal).select([("M",guard)])
         self.assertNotIn("real-operation-guard-change",quiet["high_risk"])
-        self.assertEqual(quiet["high_risk"],y["high_risk"])
+        self.assertEqual(quiet["high_risk"], protected_result["high_risk"])
     def test_T77_forged_status_origin(self):
         s={"id":1,"context":premerge.CONTEXT,"creator":{"login":"github-actions[bot]"},"target_url":"https://github.com/fixture/portfolio/actions/runs/901/attempts/1"};self.api.statuses=[s]
         route="/actions/runs/901/attempts/1"

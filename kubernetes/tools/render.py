@@ -129,10 +129,107 @@ def render(d,tool,fixture=False):
   return x
  result=omit_null(result)
  return result,{'status':'rendered','runtime_contract_version':5,'image_lock_sha256':sha((ROOT/'kubernetes/images.lock.json').read_bytes()),'complete_v5':False,'actual_helm_renders':4,'helm_sha256':LOCK['helm']['binary_sha256'],'charts':{k:v['sha256'] for k,v in LOCK['charts'].items()},'input_sha256':sha(json.dumps(d,sort_keys=True,separators=(',',':')).encode()),'raw_chart_counts':raw_counts,'stages':{s:len(stages[s]) for s in order},'manifest_sha256':sha(json.dumps(result,sort_keys=True,separators=(',',':')).encode()),'resource_count':len(result)}
+def render_np2b_policies(project, bindings):
+    """Build the five successor policies as an isolated render fragment."""
+    from common import np2b_offline_inputs
+
+    names(project)
+    selectors, networks = np2b_offline_inputs(bindings)
+    source = ROOT / "kubernetes/platform/istio/np2b-policies.yaml"
+    template, = docs(source.read_text())
+    policies = []
+    for purpose, plan in template["policies"].items():
+        target = selectors[plan["target"]]
+        spec = {"podSelector": {"matchLabels": target["match_labels"]}, "policyTypes": []}
+        for direction, selector_key in (("ingress", "from"), ("egress", "to")):
+            if direction not in plan:
+                continue
+            spec["policyTypes"].append(direction.title())
+            rules = []
+            for rule in plan[direction]:
+                if "peer" in rule:
+                    peer = selectors[rule["peer"]]
+                    peers = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": peer["namespace"]}},
+                              "podSelector": {"matchLabels": peer["match_labels"]}}]
+                else:
+                    peers = [{"ipBlock": {"cidr": cidr}} for cidr in networks[rule["source"]]]
+                port = bindings["backend_port"] if rule["port"] == "backend" else rule["port"]
+                rules.append({selector_key: peers, "ports": [{"port": port, "protocol": rule["protocol"]}]})
+            spec[direction] = rules
+        policies.append(resource("NetworkPolicy", project + "-" + purpose, target["namespace"],
+                                 api="networking.k8s.io/v1", spec=spec))
+    from validate import verify_np2b_policies
+    verify_np2b_policies(policies, project, bindings)
+    return policies
+
+
+def render_np2b(legacy, bindings, tool):
+    """Render a complete offline successor from the pinned legacy charts."""
+    from validate import verify, verify_np2b_bundle
+
+    need(legacy.get("fixture") is True, "NP-2B fixture boundary")
+    project = legacy["runtime"]["project"]
+    need(bindings["backend_port"] == legacy["private_ingress"]["backend_target_port"], "NP-2B backend Service port")
+    policies = render_np2b_policies(project, bindings)
+    objects, receipt = render(legacy, tool, fixture=True)
+    verify(objects, legacy, fixture=True)
+    successor = copy.deepcopy(objects)
+    port_alignments = []
+    webhook_kinds = {"MutatingWebhookConfiguration", "ValidatingWebhookConfiguration"}
+    for obj in successor:
+        if obj["kind"] not in webhook_kinds:
+            continue
+        for webhook in obj["webhooks"]:
+            entry = webhook["clientConfig"]["service"]
+            need(entry.get("port", 443) == 443, "NP-2B unexpected webhook Service port")
+            entry["port"] = 443
+            port_alignments.append((entry["namespace"], entry["name"]))
+    # Retain the stage order, appending the new policy objects to mesh_security.
+    stages = dict(receipt["stages"])
+    end = 0
+    for stage, count in stages.items():
+        end += count
+        if stage == "mesh_security":
+            break
+    successor[end:end] = policies
+    stages["mesh_security"] += len(policies)
+    verify_np2b_bundle(successor, objects, project, bindings)
+    return successor, {"runtime_contract": "np2b-v6", "status": "OFFLINE_FIXTURE", "activation": "PAUSED",
+                       "stages": stages, "objects": len(successor), "webhook_refs": sorted(set(port_alignments)),
+                       "crd": sum(obj["kind"] == "CustomResourceDefinition" for obj in successor),
+                       "network_policies": sum(obj["kind"] == "NetworkPolicy" for obj in successor),
+                       "manifest_sha256": sha(json.dumps(successor, sort_keys=True, separators=(",", ":")).encode())}
+
+
 def main():
- a=argparse.ArgumentParser(description=__doc__);a.add_argument('--input',type=Path,required=True);a.add_argument('--helm',required=True);a.add_argument('--fixture',action='store_true');a.add_argument('--output',type=Path,required=True);args=a.parse_args()
- d=parse(args.input.read_text());result,evidence=render(d,args.helm,args.fixture)
- from validate import verify
- verify(result,d,args.fixture)
- args.output.write_text(json.dumps({'apiVersion':'v1','kind':'List','items':result},indent=2)+'\n');print(json.dumps(evidence,indent=2))
-if __name__=='__main__':main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--helm", required=True)
+    parser.add_argument("--fixture", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--np2b-offline-input", type=Path)
+    modes.add_argument("--np2b-receipt", type=Path)
+    parser.add_argument("--np2b-receipt-sha256")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    data = parse(args.input.read_text())
+    need(bool(args.np2b_receipt_sha256) == bool(args.np2b_receipt), "NP-2B receipt requires a fixed digest")
+    if args.np2b_receipt:
+        from common import np2b_scoped_fixture
+        need(args.fixture, "NP-2B requires explicit fixture mode")
+        bound = np2b_scoped_fixture(data, parse(args.np2b_receipt.read_text()), args.np2b_receipt_sha256)
+        result, evidence = render_np2b(data, bound, args.helm)
+        evidence["fixture_receipt_sha256"] = args.np2b_receipt_sha256
+    elif args.np2b_offline_input:
+        need(args.fixture, "NP-2B requires explicit fixture mode")
+        result, evidence = render_np2b(data, parse(args.np2b_offline_input.read_text()), args.helm)
+    else:
+        result, evidence = render(data, args.helm, args.fixture)
+        from validate import verify
+        verify(result, data, args.fixture)
+    args.output.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": result}, indent=2) + "\n")
+    print(json.dumps(evidence, indent=2))
+
+
+if __name__ == "__main__":
+    main()

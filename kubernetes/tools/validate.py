@@ -219,3 +219,109 @@ def verify(objects,d,fixture=False):
  need(obj('Namespace',ING)['metadata']['labels']['portfolio.runtime/ingress']=='true','guarded ingress namespace')
  need(obj('ServiceAccount',N['app_service_account'],APP)['automountServiceAccountToken'] is False,'application ServiceAccount without token')
  return len(objects)
+
+
+def verify_np2b_policies(policies, project, bindings):
+    """Independently prove the successor's exact peer/port/target inventory."""
+    from common import np2b_offline_inputs
+
+    selectors, cidrs = np2b_offline_inputs(bindings)
+
+    def label_pair(name):
+        row = selectors[name]
+        return row["namespace"], row["match_labels"]
+
+    def pod(name):
+        namespace, labels = label_pair(name)
+        return {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": namespace}},
+                "podSelector": {"matchLabels": labels}}
+
+    def ipblocks(name):
+        return [{"ipBlock": {"cidr": cidr}} for cidr in cidrs[name]]
+
+    expected = {
+        "app-egress": ("app", "Egress", [([pod("resolver")], "UDP", 53), ([pod("resolver")], "TCP", 53),
+                                        ([pod("istiod")], "TCP", 15012)]),
+        "resolver-ingress": ("resolver", "Ingress", [([pod("app")], "UDP", 53), ([pod("app")], "TCP", 53)]),
+        "istiod-ingress": ("istiod", "Ingress", [([pod("app")], "TCP", 15012),
+                           (ipblocks("eks_cluster_subnet_cidrs"), "TCP", 15017)]),
+        "gateway-nlb-ingress": ("gateway", "Ingress", [(ipblocks("nlb_subnet_cidrs"), "TCP", bindings["backend_port"])]),
+        "controller-webhook-ingress": ("controller", "Ingress", [(ipblocks("eks_cluster_subnet_cidrs"), "TCP", 9443)]),
+    }
+    actual = {}
+    for obj in policies:
+        api, kind, ns, name = identity(obj)
+        need(api == "networking.k8s.io/v1" and kind == "NetworkPolicy" and name not in actual,
+             "NP-2B policy identity")
+        actual[name] = obj
+    need(set(actual) == {project + "-" + key for key in expected}, "NP-2B exact policy set")
+    for key, (role, direction, flows) in expected.items():
+        name = project + "-" + key
+        namespace, labels = label_pair(role)
+        item = actual[name]
+        peer_field = "from" if direction == "Ingress" else "to"
+        rules = [{peer_field: peers, "ports": [{"protocol": proto, "port": port}]} for peers, proto, port in flows]
+        need(item["metadata"] == {"name": name, "namespace": namespace}
+             and item["spec"] == {"podSelector": {"matchLabels": labels}, "policyTypes": [direction],
+                                  direction.lower(): rules}, "NP-2B exact policy " + key)
+    structural(policies)
+    return len(policies)
+
+
+def verify_np2b_bundle(objects, legacy, project, bindings):
+    """Prove successor inventory and compare unaffected objects to verified v5."""
+    expected = parse((ROOT / "kubernetes/tests/expected-inventory-np2b.json").read_text())
+    need(len(objects) == expected["expected_objects"] and
+         sum(o["kind"] == "CustomResourceDefinition" for o in objects) == expected["expected_crd"] and
+         sum(o["kind"] == "NetworkPolicy" for o in objects) == expected["expected_network_policies"], "NP-2B object totals")
+    base = {identity(o): o for o in legacy}
+    after = {identity(o): o for o in objects}
+    need(len(after) == len(objects) and set(base) <= set(after), "NP-2B preservation and no duplicate")
+    verify_np2b_policies([obj for key, obj in after.items() if key not in base], project, bindings)
+    expected_targets = {"istio-system": 15017, "kube-system": 9443}
+    services = {(o["metadata"]["namespace"], o["metadata"]["name"]): o for o in legacy if o["kind"] == "Service"}
+    deployments = {
+        (o["metadata"]["namespace"], o["metadata"]["name"]): o for o in legacy if o["kind"] == "Deployment"
+    }
+    runtime_names = names(project)
+    workload_identities = {
+        "istiod": ("istio-system", "istiod-" + runtime_names["revision"]),
+        "controller": ("kube-system", "aws-load-balancer-controller"),
+        "gateway": (runtime_names["ingress_namespace"], runtime_names["gateway"]),
+    }
+    for role, subject in workload_identities.items():
+        selector = bindings["selectors"][role]
+        need(selector["namespace"] == subject[0] and subject in deployments, "NP-2B exact workload " + role)
+        matching = [key for key, deployment in deployments.items() if key[0] == subject[0]
+                    and all(deployment["spec"]["template"]["metadata"]["labels"].get(k) == v
+                            for k, v in selector["match_labels"].items())]
+        need(matching == [subject], "NP-2B selector does not identify exactly one workload " + role)
+    seen = set()
+    for key, before_obj in base.items():
+        actual = after[key]
+        expected_obj = copy.deepcopy(before_obj)
+        if actual["kind"] in {"MutatingWebhookConfiguration", "ValidatingWebhookConfiguration"}:
+            for webhook in expected_obj["webhooks"]:
+                entry = webhook["clientConfig"]["service"]
+                ns, name = entry["namespace"], entry["name"]
+                need(ns in expected_targets and (ns, name) in services, "NP-2B exact webhook Service")
+                service = services[(ns, name)]["spec"]
+                ports = [row for row in service["ports"] if row["port"] == 443]
+                need(len(ports) == 1 and ports[0].get("protocol", "TCP") == "TCP", "NP-2B exact Service port")
+                target = ports[0]["targetPort"]
+                selected = [dep["spec"]["template"] for (namespace, _), dep in deployments.items()
+                            if namespace == ns and service.get("selector") and
+                            all(dep["spec"]["template"]["metadata"]["labels"].get(k) == v
+                                for k, v in service["selector"].items())]
+                need(len(selected) == 1, "NP-2B single webhook Deployment")
+                if isinstance(target, str):
+                    matches = [port["containerPort"] for c in selected[0]["spec"]["containers"]
+                               for port in c.get("ports", []) if port.get("name") == target]
+                    need(len(matches) == 1, "NP-2B unique named webhook port")
+                    target = matches[0]
+                need(target == expected_targets[ns], "NP-2B webhook target port")
+                entry["port"] = 443
+                seen.add(ns)
+        need(actual == expected_obj, "NP-2B changed existing object")
+    need(seen == set(expected_targets), "NP-2B missing webhook path")
+    return len(objects)

@@ -399,6 +399,17 @@
       "reason": "Execute only the exact registered integration target; unregistered targets fail closed."
     },
     {
+      "id": "initial-protected-main-full-anchors",
+      "paths": [
+        "docs/step3/qualification/main-fu-registry.json",
+        "docs/step3/qualification/main-large-full.json"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "Validate the initial exact pair of protected main anchors without activating their candidate in the registration PR."
+    },
+    {
       "id": "fu-release-anchor",
       "paths": [
         "docs/evidence/REG_V4_OD_HO_06_Anchor.json"
@@ -407,12 +418,41 @@
         "integration_contracts"
       ],
       "reason": "The OD-HO-06 release anchor must be a one-path change; integration_contracts validates its schema, the exact immutable evidence commit/path/SHA-256 and the v4/REG binding before merge."
+    },
+    {
+      "id": "o4-runbook-readback",
+      "paths": [
+        "ops/lambdas/m2a_runbook_journal.py",
+        "ops/state-machines/o4-approval-readback.asl.json"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "The protected main O4 registry runs the durable journal and approval readback ASL tests against these exact sources."
+    },
+    {
+      "id": "m2a-draft-boundaries",
+      "paths": [
+        "data/dbt/m2a-artifact-contract.json",
+        "data/flink/m2a-artifact-contract.json",
+        "data/redshift-migrations/m2a-migration-boundary.json",
+        "ops/lambdas/m2a_approval_contract.py",
+        "ops/policies/m2a-approval-boundary.json",
+        "ops/ssm-documents/m2a-patch-request.json",
+        "packer/m2a-ami-contract.json",
+        "scripts/supply-chain/m2a-image-contract.json",
+        "security/policies/m2a-admission-policy.json"
+      ],
+      "steps": [],
+      "reason": "Classifies exact draft data, operations, AMI and admission paths. High-risk Full mode remains required; their FU checks need independently qualified registration."
     }
   ],
   "high_risk": {
     "ci": [
       ".github/**",
-      "scripts/ci/**"
+      "scripts/ci/**",
+      "docs/step3/qualification/main-fu-registry.json",
+      "docs/step3/qualification/main-large-full.json"
     ],
     "credential-prevention": [
       "scripts/repository-hygiene/**",
@@ -431,14 +471,26 @@
     ],
     "security-boundary": [
       "infra/**/security.tf",
-      "scripts/local-workflow/preflight.py"
+      "scripts/local-workflow/preflight.py",
+      "data/dbt/m2a-artifact-contract.json",
+      "data/flink/m2a-artifact-contract.json",
+      "data/redshift-migrations/m2a-migration-boundary.json",
+      "ops/lambdas/m2a_approval_contract.py",
+      "ops/lambdas/m2a_runbook_journal.py",
+      "ops/state-machines/o4-approval-readback.asl.json",
+      "ops/policies/m2a-approval-boundary.json",
+      "ops/ssm-documents/m2a-patch-request.json",
+      "packer/m2a-ami-contract.json",
+      "scripts/supply-chain/m2a-image-contract.json",
+      "security/policies/m2a-admission-policy.json"
     ],
     "provider-state-backend-account": [
       "infra/**/providers.tf",
       "infra/**/versions.tf",
       "infra/**/backend.tf",
       "infra/**/.terraform.lock.hcl",
-      "infra/**/*.example"
+      "infra/**/*.example",
+      "infra/**/*.tf.json"
     ],
     "terraform-security-boundary": [
       "infra/modules/api_gateway_http/main.tf",
@@ -484,6 +536,64 @@
   "planned_configurations": {
     "infra/modules/context": [
       "integration_contracts"
+    ],
+    "infra/modules/amp_workspace": [],
+    "infra/modules/api_gateway_rest/private_integration": [],
+    "infra/modules/argocd_capability": [],
+    "infra/modules/audit_logging": [],
+    "infra/modules/backup_plan": [],
+    "infra/modules/certificate_automation": [],
+    "infra/modules/cloudfront_distribution": [],
+    "infra/modules/dns_firewall": [],
+    "infra/modules/dynamodb_table": [],
+    "infra/modules/ec2_asg_service": [],
+    "infra/modules/emr_serverless": [],
+    "infra/modules/eventing": [],
+    "infra/modules/firehose_stream": [],
+    "infra/modules/flink_application": [],
+    "infra/modules/glue_catalog": [],
+    "infra/modules/glue_data_quality": [],
+    "infra/modules/karpenter_prereqs": [],
+    "infra/modules/kms_key": [],
+    "infra/modules/log_detection": [],
+    "infra/modules/msk_cluster": [],
+    "infra/modules/msk_connect": [],
+    "infra/modules/mwaa_environment": [],
+    "infra/modules/network_firewall": [],
+    "infra/modules/observability_alarms": [],
+    "infra/modules/opensearch": [],
+    "infra/modules/ops_automation": [],
+    "infra/modules/org_guardrail_policies": [],
+    "infra/modules/private_ca": [],
+    "infra/modules/rds_postgres": [],
+    "infra/modules/redshift_serverless": [],
+    "infra/modules/security_lake": [],
+    "infra/modules/ssm_operations": [],
+    "infra/modules/synthetics_canary": [],
+    "infra/modules/threat_detection": [],
+    "infra/modules/waf_web_acl": [],
+    "infra/services/dev/ca-central-1/access": [],
+    "infra/services/dev/ca-central-1/backup": [],
+    "infra/services/dev/ca-central-1/data-streaming": [],
+    "infra/services/dev/ca-central-1/data-warehouse": [],
+    "infra/services/dev/ca-central-1/database": [],
+    "infra/services/dev/ca-central-1/ec2-service": [],
+    "infra/services/dev/ca-central-1/edge": [],
+    "infra/services/dev/ca-central-1/kms": [],
+    "infra/services/dev/ca-central-1/network-protection": [],
+    "infra/services/dev/ca-central-1/observability": [],
+    "infra/services/dev/ca-central-1/ops-automation": [],
+    "infra/services/dev/ca-central-1/platform-addons": [],
+    "infra/services/dev/ca-central-1/security-baseline": [],
+    "infra/stacks/security": ["integration_contracts"],
+    "infra/stacks/platform-addons": ["integration_contracts"],
+    "infra/stacks/edge": ["integration_contracts"],
+    "infra/stacks/observability": ["integration_contracts"],
+    "infra/stacks/ops-automation": ["integration_contracts"],
+    "infra/stacks/data-streaming": ["integration_contracts"],
+    "infra/stacks/data-warehouse": ["integration_contracts"],
+    "infra/stacks/serverless-api": [
+      "root_integration"
     ]
   }
 }

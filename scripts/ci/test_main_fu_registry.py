@@ -1,0 +1,512 @@
+"""Exact main registry draft and readback boundaries."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from integration_catalog import CatalogError
+from main_fu_registry import (ANCHOR, DIRECTORIES, FUS, INVENTORY, STEP, active_registry, all_paths, as_selection, candidate_delta,
+                              digest, draft_inventory, execute_registry, main_pull, path, prepare_offline_workspace)
+
+ROOT = Path(__file__).resolve().parents[2]
+HEAD = "a" * 40
+TREE = "b" * 40
+NOW = datetime(2026, 12, 2, tzinfo=timezone.utc)
+
+
+class Tree:
+    def __init__(self, files, alternatives=None):
+        self.fileset = set(files)
+        self.alternatives = alternatives or {}
+
+    def read(self, path):
+        if path in self.alternatives:
+            return self.alternatives[path]
+        return (ROOT / path).read_text(encoding="utf-8")
+
+
+def p1_fixture():
+    """Generate complete synthetic proposals while P2 files are absent."""
+    heads, rows, rules = {}, {}, []
+    test_paths = {"S8": "docs/step3/pr-s/S8/test_draft_qualification.py"}
+    for fu in sorted(FUS):
+        root = "fixture-" + fu.lower()
+        name = test_paths.get(fu, "fixtures/" + fu + ".py")
+        tests = "class Fixture:\n    def test_one(self):\n        pass\n"
+        revision = "a" * 40
+        row = {"writer": "PR-" + fu[0], "roots": [root], "annex_tests": ["FIXTURE"],
+               "witnesses": ["FIXTURE"], "gates": ["B-05"], "edge_ids": [],
+               "test_ids": [fu + "/catalog-contract", name + "::Fixture.test_one"],
+               "test_sources": {name: digest(tests)}, "historic": False, "source_revision": revision}
+        rows[fu] = row
+        heads[name] = tests
+        schedule = [{"zone":"America/Toronto", "start":"cron(0 8 ? * MON-FRI *)",
+                     "stop":"cron(0 19 ? * MON-FRI *)", "state":"DISABLED"}] if fu == "O5" else []
+        shared = dict(fu=fu, status="DRAFT_UNREGISTERED", authorizes_execution=False)
+        documents = {
+            "verification": shared | {"schema":"main-fu-verification-v1", "source_revision":revision,
+                "roots":[root], "checks":{STEP:row["test_ids"]}, "annex_test_ids":row["annex_tests"],
+                "witness_ids":row["witnesses"], "gate_dependencies":row["gates"]},
+            "expected-counts": {"schema":"main-fu-counts-v1", "fu":fu, "source_revision":revision,
+                "suites":{"fu_"+fu.lower()+"_draft":{"checks":2}}},
+            "feature-flags": shared | {"schema":"main-fu-feature-flags-v1",
+                "effective_activation":"BLOCKED_PENDING_APPLICABLE_GATES", "operator_contracts":{root:{}},
+                "flag_definitions":{}},
+            "routes":shared | {"schema":"main-fu-routes-v1", "effective_route":"BLOCKED_PENDING_EFFECTIVE_BINDINGS",
+                "edge_contracts":[], "unknown_edges":[]},
+            "schedulers":shared | {"schema":"main-fu-schedulers-v1", "activation":"DISABLED",
+                "schedule":schedule, "remaining":[]},
+            "alerts":shared | {"schema":"main-fu-alerts-v1", "activation":"BLOCKED_PENDING_SIGNAL_AND_TARGET_CONTRACT",
+                "signal_edges":[], "notification_targets":[]},
+        }
+        for kind, document in documents.items():
+            name = path(kind, fu)
+            heads[name] = json.dumps(document)
+            rules.append({"path":name, "owner":row["writer"], "fu":fu, "match":"EXACT",
+                          "allow_delete":False, "write_mode":"EXCLUSIVE"})
+    heads[INVENTORY] = json.dumps({"schema":"main-fu-draft-inventory-v1", "rows":rows})
+    heads["infra/catalog/dependencies.json"] = '{"phase_edges":[]}'
+    heads["infra/catalog/ownership.json"] = json.dumps({"writer_catalog":{"rules":rules}})
+    return heads
+
+
+class MainRegistry(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        present = {name for name in all_paths() if (ROOT / name).is_file()}
+        # P1 does not own the P2 fragments. A partial inventory is never a
+        # substitute for the full proposal or the isolated P1 test fixture.
+        if present and present != all_paths():
+            raise ValueError("incomplete actual FU proposal")
+        cls.actual = bool(present)
+        if cls.actual:
+            inventory = json.loads((ROOT / INVENTORY).read_bytes())
+            cls.files = all_paths() | {INVENTORY, "infra/catalog/dependencies.json", "infra/catalog/ownership.json",
+                                      "scripts/ci/integration_contract.json"}
+            cls.files.update(p for r in inventory["rows"].values() for p in r["test_sources"])
+            cls.head = Tree(cls.files)
+        else:
+            fixture = p1_fixture()
+            cls.files = set(fixture)
+            cls.head = Tree(cls.files, fixture)
+        cls.draft = draft_inventory(cls.head.read, cls.files)
+        cls.anchor = dict(schema="main-fu-registry-v1", delta_sha256="d"*64, decision="OD-TEST", version=1,
+                          expires_at="2026-12-03T00:00:00Z", inventory_sha256=digest(cls.head.read(INVENTORY)),
+                          authorized_rows={fu: {"status":"CLOSED_FOR_SCOPE", "gates":row["gates"],
+                                                "fragment_sha256":{k:digest(cls.head.read(path(k,fu))) for k in DIRECTORIES}}
+                                           for fu,row in cls.draft.items()})
+
+    def verify(self, base, head=None, **delta):
+        options = dict(base_ref="main", event_head=HEAD, tested_tree=TREE, now=NOW)
+        if head is None:
+            head = (Tree(self.files | {ANCHOR}, self.head.alternatives | {ANCHOR:base.read(ANCHOR)})
+                    if ANCHOR in base.fileset else self.head)
+        with patch("main_fu_registry.candidate_delta", return_value="d"*64 if options["tested_tree"] ==
+                   (options | delta)["tested_tree"] else "c"*64):
+            return active_registry(base, head, **(options | delta))
+
+    def test_full_draft_and_legacy_catalog_projection(self):
+        self.assertEqual(len(self.draft),27)
+        self.assertEqual(len(all_paths()),162)
+        self.assertEqual({k for k,v in self.draft.items() if v["historic"]},
+                         {"A6", "C1", "O2", "S2"} if self.actual else set())
+        self.assertEqual(sum(len(x["test_ids"]) for x in self.draft.values()), 283 if self.actual else 54)
+        self.assertTrue(all(as_selection(self.draft)["path_steps"][p] == [STEP] for p in all_paths()))
+
+    def test_unregistered_or_non_main_never_uses_proposal_anchor(self):
+        proposal = Tree(self.files | {ANCHOR}, {ANCHOR:json.dumps(self.anchor)})
+        with self.assertRaisesRegex(CatalogError, "main_fu_not_registered"):
+            self.verify(Tree([]), proposal)
+        with self.assertRaisesRegex(CatalogError, "main_fu_not_registered"):
+            self.verify(proposal, base_ref="integration/step3-v4")
+
+    def test_writer_catalog_bootstrap_isolated_and_closure_pinned(self):
+        from integration_catalog import CONTRACT_PATH, writer_catalog_bootstrap
+        from main_fu_registry import LARGE_FULL_ANCHOR, WRITER_CATALOG
+
+        base = Tree([CONTRACT_PATH], {CONTRACT_PATH: "{}"})
+        base.rev = "c" * 40
+        declarations = {"core": {"closure": {"delta_blobs": {WRITER_CATALOG: "d" * 40}}}}
+        files = {CONTRACT_PATH: json.dumps(declarations),
+                 WRITER_CATALOG: json.dumps({"writer_catalog": {"rules": [{}] * 431}})}
+        candidate = Tree(files, files)
+        with (patch("integration_evidence.require_current_requalification") as review,
+              patch("integration_evidence.repository_closure") as closure):
+            self.assertTrue(writer_catalog_bootstrap(ROOT, base, candidate, set(files)))
+            review.assert_called_once_with({}, declarations, protected_base=base.rev)
+            closure.assert_called_once_with(ROOT, declarations, current_base=base.rev)
+        for extra in ({ANCHOR}, {LARGE_FULL_ANCHOR}, {"infra/modules/vpc/main.tf"}):
+            with self.subTest(extra=extra), self.assertRaisesRegex(CatalogError, "bootstrap_scope"):
+                writer_catalog_bootstrap(ROOT, base, Tree(set(files) | extra, files), set(files) | extra)
+        with self.assertRaisesRegex(CatalogError, "bootstrap_closure_pin"):
+            writer_catalog_bootstrap(ROOT, base, candidate, {WRITER_CATALOG})
+        from integration_catalog import BOOTSTRAP_WRITER_PINS
+        name = "scripts/local-workflow/test_local_workflow.py"
+        _, old, new, mode = BOOTSTRAP_WRITER_PINS[name]
+        candidate = Tree(set(files) | {name}, files)
+        candidate.rev = "e" * 40
+        declarations["core"]["closure"]["delta_blobs"][name] = new
+        files[CONTRACT_PATH] = json.dumps(declarations)
+        with (patch("integration_evidence.require_current_requalification"),
+              patch("integration_evidence.repository_closure"),
+              patch("integration_evidence.git_tree",
+                    side_effect=[{name: (mode, "blob", old)}, {name: (mode, "blob", "f" * 40)}]),
+              self.assertRaisesRegex(CatalogError, "bootstrap_writer_pin")):
+            writer_catalog_bootstrap(ROOT, base, candidate, set(files) | {name})
+
+    def test_protected_anchor_binds_all_fu_bytes_expiry_and_tested_tree(self):
+        def base(record):
+            ownership = "infra/catalog/ownership.json"
+            return Tree([ANCHOR, ownership], {ANCHOR: json.dumps(record), ownership: self.head.read(ownership)})
+        self.assertEqual(self.verify(base(self.anchor)),self.draft)
+        with self.assertRaisesRegex(CatalogError,"main_fu_anchor_mutated"):
+            self.verify(base(self.anchor),self.head)
+        with self.assertRaisesRegex(CatalogError,"main_fu_delta_pin"):
+            self.verify(base(self.anchor),tested_tree="f"*40)
+        with self.assertRaisesRegex(CatalogError,"main_fu_anchor_expired"):
+            self.verify(base(self.anchor | {"expires_at":NOW.isoformat()}))
+        incomplete = dict(self.anchor["authorized_rows"])
+        incomplete.pop("A6")
+        with self.assertRaisesRegex(CatalogError,"main_fu_anchor_inventory"):
+            self.verify(base(self.anchor | {"authorized_rows":incomplete}))
+        wrong = dict(self.anchor["authorized_rows"])
+        wrong["S1"] = wrong["S1"] | {"gates":[]}
+        with self.assertRaisesRegex(CatalogError,"main_fu_qualified_row_identity"):
+            self.verify(base(self.anchor | {"authorized_rows":wrong}))
+
+        fragment = path("verification", "S1")
+        rows = {fu: row | {"status": "AUTHORIZED_FOR_FULL_CI"}
+                for fu, row in self.anchor["authorized_rows"].items()}
+        source = self.anchor | {"schema": "main-fu-source-full-v1", "authorized_rows": rows,
+                                "exact_writers": {fragment: "PR-S"}}
+        with patch("main_fu_registry.candidate_entries",
+                   return_value=[[fragment, None, ["100644", "blob", "d" * 40]]]):
+            self.assertEqual(self.verify(base(source)), self.draft)
+            for changed, error in (
+                ({"authorized_rows": self.anchor["authorized_rows"]}, "qualified_row_identity"),
+                ({"exact_writers": {}}, "source_writer_inventory"),
+                ({"exact_writers": {fragment: "PR-A"}}, "source_writer_mismatch"),
+                ({"exact_writers": {fragment: "RT-01"}}, "source_writer_mismatch"),
+            ):
+                with self.subTest(error=error), self.assertRaisesRegex(CatalogError, error):
+                    self.verify(base(source | changed))
+            with self.assertRaisesRegex(CatalogError, "catalog_required"):
+                self.verify(Tree([ANCHOR], {ANCHOR: json.dumps(source)}))
+            with self.assertRaisesRegex(CatalogError, "catalog_changed"):
+                authority = base(source)
+                authority.alternatives["infra/catalog/ownership.json"] = "{}"
+                self.verify(authority)
+        from main_fu_registry import exclusive_writer
+        directory = {"path": "ops", "match": "DIRECTORY", "write_mode": "EXCLUSIVE", "owner": "PR-O"}
+        pattern = {"path": r"^ops/certificate_.+\.py$", "match": "PATTERN", "write_mode": "EXCLUSIVE", "owner": "PR-S"}
+        protected = {"path": "ops/certificate_protected.py", "match": "EXACT",
+                     "write_mode": "PROTECTED_NO_WRITE", "owner": "PR-O"}
+        self.assertEqual(exclusive_writer([directory, pattern], "ops/certificate_worker.py"), "PR-S")
+        with self.assertRaisesRegex(CatalogError, "not_exclusive"):
+            exclusive_writer([directory, pattern, protected], protected["path"])
+        with self.assertRaisesRegex(CatalogError, "not_exclusive"):
+            exclusive_writer([directory, pattern, pattern], "ops/certificate_worker.py")
+        with self.assertRaisesRegex(CatalogError, "not_exclusive"):
+            exclusive_writer([directory | {"write_mode": "PROTECTED_NO_WRITE"}, pattern],
+                             "ops/certificate_worker.py")
+
+
+    def test_missing_forged_misbound_fragments_and_test_sources_refused(self):
+        changed_count = json.loads(self.head.read(path("expected-counts", "S1")))
+        changed_count["suites"]["fu_s1_draft"]["checks"] = 1
+        changed_history = self.head.read(path("verification", "C1")) + " "
+        if not self.actual:
+            changed_history = json.dumps(json.loads(changed_history) | {"status":"REGISTERED"})
+        for files, overrides, reason in (
+            (self.files-{path("alerts","S2")}, {}, "fragment_inventory"),
+            (self.files, {path("verification","C1"):changed_history},
+             "historical_bytes" if self.actual else "test_and_counts_binding"),
+            (self.files, {path("schedulers","O5"):self.head.read(path("schedulers","O5")).replace('"DISABLED"','"ACTIVE"')},
+             "operational_boundary"),
+            (self.files, {path("expected-counts","S1"):json.dumps(changed_count)}, "test_and_counts_binding"),
+            (self.files, {"docs/step3/pr-s/S8/test_draft_qualification.py":"# drift\n"}, "test_source"),
+        ):
+            candidate = Tree(files, self.head.alternatives | overrides)
+            with self.subTest(reason=reason), self.assertRaisesRegex(CatalogError,reason):
+                draft_inventory(candidate.read,candidate.fileset)
+
+    def test_selectable_regular_main_pr_context_only(self):
+        owner = {"full_name":"takayuki-ishida-engineer/aws-terraform-portfolio"}
+        pull = {"base":{"ref":"main","repo":owner,"sha":TREE},"head":{"sha":HEAD,"repo":owner}}
+        with TemporaryDirectory() as tmp:
+            event_file=Path(tmp)/"event.json"
+            event_file.write_text(json.dumps({"pull_request":pull}))
+            with patch.dict("os.environ",{"GITHUB_EVENT_NAME":"pull_request","GITHUB_EVENT_PATH":str(event_file)}):
+                self.assertTrue(main_pull(TREE,HEAD))
+                with self.assertRaisesRegex(CatalogError,"main_fu_event_binding"):
+                    main_pull(TREE,"f"*40)
+                pull["base"]["ref"]="integration/step3-v4"
+                event_file.write_text(json.dumps({"pull_request":pull}))
+                self.assertFalse(main_pull(TREE,HEAD))
+
+    def test_static_map_dispatches_only_with_main_merge_parent_anchor(self):
+        import impact
+        from unittest.mock import Mock
+        with TemporaryDirectory() as tmp:
+            event_file=Path(tmp)/"event.json"
+            event_file.write_text(json.dumps({"pull_request":{"base":{"ref":"main"},"head":{"sha":HEAD}}}))
+            with (patch.dict("os.environ",{"GITHUB_EVENT_NAME":"pull_request","GITHUB_EVENT_PATH":str(event_file)}),
+                  patch("impact.merge_changes",return_value=(HEAD,"c"*40)),
+                  patch("main_fu_registry.main_pull",return_value=True),
+                  patch("main_fu_registry.permanent_registry",return_value=None),
+                  patch("impact.Tree",side_effect=lambda rev=None: Mock(fileset={ANCHOR} if rev == HEAD else set())),
+                  patch("impact.git",return_value=TREE+"\n"),
+                  patch("impact.Analysis") as analysis):
+                impact.repository_analysis()
+                self.assertEqual(analysis.call_args.kwargs,{"main_proposal":(HEAD,TREE)})
+            with patch.dict("os.environ",{"GITHUB_EVENT_NAME":"pull_request_target"}):
+                self.assertFalse(main_pull(TREE,HEAD))
+
+    def test_registered_runner_emits_exact_suite_and_rejects_skip(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            name="fixture.py"
+            text="import unittest\nclass Draft(unittest.TestCase):\n    def test_case(self):\n        pass\n"
+            row={"S1":{"test_ids":["S1/catalog-contract",name+"::Draft.test_case"],"test_sources":{name:digest(text)}}}
+            (root/name).write_text(text)
+            self.assertEqual(execute_registry(root,row),{"fu_s1_draft":{"checks":2}})
+            skipped=text.replace("pass","self.skipTest('fixture')")
+            (root/name).write_text(skipped)
+            with self.assertRaisesRegex(CatalogError,"main_fu_checkout_test_bytes"):
+                execute_registry(root,row)
+            row["S1"]["test_sources"][name]=digest(skipped)
+            with self.assertRaisesRegex(CatalogError,"main_fu_python_outcome"):
+                execute_registry(root,row)
+
+    def test_inventory_refuses_a_dropped_case_even_with_agreeing_fragment_and_counts(self):
+        inventory = json.loads(self.head.read(INVENTORY))
+        fu = "O4"
+        row = inventory["rows"][fu]
+        row["test_ids"].pop()
+        verification = json.loads(self.head.read(path("verification", fu)))
+        verification["checks"][STEP] = row["test_ids"]
+        counts = json.loads(self.head.read(path("expected-counts", fu)))
+        counts["suites"]["fu_o4_draft"]["checks"] = len(row["test_ids"])
+        mutant = Tree(self.files, self.head.alternatives | {INVENTORY: json.dumps(inventory),
+                                   path("verification", fu): json.dumps(verification),
+                                   path("expected-counts", fu): json.dumps(counts)})
+        with self.assertRaisesRegex(CatalogError, "main_fu_source_test_inventory"):
+            draft_inventory(mutant.read, mutant.fileset)
+
+    def test_offline_workspace_refuses_an_unpinned_lock_or_export_filtered_tree(self):
+        from main_fu_registry import AWS_LOCK_SOURCE
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            source.mkdir()
+            stage = Path(tmp) / "stage"
+
+            def git(*args):
+                subprocess.run(["git", "-C", str(source), "-c", "user.name=Fixture",
+                                "-c", "user.email=fixture@example.invalid", *args],
+                               check=True, capture_output=True)
+
+            git("init", "--quiet")
+            lock = source / AWS_LOCK_SOURCE
+            lock.parent.mkdir(parents=True)
+            lock.write_text("unpinned content")
+            extra = source / "infra/fixture.txt"
+            extra.write_text("tracked")
+            git("add", ".")
+            git("commit", "-qm", "unapproved lock")
+            with self.assertRaisesRegex(CatalogError, "main_fu_offline_lock_pin"):
+                prepare_offline_workspace(source, stage)
+            (source / ".gitattributes").write_text("infra/fixture.txt export-ignore\n")
+            git("add", ".gitattributes")
+            git("commit", "-qm", "archive omits an input")
+            with self.assertRaisesRegex(CatalogError, "main_fu_mock_workspace_inventory"):
+                prepare_offline_workspace(source, stage)
+
+    def test_delta_has_no_commit_self_reference_and_binds_actual_merge_tree(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.run(["git","-C",tmp,"-c","user.name=Fixture","-c",
+                                       "user.email=fixture@example.invalid",*args], check=True,
+                                      capture_output=True,text=True).stdout.strip()
+
+            git("init","--quiet")
+            (root/"baseline").write_text("baseline\n")
+            git("add","baseline")
+            git("commit","-qm","base")
+            first = git("rev-parse","HEAD")
+            (root/"candidate").write_text("candidate\n")
+            git("add","candidate")
+            git("commit","-qm","code")
+            head = git("rev-parse","HEAD")
+            tree = git("rev-parse","HEAD^{tree}")
+            merge = git("commit-tree",tree,"-p",first,"-p",head,"-m","merge")
+            record = candidate_delta(SimpleNamespace(rev=first,cwd=root),SimpleNamespace(rev=merge,cwd=root),head,tree)
+            git("checkout","--quiet","--detach",first)
+            anchor = root/ANCHOR
+            anchor.parent.mkdir(parents=True)
+            anchor.write_text(json.dumps({"delta_sha256":record}))
+            git("add",ANCHOR)
+            git("commit","-qm","authority")
+            base = git("rev-parse","HEAD")
+            git("cherry-pick",head)
+            successor = git("rev-parse","HEAD")
+            new_tree = git("rev-parse","HEAD^{tree}")
+            new_merge = git("commit-tree",new_tree,"-p",base,"-p",successor,"-m","merge")
+            before, after = (SimpleNamespace(rev=sha,cwd=root) for sha in (base,new_merge))
+            self.assertNotEqual(tree,new_tree)
+            self.assertEqual(candidate_delta(before,after,successor,new_tree), record)
+            with self.assertRaisesRegex(CatalogError,"main_fu_tested_tree"):
+                candidate_delta(before,after,successor,tree)
+
+    def test_large_full_requires_exact_unchanged_base_record(self):
+        from main_fu_registry import LARGE_FULL_ANCHOR, large_full_scope
+
+        def rows(count):
+            return [[f"docs/item-{index:03}.md", None, ("100644", "blob", f"{index:040x}")]
+                    for index in range(count)]
+
+        def verify(changed, *, override=None, proposal=None, fu_decision=None):
+            record = {"schema": "main-large-full-v1", "decision": "OD-SYNTHETIC",
+                      "expires_at": "2026-12-03T00:00:00+00:00",
+                      "paths": [["A", row[0]] for row in changed],
+                      "delta_sha256": digest(json.dumps(changed, separators=(",", ":")))}
+            raw = json.dumps(record | (override or {}))
+            protected = {LARGE_FULL_ANCHOR: raw}
+            if fu_decision is not None:
+                protected[ANCHOR] = json.dumps({"schema": "main-fu-source-full-v1", "decision": fu_decision})
+            base = Tree(protected, protected)
+            with patch("main_fu_registry.candidate_entries", return_value=changed):
+                return large_full_scope(base, proposal or base, event_head=HEAD, tested_tree=TREE,
+                                        changes=[("A", row[0]) for row in changed], now=NOW)
+
+        self.assertEqual(verify(rows(301)), "OD-SYNTHETIC")
+        self.assertEqual(verify(rows(301), fu_decision="OD-SYNTHETIC"), "OD-SYNTHETIC")
+        with self.assertRaisesRegex(CatalogError, "full_decision_mismatch"):
+            verify(rows(301), fu_decision="OD-UNRELATED")
+        for fixture, override, proposal, reason in (
+            (rows(300), None, None, "exact_delta"),
+            (rows(301), {"paths": [["A", "docs/omitted.md"]]}, None, "exact_delta"),
+            (rows(301), {"delta_sha256": "f" * 64}, None, "exact_delta"),
+            (rows(301), {"expires_at": NOW.isoformat()}, None, "expired"),
+            (rows(301), None, Tree([]), "anchor_missing_or_changed"),
+            (rows(301), None, Tree([LARGE_FULL_ANCHOR], {LARGE_FULL_ANCHOR: "{}"}), "anchor_missing_or_changed"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(CatalogError, reason):
+                verify(fixture, override=override, proposal=proposal)
+
+    def test_p1_roster_does_not_drop_prior_or_duplicate_cases(self):
+        from p1_trust_tests import PATH, collect, roster
+
+        roster_data = json.loads((ROOT / PATH).read_text())
+        legacy_group = "test_draft_large_change.LargeChange"
+        with self.assertRaisesRegex(CatalogError, "case_floor"):
+            roster(roster_data | {legacy_group: roster_data[legacy_group][1:]})
+        with patch("p1_trust_tests.protected_roster",
+                   return_value=roster_data | {legacy_group: ["test_previous"] + roster_data[legacy_group]}):
+            with self.assertRaisesRegex(CatalogError, "base_case_reduction"):
+                collect()
+        with self.assertRaisesRegex(CatalogError, "case_floor"):
+            roster(roster_data | {legacy_group: roster_data[legacy_group] + roster_data[legacy_group][:1]})
+
+    def test_registry_consumes_only_the_exact_protected_squash(self):
+        from impact import Tree as GitTree
+        from main_fu_registry import LARGE_FULL_ANCHOR, exact_entries, permanent_registry
+
+        proposal = p1_fixture()
+        catalog_path = "infra/catalog/ownership.json"
+        catalog = json.loads(proposal.pop(catalog_path))
+        owners = {row["path"]: row["owner"] for row in catalog["writer_catalog"]["rules"]}
+        proposal.update({f"fixture/{index}.txt": "reviewed" for index in range(110)})
+        for name in sorted(proposal):
+            if name not in owners:
+                owners[name] = "CI-INT"
+                catalog["writer_catalog"]["rules"].append({"match": "EXACT", "path": name, "owner": "CI-INT",
+                                                           "write_mode": "EXCLUSIVE"})
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args, date="2026-12-02T00:00:00Z"):
+                import os
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args],
+                    cwd=root, text=True, env=dict(os.environ, GIT_COMMITTER_DATE=date, GIT_AUTHOR_DATE=date)
+                ).strip()
+
+            def write(name, payload):
+                file = root / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(payload)
+
+            git("init", "-q")
+            write(catalog_path, json.dumps(catalog))
+            git("add", catalog_path)
+            before = git("write-tree")
+            for name, payload in proposal.items():
+                write(name, payload)
+            git("add", ".")
+            entries = exact_entries(root, before, git("write-tree"))
+            delta = digest(json.dumps(entries, separators=(",", ":")))
+            rows = json.loads(proposal[INVENTORY])["rows"]
+            expiry = "2026-12-03T00:00:00Z"
+            anchor = {"schema": "main-fu-source-full-v1", "delta_sha256": delta, "decision": "OD-TEST",
+                      "version": 1, "expires_at": expiry, "inventory_sha256": digest(proposal[INVENTORY]),
+                      "exact_writers": owners, "authorized_rows": {
+                          fu: {"status": "AUTHORIZED_FOR_FULL_CI", "gates": row["gates"],
+                               "fragment_sha256": {kind: digest(proposal[path(kind, fu)]) for kind in DIRECTORIES}}
+                          for fu, row in rows.items()}}
+            write(ANCHOR, json.dumps(anchor))
+            write(LARGE_FULL_ANCHOR, json.dumps({"schema": "main-large-full-v1", "decision": "OD-TEST",
+                  "expires_at": expiry, "paths": [["A", name] for name, _, _ in entries], "delta_sha256": delta}))
+            git("read-tree", before)
+            git("add", ANCHOR, LARGE_FULL_ANCHOR)
+            git("commit", "-qm", "Protected registration")
+            registered = git("rev-parse", "HEAD")
+            as_tree = lambda rev: GitTree(rev, cwd=root)
+            self.assertIsNone(permanent_registry(as_tree(registered), as_tree(registered)))
+
+            git("add", ".")
+            squash_tree = git("write-tree")
+            git("commit", "-qm", "Reviewed FULL squash", date="2026-12-02T01:00:00Z")
+            merged = git("rev-parse", "HEAD")
+            self.assertEqual(set(permanent_registry(as_tree(merged), as_tree(merged))), FUS)
+            expired = git("commit-tree", squash_tree, "-p", registered, "-m", "Late squash",
+                          date="2026-12-04T00:00:00Z")
+            with self.assertRaisesRegex(CatalogError, "squash_identity"):
+                permanent_registry(as_tree(expired), as_tree(expired))
+
+            write("fixture/1.txt", "ordinary product change")
+            git("add", ".")
+            drifted = git("commit-tree", git("write-tree"), "-p", registered, "-m", "Wrong squash")
+            with self.assertRaisesRegex(CatalogError, "squash_identity"):
+                permanent_registry(as_tree(drifted), as_tree(drifted))
+            git("commit", "-qm", "Ordinary PR after expiry", date="2026-12-04T00:00:00Z")
+            ordinary = git("rev-parse", "HEAD")
+            self.assertEqual(set(permanent_registry(as_tree(ordinary), as_tree(ordinary))), FUS)
+            git("add", "--chmod=+x", next(iter(rows["A3"]["test_sources"])))
+            git("commit", "-qm", "Change protected mode")
+            with self.assertRaisesRegex(CatalogError, "permanent_registration_changed"):
+                permanent_registry(as_tree(ordinary), as_tree("HEAD"))
+
+    def test_large_full_enumerates_and_selects_every_step(self):
+        from impact import Analysis, ImpactError, Tree as GitTree, sharded_report
+
+        # Focus this case on the planner. Registry trust is asserted by the
+        # other tests and is not applied to this synthetic changed-path list.
+        with patch("integration_catalog.base_fragments", return_value={"registrations": {}, "counts": {}, "path_steps": {}}):
+            proposed = Analysis(GitTree(), GitTree())
+        paths = [("A", f"docs/fixture-{index:03}.md") for index in range(301)]
+        with self.assertRaisesRegex(ImpactError, "too_many_changed_files"):
+            proposed.select(paths)
+        self.assertEqual(len(proposed.select(paths[:300])["changed"]), 300)
+        proposed.main_proposal = (HEAD, TREE)
+        with patch("main_fu_registry.large_full_scope", return_value="OD-SYNTHETIC"):
+            selected = sharded_report(proposed.mapping, proposed.select(paths))
+        self.assertEqual(len(selected["changed"]), 301)
+        self.assertEqual(selected["mode"], "FULL")
+        self.assertEqual(selected["selected"], proposed.mapping["steps"]["selectable"])
+        self.assertEqual(selected["skipped"], [])
+        self.assertTrue(selected["full_ci_automatic"])
