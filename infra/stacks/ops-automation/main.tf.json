@@ -1,0 +1,56 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ dynamodb_table = optional(object({ key_arns = map(string), approved_pitr_days = number })), ops_automation = optional(object({ application_name = string, workflow_name = string, state_machine_role_arn = string, state_machine_definition = string })), ssm_operations = optional(object({ schedule_group = string, queue_arn = string, scheduler_role_arn = string, window_name = string, approved_patch_cron = string, duration_hours = number, cutoff_hours = number })), eventing = optional(object({ name = string, key_arn = string, retention_days = number, event_pattern = string, pipe = optional(object({ role_arn = string, source_arn = string })) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "module": {
+    "dynamodb_table": {
+      "source": "../../modules/dynamodb_table",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.dynamodb_table, null)}"
+    },
+    "ops_automation": {
+      "source": "../../modules/ops_automation",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.ops_automation, null)}"
+    },
+    "ssm_operations": {
+      "source": "../../modules/ssm_operations",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.ssm_operations, null)}"
+    },
+    "eventing": {
+      "source": "../../modules/eventing",
+      "scope": "${var.scope}",
+      "configuration": "${try(var.configuration.eventing, null)}"
+    }
+  },
+  "output": {
+    "candidate_resources": {
+      "value": {
+        "dynamodb_table": "${module.dynamodb_table}",
+        "ops_automation": "${module.ops_automation}",
+        "ssm_operations": "${module.ssm_operations}",
+        "eventing": "${module.eventing}"
+      }
+    }
+  }
+}

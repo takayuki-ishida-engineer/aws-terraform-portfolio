@@ -1,0 +1,14 @@
+# Controller placement is distinct from worker NodePool taints.
+nodeSelector:
+  kubernetes.io/os: linux
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: eks.amazonaws.com/nodegroup
+              operator: Exists
+            - key: karpenter.sh/nodepool
+              operator: DoesNotExist
+settings:
+  isolatedVPC: true

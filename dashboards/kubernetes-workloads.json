@@ -1,0 +1,63 @@
+{
+  "uid": "portfolio-kubernetes-workloads",
+  "title": "Kubernetes workload availability",
+  "schemaVersion": 39,
+  "editable": false,
+  "time": {"from": "now-6h", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "name": "prometheus",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "includeAll": false
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+        "query": "label_values(kube_deployment_spec_replicas, namespace)",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Desired and available deployment replicas",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 0},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (deployment) (kube_deployment_spec_replicas{namespace=\"$namespace\"})",
+          "legendFormat": "{{deployment}} desired"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (deployment) (kube_deployment_status_replicas_available{namespace=\"$namespace\"})",
+          "legendFormat": "{{deployment}} available"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Pods waiting by reason",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 10},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason) (max by (namespace, pod, reason) (kube_pod_container_status_waiting_reason{namespace=\"$namespace\"} == 1))",
+          "legendFormat": "{{reason}}"
+        }
+      ]
+    }
+  ]
+}

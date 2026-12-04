@@ -1,0 +1,68 @@
+{
+  "fu": "A5",
+  "writer": "PR-A",
+  "stage": "M2A_DRAFT",
+  "purpose": "ec2_asg_service（選択式）、Packer、Ansible",
+  "roots": [
+    "ec2-service"
+  ],
+  "modules": {
+    "ec2_asg_service": {
+      "fu": "A5",
+      "root": "ec2-service",
+      "blocked_fields": [
+        "ami_provenance_patch_repository",
+        "private_capacity_asg_bounds_no_scheduler_conflict"
+      ],
+      "resources": [
+        "aws_launch_template.this",
+        "aws_autoscaling_group.this"
+      ]
+    }
+  },
+  "cross_contracts": "RBK-01, SUP-01",
+  "open_gates": [
+    "B-05",
+    "B-06",
+    "B-07"
+  ],
+  "original_start_gate": "B-07",
+  "binding_inputs": [
+    {
+      "root": "ec2-service",
+      "name": "ami_id",
+      "type": "AMI id from Packer",
+      "reason": "image not built",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "ec2-service",
+      "name": "instance_type",
+      "type": "string",
+      "reason": "value not fixed",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E012",
+    "E045",
+    "E046",
+    "E092"
+  ],
+  "original_test_requirements": [
+    "AC-12",
+    "CI-10",
+    "OP-14",
+    "SC-03",
+    "SC-05"
+  ],
+  "witnesses_pending": [
+    "AUD-37",
+    "AUD-38",
+    "AUD-39"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

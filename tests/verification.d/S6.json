@@ -1,0 +1,43 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "S6",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "security-baseline"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S6/catalog-contract",
+      "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/certificate_automation/tests/q2r_residual_mock.tftest.hcl::residual_positive",
+      "infra/modules/certificate_automation/tests/q2r_residual_mock.tftest.hcl::residual_unqualified_input_rejected",
+      "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
+      "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory"
+    ]
+  },
+  "annex_test_ids": [
+    "IX-02",
+    "KR-07",
+    "OP-01",
+    "OP-02",
+    "OP-03",
+    "SC-03"
+  ],
+  "witness_ids": [
+    "AUD-20",
+    "AUD-53",
+    "AUD-54",
+    "AUD-65",
+    "AUD-82",
+    "AUD-89"
+  ],
+  "gate_dependencies": [
+    "B-02",
+    "B-03",
+    "B-05",
+    "B-07"
+  ]
+}

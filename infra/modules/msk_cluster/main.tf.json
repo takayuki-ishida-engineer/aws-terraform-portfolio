@@ -1,0 +1,76 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, kafka_version = string, broker_count = number, instance_type = string, subnet_ids = list(string), security_group_ids = list(string), key_arn = string, schemas_registry_name = optional(string) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0)}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_msk_cluster": {
+      "this": {
+        "for_each": "${{}}",
+        "cluster_name": "${each.value.name}",
+        "kafka_version": "${each.value.kafka_version}",
+        "number_of_broker_nodes": "${each.value.broker_count}",
+        "broker_node_group_info": {
+          "instance_type": "${each.value.instance_type}",
+          "client_subnets": "${each.value.subnet_ids}",
+          "security_groups": "${each.value.security_group_ids}"
+        },
+        "client_authentication": {
+          "sasl": {
+            "iam": true
+          }
+        },
+        "encryption_info": {
+          "encryption_at_rest_kms_key_arn": "${each.value.key_arn}",
+          "encryption_in_transit": {
+            "client_broker": "TLS",
+            "in_cluster": true
+          }
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"msk\", \"msk-cluster\")}",
+          "service": "msk"
+        }
+      }
+    },
+    "aws_glue_registry": {
+      "streaming": {
+        "for_each": "${try(local.fixture_configuration.schemas_registry_name, null) == null ? {} : { candidate = local.fixture_configuration.schemas_registry_name }}",
+        "registry_name": "${each.value}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-registry-streaming\")}",
+          "service": "glue"
+        }
+      }
+    }
+  },
+  "output": {
+    "cluster_arn": {
+      "value": "${try(aws_msk_cluster.this[\"candidate\"].arn, null)}"
+    },
+    "schemas_registry_arn": {
+      "value": "${try(aws_glue_registry.streaming[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0) ? var.configuration : null)}"
+  }
+}

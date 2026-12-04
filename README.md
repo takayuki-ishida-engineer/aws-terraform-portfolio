@@ -4,10 +4,11 @@
 
 An infrastructure and platform engineering portfolio focused on reusable
 Terraform, private AWS networking, and verifiable Kubernetes operations. The
-implementation includes **15 Terraform Child Modules, 7 DEV Roots in
-`ca-central-1`, and 5 GitHub Actions workflow definitions**. The evidence covers
-source, offline tests, and selected AWS Emulator lifecycles. Live AWS and EKS
-behavior is outside the verified scope.
+local Source candidate contains **27 functional units, 20 Roots, 50 module
+directories, and 7 GitHub Actions workflow definitions**. The published
+release evidence below covers earlier commits. Source completion and CI success
+for this candidate have not been established. AWS infrastructure has not been
+deployed for this candidate and AWS/EKS runtime behavior remains unverified.
 
 [Release scope and inventory](docs/mvp-release-scope.md) ·
 [Verification evidence](docs/mvp-release-evidence.md) ·
@@ -88,11 +89,34 @@ or future work. There is no deployed end-to-end path between these scenarios.
 | Path | Contents |
 | --- | --- |
 | [`infra/modules/`](infra/modules/) | Reusable Terraform Child Modules |
-| [`infra/services/dev/ca-central-1/`](infra/services/dev/ca-central-1/) | Seven separately owned DEV Roots |
+| [`infra/services/dev/ca-central-1/`](infra/services/dev/ca-central-1/) | DEV Root source and scoped configuration inputs |
 | [`kubernetes/`](kubernetes/) | Runtime configuration, dependency locks and render tests |
+| [`dashboards/`](dashboards/) | Reviewed-source Grafana dashboard candidates |
+| [`data/dags/`](data/dags/) | A3 DAG source and offline deployment package checks |
 | [`scripts/`](scripts/) and [`tests/`](tests/) | Offline validators, operational tooling, CI policy and expected test counts |
 | [`.github/workflows/`](.github/workflows/) | PR Safety CI, Full CI, Offline Contracts and two Emulator workflows |
 | [`docs/`](docs/) | Architecture, verification records, runbooks and remaining decisions |
+
+## Local candidate checks
+
+- Render the C3 AppProject and manual-sync Application with
+  `python3 scripts/platform-bootstrap/render_workloads.py --help`. The renderer
+  requires an exact Git Commit, repository, source path, cluster and namespace.
+- Run the A3 DAG and package tests with
+  `PYTHONPATH=data/dags:scripts/ci python3 -m unittest test_warehouse_dbt`.
+  The package builder uses the existing interface binder. Discovery requires
+  a separately supplied scope and active generation pin. The MWAA DAG bucket
+  is supplied by its external owner. The offline handoff binds the publication
+  plan, exact versioned objects, IAM roles and bucket protections. The owner
+  merges the policy statements through its existing state. The receipt
+  includes the applied policy, approval reference and validity window,
+  bucket protections, the full DAG-prefix listing, and the startup and
+  requirements objects. Each object includes its version ID and SHA-256.
+  Supply the receipt as
+  `external_owner_receipt_json` and its separately reviewed digest as
+  `approved_external_owner_receipt_sha256`. The handoff currently requires
+  versioning, AES256, BucketOwnerEnforced, public access blocks and TLS.
+  AWS delivery, MWAA and EKS execution remain unverified. Stage 4 is blocked.
 
 ## Verification Results
 
@@ -105,9 +129,9 @@ or future work. There is no deployed end-to-end path between these scenarios.
 The [evidence record](docs/mvp-release-evidence.md) lists exact commits, tested
 scope and limits, including Step 1 acceptance and the separately accepted
 single-VPC demonstration. The [sanitized Emulator ledger](docs/evidence/emulator-runs/index.md)
-retains run/attempt records beyond the lifetime of GitHub logs. Every PR uses
-PR Safety CI. Full CI applies to the designated milestones and high-risk changes
-defined in the [verification policy](docs/portfolio-verification-policy.md).
+retains run/attempt records beyond the lifetime of GitHub logs. Under
+MASTER POLICY v17.0, completion requires the applicable existing CI checks,
+a formal merge, and verification of the resulting main Commit and Tree.
 
 <a id="current-limitations"></a>
 
@@ -117,9 +141,9 @@ defined in the [verification policy](docs/portfolio-verification-policy.md).
   packet enforcement, Cognito sign-in, REST invocation and end-to-end mTLS are
   unverified. `network-full` and `tfstate` have documented Emulator compatibility
   blockers. Kubernetes operations evidence covers the Fake-only engines.
-- **After the initial release:** RDS PostgreSQL, the remaining REST methods and
-  private integration, CloudFront/WAF, and the approved wider security,
-  observability and operations scope. NP-2B and NP-3 remain paused.
+- The local candidate contains draft database, private REST integration,
+  edge, security, observability and operations source. Required operator inputs
+  and selection gates apply. NP-2B and NP-3 runtime activation remains paused.
 - The initial release describes the existing implementation and its evidence.
   CORE PORTFOLIO COMPLETE and PORTFOLIO COMPLETE remain undeclared.
 
@@ -130,6 +154,6 @@ defined in the [verification policy](docs/portfolio-verification-policy.md).
 
 The [repository rules](AGENTS.md#repository-guidance), [Step 1 audit](docs/step1-audit-report.md)
 and [Step 2 closure](docs/step2-emulator-rehearsals.md#closure-owner-decision-2026-11-24)
-record the governing policy, decisions and residual risks. The
+record repository guidance, earlier decisions and residual risks. The
 [previous README at the fixed baseline](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/1a5e3d41da208407caaf8ac9a4702c3458367a18/README.md)
 preserves the original engineering history and historical verification snapshots.

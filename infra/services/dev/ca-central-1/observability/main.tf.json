@@ -1,0 +1,127 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ amp_workspace = optional(object({ alias = string, kms_key_arn = string })), observability_alarms = optional(object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, action_arns = list(string), suppressor_arn = string })), log_detection = optional(object({ log_group_arn = string, detector_name = string, kms_key_arn = string })), synthetics_canary = optional(object({ name = string, bucket_location = string, code_bucket = string, code_key = string, code_version = string, execution_role_arn = string, runtime_version = string, private_subnet_ids = set(string), security_group_ids = set(string), endpoint = optional(string) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/observability/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/observability",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E033",
+            "source_phase": "kms:base",
+            "consumer_phase": "observability:base",
+            "predicate": "cmk_observability_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E034",
+            "source_phase": "access:base",
+            "consumer_phase": "observability:base",
+            "predicate": "access_observability_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "telemetry-ref@observability:base": {
+            "interface": "telemetry-ref",
+            "edge": "E065",
+            "source_phase": "observability:base",
+            "consumer_phase": "observability:signals",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E086",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "observability:base",
+            "predicate": "s3_observability",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "telemetry-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "signal-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    }
+  },
+  "moved": [
+    {
+      "from": "module.amp_workspace",
+      "to": "module.composition.module.amp_workspace"
+    },
+    {
+      "from": "module.observability_alarms",
+      "to": "module.composition.module.observability_alarms"
+    },
+    {
+      "from": "module.log_detection",
+      "to": "module.composition.module.log_detection"
+    },
+    {
+      "from": "module.synthetics_canary",
+      "to": "module.composition.module.synthetics_canary"
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "schema": "main-fu-routes-v1",
+  "status": "DRAFT_UNREGISTERED",
+  "fu": "A4",
+  "authorizes_execution": false,
+  "edge_contracts": [
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E014",
+      "evidence_gate_ids": [
+        "B-04",
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B04",
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "vpc_data_warehouse",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E041",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "cmk_data_warehouse_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E042",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "identity-ref",
+      "on_missing": "BLOCK",
+      "producer": "access:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "access_data_warehouse_base",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:delivery",
+      "edge_id": "E069",
+      "evidence_gate_ids": [
+        "B-05",
+        "B-06",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "B06",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "data-sink-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "stream_warehouse_sink",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:mwaa-ready",
+      "edge_id": "E070",
+      "evidence_gate_ids": [
+        "B-01",
+        "B-04",
+        "B-07"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B01",
+        "B04",
+        "B07"
+      ],
+      "graph": "deploy",
+      "interface_id": "warehouse-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:dag",
+      "edge_id": "E071",
+      "evidence_gate_ids": [
+        "B-01",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B01",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "mwaa-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:mwaa-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:dag",
+      "edge_id": "E072",
+      "evidence_gate_ids": [
+        "B-01",
+        "B-05",
+        "B-07",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B01",
+        "B05",
+        "B07",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "dbt-execution-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform-addons:workloads",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "mwaa_dbt",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:dag",
+      "edge_id": "E073",
+      "evidence_gate_ids": [
+        "B-06",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B06",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "data-route-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-streaming:delivery",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "dag_stream_input",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E090",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "backend-ref",
+      "on_missing": "BLOCK",
+      "producer": "tfstate:bootstrap",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "s3_data_warehouse",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    }
+  ],
+  "unknown_edges": [],
+  "effective_route": "BLOCKED_PENDING_EFFECTIVE_BINDINGS"
+}

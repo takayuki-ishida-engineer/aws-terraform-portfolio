@@ -1,0 +1,45 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ api_edge_behavior = optional(object({ host = string, tls_verification = bool, disable_execute_api_endpoint = bool })), waf_bot_control = optional(bool), origin_mtls = optional(bool), custom_domain = optional(string), viewer_certificate_arn = optional(string) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "api_edge_behavior": {
+          "design_type": "api-edge-behavior-v2",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.api_edge_behavior, null) != null}",
+          "status": "${try(var.operator_inputs.api_edge_behavior, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "waf_bot_control": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.waf_bot_control, null) != null}",
+          "status": "${try(var.operator_inputs.waf_bot_control, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "origin_mtls": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.origin_mtls, null) != null}",
+          "status": "${try(var.operator_inputs.origin_mtls, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "custom_domain": {
+          "design_type": "domain name",
+          "design_status": "OPEN_EXTERNAL_INPUT",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "viewer_certificate_arn": {
+          "design_type": "ACM ARN in us-east-1 (RX-01)",
+          "design_status": "OPEN_EXTERNAL_INPUT",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    }
+  }
+}

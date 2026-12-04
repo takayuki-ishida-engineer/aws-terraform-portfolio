@@ -1,0 +1,103 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ ec2_asg_service = optional(object({ name = string, ami_id = string, instance_type = string, private_subnet_ids = list(string), security_group_ids = list(string), instance_profile_arn = string, min_size = number, max_size = number, desired_capacity = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/ec2-service/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "ec2_asg_service": {
+      "source": "../../../../modules/ec2_asg_service",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.ec2_asg_service, null)}",
+      "admitted_ami_id": "${var.verified_ami == null ? null : local.ami_manifest.ami_id}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "edge": "E012",
+            "source_phase": "network:ready",
+            "consumer_phase": "ec2-service:base",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E045",
+            "source_phase": "kms:base",
+            "consumer_phase": "ec2-service:base",
+            "predicate": "cmk_ec2_service_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E046",
+            "source_phase": "access:base",
+            "consumer_phase": "ec2-service:base",
+            "predicate": "access_ec2_service_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E092",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "ec2-service:base",
+            "predicate": "s3_ec2_service",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {}
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "ec2_asg_service": "${module.ec2_asg_service}"
+      }
+    }
+  }
+}

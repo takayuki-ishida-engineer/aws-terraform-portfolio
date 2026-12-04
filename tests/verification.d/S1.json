@@ -1,0 +1,34 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "S1",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "kms"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "S1/catalog-contract",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_01",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_02",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_03",
+      "docs/step3/pr-s/S1/b05_kms_retention_contract.py::Draft.test_S1_B05_04"
+    ]
+  },
+  "annex_test_ids": [
+    "AC-05",
+    "SC-04",
+    "ST-05",
+    "ST-08"
+  ],
+  "witness_ids": [
+    "AUD-08",
+    "AUD-83",
+    "AUD-91",
+    "G3-005"
+  ],
+  "gate_dependencies": [
+    "B-05"
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.identifier == \"fixture-dev-db\" && var.configuration.engine_version == \"16.6\" && var.configuration.instance_class == \"db.t4g.micro\" && var.configuration.username == \"fixture_admin\" && var.configuration.allocated_storage == 20 && var.configuration.subnet_group == \"fixture-private-db\" && var.configuration.storage_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.secret_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && var.configuration.final_snapshot_identifier == \"fixture-dev-db-final\" && var.configuration.multi_az == false && var.configuration.backup_mode == \"native\" && var.configuration.engine == \"rds\" && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]) && var.configuration.aurora == null)}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
+      }
+    }
+  },
+  "resource": {
+    "aws_db_instance": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : (local.fixture_configuration.engine == \"rds\" ? { candidate = local.fixture_configuration } : {})}",
+        "identifier": "${each.value.identifier}",
+        "engine": "postgres",
+        "engine_version": "${each.value.engine_version}",
+        "instance_class": "${each.value.instance_class}",
+        "username": "${each.value.username}",
+        "allocated_storage": "${each.value.allocated_storage}",
+        "db_subnet_group_name": "${each.value.subnet_group}",
+        "vpc_security_group_ids": "${each.value.security_group_ids}",
+        "publicly_accessible": false,
+        "storage_encrypted": true,
+        "kms_key_id": "${each.value.storage_key_arn}",
+        "manage_master_user_password": true,
+        "master_user_secret_kms_key_id": "${each.value.secret_key_arn}",
+        "iam_database_authentication_enabled": true,
+        "backup_retention_period": 7,
+        "deletion_protection": true,
+        "skip_final_snapshot": false,
+        "final_snapshot_identifier": "${each.value.final_snapshot_identifier}",
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "multi_az": "${each.value.multi_az}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", \"db-instance\")}",
+          "service": "rds"
+        }
+      }
+    },
+    "aws_rds_cluster": {
+      "aurora": {
+        "for_each": "${local.fixture_configuration == null ? {} : (local.fixture_configuration.engine == \"aurora\" && local.fixture_configuration.aurora != null ? { candidate = local.fixture_configuration } : {})}",
+        "cluster_identifier": "${each.value.identifier}",
+        "engine": "aurora-postgresql",
+        "engine_version": "${each.value.engine_version}",
+        "master_username": "${each.value.username}",
+        "manage_master_user_password": true,
+        "master_user_secret_kms_key_id": "${each.value.secret_key_arn}",
+        "storage_encrypted": true,
+        "kms_key_id": "${each.value.storage_key_arn}",
+        "vpc_security_group_ids": "${each.value.security_group_ids}",
+        "db_subnet_group_name": "${each.value.subnet_group}",
+        "iam_database_authentication_enabled": true,
+        "backup_retention_period": "${each.value.aurora.backup_retention_days}",
+        "deletion_protection": true,
+        "skip_final_snapshot": false,
+        "final_snapshot_identifier": "${each.value.final_snapshot_identifier}",
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", \"rds-cluster-aurora\")}",
+          "service": "rds"
+        }
+      }
+    },
+    "aws_rds_cluster_instance": {
+      "aurora": {
+        "for_each": "${local.fixture_configuration == null ? toset([]) : (local.fixture_configuration.engine == \"aurora\" && local.fixture_configuration.aurora != null ? local.fixture_configuration.aurora.instance_names : toset([]))}",
+        "identifier": "${each.key}",
+        "cluster_identifier": "${aws_rds_cluster.aurora[\"candidate\"].id}",
+        "engine": "aurora-postgresql",
+        "instance_class": "${var.configuration.instance_class}",
+        "publicly_accessible": false,
+        "db_subnet_group_name": "${var.configuration.subnet_group}",
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", each.key)}",
+          "service": "rds"
+        }
+      }
+    }
+  },
+  "output": {
+    "instance_arn": {
+      "value": "${try(aws_db_instance.this[\"candidate\"].arn, null)}"
+    },
+    "database_ref": {
+      "value": {
+        "db_identifier": "${try(aws_db_instance.this[\"candidate\"].identifier, aws_rds_cluster.aurora[\"candidate\"].cluster_identifier, null)}",
+        "engine": "${try(var.configuration.engine == \"aurora\" ? \"aurora_postgres\" : \"rds_postgres\", null)}",
+        "endpoint": "${try(aws_db_instance.this[\"candidate\"].address, aws_rds_cluster.aurora[\"candidate\"].endpoint, null)}",
+        "port": "${try(aws_db_instance.this[\"candidate\"].port, aws_rds_cluster.aurora[\"candidate\"].port, null)}",
+        "master_secret_arn": "${try(aws_db_instance.this[\"candidate\"].master_user_secret[0].secret_arn, aws_rds_cluster.aurora[\"candidate\"].master_user_secret[0].secret_arn, null)}"
+      }
+    },
+    "backup_target_ref": {
+      "value": {
+        "resource_arn": "${try(aws_db_instance.this[\"candidate\"].arn, aws_rds_cluster.aurora[\"candidate\"].arn, null)}",
+        "backup_mode": "${try(var.configuration.backup_mode, null)}"
+      }
+    }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.identifier == \"fixture-dev-db\" && var.configuration.engine_version == \"16.6\" && var.configuration.instance_class == \"db.t4g.micro\" && var.configuration.username == \"fixture_admin\" && var.configuration.allocated_storage == 20 && var.configuration.subnet_group == \"fixture-private-db\" && var.configuration.storage_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.secret_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && var.configuration.final_snapshot_identifier == \"fixture-dev-db-final\" && var.configuration.multi_az == false && var.configuration.backup_mode == \"native\" && var.configuration.engine == \"rds\" && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]) && var.configuration.aurora == null)}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+  }
+}

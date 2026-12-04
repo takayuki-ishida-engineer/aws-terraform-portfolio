@@ -1,0 +1,66 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "A3",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "data-warehouse"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "A3/catalog-contract",
+      "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl::fixed_positive",
+      "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl::unqualified_binding_refused",
+      "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl::disabled_inventory",
+      "infra/stacks/data-warehouse/tests/composition.tftest.hcl::composition_inventory",
+      "infra/stacks/data-warehouse/tests/composition.tftest.hcl::operational_configuration_closed",
+      "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+      "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl::reject_outside_contract",
+      "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl::synthetic_selected",
+      "data/dags/test_warehouse_dbt.py::WarehouseDbtContract.test_build_uses_scoped_digest_pinned_ephemeral_pod",
+      "data/dags/test_warehouse_dbt.py::WarehouseDbtContract.test_invalid_or_cross_scope_binding_fails_before_operator_import",
+      "data/dags/test_warehouse_dbt.py::WarehouseDbtContract.test_no_automatic_dag_registration",
+      "data/dags/test_warehouse_dbt.py::WarehouseDbtDeployment.test_verified_package_is_deterministic_and_stays_blocked",
+      "data/dags/test_warehouse_dbt.py::WarehouseDbtDeployment.test_selection_and_stage_one_inputs_fail_closed",
+      "data/dags/test_warehouse_dbt.py::WarehouseDbtDeployment.test_discovery_rejects_partial_expired_and_wrong_generation",
+      "data/dags/test_warehouse_dbt_discovery.py::Discovery.test_discovery_never_activates_or_imports_airflow",
+      "data/dags/test_warehouse_dbt_discovery.py::Discovery.test_reject_partial_self_supplied_and_replaced_inputs"
+    ]
+  },
+  "annex_test_ids": [
+    "AC-02",
+    "AC-09",
+    "AC-11",
+    "AC-14",
+    "KR-10",
+    "OP-13",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "SC-02",
+    "SC-03",
+    "SC-05",
+    "SC-08"
+  ],
+  "witness_ids": [
+    "AUD-09",
+    "AUD-18",
+    "AUD-49",
+    "AUD-50",
+    "AUD-73",
+    "AUD-76",
+    "AUD-80",
+    "AUD-90"
+  ],
+  "gate_dependencies": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    "B-05",
+    "B-06",
+    "B-07"
+  ]
+}

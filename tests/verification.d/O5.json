@@ -1,0 +1,33 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "O5",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "ops-automation",
+    "ec2-service"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "O5/catalog-contract",
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_01",
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_02",
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_03",
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_O5_B05_04",
+      "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py::Draft.test_OP_14_SC_03_AUD38_rejects_zero_and_competing_writers"
+    ]
+  },
+  "annex_test_ids": [
+    "OP-14",
+    "SC-03",
+    "SC-05"
+  ],
+  "witness_ids": [
+    "AUD-37",
+    "AUD-38"
+  ],
+  "gate_dependencies": [
+    "B-05"
+  ]
+}

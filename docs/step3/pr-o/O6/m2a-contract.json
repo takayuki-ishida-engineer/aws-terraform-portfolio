@@ -1,0 +1,68 @@
+{
+  "fu": "O6",
+  "writer": "PR-O",
+  "stage": "M2A_DRAFT",
+  "purpose": "backup_plan：Plan、Vault、Restore Testing、Vault Lock、Logically Air-gapped Vault（strict）",
+  "roots": [
+    "backup"
+  ],
+  "modules": {
+    "backup_plan": {
+      "fu": "O6",
+      "root": "backup",
+      "blocked_fields": [
+        "resource_retention_and_native_pitr_single_writer",
+        "restore_role_metadata_and_target",
+        "vault_lock_and_airgap"
+      ],
+      "resources": [
+        "aws_backup_vault.this",
+        "aws_backup_plan.this",
+        "aws_backup_selection.this"
+      ]
+    }
+  },
+  "cross_contracts": "DAT-01, SEC-01",
+  "open_gates": [
+    "B-05"
+  ],
+  "original_start_gate": "B-05",
+  "binding_inputs": [
+    {
+      "root": "backup",
+      "name": "retention_matrix",
+      "type": "per resource retention and key",
+      "reason": "per-resource retention/restore",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E037",
+    "E038",
+    "E062",
+    "E063",
+    "E064",
+    "E088"
+  ],
+  "original_test_requirements": [
+    "AC-05",
+    "IX-04",
+    "OP-11",
+    "Rev6 fixtures: PF-*",
+    "SC-04",
+    "ST-05",
+    "ST-06",
+    "ST-08"
+  ],
+  "witnesses_pending": [
+    "AUD-21",
+    "AUD-55",
+    "AUD-70",
+    "AUD-79",
+    "AUD-83",
+    "G3-005"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

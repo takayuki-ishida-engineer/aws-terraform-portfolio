@@ -1,0 +1,56 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ organization = string, common_name = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.organization == \"Fixture\" && var.configuration.common_name == \"ca.example.invalid\")}",
+        "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
+      }
+    }
+  },
+  "resource": {
+    "aws_acmpca_certificate_authority": {
+      "this": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "type": "SUBORDINATE",
+        "certificate_authority_configuration": {
+          "key_algorithm": "RSA_2048",
+          "signing_algorithm": "SHA256WITHRSA",
+          "subject": {
+            "organization": "${each.value.organization}",
+            "common_name": "${each.value.common_name}"
+          }
+        },
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"pca\", \"acmpca-certificate-authority\")}",
+          "service": "pca"
+        }
+      }
+    }
+  },
+  "output": {
+    "issuer_arn": {
+      "value": "${try(aws_acmpca_certificate_authority.this[\"candidate\"].arn, null)}"
+    }
+  },
+  "locals": {
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.organization == \"Fixture\" && var.configuration.common_name == \"ca.example.invalid\")}",
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+  }
+}

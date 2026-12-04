@@ -1,0 +1,131 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\"}",
+        "error_message": "This DEV root draft is bound to ca-central-1."
+      }
+    },
+    "configuration": {
+      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/database/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "rds_postgres": {
+      "source": "../../../../modules/rds_postgres",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.rds_postgres, null)}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "edge": "E011",
+            "source_phase": "network:ready",
+            "consumer_phase": "database:resource",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E031",
+            "source_phase": "kms:base",
+            "consumer_phase": "database:resource",
+            "predicate": "cmk_database_resource",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E032",
+            "source_phase": "access:base",
+            "consumer_phase": "database:resource",
+            "predicate": "access_database_resource",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "database-ref@database:resource": {
+            "interface": "database-ref",
+            "edge": "E061",
+            "source_phase": "database:resource",
+            "consumer_phase": "database:protected",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backup-coverage@backup:association": {
+            "interface": "backup-coverage",
+            "edge": "E064",
+            "source_phase": "backup:association",
+            "consumer_phase": "database:protected",
+            "predicate": "backup_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E085",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "database:resource",
+            "predicate": "s3_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "database-ref": {
+            "status": "PRODUCER_WIRED",
+            "value": "${module.rds_postgres.database_ref}",
+            "authority": "Requires independent edge-binding validation."
+          },
+          "backup-target-ref": {
+            "status": "PRODUCER_WIRED",
+            "value": "${module.rds_postgres.backup_target_ref}",
+            "authority": "Requires independent edge-binding validation."
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "rds_postgres": "${module.rds_postgres}"
+      }
+    }
+  }
+}

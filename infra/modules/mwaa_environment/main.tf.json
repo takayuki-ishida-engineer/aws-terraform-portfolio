@@ -1,0 +1,153 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, startup_script = optional(object({ path = string, object_version = string })), subnet_ids = list(string), security_group_ids = list(string) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-airflow\" && var.configuration.approved_airflow_version == \"3.3.1\" && var.configuration.environment_class == \"mw1.small\" && var.configuration.execution_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-airflow\" && var.configuration.kms_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.source_bucket_arn == \"arn:aws:s3:::fixture-artefacts-do-not-use\" && var.configuration.dag_path == \"fixture/not-deployable/dags\" && var.configuration.requirements_path == \"fixture/not-deployable/requirements.txt\" && var.configuration.requirements_object_version == \"fixture-not-an-s3-version\" && toset(var.configuration.subnet_ids) == toset([\"subnet-00000000000000001\", \"subnet-00000000000000002\"]) && toset(var.configuration.security_group_ids) == toset([\"sg-00000000000000001\"])))}",
+          "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
+        },
+        {
+          "condition": "${var.configuration == null ? true : (var.configuration.startup_script == null ? true : (can(regex(\"^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.]sh$\", var.configuration.startup_script.path)) && can(regex(\"^[^[:space:][:cntrl:]]+$\", var.configuration.startup_script.object_version)) && length(var.configuration.startup_script.object_version) <= 1024 && var.configuration.startup_script.object_version != \"null\" && var.configuration.startup_script.path != var.configuration.requirements_path && !startswith(var.configuration.startup_script.path, format(\"%s/\", trim(var.configuration.dag_path, \"/\")))))}",
+          "error_message": "The startup script requires a distinct S3 key outside the DAG prefix and an exact, non-null object version."
+        }
+      ]
+    },
+    "delivery": {
+      "type": "object({ bucket_arn = string, bucket_owner_account_id = string, dag_s3_path = string, package_s3_key = string, startup_script_s3_path = string, startup_script_s3_object_version = string, requirements_s3_path = string, requirements_s3_object_version = string, execution_role_arn = string, publication_plan_json = string, publication_plan_sha256 = string, reviewed_objects = optional(map(object({ version_id = string, sha256 = string }))), external_owner_receipt_json = optional(string), approved_external_owner_receipt_sha256 = optional(string) })",
+      "default": null
+    }
+  },
+  "resource": {
+    "aws_mwaa_environment": {
+      "this": {
+        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "name": "${each.value.name}",
+        "airflow_version": "${each.value.approved_airflow_version}",
+        "environment_class": "${each.value.environment_class}",
+        "execution_role_arn": "${each.value.execution_role_arn}",
+        "kms_key": "${each.value.kms_key_arn}",
+        "source_bucket_arn": "${each.value.source_bucket_arn}",
+        "dag_s3_path": "${each.value.dag_path}",
+        "requirements_s3_path": "${each.value.requirements_path}",
+        "requirements_s3_object_version": "${each.value.requirements_object_version}",
+        "webserver_access_mode": "PRIVATE_ONLY",
+        "logging_configuration": {
+          "dag_processing_logs": {
+            "enabled": true,
+            "log_level": "INFO"
+          },
+          "scheduler_logs": {
+            "enabled": true,
+            "log_level": "INFO"
+          },
+          "task_logs": {
+            "enabled": true,
+            "log_level": "INFO"
+          },
+          "webserver_logs": {
+            "enabled": true,
+            "log_level": "INFO"
+          },
+          "worker_logs": {
+            "enabled": true,
+            "log_level": "INFO"
+          }
+        },
+        "network_configuration": {
+          "subnet_ids": "${each.value.subnet_ids}",
+          "security_group_ids": "${each.value.security_group_ids}"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"mwaa\", \"mwaa-environment\")}",
+          "service": "mwaa"
+        },
+        "startup_script_s3_path": "${try(each.value.startup_script.path, null)}",
+        "startup_script_s3_object_version": "${try(each.value.startup_script.object_version, null)}",
+        "lifecycle": {
+          "precondition": {
+            "condition": "${var.delivery == null ? true : try(local.delivery_owner_confirmed && each.value.source_bucket_arn == var.delivery.bucket_arn && each.value.dag_path == var.delivery.dag_s3_path && each.value.requirements_path == var.delivery.requirements_s3_path && each.value.requirements_object_version == var.delivery.requirements_s3_object_version && each.value.execution_role_arn == var.delivery.execution_role_arn && each.value.startup_script.path == var.delivery.startup_script_s3_path && each.value.startup_script.object_version == var.delivery.startup_script_s3_object_version, false)}",
+            "error_message": "The configuration requires the independently approved policy readback from the external bucket owner and exact MWAA delivery coordinates."
+          }
+        },
+        "depends_on": [
+          "aws_iam_role_policy.delivery_writer",
+          "aws_iam_role_policy.delivery_execution"
+        ]
+      }
+    },
+    "aws_iam_role_policy": {
+      "delivery_writer": {
+        "for_each": "${var.configuration != null && local.delivery_owner_confirmed ? local.delivery_writer_policies : {}}",
+        "name": "warehouse-dbt-publication-v1",
+        "role": "${element(reverse(split(\"/\", each.key)), 0)}",
+        "policy": "${each.value}"
+      },
+      "delivery_execution": {
+        "for_each": "${var.configuration != null && var.delivery != null && local.delivery_owner_confirmed ? { (var.delivery.execution_role_arn) = local.delivery_execution_read_policy } : {}}",
+        "name": "warehouse-dbt-publication-read-v1",
+        "role": "${element(reverse(split(\"/\", each.key)), 0)}",
+        "policy": "${each.value}"
+      }
+    }
+  },
+  "output": {
+    "environment_arn": {
+      "value": "${try(aws_mwaa_environment.this[\"candidate\"].arn, null)}"
+    },
+    "delivery_binding": {
+      "description": "Offline handoff to the external MWAA bucket owner and the four exact IAM role bindings.",
+      "precondition": {
+        "condition": "${local.delivery_binding_valid && (try(var.delivery.reviewed_objects, null) == null || local.delivery_objects_valid) && ((try(var.delivery.external_owner_receipt_json, null) == null && try(var.delivery.approved_external_owner_receipt_sha256, null) == null) || local.delivery_owner_confirmed)}",
+        "error_message": "MWAA requires the pinned publication plan, exact versioned objects when supplied, and a valid independently pinned external-owner receipt when supplied."
+      },
+      "value": {
+        "status": "${var.delivery == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+        "activation": "BLOCKED",
+        "configuration": "${var.delivery == null ? null : { source_bucket_arn = var.delivery.bucket_arn, dag_s3_path = var.delivery.dag_s3_path, startup_script_s3_path = var.delivery.startup_script_s3_path, startup_script_s3_object_version = var.delivery.startup_script_s3_object_version, requirements_s3_path = var.delivery.requirements_s3_path, requirements_s3_object_version = var.delivery.requirements_s3_object_version, execution_role_arn = var.delivery.execution_role_arn }}",
+        "bucket_policy_additions_json": "${try(jsonencode(local.delivery_plan.bucket_policy), null)}",
+        "writer_identity_policies_json": "${local.delivery_writer_policies}",
+        "execution_role_read_policy_json": "${local.delivery_execution_read_policy}",
+        "external_owner_request": "${local.delivery_owner_request}",
+        "external_owner_policy_status": "${var.delivery == null ? \"INPUT_REQUIRED\" : local.delivery_owner_confirmed ? \"APPROVED_READBACK\" : \"OWNER_POLICY_PENDING\"}"
+      }
+    }
+  },
+  "locals": {
+    "delivery_plan": "${try(jsondecode(var.delivery.publication_plan_json), null)}",
+    "delivery_binding_valid": "${var.delivery == null ? true : try(length(var.delivery.publication_plan_json) <= 32768 && sha256(var.delivery.publication_plan_json) == var.delivery.publication_plan_sha256 && local.delivery_plan.schema == \"warehouse-dbt-publication-plan-v1\" && can(regex(\"^[0-9]{12}$\", var.delivery.bucket_owner_account_id)) && jsonencode(local.delivery_plan.scope) == jsonencode(var.scope) && local.delivery_plan.source_bucket_arn == var.delivery.bucket_arn && local.delivery_plan.dag_s3_path == var.delivery.dag_s3_path && local.delivery_plan.startup_script_s3_path == var.delivery.startup_script_s3_path && local.delivery_plan.package_s3_key == var.delivery.package_s3_key && var.delivery.package_s3_key == format(\"%s/warehouse-dbt.package.json\", var.delivery.dag_s3_path) && local.delivery_plan.package_local_path == \"/usr/local/airflow/dags/warehouse-dbt.package.json\" && toset(keys(local.delivery_plan.writer_roles)) == toset([\"Code\", \"Package\", \"Trust\"]) && length(toset(values(local.delivery_plan.writer_roles))) == 3 && toset(keys(local.delivery_plan.writer_identity_policies)) == toset(values(local.delivery_plan.writer_roles)) && alltrue([for arn in concat(values(local.delivery_plan.writer_roles), [var.delivery.execution_role_arn]) : startswith(arn, format(\"arn:%s:iam::%s:role/\", var.scope.partition, var.scope.account_id))]) && !contains(values(local.delivery_plan.writer_roles), var.delivery.execution_role_arn) && toset(local.delivery_plan.destinations.Code) == toset([for name in [\"warehouse_dbt.py\", \"warehouse_dbt_discovery.py\", \"warehouse_dbt_deployment.py\"] : format(\"%s/%s/%s\", var.delivery.bucket_arn, var.delivery.dag_s3_path, name)]) && toset(local.delivery_plan.destinations.Package) == toset([format(\"%s/%s\", var.delivery.bucket_arn, var.delivery.package_s3_key)]) && toset(local.delivery_plan.destinations.Trust) == toset([format(\"%s/%s\", var.delivery.bucket_arn, var.delivery.startup_script_s3_path)]) && toset(keys(local.delivery_plan.code_sha256)) == toset([\"warehouse_dbt.py\", \"warehouse_dbt_discovery.py\", \"warehouse_dbt_deployment.py\"]) && alltrue([for sha in values(local.delivery_plan.code_sha256) : can(regex(\"^[a-f0-9]{64}$\", sha))]) && local.delivery_plan.bucket_policy.Version == \"2012-10-17\" && length(local.delivery_plan.bucket_policy.Statement) == 11 && alltrue([for row in local.delivery_plan.bucket_policy.Statement : row.Effect == \"Deny\"]), false)}",
+    "delivery_execution_read_policy": "${var.delivery == null ? null : jsonencode({ Version = \"2012-10-17\", Statement = [{ Sid = \"DeliveryBucketLocation\", Effect = \"Allow\", Action = \"s3:GetBucketLocation\", Resource = var.delivery.bucket_arn }, { Sid = \"ListSyncedDags\", Effect = \"Allow\", Action = \"s3:ListBucket\", Resource = var.delivery.bucket_arn, Condition = { StringLike = { \"s3:prefix\" = [var.delivery.dag_s3_path, format(\"%s/*\", var.delivery.dag_s3_path)] } } }, { Sid = \"ReadReviewedDeliveryObjects\", Effect = \"Allow\", Action = [\"s3:GetObject\", \"s3:GetObjectVersion\"], Resource = concat(local.delivery_plan.destinations.Code, local.delivery_plan.destinations.Package, local.delivery_plan.destinations.Trust, [format(\"%s/%s\", var.delivery.bucket_arn, var.delivery.requirements_s3_path)]) }] })}",
+    "delivery_writer_policies": "${var.delivery == null || !local.delivery_binding_valid ? {} : { for kind, arn in local.delivery_plan.writer_roles : arn => jsonencode({ Version = \"2012-10-17\", Statement = [{ Effect = \"Allow\", Action = \"s3:PutObject\", Resource = local.delivery_plan.destinations[kind] }, { Effect = \"Deny\", Action = \"s3:*\", NotResource = local.delivery_plan.destinations[kind] }, { Effect = \"Deny\", NotAction = \"s3:PutObject\", Resource = \"*\" }] }) }}",
+    "external_owner_record": "${try(jsondecode(var.delivery.external_owner_receipt_json), null)}",
+    "delivery_object_keys": "${try(toset([for arn in concat(local.delivery_plan.destinations.Code, local.delivery_plan.destinations.Package, local.delivery_plan.destinations.Trust, [format(\"%s/%s\", var.delivery.bucket_arn, var.delivery.requirements_s3_path)]) : trimprefix(arn, format(\"%s/\", var.delivery.bucket_arn))]), toset([]))}",
+    "delivery_protections": {
+      "deny_insecure_transport": true,
+      "block_public_acls": true,
+      "ignore_public_acls": true,
+      "block_public_policy": true,
+      "restrict_public_buckets": true,
+      "versioning": "Enabled",
+      "object_ownership": "BucketOwnerEnforced",
+      "encryption": "AES256",
+      "deletion_protected": true
+    },
+    "delivery_objects_valid": "${try(toset(keys(var.delivery.reviewed_objects)) == local.delivery_object_keys && alltrue([for item in values(var.delivery.reviewed_objects) : can(regex(\"^[^[:space:][:cntrl:]]+$\", item.version_id)) && length(item.version_id) <= 1024 && item.version_id != \"null\" && can(regex(\"^[a-f0-9]{64}$\", item.sha256))]) && alltrue([for filename, sha in local.delivery_plan.code_sha256 : var.delivery.reviewed_objects[format(\"%s/%s\", var.delivery.dag_s3_path, filename)].sha256 == sha]) && var.delivery.reviewed_objects[var.delivery.startup_script_s3_path].version_id == var.delivery.startup_script_s3_object_version && var.delivery.reviewed_objects[var.delivery.requirements_s3_path].version_id == var.delivery.requirements_s3_object_version, false)}",
+    "delivery_owner_request": "${var.delivery == null ? null : { schema = \"mwaa-external-bucket-owner-v1\", bucket_arn = var.delivery.bucket_arn, owner_account_id = var.delivery.bucket_owner_account_id, deployment_scope = var.scope, publication_plan_sha256 = var.delivery.publication_plan_sha256, writer_roles = local.delivery_plan.writer_roles, execution_role_arn = var.delivery.execution_role_arn, objects = var.delivery.reviewed_objects, dag_s3_path = var.delivery.dag_s3_path, required_protections = local.delivery_protections }}",
+    "delivery_owner_confirmed": "${try(local.delivery_binding_valid && local.delivery_objects_valid && length(var.delivery.external_owner_receipt_json) <= 65536 && can(regex(\"^[a-f0-9]{64}$\", var.delivery.approved_external_owner_receipt_sha256)) && sha256(var.delivery.external_owner_receipt_json) == var.delivery.approved_external_owner_receipt_sha256 && jsonencode(local.external_owner_record.subject) == jsonencode(local.delivery_owner_request) && local.external_owner_record.status == \"APPLIED_APPROVED\" && length(trimspace(local.external_owner_record.approval_ref)) > 0 && timecmp(local.external_owner_record.checked_at, plantimestamp()) <= 0 && timecmp(plantimestamp(), local.external_owner_record.valid_until) < 0 && jsonencode(local.external_owner_record.observed_current_objects) == jsonencode(var.delivery.reviewed_objects) && jsonencode(local.external_owner_record.observed_protections) == jsonencode(local.delivery_protections) && length(local.external_owner_record.applied_policy_json) <= 20480 && sha256(local.external_owner_record.applied_policy_json) == local.external_owner_record.applied_policy_sha256 && local.delivery_applied_policy.Version == \"2012-10-17\" && local.delivery_applied_tls_deny && length(distinct([for row in local.delivery_applied_policy.Statement : try(row.Sid, \"\") if try(row.Sid, \"\") != \"\"])) == length([for row in local.delivery_applied_policy.Statement : row if try(row.Sid, \"\") != \"\"]) && alltrue([for statement in local.delivery_plan.bucket_policy.Statement : contains([for applied in local.delivery_applied_policy.Statement : jsonencode(applied)], jsonencode(statement))]), false)}",
+    "delivery_applied_policy": "${try(jsondecode(local.external_owner_record.applied_policy_json), null)}",
+    "delivery_applied_tls_deny": "${try(anytrue([for row in local.delivery_applied_policy.Statement : try(row.Effect == \"Deny\" && row.Principal == \"*\" && row.Action == \"s3:*\" && toset(row.Resource) == toset([var.delivery.bucket_arn, format(\"%s/*\", var.delivery.bucket_arn)]) && (jsonencode(row.Condition) == jsonencode({ Bool = { \"aws:SecureTransport\" = \"false\" } }) || jsonencode(row.Condition) == jsonencode({ Bool = { \"aws:SecureTransport\" = \"false\", \"aws:PrincipalIsAWSService\" = \"false\" } })), false)]), false)}"
+  }
+}

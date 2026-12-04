@@ -1,0 +1,9 @@
+# Protected bootstrap owns the CRDs; governed namespaces opt in via their labels.
+installCRDs: false
+webhook:
+  failurePolicy: Fail
+  namespaceSelector:
+    matchExpressions:
+      - key: policy.sigstore.dev/include
+        operator: In
+        values: ["true"]

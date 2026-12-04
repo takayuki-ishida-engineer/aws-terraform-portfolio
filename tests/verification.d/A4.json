@@ -1,0 +1,33 @@
+{
+  "schema": "main-fu-verification-v1",
+  "fu": "A4",
+  "status": "DRAFT_UNREGISTERED",
+  "authorizes_execution": false,
+  "source_revision": "c1657750b72abb3a6aa1823f032cf50048338303",
+  "roots": [
+    "data-warehouse"
+  ],
+  "checks": {
+    "integration_contracts": [
+      "A4/catalog-contract",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_01",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_02",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_03",
+      "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py::Draft.test_A4_B05_04"
+    ]
+  },
+  "annex_test_ids": [
+    "IX-04",
+    "KR-10",
+    "OP-11",
+    "SC-03",
+    "SC-05"
+  ],
+  "witness_ids": [
+    "AUD-41",
+    "AUD-77"
+  ],
+  "gate_dependencies": [
+    "B-05"
+  ]
+}

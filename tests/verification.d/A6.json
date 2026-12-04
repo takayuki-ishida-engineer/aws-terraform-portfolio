@@ -1,0 +1,17 @@
+{
+  "checks": [
+    {
+      "paths": [
+        "docs/step3/pr-a/A6/draft_registry_invariants.py"
+      ],
+      "step": "integration_contracts",
+      "suite": "fu_a6_fixture"
+    }
+  ],
+  "fu": "A6",
+  "roots": [
+    "registry"
+  ],
+  "schema": 1,
+  "source_revision": "02dbe68efc0e1f0ceac80fcd7d604090e2e9e7d6"
+}

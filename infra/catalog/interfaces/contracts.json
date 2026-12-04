@@ -1,0 +1,2905 @@
+{
+  "acceptance": {
+    "IFC:explicit-serverless-ref": "CANDIDATE (accepted only by INT-00 review)"
+  },
+  "interface_envelope_schema": {
+    "$defs": {
+      "scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "interface_id": {
+        "enum": [
+          "dns-policy-ref",
+          "firewall-ref",
+          "firewall-readiness",
+          "route-readiness",
+          "key-ref",
+          "identity-ref",
+          "pki-ref",
+          "certificate-ref",
+          "api-ref",
+          "platform-ref",
+          "explicit-serverless-ref",
+          "edge-ref",
+          "artifact-ref",
+          "bootstrap-input",
+          "protected-bootstrap-evidence",
+          "bootstrap-readiness",
+          "argo-readiness",
+          "database-ref",
+          "vault-ref",
+          "backup-target-ref",
+          "backup-coverage",
+          "telemetry-ref",
+          "operations-ref",
+          "signal-ref",
+          "stream-ref",
+          "data-sink-ref",
+          "warehouse-ref",
+          "mwaa-ref",
+          "dbt-execution-ref",
+          "data-route-ref",
+          "backend-ref"
+        ]
+      },
+      "interface_version": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "payload": {
+        "type": "object"
+      },
+      "producer": {
+        "additionalProperties": false,
+        "properties": {
+          "phase": {
+            "enum": [
+              "access:base",
+              "api:backend-ready",
+              "api:base",
+              "backup:association",
+              "backup:vault",
+              "data-streaming:base",
+              "data-streaming:delivery",
+              "data-warehouse:base",
+              "data-warehouse:dag",
+              "data-warehouse:mwaa-ready",
+              "database:protected",
+              "database:resource",
+              "developer-access:base",
+              "ec2-service:base",
+              "edge:base",
+              "edge:origin-ready",
+              "kms:base",
+              "network-protection:dns",
+              "network-protection:firewall",
+              "network-protection:ready",
+              "network:base",
+              "network:protected-routes",
+              "network:ready",
+              "observability:base",
+              "observability:signals",
+              "ops-automation:base",
+              "ops-automation:dispatch",
+              "platform-addons:argo-ready",
+              "platform-addons:prerequisites",
+              "platform-addons:protected-bootstrap",
+              "platform-addons:workloads",
+              "platform:base",
+              "registry:base",
+              "security-baseline:base",
+              "security-baseline:certificate-ready",
+              "serverless-api:base",
+              "tfstate:bootstrap"
+            ]
+          },
+          "root": {
+            "enum": [
+              "tfstate",
+              "network",
+              "platform",
+              "api",
+              "serverless-api",
+              "registry",
+              "developer-access",
+              "kms",
+              "access",
+              "security-baseline",
+              "network-protection",
+              "edge",
+              "database",
+              "observability",
+              "ops-automation",
+              "backup",
+              "data-streaming",
+              "data-warehouse",
+              "platform-addons",
+              "ec2-service"
+            ]
+          }
+        },
+        "required": [
+          "root",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "readiness": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_refs": {
+            "items": {
+              "pattern": "^EV-[A-Z0-9-]{3,60}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "open_gates": {
+            "items": {
+              "pattern": "^(B-0[1-9]|V-0[12]|VL-01)$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "NOT_READY",
+              "READY",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "evidence_refs",
+          "open_gates"
+        ],
+        "type": "object"
+      },
+      "scope": {
+        "$ref": "#/$defs/scope"
+      }
+    },
+    "required": [
+      "interface_id",
+      "interface_version",
+      "scope",
+      "producer",
+      "readiness",
+      "payload"
+    ],
+    "type": "object"
+  },
+  "interface_envelope_v2_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "approval_ref": {
+        "anyOf": [
+          {
+            "pattern": "^AP-[A-Z0-9-]{3,60}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "consumer": {
+        "additionalProperties": false,
+        "properties": {
+          "phase": {
+            "enum": [
+              "access:base",
+              "api:backend-ready",
+              "api:base",
+              "backup:association",
+              "backup:vault",
+              "data-streaming:base",
+              "data-streaming:delivery",
+              "data-warehouse:base",
+              "data-warehouse:dag",
+              "data-warehouse:mwaa-ready",
+              "database:protected",
+              "database:resource",
+              "developer-access:base",
+              "ec2-service:base",
+              "edge:base",
+              "edge:origin-ready",
+              "kms:base",
+              "network-protection:dns",
+              "network-protection:firewall",
+              "network-protection:ready",
+              "network:base",
+              "network:protected-routes",
+              "network:ready",
+              "observability:base",
+              "observability:signals",
+              "ops-automation:base",
+              "ops-automation:dispatch",
+              "platform-addons:argo-ready",
+              "platform-addons:prerequisites",
+              "platform-addons:protected-bootstrap",
+              "platform-addons:workloads",
+              "platform:base",
+              "registry:base",
+              "security-baseline:base",
+              "security-baseline:certificate-ready",
+              "serverless-api:base",
+              "tfstate:bootstrap"
+            ]
+          },
+          "root": {
+            "enum": [
+              "tfstate",
+              "network",
+              "platform",
+              "api",
+              "serverless-api",
+              "registry",
+              "developer-access",
+              "kms",
+              "access",
+              "security-baseline",
+              "network-protection",
+              "edge",
+              "database",
+              "observability",
+              "ops-automation",
+              "backup",
+              "data-streaming",
+              "data-warehouse",
+              "platform-addons",
+              "ec2-service"
+            ]
+          }
+        },
+        "required": [
+          "root",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "deployment_scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      },
+      "evidence_class": {
+        "enum": [
+          "SOURCE",
+          "OFFLINE",
+          "EMULATOR",
+          "LIVE"
+        ]
+      },
+      "evidence_refs": {
+        "items": {
+          "pattern": "^EV-[A-Z0-9-]{3,60}$",
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "expires_at": {
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+        "type": "string"
+      },
+      "interface_id": {
+        "enum": [
+          "network-v1",
+          "network-v2",
+          "dns-policy-ref",
+          "firewall-ref",
+          "firewall-readiness",
+          "route-readiness",
+          "key-ref",
+          "identity-ref",
+          "pki-ref",
+          "certificate-ref",
+          "api-ref",
+          "platform-ref",
+          "explicit-serverless-ref",
+          "edge-ref",
+          "artifact-ref",
+          "bootstrap-input",
+          "protected-bootstrap-evidence",
+          "bootstrap-readiness",
+          "argo-readiness",
+          "database-ref",
+          "vault-ref",
+          "backup-target-ref",
+          "backup-coverage",
+          "telemetry-ref",
+          "operations-ref",
+          "signal-ref",
+          "stream-ref",
+          "data-sink-ref",
+          "warehouse-ref",
+          "mwaa-ref",
+          "dbt-execution-ref",
+          "data-route-ref",
+          "backend-ref"
+        ]
+      },
+      "interface_version": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "issued_at": {
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+        "type": "string"
+      },
+      "payload": {
+        "type": "object"
+      },
+      "payload_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "producer": {
+        "additionalProperties": false,
+        "properties": {
+          "phase": {
+            "enum": [
+              "access:base",
+              "api:backend-ready",
+              "api:base",
+              "backup:association",
+              "backup:vault",
+              "data-streaming:base",
+              "data-streaming:delivery",
+              "data-warehouse:base",
+              "data-warehouse:dag",
+              "data-warehouse:mwaa-ready",
+              "database:protected",
+              "database:resource",
+              "developer-access:base",
+              "ec2-service:base",
+              "edge:base",
+              "edge:origin-ready",
+              "kms:base",
+              "network-protection:dns",
+              "network-protection:firewall",
+              "network-protection:ready",
+              "network:base",
+              "network:protected-routes",
+              "network:ready",
+              "observability:base",
+              "observability:signals",
+              "ops-automation:base",
+              "ops-automation:dispatch",
+              "platform-addons:argo-ready",
+              "platform-addons:prerequisites",
+              "platform-addons:protected-bootstrap",
+              "platform-addons:workloads",
+              "platform:base",
+              "registry:base",
+              "security-baseline:base",
+              "security-baseline:certificate-ready",
+              "serverless-api:base",
+              "tfstate:bootstrap"
+            ]
+          },
+          "root": {
+            "enum": [
+              "tfstate",
+              "network",
+              "platform",
+              "api",
+              "serverless-api",
+              "registry",
+              "developer-access",
+              "kms",
+              "access",
+              "security-baseline",
+              "network-protection",
+              "edge",
+              "database",
+              "observability",
+              "ops-automation",
+              "backup",
+              "data-streaming",
+              "data-warehouse",
+              "platform-addons",
+              "ec2-service"
+            ]
+          }
+        },
+        "required": [
+          "root",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "readiness": {
+        "additionalProperties": false,
+        "properties": {
+          "open_gates": {
+            "items": {
+              "pattern": "^(B-0[1-9]|V-0[12]|VL-01)$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "NOT_READY",
+              "READY",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "open_gates"
+        ],
+        "type": "object"
+      },
+      "resource_scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      },
+      "schema_version": {
+        "const": 2
+      },
+      "source_commit": {
+        "pattern": "^[0-9a-f]{40}$",
+        "type": "string"
+      },
+      "state_identity": {
+        "additionalProperties": false,
+        "properties": {
+          "backend_kind": {
+            "enum": [
+              "LOCAL",
+              "S3"
+            ]
+          },
+          "lineage": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f-]{36}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "root": {
+            "enum": [
+              "tfstate",
+              "network",
+              "platform",
+              "api",
+              "serverless-api",
+              "registry",
+              "developer-access",
+              "kms",
+              "access",
+              "security-baseline",
+              "network-protection",
+              "edge",
+              "database",
+              "observability",
+              "ops-automation",
+              "backup",
+              "data-streaming",
+              "data-warehouse",
+              "platform-addons",
+              "ec2-service"
+            ]
+          },
+          "state_key": {
+            "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "backend_kind",
+          "state_key",
+          "lineage"
+        ],
+        "type": "object"
+      }
+    },
+    "required": [
+      "schema_version",
+      "interface_id",
+      "interface_version",
+      "producer",
+      "consumer",
+      "deployment_scope",
+      "resource_scope",
+      "source_commit",
+      "payload_sha256",
+      "state_identity",
+      "issued_at",
+      "expires_at",
+      "approval_ref",
+      "evidence_refs",
+      "readiness",
+      "evidence_class",
+      "payload"
+    ],
+    "type": "object"
+  },
+  "interface_payload_schemas": {
+    "api-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "authorizer_id": {
+          "pattern": "^[a-z0-9]{6}$",
+          "type": "string"
+        },
+        "rest_api_id": {
+          "pattern": "^[a-z0-9]{10}$",
+          "type": "string"
+        },
+        "stage_name": {
+          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rest_api_id",
+        "stage_name"
+      ],
+      "type": "object"
+    },
+    "argo-readiness": {
+      "additionalProperties": false,
+      "properties": {
+        "capability_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "pattern": "^EV-[A-Z0-9-]{3,60}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "namespace": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        },
+        "projects": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "capability_arn",
+        "namespace",
+        "projects",
+        "evidence_refs"
+      ],
+      "type": "object"
+    },
+    "artifact-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "inventory_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "repositories": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "repository_arn": {
+                "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+                "type": "string"
+              },
+              "repository_url": {
+                "pattern": "^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/.+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repository_arn",
+              "repository_url"
+            ],
+            "type": "object"
+          },
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [
+        "repositories",
+        "inventory_sha256"
+      ],
+      "type": "object"
+    },
+    "backend-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket_name": {
+          "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+          "type": "string"
+        },
+        "expected_bucket_owner": {
+          "pattern": "^[0-9]{12}$",
+          "type": "string"
+        },
+        "key": {
+          "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
+          "type": "string"
+        },
+        "region": {
+          "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+          "type": "string"
+        },
+        "use_lockfile": {
+          "const": true
+        }
+      },
+      "required": [
+        "bucket_name",
+        "key",
+        "region",
+        "use_lockfile",
+        "expected_bucket_owner"
+      ],
+      "type": "object"
+    },
+    "backup-coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        },
+        "selection_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "COVERED",
+            "NOT_COVERED"
+          ]
+        }
+      },
+      "required": [
+        "plan_id",
+        "selection_id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "backup-target-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "backup_mode": {
+          "enum": [
+            "continuous",
+            "native"
+          ]
+        },
+        "resource_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource_arn",
+        "backup_mode"
+      ],
+      "type": "object"
+    },
+    "bootstrap-input": {
+      "additionalProperties": false,
+      "properties": {
+        "bundle_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "cluster_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "inventory_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bundle_sha256",
+        "inventory_sha256",
+        "cluster_arn"
+      ],
+      "type": "object"
+    },
+    "bootstrap-readiness": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_refs": {
+          "items": {
+            "pattern": "^EV-[A-Z0-9-]{3,60}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "state": {
+          "enum": [
+            "READY",
+            "NOT_READY"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "evidence_refs"
+      ],
+      "type": "object"
+    },
+    "certificate-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "certificate_parameter_name": {
+          "pattern": "^/.+/pki/backend-client-certificate-arn$",
+          "type": "string"
+        },
+        "parameter_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "UNINITIALIZED",
+            "READY"
+          ]
+        }
+      },
+      "required": [
+        "certificate_parameter_name",
+        "parameter_version",
+        "state"
+      ],
+      "type": "object"
+    },
+    "data-route-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "route_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "route_ids",
+        "catalog_sha256"
+      ],
+      "type": "object"
+    },
+    "data-sink-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "copy_role_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "prefix": {
+          "pattern": "^[a-z0-9/_=-]{1,200}/$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bucket_arn",
+        "prefix",
+        "copy_role_arn"
+      ],
+      "type": "object"
+    },
+    "database-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "db_identifier": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        },
+        "endpoint": {
+          "pattern": "^[a-z0-9.-]+\\.rds\\.amazonaws\\.com$",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "rds_postgres",
+            "aurora_postgres"
+          ]
+        },
+        "master_secret_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "port": {
+          "maximum": 65535,
+          "minimum": 1024,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "db_identifier",
+        "engine",
+        "endpoint",
+        "port",
+        "master_secret_arn"
+      ],
+      "type": "object"
+    },
+    "dbt-execution-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "image_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "namespace": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        },
+        "role_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "service_account": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace",
+        "service_account",
+        "image_digest",
+        "role_arn"
+      ],
+      "type": "object"
+    },
+    "dns-policy-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "association_mode": {
+          "enum": [
+            "ENFORCE",
+            "AUDIT_ONLY_REJECTED"
+          ]
+        },
+        "rule_group_ids": {
+          "items": {
+            "pattern": "^rslvr-frg-[0-9a-f]{8,17}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule_group_ids",
+        "association_mode"
+      ],
+      "type": "object"
+    },
+    "edge-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "distribution_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "distribution_id": {
+          "pattern": "^E[A-Z0-9]{8,20}$",
+          "type": "string"
+        },
+        "web_acl_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "distribution_id",
+        "distribution_arn"
+      ],
+      "type": "object"
+    },
+    "explicit-serverless-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "lambda_function_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "lambda_function_name": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lambda_function_arn",
+        "lambda_function_name"
+      ],
+      "type": "object"
+    },
+    "firewall-readiness": {
+      "additionalProperties": false,
+      "properties": {
+        "firewall_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "logging_ready": {
+          "const": true
+        },
+        "policy_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "ready_az_ids": {
+          "items": {
+            "pattern": "^[a-z]{3,4}[0-9]-az[0-9]$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "firewall_arn",
+        "ready_az_ids",
+        "policy_sha256",
+        "logging_ready"
+      ],
+      "type": "object"
+    },
+    "firewall-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint_ids_by_az_id": {
+          "additionalProperties": {
+            "pattern": "^vpce-[0-9a-f]{8,17}$",
+            "type": "string"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{3,4}[0-9]-az[0-9]$"
+          },
+          "type": "object"
+        },
+        "firewall_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "policy_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "subnet_ids_by_az_id": {
+          "additionalProperties": {
+            "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$",
+            "type": "string"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{3,4}[0-9]-az[0-9]$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "firewall_arn",
+        "policy_arn",
+        "endpoint_ids_by_az_id",
+        "subnet_ids_by_az_id"
+      ],
+      "type": "object"
+    },
+    "identity-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "permission_boundary_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "roles": {
+          "additionalProperties": {
+            "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+            "type": "string"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{1,40}$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "roles",
+        "permission_boundary_arn"
+      ],
+      "type": "object"
+    },
+    "key-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "alias_name": {
+                "pattern": "^alias/[a-z0-9/_-]{1,250}$",
+                "type": "string"
+              },
+              "key_arn": {
+                "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key_arn",
+              "alias_name"
+            ],
+            "type": "object"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "logs",
+              "data",
+              "ops",
+              "security",
+              "backup",
+              "eks-secrets"
+            ]
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "keys"
+      ],
+      "type": "object"
+    },
+    "mwaa-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "dag_bucket_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "environment_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "execution_role_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "environment_arn",
+        "execution_role_arn",
+        "dag_bucket_arn"
+      ],
+      "type": "object"
+    },
+    "operations-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "event_bus_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "state_machine_arns": {
+          "items": {
+            "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "tables": {
+          "additionalProperties": {
+            "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+            "type": "string"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^ops-(findings|operations|analysis|idempotency)$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "event_bus_arn",
+        "state_machine_arns",
+        "tables"
+      ],
+      "type": "object"
+    },
+    "pki-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate_parameter_name": {
+          "pattern": "^/[a-z]([a-z0-9-]{0,8}[a-z0-9])?/(dev|stg|prod)/[a-z]{2}-[a-z]+-[0-9]/pki/backend-client-certificate-arn$",
+          "type": "string"
+        },
+        "root_ca_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "subordinate_ca_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "root_ca_arn",
+        "subordinate_ca_arn",
+        "certificate_parameter_name"
+      ],
+      "type": "object"
+    },
+    "platform-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "cluster_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "cluster_name": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        },
+        "oidc_provider_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "private_ingress": {
+          "description": "Forwarded exactly from the platform root output private_ingress (fixed source); no field invented.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "cluster_name",
+        "cluster_arn",
+        "oidc_provider_arn",
+        "private_ingress"
+      ],
+      "type": "object"
+    },
+    "protected-bootstrap-evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "admission_policies": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "bindings": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "pattern": "^EV-[A-Z0-9-]{3,60}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "rbac_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "admission_policies",
+        "bindings",
+        "rbac_sha256",
+        "evidence_refs"
+      ],
+      "type": "object"
+    },
+    "route-readiness": {
+      "additionalProperties": false,
+      "properties": {
+        "activation_phase": {
+          "enum": [
+            "DESIRED",
+            "APPLIED",
+            "VERIFIED"
+          ]
+        },
+        "direct_nat_route_present": {
+          "const": false
+        },
+        "protected_route_table_ids_by_az_id": {
+          "additionalProperties": {
+            "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$",
+            "type": "string"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{3,4}[0-9]-az[0-9]$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "protected_route_table_ids_by_az_id",
+        "activation_phase",
+        "direct_nat_route_present"
+      ],
+      "type": "object"
+    },
+    "signal-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "composite_alarm_arns": {
+          "items": {
+            "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "signal_ids": {
+          "items": {
+            "pattern": "^[a-z0-9.-]{3,80}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "composite_alarm_arns",
+        "signal_ids"
+      ],
+      "type": "object"
+    },
+    "stream-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "msk_cluster_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "topics": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "msk_cluster_arn",
+        "topics"
+      ],
+      "type": "object"
+    },
+    "telemetry-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "alarm_topic_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "log_group_arns": {
+          "items": {
+            "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "log_group_arns",
+        "alarm_topic_arn"
+      ],
+      "type": "object"
+    },
+    "vault-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "air_gapped_vault_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "vault_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "vault_lock_mode": {
+          "enum": [
+            "governance",
+            "compliance"
+          ]
+        }
+      },
+      "required": [
+        "vault_arn",
+        "vault_lock_mode"
+      ],
+      "type": "object"
+    },
+    "warehouse-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "namespace_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "workgroup_arn": {
+          "pattern": "^arn:aws:[a-z0-9-]+:[a-z0-9-]*:([0-9]{12})?:.+$",
+          "type": "string"
+        },
+        "workgroup_name": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace_arn",
+        "workgroup_arn",
+        "workgroup_name"
+      ],
+      "type": "object"
+    }
+  },
+  "interface_trusted_context_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "approvals": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "expires_at": {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+              "type": "string"
+            },
+            "scope": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "pattern": "^[0-9]{12}$",
+                  "type": "string"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "stg",
+                    "prod"
+                  ]
+                },
+                "partition": {
+                  "const": "aws"
+                },
+                "project": {
+                  "not": {
+                    "pattern": "aws|amazon|cognito"
+                  },
+                  "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                  "type": "string"
+                },
+                "region": {
+                  "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+                  "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "project",
+                "environment",
+                "partition",
+                "account_id",
+                "region"
+              ],
+              "type": "object"
+            },
+            "status": {
+              "enum": [
+                "APPROVED",
+                "REVOKED",
+                "PENDING"
+              ]
+            },
+            "subject": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "scope",
+            "subject",
+            "expires_at"
+          ],
+          "type": "object"
+        },
+        "type": "object"
+      },
+      "context_id": {
+        "pattern": "^TC-[A-Z0-9-]{3,60}$",
+        "type": "string"
+      },
+      "context_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "evidence_catalog": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "SOURCE",
+                "OFFLINE",
+                "EMULATOR",
+                "LIVE"
+              ]
+            },
+            "expires_at": {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+              "type": "string"
+            },
+            "scope": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "pattern": "^[0-9]{12}$",
+                  "type": "string"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "stg",
+                    "prod"
+                  ]
+                },
+                "partition": {
+                  "const": "aws"
+                },
+                "project": {
+                  "not": {
+                    "pattern": "aws|amazon|cognito"
+                  },
+                  "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                  "type": "string"
+                },
+                "region": {
+                  "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+                  "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "project",
+                "environment",
+                "partition",
+                "account_id",
+                "region"
+              ],
+              "type": "object"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "VERIFIED",
+                "REVOKED",
+                "PENDING"
+              ]
+            },
+            "subject": {
+              "type": "object"
+            },
+            "verifier": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "subject",
+            "scope",
+            "class",
+            "status",
+            "expires_at",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "type": "object"
+      },
+      "gate_status": {
+        "additionalProperties": {
+          "enum": [
+            "OPEN",
+            "CLOSED"
+          ]
+        },
+        "propertyNames": {
+          "pattern": "^(B-0[1-9]|V-0[12]|VL-01)$"
+        },
+        "type": "object"
+      },
+      "now": {
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+        "type": "string"
+      },
+      "retrieved_at": {
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+        "type": "string"
+      },
+      "reviewed_commits": {
+        "items": {
+          "pattern": "^[0-9a-f]{40}$",
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "source": {
+        "enum": [
+          "GITHUB_API_READBACK",
+          "REVIEWED_BASE_CATALOG",
+          "OWNER_APPROVAL_RECORD",
+          "EVIDENCE_LEDGER",
+          "STATE_REGISTRY",
+          "POLICY_STORE",
+          "SSM_METADATA",
+          "GIT_OBJECT_READBACK"
+        ]
+      },
+      "state_registry": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "backend_kind": {
+              "enum": [
+                "LOCAL",
+                "S3"
+              ]
+            },
+            "lineage": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-f-]{36}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "root": {
+              "enum": [
+                "tfstate",
+                "network",
+                "platform",
+                "api",
+                "serverless-api",
+                "registry",
+                "developer-access",
+                "kms",
+                "access",
+                "security-baseline",
+                "network-protection",
+                "edge",
+                "database",
+                "observability",
+                "ops-automation",
+                "backup",
+                "data-streaming",
+                "data-warehouse",
+                "platform-addons",
+                "ec2-service"
+              ]
+            },
+            "state_key": {
+              "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "root",
+            "backend_kind",
+            "state_key",
+            "lineage"
+          ],
+          "type": "object"
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service"
+          ]
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "context_id",
+      "source",
+      "retrieved_at",
+      "context_sha256",
+      "now",
+      "evidence_catalog",
+      "approvals",
+      "gate_status",
+      "state_registry",
+      "reviewed_commits"
+    ],
+    "type": "object"
+  },
+  "interfaces": [
+    {
+      "interface_id": "network-v1",
+      "producer_output": "network (existing output, unchanged)",
+      "schema": "network-output-v1",
+      "status": "FORMAL_FIXED_SOURCE",
+      "version": 1
+    },
+    {
+      "interface_id": "network-v2",
+      "producer_output": "network_v2 (new additive output, same root, no address change)",
+      "schema": "network-output-v2",
+      "status": "SPECIFIED_REV6_CANDIDATE (RC-01 v2 + shared scope)",
+      "version": 2
+    },
+    {
+      "interface_id": "dns-policy-ref",
+      "schema": "interface-envelope + interface-payloads.dns-policy-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "firewall-ref",
+      "schema": "interface-envelope + interface-payloads.firewall-ref",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "firewall-readiness",
+      "schema": "interface-envelope + interface-payloads.firewall-readiness",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "route-readiness",
+      "schema": "interface-envelope + interface-payloads.route-readiness",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "key-ref",
+      "schema": "interface-envelope + interface-payloads.key-ref",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "identity-ref",
+      "schema": "interface-envelope + interface-payloads.identity-ref",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "pki-ref",
+      "schema": "interface-envelope + interface-payloads.pki-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "certificate-ref",
+      "schema": "interface-envelope + interface-payloads.certificate-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "api-ref",
+      "schema": "interface-envelope + interface-payloads.api-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "platform-ref",
+      "schema": "interface-envelope + interface-payloads.platform-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "explicit-serverless-ref",
+      "schema": "interface-envelope + interface-payloads.explicit-serverless-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "edge-ref",
+      "schema": "interface-envelope + interface-payloads.edge-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "artifact-ref",
+      "schema": "interface-envelope + interface-payloads.artifact-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "bootstrap-input",
+      "schema": "interface-envelope + interface-payloads.bootstrap-input",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "protected-bootstrap-evidence",
+      "schema": "interface-envelope + interface-payloads.protected-bootstrap-evidence",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "bootstrap-readiness",
+      "schema": "interface-envelope + interface-payloads.bootstrap-readiness",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "argo-readiness",
+      "schema": "interface-envelope + interface-payloads.argo-readiness",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "database-ref",
+      "schema": "interface-envelope + interface-payloads.database-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "vault-ref",
+      "schema": "interface-envelope + interface-payloads.vault-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "backup-target-ref",
+      "schema": "interface-envelope + interface-payloads.backup-target-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "backup-coverage",
+      "schema": "interface-envelope + interface-payloads.backup-coverage",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "telemetry-ref",
+      "schema": "interface-envelope + interface-payloads.telemetry-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "operations-ref",
+      "schema": "interface-envelope + interface-payloads.operations-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "signal-ref",
+      "schema": "interface-envelope + interface-payloads.signal-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "stream-ref",
+      "schema": "interface-envelope + interface-payloads.stream-ref",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "data-sink-ref",
+      "schema": "interface-envelope + interface-payloads.data-sink-ref",
+      "status": "SPECIFIED_SHAPE__CONDITIONS_PENDING_B05",
+      "version": 1
+    },
+    {
+      "interface_id": "warehouse-ref",
+      "schema": "interface-envelope + interface-payloads.warehouse-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "mwaa-ref",
+      "schema": "interface-envelope + interface-payloads.mwaa-ref",
+      "status": "SPECIFIED_SHAPE__RUNTIME_BLOCKED_B01",
+      "version": 1
+    },
+    {
+      "interface_id": "dbt-execution-ref",
+      "schema": "interface-envelope + interface-payloads.dbt-execution-ref",
+      "status": "SPECIFIED_SHAPE__RUNTIME_BLOCKED_B01",
+      "version": 1
+    },
+    {
+      "interface_id": "data-route-ref",
+      "schema": "interface-envelope + interface-payloads.data-route-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    },
+    {
+      "interface_id": "backend-ref",
+      "schema": "interface-envelope + interface-payloads.backend-ref",
+      "status": "SPECIFIED_REV6_CANDIDATE",
+      "version": 1
+    }
+  ],
+  "network_v1_binding_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "deployment_scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      },
+      "evidence_refs": {
+        "items": {
+          "pattern": "^EV-[A-Z0-9-]{3,60}$",
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "expires_at": {
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+        "type": "string"
+      },
+      "issued_at": {
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+        "type": "string"
+      },
+      "readiness": {
+        "enum": [
+          "NOT_READY",
+          "READY",
+          "BLOCKED"
+        ]
+      },
+      "schema_version": {
+        "const": 1
+      },
+      "source_commit": {
+        "pattern": "^[0-9a-f]{40}$",
+        "type": "string"
+      },
+      "state_identity": {
+        "additionalProperties": false,
+        "properties": {
+          "backend_kind": {
+            "enum": [
+              "LOCAL",
+              "S3"
+            ]
+          },
+          "lineage": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f-]{36}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "root": {
+            "enum": [
+              "tfstate",
+              "network",
+              "platform",
+              "api",
+              "serverless-api",
+              "registry",
+              "developer-access",
+              "kms",
+              "access",
+              "security-baseline",
+              "network-protection",
+              "edge",
+              "database",
+              "observability",
+              "ops-automation",
+              "backup",
+              "data-streaming",
+              "data-warehouse",
+              "platform-addons",
+              "ec2-service"
+            ]
+          },
+          "state_key": {
+            "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "backend_kind",
+          "state_key",
+          "lineage"
+        ],
+        "type": "object"
+      },
+      "subnet_bindings": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "az_id": {
+              "pattern": "^[a-z]{3,4}[0-9]-az[0-9]$",
+              "type": "string"
+            },
+            "az_name": {
+              "pattern": "^[a-z]{2}-[a-z]+-[0-9][a-z]$",
+              "type": "string"
+            },
+            "route_table_id": {
+              "anyOf": [
+                {
+                  "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "subnet_id": {
+              "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$",
+              "type": "string"
+            },
+            "tier": {
+              "enum": [
+                "private",
+                "public"
+              ]
+            }
+          },
+          "required": [
+            "tier",
+            "subnet_id",
+            "az_name",
+            "az_id",
+            "route_table_id"
+          ],
+          "type": "object"
+        },
+        "minProperties": 1,
+        "type": "object"
+      },
+      "v1_payload_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "v2_payload_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "vpc_id": {
+        "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "schema_version",
+      "v1_payload_sha256",
+      "v2_payload_sha256",
+      "deployment_scope",
+      "state_identity",
+      "source_commit",
+      "issued_at",
+      "expires_at",
+      "vpc_id",
+      "subnet_bindings",
+      "evidence_refs",
+      "readiness"
+    ],
+    "type": "object"
+  },
+  "network_v1_rule": "The legacy consumers keep the exact v1 shape. A v1 payload is accepted for a consumer only together with a network-v1-binding whose hash matches the payload and the same-state network_v2 payload, whose scope (with project) equals the consumer scope and which maps every subnet key to an AZ name, an AZ ID and a route table. A bare v1 payload never proves project identity (G2-003).",
+  "network_v1_schema": {
+    "additionalProperties": false,
+    "description": "Exact shape of output \"network\" at the fixed baseline (16 keys). Consumers platform (11 fields, interface_version==1, routing_mode==per_az) and developer-access (5 fields) validate this version. Never changed in place.",
+    "properties": {
+      "endpoint_ids": {
+        "type": "object"
+      },
+      "interface_version": {
+        "const": 1
+      },
+      "internet_gateway_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "nat_eips_by_az": {
+        "type": "object"
+      },
+      "nat_gateway_ids_by_az": {
+        "type": "object"
+      },
+      "private_route_table_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "private_route_table_ids_by_az": {
+        "type": "object"
+      },
+      "private_route_table_ids_by_subnet": {
+        "type": "object"
+      },
+      "private_subnet_ids": {
+        "additionalProperties": {
+          "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "public_route_table_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "public_subnet_ids": {
+        "additionalProperties": {
+          "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "routing_mode": {
+        "enum": [
+          "legacy_shared",
+          "per_az"
+        ]
+      },
+      "scope": {
+        "additionalProperties": false,
+        "description": "Exact legacy network v1 scope projection (no project field), fixed source infra/services/dev/ca-central-1/network/outputs.tf.",
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "region": {
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "partition",
+          "region",
+          "account_id"
+        ],
+        "type": "object"
+      },
+      "subnet_azs": {
+        "type": "object"
+      },
+      "vpc_cidr": {
+        "pattern": "^[0-9.]+/(1[6-9]|2[0-8])$",
+        "type": "string"
+      },
+      "vpc_id": {
+        "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "interface_version",
+      "scope",
+      "vpc_id",
+      "vpc_cidr",
+      "private_subnet_ids",
+      "public_subnet_ids",
+      "subnet_azs",
+      "private_route_table_id",
+      "private_route_table_ids_by_az",
+      "private_route_table_ids_by_subnet",
+      "public_route_table_id",
+      "internet_gateway_id",
+      "nat_gateway_ids_by_az",
+      "nat_eips_by_az",
+      "endpoint_ids",
+      "routing_mode"
+    ],
+    "type": "object"
+  },
+  "network_v2_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "endpoint_ids": {
+        "additionalProperties": false,
+        "properties": {
+          "gateway": {
+            "additionalProperties": {
+              "pattern": "^vpce-([0-9a-f]{8}|[0-9a-f]{17})$",
+              "type": "string"
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object"
+          },
+          "interface": {
+            "additionalProperties": {
+              "pattern": "^vpce-([0-9a-f]{8}|[0-9a-f]{17})$",
+              "type": "string"
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "gateway",
+          "interface"
+        ],
+        "type": "object"
+      },
+      "interface_version": {
+        "const": 2
+      },
+      "internet_gateway_id": {
+        "anyOf": [
+          {
+            "pattern": "^igw-([0-9a-f]{8}|[0-9a-f]{17})$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "nat_eips_by_az": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "allocation_id": {
+              "pattern": "^eipalloc-([0-9a-f]{8}|[0-9a-f]{17})$",
+              "type": "string"
+            },
+            "public_ip": {
+              "format": "ipv4",
+              "type": "string"
+            }
+          },
+          "required": [
+            "allocation_id",
+            "public_ip"
+          ],
+          "type": "object"
+        },
+        "propertyNames": {
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "nat_gateway_ids_by_az": {
+        "additionalProperties": {
+          "pattern": "^nat-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "private_route_table_id": {
+        "anyOf": [
+          {
+            "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "private_route_table_ids_by_az": {
+        "additionalProperties": {
+          "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "private_route_table_ids_by_subnet": {
+        "additionalProperties": {
+          "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "private_subnet_ids": {
+        "additionalProperties": {
+          "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "public_route_table_id": {
+        "anyOf": [
+          {
+            "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "public_subnet_ids": {
+        "additionalProperties": {
+          "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "routing_mode": {
+        "enum": [
+          "legacy_shared",
+          "per_az"
+        ]
+      },
+      "scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      },
+      "subnet_az_ids": {
+        "additionalProperties": false,
+        "properties": {
+          "private": {
+            "additionalProperties": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object"
+          },
+          "public": {
+            "additionalProperties": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "private",
+          "public"
+        ],
+        "type": "object"
+      },
+      "subnet_azs": {
+        "additionalProperties": false,
+        "properties": {
+          "private": {
+            "additionalProperties": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object"
+          },
+          "public": {
+            "additionalProperties": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "propertyNames": {
+              "minLength": 1
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "private",
+          "public"
+        ],
+        "type": "object"
+      },
+      "vpc_cidr": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "vpc_id": {
+        "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "interface_version",
+      "scope",
+      "vpc_id",
+      "vpc_cidr",
+      "private_subnet_ids",
+      "public_subnet_ids",
+      "subnet_azs",
+      "private_route_table_id",
+      "private_route_table_ids_by_az",
+      "private_route_table_ids_by_subnet",
+      "public_route_table_id",
+      "internet_gateway_id",
+      "nat_gateway_ids_by_az",
+      "nat_eips_by_az",
+      "endpoint_ids",
+      "routing_mode",
+      "subnet_az_ids"
+    ],
+    "type": "object"
+  },
+  "requirements": {
+    "api-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "argo-readiness": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": true
+    },
+    "artifact-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "backend-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "backup-coverage": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": true
+    },
+    "backup-target-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "bootstrap-input": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "bootstrap-readiness": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "certificate-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": true
+    },
+    "data-route-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "data-sink-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "database-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "dbt-execution-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "dns-policy-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "edge-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "explicit-serverless-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "firewall-readiness": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": true
+    },
+    "firewall-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "identity-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "key-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "mwaa-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "network-v1": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "network-v2": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "operations-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "pki-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "platform-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "protected-bootstrap-evidence": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": true
+    },
+    "route-readiness": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": true
+    },
+    "signal-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "stream-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "telemetry-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "vault-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    },
+    "warehouse-ref": {
+      "allowed_evidence_classes": [
+        "SOURCE",
+        "OFFLINE",
+        "EMULATOR"
+      ],
+      "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
+      "requires_approval": false
+    }
+  },
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+}

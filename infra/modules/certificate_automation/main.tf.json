@@ -1,0 +1,73 @@
+{
+  "terraform": {
+    "required_version": "= 1.17.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "= 6.72.0"
+      }
+    }
+  },
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+    },
+    "configuration": {
+      "type": "object({ domain_name = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.domain_name == \"backend.example.invalid\")}",
+        "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
+      }
+    }
+  },
+  "resource": {
+    "aws_acm_certificate": {
+      "this": {
+        "for_each": "${{}}",
+        "domain_name": "${each.value.domain_name}",
+        "validation_method": "DNS",
+        "options": {
+          "export": "ENABLED"
+        },
+        "lifecycle": {
+          "create_before_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"acm\", \"acm-certificate\")}",
+          "service": "acm"
+        }
+      }
+    },
+    "aws_ssm_parameter": {
+      "backend_client_certificate": {
+        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "name": "${format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region)}",
+        "description": "Backend client certificate ARN reference. The certificate workflow owns updating the ARN.",
+        "type": "String",
+        "insecure_value": "UNINITIALIZED",
+        "lifecycle": {
+          "ignore_changes": [
+            "insecure_value"
+          ],
+          "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"ssm\", \"ssm-parameter-backend-client-certificate\")}",
+          "service": "ssm"
+        }
+      }
+    }
+  },
+  "output": {
+    "candidate_certificate_arn": {
+      "value": "${try(aws_acm_certificate.this[\"candidate\"].arn, null)}"
+    },
+    "backend_client_parameter_name": {
+      "value": "${try(aws_ssm_parameter.backend_client_certificate[\"candidate\"].name, null)}"
+    }
+  },
+  "locals": {
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.domain_name == \"backend.example.invalid\") ? var.configuration : null)}"
+  }
+}

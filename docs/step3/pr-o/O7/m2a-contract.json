@@ -1,0 +1,78 @@
+{
+  "fu": "O7",
+  "writer": "PR-O",
+  "stage": "M2A_DRAFT",
+  "purpose": "eventing：運用 Bus、Archive、DLQ、SNS、Pipes",
+  "roots": [
+    "ops-automation"
+  ],
+  "modules": {
+    "eventing": {
+      "fu": "O7",
+      "root": "ops-automation",
+      "blocked_fields": [
+        "route_catalog_and_pipes_iam",
+        "dlq_replay_cap_and_reconciliation",
+        "sns_sqs_key_policies"
+      ],
+      "resources": [
+        "aws_cloudwatch_event_bus.this",
+        "aws_cloudwatch_event_archive.this",
+        "aws_sqs_queue.this",
+        "aws_sns_topic.this"
+      ]
+    }
+  },
+  "cross_contracts": "OPS-01",
+  "open_gates": [
+    "B-04",
+    "B-05"
+  ],
+  "original_start_gate": "V-01",
+  "binding_inputs": [
+    {
+      "root": "ops-automation",
+      "name": "runbook_iam",
+      "type": "per-runbook actions/resources/conditions",
+      "reason": "exact conditions",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "ops-automation",
+      "name": "approval_max_ttl_seconds",
+      "type": "integer",
+      "reason": "MASTER_POLICY v16.0 §17 permits approval TTL 1–900 seconds. Runtime store and exact policy readback remain blocked.",
+      "value": 900,
+      "status": "DRAFT_VALUE_FIXED"
+    }
+  ],
+  "interface_edges": [
+    "E035",
+    "E036",
+    "E066",
+    "E067",
+    "E087"
+  ],
+  "original_test_requirements": [
+    "IX-03",
+    "OP-04",
+    "OP-07",
+    "OP-08",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "Rev6 fixtures: OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "SC-02",
+    "SC-03",
+    "SC-09"
+  ],
+  "witnesses_pending": [
+    "AUD-07",
+    "AUD-19",
+    "AUD-36",
+    "AUD-69",
+    "AUD-92",
+    "AUD-94"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

@@ -1,0 +1,67 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ profile = optional(string), alarm_catalog = optional(map(string)), amp = optional(bool), synthetics = optional(bool), synthetics_endpoint = optional(string), investigations = optional(bool), datadog_site_and_fqdn = optional(object({ site = string, fqdns = set(string) })) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
+      "validation": [
+        {
+          "condition": "${(try(var.operator_inputs.profile, null) == null ? true : contains([\"aws_native\", \"datadog\"], try(var.operator_inputs.profile, null)))}",
+          "error_message": "The candidate input violates an exact design value or enumeration."
+        },
+        {
+          "condition": "${try(var.operator_inputs.synthetics_endpoint, null) == null ? true : try(var.operator_inputs.synthetics == true && can(regex(\"^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?[.])+[a-z][a-z0-9-]*(/[^[:space:]?#]*)?$\", var.operator_inputs.synthetics_endpoint)), false)}",
+          "error_message": "Synthetics endpoint requires explicit selection and a reviewed HTTPS hostname without userinfo, port, query or fragment."
+        }
+      ]
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "profile": {
+          "design_type": "flag aws_native|datadog",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.profile, null) != null}",
+          "status": "${try(var.operator_inputs.profile, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "alarm_catalog": {
+          "design_type": "alerts.d fragments",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.alarm_catalog, null) != null}",
+          "status": "${try(var.operator_inputs.alarm_catalog, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "amp": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.amp, null) != null}",
+          "status": "${try(var.operator_inputs.amp, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "synthetics": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.synthetics, null) != null}",
+          "status": "${try(var.operator_inputs.synthetics, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "investigations": {
+          "design_type": "flag",
+          "design_status": "OPEN_OWNER_OR_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "datadog_site_and_fqdn": {
+          "design_type": "site enum + exact FQDN list",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "synthetics_endpoint": {
+          "design_type": "reviewed HTTPS health endpoint",
+          "design_status": "BLOCKED_PENDING_APPROVED_DEPLOYMENT",
+          "bound": "${try(var.operator_inputs.synthetics_endpoint, null) != null}",
+          "status": "${try(var.operator_inputs.synthetics_endpoint, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        }
+      }
+    }
+  }
+}

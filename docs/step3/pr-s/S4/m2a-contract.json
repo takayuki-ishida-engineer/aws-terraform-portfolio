@@ -1,0 +1,82 @@
+{
+  "fu": "S4",
+  "writer": "PR-S",
+  "stage": "M2A_DRAFT",
+  "purpose": "threat_detection：Security Hub CSPM、統合版 Security Hub、GuardDuty、Inspector、Access Analyzer（外部と未使用）、Macie（strict）",
+  "roots": [
+    "security-baseline"
+  ],
+  "modules": {
+    "threat_detection": {
+      "fu": "S4",
+      "root": "security-baseline",
+      "blocked_fields": [
+        "exact_fs_bp_cis_membership_and_config",
+        "unified_security_hub",
+        "macie_strict_profile_and_cost"
+      ],
+      "resources": [
+        "aws_securityhub_account.this",
+        "aws_securityhub_standards_subscription.selected",
+        "aws_guardduty_detector.this",
+        "aws_inspector2_enabler.this",
+        "aws_accessanalyzer_analyzer.this",
+        "aws_accessanalyzer_analyzer.unused"
+      ]
+    }
+  },
+  "cross_contracts": "SEC-01, OPS-01",
+  "open_gates": [
+    "B-02",
+    "B-03",
+    "B-04",
+    "B-07"
+  ],
+  "original_start_gate": "B-04",
+  "binding_inputs": [
+    {
+      "root": "security-baseline",
+      "name": "securityhub_standards",
+      "type": "array of standard/control ids",
+      "reason": "control availability differs by region",
+      "value": null,
+      "status": "BLOCKED"
+    },
+    {
+      "root": "security-baseline",
+      "name": "pca_subjects_and_validity",
+      "type": "object root/subordinate subject, validity",
+      "reason": "values not fixed in approved documents",
+      "value": null,
+      "status": "BLOCKED"
+    }
+  ],
+  "interface_edges": [
+    "E025",
+    "E026",
+    "E047",
+    "E049",
+    "E054",
+    "E082"
+  ],
+  "original_test_requirements": [
+    "AC-08",
+    "IX-01",
+    "IX-03",
+    "KR-06",
+    "OP-04",
+    "P6-01",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*",
+    "Rev6 fixtures: IF-*, NV1-*, NV2-*; OP-*, AP-*, EV-*, RO-*, CX-06〜08",
+    "SC-02"
+  ],
+  "witnesses_pending": [
+    "AUD-03",
+    "AUD-22",
+    "AUD-27",
+    "AUD-69",
+    "AUD-71"
+  ],
+  "formal_writer": false,
+  "readiness": "BLOCKED"
+}

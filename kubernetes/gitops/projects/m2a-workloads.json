@@ -1,0 +1,9 @@
+{
+  "fu": "C3",
+  "status": "BLOCKED",
+  "project": "workloads",
+  "cluster_scoped_owner": "protected-bootstrap",
+  "allowed_workload_namespaces": null,
+  "source_artifact_digest": null,
+  "auto_sync": false
+}
