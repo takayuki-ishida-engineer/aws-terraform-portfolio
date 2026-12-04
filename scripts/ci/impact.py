@@ -845,12 +845,20 @@ def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
 
 
 def protected_main_analysis(base, head, *, event_head=None, tested_tree=None):
-    from main_fu_registry import ANCHOR, permanent_registry, source_full_anchor
+    from main_fu_registry import ANCHOR, LARGE_FULL_ANCHOR, permanent_registry, source_full_anchor, validate_anchor_recovery
 
     base_tree, head_tree = Tree(base), Tree(head)
     rows = permanent_registry(base_tree, head_tree)
     if rows is not None:
         return Analysis(head_tree, base_tree, permanent_rows=rows)
+    anchor_change = event_head and ANCHOR in base_tree.fileset and any(
+        path in head_tree.fileset and head_tree.read(path) != base_tree.read(path)
+        for path in (ANCHOR, LARGE_FULL_ANCHOR) if path in base_tree.fileset)
+    if anchor_change:
+        from datetime import datetime, timezone
+        validate_anchor_recovery(base_tree, head_tree, event_head=event_head, tested_tree=tested_tree,
+                                 now=datetime.now(timezone.utc))
+        return Analysis(head_tree, base_tree)
     require(event_head or not source_full_anchor(base_tree), "main_fu_full_pending_pr_required")
     proposal = (event_head, tested_tree) if event_head and ANCHOR in base_tree.fileset else None
     return Analysis(head_tree, base_tree, main_proposal=proposal)

@@ -311,9 +311,23 @@ def verify_plan(plan, inputs, scope):
                          "interface": {s: ids[address("aws_vpc_endpoint", "interface", s)] for s in (interface or {}).get("services", [])}},
         "routing_mode": "per_az" if per_az else "legacy_shared", "interface_version": 1,
     }
+    def az_ids():
+        values = {group: {key: read(address("aws_subnet", group, key), "availability_zone_id")
+                          for key in inputs.get(group + "_subnets", {})}
+                  for group in ("private", "public")}
+        require(all(isinstance(az, str) and az for group in values.values() for az in group.values()),
+                "subnet_az_id_provider_value")
+        return values
+
     if scope == "root":
         expected_outputs["scope"] = dict(inputs["expected_scope"], environment="dev")
-        expected_outputs = {"network": expected_outputs}
+        v1 = expected_outputs
+        expected_outputs = {"network": v1}
+        if (ROOT / "context.tf").is_file():
+            expected_outputs["network_v2"] = {**v1, "interface_version": 2,
+                "scope": dict(v1["scope"], project=inputs["project"]), "subnet_az_ids": az_ids()}
+    elif re.search(r'^output "subnet_az_ids" \{', (MODULE / "outputs.tf").read_text(), re.M):
+        expected_outputs["subnet_az_ids"] = az_ids()
     outputs = plan.get("output_changes")
     require(isinstance(outputs, dict) and set(outputs) == set(expected_outputs), "output_inventory")
     for key, value in expected_outputs.items():

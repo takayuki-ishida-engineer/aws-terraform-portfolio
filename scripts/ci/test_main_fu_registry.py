@@ -413,7 +413,85 @@ class MainRegistry(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "case_floor"):
             roster(roster_data | {legacy_group: roster_data[legacy_group] + roster_data[legacy_group][:1]})
 
+    def check_recovery_scope(self):
+        from impact import Tree as GitTree
+        from integration_evidence import requalification_scope_sha256
+        from main_fu_registry import (LARGE_FULL_ANCHOR, RECOVERY_BASE, RECOVERY_CONTRACT,
+                                      RECOVERY_OLD_ANCHORS, RECOVERY_OLD_DECISION,
+                                      RECOVERY_OLD_DELTA, RECOVERY_OLD_EXPIRY, validate_anchor_recovery)
+
+        now = datetime(2026, 12, 5, 1, tzinfo=timezone.utc)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(root)], check=True)
+
+            def git(*args, data=None):
+                return subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                                       *args], cwd=root, input=data, check=True, text=True, capture_output=True).stdout.strip()
+
+            base = GitTree(RECOVERY_BASE, cwd=root)
+            old, old_large = (json.loads(base.read(path)) for path in RECOVERY_OLD_ANCHORS)
+
+            def scenario(*, edit=None, approval=True, extra_path=False, wrong_parent=False):
+                git("read-tree", RECOVERY_BASE)
+                decision = "OD-TEST-RECOVERY-NEW"
+                delta = "b" * 64
+                records = {ANCHOR: dict(old, decision=decision, delta_sha256=delta, version=2),
+                           LARGE_FULL_ANCHOR: dict(old_large, decision=decision, delta_sha256=delta)}
+                if edit:
+                    edit(records)
+                changes = {}
+                for path, item in records.items():
+                    blob = git("hash-object", "-w", "--stdin", data=json.dumps(item))
+                    git("update-index", "--cacheinfo", f"100644,{blob},{path}")
+                    changes[path] = {"mode": "100644", "old": RECOVERY_OLD_ANCHORS[path], "new": blob}
+                contract = json.loads(base.read(RECOVERY_CONTRACT))
+                scope = contract["core"]["closure"]
+                record = scope["security_record"]
+                if approval:
+                    scope["decision"] = "OD-TEST-RECOVERY-SECURITY"
+                    record.update(checked_at="2026-12-05T00:00:00+00:00", valid_until=RECOVERY_OLD_EXPIRY)
+                    scope["anchor_recovery"] = {
+                        "old_base": RECOVERY_BASE, "old_anchors": RECOVERY_OLD_ANCHORS,
+                        "old_decision": RECOVERY_OLD_DECISION, "old_version": 1,
+                        "old_delta_sha256": RECOVERY_OLD_DELTA, "expires_at": RECOVERY_OLD_EXPIRY,
+                        "new_decision": decision, "new_version": 2, "new_delta_sha256": delta,
+                        "new_anchors": {p: entry["new"] for p, entry in changes.items()},
+                        "writer_sha256": digest(json.dumps(old["exact_writers"], sort_keys=True, separators=(",", ":"))),
+                        "changes": changes,
+                    }
+                    record["requalification"] = {"decision": scope["decision"], "protected_base": RECOVERY_BASE,
+                                                 "scope_sha256": requalification_scope_sha256(scope, RECOVERY_BASE)}
+                blob = git("hash-object", "-w", "--stdin", data=json.dumps(contract))
+                git("update-index", "--cacheinfo", f"100644,{blob},{RECOVERY_CONTRACT}")
+                if extra_path:
+                    git("update-index", "--add", "--cacheinfo", f"100644,{blob},infra/unreviewed-product.json")
+                tree = git("write-tree")
+                pr = git("commit-tree", tree, "-p", RECOVERY_BASE, "-m", "fixture candidate")
+                parents = [pr, RECOVERY_BASE] if wrong_parent else [RECOVERY_BASE, pr]
+                tested = git("commit-tree", tree, "-p", parents[0], "-p", parents[1], "-m", "fixture test")
+                return validate_anchor_recovery(base, GitTree(tested, cwd=root),
+                                                event_head=pr, tested_tree=tree, now=now)
+
+            self.assertEqual(scenario(), "OD-TEST-RECOVERY-NEW")
+            for reason, mutate in (
+                ("recovery_version", lambda rows: rows[ANCHOR].update(version=3)),
+                ("recovery_expiry", lambda rows: rows[ANCHOR].update(expires_at="2099-01-01T00:00:00+00:00")),
+                ("recovery_new_decision", lambda rows: rows[LARGE_FULL_ANCHOR].update(decision=RECOVERY_OLD_DECISION)),
+                ("recovery_delta", lambda rows: rows[ANCHOR].update(delta_sha256=RECOVERY_OLD_DELTA)),
+                ("recovery_writer_inventory", lambda rows: rows[ANCHOR].update(exact_writers={})),
+            ):
+                with self.subTest(reason=reason), self.assertRaisesRegex(CatalogError, reason):
+                    scenario(edit=mutate)
+            for reason, kwargs in (("recovery_exact_paths", {"extra_path": True}),
+                                   ("recovery_parents_tree", {"wrong_parent": True})):
+                with self.subTest(reason=reason), self.assertRaisesRegex(CatalogError, reason):
+                    scenario(**kwargs)
+            with self.assertRaisesRegex(CatalogError, "recovery_unissued_record"):
+                scenario(approval=False)
+
     def test_registry_consumes_only_the_exact_protected_squash(self):
+        self.check_recovery_scope()
         from impact import Tree as GitTree
         from main_fu_registry import LARGE_FULL_ANCHOR, exact_entries, permanent_registry
 

@@ -1264,7 +1264,7 @@ def tree():
 def analysis():
     global _ANALYSIS
     if _ANALYSIS is None:
-        _ANALYSIS = impact.repository_analysis()
+        _ANALYSIS = fixture_analysis(impact, tree(), tree())
     return _ANALYSIS
 
 
@@ -1354,7 +1354,7 @@ def pair(changes_by_path):
 
 @lru_cache(maxsize=1)
 def fixture_registered_rows():
-    """Use the actual catalogs for in-memory selection probes after A2."""
+    """Use catalog rows without granting a synthetic diff FULL authorization."""
     from main_fu_registry import all_paths, draft_inventory
     current = tree()
     if all_paths() & current.fileset:
@@ -1492,15 +1492,31 @@ def probe_verify(module):
 
 
 def probe_coverage(module):
+    from main_fu_registry import all_paths
+    rows = impact.repository_analysis().fragments["registrations"] if all_paths() & tree().fileset else None
     base = module.Tree().with_files({"orphan/area/file.bin": "x"})
-    assert fails_with(module, lambda: fixture_analysis(module, base).coverage()), "unmapped tracked file accepted"
+    try:
+        module.Analysis(base, permanent_rows=rows).coverage()
+    except module.ImpactError as error:
+        assert str(error) == "tracked_files_unmapped:orphan/area/file.bin", str(error)
+    else:
+        raise AssertionError("unmapped tracked file accepted")
+
+
+def probe_analysis_error(module, edited, reason):
+    try:
+        fixture_analysis(module, edited)
+    except module.ImpactError as error:
+        assert str(error).startswith(reason), f"expected {reason}, got {error}"
+    else:
+        raise AssertionError(f"missing refusal: {reason}")
 
 
 def probe_classification(module):
     edited = with_map(lambda mapping: mapping["steps"]["always"].append("nonexistent_step"))
-    assert fails_with(module, module.Analysis, edited), "step missing from the workflow accepted"
+    probe_analysis_error(module, edited, "steps_do_not_match_map:")
     edited = with_map(lambda mapping: mapping["steps"]["full_only"].pop("summary"))
-    assert fails_with(module, module.Analysis, edited), "unclassified workflow step accepted"
+    probe_analysis_error(module, edited, "steps_do_not_match_map:")
 
 
 def probe_definitions(module):
@@ -1632,6 +1648,15 @@ def probe_forbidden(module):
 
 def probe_timeout(module):
     probe_workflow(module, "aws-emulator-contracts.yml", "timeout-minutes: 5", "timeout-minutes: 600", ":timeout")
+def check_terraform_timeouts(module):
+    for workflow in ("terraform-offline-ci.yml", "pr-safety-ci.yml"):
+        for invalid in ("121", "0", "true", '"120"'):
+            probe_workflow(module, workflow, "timeout-minutes: 120", "timeout-minutes: " + invalid, ":timeout")
+        probe_workflow(module, workflow, "    timeout-minutes: 120\n", "", ":timeout")
+    probe_workflow(module, "pr-safety-ci.yml", "timeout-minutes: 60", "timeout-minutes: 121", ":timeout")
+    for name, limit in (("aws-emulator-contracts.yml", 5), ("aws-emulator-rehearsal.yml", 30),
+                        ("aws-emulator-verification.yml", 25)):
+        probe_workflow(module, name, f"timeout-minutes: {limit}", f"timeout-minutes: {limit + 1}", ":timeout")
 
 
 def probe_check_name(module):
@@ -1829,13 +1854,12 @@ def probe_count_increase_is_normal(module):
 
 def probe_counts_suites_loaded(module):
     text = module.Tree().read(FULL).replace('load("toolkit")', 'load("toolkit_renamed")')
-    assert fails_with(module, module.Analysis, module.Tree().with_files({FULL: text})), "suite loaded by no step accepted"
+    probe_analysis_error(module, module.Tree().with_files({FULL: text}), "expected_count_suites_differ_from_steps:")
 
 
 def probe_terraform_security_list(module):
     text = module.Tree().read("infra/modules/vpc/outputs.tf") + '\nresource "aws_security_group" "x" {}\n'
-    assert fails_with(module, module.Analysis, module.Tree().with_files({"infra/modules/vpc/outputs.tf": text})), \
-        "unlisted security-boundary Terraform file accepted"
+    probe_analysis_error(module, module.Tree().with_files({"infra/modules/vpc/outputs.tf": text}), "terraform_security_files_differ")
 
 
 def probe_diff_risk(module):
@@ -1912,7 +1936,7 @@ MUTATIONS = [
     (SAFETY_CHECKS, 'if pull != {"branches": ["main", "integration/**"]}:', 'if False:', probe_every_pr),
     (SAFETY_CHECKS, '.get("persist-credentials") is not False:', '.get("persist-credentials") is None and False:', probe_persist),
     (SAFETY_CHECKS, '        if pattern.search(text):', '        if False:', probe_forbidden),
-    (SAFETY_CHECKS, 'not 0 < job["timeout-minutes"] <= 60', 'False', probe_timeout),
+    (SAFETY_CHECKS, 'not 0 < timeout <= limit', 'False', probe_timeout),
     (SAFETY_CHECKS, 'if job.get("name") != full["job_name"] or job.get("timeout-minutes") != full["timeout_minutes"]:', 'if False:', probe_check_name),
     (SAFETY_CHECKS, '            if pattern.search(line):', '            if False:', probe_secret_scan),
     (SAFETY_CHECKS, 'if SECRET_NAMES.search(name) and', 'if False and', probe_secret_names),
@@ -2003,7 +2027,7 @@ class ImpactTests(unittest.TestCase):
         self.assertTrue(impact.matches("docs/.gitkeep", ["**/.gitkeep"]))
 
     def test_map_is_consistent_and_covers_every_tracked_file(self):
-        self.assertEqual(analysis().coverage(), len(tree().files))
+        self.assertEqual(impact.repository_analysis().coverage(), len(tree().files))
         mapping = impact_map()
         fixed = set(mapping["configurations"])
         planned = set(mapping.get("planned_configurations", {}))
@@ -2029,7 +2053,11 @@ class ImpactTests(unittest.TestCase):
         if dependents:
             with self.assertRaisesRegex(impact.ImpactError, "module_source_not_a_configuration"):
                 impact.Terraform(absent, optional_map)
-            self.assertTrue(dependents <= planned)
+            self.assertTrue(dependents <= fixed | planned)
+            # For the isolated positive fixture remove its inbound call sites too.
+            for configuration in dependents:
+                optional_map["configurations"].pop(configuration, None)
+                optional_map["planned_configurations"].pop(configuration, None)
             absent = absent.with_files({p: None for conf in dependents for p in snapshot.under(conf)})
         self.assertNotIn(context, impact.Terraform(absent, optional_map).configurations)
         added = absent.with_files({context + "/main.tf": "locals {}\n"})
@@ -2169,7 +2197,9 @@ class ImpactTests(unittest.TestCase):
         probe_dir_inputs(impact)
 
     def test_high_risk_paths_require_full_ci(self):
-        report = analysis().select(changes("scripts/local-workflow/preflight.py", ".github/workflows/terraform-offline-ci.yml"))
+        guard = "scripts/local-workflow/preflight.py"
+        altered = tree().read(guard) + "\n# operation_not_approved stays\n"
+        report = pair({guard: altered}).select(changes(guard, FULL))
         self.assertTrue(report["full_ci_required"])
         self.assertEqual(sorted(report["high_risk"]), ["ci", "real-operation-guard-change", "security-boundary"])
         probe_high_risk(impact)
@@ -2222,6 +2252,7 @@ class GeneratorTests(unittest.TestCase):
         probe_generator_full_mode(pr_safety_workflow)
         probe_verify_full_mode(impact)
         probe_workflow_budget(safety_checks)
+        check_terraform_timeouts(safety_checks)
         self.assertIn("FULL MODE - HIGH-RISK PATHS",
                       impact.verdict({"full_ci_required": True, "owner_dispatch_required": False, "high_risk": {"ci": []}}))
 

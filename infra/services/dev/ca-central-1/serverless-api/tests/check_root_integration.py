@@ -31,6 +31,7 @@ MODULE_TYPES = {
     "lambda_workload": {"aws_lambda_function", "aws_iam_role", "aws_iam_role_policy", "aws_cloudwatch_log_group"},
     "http_api": {"aws_cloudwatch_log_group", "aws_apigatewayv2_api", "aws_apigatewayv2_integration", "aws_apigatewayv2_route", "aws_apigatewayv2_stage", "aws_lambda_permission"},
 }
+STACK = ROOT.parents[3] / "stacks/serverless-api"
 INVENTORY = {f"module.{module}.{kind}.this" for module, kinds in MODULE_TYPES.items() for kind in kinds}
 LOG_FORMAT = {key: "$context." + key for key in (
     "requestId", "routeKey", "httpMethod", "status", "responseLatency", "integrationLatency", "responseLength")}
@@ -91,14 +92,20 @@ def block(value, code):
     return value[0]
 
 
+def resource_prefix():
+    main = (ROOT / "main.tf").read_text(encoding="utf-8")
+    return "module.serverless_api." if re.search(r'^module "serverless_api" \{', main, re.M) else ""
+
+
 def resources_of(plan, complete=True):
     require(isinstance(plan, dict), "plan_shape")
     changes = plan.get("resource_changes", [] if not complete else None)
     require(isinstance(changes, list), "plan_resource_changes")
     resources = {}
+    inventory = {resource_prefix() + entry for entry in INVENTORY}
     for item in changes:
         address, change = item.get("address"), item.get("change")
-        require(address in INVENTORY and address not in resources, "resource_inventory")
+        require(address in inventory and address not in resources, "resource_inventory")
         require(item.get("mode") == "managed" and item.get("name") == "this" and "index" not in item
             and item.get("provider_name") == "registry.terraform.io/hashicorp/aws"
             and address == item.get("module_address", "") + "." + item.get("type", "") + ".this", "resource_identity")
@@ -107,7 +114,7 @@ def resources_of(plan, complete=True):
             and isinstance(change.get("after_unknown"), dict), "resource_create_metadata")
         any_unknown(change["after_unknown"])
         resources[address] = change
-    require(not complete or set(resources) == INVENTORY, "complete_resource_inventory")
+    require(not complete or set(resources) == inventory, "complete_resource_inventory")
     return resources
 
 
@@ -115,7 +122,7 @@ def verify_plan(plan, enabled, runtime="python3.13", handler="app.handler", log_
     resources = resources_of(plan)
 
     def value(module, kind):
-        change = resources[f"module.{module}.{kind}.this"]
+        change = resources[f"{resource_prefix()}module.{module}.{kind}.this"]
         return change["after"], change["after_unknown"]
 
     def read(module, kind, *keys):
@@ -277,8 +284,24 @@ def verify_provider_contract():
     main = (ROOT / "main.tf").read_text(encoding="utf-8")
     for name, val in (("environment", "dev"), ("region", REGION)):
         require(re.search(r'\b' + name + r'\s*=\s*"' + re.escape(val) + '"', main) is not None, "root_fixed_identity:" + name)
-    require(set(re.findall(r'module\s+"([^"]+)"\s*\{', main)) == set(MODULE_TYPES)
-        and not re.search(r'\b(resource|data)\s+"', main), "root_composition_contract")
+    def verify_modules(source, expected):
+        labels = re.findall(r'^module "([^"]+)" \{', source, re.M)
+        require(sorted(labels) == sorted(expected) and not re.search(r'\b(resource|data)\s+"', source),
+                "root_composition_contract")
+        for label, local_source in expected.items():
+            block = re.search(r'^module "' + label + r'" \{\n(.*?)^\}', source, re.M | re.S)
+            require(block is not None and re.findall(r'^  source\s*=\s*"([^"]+)"', block[1], re.M) == [local_source],
+                    "module_source:" + label)
+
+    children = {"artifact_bucket": "s3_artifact_bucket", "secret_metadata": "secrets_manager",
+                "lambda_workload": "lambda_workload", "http_api": "api_gateway_http"}
+    if resource_prefix():
+        verify_modules(main, {"serverless_api": "../../../../stacks/serverless-api"})
+        verify_modules((ROOT / "context.tf").read_text(), {"context": "../../../../modules/context"})
+        verify_modules((STACK / "main.tf").read_text(), {k: "../../modules/" + v for k, v in children.items()})
+    else:
+        require(not (ROOT / "context.tf").exists(), "unexpected_legacy_context")
+        verify_modules(main, {k: "../../../../modules/" + v for k, v in children.items()})
 
 
 def read_events(path):
@@ -361,7 +384,7 @@ def semantic_mutations(plan, enabled=False):
 
     def mutate(identifier, module, kind, transform):
         changed = copy.deepcopy(plan)
-        item = next(item for item in changed["resource_changes"] if item["address"] == f"module.{module}.{kind}.this")
+        item = next(item for item in changed["resource_changes"] if item["address"] == f"{resource_prefix()}module.{module}.{kind}.this")
         transform(item["change"]["after"])
         # A mutation that changes nothing would pass silently; require an actual change.
         require(changed != plan, "mutation_noop:" + identifier)
@@ -435,7 +458,7 @@ def capture_faults(events):
     inject("aws-data-source", lambda e: e[first(e, "test_plan")]["test_plan"]["resource_changes"][0].update(mode="data"))
     inject("non-create-action", lambda e: e[first(e, "test_plan")]["test_plan"]["resource_changes"][0]["change"].update(actions=["delete", "create"]))
     inject("unknown-output", lambda e: e[first(e, "test_plan")]["test_plan"]["output_changes"]["api_invoke_url"].update(after_unknown=True))
-    inject("unknown-security-field", lambda e: next(r for r in e[first(e, "test_plan")]["test_plan"]["resource_changes"] if r["address"] == "module.http_api.aws_cloudwatch_log_group.this")["change"]["after_unknown"].update(name=True))
+    inject("unknown-security-field", lambda e: next(r for r in e[first(e, "test_plan")]["test_plan"]["resource_changes"] if r["address"] == resource_prefix() + "module.http_api.aws_cloudwatch_log_group.this")["change"]["after_unknown"].update(name=True))
     inject("missing-known-null-security-field", lambda e: next(v for v in e[first(e, "test_plan")]["test_plan"]["resource_changes"] if v["type"] == "aws_lambda_function")["change"]["after"].pop("kms_key_arn"))
     inject("missing-change-metadata", lambda e: e[first(e, "test_plan")]["test_plan"]["resource_changes"][0]["change"].pop("after_unknown"))
     for identifier, raw in (("malformed-jsonl", "{"), ("duplicate-json-key", '{"type":"test_summary","type":"test_plan"}'), ("nonfinite-json", '{"count":NaN}')):
