@@ -88,6 +88,28 @@ def bind_archive(archive, expected, executable, runner_temp):
             "installed_binary_sha256": installed_sha256, "installed_path": str(executable)}
 
 
+def install_archive(archive, expected, directory, runner_temp):
+    """Install only the binary from the authenticated release archive."""
+    require(directory == directory.resolve(strict=True) and directory.is_relative_to(runner_temp),
+            "unsafe_install_directory")
+    binary_dir = directory / "bin"
+    require(sha256(archive) == expected, "archive_digest_mismatch")
+    with zipfile.ZipFile(archive) as package:
+        matches = [item for item in package.infolist() if item.filename == "terraform"]
+        require(len(matches) == 1 and not matches[0].is_dir(), "missing_or_duplicate_archive_binary")
+        binary_dir.mkdir(mode=0o700)
+        executable = binary_dir / "terraform"
+        try:
+            with package.open(matches[0]) as source, executable.open("xb") as output:
+                shutil.copyfileobj(source, output, length=1024 * 1024)
+            executable.chmod(0o700)
+            return bind_archive(archive, expected, executable, runner_temp)
+        except BaseException:
+            executable.unlink(missing_ok=True)
+            binary_dir.rmdir()
+            raise
+
+
 def authenticate(directory):
     for path, digest in GPG_BINARY_PINS.items():
         require(sha256(Path(path)) == digest, "unqualified_gpg_binary:" + path)
@@ -109,6 +131,7 @@ def authenticate(directory):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--install", action="store_true", help="install verified Terraform and register its bin directory")
     args = parser.parse_args(argv)
     try:
         require(os.environ.get("RUNNER_OS") == "Linux" and os.environ.get("RUNNER_ARCH") == "X64", "unqualified_platform")
@@ -117,9 +140,16 @@ def main(argv=None):
         require(directory.is_relative_to(root), "unsafe_provenance_directory")
         signer = authenticate(directory)
         expected = manifest_digest((directory / "terraform_1.17.0_SHA256SUMS").read_text(encoding="ascii"), ARCHIVE, ARCHIVE_SHA256)
-        installed = shutil.which("terraform")
-        require(installed is not None, "terraform_not_on_path")
-        record = bind_archive(directory / ARCHIVE, expected, Path(installed), root)
+        if args.install:
+            record = install_archive(directory / ARCHIVE, expected, directory, root)
+            bin_dir = str(Path(record["installed_path"]).parent)
+            require("\n" not in bin_dir and "\r" not in bin_dir, "unsafe_github_path_entry")
+            with Path(os.environ["GITHUB_PATH"]).open("a", encoding="utf-8") as path_file:
+                path_file.write(bin_dir + "\n")
+        else:
+            installed = shutil.which("terraform")
+            require(installed is not None, "terraform_not_on_path")
+            record = bind_archive(directory / ARCHIVE, expected, Path(installed), root)
         print("CI_TERRAFORM_PROVENANCE=" + json.dumps({"schema": 1, "method": "b", "version": "1.17.0",
               "archive": ARCHIVE, "status": "passed", "run_id": os.environ["GITHUB_RUN_ID"],
               "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "job": os.environ["GITHUB_JOB"],
