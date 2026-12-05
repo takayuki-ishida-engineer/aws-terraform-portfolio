@@ -2,15 +2,33 @@
 
 ## Project Overview
 
-An infrastructure and platform engineering portfolio focused on reusable
-Terraform, private AWS networking, and verifiable Kubernetes operations. The
-local Source candidate contains **27 functional units, 20 Roots, 50 module
-directories, and 7 GitHub Actions workflow definitions**. The published
-release evidence below covers earlier commits. Source completion and CI success
-for this candidate have not been established. AWS infrastructure has not been
-deployed for this candidate and AWS/EKS runtime behavior remains unverified.
+An AWS cloud and platform engineering portfolio focused on reusable Terraform,
+private AWS networking, security-by-design, Kubernetes configuration and
+credential-free CI. It demonstrates infrastructure architecture, explicit
+ownership boundaries, defensive input validation, and automated regression checks.
 
-[Release scope and inventory](docs/mvp-release-scope.md) ·
+The integrated source baseline is [PR #128](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/pull/128),
+merged as [`87b4a6c`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1)
+on 2026-12-04, with successful FULL-mode PR Safety CI on the same tested tree.
+The repository contains **20 DEV Roots, 50 module directories, 27 designed
+functional units and 7 GitHub Actions workflows**. These counts describe the
+source and design inventory, not the number of deployable services.
+
+### Implementation scope
+
+| Scope | Roots | Evidence boundary |
+| --- | --- | --- |
+| Core source (7) | `tfstate`, `network`, `platform`, `api`, `serverless-api`, `registry`, `developer-access` | Existing infrastructure source and offline verification; some capabilities remain partial. |
+| Closed Draft (13) | `kms`, `access`, `security-baseline`, `network-protection`, `edge`, `database`, `observability`, `ops-automation`, `backup`, `data-streaming`, `data-warehouse`, `platform-addons`, `ec2-service` | Typed contracts, disabled root configurations, scoped synthetic fixtures and refusal checks. Some resource paths require further source changes before activation. |
+
+This is a production-oriented reference architecture, **not a production-ready
+or live-tested AWS platform**. No real AWS/EKS deployment has been performed for
+this baseline. The limited release scope preserves the wider target design
+without claiming complete implementation of all designed functions. Final
+limited-release acceptance is a separate Owner decision after documentation
+reconciliation and protected merge.
+
+[Historical release scope and inventory](docs/mvp-release-scope.md) ·
 [Verification evidence](docs/mvp-release-evidence.md) ·
 [Architecture v2](docs/architecture-v2.md)
 
@@ -33,7 +51,7 @@ flowchart TB
     end
     subgraph APIs["API and Serverless · two independent Roots"]
         Cognito["Cognito User Pool"] --> REST["Regional REST core and authorizer"]
-        REST -.-> Integration["Future REST methods and private integration"]
+        REST -.-> Integration["Partial REST methods and private integration"]
         HTTP["HTTP API with IAM authorization"] --> Lambda["Lambda"]
         HTTP --> Logs["CloudWatch Logs"]
         Lambda --> Logs
@@ -45,7 +63,7 @@ flowchart TB
         Plan --> Fake["Fake-only operation and receipt tests"]
         Runbook["DEV runbook"]
     end
-    Roadmap["Future design: RDS PostgreSQL"]
+    Roadmap["Closed Draft: RDS / Aurora design and fixtures"]
 
     classDef source fill:#e8f5e9,stroke:#2e6b3f,color:#18251b
     classDef partial fill:#fff1cc,stroke:#9a6000,color:#302000
@@ -88,16 +106,16 @@ or future work. There is no deployed end-to-end path between these scenarios.
 
 | Path | Contents |
 | --- | --- |
-| [`infra/modules/`](infra/modules/) | Reusable Terraform Child Modules |
-| [`infra/services/dev/ca-central-1/`](infra/services/dev/ca-central-1/) | DEV Root source and scoped configuration inputs |
+| [`infra/modules/`](infra/modules/) | Core and Closed Draft Terraform child modules |
+| [`infra/services/dev/ca-central-1/`](infra/services/dev/ca-central-1/) | Seven Core and thirteen Closed Draft DEV Roots |
 | [`kubernetes/`](kubernetes/) | Runtime configuration, dependency locks and render tests |
 | [`dashboards/`](dashboards/) | Reviewed-source Grafana dashboard candidates |
 | [`data/dags/`](data/dags/) | A3 DAG source and offline deployment package checks |
 | [`scripts/`](scripts/) and [`tests/`](tests/) | Offline validators, operational tooling, CI policy and expected test counts |
-| [`.github/workflows/`](.github/workflows/) | PR Safety CI, Full CI, Offline Contracts and two Emulator workflows |
+| [`.github/workflows/`](.github/workflows/) | PR Safety CI, Terraform offline CI, integration workflows and three Emulator workflows |
 | [`docs/`](docs/) | Architecture, verification records, runbooks and remaining decisions |
 
-## Local candidate checks
+## Selected offline checks
 
 - Render the C3 AppProject and manual-sync Application with
   `python3 scripts/platform-bootstrap/render_workloads.py --help`. The renderer
@@ -120,18 +138,29 @@ or future work. There is no deployed end-to-end path between these scenarios.
 
 ## Verification Results
 
+The integrated source baseline has 162 registered fragments and 283 unique
+registered verification IDs (27 catalog contracts and 256 individual test IDs),
+bound to 85 pinned test sources (23 Python files and 62 Terraform fixtures).
+These inventory counts are not a count of real AWS tests or independently
+verified Witness requirements. See the [registered inventory](scripts/ci/main_fu_draft_inventory.json).
+
 | Evidence | Verified scope |
 | --- | --- |
+| [PR Safety CI 47427685490](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47427685490) | SUCCESS, attempt 1, FULL mode; tested tree `107729a67799aba5440c30c6dfe13ed71ba8af34` matches the integrated source tree. |
+| [AWS Emulator offline contracts 47427685487](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47427685487) | SUCCESS; offline contracts on the integrated candidate. |
+| [Post-merge Emulator rehearsal 47434977967](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47434977967) | SUCCESS; push on `87b4a6c`, limited Emulator scope only. |
+| [Post-merge offline contracts 47434978022](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47434978022) | SUCCESS; push on `87b4a6c`, offline contracts only. |
 | [Terraform offline CI, run 43347607972](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/43347607972), attempt 1, [`be79be6`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/be79be6a64a6ef2e78f76e920afb335c59bbd49d) | Historical success: 781 Terraform Native tests, 153 Python toolkit tests and eight pinned Helm renders across two configurations. Counts apply to that commit. |
 | [Step 2 Emulator rehearsal, run 44988721098](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/44988721098), attempt 1, [`a3cf9bc`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/a3cf9bcf4de277656c9664bb1a8bf91b57ee6b24) | Lifecycle and cleanup passed for 16 network resources without interface endpoints and seven API resources in the official AWS Emulator. |
 | [Offline Contracts, run 45910291601](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/45910291601), attempt 1, [`1a5e3d4`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/1a5e3d41da208407caaf8ac9a4702c3458367a18) | Static, negative, mutation and evidence-ledger checks passed on the release source baseline. The run did not exercise a resource lifecycle. |
 
-The [evidence record](docs/mvp-release-evidence.md) lists exact commits, tested
-scope and limits, including Step 1 acceptance and the separately accepted
-single-VPC demonstration. The [sanitized Emulator ledger](docs/evidence/emulator-runs/index.md)
-retains run/attempt records beyond the lifetime of GitHub logs. Under
-MASTER POLICY v17.0, completion requires the applicable existing CI checks,
-a formal merge, and verification of the resulting main Commit and Tree.
+The [historical evidence record](docs/mvp-release-evidence.md) lists earlier exact
+commits, tested scope and limits, including Step 1 acceptance and the separately
+accepted single-VPC demonstration. The [sanitized Emulator ledger](docs/evidence/emulator-runs/index.md)
+retains run/attempt records beyond the lifetime of GitHub logs. Historical counts
+apply only to their recorded revisions. Current completion and verification
+boundaries are described in [repository guidance](AGENTS.md) and the
+[verification policy](docs/portfolio-verification-policy.md).
 
 <a id="current-limitations"></a>
 
@@ -141,11 +170,17 @@ a formal merge, and verification of the resulting main Commit and Tree.
   packet enforcement, Cognito sign-in, REST invocation and end-to-end mTLS are
   unverified. `network-full` and `tfstate` have documented Emulator compatibility
   blockers. Kubernetes operations evidence covers the Fake-only engines.
-- The local candidate contains draft database, private REST integration,
-  edge, security, observability and operations source. Required operator inputs
-  and selection gates apply. NP-2B and NP-3 runtime activation remains paused.
-- The initial release describes the existing implementation and its evidence.
-  CORE PORTFOLIO COMPLETE and PORTFOLIO COMPLETE remain undeclared.
+- Closed Draft roots require null configurations. Some modules only accept fixed
+  synthetic fixtures; some declared resources have no reachable creation path.
+  Approved operator inputs alone do not activate every draft capability.
+- Backup/restore, failover, RTO/RPO, load capacity, costs and production operations
+  are not qualified. NP-2B and NP-3 runtime activation remains paused. Existing
+  security HOLDs and external prerequisites are not cleared by CI success.
+- The limited-release scope is Core source plus Closed Draft, not full design
+  implementation. The historical `PORTFOLIO_COMPLETE_CI` decision is retained as
+  history. Final limited acceptance requires the separate Owner decision after
+  protected merge and readback; this README does not itself declare it.
+  No further infrastructure expansion is authorized by this README.
 
 <a id="current-controlling-policy--master-policy-v145"></a>
 <a id="current-controlling-policy"></a>

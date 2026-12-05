@@ -1,10 +1,31 @@
 # Repository guidance
 
-**Controlling policy.** The Owner-issued **MASTER_POLICY v15.0 (2026-11-26)**
-is the sole controlling policy. Part I prevails over conflicting Part II text.
-Apply MASTER_POLICY v15.0, Revision 6 Final Conditional v1.30, Final Contracts,
-M1 Handoff and Codex Task Packets, then historical designs and evidence, in that
-order. The v1.30 package preserves pre-issuance labels as historical records.
+**Controlling policy.** The Owner-approved **MASTER POLICY v18.0 (2026-12-04)**,
+Decision `OD-V18-POLICY-FINAL-RECONCILIATION-01`, governs final reconciliation.
+Use its current body and Annex 05, then the retained detailed design and safety
+contracts, then fixed Git/CI evidence and authorized Decisions. Older policy
+execution sequences and acceptance requirements are historical; retained design,
+security, license, ownership, and execution safeguards remain binding. A later
+record-only v18.1 does not require another version-only repository edit if the
+Owner confirms the substantive policy is unchanged.
+
+**Current scope and authority.** The integrated source baseline is PR #128,
+commit `87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1`. The accepted scope for
+reconciliation is seven Core Roots and thirteen Closed Draft Roots. Full-design
+SOURCE COMPLETE is NOT_ESTABLISHED. `RECONCILIATION_REQUIRED` remains in effect
+until the documentation PR, required CI, protected squash merge, readback and
+separate Owner acceptance are complete. The target is `RETAIN_WITH_LIMITATIONS`.
+Do not promote BLOCKED/HOLD or draft states to PASS.
+
+**Roles and stopping rule.** ChatGPT leads governance, review and reconciliation;
+Git changes require a separate exact-scope Decision and appropriate permissions.
+Codex is normally retired from this project. Claude's final independent review is
+complete; no additional review cycle is required unless separately authorized.
+The Owner retains scope, risk, cost, account settings and final acceptance/merge.
+Do not reopen infrastructure implementation or add verification for score gains.
+No real AWS/EKS, authentication, State operations, paid activity, secret exposure,
+protection bypass, direct main commits, or unauthorized merges. If authority,
+permissions, privacy controls, or a required check cannot be established, stop.
 
 - Use the current policy document explicitly designated by the Owner. Do not infer
   current authority from an older version, a file name, repository history or a
@@ -330,20 +351,16 @@ operator initiates it.
 
 ### Portfolio completion and historical emulator evidence
 
-Real AWS deployment is not a completion condition and is outside the current scope
-(MASTER_POLICY §15). Core Implementation
-requires approved architecture/ownership, fmt, locked init, validate, affected
-Native/Mock/Negative/Security/Mutation/Evidence checks, secret-free State, PR Safety
-CI on every PR and Full CI under the CI execution policy, independent review and user
-approval. Representative Emulator
-lifecycle demonstration remains mandatory at portfolio level, separately from
-per-resource implementation PR acceptance. CORE PORTFOLIO COMPLETE is independently
-assessed from all approved Core scope implemented, offline/security quality, Full
-CI, independent review, owner approval and merge, with unverified scope explicit;
-it does not require Emulator demonstration. AWS EMULATOR DEMONSTRATED requires
-actual representative lifecycle and cleanup under all fourteen controls.
-PORTFOLIO COMPLETE requires both statuses and separate owner/reviewer acceptance;
-none is automatically declared by a single passing PR.
+Under MASTER POLICY v18.0 §§02, 08–09, the limited release scope comprises seven
+Core Roots and thirteen Closed Draft Roots. The historical full-design completion
+claim is not re-established. Final acceptance requires accurate documentation,
+retained constraints and evidence, applicable existing CI, protected merge,
+readback and a separate Owner decision. Existing tests and security requirements
+are not weakened. Independent M7 Emulator acceptance, individual Witness
+qualification, V06 and other retired evidence-only gates are not new completion
+requirements. No real AWS/EKS operation is permitted. AWS EMULATOR DEMONSTRATED
+remains a separately scoped historical claim requiring actual measured lifecycle
+and cleanup under all fourteen controls.
 Emulator success is never evidence of actual AWS deployment, IAM enforcement,
 networking, costs, availability or recovery.
 
@@ -385,14 +402,16 @@ hours) are historical records, not a current permission.
 
 ### CI execution policy (Owner decision 2026-11-23)
 
-The checked-in workflows below remain operative. Under v15.0 CF-16–22 and
-PD-10/12/16, CI-INT-01 specifies trusted Catalog and independent readback,
-same-Run shard aggregation, and Integration Light + independent Offline Contracts
-with a trusted pre-merge check. This design is pending implementation. Keep
-the checked-in queue guard until the planned per-PR/per-workflow queue takes
-effect through an approved change. Bind results to exact HEAD, Base, tested
-Tree, Run and Attempt. Independent review and serial Owner merges remain required.
-See [Revision 6 verification](docs/portfolio-verification-policy.md#revision-6-verification-and-acceptance).
+The current seven checked-in workflows and MASTER POLICY v18.0 §§05, 08–09 govern.
+Keep the existing Required Check, impact/full selection, independent review and
+serial Owner squash merges. Bind results to exact HEAD, Base, tested Tree, Run
+and Attempt. PR #128 passed FULL-mode PR Safety CI on the integrated tree.
+The only new timeout policy exceptions are 120 minutes for
+`terraform-offline-ci.yml / offline-validation` and `pr-safety-ci.yml / shard_terraform`;
+other jobs retain their applicable existing ceilings (normally 60 minutes).
+No new general relaxation, trigger change, skipped check or paid runner is permitted.
+The Revision 6 descriptions are retained as historical design evidence, not a
+requirement to rerun retired stages.
 
 Every pull request to `main` runs **PR Safety CI** (check name `PR Safety CI`,
 `.github/workflows/pr-safety-ci.yml`, generated from Full CI by
@@ -408,8 +427,9 @@ an undeterminable dependency or more than 300 changed files fails closed. See
 [scripts/ci/README.md](scripts/ci/README.md).
 
 **Full CI** (`Terraform offline CI`, check name `Credential-free Terraform validation`)
-keeps every check, count, mutation, security check and evidence contract and its
-60-minute timeout. Expected counts live in `tests/expected-counts.json`, read by both
+keeps every check, count, mutation, security check and evidence contract. Its
+`offline-validation` job has the limited 120-minute exception stated above.
+Expected counts live in `tests/expected-counts.json`, read by both
 CIs through `scripts/ci/expected_counts.py`; a count change is data only, selects the
 steps of the changed suites, never comes from observed run counts, and a decrease
 needs an `approved_reductions` record and is high-risk. It runs only:
@@ -488,7 +508,8 @@ keeps every check:
   guarantees). Full CI took 53m43s on PR #102 (run 45453872145), 35m24s on PR #103
   (run 45473185925) and 28m18s on PR #104 (run 45525299922); its runtime step took
   1465 s, 921 s and 461 s. Hosted runner speed varies, so the whole difference is not
-  attributed to parallelization. The hard timeout stays at 60 minutes.
+  attributed to parallelization. The hard timeout was 60 minutes in this historical
+  decision; the later v18.0 two-job exception is documented above.
 - **Kept:** every test, mutation ID, expected count, assertion and safety contract, and
   the isolation evidence. Nothing is skipped or weakened for speed, and no timeout is
   extended.
@@ -587,8 +608,9 @@ responsibilities are in
   opening a PR. If impact is uncertain, use the broader relevant test scope.
 - Preserve every existing Full CI test and security check. Never remove, disable,
   skip or weaken them, and never narrow the PR Safety CI impact map to save time.
-  Codex Cloud owns implementation, affected local validation, relevant security
-  checks and PR creation. PR Safety CI owns impact-scoped regression on every PR;
+  The authorized Writer owns only the approved task, affected checks and PR creation;
+  Codex is not the default implementation agent under v18.0.
+  PR Safety CI owns impact-scoped regression on every PR;
   Full CI owns complete regression testing (Terraform mocks, Python tests, IAM
   references, mutations and independent guardrails) at milestones and on high-risk
   changes.
@@ -645,8 +667,8 @@ testing or another Emulator execution.
 AWS EMULATOR DEMONSTRATED applies only to the tested disposable `aws_vpc.proof`
 lifecycle recorded above. It does not establish the complete portfolio VPC module,
 other AWS services/resources, V7 REST/Cognito runtime behavior, actual AWS deployment
-or security effectiveness, or portfolio-wide completion. CORE PORTFOLIO COMPLETE
-and PORTFOLIO COMPLETE remain undeclared. Version changes or materially different
+or security effectiveness, or portfolio-wide completion. The historical completion
+statuses do not determine the current limited-release decision. Version changes or materially different
 representative scenarios require their own applicable verification evidence before
 claiming compatibility; preserve the accepted record's limitations and residual risks.
 
@@ -654,7 +676,18 @@ claiming compatibility; preserve the accepted record's limitations and residual 
 
 ## Current work and remaining order (MASTER_POLICY §19)
 
-**Current record (2026-11-26, America/Toronto).** Step 1 Source/Offline acceptance
+**Current record (2026-12-04, America/Toronto; MASTER POLICY v18.0 §§08–09).**
+Implementation expansion is stopped. Complete only the authorized documentation
+reconciliation, applicable CI, independent exact-Tree review, protected squash
+merge and readback. Then record the Owner's limited-release decision and stop
+portfolio development. Keep operational safety gates and immutable evidence.
+
+### Historical November 26 record and superseded execution sequence
+
+The following dated state and order describe the v15.0 phase, not current
+work, current roles or new mandatory acceptance gates.
+
+**Historical record (2026-11-26, America/Toronto).** Step 1 Source/Offline acceptance
 and Step 2 closure with accepted limited Emulator evidence stand. CI-PERF-01A/B,
 DOC-ALIGN-02 (PR #105), CODEX-HO-01 and formal Codex handover are complete.
 OD-HO-05 is accepted. M0 and the document handover are complete. The Owner
@@ -694,7 +727,7 @@ File Manifest and specific execution authority.
 5. **M6–M7:** ACC Core acceptance, independent representative Emulator evidence
    and final Owner acceptance. Mandatory blockers and original witnesses apply.
 
-**Current roles.** Owner controls policy, scope, risk, cost, acceptance and merge.
+**Historical roles (v15.0).** Owner controls policy, scope, risk, cost, acceptance and merge.
 Codex implements and verifies individually authorized work. ChatGPT manages
 development governance and independently reviews it. Claude Code performs
 additional work only with individual Owner approval.

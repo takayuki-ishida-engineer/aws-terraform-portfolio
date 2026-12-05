@@ -1,4 +1,19 @@
+# Terraform infrastructure — implementation scope
+
+The current limited release is described in the [portfolio README](../README.md)
+and [repository guidance](../AGENTS.md). The integrated source baseline is
+`87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1` (PR #128). There are 20 DEV Roots and
+50 module directories: seven Core Roots and thirteen Closed Draft Roots. This
+inventory is not a claim that every resource or module is deployable.
+Core source is offline-verified within its recorded scope. Closed Draft roots
+require null configurations; some modules accept only synthetic fixtures and
+some resource creation paths require further source changes. See the
+[implementation scope](../README.md#implementation-scope) for the root list.
+No real AWS/EKS deployment, state migration, or production readiness is established.
+
 # Current R2 HTTP API logging ownership
+
+**Historical R2 snapshot, not the current main or the full portfolio inventory.**
 
 R2 internalizes the existing API access group in [api_gateway_http](modules/api_gateway_http/README.md).
 The DEV root has four calls and 17 resources (artifact 6, metadata 1, Lambda workload
@@ -9,7 +24,7 @@ no DEV root consumer. Retirement requires another reviewed decision.
 
 [Migration evidence and interface details](../docs/repository-structure-strategy.md)
 distinguish local development evidence from historical results and unverified
-live state migration. Current main df5ef4b2e03bd55109b0490b1e63d1d4199b663b passed
+live state migration. The R2 main df5ef4b2e03bd55109b0490b1e63d1d4199b663b passed
 [post-R2 CI 42618561148](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/42618561148):
 491 native Terraform / 153 Python tests. This is R3 entry evidence, not R4 acceptance.
 Provider/backend/root lock/features, IAM/secret/artifact
