@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "decision": "OD-V18-EVIDENCE-RETENTION-PUB-01",
+  "entries": [
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/README.md",
+      "size_bytes": 9306,
+      "sha256": "f4788e29e75ce81b2164f59f59ac4373015c9207ff95fbe64a73e940e238457c",
+      "source_scope": "Owner retention and publication instructions; v18.1 completion record; verified final Git and hosted CI facts",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/01_FINAL_COMPLETION_AND_BACKLOG.md",
+      "size_bytes": 21775,
+      "sha256": "1cf07ae20e43142754671a57eb011b015e583f3f5c45757a058c63f110ee9ab9",
+      "source_scope": "v18.1 pp. 1–11; completion record; final evidence, FR/NF disposition, 26 backlog items and reopening conditions",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/02_FINAL_RECONCILIATION_AND_FINDINGS.md",
+      "size_bytes": 20482,
+      "sha256": "02340f7ca4172a45614d03b88702b2d1e56a37c9c71709bbb8d6770c083e8510",
+      "source_scope": "v18.1 pp. 12–23 = historical v18.0 pp. 1–12; decisions, scope, evaluation, findings, CI and reconciliation",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/03_TARGET_ARCHITECTURE_AND_FU_CONTRACTS.md",
+      "size_bytes": 33023,
+      "sha256": "1c599ae8d57da2300ccf0dae922ef8e5ed6e859253e35330cf3e11aa0a5bf622",
+      "source_scope": "v18.1 pp. 24–37 = historical v18.0 pp. 13–26; design architecture, 20 roots, safety, 27 FU",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/04_CROSS_CONTRACTS_AND_TYPED_INPUTS.md",
+      "size_bytes": 31281,
+      "sha256": "61216fbb9af25cafc5f272a20994fc09f463bb0e30a4e6c9b9e90306add78031",
+      "source_scope": "v18.1 pp. 38–49 = historical v18.0 pp. 27–38; 20 cross contracts, 32 inputs, fixed design and unresolved delta",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/05_HISTORICAL_POLICY_TRANSITION_V17.md",
+      "size_bytes": 26589,
+      "sha256": "8fdd5d87e2a6c3642f3b346af33c93a77b1b6d36b9ab4dfba6e80d66b0a9dc94",
+      "source_scope": "v17.0 pp. 1–13; unique transition, prior decisions and supersession mapping; remaining technical pages represented by v18.1 pp. 24–49",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/06_LEGACY_SAFETY_AND_DESIGN_CONTEXT.md",
+      "size_bytes": 8427,
+      "sha256": "05ecc3b772522c063756aeabacb6a2cb62be1f7af552f0340de07b788bb7bee6",
+      "source_scope": "v16.0 pp. 9, 21, 33–34, 38–41, 65–68 (derived project-only record from embedded original); v17/v18 transition and current v18.2 §§03–05",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    },
+    {
+      "path": "GOV/V18-FINAL-POLICY-ARCHIVE/20261205/07_SOURCE_AND_ANNEX_PROVENANCE.json",
+      "size_bytes": 5506,
+      "sha256": "b35ab4688ced559956fc736b0601f05a14ef4f9950f9b65fe340f17c59364258",
+      "source_scope": "local original PDF hashes, embedded attachment manifests and public Evidence Index readback",
+      "classification": "OWNER_AUTHORIZED_DERIVED_PROJECT_EVIDENCE",
+      "third_party_material": false,
+      "confidential_information": false,
+      "publication_scope": "Historical public-safe project text/metadata only; no raw original or third-party artifact"
+    }
+  ],
+  "limitations": [
+    "Targeted textual disclosure review, not a guarantee of exhaustive detection.",
+    "Historical instructions not current execution authority; technical annexes not duplicated."
+  ]
+}

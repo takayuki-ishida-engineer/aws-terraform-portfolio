@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "record_type": "historical_policy_source_and_technical_reference_provenance",
+  "decision": "OD-V18-EVIDENCE-RETENTION-PUB-01",
+  "scope": "public derived project records; no byte-identical PDF or raw independent review republished",
+  "source_documents": [
+    {
+      "file": "AWS_Terraform_Portfolio_MASTER_POLICY_20261205_v18_1.pdf",
+      "pages": 49,
+      "sha256": "d9c7125864662233a1b32fdf27162d709b676beca19e42527a6c1117b75a207b",
+      "retention": "all 49 body pages archived as extracted text in 01–04; derived, not PDF bytes"
+    },
+    {
+      "file": "AWS_Terraform_Portfolio_MASTER_POLICY_20261204_v18_0.pdf",
+      "pages": 38,
+      "sha256": "baddf72ea232eb75e82c9b3630ea1a7b912a4e442a09a2fdc9cf4343eebf45e6",
+      "retention": "body inherited in v18.1 pp. 12–49, included in 02–04"
+    },
+    {
+      "file": "AWS_Terraform_Portfolio_MASTER_POLICY_20261203_v17_0.pdf",
+      "pages": 39,
+      "sha256": "33ba7689723cdbd17f4b2909594c4713f61315eb529b993b2dc4144430844ec0",
+      "retention": "pp. 1–13 archived in 05; shared technical design sections represented by 03–04, not a second literal extraction"
+    },
+    {
+      "file": "AWS_Terraform_Portfolio_MASTER_POLICY_20261201_v16_0.pdf",
+      "pages": 71,
+      "sha256": "99c694d8b9bd516f63f9d5c11d666ebed412e4aa62f50e54cbc69defae7d94c6",
+      "retention": "embedded original consulted; selected still-relevant technical and historical context summarized in 06; superseded procedures/schedules not copied in full"
+    },
+    {
+      "file": "AWS_Terraform_Portfolio_ChatGPT_Final_Evaluation_20261204_Claude_Review.pdf",
+      "pages": 9,
+      "sha256": "47ffa1ff6232b7a67c1b5fd0a10fa7e7cb2efb948bb8a241818961f7091290f6",
+      "retention": "prior assessment and final FR/NF results preserved in 01–02; no original evaluation PDF or credential attachment distributed"
+    },
+    {
+      "file": "AWS_Terraform_Portfolio_MASTER_POLICY_20261205_v18_2.pdf",
+      "pages": 10,
+      "sha256": "a320a28f0cf4782d6b575dbeb0bf6cba044987521e8bf5f805d40d544c7b3b5f",
+      "retention": "latest management copy at publication; retained technical annexes below; future retention policy supersedes old archive directions"
+    }
+  ],
+  "technical_annexes_retained_in_latest_pdf": [
+    {
+      "file": "01_Portfolio_Design_Specification.json",
+      "size_bytes": 1438358,
+      "sha256": "95cdc7d63519e65c9bc55b7c96dc8a9385e09d1f94acb27d6896e5b6769efa78"
+    },
+    {
+      "file": "02_Implementation_Task_Contracts.json",
+      "size_bytes": 717150,
+      "sha256": "f0c4c48222f616086d56701c5a34f3597c80d66f8edb961b459e59ca06531cf6"
+    },
+    {
+      "file": "03_Witness_Traceability.json",
+      "size_bytes": 201780,
+      "sha256": "2825f981e51a17eb5188bb632cd92116afce18f7a9495076644fcb5d81f333d2"
+    },
+    {
+      "file": "04_Detailed_Domain_Design.html",
+      "size_bytes": 164816,
+      "sha256": "01083d16817413050e465fdc62f6c70ba7d4f44d07e82177f4b6fcf0f5e0abaf"
+    },
+    {
+      "file": "FU_Draft_Packets_20261128.json",
+      "size_bytes": 543495,
+      "sha256": "308e337be9abc66527f81806db8554107e9fbf57b132ed52498fb8b4bb53c2a3"
+    }
+  ],
+  "technical_annex_manifest": {
+    "file": "TECHNICAL_REFERENCE_MANIFEST.json",
+    "size_bytes": 1502,
+    "sha256": "e2ed6db9cb3695d7a73fd8d6f3f62bc36f8d9fcfffc1286ed892ee193e905774"
+  },
+  "historical_record_annexes": [
+    {
+      "file": "05_Completion_Execution_Contract_v16_0.json",
+      "sha256": "464b7d84f9d869954be70a50d5bf5ace1e0baebbdd9d2320cedec26cc57ee1c1",
+      "status": "superseded execution overlay; not restored"
+    },
+    {
+      "file": "05_Completion_Execution_Contract_v17_0.json",
+      "sha256": "61b35d9b6f83534ebee82aad6ab1a1b9a11403c5e94a54fca3d6fdba5d69d260",
+      "status": "historical only"
+    },
+    {
+      "file": "05_Completion_Execution_Contract_v18_0.json",
+      "sha256": "1da0cb988fc3b5d236ad0621623fe2efaf24b335c04dd11b02cc3818015c25a2",
+      "status": "historical reconciliation; actual results archived"
+    },
+    {
+      "file": "06_Final_Completion_Record_v18_1.json",
+      "sha256": "e2192a769d178572bae5095ac4f4cfb6ca26063ae190af34914bce98278a40df",
+      "status": "historical record; final completion and backlog content in 01"
+    }
+  ],
+  "existing_public_recovery": {
+    "index": "EVIDENCE_INDEX.json",
+    "artifact_id": "GOV-HANDOVER-01-CODEX",
+    "commit": "c51c98dc3e51802a80f022405d84a181afb53d8d",
+    "path": "GOV/GOV-HANDOVER-01-CODEX/20261128/GOV-HANDOVER-01-CODEX-Recovered-Originals.zip",
+    "sha256": "470e7f77c04daeb64240d69ee85ca9fd4183b491e61c56ee0e16131f796973fc",
+    "inventory": "GOV/GOV-HANDOVER-01-CODEX/20261128/REDISTRIBUTION_INVENTORY.json",
+    "qualification": "index and inventory readback; no claim of independent extraction or equality to five latest-PDF attachments. A01 outer package historically PUBLICATION_BLOCKED; do not republish."
+  },
+  "limitations": [
+    "No old PDF bytes or raw independent reviewer files are distributed in this package.",
+    "Five technical annex bytes remain in the latest PDF; they are not claimed as newly copied Git artifacts.",
+    "Original reviewers' report files and some earlier decision originals were not independently available; report summaries remain qualified as such.",
+    "The older text may contain historical commands, gates and approvals; none is a current authorization.",
+    "No universal claim that every historical file is on Git or that every historical log remains downloadable."
+  ]
+}
