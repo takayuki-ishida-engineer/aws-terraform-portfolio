@@ -348,7 +348,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-V17-A2-RECOVERY-SECURITY-01",
+      "decision": "OD-V18-DOC-CLOSURE-REQUALIFICATION-01",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -461,7 +461,7 @@
         "kubernetes/tools/rotation_receipts.py": "81c0ae251c847ad86e552f9adb5a40883c8663be",
         "kubernetes/tools/test_rotation_receipts.py": "d90c9c414eab4d55f29f514206f8b076cf3594a5",
         "kubernetes/tools/validate.py": "d8f531ac291d1bb14fe75a839578396d12b6632b",
-        "scripts/ci/README.md": "b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+        "scripts/ci/README.md": "99ac35f28acf7ab8d3864d7909ea149215f84c78",
         "scripts/ci/draft_ci_route.py": "97be8d4a8a5dc9c2babc046206d1551795a7a532",
         "scripts/ci/draft_fu_contracts.py": "735c9b1da8bd0ac65da0b9f988a4c17aa1d40a88",
         "scripts/ci/draft_interface_binding.py": "12530c620c81ffbe0358e89d1b0048e72c57c14d",
@@ -1331,7 +1331,7 @@
           "scripts/aws-policy-validation/tests/test_guardrails.py=931f12c4db4cdfe87ed4b676cc5f6ac11b372f1f",
           "scripts/aws-policy-validation/tests/test_projection.py=11fe540262ba89946d540f4b6840204d9753289a",
           "scripts/aws-policy-validation/tests/test_toolkit.py=d918134fc276d7b082b5bc1b26ddbfcff014283e",
-          "scripts/ci/README.md=b9ed92ab3c2029625fb3ea5bf27b07556163b232",
+          "scripts/ci/README.md=99ac35f28acf7ab8d3864d7909ea149215f84c78",
           "scripts/ci/draft_ci_route.py=97be8d4a8a5dc9c2babc046206d1551795a7a532",
           "scripts/ci/draft_fu_contracts.py=735c9b1da8bd0ac65da0b9f988a4c17aa1d40a88",
           "scripts/ci/draft_interface_binding.py=12530c620c81ffbe0358e89d1b0048e72c57c14d",
@@ -1404,7 +1404,7 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-04T20:21:28+00:00",
+        "checked_at": "2026-12-05T01:41:55+00:00",
         "valid_until": "2026-12-07T13:57:44+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
@@ -1440,12 +1440,13 @@
           "OD-V17-A1A-SECURITY-02 replaces OD-V17-A1A-SECURITY-01 and only corrects the omitted Closure pin and repository inventory entry for the independently verified Writer catalog. The approval time window and historical readback remain in effect.",
           "OD-V17-A1A-SECURITY-03 replaces OD-V17-A1A-SECURITY-02 and is limited to the independently reviewed replacement of directory-wide unittest discovery with explicit GUARD endpoint test module invocation in the two existing workflows. The historical security readback, approval time window, dependencies, downloads, locks and other approved source pins remain unchanged.",
           "OD-V17-A1A-SECURITY-04 replaces OD-V17-A1A-SECURITY-03 and is limited to the independently reviewed four-path correction: isolated backend-free committed-values console preparation, one exact GUARD-01 Writer Bootstrap pin, exact T76 impact expectations, and the corresponding Closure inventory. The Exact PR Delta is now 62 paths; the prior 61-path approval is superseded only for this reviewed delta. The historical readback, approval time window, other source pins, actions, downloads and locks remain unchanged. Local execution evidence is reported by Codex; final Hosted FULL CI and actual Runner GPG verification remain required.",
-          "OD-V17-A2-RECOVERY-SECURITY-01 supersedes OD-V17-A1A-SECURITY-04 only for the independently reviewed 18-path Recovery delta, six checker corrections, finite unconsumed-anchor replacement, two exact 120-minute Terraform job budgets and corresponding Closure inventory. Historical readback and expiry are unchanged; the new checked_at binds this scoped review, not a fresh advisory scan. OD-V17-A2-RECOVERY-WRITER-01 is a one-shot externally approved exact checker manifest under OD-DELEGATION-01, not an existing protected-base FU registration. No general MANIFEST_GATED permission or product, dependency, download, lock, real AWS or runtime authorization is granted. Hosted FULL CI and independent merge readback remain required."
+          "OD-V17-A2-RECOVERY-SECURITY-01 supersedes OD-V17-A1A-SECURITY-04 only for the independently reviewed 18-path Recovery delta, six checker corrections, finite unconsumed-anchor replacement, two exact 120-minute Terraform job budgets and corresponding Closure inventory. Historical readback and expiry are unchanged; the new checked_at binds this scoped review, not a fresh advisory scan. OD-V17-A2-RECOVERY-WRITER-01 is a one-shot externally approved exact checker manifest under OD-DELEGATION-01, not an existing protected-base FU registration. No general MANIFEST_GATED permission or product, dependency, download, lock, real AWS or runtime authorization is granted. Hosted FULL CI and independent merge readback remain required.",
+          "OD-V18-DOC-CLOSURE-REQUALIFICATION-01: Owner-authorized, conditionally independently reviewed documentation-only scope (PR #129, six unchanged candidate Markdown blobs). Only scripts/ci/README.md is a changed Closure source pin. Existing security readback, 88 historical dispositions, expiry, registry, anchors, writer rules, executable sources, workflows, locks, downloads and dependencies are retained. checked_at binds the actual limited scope review and public advisory checks, not a complete advisory rescan or renewed historical qualification. CISA KEV 2026.12.04 delta reviewed; no direct product match in three additions. Terraform 1.17.3 and AWS provider 6.75.0 already recognized; checkout v7.0.1 SHA confirmed. PyYAML 6.0.3 CVE-2026-142207 (MEDIUM CPU DoS) remains a known availability residual risk in bounded credential-free offline CI; not a claim of non-applicability. Owner accepts this limited residual risk for documentation reconciliation; no deployment or general risk waiver. Advisory API completeness and hosted GPG binary recheck remain unverified before CI. Exact candidate record review and successful required FULL/Offline Contracts CI before protected merge; no extension of expiry."
         ],
         "requalification": {
-          "protected_base": "01702c8c410f20bce43e1bcbd4933b8eb429c577",
-          "decision": "OD-V17-A2-RECOVERY-SECURITY-01",
-          "scope_sha256": "0968fe170c221b714a2e1c2e1621952c9679bff14d04d38e3675f6961826d242"
+          "protected_base": "87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1",
+          "decision": "OD-V18-DOC-CLOSURE-REQUALIFICATION-01",
+          "scope_sha256": "203bd5abb2712c82da3c8b05af84d16f08bf69ac1da3c54daf81ce3dbc0e522b"
         }
       },
       "qualified_terraform_lock_blobs": [
