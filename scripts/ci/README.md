@@ -1,12 +1,44 @@
 # CI policy tooling — PR Safety CI and Full CI (Owner decision 2026-11-23)
 
-Every pull request to `main` runs **PR Safety CI**: always-on safety checks plus the
-Full CI steps that its changed files select. **Full CI** runs only at Owner-designated
-milestones and on high-risk changes, never on a push to `main`. The policy itself is
-in [AGENTS.md](../../AGENTS.md#ci-execution-policy-owner-decision-2026-11-23) and the
-[verification policy](../../docs/portfolio-verification-policy.md#ci-execution-policy--owner-decision-2026-11-23).
-Everything here is offline: no AWS, Kubernetes or network access, except the public
-AWS service-reference downloads that the existing Full CI steps already make.
+## Current integrated source baseline (MASTER POLICY v18.0)
+
+PR #128 merged as `87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1`. PR Safety CI
+47427685490 passed in FULL mode on tested tree
+`107729a67799aba5440c30c6dfe13ed71ba8af34`. The current generated workflow has
+plan, contracts, Terraform and aggregate jobs. A normal PR uses the checked-in
+impact/full selection and protected-main required check. Do not reduce coverage,
+change triggers, bypass checks or dispatch duplicate Full CI just for evidence.
+
+The only new v18.0 timeout policy exceptions are:
+
+| Workflow | Job | Timeout |
+| --- | --- | --- |
+| `terraform-offline-ci.yml` | `offline-validation` | 120 minutes |
+| `pr-safety-ci.yml` | `shard_terraform` | 120 minutes |
+
+PR #127 records these two changes. Other jobs keep their existing approved
+ceilings (normally 60 minutes); no general increase is authorized. The original
+approval text has not been fully reconciled; v18.0 records the forward policy.
+The current YAML, generator and safety checks remain unchanged by this document.
+
+The [FU inventory](main_fu_draft_inventory.json) contains 27 FU rows, 283 unique
+verification IDs (27 catalog / 256 individual) and 85 pinned test sources (23
+Python / 62 Terraform fixture files). It is not live qualification. The 162
+fragments retain their recorded draft/authority labels. The
+[permanent registry](main_fu_registry.py) checks the first-parent acceptance
+commit against the exact registered delta, acceptance time and frozen inventory.
+The consumed anchor's expiry is not a new expiry of permanent registration.
+This route has been source-reviewed; subsequent-PR execution is not independently
+qualified yet. Do not extend the anchor or change its records for documentation.
+
+The policy is in [AGENTS.md](../../AGENTS.md#ci-execution-policy-owner-decision-2026-11-23)
+and the [verification policy](../../docs/portfolio-verification-policy.md).
+The technical history below retains earlier CI configurations, timeout statements,
+status, counts and qualification proposals. Those dated claims are not current
+workflow topology, active execution authority or completion requirements. Retain
+all applicable safety, identity, test and isolation contracts. Only the current
+checked-in workflows may determine applicable checks. No real AWS/EKS access,
+State operation or additional cost is permitted.
 
 | File | Purpose |
 | --- | --- |
@@ -72,8 +104,9 @@ exception category and repository source frames on stderr, never raw worker outp
 exception messages, source text or locals. The generated PR Safety workflow must
 match the generator.
 
-The 60-minute Full CI hard timeout, the standard runner, the cache policy and
-Production Receipt and Journal replay remain unchanged. Accepted residual risks
+In this historical performance adoption, the 60-minute Full CI hard timeout,
+the standard runner, the cache policy and Production Receipt and Journal replay
+remained unchanged. See the current timeout exceptions above. Accepted residual risks
 (OD-PERF-02-C): no direct test of the 64 KiB diagnostic limit; a malformed diagnostic
 can be reported before the original failure (still fail-closed); the resource type of
 the inherited descriptor 142 is unknown; hosted runner performance varies; the
@@ -94,9 +127,10 @@ OD-PERF-02 adopted the runner.
 
 ## PR Safety CI
 
-Check name: **`PR Safety CI`** (workflow and job), on every pull request to `main`, no
-path filter, 60-minute timeout, `contents: read`, the same credential-free job
-environment as Full CI. Steps:
+Historical single-job description; the current sharded workflow and limited
+120-minute Terraform exception are described above. Check name: **`PR Safety CI`**.
+Keep the credential-free job environment, least privilege, and required checks.
+Historical steps:
 
 1. Checkout of the pull request merge commit with full history.
 2. **Impact** (`impact.py select`): verifies that the checkout is the merge commit whose
@@ -118,10 +152,11 @@ environment as Full CI. Steps:
 `pr_safety_workflow.py --check`, `impact.py check`, and `safety_checks.py workflows`,
 `secrets` and `guards`:
 
-- **workflows**: read-only token; no `secrets.` context, `GITHUB_TOKEN`, OIDC, cloud
-  credentials, privileged triggers, caches, artifacts, registry logins or pushes;
-  SHA-pinned actions; `ubuntu-24.04` only; a timeout of at most 60 minutes on every job;
-  no job-level `if`; never-cancelling concurrency; checkout without persisted
+- **workflows** (historical rule description): read-only token; no `secrets.` context,
+  `GITHUB_TOKEN`, OIDC, cloud credentials, privileged triggers, caches, artifacts,
+  registry logins or pushes; SHA-pinned actions; `ubuntu-24.04` only; the current
+  job-specific timeout rules are described above; no job-level `if`;
+  never-cancelling concurrency; checkout without persisted
   credentials; exactly the allowed triggers per workflow; the Emulator rehearsal
   trigger paths unchanged; the Full CI and PR Safety CI check names, timeouts and
   environment fixed; Full CI's high-risk paths equal to the map; the trigger step
@@ -335,8 +370,10 @@ for Full CI.
 
 ## Full CI
 
-Workflow `Terraform offline CI`, check name **`Credential-free Terraform validation`**,
-60-minute timeout, every check and pinned count unchanged. Triggers:
+Workflow `Terraform offline CI`, check name **`Credential-free Terraform validation`**.
+The following trigger description is historical; use the current checked-in YAML
+and impact selection. The two current timeout exceptions are stated above.
+Every applicable check and pinned count remains required. Historical triggers:
 
 - `pull_request` to `main` changing a high-risk path (`high_risk` in the map, equal to
   the workflow's `paths`): `.github/**`, `scripts/ci/**`,

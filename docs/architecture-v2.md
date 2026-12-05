@@ -1,15 +1,21 @@
 # Architecture v2 — approved target and implementation status
 
-> **Historical record.** The latest Owner-approved MASTER_POLICY, identified under
-> the rule in [AGENTS.md](../AGENTS.md), is the sole controlling policy. Statements here
-> that name a specific policy version (v10 to v14.5, the v14.2 alignment record) as
-> current authority, or that describe optional DEV Live verification, G01–G07 gates,
-> the JPY 10,000 limit or 72-hour teardown, are historical. Under the controlling
-> MASTER_POLICY §15 real AWS/EKS Live verification is outside the current scope.
+> **Current scope (MASTER POLICY v18.0, 2026-12-04).** The target design below
+> is retained as technical reference. The integrated implementation baseline
+> (`87b4a6c`, PR #128) contains seven Core Roots and thirteen Closed Draft Roots.
+> See [implementation scope](../README.md#implementation-scope). A design node,
+> resource declaration or CI pass is not proof of a deployable or operating service.
+> Some draft paths require additional source changes to activate. Real AWS/EKS
+> operations and production validation remain outside scope.
+>
+> The latest Owner-approved policy identified in [AGENTS.md](../AGENTS.md)
+> governs. Old execution orders, completion status and optional DEV Live,
+> G01–G07, JPY 10,000 and 72-hour teardown wording are historical, not authority.
+> Retained technical design and security constraints remain applicable.
 
 ## Revision 6 approved target
 
-MASTER_POLICY v15.0 and Revision 6 Final Conditional v1.30 govern this target.
+MASTER_POLICY v15.0 and Revision 6 Final Conditional v1.30 defined this target.
 The sections that follow preserve the earlier architecture and evidence. The
 approved design inventory is 20 Terraform Roots, 27 Functional Units, 28 Plan
 Parts, 14 Resolution Packages, 20 Cross Contracts, 32 Root Inputs, 431 Writer

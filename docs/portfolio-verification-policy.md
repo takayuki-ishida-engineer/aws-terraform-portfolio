@@ -1,17 +1,27 @@
 # Portfolio verification policy — evidence and operating boundaries
 
-> **Current authority.** Owner-issued MASTER_POLICY v15.0 governs.
-> See the precedence rule in [AGENTS.md](../AGENTS.md). Sections below
-> that cite a specific policy version (v10 to v14.6), the v14.2 alignment record,
-> optional DEV Live, G01–G07, the JPY 10,000 limit or 72-hour teardown are historical
-> records, not current rules. Under the controlling MASTER_POLICY §15,
-> real AWS/EKS Live verification and enabling real Apply/Destroy are outside the
-> current scope. The current CI rules are in the
-> [CI execution policy](#ci-execution-policy--owner-decision-2026-11-23) below.
+> **Current authority.** Owner-approved MASTER POLICY v18.0 (2026-12-04) and
+> the precedence rule in [AGENTS.md](../AGENTS.md) govern final reconciliation.
+> The integrated source baseline is `87b4a6c` (PR #128, FULL-mode PR Safety CI
+> 47427685490, tested tree `107729a67799aba5440c30c6dfe13ed71ba8af34`).
+> Seven Core Roots plus thirteen Closed Draft Roots are the limited release scope;
+> full-design Source Complete is NOT_ESTABLISHED. Final acceptance requires
+> accurate scope/limitations, applicable CI, protected merge, readback and a
+> separate Owner decision. See [verification results](../README.md#verification-results).
+>
+> Old execution sequences, mandatory independent M7 Emulator and individual
+> Witness qualification, completion-status claims, optional DEV Live, G01–G07,
+> JPY 10,000 and 72-hour teardown are historical. Retained test inventories,
+> security, license, Fake-only isolation and protection controls remain binding.
+> No real AWS/EKS, State operation or live Apply/Destroy is authorized.
+> The current CI policy uses the checked-in workflows and existing impact/full
+> selection. The only new timeout exceptions are the two 120-minute Terraform
+> jobs described in [CI tooling](../scripts/ci/README.md).
 
 ## Revision 6 verification and acceptance
 
-MASTER_POLICY v15.0 Part I (CF-16–25, CF-29–31, PD-18–19) governs. M0 is complete.
+**Historical v15.0 record.** MASTER_POLICY v15.0 Part I (CF-16–25, CF-29–31,
+PD-18–19) governed this phase. M0 was complete.
 The Owner accepted ChatGPT's final plan and its self-review with the absence of
 a separate independent plan review recorded. Implementation PR review remains
 required.
@@ -278,22 +288,17 @@ exists as a GitHub review on the related pull requests.
 
 ### Default portfolio completion path
 
-Real AWS deployment is not a completion condition and is outside the current scope
-(MASTER_POLICY §15). Core Implementation uses correct source and
-architecture, affected offline/security/mutation/evidence checks, credential-free
-PR Safety CI on every PR and complete Full CI at milestones and on high-risk changes,
-with independent review and user approval.
-Representative Emulator lifecycle remains a separate portfolio-level requirement,
-not a blanket per-resource PR gate. CORE PORTFOLIO COMPLETE independently requires all approved Core scope implemented,
-reviewed, owner-approved and merged with offline/security quality, Full CI and
-unverified scope explicit, without requiring Emulator demonstration.
-AWS EMULATOR DEMONSTRATED separately requires actual representative lifecycle and
-cleanup under all fourteen controls. PORTFOLIO COMPLETE requires both statuses;
-no individual PR or historical VPC result declares completion. Real AWS/EKS Live
-verification is outside the current scope (MASTER_POLICY §15) and is not a completion
-condition; the earlier optional Live conditions (G01–G07, cumulative JPY 10,000,
-teardown within 72 hours) are historical. Emulator success never becomes actual AWS
-deployment evidence.
+The v18.0 limited-release completion path is documentation reconciliation of
+Core source and Closed Draft, applicable existing CI, protected formal merge,
+readback and a separate Owner decision. Under v18.0, RECONCILIATION_REQUIRED applies until the completion conditions
+are met and the Owner issues a separate RETAIN_WITH_LIMITATIONS decision.
+Full-design Source Complete is not established.
+Existing offline, security, mutation, evidence and protection checks remain
+required as selected by current CI. Representative Emulator evidence is a
+separate scoped result, not a new mandatory M7 completion gate. A claim of AWS
+EMULATOR DEMONSTRATED still requires actual lifecycle and cleanup under the
+fourteen controls. No real AWS/EKS validation is permitted or implied by this
+completion path. Emulator success never becomes actual AWS deployment evidence.
 
 ## V6 Cognito source foundation
 
@@ -436,23 +441,25 @@ not current counts. New security behavior needs its own tests.
 Never remove/disable/skip/weaken CI checks for efficiency or migration: Full CI keeps
 every check, and PR Safety CI selects Full CI steps by impact (Owner decision 2026-11-23).
 
-Codex performs affected local checks and opens the PR; PR Safety CI runs the
-impact-scoped regression on every PR, Full CI runs complete regression at milestones
-and on high-risk changes, and independent review verifies completed CI and merge
-authorization. Documentation-only changes use consistency/links/scope/secret/diff
+The authorized Writer performs affected local checks and opens the PR; PR Safety CI
+runs the selected impact/full regression on every PR, and independent review
+verifies completed CI and the Owner's merge authorization. Documentation-only
+changes use consistency/links/scope/secret/diff
 checks, not unrelated full local regression. Do not repeatedly inspect successful logs.
 Verify the required CI on the exact HEAD for every PR before the
 independent-review/owner-approval handoff. V5 extends CI with actual pinned runtime validation without weakening existing checks.
 
 ## CI execution policy — Owner decision 2026-11-23
 
-The Owner changed how CI runs; the checks themselves are unchanged. History above
-(runs, counts and acceptance records) keeps its original wording.
+The descriptions below preserve the historical CI policy and evidence. The
+current checked-in workflow, v18.0 limited exceptions and the exact HEAD/Tree
+verdict govern; older triggers, status and job topology are not current authority.
+The original security/check coverage and protection requirements are retained.
 
 | Workflow | Check name | Runs | Content |
 | --- | --- | --- | --- |
 | PR Safety CI (`pr-safety-ci.yml`, generated) | `PR Safety CI` | Every pull request to `main`, no path filter | Always-on: hygiene, credential and secret scan, `terraform fmt`, workflow and CI execution safety, CI tooling tests, real AWS/EKS operation guards, syntax of changed files. Impact-selected Full CI steps, copied byte for byte, with prerequisites |
-| Full CI (`terraform-offline-ci.yml`) | `Credential-free Terraform validation` | Owner `workflow_dispatch` for a milestone or integration `workflow_call`. Never a pull request or push to `main` | Every check, count, mutation, security check and evidence contract; 60-minute timeout |
+| Full CI (`terraform-offline-ci.yml`) | `Credential-free Terraform validation` | Owner `workflow_dispatch` for a milestone or integration `workflow_call`. Never a pull request or push to `main` | Every check, count, mutation, security check and evidence contract; `offline-validation` has the v18.0 120-minute exception |
 | AWS Emulator offline contracts | `static-contracts` | Unchanged: every pull request and push to `main` | Offline emulator, rehearsal-gate and evidence-ledger contracts |
 
 **Impact map.** `scripts/ci/impact.py` maps each changed file to Full CI steps through
