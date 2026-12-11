@@ -1,0 +1,31 @@
+# Pre-implementation manifest (local branch asset), gitops = eks_argocd_capability
+# (DEV default). The Application belongs to the existing "workloads" project design
+# (kubernetes/gitops/projects/m2a-workloads.json, BLOCKED, auto_sync false), so it
+# syncs only manually and only from a reviewed commit. The overlay must be
+# pre-rendered (placeholders substituted) because Argo CD does not expand ${VAR}.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "${PROJECT}-app"
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: workloads
+  source:
+    repoURL: "${GIT_REPOSITORY_URL}"
+    targetRevision: "${GIT_COMMIT_SHA}"
+    path: "kubernetes/apps/sample-api/overlays/${ENVIRONMENT}"
+  destination:
+    name: "${ARGOCD_DESTINATION_CLUSTER}"
+    namespace: "${APP_NAMESPACE}"
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=false
+      - ServerSideApply=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m

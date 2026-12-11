@@ -1,0 +1,58 @@
+# Pre-implementation manifests (local branch asset), gitops = flux_cd.
+# Order: platform add-ons, then Karpenter node configuration, then applications.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "${PROJECT}-platform"
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 2m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: "${PROJECT}-platform"
+  path: ./kubernetes/environments/${ENVIRONMENT}/platform
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "${PROJECT}-karpenter-nodes"
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: "${PROJECT}-platform"
+  interval: 10m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: "${PROJECT}-platform"
+  path: ./kubernetes/environments/${ENVIRONMENT}/karpenter
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "${PROJECT}-app"
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: "${PROJECT}-karpenter-nodes"
+  interval: 10m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: "${PROJECT}-platform"
+  path: ./kubernetes/apps/sample-api/overlays/${ENVIRONMENT}
+  targetNamespace: "${APP_NAMESPACE}"
+  prune: true
+  wait: true
+  # Substitutes PROJECT, APP_IMAGE (ECR digest reference), INGRESS_NAMESPACE and
+  # VPC_CIDR in the overlay from a reviewed, non-secret ConfigMap.
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: "${PROJECT}-app-substitutions"

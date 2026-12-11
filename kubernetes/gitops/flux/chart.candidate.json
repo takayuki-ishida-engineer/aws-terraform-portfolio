@@ -1,0 +1,31 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "selection": "gitops = flux_cd (ALT; eks_argocd_capability stays the default)",
+  "distribution": {
+    "flux_version": "2.10.2",
+    "install_method": "flux2 Helm chart (fluxcd-community) or `flux install --export` rendered and pinned",
+    "chart": {
+      "name": "flux2",
+      "repository": "https://fluxcd-community.github.io/helm-charts",
+      "version": "2.20.0",
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null
+    },
+    "evidence": [
+      "https://github.com/fluxcd/flux2/releases (v2.10.2, read 2026-12-11)",
+      "https://github.com/fluxcd-community/helm-charts/releases (flux2-2.20.0, read 2026-12-11)",
+      "https://fluxcd.io/flux/components/source/gitrepositories/ (source.toolkit.fluxcd.io/v1)",
+      "https://fluxcd.io/flux/components/source/ocirepositories/ (source.toolkit.fluxcd.io/v1)",
+      "https://fluxcd.io/flux/components/kustomize/kustomizations/ (kustomize.toolkit.fluxcd.io/v1)",
+      "https://fluxcd.io/flux/components/helm/helmreleases/ (helm.toolkit.fluxcd.io/v2, chartRef to OCIRepository)"
+    ]
+  },
+  "manifests": ["sources.template.yaml", "kustomizations.template.yaml", "helmrelease-karpenter.template.yaml"],
+  "blockers": [
+    "the fluxcd-community chart is community maintained; the Owner chooses between it and the flux CLI rendered install",
+    "the Git source URL and, for a private repository, its read-only credential (deploy key Secret) are environment inputs outside the repository",
+    "image and chart digests are not pinned; the protected kubernetes lock files are not updated",
+    "exactly one GitOps controller may own a namespace: Flux and the EKS Argo CD capability must not both reconcile the same objects"
+  ]
+}

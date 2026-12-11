@@ -1,0 +1,31 @@
+# Pre-implementation manifests (local branch asset), gitops = flux_cd.
+# Placeholders are rendered per environment; nothing is installed from this branch.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: "${PROJECT}-platform"
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: "${GIT_REPOSITORY_URL}"
+  ref:
+    # Reconcile only a reviewed, merged commit; a branch name is not used.
+    commit: "${GIT_COMMIT_SHA}"
+  ignore: |
+    /*
+    !/kubernetes/
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: karpenter
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://public.ecr.aws/karpenter/karpenter
+  ref:
+    # Pin by digest once recorded in the lock file; tag shown for the candidate only.
+    tag: "1.15.4"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
