@@ -1,0 +1,44 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "selection": "secrets_management = hashicorp_vault",
+  "charts": [
+    {
+      "name": "vault",
+      "repository": "https://helm.releases.hashicorp.com",
+      "version": "0.35.0",
+      "app_version": "2.2.2",
+      "namespace": "vault",
+      "values_files": ["values-server.template.yaml"],
+      "evidence": [
+        "https://github.com/hashicorp/vault-helm/releases (v0.35.0, read 2026-12-11)",
+        "https://developer.hashicorp.com/vault/docs/configuration/seal/awskms",
+        "https://developer.hashicorp.com/vault/docs/platform/k8s/helm/configuration"
+      ],
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null
+    },
+    {
+      "name": "vault-secrets-operator",
+      "repository": "https://helm.releases.hashicorp.com",
+      "version": "1.6.2",
+      "namespace": "vault-secrets-operator-system",
+      "values_files": ["values-vso.template.yaml"],
+      "evidence": [
+        "https://github.com/hashicorp/vault-secrets-operator/releases (v1.6.2, read 2026-12-11)",
+        "https://developer.hashicorp.com/vault/docs/platform/k8s/vso/api-reference"
+      ],
+      "chart_blob_sha256": null,
+      "rendered_manifest_sha256": null
+    }
+  ],
+  "aws_dependencies": "infra/modules/vault_aws_dependencies (awskms seal key, Pod Identity role)",
+  "vault_configuration": "infra/modules/vault_platform_config (vault provider 5.14.0: Kubernetes auth, KV v2, policies)",
+  "blockers": [
+    "Vault license: Vault 1.15+ is BUSL-1.1; Owner license acceptance is required before adoption",
+    "initialization (vault operator init) produces recovery keys and a root token outside Terraform; the custody procedure is not defined",
+    "Vault provider authentication needs a Vault token supplied outside the repository",
+    "database dynamic credentials need the database root password in Terraform configuration; blocked by the Secrets Manager approach A rule",
+    "chart digests and rendered manifest hashes are not pinned; the protected kubernetes lock files are not updated"
+  ]
+}

@@ -1,0 +1,93 @@
+# Pre-implementation values (local branch asset) for the hashicorp/vault Helm chart,
+# Technology Selection secrets_management = hashicorp_vault. Placeholders come from
+# the vault_aws_dependencies module output helm_seal_inputs.
+#
+# Design: HA Integrated Storage (Raft), 3 replicas spread across zones, TLS on the
+# listener with a cert-manager issued certificate mounted from Secret vault-tls,
+# awskms auto-unseal with credentials from EKS Pod Identity (AWS SDK default chain),
+# no Vault UI service exposure, injector disabled (Vault Secrets Operator is used).
+# Evidence: hashicorp/vault-helm values.yaml (server.ha.raft.*, server.extraVolumes,
+# global.tlsDisable) and Vault docs "awskms seal", "Integrated storage", read 2026-12-11.
+global:
+  enabled: true
+  tlsDisable: false
+
+injector:
+  enabled: false
+
+server:
+  serviceAccount:
+    create: true
+    name: vault
+  extraEnvironmentVars:
+    VAULT_CACERT: /vault/userconfig/vault-tls/ca.crt
+  extraVolumes:
+    - type: secret
+      name: vault-tls
+  dataStorage:
+    enabled: true
+    size: 10Gi
+    storageClass: null
+  auditStorage:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  topologySpreadConstraints: |
+    - maxSkew: 1
+      topologyKey: topology.kubernetes.io/zone
+      whenUnsatisfiable: DoNotSchedule
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: {{ template "vault.name" . }}
+          app.kubernetes.io/instance: "{{ .Release.Name }}"
+          component: server
+  ha:
+    enabled: true
+    replicas: 3
+    raft:
+      enabled: true
+      setNodeId: true
+      config: |
+        ui = false
+        cluster_name = "${NAME_PREFIX}-vault"
+
+        listener "tcp" {
+          address         = "[::]:8200"
+          cluster_address = "[::]:8201"
+          tls_cert_file   = "/vault/userconfig/vault-tls/tls.crt"
+          tls_key_file    = "/vault/userconfig/vault-tls/tls.key"
+          tls_min_version = "tls12"
+        }
+
+        storage "raft" {
+          path = "/vault/data"
+          retry_join {
+            leader_api_addr         = "https://vault-0.vault-internal:8200"
+            leader_ca_cert_file     = "/vault/userconfig/vault-tls/ca.crt"
+          }
+          retry_join {
+            leader_api_addr         = "https://vault-1.vault-internal:8200"
+            leader_ca_cert_file     = "/vault/userconfig/vault-tls/ca.crt"
+          }
+          retry_join {
+            leader_api_addr         = "https://vault-2.vault-internal:8200"
+            leader_ca_cert_file     = "/vault/userconfig/vault-tls/ca.crt"
+          }
+        }
+
+        seal "awskms" {
+          region     = "${AWS_REGION}"
+          kms_key_id = "${VAULT_UNSEAL_KMS_KEY_ID}"
+        }
+
+        service_registration "kubernetes" {}
+
+        disable_mlock = true
+
+ui:
+  enabled: false

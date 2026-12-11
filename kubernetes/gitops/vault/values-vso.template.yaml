@@ -1,0 +1,10 @@
+# Pre-implementation values (local branch asset) for the
+# hashicorp/vault-secrets-operator chart. The default connection points at the
+# in-cluster Vault service over TLS with the private CA bundle.
+defaultVaultConnection:
+  enabled: true
+  address: "https://vault.vault.svc.cluster.local:8200"
+  caCertSecret: vault-ca
+  skipTLSVerify: false
+controller:
+  replicas: 2
