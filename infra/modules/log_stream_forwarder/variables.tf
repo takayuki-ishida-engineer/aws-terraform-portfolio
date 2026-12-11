@@ -1,0 +1,152 @@
+variable "name_prefix" {
+  description = "Required <project>-<env> naming prefix."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,18}[a-z0-9]$", var.name_prefix))
+    error_message = "name_prefix must be 2-20 lowercase letters, digits or hyphens."
+  }
+}
+
+variable "purpose" {
+  description = "Abbreviated purpose token: siem or logs."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = contains(["siem", "logs"], var.purpose)
+    error_message = "purpose must be siem or logs."
+  }
+}
+
+variable "expected_scope" {
+  description = "Account and Region used in ARNs and trust conditions."
+  type = object({
+    account_id = string
+    region     = string
+  })
+  nullable = false
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.expected_scope.account_id)) && can(regex("^[a-z]{2}-[a-z]+-[0-9]$", var.expected_scope.region))
+    error_message = "expected_scope needs a 12-digit account_id and a Region name."
+  }
+}
+
+variable "destination" {
+  description = "Firehose destination type: splunk (Splunk Enterprise Security / Splunk log analytics) or http_endpoint (Elastic, Datadog and other HTTP endpoint partners)."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = contains(["splunk", "http_endpoint"], var.destination)
+    error_message = "destination must be splunk or http_endpoint."
+  }
+}
+
+variable "splunk" {
+  description = "Splunk HEC settings. The HEC token is read from destination_secret_arn."
+  type = object({
+    hec_endpoint               = string
+    hec_endpoint_type          = optional(string, "Raw")
+    hec_acknowledgment_timeout = optional(number, 600)
+  })
+  default = null
+  validation {
+    condition     = var.splunk == null || (startswith(try(var.splunk.hec_endpoint, ""), "https://") && contains(["Raw", "Event"], try(var.splunk.hec_endpoint_type, "")) && try(var.splunk.hec_acknowledgment_timeout >= 180 && var.splunk.hec_acknowledgment_timeout <= 600, false))
+    error_message = "splunk.hec_endpoint must be https, hec_endpoint_type Raw or Event, and hec_acknowledgment_timeout 180-600 seconds."
+  }
+}
+
+variable "http_endpoint" {
+  description = "HTTP endpoint partner settings. The vendor-documented URL is supplied by the root; the access key is read from destination_secret_arn."
+  type = object({
+    url                        = string
+    name                       = string
+    buffering_size_mib         = optional(number, 4)
+    buffering_interval_seconds = optional(number, 60)
+    common_attributes          = optional(map(string), {})
+  })
+  default = null
+  validation {
+    condition     = var.http_endpoint == null || (can(regex("^https://[a-z0-9.-]+(/[A-Za-z0-9._/-]*)?$", try(var.http_endpoint.url, ""))) && !strcontains(try(var.http_endpoint.url, ""), "?"))
+    error_message = "http_endpoint.url must be an https URL without a query string (credentials never go in the URL)."
+  }
+  validation {
+    condition     = var.http_endpoint == null || try(var.http_endpoint.buffering_size_mib >= 1 && var.http_endpoint.buffering_size_mib <= 64 && var.http_endpoint.buffering_interval_seconds >= 0 && var.http_endpoint.buffering_interval_seconds <= 900, false)
+    error_message = "http_endpoint buffering must be 1-64 MiB and 0-900 seconds."
+  }
+}
+
+variable "destination_secret_arn" {
+  description = "Secrets Manager secret ARN (metadata from the secrets_manager module) holding the HEC token or HTTP endpoint key. Its value is registered outside Terraform."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+$", var.destination_secret_arn))
+    error_message = "destination_secret_arn must be a Secrets Manager secret ARN."
+  }
+}
+
+variable "backup_bucket_arn" {
+  description = "Existing S3 bucket ARN for failed-record backup (bucket owned by its own module)."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.backup_bucket_arn))
+    error_message = "backup_bucket_arn must be an S3 bucket ARN."
+  }
+}
+
+variable "kms_key_arn" {
+  description = "Customer managed KMS key ARN for stream SSE, the backup objects and the delivery log group."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$", var.kms_key_arn))
+    error_message = "kms_key_arn must be a KMS key ARN."
+  }
+}
+
+variable "decompress_cloudwatch_logs" {
+  description = "Use the built-in Decompression and CloudWatchLogProcessing processors for subscription-filter payloads."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "retry_duration_seconds" {
+  description = "Destination retry duration."
+  type        = number
+  default     = 300
+  nullable    = false
+  validation {
+    condition     = var.retry_duration_seconds >= 0 && var.retry_duration_seconds <= 7200
+    error_message = "retry_duration_seconds must be 0-7200."
+  }
+}
+
+variable "log_retention_days" {
+  description = "Retention of the Firehose delivery log group."
+  type        = number
+  default     = 30
+  nullable    = false
+}
+
+variable "log_group_subscriptions" {
+  description = "CloudWatch Logs log groups forwarded to the stream (key = short purpose)."
+  type = map(object({
+    log_group_name = string
+    filter_pattern = optional(string, "")
+  }))
+  default  = {}
+  nullable = false
+  validation {
+    condition     = length(var.log_group_subscriptions) <= 50 && alltrue([for k in keys(var.log_group_subscriptions) : can(regex("^[a-z0-9-]{1,32}$", k))])
+    error_message = "log_group_subscriptions keys must be short lowercase tokens (at most 50 entries)."
+  }
+}
+
+variable "tags" {
+  description = "Additional non-secret tags."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}
