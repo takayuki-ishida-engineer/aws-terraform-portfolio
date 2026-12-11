@@ -1,0 +1,151 @@
+# Pre-implementation (local branch asset): Technology Selection observability units
+# for this root. Every input follows the root's M2a rule: it stays null, so nothing is
+# created and the existing activation state is unchanged.
+#
+# - cloudwatch_observability_addon: DEV APM default cloudwatch_application_signals and
+#   the Container Insights / Fluent Bit log path (Architecture 02 "Fluent Bit").
+# - amp_ingest_identity: Pod Identity remote_write for the Prometheus collector into
+#   the AMP workspace of configuration.amp_workspace (composition output).
+# - managed_grafana: dashboards = amazon_managed_grafana.
+# - log_stream_forwarder: SIEM / log analytics delivery through Firehose (Splunk HEC or
+#   an HTTP endpoint partner); the destination credential stays in Secrets Manager.
+# Pod Identity units need eks_platform pod_identity_agent_addon_version (platform root).
+
+locals {
+  preimpl_name_prefix  = "${var.scope.project}-${var.scope.environment}"
+  preimpl_cluster_name = "${var.scope.project}-${var.scope.environment}-eks"
+  preimpl_amp_arn      = try(module.composition.candidate_resources.amp_workspace.workspace_arn, null)
+}
+
+variable "cloudwatch_observability_addon" {
+  description = "amazon-cloudwatch-observability add-on candidate (version from the EKS DescribeAddonVersions API)."
+  type = object({
+    addon_version               = string
+    application_signals         = optional(bool, true)
+    enhanced_container_insights = optional(bool, true)
+  })
+  default = null
+  validation {
+    condition     = var.cloudwatch_observability_addon == null
+    error_message = "M2a draft only. cloudwatch_observability_addon must remain null pending authorization."
+  }
+}
+
+variable "amp_ingest_identity" {
+  description = "AMP remote_write identity candidate: Prometheus service accounts (kube-prometheus-stack: <namespace>/<release>-kube-prometheus-prometheus)."
+  type = object({
+    service_accounts = map(object({ namespace = string, name = string }))
+  })
+  default = null
+  validation {
+    condition     = var.amp_ingest_identity == null
+    error_message = "M2a draft only. amp_ingest_identity must remain null pending authorization."
+  }
+}
+
+variable "managed_grafana" {
+  description = "Amazon Managed Grafana candidate: version, authentication, private VPC data-source access and the network access VPC endpoint."
+  type = object({
+    grafana_version          = string
+    authentication_providers = optional(set(string), ["AWS_SSO"])
+    cloudwatch_read          = optional(bool, true)
+    vpc_configuration        = object({ subnet_ids = set(string), security_group_ids = set(string) })
+    network_access_vpce_ids  = set(string)
+  })
+  default = null
+  validation {
+    condition     = var.managed_grafana == null
+    error_message = "M2a draft only. managed_grafana must remain null pending authorization."
+  }
+}
+
+variable "log_stream_forwarder" {
+  description = "Firehose log delivery candidate (key = purpose token): destination, credential secret ARN, backup bucket, KMS key and log group subscriptions."
+  type = map(object({
+    destination = string
+    splunk = optional(object({
+      hec_endpoint               = string
+      hec_endpoint_type          = optional(string, "Raw")
+      hec_acknowledgment_timeout = optional(number, 600)
+    }))
+    http_endpoint = optional(object({
+      url                        = string
+      name                       = string
+      buffering_size_mib         = optional(number, 4)
+      buffering_interval_seconds = optional(number, 60)
+      common_attributes          = optional(map(string), {})
+    }))
+    destination_secret_arn = string
+    backup_bucket_arn      = string
+    kms_key_arn            = string
+    log_group_subscriptions = optional(map(object({
+      log_group_name = string
+      filter_pattern = optional(string, "")
+    })), {})
+  }))
+  default = null
+  validation {
+    condition     = var.log_stream_forwarder == null
+    error_message = "M2a draft only. log_stream_forwarder must remain null pending authorization."
+  }
+}
+
+module "cloudwatch_observability_addon" {
+  source   = "../../../../modules/cloudwatch_observability_addon"
+  for_each = var.cloudwatch_observability_addon == null ? {} : { candidate = var.cloudwatch_observability_addon }
+
+  name_prefix                 = local.preimpl_name_prefix
+  cluster_name                = local.preimpl_cluster_name
+  addon_version               = each.value.addon_version
+  application_signals         = each.value.application_signals
+  enhanced_container_insights = each.value.enhanced_container_insights
+}
+
+module "amp_ingest_identity" {
+  source   = "../../../../modules/amp_ingest_identity"
+  for_each = var.amp_ingest_identity == null ? {} : { candidate = var.amp_ingest_identity }
+
+  name_prefix      = local.preimpl_name_prefix
+  cluster_name     = local.preimpl_cluster_name
+  workspace_arn    = local.preimpl_amp_arn
+  service_accounts = each.value.service_accounts
+}
+
+module "managed_grafana" {
+  source   = "../../../../modules/managed_grafana"
+  for_each = var.managed_grafana == null ? {} : { candidate = var.managed_grafana }
+
+  expected_scope           = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
+  name_prefix              = local.preimpl_name_prefix
+  grafana_version          = each.value.grafana_version
+  authentication_providers = each.value.authentication_providers
+  amp_workspace_arns       = local.preimpl_amp_arn == null ? [] : [local.preimpl_amp_arn]
+  cloudwatch_read          = each.value.cloudwatch_read
+  vpc_configuration        = each.value.vpc_configuration
+  network_access_vpce_ids  = each.value.network_access_vpce_ids
+}
+
+module "log_stream_forwarder" {
+  source   = "../../../../modules/log_stream_forwarder"
+  for_each = var.log_stream_forwarder == null ? {} : var.log_stream_forwarder
+
+  name_prefix             = local.preimpl_name_prefix
+  purpose                 = each.key
+  expected_scope          = { account_id = var.scope.account_id, region = var.scope.region }
+  destination             = each.value.destination
+  splunk                  = each.value.splunk
+  http_endpoint           = each.value.http_endpoint
+  destination_secret_arn  = each.value.destination_secret_arn
+  backup_bucket_arn       = each.value.backup_bucket_arn
+  kms_key_arn             = each.value.kms_key_arn
+  log_group_subscriptions = each.value.log_group_subscriptions
+}
+
+output "observability_units_candidate" {
+  value = {
+    cloudwatch_observability_addon = { for k, m in module.cloudwatch_observability_addon : k => { addon_arn = m.addon_arn, instrumentation_annotations = m.instrumentation_annotations } }
+    amp_ingest_identity            = { for k, m in module.amp_ingest_identity : k => { ingest_role_arn = m.ingest_role_arn, remote_write_url = m.remote_write_url } }
+    managed_grafana                = { for k, m in module.managed_grafana : k => { workspace_id = m.workspace_id, workspace_endpoint = m.workspace_endpoint } }
+    log_stream_forwarder           = { for k, m in module.log_stream_forwarder : k => { delivery_stream_arn = m.delivery_stream_arn } }
+  }
+}
