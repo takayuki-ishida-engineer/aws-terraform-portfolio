@@ -20,3 +20,7 @@ output "node_group_arns_by_az" {
   description = "Platform node group ARNs keyed by AZ when node_group_topology is per_az_active_active; otherwise the single group under the key \"all\"."
   value       = var.node_group_topology == "per_az_active_active" ? merge({ (local.node_group_first) = aws_eks_node_group.this.arn }, { for az, g in aws_eks_node_group.additional_az : az => g.arn }) : { all = aws_eks_node_group.this.arn }
 }
+output "pod_identity_agent_addon_arn" {
+  description = "eks-pod-identity-agent add-on ARN, or null when not enabled."
+  value       = try(aws_eks_addon.pod_identity_agent[0].arn, null)
+}

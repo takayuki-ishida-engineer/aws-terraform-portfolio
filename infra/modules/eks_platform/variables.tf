@@ -232,3 +232,12 @@ variable "node_group_kubernetes" {
     error_message = "Labels need valid keys outside the reserved kubernetes.io, k8s.io and eks.amazonaws.com prefixes; taints need valid keys and NO_SCHEDULE, NO_EXECUTE or PREFER_NO_SCHEDULE (at most 50)."
   }
 }
+variable "pod_identity_agent_addon_version" {
+  description = "Optional externally verified eks-pod-identity-agent add-on version (vX.Y.Z-eksbuild.N). null creates no add-on."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.pod_identity_agent_addon_version == null || can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+-eksbuild\\.[0-9]+$", var.pod_identity_agent_addon_version))
+    error_message = "pod_identity_agent_addon_version must be null or vX.Y.Z-eksbuild.N."
+  }
+}

@@ -31,3 +31,18 @@ resource "aws_eks_addon" "coredns" {
   tags                        = merge(var.tags, { Name = "${local.cluster_name}-coredns", service = "eks" })
   depends_on                  = [aws_eks_node_group.this]
 }
+# Pre-implementation (local branch asset): optional EKS Pod Identity Agent add-on,
+# required by EKS Pod Identity associations (Karpenter controller, CloudWatch
+# Observability agent). null (default) creates nothing.
+resource "aws_eks_addon" "pod_identity_agent" {
+  count                       = var.pod_identity_agent_addon_version == null ? 0 : 1
+  cluster_name                = aws_eks_cluster.this.name
+  addon_name                  = "eks-pod-identity-agent"
+  addon_version               = var.pod_identity_agent_addon_version
+  resolve_conflicts_on_create = "NONE"
+  resolve_conflicts_on_update = "NONE"
+  configuration_values        = jsonencode({})
+  preserve                    = false
+  tags                        = merge(var.tags, { Name = "${local.cluster_name}-pod-identity", service = "eks" })
+  depends_on                  = [aws_eks_node_group.this]
+}
