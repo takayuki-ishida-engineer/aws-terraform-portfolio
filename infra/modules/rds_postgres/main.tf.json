@@ -13,10 +13,10 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })) })",
+      "type": "object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })), parameter_group_name = optional(string) })",
       "default": null,
       "validation": {
-        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.identifier == \"fixture-dev-db\" && var.configuration.engine_version == \"16.6\" && var.configuration.instance_class == \"db.t4g.micro\" && var.configuration.username == \"fixture_admin\" && var.configuration.allocated_storage == 20 && var.configuration.subnet_group == \"fixture-private-db\" && var.configuration.storage_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.secret_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && var.configuration.final_snapshot_identifier == \"fixture-dev-db-final\" && var.configuration.multi_az == false && var.configuration.backup_mode == \"native\" && var.configuration.engine == \"rds\" && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]) && var.configuration.aurora == null)}",
+        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.identifier == \"fixture-dev-db\" && var.configuration.engine_version == \"16.6\" && var.configuration.instance_class == \"db.t4g.micro\" && var.configuration.username == \"fixture_admin\" && var.configuration.allocated_storage == 20 && var.configuration.subnet_group == \"fixture-private-db\" && var.configuration.storage_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.secret_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && var.configuration.final_snapshot_identifier == \"fixture-dev-db-final\" && var.configuration.multi_az == false && var.configuration.backup_mode == \"native\" && var.configuration.engine == \"rds\" && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]) && var.configuration.aurora == null && (var.configuration.parameter_group_name == null || var.configuration.parameter_group_name == \"fixture-dev-rds-params\"))}",
         "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
     }
@@ -50,7 +50,8 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", \"db-instance\")}",
           "service": "rds"
-        }
+        },
+        "parameter_group_name": "${each.value.parameter_group_name}"
       }
     },
     "aws_rds_cluster": {
@@ -77,7 +78,8 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"rds\", \"rds-cluster-aurora\")}",
           "service": "rds"
-        }
+        },
+        "db_cluster_parameter_group_name": "${each.value.parameter_group_name}"
       }
     },
     "aws_rds_cluster_instance": {
@@ -117,7 +119,7 @@
     }
   },
   "locals": {
-    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.identifier == \"fixture-dev-db\" && var.configuration.engine_version == \"16.6\" && var.configuration.instance_class == \"db.t4g.micro\" && var.configuration.username == \"fixture_admin\" && var.configuration.allocated_storage == 20 && var.configuration.subnet_group == \"fixture-private-db\" && var.configuration.storage_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.secret_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && var.configuration.final_snapshot_identifier == \"fixture-dev-db-final\" && var.configuration.multi_az == false && var.configuration.backup_mode == \"native\" && var.configuration.engine == \"rds\" && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]) && var.configuration.aurora == null)}",
+    "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.identifier == \"fixture-dev-db\" && var.configuration.engine_version == \"16.6\" && var.configuration.instance_class == \"db.t4g.micro\" && var.configuration.username == \"fixture_admin\" && var.configuration.allocated_storage == 20 && var.configuration.subnet_group == \"fixture-private-db\" && var.configuration.storage_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.secret_key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002\" && var.configuration.final_snapshot_identifier == \"fixture-dev-db-final\" && var.configuration.multi_az == false && var.configuration.backup_mode == \"native\" && var.configuration.engine == \"rds\" && tolist(var.configuration.security_group_ids) == tolist([\"sg-00000000\"]) && var.configuration.aurora == null && (var.configuration.parameter_group_name == null || var.configuration.parameter_group_name == \"fixture-dev-rds-params\"))}",
     "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
   }
 }

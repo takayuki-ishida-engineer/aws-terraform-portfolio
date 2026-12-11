@@ -8,7 +8,7 @@
       }
     },
     "configuration": {
-      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })) })) })",
+      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })), parameter_group_name = optional(string) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
