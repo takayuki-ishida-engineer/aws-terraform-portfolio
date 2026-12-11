@@ -315,3 +315,22 @@ G01–G07 remain OPEN. DEV Live retains cumulative actual JPY 10,000 and complet
 verified teardown within 72 hours, with no retained charge-generating exercise
 resources. Any scenario creating unchanged Secrets Manager metadata still has the
 30-day recovery blocker; V3 does not resolve it. No AWS/State/Live operation occurs.
+
+## Pre-implementation: Active-Active platform node groups (local branch asset)
+
+Not reviewed, not run in CI, not adopted. Two additive inputs:
+
+| Input | Category | Default | Effect |
+| --- | --- | --- | --- |
+| `node_group_topology` | Module Default | `single_group` | Existing behaviour: one group over `node_group.subnet_keys`, address `aws_eks_node_group.this`, name `<prefix>-ng`. |
+| | Root Override (STG/PROD design) | `per_az_active_active` | `aws_eks_node_group.this` serves the first AZ and `aws_eks_node_group.additional_az["<az>"]` each other AZ; names `<prefix>-<az letter>-ng`; every group gets the full `node_group` min/desired/max. Needs subnet keys in two or more AZs. |
+| `node_group_kubernetes` | Module Default | `{}` | Optional labels/taints for the platform groups; reserved `kubernetes.io`, `k8s.io` and `eks.amazonaws.com` label prefixes are rejected. |
+
+Design intent: Managed Node Groups are always-on platform capacity, active in
+every active AZ (no dedicated hot-standby group). Application workers are
+provisioned by Karpenter (`kubernetes/gitops/karpenter/`). Karpenter never
+scales the managed groups, so there is no concurrent scaling ownership.
+`docs/architecture-v2.md` still names Cluster Autoscaler for managed-node
+scaling; replacing that with fixed managed groups plus Karpenter needs an Owner
+decision before adoption. DEV keeps `single_group`. Residual: plan behaviour of
+`labels = {}` on the existing DEV group and per-AZ minimum sizing are unverified.

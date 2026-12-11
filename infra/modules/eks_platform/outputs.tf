@@ -16,3 +16,7 @@ output "role_arns" { value = { cluster = aws_iam_role.cluster.arn, nodes = aws_i
 output "access_entry_arns" { value = { bootstrap = aws_eks_access_entry.bootstrap.access_entry_arn, namespaced = { for k, e in aws_eks_access_entry.namespace : k => e.access_entry_arn } } }
 output "addon_arns" { value = { vpc_cni = aws_eks_addon.vpc_cni.arn, kube_proxy = aws_eks_addon.kube_proxy.arn, coredns = aws_eks_addon.coredns.arn } }
 output "log_group_arn" { value = aws_cloudwatch_log_group.cluster.arn }
+output "node_group_arns_by_az" {
+  description = "Platform node group ARNs keyed by AZ when node_group_topology is per_az_active_active; otherwise the single group under the key \"all\"."
+  value       = var.node_group_topology == "per_az_active_active" ? merge({ (local.node_group_first) = aws_eks_node_group.this.arn }, { for az, g in aws_eks_node_group.additional_az : az => g.arn }) : { all = aws_eks_node_group.this.arn }
+}

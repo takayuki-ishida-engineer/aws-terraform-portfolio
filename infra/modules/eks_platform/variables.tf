@@ -198,3 +198,37 @@ variable "default_tags" {
   default     = {}
   nullable    = false
 }
+variable "node_group_topology" {
+  description = "Always-on platform Managed Node Group layout. single_group (default, existing behaviour): one group over node_group.subnet_keys. per_az_active_active: one group per AZ of node_group.subnet_keys, each sized by node_group min/desired/max, so every active AZ keeps platform capacity (STG/PROD design). Application workers are provisioned dynamically by Karpenter; no dedicated hot-standby group."
+  type        = string
+  default     = "single_group"
+  nullable    = false
+  validation {
+    condition     = contains(["single_group", "per_az_active_active"], var.node_group_topology)
+    error_message = "node_group_topology must be single_group or per_az_active_active."
+  }
+  validation {
+    condition     = var.node_group_topology != "per_az_active_active" || try(length(distinct([for k in var.node_group.subnet_keys : var.network_reference.subnet_azs.private[k]])) >= 2, false)
+    error_message = "per_az_active_active requires node_group.subnet_keys in at least two distinct AZs."
+  }
+}
+variable "node_group_kubernetes" {
+  description = "Optional Kubernetes labels and taints for the platform node group(s), for example a platform role label that keeps Karpenter-provisioned application workers separate. Empty by default (no change)."
+  type = object({
+    labels = optional(map(string), {})
+    taints = optional(list(object({ key = string, value = optional(string), effect = string })), [])
+  })
+  default  = {}
+  nullable = false
+  validation {
+    condition = length(var.node_group_kubernetes.taints) <= 50 && alltrue([for k, v in var.node_group_kubernetes.labels :
+      can(regex("^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$", k)) &&
+      !can(regex("^([^/]*\\.)?(kubernetes\\.io|k8s\\.io|eks\\.amazonaws\\.com)/", k)) &&
+      can(regex("^([A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?)?$", v))
+      ]) && alltrue([for t in var.node_group_kubernetes.taints :
+      contains(["NO_SCHEDULE", "NO_EXECUTE", "PREFER_NO_SCHEDULE"], t.effect) &&
+      can(regex("^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$", t.key))
+    ])
+    error_message = "Labels need valid keys outside the reserved kubernetes.io, k8s.io and eks.amazonaws.com prefixes; taints need valid keys and NO_SCHEDULE, NO_EXECUTE or PREFER_NO_SCHEDULE (at most 50)."
+  }
+}
