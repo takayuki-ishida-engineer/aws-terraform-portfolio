@@ -1,0 +1,15 @@
+# DEV candidate. The account ID, secret ARN suffix, key and DB resource ID are local
+# values (untracked local.auto.tfvars); the placeholders below fail validation until
+# they are replaced, so no example can be applied as-is.
+expected_scope = { environment = "dev", partition = "aws", region = "ca-central-1", account_id = "REPLACE_WITH_DEV_ACCOUNT_ID" }
+name_prefix    = "project-dev"
+cluster_name   = "project-dev-eks"
+application     = "sample-api"
+namespace       = "project-app"         # platform-owned <project>-app
+service_account = "project-application" # platform-owned <project>-application
+secret_arns         = ["REPLACE_WITH_DEV_APP_SECRET_ARN"]
+secret_kms_key_arns = [] # Secrets Manager default key in DEV
+database_iam_auth = {
+  resource_id = "REPLACE_WITH_database_iam_auth_resource_id_candidate"
+  db_users    = ["sample_api"]
+}

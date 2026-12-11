@@ -1,0 +1,13 @@
+# STG candidate (no STG root exists yet; remote state comes first).
+expected_scope = { environment = "stg", partition = "aws", region = "ca-central-1", account_id = "REPLACE_WITH_STG_ACCOUNT_ID" }
+name_prefix    = "project-stg"
+cluster_name   = "project-stg-eks"
+application     = "sample-api"
+namespace       = "project-app"         # platform-owned <project>-app
+service_account = "project-application" # platform-owned <project>-application
+secret_arns         = ["REPLACE_WITH_STG_APP_SECRET_ARN"]
+secret_kms_key_arns = ["REPLACE_WITH_STG_SECRETS_KMS_KEY_ARN"] # customer managed key
+database_iam_auth = {
+  resource_id = "REPLACE_WITH_STG_AURORA_CLUSTER_RESOURCE_ID" # STG/PROD default aurora_postgresql
+  db_users    = ["sample_api"]
+}
