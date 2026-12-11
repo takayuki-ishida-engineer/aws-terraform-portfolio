@@ -1,0 +1,59 @@
+# technology_selection (pre-implementation asset)
+
+Validation-only module for the Architecture Option C Technology Selection Matrix.
+It has no provider and no resources. It resolves each capability selection
+against environment defaults, applies cross-capability rules and publishes a
+typed `technology_selection_reference` for consuming roots.
+
+**Status:** pre-implementation asset on a local branch. Not reviewed, not run in
+CI, not adopted. It changes no Closed Draft gate, Owner decision or activation.
+
+## Modes and variables
+
+| Capability | Mode | Variable | Values | Module Default (null → env default) |
+| --- | --- | --- | --- | --- |
+| Cloud & AI Observability (APM) | OR | `apm` | `cloudwatch_application_signals`, `datadog`, `dynatrace`, `new_relic`, `splunk_observability_cloud`, `splunk_appdynamics` | DEV `cloudwatch_application_signals`; STG/PROD `datadog` |
+| Log analytics | OR | `log_analytics` | `unselected`, `amazon_opensearch`, `elastic_stack`, `splunk` | `unselected` |
+| GitOps | OR | `gitops` | `eks_argocd_capability`, `flux_cd` | `eks_argocd_capability` |
+| Artifact registry | OR | `artifact_registry` | `amazon_ecr`, `jfrog_artifactory` | `amazon_ecr` |
+| Event streaming | OR | `event_streaming` | `amazon_msk`, `self_managed_kafka` | `amazon_msk` |
+| Metrics storage | OR | `metrics_storage` | `amazon_managed_prometheus`, `self_managed_prometheus` | DEV/STG `self_managed_prometheus`; PROD `amazon_managed_prometheus` |
+| Visualization | OR | `visualization` | `self_managed_grafana`, `amazon_managed_grafana` | `self_managed_grafana` |
+| Secrets management | OR | `secrets_management` | `aws_secrets_manager`, `hashicorp_vault` | `aws_secrets_manager` |
+| Relational database | OR | `relational_database` | `rds_postgresql`, `aurora_postgresql` | DEV `rds_postgresql`; STG/PROD `aurora_postgresql` |
+| AI Search & Data Platform | OR | `ai_search` | `unselected`, `amazon_opensearch_service`, `elasticsearch` | `unselected` |
+| AI-powered Security & SIEM | OR | `siem` | `unselected`, `splunk_enterprise_security`, `elastic_security`, `sumo_logic_cloud_siem`, `datadog_cloud_siem` | `unselected` |
+| OpenTelemetry / ADOT | AND | `opentelemetry_adot` | bool | `true` |
+| Prometheus collector | AND | `prometheus_collector` | bool | `true` |
+| Kustomize | AND | `kustomize` | bool | `false` |
+| SonarQube | AND | `sonarqube` | bool | `false` |
+| Trivy | AND | `trivy` | bool | `true` (S8 design; activation blocked) |
+| PagerDuty | AND | `pagerduty` | bool | `false` |
+| Vault dynamic credentials | OPTIONAL | `vault_dynamic_credentials` | bool | `false` |
+| SolarWinds Observability | OPTIONAL | `solarwinds_observability` | bool | `false` |
+| BMC Helix | OPTIONAL | `bmc_helix` | bool | `false` |
+
+Cosign / Checkov and GitHub Actions OIDC / private CodeBuild are CONTEXT rows
+in the Matrix and intentionally have no selector.
+
+## Rules (output preconditions)
+
+- `vault_dynamic_credentials` requires `secrets_management = "hashicorp_vault"`.
+- `amazon_managed_prometheus` requires `prometheus_collector` or `opentelemetry_adot`.
+- `self_managed_prometheus` requires `prometheus_collector`.
+
+RDS in PROD is allowed (OR) and reported in `deviations_from_environment_default`.
+
+## Outputs
+
+`technology_selection_reference` (interface_version 1 + sha256), `modes`,
+`or_implementation` (status per value: `repository_module`,
+`repository_closed_draft`, `repository_module_new_use`,
+`preimplementation_module`, `reference_only`, `not_selected`),
+`reference_only_selections`, `deviations_from_environment_default`,
+`addon_candidates` and the constant `activation` (`activation_permitted = false`).
+
+`reference_only` values have no repository implementation. None is invented;
+each needs an integration contract, edition / hosting decision and evidence.
+
+Examples for STG and PROD are in `examples/`.

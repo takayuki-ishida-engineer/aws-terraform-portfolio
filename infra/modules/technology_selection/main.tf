@@ -1,0 +1,157 @@
+locals {
+  # Environment defaults, taken from the "Baseline / default in drawing" column of
+  # the Technology Selection Matrix and docs/architecture-v2.md (environment table).
+  #   apm                 : DEV AWS-native, STG/PROD existing Datadog profile.
+  #   relational_database : DEV single-AZ RDS, STG/PROD Provisioned Aurora HA target.
+  #   metrics_storage     : PROD observability.amp=true design default; DEV/STG keep
+  #                         the existing self-managed Prometheus design (candidate).
+  #   log_analytics, ai_search, siem : no confirmed default, so "unselected".
+  environment_defaults = {
+    dev = {
+      apm                 = "cloudwatch_application_signals"
+      log_analytics       = "unselected"
+      gitops              = "eks_argocd_capability"
+      artifact_registry   = "amazon_ecr"
+      event_streaming     = "amazon_msk"
+      metrics_storage     = "self_managed_prometheus"
+      visualization       = "self_managed_grafana"
+      secrets_management  = "aws_secrets_manager"
+      relational_database = "rds_postgresql"
+      ai_search           = "unselected"
+      siem                = "unselected"
+    }
+    stg = {
+      apm                 = "datadog"
+      log_analytics       = "unselected"
+      gitops              = "eks_argocd_capability"
+      artifact_registry   = "amazon_ecr"
+      event_streaming     = "amazon_msk"
+      metrics_storage     = "self_managed_prometheus"
+      visualization       = "self_managed_grafana"
+      secrets_management  = "aws_secrets_manager"
+      relational_database = "aurora_postgresql"
+      ai_search           = "unselected"
+      siem                = "unselected"
+    }
+    prod = {
+      apm                 = "datadog"
+      log_analytics       = "unselected"
+      gitops              = "eks_argocd_capability"
+      artifact_registry   = "amazon_ecr"
+      event_streaming     = "amazon_msk"
+      metrics_storage     = "amazon_managed_prometheus"
+      visualization       = "self_managed_grafana"
+      secrets_management  = "aws_secrets_manager"
+      relational_database = "aurora_postgresql"
+      ai_search           = "unselected"
+      siem                = "unselected"
+    }
+  }
+
+  requested_or = {
+    apm                 = var.apm
+    log_analytics       = var.log_analytics
+    gitops              = var.gitops
+    artifact_registry   = var.artifact_registry
+    event_streaming     = var.event_streaming
+    metrics_storage     = var.metrics_storage
+    visualization       = var.visualization
+    secrets_management  = var.secrets_management
+    relational_database = var.relational_database
+    ai_search           = var.ai_search
+    siem                = var.siem
+  }
+
+  or_selection = { for capability, value in local.requested_or : capability => coalesce(value, local.environment_defaults[var.environment][capability]) }
+
+  and_selection = {
+    opentelemetry_adot   = var.opentelemetry_adot
+    prometheus_collector = var.prometheus_collector
+    kustomize            = var.kustomize
+    sonarqube            = var.sonarqube
+    trivy                = var.trivy
+    pagerduty            = var.pagerduty
+  }
+
+  optional_selection = {
+    vault_dynamic_credentials = var.vault_dynamic_credentials
+    solarwinds_observability  = var.solarwinds_observability
+    bmc_helix                 = var.bmc_helix
+  }
+
+  modes = merge(
+    { for k in keys(local.or_selection) : k => "OR" },
+    { for k in keys(local.and_selection) : k => "AND" },
+    { for k in keys(local.optional_selection) : k => "OPTIONAL" },
+  )
+
+  deviations_from_environment_default = {
+    for capability, value in local.or_selection : capability => {
+      default  = local.environment_defaults[var.environment][capability]
+      selected = value
+    } if value != local.environment_defaults[var.environment][capability]
+  }
+
+  # Where the repository already holds design or Closed Draft source for a value.
+  # "reference_only" means no repository implementation exists and none is
+  # invented here: an integration contract and evidence are required first.
+  implementation_catalog = {
+    cloudwatch_application_signals = { status = "repository_closed_draft", source = "kubernetes/addons/cloudwatch-observability" }
+    datadog                        = { status = "repository_closed_draft", source = "kubernetes/addons/datadog" }
+    dynatrace                      = { status = "reference_only", source = null }
+    new_relic                      = { status = "reference_only", source = null }
+    splunk_observability_cloud     = { status = "reference_only", source = null }
+    splunk_appdynamics             = { status = "reference_only", source = null }
+    unselected                     = { status = "not_selected", source = null }
+    amazon_opensearch              = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
+    elastic_stack                  = { status = "reference_only", source = null }
+    splunk                         = { status = "reference_only", source = null }
+    eks_argocd_capability          = { status = "repository_closed_draft", source = "infra/modules/argocd_capability" }
+    flux_cd                        = { status = "reference_only", source = null }
+    amazon_ecr                     = { status = "repository_module", source = "infra/modules/ecr_repository" }
+    jfrog_artifactory              = { status = "reference_only", source = null }
+    amazon_msk                     = { status = "repository_closed_draft", source = "infra/modules/msk_cluster" }
+    self_managed_kafka             = { status = "reference_only", source = null }
+    amazon_managed_prometheus      = { status = "repository_closed_draft", source = "infra/modules/amp_workspace" }
+    self_managed_prometheus        = { status = "repository_closed_draft", source = "kubernetes/addons/prometheus" }
+    self_managed_grafana           = { status = "repository_closed_draft", source = "kubernetes/addons/grafana" }
+    amazon_managed_grafana         = { status = "preimplementation_module", source = "infra/modules/managed_grafana" }
+    aws_secrets_manager            = { status = "repository_module", source = "infra/modules/secrets_manager" }
+    hashicorp_vault                = { status = "reference_only", source = null }
+    rds_postgresql                 = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
+    aurora_postgresql              = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
+    amazon_opensearch_service      = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
+    elasticsearch                  = { status = "reference_only", source = null }
+    splunk_enterprise_security     = { status = "reference_only", source = null }
+    elastic_security               = { status = "reference_only", source = null }
+    sumo_logic_cloud_siem          = { status = "reference_only", source = null }
+    datadog_cloud_siem             = { status = "reference_only", source = null }
+  }
+
+  or_implementation = { for capability, value in local.or_selection : capability => merge({ value = value }, local.implementation_catalog[value]) }
+
+  # Kubernetes add-on candidates implied by the selection. Each candidate keeps its
+  # own m2a-selection.json status (BLOCKED, install=false); this list never installs.
+  addon_candidates = sort(distinct(compact(concat(
+    [local.or_selection.apm == "cloudwatch_application_signals" ? "cloudwatch-observability" : ""],
+    [local.or_selection.apm == "datadog" ? "datadog" : ""],
+    [local.or_selection.metrics_storage == "self_managed_prometheus" || var.prometheus_collector ? "prometheus" : ""],
+    [local.or_selection.visualization == "self_managed_grafana" ? "grafana" : ""],
+    [var.opentelemetry_adot ? "adot" : ""],
+  ))))
+
+  # Cross-capability rules. Each entry is true when the rule holds.
+  rules = {
+    vault_dynamic_credentials_requires_vault = !var.vault_dynamic_credentials || local.or_selection.secrets_management == "hashicorp_vault"
+    amp_requires_a_collector                 = local.or_selection.metrics_storage != "amazon_managed_prometheus" || var.prometheus_collector || var.opentelemetry_adot
+    self_managed_prometheus_requires_scrape  = local.or_selection.metrics_storage != "self_managed_prometheus" || var.prometheus_collector
+  }
+
+  selection_document = {
+    interface_version = 1
+    environment       = var.environment
+    or                = local.or_selection
+    and               = local.and_selection
+    optional          = local.optional_selection
+  }
+}

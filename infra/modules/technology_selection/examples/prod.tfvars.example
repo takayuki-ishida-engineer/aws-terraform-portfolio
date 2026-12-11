@@ -1,0 +1,15 @@
+# PROD selection example (no PROD root exists yet; STG/PROD roots need remote
+# state set up in a later phase). Omitted OR values use the PROD defaults:
+#   apm = datadog, metrics_storage = amazon_managed_prometheus,
+#   relational_database = aurora_postgresql, others as in the DEV file.
+environment          = "prod"
+log_analytics        = "amazon_opensearch" # example only: no confirmed default
+opentelemetry_adot   = true
+prometheus_collector = true
+kustomize            = false
+sonarqube            = false
+trivy                = true
+pagerduty            = true # example only: escalation candidate for PROD
+vault_dynamic_credentials = false
+solarwinds_observability  = false
+bmc_helix                 = false

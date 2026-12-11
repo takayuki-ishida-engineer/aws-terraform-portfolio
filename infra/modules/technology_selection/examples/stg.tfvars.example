@@ -1,0 +1,13 @@
+# STG selection example. Omitted OR values use the STG defaults:
+#   apm = datadog, metrics_storage = self_managed_prometheus,
+#   relational_database = aurora_postgresql.
+environment               = "stg"
+opentelemetry_adot        = true
+prometheus_collector      = true
+kustomize                 = false
+sonarqube                 = false
+trivy                     = true
+pagerduty                 = false
+vault_dynamic_credentials = false
+solarwinds_observability  = false
+bmc_helix                 = false
