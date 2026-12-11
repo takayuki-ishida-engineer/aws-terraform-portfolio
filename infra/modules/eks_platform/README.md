@@ -334,3 +334,14 @@ scales the managed groups, so there is no concurrent scaling ownership.
 scaling; replacing that with fixed managed groups plus Karpenter needs an Owner
 decision before adoption. DEV keeps `single_group`. Residual: plan behaviour of
 `labels = {}` on the existing DEV group and per-AZ minimum sizing are unverified.
+
+## Pre-implementation: Pod Identity Agent and EBS CSI add-ons (local branch asset)
+
+| Input | Category | Default | Effect |
+| --- | --- | --- | --- |
+| `pod_identity_agent_addon_version` | Module Default | `null` | `aws_eks_addon.pod_identity_agent` (`eks-pod-identity-agent`) only when set. Needed by every Pod Identity association; private nodes also need the `eks-auth` interface endpoint (`infra/modules/vpc` allowlist). |
+| `ebs_csi_driver` | Module Default | `null` | `aws_eks_addon.ebs_csi` (`aws-ebs-csi-driver`) with Pod Identity role `<prefix>-role-ebs-csi` (`AmazonEBSCSIDriverPolicyV2`) for `kube-system/ebs-csi-controller-sa`; with `kms_key_arn`, inline `<prefix>-policy-ebs-csi-kms` (grants only for AWS resources, key use). Requires the Pod Identity Agent. |
+
+Outputs: `pod_identity_agent_addon_arn`, `ebs_csi_driver`. Add-on versions come from
+the EKS DescribeAddonVersions API (a real AWS call, not made here). The gp3
+StorageClass is `kubernetes/platform-storage/storageclass-gp3.template.yaml`.

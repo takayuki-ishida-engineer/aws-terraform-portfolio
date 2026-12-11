@@ -241,3 +241,16 @@ variable "pod_identity_agent_addon_version" {
     error_message = "pod_identity_agent_addon_version must be null or vX.Y.Z-eksbuild.N."
   }
 }
+
+variable "ebs_csi_driver" {
+  description = "Optional Amazon EBS CSI driver add-on: externally verified add-on version (vX.Y.Z-eksbuild.N) and an optional customer managed KMS key for encrypted volumes. Requires pod_identity_agent_addon_version. null creates nothing."
+  type = object({
+    addon_version = string
+    kms_key_arn   = optional(string)
+  })
+  default = null
+  validation {
+    condition     = var.ebs_csi_driver == null || (can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+-eksbuild\\.[0-9]+$", try(var.ebs_csi_driver.addon_version, ""))) && (try(var.ebs_csi_driver.kms_key_arn, null) == null || can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$", try(var.ebs_csi_driver.kms_key_arn, "")))))
+    error_message = "ebs_csi_driver needs addon_version vX.Y.Z-eksbuild.N and, if set, a KMS key ARN."
+  }
+}
