@@ -119,7 +119,7 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
   }
 
   dynamic "splunk_configuration" {
-    for_each = var.destination == "splunk" ? [var.splunk] : []
+    for_each = var.destination == "splunk" && var.splunk != null ? [var.splunk] : []
     content {
       hec_endpoint               = splunk_configuration.value.hec_endpoint
       hec_endpoint_type          = splunk_configuration.value.hec_endpoint_type
@@ -176,7 +176,7 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
   }
 
   dynamic "http_endpoint_configuration" {
-    for_each = var.destination == "http_endpoint" ? [var.http_endpoint] : []
+    for_each = var.destination == "http_endpoint" && var.http_endpoint != null ? [var.http_endpoint] : []
     content {
       url                = http_endpoint_configuration.value.url
       name               = http_endpoint_configuration.value.name
