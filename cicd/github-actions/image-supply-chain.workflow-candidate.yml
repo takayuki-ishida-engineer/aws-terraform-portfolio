@@ -1,0 +1,100 @@
+# Pre-implementation workflow CANDIDATE (local branch asset). It lives outside
+# .github/workflows on purpose: it is not active, never runs, and adopting it is a CI
+# change (high-risk, Full CI required, separate Owner decision). It also needs real
+# AWS access (ECR push through GitHub OIDC), which is outside the current scope.
+#
+# Flow (Technology Selection CONTEXT: GitHub Actions OIDC, Cosign, Checkov; AND:
+# Trivy, SonarQube): static analysis -> IaC policy -> build -> image scan -> push by
+# digest -> keyless Cosign signature and SBOM attestation. policy-controller (S8)
+# verifies the signature at admission.
+#
+# Every third-party action must be pinned to a full commit SHA before adoption;
+# REQUIRED_SHA_PIN marks the places. Tool versions are pinned variables, filled from
+# the vendors' release pages with checksums at adoption time.
+name: Image supply chain (candidate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_purpose:
+        description: "ECR repository purpose token (<project>-<env>-ecr-<purpose>)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-supply-chain-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TRIVY_VERSION: "REQUIRED_VERSION_PIN"
+  CHECKOV_VERSION: "REQUIRED_VERSION_PIN"
+  COSIGN_VERSION: "REQUIRED_VERSION_PIN"
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Checkov (Terraform and Kubernetes)
+        run: |
+          python3 -m pip install --require-hashes -r cicd/checkov/requirements.lock
+          checkov --config-file cicd/checkov/config.yaml
+      - name: SonarQube quality gate
+        # SonarQube is not hosted in EKS (Technology Selection assumption): a SonarQube
+        # Cloud or existing server URL and a token secret are external dependencies.
+        if: ${{ vars.SONAR_HOST_URL != '' }}
+        uses: SonarSource/sonarqube-scan-action@REQUIRED_SHA_PIN
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          args: -Dproject.settings=cicd/sonarqube/sonar-project.properties
+
+  build-scan-sign:
+    needs: static-analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: image-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
+        with:
+          persist-credentials: false
+      - name: Configure AWS credentials (GitHub OIDC, no static keys)
+        uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
+        with:
+          role-to-assume: ${{ vars.ECR_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: image-supply-chain
+      - name: Build image
+        run: |
+          docker build --pull --tag "candidate:${GITHUB_SHA}" .
+      - name: Trivy image scan (fail on HIGH/CRITICAL)
+        run: |
+          trivy image --config cicd/trivy/trivy.yaml "candidate:${GITHUB_SHA}"
+      - name: Push by digest
+        id: push
+        run: |
+          registry="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
+          repo="${registry}/${{ vars.PROJECT }}-${{ vars.ENVIRONMENT }}-ecr-${{ inputs.image_purpose }}"
+          aws ecr get-login-password --region "${{ vars.AWS_REGION }}" | docker login --username AWS --password-stdin "${registry}"
+          docker tag "candidate:${GITHUB_SHA}" "${repo}:${GITHUB_SHA}"
+          docker push "${repo}:${GITHUB_SHA}"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${repo}:${GITHUB_SHA}")"
+          echo "ref=${digest}" >> "${GITHUB_OUTPUT}"
+      - name: SBOM (Trivy CycloneDX)
+        run: |
+          trivy image --format cyclonedx --output sbom.cdx.json "${{ steps.push.outputs.ref }}"
+      - name: Cosign keyless sign and attest
+        run: |
+          cosign sign --yes "${{ steps.push.outputs.ref }}"
+          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "${{ steps.push.outputs.ref }}"

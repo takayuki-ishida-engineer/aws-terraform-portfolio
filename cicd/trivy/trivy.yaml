@@ -1,0 +1,15 @@
+# Pre-implementation Trivy configuration (local branch asset) for the image scan
+# candidate. HIGH and CRITICAL findings fail the job; accepted exceptions go to a
+# reviewed .trivyignore with an expiry, never by lowering the severity.
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+vulnerability:
+  ignore-unfixed: false
+timeout: 15m
