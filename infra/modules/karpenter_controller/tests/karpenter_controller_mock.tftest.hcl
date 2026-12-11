@@ -69,3 +69,26 @@ run "rejects_unexpected_region" {
   }
   expect_failures = [var.expected_scope]
 }
+
+run "customer_managed_queue_key" {
+  command = plan
+  variables {
+    queue_kms_key_arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
+  }
+  assert {
+    condition     = aws_sqs_queue.interruption.kms_master_key_id == "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
+    error_message = "The customer managed key must encrypt the queue."
+  }
+  assert {
+    condition     = length(jsondecode(aws_iam_policy.controller["interruption"].policy).Statement) == 2
+    error_message = "The controller needs kms:Decrypt through SQS for the encrypted queue."
+  }
+}
+
+run "rejects_foreign_queue_key" {
+  command = plan
+  variables {
+    queue_kms_key_arn = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000005"
+  }
+  expect_failures = [var.queue_kms_key_arn]
+}

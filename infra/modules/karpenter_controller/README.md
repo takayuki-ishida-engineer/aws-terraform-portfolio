@@ -13,7 +13,7 @@ at tag `v1.15.4`). Local-branch asset: not reviewed, not run, not adopted.
 | `aws_iam_policy.controller["interruption"]` | `…-interruption` | KarpenterControllerInterruptionPolicy (1) |
 | `aws_iam_policy.controller["resource-discovery"]` | `…-resource-discovery` | KarpenterControllerResourceDiscoveryPolicy (5) |
 | `aws_iam_policy.controller["zonal-shift"]` | `…-zonal-shift` | KarpenterControllerZonalShiftPolicy (1), only with `enable_zonal_shift` |
-| `aws_sqs_queue.interruption` | `<prefix>-sqs-karpenter` | KarpenterInterruptionQueue: retention 300 s, SQS-managed SSE |
+| `aws_sqs_queue.interruption` | `<prefix>-sqs-karpenter` | KarpenterInterruptionQueue: retention 300 s, SQS-managed SSE, or the customer managed key `queue_kms_key_arn` (Module Default `null`; its key policy must admit `events.amazonaws.com`; the controller then gets `kms:Decrypt` via SQS only) |
 | `aws_sqs_queue_policy.interruption` | | EventBridge/SQS SendMessage + DenyHTTP |
 | `aws_cloudwatch_event_rule.interruption[*]` | `<prefix>-rule-karpenter-<purpose>` | Scheduled change, Spot interruption, Rebalance, Instance state change, Capacity reservation interruption |
 | `aws_iam_role.controller` + `aws_eks_pod_identity_association.controller` | `<prefix>-role-karpenter` | Pod Identity for `kube-system/karpenter` (managed-node-group guide) |

@@ -65,3 +65,13 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "queue_kms_key_arn" {
+  description = "Optional same-account customer managed KMS key for the interruption queue (replaces SQS-managed SSE). Its key policy must admit events.amazonaws.com."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.queue_kms_key_arn == null || can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f-]{36}$", var.queue_kms_key_arn))
+    error_message = "queue_kms_key_arn must be null or a same-account, same-Region KMS key ARN."
+  }
+}

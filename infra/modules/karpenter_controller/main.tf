@@ -145,13 +145,8 @@ locals {
       }]
     }
     interruption = {
-      Version = "2012-10-17"
-      Statement = [{
-        Sid      = "AllowInterruptionQueueActions"
-        Effect   = "Allow"
-        Action   = ["sqs:DeleteMessage", "sqs:GetQueueUrl", "sqs:ReceiveMessage"]
-        Resource = aws_sqs_queue.interruption.arn
-      }]
+      Version   = "2012-10-17"
+      Statement = local.interruption_statements
     }
     resource-discovery = {
       Version = "2012-10-17"
@@ -197,8 +192,13 @@ locals {
 resource "aws_sqs_queue" "interruption" {
   name                      = local.names.queue
   message_retention_seconds = 300
-  sqs_managed_sse_enabled   = true
-  tags                      = merge(var.tags, { Name = local.names.queue, service = "sqs" })
+  # SQS-managed SSE by default; a customer managed key replaces it. That key's policy
+  # must allow events.amazonaws.com kms:GenerateDataKey and kms:Decrypt so EventBridge
+  # can deliver interruption events (key policy owned by the KMS root, not here).
+  sqs_managed_sse_enabled           = var.queue_kms_key_arn == null ? true : null
+  kms_master_key_id                 = var.queue_kms_key_arn
+  kms_data_key_reuse_period_seconds = var.queue_kms_key_arn == null ? null : 300
+  tags                              = merge(var.tags, { Name = local.names.queue, service = "sqs" })
 }
 
 resource "aws_sqs_queue_policy" "interruption" {
@@ -274,4 +274,22 @@ resource "aws_eks_pod_identity_association" "controller" {
   role_arn        = aws_iam_role.controller.arn
   tags            = merge(var.tags, { Name = "${local.cluster}-pod-identity-karpenter", service = "eks" })
   depends_on      = [aws_iam_role_policy_attachment.controller]
+}
+
+locals {
+  interruption_statements = concat(
+    [{
+      Sid      = "AllowInterruptionQueueActions"
+      Effect   = "Allow"
+      Action   = ["sqs:DeleteMessage", "sqs:GetQueueUrl", "sqs:ReceiveMessage"]
+      Resource = aws_sqs_queue.interruption.arn
+    }],
+    var.queue_kms_key_arn == null ? [] : [{
+      Sid       = "AllowInterruptionQueueDecrypt"
+      Effect    = "Allow"
+      Action    = "kms:Decrypt"
+      Resource  = var.queue_kms_key_arn
+      Condition = { StringEquals = { "kms:ViaService" = "sqs.${local.region}.amazonaws.com" } }
+    }]
+  )
 }

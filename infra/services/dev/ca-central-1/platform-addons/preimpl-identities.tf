@@ -22,6 +22,7 @@ variable "karpenter_controller" {
   type = object({
     node_role_arn      = string
     enable_zonal_shift = optional(bool, false)
+    queue_kms_key_arn  = optional(string)
   })
   default = null
   validation {
@@ -74,6 +75,7 @@ module "karpenter_controller" {
   cluster_name       = local.preimpl_cluster_name
   node_role_arn      = each.value.node_role_arn
   enable_zonal_shift = each.value.enable_zonal_shift
+  queue_kms_key_arn  = each.value.queue_kms_key_arn
 }
 
 module "vault_aws_dependencies" {
