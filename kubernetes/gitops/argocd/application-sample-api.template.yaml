@@ -2,23 +2,23 @@
 # (DEV default). The Application belongs to the existing "workloads" project design
 # (kubernetes/gitops/projects/m2a-workloads.json, BLOCKED, auto_sync false), so it
 # syncs only manually and only from a reviewed commit. The overlay must be
-# pre-rendered (placeholders substituted) because Argo CD does not expand ${VAR}.
+# pre-rendered (placeholders substituted) because Argo CD does not expand ${var}.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: "${PROJECT}-app"
+  name: "${project}-app"
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: workloads
   source:
-    repoURL: "${GIT_REPOSITORY_URL}"
-    targetRevision: "${GIT_COMMIT_SHA}"
-    path: "kubernetes/apps/sample-api/overlays/${ENVIRONMENT}"
+    repoURL: "${git_repository_url}"
+    targetRevision: "${git_commit_sha}"
+    path: "kubernetes/apps/sample-api/overlays/${environment}"
   destination:
-    name: "${ARGOCD_DESTINATION_CLUSTER}"
-    namespace: "${APP_NAMESPACE}"
+    name: "${argocd_destination_cluster}"
+    namespace: "${project}-app"
   syncPolicy:
     syncOptions:
       - CreateNamespace=false

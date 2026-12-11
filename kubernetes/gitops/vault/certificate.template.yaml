@@ -28,4 +28,4 @@ spec:
   issuerRef:
     group: awspca.cert-manager.io
     kind: AWSPCAClusterIssuer
-    name: "${PCA_CLUSTER_ISSUER_NAME}"
+    name: "${pca_cluster_issuer_name}"

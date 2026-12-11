@@ -9,7 +9,7 @@ metadata:
   name: dual-role
   namespace: kafka
   labels:
-    strimzi.io/cluster: "${PROJECT}-kafka"
+    strimzi.io/cluster: "${project}-kafka"
 spec:
   replicas: 3
   roles:
@@ -31,7 +31,7 @@ spec:
   template:
     pod:
       tolerations:
-        - key: ${PROJECT}/application
+        - key: ${project}/application
           operator: Equal
           value: "true"
           effect: NoSchedule
@@ -41,13 +41,13 @@ spec:
           whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:
-              strimzi.io/cluster: "${PROJECT}-kafka"
+              strimzi.io/cluster: "${project}-kafka"
               strimzi.io/pool-name: dual-role
 ---
 apiVersion: kafka.strimzi.io/v1
 kind: Kafka
 metadata:
-  name: "${PROJECT}-kafka"
+  name: "${project}-kafka"
   namespace: kafka
 spec:
   kafka:

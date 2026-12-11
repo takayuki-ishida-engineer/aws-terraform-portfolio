@@ -10,7 +10,7 @@ metadata:
   name: pagerduty
   namespace: monitoring
   labels:
-    alertmanagerConfig: "${PROJECT}"
+    alertmanagerConfig: "${project}"
 spec:
   route:
     receiver: pagerduty-critical

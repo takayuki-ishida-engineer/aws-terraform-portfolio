@@ -3,14 +3,14 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
-  name: "${PROJECT}-platform"
+  name: "${project}-platform"
   namespace: flux-system
 spec:
   interval: 5m
-  url: "${GIT_REPOSITORY_URL}"
+  url: "${git_repository_url}"
   ref:
     # Reconcile only a reviewed, merged commit; a branch name is not used.
-    commit: "${GIT_COMMIT_SHA}"
+    commit: "${git_commit_sha}"
   ignore: |
     /*
     !/kubernetes/

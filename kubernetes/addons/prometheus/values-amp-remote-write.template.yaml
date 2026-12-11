@@ -12,9 +12,9 @@
 prometheus:
   prometheusSpec:
     remoteWrite:
-      - url: "${AMP_REMOTE_WRITE_URL}"
+      - url: "${amp_remote_write_url}"
         sigv4:
-          region: "${AWS_REGION}"
+          region: "${aws_region}"
         queueConfig:
           maxSamplesPerSend: 1000
           maxShards: 200

@@ -3,7 +3,7 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: "${PROJECT}-platform"
+  name: "${project}-platform"
   namespace: flux-system
 spec:
   interval: 10m
@@ -11,48 +11,50 @@ spec:
   timeout: 5m
   sourceRef:
     kind: GitRepository
-    name: "${PROJECT}-platform"
-  path: ./kubernetes/environments/${ENVIRONMENT}/platform
+    name: "${project}-platform"
+  path: ./kubernetes/environments/${environment}/platform
   prune: true
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: "${PROJECT}-karpenter-nodes"
+  name: "${project}-karpenter-nodes"
   namespace: flux-system
 spec:
   dependsOn:
-    - name: "${PROJECT}-platform"
+    - name: "${project}-platform"
   interval: 10m
   timeout: 5m
   sourceRef:
     kind: GitRepository
-    name: "${PROJECT}-platform"
-  path: ./kubernetes/environments/${ENVIRONMENT}/karpenter
+    name: "${project}-platform"
+  path: ./kubernetes/environments/${environment}/karpenter
   prune: true
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: "${PROJECT}-app"
+  name: "${project}-app"
   namespace: flux-system
 spec:
   dependsOn:
-    - name: "${PROJECT}-karpenter-nodes"
+    - name: "${project}-karpenter-nodes"
   interval: 10m
   timeout: 5m
   sourceRef:
     kind: GitRepository
-    name: "${PROJECT}-platform"
-  path: ./kubernetes/apps/sample-api/overlays/${ENVIRONMENT}
-  targetNamespace: "${APP_NAMESPACE}"
+    name: "${project}-platform"
+  path: ./kubernetes/apps/sample-api/overlays/${environment}
+  targetNamespace: "${project}-app"
   prune: true
   wait: true
-  # Substitutes PROJECT, APP_IMAGE (ECR digest reference), INGRESS_NAMESPACE and
-  # VPC_CIDR in the overlay from a reviewed, non-secret ConfigMap.
+  # Substitutes the overlay placeholders listed in kubernetes/apps/sample-api/README.md
+  # (project, app_image as an ECR digest reference, vpc_cidr, backend_hostname,
+  # trust_domain, app_secret_arn, prometheus_release, prometheus_namespace) from a
+  # reviewed, non-secret ConfigMap.
   postBuild:
     substituteFrom:
       - kind: ConfigMap
-        name: "${PROJECT}-app-substitutions"
+        name: "${project}-app-substitutions"

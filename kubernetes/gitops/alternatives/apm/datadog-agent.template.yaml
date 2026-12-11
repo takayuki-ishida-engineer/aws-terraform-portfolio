@@ -11,8 +11,8 @@ metadata:
   namespace: datadog
 spec:
   global:
-    clusterName: "${CLUSTER_NAME}"
-    site: "${DATADOG_SITE}"
+    clusterName: "${cluster_name}"
+    site: "${datadog_site}"
     credentials:
       apiSecret:
         secretName: datadog-secret

@@ -7,10 +7,10 @@
 apiVersion: elasticsearch.k8s.elastic.co/v1
 kind: Elasticsearch
 metadata:
-  name: "${PROJECT}-es"
+  name: "${project}-es"
   namespace: elastic
 spec:
-  version: "${ELASTIC_STACK_VERSION}"
+  version: "${elastic_stack_version}"
   nodeSets:
     - name: default
       count: 3
@@ -19,7 +19,7 @@ spec:
       podTemplate:
         spec:
           tolerations:
-            - key: ${PROJECT}/application
+            - key: ${project}/application
               operator: Equal
               value: "true"
               effect: NoSchedule
@@ -29,7 +29,7 @@ spec:
               whenUnsatisfiable: DoNotSchedule
               labelSelector:
                 matchLabels:
-                  elasticsearch.k8s.elastic.co/cluster-name: "${PROJECT}-es"
+                  elasticsearch.k8s.elastic.co/cluster-name: "${project}-es"
           containers:
             - name: elasticsearch
               resources:
@@ -50,10 +50,10 @@ spec:
 apiVersion: kibana.k8s.elastic.co/v1
 kind: Kibana
 metadata:
-  name: "${PROJECT}-kibana"
+  name: "${project}-kibana"
   namespace: elastic
 spec:
-  version: "${ELASTIC_STACK_VERSION}"
+  version: "${elastic_stack_version}"
   count: 2
   elasticsearchRef:
-    name: "${PROJECT}-es"
+    name: "${project}-es"

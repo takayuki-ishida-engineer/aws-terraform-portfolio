@@ -7,10 +7,10 @@
 apiVersion: dynatrace.com/v1beta6
 kind: DynaKube
 metadata:
-  name: "${PROJECT}"
+  name: "${project}"
   namespace: dynatrace
 spec:
-  apiUrl: "https://${DYNATRACE_ENVIRONMENT_ID}.live.dynatrace.com/api"
+  apiUrl: "https://${dynatrace_environment_id}.live.dynatrace.com/api"
   tokens: dynakube-tokens
   oneAgent:
     cloudNativeFullStack:
