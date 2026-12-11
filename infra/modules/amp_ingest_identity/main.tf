@@ -47,5 +47,5 @@ resource "aws_eks_pod_identity_association" "ingest" {
   namespace       = each.value.namespace
   service_account = each.value.name
   role_arn        = aws_iam_role.ingest.arn
-  tags            = merge(var.tags, { Name = "${var.name_prefix}-pia-amp-${each.key}", service = "pia" })
+  tags            = merge(var.tags, { Name = "${var.cluster_name}-pod-identity-amp-${each.key}", service = "eks" })
 }

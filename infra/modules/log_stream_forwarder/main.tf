@@ -46,7 +46,7 @@ resource "aws_cloudwatch_log_group" "firehose" {
   name              = local.names.log_group
   retention_in_days = var.log_retention_days
   kms_key_id        = var.kms_key_arn
-  tags              = merge(var.tags, { Name = local.names.log_group, service = "logs" })
+  tags              = merge(var.tags, { Name = local.names.log_group, service = "firehose" })
 }
 
 resource "aws_cloudwatch_log_stream" "destination" {

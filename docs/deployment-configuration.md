@@ -162,15 +162,16 @@ several resource types uses the type. New tokens follow the same principle.
 | Load balancing and API | `nlb` Network Load Balancer, `alb` Application Load Balancer, `tg` target group, `apigw` API Gateway API |
 | Identity | `cognito` user pool, `client` app client, `auth` Cognito domain prefix |
 | Secrets, keys, certificates | `secret` secret, `kms` key, `acm` certificate |
-| Data and messaging | `s3` bucket, `rds` DB instance or cluster, `sqs` queue, `sns` topic, `rule` EventBridge rule |
-| Edge and monitoring | `cloudfront` distribution, `waf` web ACL, `r53` hosted zone, `alarm` CloudWatch alarm, `trail` CloudTrail trail |
+| Data and messaging | `s3` bucket, `rds` DB instance or cluster, `sqs` queue, `sns` topic, `rule` EventBridge rule, `firehose` Data Firehose delivery stream (pre-implementation) |
+| Edge and monitoring | `cloudfront` distribution, `waf` web ACL, `r53` hosted zone, `alarm` CloudWatch alarm, `trail` CloudTrail trail, `grafana` Managed Grafana workspace, `budget` AWS Budgets budget, `anomaly` Cost Anomaly Detection monitor or subscription (pre-implementation) |
 
 Sub-resources without a name of their own (listeners, add-ons, associations, rules
 inside a web ACL) need no name. When such a sub-resource is taggable (security group
 rules, EKS add-ons and access entries, listeners), its `Name` tag is the parent's
 name plus a purpose and its `service` tag is the parent's token, for example
 `project-dev-sg-eks-node-in-cluster-kubelet` (service `sg`) or `project-dev-eks-cni`
-(service `eks`). Security group rule purposes read `<in or out>-<peer>-<flow>`.
+(service `eks`). EKS Pod Identity associations follow the same rule, for example
+`project-dev-eks-pod-identity-karpenter` (service `eks`). Security group rule purposes read `<in or out>-<peer>-<flow>`.
 
 ### Purposes
 

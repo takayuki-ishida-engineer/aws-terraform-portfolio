@@ -83,5 +83,5 @@ resource "aws_eks_pod_identity_association" "server" {
   namespace       = var.vault_namespace
   service_account = var.vault_service_account
   role_arn        = aws_iam_role.server.arn
-  tags            = merge(var.tags, { Name = "${var.name_prefix}-pia-vault-server", service = "pia" })
+  tags            = merge(var.tags, { Name = "${var.cluster_name}-pod-identity-vault", service = "eks" })
 }
