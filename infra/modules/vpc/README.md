@@ -422,3 +422,18 @@ tests or proof of runtime readiness.
 - The new DEV network root is offline-integrated; the existing serverless root is
   unchanged. Workload integration and changes to actual infrastructure require
   separate authorization, PR review and external authenticated plan review.
+
+## Pre-implementation: database subnets and endpoint candidates (local branch asset)
+
+Not reviewed, not run in CI, not adopted. Both changes are additive; omitted
+inputs keep every existing address and value.
+
+| Input | Category | Default | Effect |
+| --- | --- | --- | --- |
+| `database_subnets` | Module Default | `{}` | Map of dedicated DB subnets (two or more AZs). Creates `aws_subnet.database`, one `aws_route_table.database` with no routes (implicit local only) and its associations. CIDRs join the existing containment and overlap preconditions; keys must differ from private/public keys. |
+| `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`. `eks-auth` is required for EKS Pod Identity on private nodes. Each endpoint adds one ENI per selected AZ and hourly cost. |
+
+Outputs: `database_subnet_ids`, `database_subnet_azs`, `database_route_table_id`.
+Open: DB and firewall subnet CIDRs (Architecture 01 "CIDR TBD"), the inspection
+(firewall) subnet tier and DynamoDB gateway endpoint are not implemented here;
+the network-root hand-off (`network_reference` v1) does not yet carry DB subnets.

@@ -2,12 +2,13 @@ locals {
   public_enabled = length(var.public_subnets) > 0
   subnet_cidrs = concat(
     [for subnet in var.private_subnets : subnet.cidr_block],
-    [for subnet in var.public_subnets : subnet.cidr_block]
+    [for subnet in var.public_subnets : subnet.cidr_block],
+    [for subnet in var.database_subnets : subnet.cidr_block]
   )
   # Syntax errors belong to variable validation, rather than duplicate preconditions.
   valid_ipv4_cidrs = alltrue([for cidr in concat([var.vpc_cidr], local.subnet_cidrs) : can(cidrnetmask(cidr))])
   # Names follow docs/deployment-configuration.md section 4: <prefix>[-<az>]-<type>[-<purpose>].
-  az_letter = { for az in toset(concat([for subnet in var.private_subnets : subnet.availability_zone], [for subnet in var.public_subnets : subnet.availability_zone])) : az => substr(az, length(az) - 1, 1) }
+  az_letter = { for az in toset(concat([for subnet in var.private_subnets : subnet.availability_zone], [for subnet in var.public_subnets : subnet.availability_zone], [for subnet in var.database_subnets : subnet.availability_zone])) : az => substr(az, length(az) - 1, 1) }
 }
 
 resource "aws_vpc" "this" {
@@ -35,7 +36,7 @@ resource "aws_vpc" "this" {
       error_message = "per_az requires expected_scope; root must also restrict the provider account and Region."
     }
     precondition {
-      condition     = !local.per_az || try(alltrue([for subnet in concat(values(var.private_subnets), values(var.public_subnets)) : can(regex("^${var.expected_scope.region}[a-z]$", subnet.availability_zone))]), false)
+      condition     = !local.per_az || try(alltrue([for subnet in concat(values(var.private_subnets), values(var.public_subnets), values(var.database_subnets)) : can(regex("^${var.expected_scope.region}[a-z]$", subnet.availability_zone))]), false)
       error_message = "Every opted-in subnet AZ must match the explicit expected Region; enabled zones still require external verification."
     }
     precondition {
