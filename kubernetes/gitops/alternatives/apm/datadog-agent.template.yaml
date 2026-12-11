@@ -1,0 +1,32 @@
+# Pre-implementation manifest (local branch asset): apm = datadog (and the Datadog
+# collection path for datadog_cloud_siem). Datadog Operator, DatadogAgent
+# datadoghq.com/v2alpha1. Credentials come from an existing Secret synced from the
+# selected secrets backend (AWS Secrets Manager or Vault); no key is in Git.
+# Evidence: github.com/DataDog/datadog-operator docs/configuration.v2alpha1.md
+# (spec.global.credentials.apiSecret / appSecret secretName + keyName), read 2026-12-11.
+apiVersion: datadoghq.com/v2alpha1
+kind: DatadogAgent
+metadata:
+  name: datadog
+  namespace: datadog
+spec:
+  global:
+    clusterName: "${CLUSTER_NAME}"
+    site: "${DATADOG_SITE}"
+    credentials:
+      apiSecret:
+        secretName: datadog-secret
+        keyName: api-key
+      appSecret:
+        secretName: datadog-secret
+        keyName: app-key
+  features:
+    apm:
+      enabled: true
+    logCollection:
+      enabled: true
+      containerCollectAll: false
+  override:
+    nodeAgent:
+      tolerations:
+        - operator: Exists

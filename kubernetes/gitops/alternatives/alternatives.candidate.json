@@ -1,0 +1,198 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "note": "Technology Selection ALT / AND / OPTIONAL implementations outside the AWS-managed defaults. Versions were read from the vendors' official release pages on 2026-12-11; digests are not pinned and the protected kubernetes lock files are not updated. Credentials are always Kubernetes Secrets synced from the selected secrets backend, never Git or Terraform values. HTTPS Helm repository URLs are the vendors' publicly documented repositories but were not re-read in this task; confirm them with the version and digest before adoption.",
+  "entries": [
+    {
+      "selection": "event_streaming = self_managed_kafka",
+      "chart": {
+        "name": "strimzi-kafka-operator",
+        "reference": "oci://quay.io/strimzi-helm/strimzi-kafka-operator",
+        "version": "1.3.1"
+      },
+      "manifests": [
+        "strimzi/kafka.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/strimzi/strimzi-kafka-operator/releases (1.3.1)",
+        "https://strimzi.io/docs/operators/latest/deploying.html (kafka.strimzi.io/v1, KRaft only, Kafka 4.3.2)"
+      ],
+      "blockers": [
+        "Kafka client authentication and KafkaUser/KafkaTopic ownership are not designed",
+        "EBS storage class and backup are environment decisions"
+      ]
+    },
+    {
+      "selection": "log_analytics = elastic_stack; ai_search = elasticsearch; siem = elastic_security (collection side)",
+      "chart": {
+        "name": "eck-operator",
+        "reference": "oci://docker.elastic.co/eck-charts/eck-operator",
+        "version": "3.6.0"
+      },
+      "manifests": [
+        "eck/elastic.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/elastic/cloud-on-k8s/releases (3.6.0)",
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s"
+      ],
+      "blockers": [
+        "Elastic license tier (Basic vs Enterprise) decides security features such as SIEM detections",
+        "the Elastic Stack version is an input checked against the ECK 3.6 support matrix",
+        "Elastic Cloud (SaaS) uses infra/modules/log_stream_forwarder instead of this in-cluster stack"
+      ]
+    },
+    {
+      "selection": "apm = datadog; siem = datadog_cloud_siem",
+      "chart": {
+        "name": "datadog-operator",
+        "repository": "https://helm.datadoghq.com",
+        "version": null
+      },
+      "manifests": [
+        "apm/datadog-agent.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "datadog-secret",
+        "keys": [
+          "api-key",
+          "app-key"
+        ]
+      },
+      "evidence": [
+        "https://github.com/DataDog/datadog-operator/blob/main/docs/configuration.v2alpha1.md"
+      ],
+      "blockers": [
+        "the datadog-operator chart version was not confirmed from a primary source; existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED",
+        "Datadog site and account contract"
+      ]
+    },
+    {
+      "selection": "apm = dynatrace",
+      "chart": {
+        "name": "dynatrace-operator",
+        "reference": "oci://public.ecr.aws/dynatrace/dynatrace-operator",
+        "version": "1.11.1"
+      },
+      "manifests": [
+        "apm/dynakube.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "dynakube-tokens",
+        "keys": "operator token keys per the Dynatrace token documentation (not confirmed in this task)"
+      },
+      "evidence": [
+        "https://github.com/Dynatrace/dynatrace-operator/releases (v1.11.1)",
+        "https://docs.dynatrace.com/docs/ingest-from/setup-on-k8s/reference/dynakube-parameters (v1beta6)"
+      ],
+      "blockers": [
+        "Dynatrace tenant and token keys",
+        "cloudNativeFullStack injects into all namespaces unless namespaceSelector is set"
+      ]
+    },
+    {
+      "selection": "apm = new_relic",
+      "chart": {
+        "name": "nri-bundle",
+        "repository": "https://helm-charts.newrelic.com",
+        "version": "9.0.3"
+      },
+      "manifests": [],
+      "secret_contract": {
+        "description": "license key Secret referenced through the chart's custom secret values"
+      },
+      "evidence": [
+        "https://github.com/newrelic/helm-charts/releases (nri-bundle-9.0.3)"
+      ],
+      "blockers": [
+        "values were not written: the custom-secret value names were not confirmed from the chart's values.yaml in this task",
+        "New Relic account and region"
+      ]
+    },
+    {
+      "selection": "apm = splunk_observability_cloud",
+      "chart": {
+        "name": "splunk-otel-collector",
+        "repository": "https://signalfx.github.io/splunk-otel-collector-chart",
+        "version": "0.166.0"
+      },
+      "manifests": [],
+      "evidence": [
+        "https://github.com/signalfx/splunk-otel-collector-chart/releases (0.166.0)"
+      ],
+      "blockers": [
+        "values were not written: realm, access-token Secret and distribution values need confirmation against the 0.166.0 values.yaml",
+        "Splunk Observability Cloud contract"
+      ]
+    },
+    {
+      "selection": "apm = splunk_appdynamics",
+      "chart": null,
+      "manifests": [],
+      "blockers": [
+        "the official AppDynamics Helm chart repository is marked unmaintained and redirects to a vendor download site; no verifiable chart version",
+        "REFERENCE_ONLY until the vendor's current Kubernetes agent distribution is confirmed"
+      ]
+    },
+    {
+      "selection": "siem = sumo_logic_cloud_siem",
+      "chart": {
+        "name": "sumologic",
+        "repository": "https://sumologic.github.io/sumologic-kubernetes-collection",
+        "version": "6.5.0"
+      },
+      "manifests": [],
+      "blockers": [
+        "the Firehose path is excluded (token in URL would enter State)",
+        "in-cluster collection values and access-key Secret contract were not confirmed in this task"
+      ]
+    },
+    {
+      "selection": "solarwinds_observability = true (OPTIONAL)",
+      "chart": {
+        "name": "swo-k8s-collector",
+        "repository": "https://helm.solarwinds.com",
+        "version": "5.3.1"
+      },
+      "manifests": [],
+      "blockers": [
+        "OPTIONAL: only when hybrid, network or data-center scope exists; no such scope is defined",
+        "values and token Secret contract not confirmed in this task"
+      ]
+    },
+    {
+      "selection": "bmc_helix = true (OPTIONAL)",
+      "chart": null,
+      "manifests": [],
+      "blockers": [
+        "REFERENCE_ONLY: BMC Helix integration is a SaaS/ITSM contract (event and CMDB connectors) with no public chart or Terraform provider confirmed; no enterprise service management requirement is defined"
+      ]
+    },
+    {
+      "selection": "pagerduty = true (AND)",
+      "chart": null,
+      "manifests": [
+        "pagerduty/alertmanagerconfig.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "pagerduty-routing-key",
+        "keys": [
+          "routing-key"
+        ]
+      },
+      "blockers": [
+        "PagerDuty service and Events API v2 integration key are external",
+        "kube-prometheus-stack alertmanagerConfigSelector must match label alertmanagerConfig"
+      ]
+    },
+    {
+      "selection": "artifact_registry = jfrog_artifactory",
+      "chart": null,
+      "terraform": "infra/modules/artifactory_repositories (provider jfrog/artifactory 12.11.14)",
+      "blockers": [
+        "Artifactory instance, licence and access token are external",
+        "image pull from EKS needs a registry credential or a pull-through design; ECR remains the default"
+      ]
+    }
+  ]
+}

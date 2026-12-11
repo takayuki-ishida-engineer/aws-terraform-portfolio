@@ -1,0 +1,18 @@
+# Pre-implementation manifest (local branch asset): apm = dynatrace. Dynatrace
+# Operator 1.11.1, DynaKube v1beta6 (the parameters reference lists v1beta6 as the
+# current version from operator 1.8). spec.apiUrl includes the /api path;
+# spec.tokens names the Secret holding the operator tokens, created outside Git from
+# the selected secrets backend.
+# Evidence: docs.dynatrace.com ... setup-on-k8s/reference/dynakube-parameters, read 2026-12-11.
+apiVersion: dynatrace.com/v1beta6
+kind: DynaKube
+metadata:
+  name: "${PROJECT}"
+  namespace: dynatrace
+spec:
+  apiUrl: "https://${DYNATRACE_ENVIRONMENT_ID}.live.dynatrace.com/api"
+  tokens: dynakube-tokens
+  oneAgent:
+    cloudNativeFullStack:
+      tolerations:
+        - operator: Exists

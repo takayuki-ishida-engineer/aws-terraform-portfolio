@@ -1,0 +1,76 @@
+# Pre-implementation manifests (local branch asset): event_streaming =
+# self_managed_kafka (ALT; Amazon MSK stays the default). Strimzi 1.3.1, KRaft only
+# (ZooKeeper support was removed in Strimzi 0.46), API kafka.strimzi.io/v1.
+# Three combined controller+broker nodes spread across zones on the Karpenter
+# application pool, TLS-only listener with mutual TLS client authentication.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: "${PROJECT}-kafka"
+spec:
+  replicas: 3
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 100Gi
+        deleteClaim: false
+  resources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+    limits:
+      memory: 4Gi
+  template:
+    pod:
+      tolerations:
+        - key: ${PROJECT}/application
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              strimzi.io/cluster: "${PROJECT}-kafka"
+              strimzi.io/pool-name: dual-role
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: "${PROJECT}-kafka"
+  namespace: kafka
+spec:
+  kafka:
+    version: 4.3.2
+    metadataVersion: "4.3"
+    rack:
+      topologyKey: topology.kubernetes.io/zone
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+    authorization:
+      type: simple
+    config:
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      auto.create.topics.enable: false
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}

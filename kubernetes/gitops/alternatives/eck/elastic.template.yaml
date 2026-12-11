@@ -1,0 +1,59 @@
+# Pre-implementation manifests (local branch asset): log_analytics = elastic_stack
+# or ai_search = elasticsearch (ALT; Amazon OpenSearch stays the default for both).
+# ECK operator 3.6.0. Three zone-spread master+data nodes (shard allocation awareness is
+# not configured: it needs ECK downward node labels, left to the adoption review), TLS
+# from the operator's self-signed CA (default), Kibana in the same namespace.
+# Elasticsearch/Kibana versions must be supported by ECK 3.6 and are environment inputs.
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: "${PROJECT}-es"
+  namespace: elastic
+spec:
+  version: "${ELASTIC_STACK_VERSION}"
+  nodeSets:
+    - name: default
+      count: 3
+      config:
+        node.roles: ["master", "data", "ingest"]
+      podTemplate:
+        spec:
+          tolerations:
+            - key: ${PROJECT}/application
+              operator: Equal
+              value: "true"
+              effect: NoSchedule
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: topology.kubernetes.io/zone
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector:
+                matchLabels:
+                  elasticsearch.k8s.elastic.co/cluster-name: "${PROJECT}-es"
+          containers:
+            - name: elasticsearch
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 4Gi
+                limits:
+                  memory: 4Gi
+      volumeClaimTemplates:
+        - metadata:
+            name: elasticsearch-data
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 100Gi
+---
+apiVersion: kibana.k8s.elastic.co/v1
+kind: Kibana
+metadata:
+  name: "${PROJECT}-kibana"
+  namespace: elastic
+spec:
+  version: "${ELASTIC_STACK_VERSION}"
+  count: 2
+  elasticsearchRef:
+    name: "${PROJECT}-es"

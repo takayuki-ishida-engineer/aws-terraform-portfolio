@@ -1,0 +1,32 @@
+# Pre-implementation manifest (local branch asset): pagerduty = true (AND).
+# Prometheus Operator AlertmanagerConfig routes critical alerts of the monitoring
+# namespace to PagerDuty Events API v2. The integration (routing) key is read from a
+# Kubernetes Secret synced from the selected secrets backend; it is never in Git or
+# Terraform. kube-prometheus-stack must select this object
+# (alertmanager.alertmanagerSpec.alertmanagerConfigSelector).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: pagerduty
+  namespace: monitoring
+  labels:
+    alertmanagerConfig: "${PROJECT}"
+spec:
+  route:
+    receiver: pagerduty-critical
+    groupBy: ["alertname", "namespace"]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+    matchers:
+      - name: severity
+        value: critical
+        matchType: "="
+  receivers:
+    - name: pagerduty-critical
+      pagerdutyConfigs:
+        - routingKey:
+            name: pagerduty-routing-key
+            key: routing-key
+          sendResolved: true
+          severity: critical
