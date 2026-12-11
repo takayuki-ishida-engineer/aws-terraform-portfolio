@@ -1,0 +1,296 @@
+{
+  "status": "PREIMPLEMENTATION_PIN_RECORD",
+  "purpose": "Digest pins for the pre-implementation chart and image candidates. Input for the protected kubernetes/dependencies.lock.json and kubernetes/images.lock.json patches (docs/preimplementation/ci-patches/). Not a lock file and not read by CI.",
+  "observed": {
+    "at": "2026-12-11",
+    "method": "anonymous read-only HTTPS GET of the public registry or Helm index; sha256 of the fetched bytes compared with the published digest"
+  },
+  "helm_https_charts": [
+    {
+      "chart": "vault",
+      "version": "0.35.0",
+      "app_version": "2.2.2",
+      "url": "https://helm.releases.hashicorp.com/vault-0.35.0.tgz",
+      "sha256": "af113ee85a97e425dabd2c6a92f04cd46716a370c0dc4e66034d456647ada1de",
+      "verification": "OK"
+    },
+    {
+      "chart": "vault-secrets-operator",
+      "version": "2.0.0",
+      "app_version": "2.0.0",
+      "url": "https://helm.releases.hashicorp.com/vault-secrets-operator-2.0.0.tgz",
+      "sha256": "727352e3f1356212d235528979d8deebb1614ebbc5730c62bccb1094feef8bf1",
+      "verification": "OK"
+    },
+    {
+      "chart": "flux2",
+      "version": "2.20.0",
+      "app_version": "2.10.0",
+      "url": "https://github.com/fluxcd-community/helm-charts/releases/download/flux2-2.20.0/flux2-2.20.0.tgz",
+      "sha256": "61965e50b3fb5b95d6a040dca7ea8833769ce8a0d218a9aed87c432fc76d14bc",
+      "verification": "OK"
+    },
+    {
+      "chart": "secrets-store-csi-driver",
+      "version": "1.6.2",
+      "app_version": "1.6.2",
+      "url": "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-1.6.2.tgz",
+      "sha256": "edd883f72bc915ca37c0cf0ca303de47ec15a13b281dd80282a2be271d322738",
+      "verification": "OK"
+    },
+    {
+      "chart": "secrets-store-csi-driver-provider-aws",
+      "version": "3.2.0",
+      "app_version": null,
+      "url": "https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/download/3.2.0/secrets-store-csi-driver-provider-aws-3.2.0.tgz",
+      "sha256": "58a8fa3bf7c50bd5b073aebb2389aa390b050c7e86664753fe2058acbfc677aa",
+      "verification": "OK"
+    },
+    {
+      "chart": "datadog-operator",
+      "version": "2.33.0",
+      "app_version": "1.32.0",
+      "url": "https://github.com/DataDog/helm-charts/releases/download/datadog-operator-2.33.0/datadog-operator-2.33.0.tgz",
+      "sha256": "e3e03573657cb97c880f650443f9ac9a0bc3bc8d17ee828076edd9eec808f841",
+      "verification": "OK"
+    },
+    {
+      "chart": "nri-bundle",
+      "version": "9.0.3",
+      "app_version": null,
+      "url": "https://github.com/newrelic/helm-charts/releases/download/nri-bundle-9.0.3/nri-bundle-9.0.3.tgz",
+      "sha256": "fbffe4663d0489a6dbb2966e8354991c91f2c0633d858da40cdf62738a389e4d",
+      "verification": "OK"
+    },
+    {
+      "chart": "splunk-otel-collector",
+      "version": "0.166.0",
+      "app_version": "0.166.0",
+      "url": "https://github.com/signalfx/splunk-otel-collector-chart/releases/download/splunk-otel-collector-0.166.0/splunk-otel-collector-0.166.0.tgz",
+      "sha256": "8f1894f21e96302976b52baff9f558cda24330611112efdea2dd6aa9d4d790d8",
+      "verification": "OK"
+    },
+    {
+      "chart": "sumologic",
+      "version": "6.5.0",
+      "app_version": "6.5.0",
+      "url": "https://sumologic.github.io/sumologic-kubernetes-collection/sumologic-6.5.0.tgz",
+      "sha256": "0bc2c8a93c8546742449fea681cb0586da770797ef69e51d4717dc392acc08b9",
+      "verification": "OK"
+    },
+    {
+      "chart": "swo-k8s-collector",
+      "version": "5.3.1",
+      "app_version": "0.161.5",
+      "url": "https://github.com/solarwinds/swi-k8s-opentelemetry-collector/releases/download/swo-k8s-collector-5.3.1/swo-k8s-collector-5.3.1.tgz",
+      "sha256": "e7a5a2756d3322170f9f712dc417a36f019a0285d871c2a44d8326936407c8f0",
+      "verification": "OK"
+    }
+  ],
+  "oci_charts": [
+    {
+      "chart": "karpenter",
+      "version": "1.15.4",
+      "app_version": "1.15.4",
+      "oci_ref": "oci://public.ecr.aws/karpenter/karpenter",
+      "manifest_digest": "sha256:4140326351e02d8e074d85ec4be90e1ff86d01c22f878b0231b4e69aabc840e2",
+      "chart_layer_digest": "sha256:0daed22a41390e042752498b2d5cdafc67a7f32a85e6872cecd42f330051e862",
+      "verification": "OK (chart layer sha256 matched the manifest layer digest)"
+    },
+    {
+      "chart": "dynatrace-operator",
+      "version": "1.11.1",
+      "app_version": "1.11.1",
+      "oci_ref": "oci://public.ecr.aws/dynatrace/dynatrace-operator",
+      "manifest_digest": "sha256:b524fa6d747f76c46866a8bd17fc82e18c62aac0a72189897871a2f084a5f1a4",
+      "chart_layer_digest": "sha256:9a47232f2bb40f6fcdf2d2489568928dd8cea93202660768031eb7dc5be955c3",
+      "verification": "OK (chart layer sha256 matched the manifest layer digest)"
+    },
+    {
+      "chart": "strimzi-kafka-operator",
+      "version": "1.3.1",
+      "app_version": "1.3.1",
+      "oci_ref": "oci://quay.io/strimzi-helm/strimzi-kafka-operator",
+      "manifest_digest": "sha256:f50e7cc433b2ba5e271798ff41f239b2dbbf1257d610580ff2fa1acd71a6fd80",
+      "chart_layer_digest": "sha256:a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe",
+      "verification": "OK (chart layer sha256 matched the manifest layer digest)"
+    },
+    {
+      "chart": "eck-operator",
+      "version": "3.6.0",
+      "oci_ref": "oci://docker.elastic.co/eck-charts/eck-operator",
+      "manifest_digest": "sha256:915db5855afc861080997065361df182969ebb9fd0478fa67e3875e3457b32ce",
+      "chart_layer_digest": null,
+      "verification": "MANIFEST_ONLY"
+    }
+  ],
+  "images": [
+    {
+      "ref": "registry-1.docker.io/hashicorp/vault:2.2.2",
+      "digest": "sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "platforms": {
+        "linux/amd64": "sha256:18c03dcc5589b1a67eb3c7bd74d6982747f0d835a285516b87e3992f085de5a4",
+        "linux/arm64": "sha256:44fa1e5a57d0bcf7fb163159872263b79a575e5dbfefd5b9bde1b7e4aada2f32"
+      }
+    },
+    {
+      "ref": "registry-1.docker.io/hashicorp/vault-secrets-operator:2.0.0",
+      "digest": "sha256:cf2556e4f85569210e80a04538f21697a43f28b9320ce5b30e3c959f8eadf2e2",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "platforms": {
+        "linux/amd64": "sha256:fa933256c1d36f75927bc725dc51b52c8e4f4edfb2d6f512233015df2e0519dc",
+        "linux/arm64": "sha256:795afdf4e12ae0d7f4361a37c4be33b659e3ad45ddff3a2f237ca0b21c5cf92f"
+      }
+    },
+    {
+      "ref": "registry.k8s.io/csi-secrets-store/driver:v1.6.2",
+      "digest": "sha256:939ef17f3840e0902fe5d6d16574bdc2e70636994ca0107f52bb3b9bc67df081",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:383665548604aff1de388e158fdf72a14b90187a23fc5b43ecdda0015699b526",
+        "linux/arm64": "sha256:690ceab856a58f3eb4e354fe4268476407a9d7349297d2fb883ffa077bf66f25",
+        "windows/amd64": "sha256:16cc9cd3de96e8b8b7eb6911efc8da3707827640cdd63f7969cfb1669d2adce0"
+      }
+    },
+    {
+      "ref": "registry.k8s.io/csi-secrets-store/driver-crds:v1.6.2",
+      "digest": "sha256:e3fc331a603b4e14a6acc8e897c78b6170c4ca40e1759f58fc122e5df71c89e5",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:496fc27eb805dc76ad188eaa9a887fc800125d4d57358823f5d3eeaf61aab4c3",
+        "linux/arm64": "sha256:fd59dd5448010ff1c338621d867ce9c76150a7c14e61004d502b5e006bf049ba"
+      }
+    },
+    {
+      "ref": "registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.16.0",
+      "digest": "sha256:ab482308a4921e28a6df09a16ab99a457e9af9641ff44fb1be1a690d07ce8b70",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "platforms": {
+        "linux/amd64": "sha256:aeecba5b171b50558bab359fdb8e28b9da185f666cef35cd87ac9784e51956c5",
+        "windows/amd64": "sha256:22a61d2c07212b93abad5600c6deaaa1b6c4264920ee14a4a451630979137fbb",
+        "linux/arm64": "sha256:108aadeb3bcdea7c60199f83ff53358bdcf42c365ed274b754baac2f81dd3883"
+      }
+    },
+    {
+      "ref": "registry.k8s.io/sig-storage/livenessprobe:v2.18.0",
+      "digest": "sha256:c4cc074199c045dd73ab85f28897e2a32f4d6f38ffdba4f3b13b8007ccbd3570",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "platforms": {
+        "linux/amd64": "sha256:7fe80915b3cb9fb1d09dbd300a0682cafa8ab93947cd3ddc3e15a8250621bf24",
+        "windows/amd64": "sha256:0632629fb9a0ff7a5d11f37e907acec5d2f19755a195a29015a421d954275bf3",
+        "linux/arm64": "sha256:857cc375c99c4e610df0b47c8935456ad6ef81cfbb4479dfe5edee837a34abe3"
+      }
+    },
+    {
+      "ref": "public.ecr.aws/aws-secrets-manager/secrets-store-csi-driver-provider-aws:3.2.0",
+      "digest": "sha256:a85733d5c76222e034948e72775d59c189447f7c122c3d435644cff78b354c4a",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/arm64": "sha256:4af2821f0644a4d701cc6f766a504ca30c7dcc42f161f0a97b5b9a19aeebcd7a",
+        "linux/amd64": "sha256:9694ceec0f05445cee9725ed205646ed781bfdc9e6f09a7af65c836513fe735f"
+      }
+    },
+    {
+      "ref": "registry.datadoghq.com/operator:1.32.0",
+      "digest": "sha256:20e54617bbc599fadf08ded288829f854c999d4f996698c1246d00ecac59a879",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:2b7ee67cc8009a1f4a3cc1e4da018238d8cd5f700438c0920e7e029e0f2d704c",
+        "linux/arm64": "sha256:3d195d69b38435a0a922b1cf97920a0dd1dee57d19497d97204377ce4f556e5a"
+      }
+    },
+    {
+      "ref": "quay.io/strimzi/operator:1.3.1",
+      "digest": "sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:4d48facc9ac39d0003110463470dface02025651027bd08e5e475387d2634050",
+        "linux/arm64": "sha256:c99f3beca5bf4dc5435e803ff71d5247b4ce8dcdd0860ca705ed153a864f33d2"
+      }
+    },
+    {
+      "ref": "docker.elastic.co/eck/eck-operator:3.6.0",
+      "digest": "sha256:1090615b10ed356ec8094ef03fe6acb468be7ed2c7e9ce35e6776697ad7ed64f",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:c744b3e7f0d188e58fff55bf305cba373d8d39973b313f8fc4c6ee0d1b713d08",
+        "linux/arm64": "sha256:1c860522711ccc2ba3738d747701435a810e4267455b72b03e74b6f4c0298bd1"
+      }
+    },
+    {
+      "ref": "public.ecr.aws/dynatrace/dynatrace-operator:v1.11.1",
+      "digest": "sha256:11461c52f8086c5a54f2d3ca487ce3a4ef16a47a63976daf0b917c44adbcf933",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:7860f331f7443cca2d5ea3025c5598af71d0fb94eceedc44aea40dc05ec454ae",
+        "linux/arm64": "sha256:704a9ea923d204d5c98d4a7a94b0968100cfbe605c6d66d9be3b5449912a3a47"
+      }
+    },
+    {
+      "ref": "public.ecr.aws/karpenter/controller:1.15.4",
+      "digest": "sha256:b3d0fa588cfe130f92ad21eab538cf88ce77fe72a1747b515b42b1b5de0fbedf",
+      "platforms": {
+        "linux/amd64": "sha256:61740f51dac003b3d0a197d8549caa717c1111c90473e02d6294701bf7334ded",
+        "linux/arm64": "sha256:36b2f158488a0793c48497907f668fa8e5f6327fe899bf80a8d1bdd574fd92bd"
+      },
+      "note": "equals the digest in the karpenter 1.15.4 chart values"
+    },
+    {
+      "ref": "ghcr.io/fluxcd/flux-cli:v2.10.0",
+      "digest": "sha256:1a5178b1770052d6e88ab1c7c8434c5ac9bca8a8ab984dcaf6b9df31814ce9f2",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "platforms": {
+        "linux/amd64": "sha256:9ccc8b03902d5162643fc132d41ccbca427cef92f90f88781ad6a3a38a787dec",
+        "linux/arm64": "sha256:4f1a4438dec5fb0f8dfbb3b988a443ee85e5778fd2d1094288875896bf8c3aad"
+      },
+      "note": "default tag of the flux2 2.20.0 chart values; digest resolved from ghcr.io"
+    },
+    {
+      "ref": "ghcr.io/fluxcd/source-controller:v1.10.1",
+      "digest": "sha256:611b6bca3eae95bcff471414d1fb14a4ab83d7f14e609cccef2bd389c121f37e",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:0d0012714ea71c4adceb87f21a880801d2a366a426f9bff382491eb1380f2bc3",
+        "linux/arm64": "sha256:dd64100efefde080aafda377581e8b23c8518450a51b0360ce5b8e750dec4d83"
+      },
+      "note": "default tag of the flux2 2.20.0 chart values; digest resolved from ghcr.io"
+    },
+    {
+      "ref": "ghcr.io/fluxcd/kustomize-controller:v1.10.1",
+      "digest": "sha256:37db29b25dae35b881a5e064acedb0cc954442da453a39eaa0eab7a90dbecc4e",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:641ce1625e648f883d44765affbe44bcef8ed7e0c334f03761bcf5c36561eedb",
+        "linux/arm64": "sha256:55ab51eba120663c9bb97777b64962f76cb6d90d21bb4c2d8974e6465431e2a3"
+      },
+      "note": "default tag of the flux2 2.20.0 chart values; digest resolved from ghcr.io"
+    },
+    {
+      "ref": "ghcr.io/fluxcd/helm-controller:v1.7.1",
+      "digest": "sha256:54526cc6ed1202d71d44c310676448065664f3255ad671d9a69ac26f904e617a",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:cb69af98bf251ef50951bbd01834360977066b85abfcff99a5075c3528eedd13",
+        "linux/arm64": "sha256:87a7a8d4291550e5c786f5d68a2f1f06932771820b61d828122a23e7f870ee0e"
+      },
+      "note": "default tag of the flux2 2.20.0 chart values; digest resolved from ghcr.io"
+    },
+    {
+      "ref": "ghcr.io/fluxcd/notification-controller:v1.10.0",
+      "digest": "sha256:9f58b9532ec9d3ccf539cd3ccdf283477a5dcb7777b922db5477d8bbd4d3767c",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "platforms": {
+        "linux/amd64": "sha256:49a961cf36f842780327540c8fbac93e60e965066d7a204cb56b182c34704bd8",
+        "linux/arm64": "sha256:ff7329eaa6e543a8af0e373bd79b9e22dc29ca392a90d973dd6a88c0bfbaaa7b"
+      },
+      "note": "default tag of the flux2 2.20.0 chart values; digest resolved from ghcr.io"
+    }
+  ],
+  "not_verified": [
+    "eck-operator 3.6.0 chart archive: the OCI blob request returned HTTP 400, so only the manifest digest is recorded",
+    "kube-prometheus-stack 96.2.1: index digest recorded in the alternatives candidates, archive not downloaded",
+    "signatures (cosign / provenance) were not verified for any artifact; only content digests",
+    "per-chart images that are disabled in the candidate values are not pinned"
+  ]
+}

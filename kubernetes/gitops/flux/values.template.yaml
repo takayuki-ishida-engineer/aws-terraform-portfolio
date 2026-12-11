@@ -1,0 +1,35 @@
+# Pre-implementation values for the fluxcd-community flux2 chart 2.20.0 (keys checked
+# against its values.yaml, 2026-12-11). The chart defaults are tags only; each image is
+# pinned here by digest (the chart's template.image renders image@tag when the tag
+# starts with sha256:). Digests were resolved anonymously from ghcr.io for the chart's
+# default tags (pins.preimplementation.json). Only the source, kustomize, helm and
+# notification controllers are needed; image automation and reflection would write to
+# Git and are disabled. The CLI image runs the chart's pre-install check job.
+installCRDs: true
+cli:
+  image: ghcr.io/fluxcd/flux-cli
+  tag: "sha256:1a5178b1770052d6e88ab1c7c8434c5ac9bca8a8ab984dcaf6b9df31814ce9f2" # v2.10.0
+helmController:
+  create: true
+  image: ghcr.io/fluxcd/helm-controller
+  tag: "sha256:54526cc6ed1202d71d44c310676448065664f3255ad671d9a69ac26f904e617a" # v1.7.1
+kustomizeController:
+  create: true
+  image: ghcr.io/fluxcd/kustomize-controller
+  tag: "sha256:37db29b25dae35b881a5e064acedb0cc954442da453a39eaa0eab7a90dbecc4e" # v1.10.1
+notificationController:
+  create: true
+  image: ghcr.io/fluxcd/notification-controller
+  tag: "sha256:9f58b9532ec9d3ccf539cd3ccdf283477a5dcb7777b922db5477d8bbd4d3767c" # v1.10.0
+sourceController:
+  create: true
+  image: ghcr.io/fluxcd/source-controller
+  tag: "sha256:611b6bca3eae95bcff471414d1fb14a4ab83d7f14e609cccef2bd389c121f37e" # v1.10.1
+imageAutomationController:
+  create: false
+imageReflectionController:
+  create: false
+sourceWatcher:
+  create: false
+watchAllNamespaces: true
+logLevel: info

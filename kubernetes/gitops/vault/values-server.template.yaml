@@ -16,6 +16,11 @@ injector:
   enabled: false
 
 server:
+  # hashicorp/vault 2.2.2 pinned by digest (pins.preimplementation.json); the chart
+  # renders repository:tag, so the tag carries tag@digest.
+  image:
+    repository: hashicorp/vault
+    tag: "2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6"
   serviceAccount:
     create: true
     name: vault
@@ -27,7 +32,8 @@ server:
   dataStorage:
     enabled: true
     size: 10Gi
-    storageClass: null
+    # Encrypted gp3 class (kubernetes/platform-storage/storageclass-gp3.template.yaml).
+    storageClass: "${project}-gp3-encrypted"
   auditStorage:
     enabled: true
     size: 10Gi

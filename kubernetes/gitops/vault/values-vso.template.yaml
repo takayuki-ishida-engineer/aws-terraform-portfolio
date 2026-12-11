@@ -1,5 +1,7 @@
 # Pre-implementation values (local branch asset) for the
-# hashicorp/vault-secrets-operator chart. The default connection points at the
+# hashicorp/vault-secrets-operator chart 2.0.0 (keys checked against
+# the chart 2.0.0 values.yaml, 2026-12-11). The image is pinned by digest; the chart
+# template renders repository:tag, so the tag carries tag@digest. The default connection points at the
 # in-cluster Vault service over TLS with the private CA bundle.
 defaultVaultConnection:
   enabled: true
@@ -8,3 +10,7 @@ defaultVaultConnection:
   skipTLSVerify: false
 controller:
   replicas: 2
+  manager:
+    image:
+      repository: hashicorp/vault-secrets-operator
+      tag: "2.0.0@sha256:cf2556e4f85569210e80a04538f21697a43f28b9320ce5b30e3c959f8eadf2e2"

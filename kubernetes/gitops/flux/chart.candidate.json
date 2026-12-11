@@ -3,14 +3,32 @@
   "install": false,
   "selection": "gitops = flux_cd (ALT; eks_argocd_capability stays the default)",
   "distribution": {
-    "flux_version": "2.10.2",
+    "flux_version": "2.10.0 (appVersion of flux2 chart 2.20.0; the flux2 2.10.2 CLI release is newer than the chart)",
     "install_method": "flux2 Helm chart (fluxcd-community) or `flux install --export` rendered and pinned",
     "chart": {
       "name": "flux2",
       "repository": "https://fluxcd-community.github.io/helm-charts",
       "version": "2.20.0",
-      "chart_blob_sha256": null,
-      "rendered_manifest_sha256": null
+      "chart_blob_sha256": "61965e50b3fb5b95d6a040dca7ea8833769ce8a0d218a9aed87c432fc76d14bc",
+      "rendered_manifest_sha256": null,
+      "url": "https://github.com/fluxcd-community/helm-charts/releases/download/flux2-2.20.0/flux2-2.20.0.tgz",
+      "app_version": "2.10.0",
+      "chart_blob_observed": {
+        "at": "2026-12-11",
+        "method": "anonymous HTTPS/OCI GET; sha256 of the fetched bytes matched the published digest"
+      },
+      "images": {
+        "flux-cli": "v2.10.0@sha256:1a5178b1770052d6e88ab1c7c8434c5ac9bca8a8ab984dcaf6b9df31814ce9f2",
+        "source-controller": "v1.10.1@sha256:611b6bca3eae95bcff471414d1fb14a4ab83d7f14e609cccef2bd389c121f37e",
+        "kustomize-controller": "v1.10.1@sha256:37db29b25dae35b881a5e064acedb0cc954442da453a39eaa0eab7a90dbecc4e",
+        "helm-controller": "v1.7.1@sha256:54526cc6ed1202d71d44c310676448065664f3255ad671d9a69ac26f904e617a",
+        "notification-controller": "v1.10.0@sha256:9f58b9532ec9d3ccf539cd3ccdf283477a5dcb7777b922db5477d8bbd4d3767c",
+        "disabled": [
+          "image-automation-controller",
+          "image-reflector-controller",
+          "source-watcher"
+        ]
+      }
     },
     "evidence": [
       "https://github.com/fluxcd/flux2/releases (v2.10.2, read 2026-12-11)",
@@ -21,11 +39,16 @@
       "https://fluxcd.io/flux/components/helm/helmreleases/ (helm.toolkit.fluxcd.io/v2, chartRef to OCIRepository)"
     ]
   },
-  "manifests": ["sources.template.yaml", "kustomizations.template.yaml", "helmrelease-karpenter.template.yaml"],
+  "manifests": [
+    "helmrelease-karpenter.template.yaml",
+    "kustomizations.template.yaml",
+    "sources.template.yaml",
+    "values.template.yaml"
+  ],
   "blockers": [
     "the fluxcd-community chart is community maintained; the Owner chooses between it and the flux CLI rendered install",
     "the Git source URL and, for a private repository, its read-only credential (deploy key Secret) are environment inputs outside the repository",
-    "image and chart digests are not pinned; the protected kubernetes lock files are not updated",
-    "exactly one GitOps controller may own a namespace: Flux and the EKS Argo CD capability must not both reconcile the same objects"
+    "exactly one GitOps controller may own a namespace: Flux and the EKS Argo CD capability must not both reconcile the same objects",
+    "rendered manifest hash is not computed; the protected kubernetes lock files are not updated (CI patch candidates)"
   ]
 }

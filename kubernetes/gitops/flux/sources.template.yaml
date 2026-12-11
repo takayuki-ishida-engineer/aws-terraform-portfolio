@@ -24,8 +24,10 @@ spec:
   interval: 1h
   url: oci://public.ecr.aws/karpenter/karpenter
   ref:
-    # Pin by digest once recorded in the lock file; tag shown for the candidate only.
+    # Manifest digest of chart 1.15.4 (kubernetes/gitops/pins.preimplementation.json,
+    # observed 2026-12-11). Flux uses the digest in preference to the tag.
     tag: "1.15.4"
+    digest: "sha256:4140326351e02d8e074d85ec4be90e1ff86d01c22f878b0231b4e69aabc840e2"
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
