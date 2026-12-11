@@ -434,6 +434,15 @@ inputs keep every existing address and value.
 | `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`. `eks-auth` is required for EKS Pod Identity on private nodes. Each endpoint adds one ENI per selected AZ and hourly cost. |
 
 Outputs: `database_subnet_ids`, `database_subnet_azs`, `database_route_table_id`.
-Open: DB and firewall subnet CIDRs (Architecture 01 "CIDR TBD"), the inspection
-(firewall) subnet tier and DynamoDB gateway endpoint are not implemented here;
-the network-root hand-off (`network_reference` v1) does not yet carry DB subnets.
+Second pre-implementation pass (also additive):
+
+| Input | Category | Default | Effect |
+| --- | --- | --- | --- |
+| `inspection` | Module Default | `null` | Firewall subnets (one per AZ), `aws_route_table.firewall_by_az` with a same-AZ NAT default, and, once `firewall_endpoint_ids_by_az` is set (phase 2), the protected private default route moves from NAT to the firewall endpoint (`aws_route.private_firewall`) and `aws_route.public_return` adds symmetric return routes on the public table. Requires same-AZ NAT for every protected AZ. |
+| `dynamodb_gateway_endpoint` | Module Default | `null` | DynamoDB gateway endpoint with a role/table-scoped policy (data-plane item actions only). |
+| `interface_endpoints.services` | allowlist | | Adds `aps-workspaces`, `grafana-workspace`, `kinesis-firehose`. |
+
+Outputs: `firewall_subnet_ids_by_az`, `inspection_active_azs`, `dynamodb_endpoint_id`.
+Phase 2 replaces `aws_route.private_nat["<az>"]` with `aws_route.private_firewall["<az>"]`
+(destroy/create of a default route: a brief egress interruption in that AZ).
+Open: real DB / firewall CIDRs (Architecture 01 "CIDR TBD").
