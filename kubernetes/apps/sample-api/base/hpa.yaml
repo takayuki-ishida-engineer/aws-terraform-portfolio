@@ -1,0 +1,23 @@
+# CPU-based scaling (metrics-server add-on). Karpenter adds application nodes when
+# pending replicas do not fit; the NodePool limits cap total capacity.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: "${PROJECT}-app"
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: "${PROJECT}-app"
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300

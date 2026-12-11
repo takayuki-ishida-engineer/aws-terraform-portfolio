@@ -1,0 +1,17 @@
+# Pre-implementation Kustomize base (local branch asset). ${VAR} placeholders are
+# substituted at reconcile time (Flux Kustomization spec.postBuild.substituteFrom) or
+# by the environment renderer before Argo CD sync. Nothing here is applied.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: sample-api
+      app.kubernetes.io/part-of: "${PROJECT}"
+    includeSelectors: false
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
