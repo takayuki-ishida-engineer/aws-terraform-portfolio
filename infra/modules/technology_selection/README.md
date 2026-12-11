@@ -64,5 +64,9 @@ in-cluster collection, so the Firehose URL-token path stays excluded).
 
 Output `root_bindings` maps each selected capability to the root inputs (M2a,
 null-only) and Kubernetes candidate paths that implement it.
+The sample application candidate (`kubernetes/apps/sample-api`) is a Kustomize base
+with components and overlays, so adopting it as written needs `kustomize = true`; the
+committed DEV selection keeps `kustomize = false` and `root_bindings.kustomize` empty.
+Mock tests (not run): `tests/technology_selection.tftest.hcl`.
 
 Examples for STG and PROD are in `examples/`.

@@ -174,6 +174,9 @@ locals {
       prometheus_collector      = var.prometheus_collector ? ["kubernetes/addons/prometheus", "kubernetes/apps/sample-api/components/metrics"] : []
       opentelemetry_adot        = var.opentelemetry_adot ? ["kubernetes/addons/adot"] : []
       pagerduty                 = var.pagerduty ? ["kubernetes/gitops/alternatives/pagerduty/alertmanagerconfig.template.yaml"] : []
+      # The sample application candidate is laid out as a Kustomize base, components
+      # and overlays; adopting it as written needs kustomize = true.
+      kustomize = var.kustomize ? ["kubernetes/apps/sample-api"] : []
       vault_dynamic_credentials = var.vault_dynamic_credentials ? ["vault-config.vault_platform_config.database_secrets"] : []
     }
   )

@@ -23,6 +23,10 @@ variable "tag_retention" {
   type        = number
   default     = 10
   nullable    = false
+  validation {
+    condition     = var.tag_retention >= 1 && var.tag_retention <= 1000 && floor(var.tag_retention) == var.tag_retention
+    error_message = "tag_retention must be a whole number from 1 to 1000."
+  }
 }
 
 variable "max_unique_tags" {
@@ -30,6 +34,10 @@ variable "max_unique_tags" {
   type        = number
   default     = 50
   nullable    = false
+  validation {
+    condition     = var.max_unique_tags >= 0 && var.max_unique_tags <= 10000 && floor(var.max_unique_tags) == var.max_unique_tags
+    error_message = "max_unique_tags must be a whole number from 0 (unlimited) to 10000."
+  }
 }
 
 variable "xray_index" {

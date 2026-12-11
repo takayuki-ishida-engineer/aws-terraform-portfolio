@@ -1,0 +1,97 @@
+# Pre-implementation native test candidate (not run). The module has no provider and
+# creates no resource; these runs check the resolved selection document only.
+variables {
+  environment = "dev"
+}
+
+run "dev_defaults" {
+  command = plan
+
+  assert {
+    condition     = output.or_implementation.apm.value == "cloudwatch_application_signals" && output.or_implementation.relational_database.value == "rds_postgresql" && output.or_implementation.metrics_storage.value == "self_managed_prometheus"
+    error_message = "DEV defaults must follow the Technology Selection Matrix."
+  }
+  assert {
+    condition     = length(output.deviations_from_environment_default) == 0
+    error_message = "Defaults are not deviations."
+  }
+  assert {
+    condition     = output.activation.activation_permitted == false
+    error_message = "A selection never activates anything."
+  }
+  assert {
+    condition     = output.modes.apm == "OR" && output.modes.trivy == "AND" && output.modes.vault_dynamic_credentials == "OPTIONAL"
+    error_message = "Each capability keeps its selection mode."
+  }
+  assert {
+    condition     = contains(output.root_bindings.secrets_management, "platform-addons.workload_identity")
+    error_message = "Secrets Manager is wired through the workload identity binding."
+  }
+}
+
+run "prod_defaults" {
+  command = plan
+  variables {
+    environment = "prod"
+  }
+
+  assert {
+    condition     = output.or_implementation.apm.value == "datadog" && output.or_implementation.relational_database.value == "aurora_postgresql" && output.or_implementation.metrics_storage.value == "amazon_managed_prometheus"
+    error_message = "PROD defaults must follow the Technology Selection Matrix."
+  }
+}
+
+run "deviation_is_reported" {
+  command = plan
+  variables {
+    secrets_management        = "hashicorp_vault"
+    vault_dynamic_credentials = true
+  }
+
+  assert {
+    condition     = contains(keys(output.deviations_from_environment_default), "secrets_management")
+    error_message = "A non-default OR selection must be reported."
+  }
+  assert {
+    condition     = contains(output.root_bindings.vault_dynamic_credentials, "vault-config.vault_platform_config.database_secrets")
+    error_message = "Dynamic credentials bind to the Vault configuration root."
+  }
+}
+
+run "reference_only_is_listed" {
+  command = plan
+  variables {
+    apm = "splunk_appdynamics"
+  }
+
+  assert {
+    condition     = output.reference_only_selections == ["apm"]
+    error_message = "A selection without implementation must be listed as reference only."
+  }
+}
+
+run "rejects_dynamic_credentials_without_vault" {
+  command = plan
+  variables {
+    vault_dynamic_credentials = true
+  }
+  expect_failures = [output.technology_selection_reference]
+}
+
+run "rejects_amp_without_collector" {
+  command = plan
+  variables {
+    metrics_storage      = "amazon_managed_prometheus"
+    prometheus_collector = false
+    opentelemetry_adot   = false
+  }
+  expect_failures = [output.technology_selection_reference]
+}
+
+run "rejects_unknown_value" {
+  command = plan
+  variables {
+    gitops = "jenkins"
+  }
+  expect_failures = [var.gitops]
+}
