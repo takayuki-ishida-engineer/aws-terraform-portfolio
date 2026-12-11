@@ -1,17 +1,21 @@
-# Pre-implementation Kustomize base (local branch asset). ${VAR} placeholders are
+# Pre-implementation Kustomize base (local branch asset). ${var} placeholders are
 # substituted at reconcile time (Flux Kustomization spec.postBuild.substituteFrom) or
 # by the environment renderer before Argo CD sync. Nothing here is applied.
+# The namespace ${project}-app and the ServiceAccount ${project}-application are owned
+# by the platform layer (kubernetes/platform/istio/application-security.yaml); this
+# base only adds the workload, its Service, scaling, disruption, network and mesh rules.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: "${project}-app"
 labels:
   - pairs:
       app.kubernetes.io/name: sample-api
-      app.kubernetes.io/part-of: "${PROJECT}"
+      app.kubernetes.io/part-of: "${project}"
     includeSelectors: false
 resources:
-  - serviceaccount.yaml
   - deployment.yaml
   - service.yaml
   - hpa.yaml
   - pdb.yaml
   - networkpolicy.yaml
+  - mesh.yaml

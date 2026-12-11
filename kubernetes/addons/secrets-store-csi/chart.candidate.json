@@ -1,0 +1,37 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "selection": "secrets_management = aws_secrets_manager (application secret access through mounted files)",
+  "charts": [
+    {
+      "name": "secrets-store-csi-driver-provider-aws",
+      "repository": "https://aws.github.io/secrets-store-csi-driver-provider-aws",
+      "url": "https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/download/3.2.0/secrets-store-csi-driver-provider-aws-3.2.0.tgz",
+      "version": "3.2.0",
+      "app_version": "3.2.0",
+      "namespace": "kube-system",
+      "values_files": ["values.template.yaml"],
+      "bundled_dependencies": [
+        {"name": "secrets-store-csi-driver", "version": "1.6.2", "condition": "secrets-store-csi-driver.install (default true)"}
+      ],
+      "chart_blob_sha256": "58a8fa3bf7c50bd5b073aebb2389aa390b050c7e86664753fe2058acbfc677aa",
+      "chart_blob_observed": {"at": "2026-12-11", "method": "anonymous HTTPS GET; sha256 matched the repository index digest"},
+      "rendered_manifest_sha256": null,
+      "evidence": [
+        "https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_csi_driver.html",
+        "https://github.com/aws/secrets-store-csi-driver-provider-aws (chart 3.2.0 values: tokenRequests sts.amazonaws.com and pods.eks.amazonaws.com, syncSecret disabled by default)"
+      ]
+    }
+  ],
+  "images": "kubernetes/gitops/pins.preimplementation.json (secrets-store-csi entries)",
+  "design": [
+    "One chart installs the driver and the AWS provider; the bundled driver already requests Pod Identity tokens (audience pods.eks.amazonaws.com).",
+    "Secrets are mounted as files only: syncSecret stays disabled, so no Kubernetes Secret object holds the value.",
+    "Rotation polling is enabled at one hour so rotated Secrets Manager values reach the mounted files without a Pod restart.",
+    "Per-application read access comes from infra/modules/workload_identity (Pod Identity role scoped to the listed secret ARNs)."
+  ],
+  "blockers": [
+    "kubernetes/dependencies.lock.json and the vendored archive are protected; the lock entry is a CI patch candidate (docs/preimplementation/ci-patches/)",
+    "rendered manifest hash needs the reviewed renderer and is not computed"
+  ]
+}

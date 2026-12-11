@@ -1,14 +1,16 @@
-# Ingress only from the ingress gateway namespace; egress to DNS and the listed
-# in-VPC destinations (database subnets, VPC endpoints) supplied per environment.
-# Requires a NetworkPolicy engine (VPC CNI network policy agent).
+# Allow rules on top of the platform's namespace default deny
+# (kubernetes/platform/istio/application-security.yaml, NP-1). Ingress only from the
+# ingress gateway Pods; egress to DNS, istiod xDS (15012, as in the NP-2B app-egress
+# contract) and in-VPC destinations (VPC interface endpoints on 443, the database on
+# 5432). Requires a NetworkPolicy engine (VPC CNI network policy agent).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: "${PROJECT}-app"
+  name: "${project}-sample-api"
 spec:
   podSelector:
     matchLabels:
-      app: "${PROJECT}-app"
+      app: "${project}-sample-api"
   policyTypes:
     - Ingress
     - Egress
@@ -16,7 +18,10 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "${INGRESS_NAMESPACE}"
+              kubernetes.io/metadata.name: "${project}-ingress"
+          podSelector:
+            matchLabels:
+              istio: "${project}-gateway"
       ports:
         - protocol: TCP
           port: 8080
@@ -34,8 +39,18 @@ spec:
         - protocol: TCP
           port: 53
     - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
         - ipBlock:
-            cidr: "${VPC_CIDR}"
+            cidr: "${vpc_cidr}"
       ports:
         - protocol: TCP
           port: 443

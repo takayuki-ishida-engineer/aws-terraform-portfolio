@@ -5,6 +5,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
+components:
+  - ../../components/secrets-aws
+  - ../../components/metrics
 patches:
   - target:
       kind: HorizontalPodAutoscaler
@@ -22,9 +25,8 @@ patches:
         path: /spec/replicas
         value: 1
       - op: add
-        path: /spec/template/metadata/annotations
-        value:
-          instrumentation.opentelemetry.io/inject-java: "true"
+        path: /spec/template/metadata/annotations/instrumentation.opentelemetry.io~1inject-java
+        value: "true"
   - target:
       kind: PodDisruptionBudget
     patch: |

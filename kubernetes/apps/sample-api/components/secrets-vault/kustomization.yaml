@@ -1,0 +1,9 @@
+# Component for secrets_management = hashicorp_vault. Vault Secrets Operator syncs
+# KV v2 path apps/${project}-app/config into the Secret app-config
+# (kubernetes/gitops/vault/app-secret-sync.template.yaml); this component mounts it
+# read-only at the same path as the AWS component, so the application contract is
+# unchanged. Use it instead of components/secrets-aws, never together.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: deployment-patch.yaml

@@ -1,17 +1,17 @@
 # Application workload scheduled only onto the Karpenter application NodePool
-# (label ${PROJECT}/node-tier=application, taint ${PROJECT}/application=true:NoSchedule
+# (label ${project}/node-tier=application, taint ${project}/application=true:NoSchedule
 # from kubernetes/gitops/karpenter/nodepool-application.template.json), spread across
 # zones and nodes. The image is an ECR digest reference supplied per environment.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: "${PROJECT}-app"
+  name: "${project}-sample-api"
 spec:
   replicas: 2
   revisionHistoryLimit: 5
   selector:
     matchLabels:
-      app: "${PROJECT}-app"
+      app: "${project}-sample-api"
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -20,14 +20,16 @@ spec:
   template:
     metadata:
       labels:
-        app: "${PROJECT}-app"
+        app: "${project}-sample-api"
+      annotations:
+        kubectl.kubernetes.io/default-container: app
     spec:
-      serviceAccountName: "${PROJECT}-app"
+      serviceAccountName: "${project}-application"
       automountServiceAccountToken: false
       nodeSelector:
-        ${PROJECT}/node-tier: application
+        ${project}/node-tier: application
       tolerations:
-        - key: ${PROJECT}/application
+        - key: ${project}/application
           operator: Equal
           value: "true"
           effect: NoSchedule
@@ -37,13 +39,13 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app: "${PROJECT}-app"
+              app: "${project}-sample-api"
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app: "${PROJECT}-app"
+              app: "${project}-sample-api"
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -51,7 +53,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: "${APP_IMAGE}"
+          image: "${app_image}"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

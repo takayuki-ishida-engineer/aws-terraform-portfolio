@@ -1,10 +1,22 @@
 # sample-api (pre-implementation, local branch)
 
-Kustomize base and DEV/STG/PROD overlays for the application tier of Architecture
-Option C: application Pods run only on the Karpenter application NodePool
-(`kubernetes/gitops/karpenter/`), spread across zones and nodes, scaled by an HPA,
-protected by a PodDisruptionBudget during Karpenter consolidation, and limited by a
-NetworkPolicy. Nothing is rendered or applied from this branch.
+Kustomize base, selection components and DEV/STG/PROD overlays for the application
+tier of Architecture Option C. Application Pods run only on the Karpenter application
+NodePool (`kubernetes/gitops/karpenter/`), spread across zones and nodes, scaled by an
+HPA, protected by a PodDisruptionBudget during Karpenter consolidation, limited by a
+NetworkPolicy and reached only through the existing mutual-TLS Istio gateway. Nothing
+is rendered or applied from this branch.
+
+## Ownership
+
+| Object | Owner |
+| --- | --- |
+| Namespace `${project}-app`, ServiceAccount `${project}-application`, STRICT `PeerAuthentication`, namespace default-deny `AuthorizationPolicy` and `NetworkPolicy` | platform (`kubernetes/platform/istio/application-security.yaml`) |
+| Gateway `${project}-ingress/${project}-backend` | platform (`kubernetes/platform/ingress/gateway.template.json`) |
+| Deployment, Service, HPA, PDB, allow `NetworkPolicy`, `VirtualService`, workload `AuthorizationPolicy` (all `${project}-sample-api`) | this base |
+| AWS identity of `${project}-application` (Pod Identity: secret read, IAM DB auth) | `infra/modules/workload_identity` via the `platform-addons` root |
+
+## Effective settings
 
 | Setting | DEV | STG | PROD |
 | --- | --- | --- | --- |
@@ -12,13 +24,37 @@ NetworkPolicy. Nothing is rendered or applied from this branch.
 | Zone spread | ScheduleAnyway (single AZ pool) | DoNotSchedule | DoNotSchedule |
 | PDB | maxUnavailable 1 | minAvailable 1 | minAvailable 2 |
 | Application Signals annotation | `inject-java: "true"` | none | none |
+| Secret delivery component | `secrets-aws` | `secrets-aws` | `secrets-aws` |
+| Metrics component | `metrics` | `metrics` | `metrics` |
 
-Placeholders (substituted by Flux `postBuild.substituteFrom`, or pre-rendered for
-Argo CD): `PROJECT`, `APP_IMAGE` (an ECR `@sha256:` digest reference),
-`INGRESS_NAMESPACE`, `VPC_CIDR`.
+Components follow the Technology Selection defaults: `secrets_management =
+aws_secrets_manager` selects `components/secrets-aws` (Secrets Store CSI driver with
+the AWS provider, Pod Identity, file mount only); `hashicorp_vault` selects
+`components/secrets-vault` instead (Vault Secrets Operator Secret `app-config`). Both
+mount at `/mnt/secrets`. `prometheus_collector = true` selects `components/metrics`.
 
-Blockers: no application image exists in the repository (`kubernetes/images.lock.json`
-holds only Istio and LBC images); the container port 8080 and the `/healthz/ready`
-and `/healthz/live` paths are a contract the application must implement; the NetworkPolicy
-needs the VPC CNI network policy agent enabled; the gateway-to-application route is
-not wired to the existing NP-2B ingress design, which stays PAUSED.
+## Placeholders
+
+Substituted by Flux `postBuild.substituteFrom` from a reviewed non-secret ConfigMap,
+or pre-rendered for Argo CD: `project`, `app_image` (an ECR `@sha256:` digest
+reference), `vpc_cidr`, `backend_hostname`, `trust_domain`, `app_secret_arn`,
+`prometheus_release`, `prometheus_namespace`. `backend_hostname` and `trust_domain`
+are the existing platform runtime inputs.
+
+## Application contract
+
+Container port 8080 (`http`), `/healthz/ready`, `/healthz/live`, Prometheus metrics at
+`/metrics` on the same port, a writable `/tmp` only, and the secret file
+`/mnt/secrets/app-config`. Database access uses IAM database authentication: the
+application requests a token for its database user with the Pod Identity credentials
+and connects over TLS with certificate verification (`database_access` client TLS
+contract); it never receives the master secret.
+
+## Blockers
+
+- No application image exists in the repository (`kubernetes/images.lock.json` holds
+  only Istio and LBC images); the contract above is what the image must implement.
+- The NetworkPolicy needs the VPC CNI network policy agent enabled.
+- NP-2B stays PAUSED; these allow rules are a candidate for that review, not an
+  activation.
+- The application secret ARN and database user are environment inputs.

@@ -1,0 +1,48 @@
+# Mesh wiring for the application (Architecture 02 "VirtualService", "AuthorizationPolicy").
+# The platform keeps STRICT mTLS and the namespace default deny
+# (kubernetes/platform/istio/application-security.yaml). This route binds the existing
+# MUTUAL TLS gateway ${project}-ingress/${project}-backend
+# (kubernetes/platform/ingress/gateway.template.json) to the application Service, and
+# the policy admits only the gateway's workload identity on the application port.
+# ${backend_hostname} and ${trust_domain} are the existing runtime inputs
+# (kubernetes/tools/common.py runtime fields).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: "${project}-sample-api"
+spec:
+  hosts:
+    - "${backend_hostname}"
+  gateways:
+    - "${project}-ingress/${project}-backend"
+  http:
+    - name: sample-api
+      route:
+        - destination:
+            host: "${project}-sample-api.${project}-app.svc.cluster.local"
+            port:
+              number: 8080
+      timeout: 15s
+      retries:
+        attempts: 2
+        perTryTimeout: 5s
+        retryOn: connect-failure,refused-stream,unavailable
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: "${project}-sample-api"
+spec:
+  selector:
+    matchLabels:
+      app: "${project}-sample-api"
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "${trust_domain}/ns/${project}-ingress/sa/${project}-gateway"
+      to:
+        - operation:
+            ports:
+              - "8080"

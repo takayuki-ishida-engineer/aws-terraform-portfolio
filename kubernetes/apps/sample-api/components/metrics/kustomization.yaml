@@ -1,0 +1,14 @@
+# Component for prometheus_collector = true (all environment defaults). Istio metrics
+# merging (default on) serves the application's /metrics together with the proxy
+# statistics on the sidecar's port 15020, outside the STRICT mTLS listener. The
+# PodMonitor follows Istio 1.32.0 samples/addons/extras/prometheus-operator.yaml,
+# narrowed to this application. ${prometheus_release} is the kube-prometheus-stack
+# release name (its default selector admits monitors labelled release=<release>);
+# ${prometheus_namespace} is the namespace of that Prometheus.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - podmonitor.yaml
+  - networkpolicy-scrape.yaml
+patches:
+  - path: deployment-patch.yaml
