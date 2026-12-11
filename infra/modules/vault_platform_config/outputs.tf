@@ -12,3 +12,8 @@ output "application_roles" {
   description = "Kubernetes auth role per application namespace."
   value       = { for k, r in vault_kubernetes_auth_backend_role.app : k => r.role_name }
 }
+
+output "database_roles" {
+  description = "Dynamic database credential paths per Vault role (VaultDynamicSecret spec.mount/path), or empty."
+  value       = { for k, r in vault_database_secret_backend_role.app : k => { mount = r.backend, path = "creds/${k}", application = local.database_roles[k].application } }
+}

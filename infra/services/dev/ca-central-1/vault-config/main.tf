@@ -1,0 +1,75 @@
+# Pre-implementation DEV root for Vault-side configuration (local branch asset),
+# selected only with secrets_management = hashicorp_vault. vault_platform_config = null
+# (committed default, M2a rule) creates nothing. The Vault token comes only from the
+# operator environment (VAULT_TOKEN) on an approved workstation, never from tfvars,
+# and the address and CA bundle are non-secret local values. TLS verification stays on.
+# Separate state per environment, region and service (local backend for DEV).
+
+variable "project" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,14}[a-z0-9]$", var.project))
+    error_message = "project must be lowercase letters, digits or hyphens."
+  }
+}
+
+variable "vault_address" {
+  description = "Vault API address reachable from the operator workstation (https only)."
+  type        = string
+  default     = "https://vault.invalid:8200"
+  nullable    = false
+  validation {
+    condition     = startswith(var.vault_address, "https://")
+    error_message = "vault_address must use https."
+  }
+}
+
+variable "vault_ca_cert_file" {
+  description = "Local path of the CA bundle that signed the Vault listener certificate (kubernetes/gitops/vault/certificate.template.yaml)."
+  type        = string
+  default     = null
+}
+
+variable "vault_platform_config" {
+  description = "Vault configuration candidate: application namespaces, token TTL and optional database secrets engine."
+  type = object({
+    applications      = map(object({ service_account = string }))
+    token_ttl_seconds = optional(number, 3600)
+    database_secrets = optional(object({
+      connection_name = string
+      roles = map(object({
+        application           = string
+        creation_statements   = list(string)
+        revocation_statements = optional(list(string), [])
+        default_ttl           = optional(number, 3600)
+        max_ttl               = optional(number, 14400)
+      }))
+    }))
+  })
+  default = null
+  validation {
+    condition     = var.vault_platform_config == null
+    error_message = "M2a draft only. vault_platform_config must remain null pending authorization."
+  }
+}
+
+provider "vault" {
+  address         = var.vault_address
+  ca_cert_file    = var.vault_ca_cert_file
+  skip_tls_verify = false
+}
+
+module "vault_platform_config" {
+  source   = "../../../../modules/vault_platform_config"
+  for_each = var.vault_platform_config == null ? {} : { candidate = var.vault_platform_config }
+
+  name_prefix       = "${var.project}-dev"
+  applications      = each.value.applications
+  token_ttl_seconds = each.value.token_ttl_seconds
+  database_secrets  = each.value.database_secrets
+}
+
+output "vault_platform_config_candidate" {
+  value = { for k, m in module.vault_platform_config : k => { kubernetes_auth_path = m.kubernetes_auth_path, kv_mount_path = m.kv_mount_path, application_roles = m.application_roles, database_roles = m.database_roles } }
+}

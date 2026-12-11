@@ -56,7 +56,7 @@ resource "vault_kubernetes_auth_backend_role" "app" {
   bound_service_account_names      = [each.value.service_account]
   bound_service_account_namespaces = [each.key]
   audience                         = "vault"
-  token_policies                   = [vault_policy.app_read[each.key].name]
+  token_policies                   = compact([vault_policy.app_read[each.key].name, try(vault_policy.app_database[each.key].name, "")])
   token_ttl                        = var.token_ttl_seconds
   token_max_ttl                    = var.token_ttl_seconds * 4
   depends_on                       = [vault_kubernetes_auth_backend_config.this]

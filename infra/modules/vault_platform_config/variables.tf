@@ -27,3 +27,30 @@ variable "token_ttl_seconds" {
     error_message = "token_ttl_seconds must be 300-86400."
   }
 }
+
+variable "database_secrets" {
+  description = "Optional database secrets engine: the operator-configured connection name and roles (key = Vault role name). null creates no mount."
+  type = object({
+    connection_name = string
+    roles = map(object({
+      application           = string
+      creation_statements   = list(string)
+      revocation_statements = optional(list(string), [])
+      default_ttl           = optional(number, 3600)
+      max_ttl               = optional(number, 14400)
+    }))
+  })
+  default = null
+  validation {
+    condition     = var.database_secrets == null || (can(regex("^[a-z][a-z0-9-]{1,62}$", var.database_secrets.connection_name)) && length(var.database_secrets.roles) > 0)
+    error_message = "database_secrets needs a lowercase connection name and at least one role."
+  }
+  validation {
+    condition     = var.database_secrets == null || alltrue([for k, r in var.database_secrets.roles : can(regex("^[a-z][a-z0-9-]{1,62}$", k)) && length(r.creation_statements) > 0 && r.default_ttl >= 300 && r.max_ttl >= r.default_ttl && r.max_ttl <= 86400])
+    error_message = "Each role needs a lowercase name, creation statements, default_ttl >= 300 and default_ttl <= max_ttl <= 86400."
+  }
+  validation {
+    condition     = var.database_secrets == null || alltrue([for r in values(var.database_secrets.roles) : !anytrue([for s in r.creation_statements : can(regex("(?i)(superuser|createrole|createdb|rds_superuser)", s))])])
+    error_message = "Dynamic database roles must not grant SUPERUSER, CREATEROLE, CREATEDB or rds_superuser."
+  }
+}
