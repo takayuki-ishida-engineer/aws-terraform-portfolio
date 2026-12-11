@@ -122,6 +122,27 @@ Second pass (2026-12-11), on top of units 1–8:
 - CloudWatch Application Signals add-on with the documented configuration (unit 14).
 - Karpenter controller identity, interruption handling and chart candidate (unit 13).
 
+## Resolved in the third pass
+
+Each item is a separate commit; decisions are recorded in the files named.
+
+| Area | Result | Reason |
+| --- | --- | --- |
+| Network Firewall allowlist | New `network_firewall_rule_group` (stateful ALLOWLIST, TLS SNI / HTTP host, optional CMK) wired as an M2a input of `network-protection`; its ARN feeds `configuration.network_firewall.rule_group_arn` once authorized | The Closed Draft firewall needs a reviewed rule group; the domain list is the registries of the pinned images |
+| EBS CSI and storage | `eks_platform` optional EBS CSI add-on with Pod Identity; `platform` passes it null by default; `${project}-gp3-encrypted` StorageClass (encrypted, KMS ARN, `WaitForFirstConsumer`, `Retain`) | Vault and Prometheus need encrypted volumes; parameters from the aws-ebs-csi-driver documentation |
+| Workload identity | New `workload_identity` (Pod Identity trust bound to cluster, namespace and ServiceAccount session tags; exact secret ARNs; KMS via Secrets Manager; `rds-db:connect` on exact DB users) wired as an M2a map in `platform-addons`; `rds_postgres` output `iam_auth_resource_id` | Session tags confirmed in the EKS Pod Identity ABAC documentation; `database_ref` is `additionalProperties: false`, so the resource ID is a separate output |
+| Secrets delivery | ASCP chart 3.2.0 candidate (bundles Secrets Store CSI driver 1.6.2) with digests, Pod Identity mode and `syncSecret` off; sample-api `secrets-aws` and `secrets-vault` components | Secret values never enter Terraform or State |
+| Vault dynamic DB credentials | `vault_platform_config` database mount, roles and policies; connection written outside Terraform and secured with `rotate-root` (runbook `vault-database-credentials.md`); new `vault-config` root | Removes the earlier State blocker: Terraform holds no DB password |
+| Vendor credentials | New Relic, Splunk OTel and Sumo Logic values reference operator-created Secrets (from Secrets Manager or a VSO `VaultStaticSecret`); Sumo Logic uses in-cluster collection instead of the Firehose URL token | Keeps tokens out of State; chart keys read from the pinned chart values |
+| Sample application | Platform-owned namespace / ServiceAccount, mesh VirtualService and AuthorizationPolicy, NetworkPolicy, metrics PodMonitor, lowercase `${project}` placeholders | Removes duplicate ServiceAccount and placeholder-case conflicts with `kubernetes/tools/common.py` |
+| Roots | M2a inputs for `karpenter_controller` (exclusive with `configuration.karpenter_prereqs`), `vault_aws_dependencies`, `workload_identity`, CloudWatch observability add-on, AMP ingest identity, managed Grafana, log forwarding; new `artifactory` root | Connects every new module to a root without changing activation |
+| Pins | `kubernetes/gitops/pins.preimplementation.json`: 10 https charts (sha256), 4 OCI charts (manifest / layer digests), 17 images (index digests); Flux, Vault, VSO values pinned by digest | Official registries read 2026-12-11; gaps listed in `not_verified` |
+| Technology selection | Root bindings output; New Relic, Splunk Observability Cloud and Sumo Logic now preimplementation manifests; `kustomize` binding for the sample application | The selection maps to the code that implements it |
+| Karpenter queue | Optional customer managed key for the interruption queue with `kms:Decrypt` via SQS | Encrypt the queue with a reviewed CMK when required |
+| Tests | Mock test candidates for every new unit, including the pass 1/2 units that had none | Not run, by instruction |
+| CI | Applicable patches `ci-patches/0001` and `0002`, a pin verifier and its tests | See `ci-change-candidates.md` |
+| Environments | `environment-candidates.md` and per-module `examples/{dev,stg,prod}.tfvars.example` | STG/PROD values that need real data stay placeholders that fail validation |
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
@@ -130,38 +151,49 @@ Governance:
   needs a new exact-scope Owner decision, PR, required CI and independent review.
 - `docs/architecture-v2.md` still names Cluster Autoscaler; units 2, 3 and 13 need an
   Owner decision and a doc update.
-- `karpenter_prereqs` (Closed Draft) and `karpenter_controller` must be reconciled.
+- The four new DEV roots are outside the 20-root release scope and the
+  digest-pinned catalog; adding them is a scope decision.
 - Vault BUSL-1.1 licence acceptance; Elastic licence tier; vendor contracts.
+- Applying the CI patches, protected provider lock files for `hashicorp/vault` and
+  `jfrog/artifactory`, and any add-on lock with vendored archives.
 
 External dependencies (cannot be met in the repository):
-- Real AWS values: account, add-on versions (`describe-addon-versions`), Network
-  Firewall endpoint IDs, KMS key policies, backup bucket.
-- Vendor endpoints, tenants and credentials (Splunk HEC, Elastic, Datadog, Dynatrace,
-  PagerDuty, Artifactory, SonarQube), registered outside Terraform.
+- Real AWS values: STG/PROD accounts, CIDRs and KMS keys, EKS add-on versions
+  (`describe-addon-versions`), Network Firewall endpoint IDs, backup bucket.
+- Vendor tenants and credentials (New Relic, Splunk, Sumo Logic, Datadog, Dynatrace,
+  PagerDuty, Artifactory, SonarQube, SolarWinds), registered outside Terraform.
 - Vault initialisation recovery keys / root token custody and a Vault provider token.
 - An application image and Dockerfile; no application exists in the repository.
 
+Not verified (no claim is made):
+- Runtime behaviour of every unit, Pod Identity session-tag conditions at runtime,
+  rendered manifest hashes, cosign signatures, the ECK chart archive (OCI blob request
+  failed) and the SolarWinds token Secret reference (no chart key found).
+- Vault database roles are created before the connection exists; the runbook orders
+  the steps, but Terraform does not enforce the order.
+- Splunk cluster name discovery depends on instance metadata (EKS distribution).
+
 Not implemented on purpose:
-- `vault_dynamic_credentials`, Sumo Logic forwarding (secret would enter State).
-- AppDynamics (no maintained official chart), New Relic / Splunk Observability values
-  (schema unconfirmed), SolarWinds / BMC Helix (no qualifying scope).
-- STG/PROD roots (remote state is a later phase); OpenSearch index ownership split
-  from A4; ECK shard allocation awareness.
+- AppDynamics (no maintained official chart) and BMC Helix (no qualifying scope) stay
+  reference only; SolarWinds values are not written because the chart takes the API
+  token as a plain value.
+- VPC CNI network policy agent and NP-2B (PAUSED).
+- STG/PROD roots (remote state is a later phase); OpenSearch has no root wiring.
 - Karpenter-launched instances are tagged `managed = karpenter` (not Terraform-owned).
 
 ## Verification status
 
 | Check | Status |
 | --- | --- |
-| terraform fmt / init / validate / test | NOT_RUN (code-only task; no Terraform binary in the session) |
-| Native mock test candidates | WRITTEN, NOT_RUN (16 runs; see `ci-change-candidates.md`) |
-| PR Safety CI / Full CI / Offline Contracts | NOT_RUN; expected to fail closed until the CI candidates are applied |
+| terraform fmt / init / validate / test | NOT_RUN (no Terraform binary in the session; tests were not to be run) |
+| Native mock test candidates | WRITTEN, NOT_RUN (72 runs in the 0002 step, 15 more waiting for provider locks) |
+| PR Safety CI / Full CI / Offline Contracts | NOT_RUN; PR Safety CI is expected to fail closed until patch 0001 is applied |
 | Helm render / kustomize build / kubeconform | NOT_RUN |
+| JSON / YAML parse of changed files | Checked locally (parse only) |
+| Chart archive sha256 | Recomputed from the official downloads (see `pins.preimplementation.json`) |
+| Image digests | Read from the official registries; signatures NOT_VERIFIED |
 | Emulator / AWS | NOT_TESTED (out of scope) |
-| Chart / image digests | NOT_PINNED |
 
-Next steps for adoption: per unit, apply the matching CI change candidates, run fmt,
-validate and the affected native and mock tests, add native tests for the new `vpc`
-and `eks_platform` inputs, review the offline plan for address stability (DEV must
-show no change for units 2, 4, 9 and 12 with default inputs), pin chart and image
-digests, then open a scoped PR with Owner approval.
+Next steps for adoption: per unit, apply the CI patches, run fmt, validate and the
+affected native and mock tests, review the offline plan for address stability (DEV
+must show no change with default inputs), then open a scoped PR with Owner approval.
