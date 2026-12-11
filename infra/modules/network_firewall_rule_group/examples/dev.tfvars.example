@@ -1,0 +1,19 @@
+# DEV candidate: HOME_NET is the DEV vpc_cidr (infra/services/dev/ca-central-1/network/terraform.tfvars).
+name_prefix    = "project-dev"
+home_net_cidrs = ["10.40.0.0/16"]
+kms_key_arn    = null # AWS owned key
+# Candidate domains are the registries of the pinned images in
+# kubernetes/gitops/pins.preimplementation.json. AWS service traffic uses the VPC
+# interface/gateway endpoints and is not listed. Registry blob redirect hosts are
+# not assumed: confirm them from the firewall ALERT log before enforcing, or mirror
+# images into ECR (pull-through cache over the ECR endpoints) and drop the entries.
+allowed_domains = [
+  "registry.k8s.io",
+  "public.ecr.aws",
+  "quay.io",
+  "ghcr.io",
+  "docker.io",
+  "registry-1.docker.io",
+  "docker.elastic.co",
+  "registry.datadoghq.com",
+]
