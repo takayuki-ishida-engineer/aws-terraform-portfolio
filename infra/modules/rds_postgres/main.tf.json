@@ -116,6 +116,10 @@
         "resource_arn": "${try(aws_db_instance.this[\"candidate\"].arn, aws_rds_cluster.aurora[\"candidate\"].arn, null)}",
         "backup_mode": "${try(var.configuration.backup_mode, null)}"
       }
+    },
+    "iam_auth_resource_id": {
+      "description": "Pre-implementation: DbiResourceId (RDS) or cluster resource ID (Aurora) for rds-db:connect ARNs (infra/modules/workload_identity). Not part of the database-ref interface payload.",
+      "value": "${try(aws_db_instance.this[\"candidate\"].resource_id, aws_rds_cluster.aurora[\"candidate\"].cluster_resource_id, null)}"
     }
   },
   "locals": {

@@ -38,3 +38,10 @@ module "database_access" {
 output "database_access_candidate" {
   value = { for k, m in module.database_access : k => { db_subnet_group_name = m.db_subnet_group_name, security_group_id = m.security_group_id, parameter_group_name = m.parameter_group_name, client_tls_contract = m.client_tls_contract } }
 }
+
+# IAM database authentication hand-off for infra/modules/workload_identity
+# (platform-addons root input workload_identity.database_iam_auth.resource_id). Null
+# while the database configuration stays null.
+output "database_iam_auth_resource_id_candidate" {
+  value = module.rds_postgres.iam_auth_resource_id
+}
