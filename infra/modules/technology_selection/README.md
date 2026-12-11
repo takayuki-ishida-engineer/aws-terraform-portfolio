@@ -49,11 +49,16 @@ RDS in PROD is allowed (OR) and reported in `deviations_from_environment_default
 `technology_selection_reference` (interface_version 1 + sha256), `modes`,
 `or_implementation` (status per value: `repository_module`,
 `repository_closed_draft`, `repository_module_new_use`,
-`preimplementation_module`, `reference_only`, `not_selected`),
+`preimplementation_module`, `preimplementation_manifest`,
+`preimplementation_blocked`, `reference_only`, `not_selected`),
 `reference_only_selections`, `deviations_from_environment_default`,
 `addon_candidates` and the constant `activation` (`activation_permitted = false`).
 
 `reference_only` values have no repository implementation. None is invented;
 each needs an integration contract, edition / hosting decision and evidence.
+Remaining `reference_only` values: `splunk_appdynamics` (no maintained official chart)
+and `sumo_logic_cloud_siem` (the Firehose endpoint carries the token in the URL).
+`preimplementation_blocked` values (`new_relic`, `splunk_observability_cloud`) have a
+confirmed chart version but no confirmed values schema.
 
 Examples for STG and PROD are in `examples/`.

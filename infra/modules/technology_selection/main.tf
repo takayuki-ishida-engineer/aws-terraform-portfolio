@@ -95,37 +95,40 @@ locals {
   # Where the repository already holds design or Closed Draft source for a value.
   # "reference_only" means no repository implementation exists and none is
   # invented here: an integration contract and evidence are required first.
+  # "preimplementation_module" / "preimplementation_manifest" point at local-branch
+  # candidates (not activated); "preimplementation_blocked" records a candidate whose
+  # chart version is known but whose values could not be confirmed from a primary source.
   implementation_catalog = {
     cloudwatch_application_signals = { status = "repository_closed_draft", source = "kubernetes/addons/cloudwatch-observability" }
     datadog                        = { status = "repository_closed_draft", source = "kubernetes/addons/datadog" }
-    dynatrace                      = { status = "reference_only", source = null }
-    new_relic                      = { status = "reference_only", source = null }
-    splunk_observability_cloud     = { status = "reference_only", source = null }
+    dynatrace                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/dynakube.template.yaml" }
+    new_relic                      = { status = "preimplementation_blocked", source = "kubernetes/gitops/alternatives/alternatives.candidate.json" }
+    splunk_observability_cloud     = { status = "preimplementation_blocked", source = "kubernetes/gitops/alternatives/alternatives.candidate.json" }
     splunk_appdynamics             = { status = "reference_only", source = null }
     unselected                     = { status = "not_selected", source = null }
     amazon_opensearch              = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
-    elastic_stack                  = { status = "reference_only", source = null }
-    splunk                         = { status = "reference_only", source = null }
+    elastic_stack                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
+    splunk                         = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
     eks_argocd_capability          = { status = "repository_closed_draft", source = "infra/modules/argocd_capability" }
-    flux_cd                        = { status = "reference_only", source = null }
+    flux_cd                        = { status = "preimplementation_manifest", source = "kubernetes/gitops/flux" }
     amazon_ecr                     = { status = "repository_module", source = "infra/modules/ecr_repository" }
-    jfrog_artifactory              = { status = "reference_only", source = null }
+    jfrog_artifactory              = { status = "preimplementation_module", source = "infra/modules/artifactory_repositories" }
     amazon_msk                     = { status = "repository_closed_draft", source = "infra/modules/msk_cluster" }
-    self_managed_kafka             = { status = "reference_only", source = null }
+    self_managed_kafka             = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/strimzi/kafka.template.yaml" }
     amazon_managed_prometheus      = { status = "repository_closed_draft", source = "infra/modules/amp_workspace" }
     self_managed_prometheus        = { status = "repository_closed_draft", source = "kubernetes/addons/prometheus" }
     self_managed_grafana           = { status = "repository_closed_draft", source = "kubernetes/addons/grafana" }
     amazon_managed_grafana         = { status = "preimplementation_module", source = "infra/modules/managed_grafana" }
     aws_secrets_manager            = { status = "repository_module", source = "infra/modules/secrets_manager" }
-    hashicorp_vault                = { status = "reference_only", source = null }
+    hashicorp_vault                = { status = "preimplementation_module", source = "infra/modules/vault_aws_dependencies" }
     rds_postgresql                 = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
     aurora_postgresql              = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
     amazon_opensearch_service      = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
-    elasticsearch                  = { status = "reference_only", source = null }
-    splunk_enterprise_security     = { status = "reference_only", source = null }
-    elastic_security               = { status = "reference_only", source = null }
+    elasticsearch                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
+    splunk_enterprise_security     = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
+    elastic_security               = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
     sumo_logic_cloud_siem          = { status = "reference_only", source = null }
-    datadog_cloud_siem             = { status = "reference_only", source = null }
+    datadog_cloud_siem             = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
   }
 
   or_implementation = { for capability, value in local.or_selection : capability => merge({ value = value }, local.implementation_catalog[value]) }
