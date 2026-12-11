@@ -30,6 +30,8 @@ module "eks_platform" {
   addon_versions                    = var.addon_versions
   cluster_kms_key_arn               = var.cluster_kms_key_arn
   deletion_protection               = var.deletion_protection
+  pod_identity_agent_addon_version  = var.pod_identity_agent_addon_version
+  ebs_csi_driver                    = var.ebs_csi_driver
   tags                              = var.tags
   default_tags                      = local.default_tags
 }

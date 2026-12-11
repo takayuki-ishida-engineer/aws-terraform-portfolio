@@ -317,3 +317,13 @@ and complete verified cleanup within 72 hours. No exercise-created charge-genera
 resource may remain. The unchanged Secrets Manager 30-day recovery scenario blocker
 is not solved by this module. Source/local CI success does not authorize merge,
 AWS deployment or the next phase.
+
+## Pre-implementation: optional EKS add-ons (local branch)
+
+`addons_variables.tf` passes `pod_identity_agent_addon_version` and `ebs_csi_driver` to
+`eks_platform`. Both are **Root Override** inputs that must stay `null` here (a
+null-only validation), so no add-on, role or association is created and the
+activation state is unchanged. Once authorized, the add-on versions come from the EKS
+DescribeAddonVersions API for the cluster's Kubernetes version, and the encrypted gp3
+StorageClass `kubernetes/platform-storage/storageclass-gp3.template.yaml` uses the
+same KMS key as `ebs_csi_driver.kms_key_arn`. Output: `ebs_csi_driver_candidate`.
