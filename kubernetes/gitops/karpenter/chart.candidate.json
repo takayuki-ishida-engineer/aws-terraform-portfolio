@@ -1,0 +1,26 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "chart": {
+    "name": "karpenter",
+    "reference": "oci://public.ecr.aws/karpenter/karpenter",
+    "version": "1.15.4",
+    "evidence": [
+      "https://github.com/aws/karpenter-provider-aws/releases (v1.15.4 marked Latest, read 2026-12-11)",
+      "https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/ (KARPENTER_VERSION=1.15.4, Pod Identity for managed node groups)",
+      "https://raw.githubusercontent.com/aws/karpenter-provider-aws/v1.15.4/website/content/en/preview/getting-started/getting-started-with-karpenter/cloudformation.yaml"
+    ],
+    "chart_blob_sha256": null,
+    "rendered_manifest_sha256": null,
+    "signature": "cosign verify per the official guide; digest not yet pinned"
+  },
+  "namespace": "kube-system",
+  "service_account": "karpenter",
+  "identity": "EKS Pod Identity (infra/modules/karpenter_controller aws_eks_pod_identity_association)",
+  "values_files": ["values.yaml", "values-controller.template.yaml"],
+  "lts_alternative": "v1.14.5 (LTS until 2027-07) if the Owner prefers an LTS line",
+  "blockers": [
+    "chart digest and rendered manifest hash are not pinned (no registry access in this task)",
+    "kubernetes/dependencies.lock.json and images.lock.json are protected and not updated"
+  ]
+}
