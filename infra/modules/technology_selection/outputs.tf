@@ -45,3 +45,8 @@ output "activation" {
   description = "Selections never change activation. Existing Closed Draft gates, Owner decisions and m2a-selection statuses stay authoritative."
   value       = { activation_permitted = false, governed_by = "existing gates and Owner decisions" }
 }
+
+output "root_bindings" {
+  description = "Root inputs and Kubernetes candidate paths that implement each selected capability (pre-implementation; nothing is activated by this output)."
+  value       = local.root_bindings
+}

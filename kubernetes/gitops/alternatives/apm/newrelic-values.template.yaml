@@ -1,0 +1,30 @@
+# Pre-implementation values for newrelic nri-bundle 9.0.3 (apm = new_relic). Keys
+# checked against the chart 9.0.3 values.yaml (2026-12-11, archive sha256 verified).
+# The license key is never a value here: global.customSecretName/customSecretLicenseKey
+# point at the Kubernetes Secret newrelic-license (key license-key), supplied outside
+# Git and Terraform (see alternatives.candidate.json credential_delivery).
+global:
+  cluster: "${cluster_name}"
+  customSecretName: newrelic-license
+  customSecretLicenseKey: license-key
+  lowDataMode: true
+newrelic-infrastructure:
+  enabled: true
+nri-metadata-injection:
+  enabled: true
+kube-state-metrics:
+  enabled: true
+nri-kube-events:
+  enabled: true
+newrelic-logging:
+  enabled: false # CloudWatch / Fluent Bit stays the log path unless selected
+newrelic-prometheus-agent:
+  enabled: false # the Prometheus collector selection owns scraping
+k8s-agents-operator:
+  enabled: false
+newrelic-pixie:
+  enabled: false
+pixie-chart:
+  enabled: false
+nr-ebpf-agent:
+  enabled: false

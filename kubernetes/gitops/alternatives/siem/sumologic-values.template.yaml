@@ -1,0 +1,15 @@
+# Pre-implementation values for sumologic 6.5.0 (siem = sumo_logic_cloud_siem, in-cluster
+# collection). Keys checked against the chart 6.5.0 values.yaml (2026-12-11, archive
+# sha256 verified). This replaces the excluded Firehose path, whose endpoint token
+# would have entered Terraform state. sumologic.envFromSecret makes the setup job read
+# SUMOLOGIC_ACCESSID and SUMOLOGIC_ACCESSKEY from the Kubernetes Secret sumo-api-secret,
+# supplied outside Git and Terraform; the installation token it creates stays in the
+# cluster. sourcelessModeAck is an Owner acknowledgement and stays false (the chart
+# requires it only for upgrades in sourceless mode).
+sumologic:
+  clusterName: "${cluster_name}"
+  envFromSecret: sumo-api-secret
+  setupEnabled: true
+  cleanupEnabled: false
+  sourcelessMode: true
+  sourcelessModeAck: false

@@ -56,9 +56,13 @@ RDS in PROD is allowed (OR) and reported in `deviations_from_environment_default
 
 `reference_only` values have no repository implementation. None is invented;
 each needs an integration contract, edition / hosting decision and evidence.
-Remaining `reference_only` values: `splunk_appdynamics` (no maintained official chart)
-and `sumo_logic_cloud_siem` (the Firehose endpoint carries the token in the URL).
-`preimplementation_blocked` values (`new_relic`, `splunk_observability_cloud`) have a
-confirmed chart version but no confirmed values schema.
+Remaining `reference_only` value: `splunk_appdynamics` (no maintained official chart).
+`new_relic`, `splunk_observability_cloud` and `sumo_logic_cloud_siem` are now
+`preimplementation_manifest`: their values were checked against the published chart
+values and reference credentials only through named Kubernetes Secrets (Sumo Logic uses
+in-cluster collection, so the Firehose URL-token path stays excluded).
+
+Output `root_bindings` maps each selected capability to the root inputs (M2a,
+null-only) and Kubernetes candidate paths that implement it.
 
 Examples for STG and PROD are in `examples/`.

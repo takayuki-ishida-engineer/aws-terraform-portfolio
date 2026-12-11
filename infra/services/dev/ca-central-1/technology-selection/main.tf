@@ -124,6 +124,9 @@ output "reference_only_selections" {
 output "deviations_from_environment_default" {
   value = module.technology_selection.deviations_from_environment_default
 }
+output "root_bindings" {
+  value = module.technology_selection.root_bindings
+}
 output "addon_candidates" {
   value = module.technology_selection.addon_candidates
 }

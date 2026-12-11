@@ -1,0 +1,26 @@
+# Pre-implementation values for splunk-otel-collector 0.166.0 (apm =
+# splunk_observability_cloud). Keys checked against the chart 0.166.0 values.yaml
+# (2026-12-11, archive sha256 verified). clusterName is intentionally unset: with
+# distribution eks the chart auto-discovers it from the cloud provider API. The access
+# token is never a value here: secret.create=false uses the existing Secret
+# splunk-otel-collector (key splunk_observability_access_token) supplied outside Git and
+# Terraform; validateSecret keeps the chart checking that key.
+splunkObservability:
+  realm: "${splunk_realm}"
+  metricsEnabled: true
+  tracesEnabled: true
+cloudProvider: aws
+distribution: eks
+environment: "${environment}"
+secret:
+  create: false
+  name: splunk-otel-collector
+  validateSecret: true
+agent:
+  enabled: true
+clusterReceiver:
+  enabled: true
+gateway:
+  enabled: false
+operator:
+  enabled: false

@@ -102,8 +102,8 @@ locals {
     cloudwatch_application_signals = { status = "repository_closed_draft", source = "kubernetes/addons/cloudwatch-observability" }
     datadog                        = { status = "repository_closed_draft", source = "kubernetes/addons/datadog" }
     dynatrace                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/dynakube.template.yaml" }
-    new_relic                      = { status = "preimplementation_blocked", source = "kubernetes/gitops/alternatives/alternatives.candidate.json" }
-    splunk_observability_cloud     = { status = "preimplementation_blocked", source = "kubernetes/gitops/alternatives/alternatives.candidate.json" }
+    new_relic                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml" }
+    splunk_observability_cloud     = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml" }
     splunk_appdynamics             = { status = "reference_only", source = null }
     unselected                     = { status = "not_selected", source = null }
     amazon_opensearch              = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
@@ -127,11 +127,56 @@ locals {
     elasticsearch                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
     splunk_enterprise_security     = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
     elastic_security               = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
-    sumo_logic_cloud_siem          = { status = "reference_only", source = null }
+    sumo_logic_cloud_siem          = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml" }
     datadog_cloud_siem             = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
   }
 
   or_implementation = { for capability, value in local.or_selection : capability => merge({ value = value }, local.implementation_catalog[value]) }
+
+  # Where each selected value is wired (pre-implementation, local branch). Root inputs
+  # are M2a null-only variables; Kubernetes paths are candidates that install nothing.
+  root_binding_catalog = {
+    cloudwatch_application_signals = ["observability.cloudwatch_observability_addon"]
+    datadog                        = ["kubernetes/gitops/alternatives/apm/datadog-agent.template.yaml"]
+    dynatrace                      = ["kubernetes/gitops/alternatives/apm/dynakube.template.yaml"]
+    new_relic                      = ["kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml"]
+    splunk_observability_cloud     = ["kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml"]
+    splunk_appdynamics             = []
+    unselected                     = []
+    amazon_opensearch              = ["infra/modules/opensearch (no root wiring in this pass)"]
+    elastic_stack                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
+    splunk                         = ["observability.log_stream_forwarder"]
+    eks_argocd_capability          = ["platform-addons.configuration.argocd_capability", "kubernetes/gitops/argocd"]
+    flux_cd                        = ["kubernetes/gitops/flux"]
+    amazon_ecr                     = ["registry.module.repositories"]
+    jfrog_artifactory              = ["artifactory.artifactory_repositories"]
+    amazon_msk                     = ["data-streaming.configuration.msk_cluster"]
+    self_managed_kafka             = ["kubernetes/gitops/alternatives/strimzi/kafka.template.yaml"]
+    amazon_managed_prometheus      = ["observability.configuration.amp_workspace", "observability.amp_ingest_identity"]
+    self_managed_prometheus        = ["kubernetes/addons/prometheus"]
+    self_managed_grafana           = ["kubernetes/addons/grafana"]
+    amazon_managed_grafana         = ["observability.managed_grafana"]
+    aws_secrets_manager            = ["platform-addons.workload_identity", "kubernetes/addons/secrets-store-csi", "kubernetes/apps/sample-api/components/secrets-aws"]
+    hashicorp_vault                = ["platform-addons.vault_aws_dependencies", "vault-config.vault_platform_config", "kubernetes/gitops/vault", "kubernetes/apps/sample-api/components/secrets-vault"]
+    rds_postgresql                 = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
+    aurora_postgresql              = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
+    amazon_opensearch_service      = ["infra/modules/opensearch (no root wiring in this pass)"]
+    elasticsearch                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
+    splunk_enterprise_security     = ["observability.log_stream_forwarder"]
+    elastic_security               = ["observability.log_stream_forwarder"]
+    sumo_logic_cloud_siem          = ["kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml"]
+    datadog_cloud_siem             = ["observability.log_stream_forwarder"]
+  }
+
+  root_bindings = merge(
+    { for capability, value in local.or_selection : capability => local.root_binding_catalog[value] },
+    {
+      prometheus_collector      = var.prometheus_collector ? ["kubernetes/addons/prometheus", "kubernetes/apps/sample-api/components/metrics"] : []
+      opentelemetry_adot        = var.opentelemetry_adot ? ["kubernetes/addons/adot"] : []
+      pagerduty                 = var.pagerduty ? ["kubernetes/gitops/alternatives/pagerduty/alertmanagerconfig.template.yaml"] : []
+      vault_dynamic_credentials = var.vault_dynamic_credentials ? ["vault-config.vault_platform_config.database_secrets"] : []
+    }
+  )
 
   # Kubernetes add-on candidates implied by the selection. Each candidate keeps its
   # own m2a-selection.json status (BLOCKED, install=false); this list never installs.

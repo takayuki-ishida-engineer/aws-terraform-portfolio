@@ -1,14 +1,16 @@
 {
   "status": "PREIMPLEMENTATION_CANDIDATE",
   "install": false,
-  "note": "Technology Selection ALT / AND / OPTIONAL implementations outside the AWS-managed defaults. Versions were read from the vendors' official release pages on 2026-12-11; digests are not pinned and the protected kubernetes lock files are not updated. Credentials are always Kubernetes Secrets synced from the selected secrets backend, never Git or Terraform values. HTTPS Helm repository URLs are the vendors' publicly documented repositories but were not re-read in this task; confirm them with the version and digest before adoption.",
+  "note": "Technology Selection ALT / AND / OPTIONAL implementations outside the AWS-managed defaults. Chart versions, archive sha256 values and values keys were checked against the vendors' published charts on 2026-12-11 (kubernetes/gitops/pins.preimplementation.json). The protected kubernetes lock files are not updated. Credentials are always Kubernetes Secrets referenced by name, never Git or Terraform values.",
   "entries": [
     {
       "selection": "event_streaming = self_managed_kafka",
       "chart": {
         "name": "strimzi-kafka-operator",
         "reference": "oci://quay.io/strimzi-helm/strimzi-kafka-operator",
-        "version": "1.3.1"
+        "version": "1.3.1",
+        "oci_manifest_digest": "sha256:f50e7cc433b2ba5e271798ff41f239b2dbbf1257d610580ff2fa1acd71a6fd80",
+        "chart_layer_digest": "sha256:a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe"
       },
       "manifests": [
         "strimzi/kafka.template.yaml"
@@ -19,7 +21,7 @@
       ],
       "blockers": [
         "Kafka client authentication and KafkaUser/KafkaTopic ownership are not designed",
-        "EBS storage class and backup are environment decisions"
+        "storage uses the encrypted gp3 class (kubernetes/platform-storage); backup remains an environment decision"
       ]
     },
     {
@@ -27,7 +29,10 @@
       "chart": {
         "name": "eck-operator",
         "reference": "oci://docker.elastic.co/eck-charts/eck-operator",
-        "version": "3.6.0"
+        "version": "3.6.0",
+        "oci_manifest_digest": "sha256:915db5855afc861080997065361df182969ebb9fd0478fa67e3875e3457b32ce",
+        "chart_layer_digest": null,
+        "verification": "MANIFEST_ONLY: the chart blob request returned HTTP 400, archive not verified"
       },
       "manifests": [
         "eck/elastic.template.yaml"
@@ -47,7 +52,14 @@
       "chart": {
         "name": "datadog-operator",
         "repository": "https://helm.datadoghq.com",
-        "version": null
+        "version": "2.33.0",
+        "app_version": "1.32.0",
+        "chart_blob_sha256": "e3e03573657cb97c880f650443f9ac9a0bc3bc8d17ee828076edd9eec808f841",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        },
+        "image": "registry.datadoghq.com/operator:1.32.0 (index digest in pins.preimplementation.json; the chart checks tag compatibility, so the digest is enforced through the lock entry, not tag@digest)"
       },
       "manifests": [
         "apm/datadog-agent.template.yaml"
@@ -63,8 +75,8 @@
         "https://github.com/DataDog/datadog-operator/blob/main/docs/configuration.v2alpha1.md"
       ],
       "blockers": [
-        "the datadog-operator chart version was not confirmed from a primary source; existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED",
-        "Datadog site and account contract"
+        "Datadog site and account contract",
+        "existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED until the Owner selects apm = datadog"
       ]
     },
     {
@@ -72,7 +84,9 @@
       "chart": {
         "name": "dynatrace-operator",
         "reference": "oci://public.ecr.aws/dynatrace/dynatrace-operator",
-        "version": "1.11.1"
+        "version": "1.11.1",
+        "oci_manifest_digest": "sha256:b524fa6d747f76c46866a8bd17fc82e18c62aac0a72189897871a2f084a5f1a4",
+        "chart_layer_digest": "sha256:9a47232f2bb40f6fcdf2d2489568928dd8cea93202660768031eb7dc5be955c3"
       },
       "manifests": [
         "apm/dynakube.template.yaml"
@@ -95,18 +109,29 @@
       "chart": {
         "name": "nri-bundle",
         "repository": "https://helm-charts.newrelic.com",
-        "version": "9.0.3"
+        "version": "9.0.3",
+        "chart_blob_sha256": "fbffe4663d0489a6dbb2966e8354991c91f2c0633d858da40cdf62738a389e4d",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
       },
-      "manifests": [],
+      "manifests": [
+        "apm/newrelic-values.template.yaml"
+      ],
       "secret_contract": {
-        "description": "license key Secret referenced through the chart's custom secret values"
+        "name": "newrelic-license",
+        "keys": [
+          "license-key"
+        ],
+        "values": "global.customSecretName / global.customSecretLicenseKey"
       },
       "evidence": [
         "https://github.com/newrelic/helm-charts/releases (nri-bundle-9.0.3)"
       ],
       "blockers": [
-        "values were not written: the custom-secret value names were not confirmed from the chart's values.yaml in this task",
-        "New Relic account and region"
+        "New Relic account, region and license key (external contract)",
+        "per-subchart image digests are not pinned"
       ]
     },
     {
@@ -114,16 +139,31 @@
       "chart": {
         "name": "splunk-otel-collector",
         "repository": "https://signalfx.github.io/splunk-otel-collector-chart",
-        "version": "0.166.0"
+        "version": "0.166.0",
+        "chart_blob_sha256": "8f1894f21e96302976b52baff9f558cda24330611112efdea2dd6aa9d4d790d8",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
       },
-      "manifests": [],
+      "manifests": [
+        "apm/splunk-otel-values.template.yaml"
+      ],
       "evidence": [
         "https://github.com/signalfx/splunk-otel-collector-chart/releases (0.166.0)"
       ],
       "blockers": [
-        "values were not written: realm, access-token Secret and distribution values need confirmation against the 0.166.0 values.yaml",
-        "Splunk Observability Cloud contract"
-      ]
+        "Splunk Observability Cloud realm and access token (external contract)",
+        "cluster name auto-discovery needs ec2:DescribeInstances from the collector; with IMDS hop limit 1 on nodes set clusterName explicitly instead (chart guidance for non-auto-discovery)",
+        "collector image digests are not pinned"
+      ],
+      "secret_contract": {
+        "name": "splunk-otel-collector",
+        "keys": [
+          "splunk_observability_access_token"
+        ],
+        "values": "secret.create=false, secret.name"
+      }
     },
     {
       "selection": "apm = splunk_appdynamics",
@@ -139,12 +179,31 @@
       "chart": {
         "name": "sumologic",
         "repository": "https://sumologic.github.io/sumologic-kubernetes-collection",
-        "version": "6.5.0"
+        "version": "6.5.0",
+        "chart_blob_sha256": "0bc2c8a93c8546742449fea681cb0586da770797ef69e51d4717dc392acc08b9",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
       },
-      "manifests": [],
+      "manifests": [
+        "siem/sumologic-values.template.yaml"
+      ],
       "blockers": [
-        "the Firehose path is excluded (token in URL would enter State)",
-        "in-cluster collection values and access-key Secret contract were not confirmed in this task"
+        "Sumo Logic account, access ID/key and Cloud SIEM entitlement (external contract)",
+        "sourcelessModeAck is an Owner acknowledgement before upgrades",
+        "the chart setup job calls the Sumo Logic API from the cluster; its egress must be in the Network Firewall allowlist"
+      ],
+      "secret_contract": {
+        "name": "sumo-api-secret",
+        "keys": [
+          "SUMOLOGIC_ACCESSID",
+          "SUMOLOGIC_ACCESSKEY"
+        ],
+        "values": "sumologic.envFromSecret"
+      },
+      "resolved": [
+        "secret in Terraform state: the Firehose URL-token path stays excluded; in-cluster collection reads the access key from a Kubernetes Secret"
       ]
     },
     {
@@ -152,12 +211,17 @@
       "chart": {
         "name": "swo-k8s-collector",
         "repository": "https://helm.solarwinds.com",
-        "version": "5.3.1"
+        "version": "5.3.1",
+        "chart_blob_sha256": "e7a5a2756d3322170f9f712dc417a36f019a0285d871c2a44d8326936407c8f0",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
       },
       "manifests": [],
       "blockers": [
         "OPTIONAL: only when hybrid, network or data-center scope exists; no such scope is defined",
-        "values and token Secret contract not confirmed in this task"
+        "chart 5.3.1 values expose otel.api_token as a plain value (a Secret is created from it); a reference to a pre-existing Secret was not found in values.yaml, so no values file is written"
       ]
     },
     {
@@ -194,5 +258,9 @@
         "image pull from EKS needs a registry credential or a pull-through design; ECR remains the default"
       ]
     }
-  ]
+  ],
+  "credential_delivery": {
+    "aws_secrets_manager": "The operator registers the vendor credential in Secrets Manager (approach A) and creates the named Kubernetes Secret from it from an approved workstation; no controller or Terraform reads the value.",
+    "hashicorp_vault": "A VaultStaticSecret (kubernetes/gitops/vault/app-secret-sync.template.yaml pattern) syncs the vendor credential from KV v2 into the named Kubernetes Secret."
+  }
 }
