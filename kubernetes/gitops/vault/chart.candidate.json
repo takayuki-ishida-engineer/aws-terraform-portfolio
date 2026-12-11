@@ -54,7 +54,7 @@
     "Vault license: Vault 1.15+ is BUSL-1.1; Owner license acceptance is required before adoption",
     "initialization (vault operator init) produces recovery keys and a root token outside Terraform; the custody procedure is not defined",
     "Vault provider authentication needs a Vault token supplied outside the repository",
-    "rendered manifest hashes are not computed and the protected kubernetes lock files are not updated (CI patch candidates in docs/preimplementation/ci-patches/)"
+    "rendered manifest hashes are not computed; the runtime lock files stay unchanged and the pins are kept in kubernetes/gitops/pins.preimplementation.json"
   ],
   "images": "kubernetes/gitops/pins.preimplementation.json (vault entries)",
   "resolved": [

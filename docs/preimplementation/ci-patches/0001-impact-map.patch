@@ -1,0 +1,80 @@
+--- a/scripts/ci/impact_map.json
++++ b/scripts/ci/impact_map.json
+@@ -446,6 +446,15 @@
+       ],
+       "steps": [],
+       "reason": "Classifies exact draft data, operations, AMI and admission paths. High-risk Full mode remains required; their FU checks need independently qualified registration."
++    },
++    {
++      "id": "preimplementation-candidates",
++      "paths": [
++        "cicd/**",
++        "docs/preimplementation/**"
++      ],
++      "steps": [],
++      "reason": "Inert pre-implementation candidates: tool configuration, a workflow candidate outside .github and CI patch files. No step reads them; adopting one into .github/**, scripts/ci/** or tests/** is a separate high-risk CI change."
+     }
+   ],
+   "high_risk": {
+@@ -494,20 +503,35 @@
+       "infra/**/*.tf.json"
+     ],
+     "terraform-security-boundary": [
++      "infra/modules/amp_ingest_identity/main.tf",
+       "infra/modules/api_gateway_http/main.tf",
+       "infra/modules/api_gateway_rest/main.tf",
++      "infra/modules/cloudwatch_observability_addon/main.tf",
+       "infra/modules/cognito_auth/main.tf",
++      "infra/modules/database_access/main.tf",
+       "infra/modules/developer_access/main.tf",
+       "infra/modules/ecr_repository/main.tf",
+       "infra/modules/eks_platform/cluster.tf",
++      "infra/modules/eks_platform/storage.tf",
++      "infra/modules/karpenter_controller/main.tf",
++      "infra/modules/log_stream_forwarder/main.tf",
++      "infra/modules/managed_grafana/main.tf",
+       "infra/modules/private_ingress/main.tf",
+       "infra/modules/s3_artifact_bucket/main.tf",
+       "infra/modules/secrets_manager/main.tf",
+       "infra/modules/tfstate_bucket/main.tf",
++      "infra/modules/vault_aws_dependencies/main.tf",
++      "infra/modules/vpc/database_subnets.tf",
++      "infra/modules/vpc/dynamodb_endpoint.tf",
+       "infra/modules/vpc/endpoints.tf",
++      "infra/modules/vpc/inspection.tf",
+       "infra/modules/vpc/main.tf",
+       "infra/modules/vpc/routing.tf",
+-      "infra/services/dev/ca-central-1/developer-access/main.tf"
++      "infra/modules/workload_identity/main.tf",
++      "infra/services/dev/ca-central-1/artifactory/main.tf",
++      "infra/services/dev/ca-central-1/cost-guardrails/main.tf",
++      "infra/services/dev/ca-central-1/developer-access/main.tf",
++      "infra/services/dev/ca-central-1/vault-config/main.tf"
+     ],
+     "claude-code-harness": [
+       "CLAUDE.md",
+@@ -595,6 +619,23 @@
+     "infra/stacks/data-warehouse": ["integration_contracts"],
+     "infra/stacks/serverless-api": [
+       "root_integration"
+-    ]
++    ],
++    "infra/modules/amp_ingest_identity": [],
++    "infra/modules/artifactory_repositories": [],
++    "infra/modules/cloudwatch_observability_addon": [],
++    "infra/modules/cost_guardrails": [],
++    "infra/modules/database_access": [],
++    "infra/modules/karpenter_controller": [],
++    "infra/modules/log_stream_forwarder": [],
++    "infra/modules/managed_grafana": [],
++    "infra/modules/network_firewall_rule_group": [],
++    "infra/modules/technology_selection": [],
++    "infra/modules/vault_aws_dependencies": [],
++    "infra/modules/vault_platform_config": [],
++    "infra/modules/workload_identity": [],
++    "infra/services/dev/ca-central-1/artifactory": [],
++    "infra/services/dev/ca-central-1/cost-guardrails": [],
++    "infra/services/dev/ca-central-1/technology-selection": [],
++    "infra/services/dev/ca-central-1/vault-config": []
+   }
+ }

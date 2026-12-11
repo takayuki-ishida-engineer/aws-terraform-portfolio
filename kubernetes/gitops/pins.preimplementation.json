@@ -1,6 +1,6 @@
 {
   "status": "PREIMPLEMENTATION_PIN_RECORD",
-  "purpose": "Digest pins for the pre-implementation chart and image candidates. Input for the protected kubernetes/dependencies.lock.json and kubernetes/images.lock.json patches (docs/preimplementation/ci-patches/). Not a lock file and not read by CI.",
+  "purpose": "Digest pins for the pre-implementation chart and image candidates. Kept apart from the protected kubernetes/dependencies.lock.json and kubernetes/images.lock.json, whose chart set and hashes are bound into the runtime contract v5 evidence; adoption into a separate add-on lock with vendored archives is a later supply-chain change. Verified with docs/preimplementation/ci-patches/tools/verify_pins.py. Not a lock file and not read by CI.",
   "observed": {
     "at": "2026-12-11",
     "method": "anonymous read-only HTTPS GET of the public registry or Helm index; sha256 of the fetched bytes compared with the published digest"

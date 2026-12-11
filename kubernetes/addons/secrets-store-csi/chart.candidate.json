@@ -31,7 +31,7 @@
     "Per-application read access comes from infra/modules/workload_identity (Pod Identity role scoped to the listed secret ARNs)."
   ],
   "blockers": [
-    "kubernetes/dependencies.lock.json and the vendored archive are protected; the lock entry is a CI patch candidate (docs/preimplementation/ci-patches/)",
+    "kubernetes/dependencies.lock.json is bound to the runtime contract v5 evidence and stays unchanged; the pin is kept in kubernetes/gitops/pins.preimplementation.json for a later add-on lock with a vendored archive",
     "rendered manifest hash needs the reviewed renderer and is not computed"
   ]
 }

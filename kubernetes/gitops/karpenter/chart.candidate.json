@@ -30,6 +30,6 @@
   "lts_alternative": "v1.14.5 (LTS until 2027-07) if the Owner prefers an LTS line",
   "blockers": [
     "rendered manifest hash needs the reviewed renderer and is not computed",
-    "kubernetes/dependencies.lock.json and images.lock.json are protected; entries are CI patch candidates (docs/preimplementation/ci-patches/)"
+    "kubernetes/dependencies.lock.json and images.lock.json are bound to the runtime contract v5 evidence and stay unchanged; pins are kept in kubernetes/gitops/pins.preimplementation.json for a later add-on lock"
   ]
 }

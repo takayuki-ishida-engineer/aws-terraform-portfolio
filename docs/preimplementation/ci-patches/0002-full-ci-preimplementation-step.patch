@@ -1,0 +1,208 @@
+--- a/.github/workflows/terraform-offline-ci.yml
++++ b/.github/workflows/terraform-offline-ci.yml
+@@ -1541,6 +1541,93 @@
+           MAIN_FU_PROVIDER_MIRROR=$(mktemp -d "$RUNNER_TEMP/main-fu-provider-mirror.XXXXXX")
+           trap 'rm -rf -- "$MAIN_FU_PROVIDER_MIRROR"' EXIT
+           python3 scripts/ci/integration_catalog.py run-contracts
++
++      - name: Validate pre-implementation draft modules and roots (mock plans only)
++        id: preimplementation_drafts
++        run: |
++          set -euo pipefail
++          umask 077
++          # Inert drafts: every root input defaults to null and creates nothing. Mock providers
++          # only; no credentials, State or real API. hashicorp/vault and jfrog/artifactory
++          # configurations wait for reviewed provider lock files and are not listed here.
++          aws_lock="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/platform/.terraform.lock.hcl"
++          results="$RUNNER_TEMP/preimplementation-drafts.jsonl"
++          : > "$results"
++          # configuration | lock (aws: the reviewed AWS 6.72.0 platform lock; own: committed; none: no provider) | test file
++          while IFS='|' read -r config lock filter; do
++            cd "$GITHUB_WORKSPACE/$config"
++            if [[ "$lock" == "aws" ]]; then
++              test ! -e .terraform.lock.hcl
++              cp "$aws_lock" .terraform.lock.hcl
++            fi
++            terraform init -backend=false -input=false -no-color -lockfile=readonly < /dev/null
++            terraform validate -no-color < /dev/null
++            if [[ "$lock" == "own" ]]; then
++              git diff --exit-code -- .terraform.lock.hcl
++            fi
++            set --
++            if [[ -n "$filter" ]]; then
++              set -- "-filter=$filter"
++            fi
++            if terraform test -no-color -json "$@" < /dev/null > "$RUNNER_TEMP/preimplementation-test.jsonl"; then
++              status=0
++            else
++              status=$?
++            fi
++            python3 - "$config" "$status" "$filter" "$RUNNER_TEMP/preimplementation-test.jsonl" >> "$results" <<'PY'
++          import json
++          import pathlib
++          import re
++          import sys
++
++          config, status, test_filter, events = sys.argv[1], int(sys.argv[2]), sys.argv[3], pathlib.Path(sys.argv[4])
++          files = [pathlib.Path(test_filter)] if test_filter else sorted(pathlib.Path("tests").glob("*.tftest.hcl"))
++          expected = sum(len(re.findall(r'^run\s+"', path.read_text(encoding="utf-8"), re.M)) for path in files)
++          rows = [json.loads(line) for line in events.read_text(encoding="utf-8").splitlines() if line.strip()]
++          summaries = [row.get("test_summary") or {} for row in rows if row.get("type") == "test_summary"]
++          summary = summaries[-1] if summaries else {}
++          passed = (status == 0 and len(summaries) == 1 and expected > 0 and summary.get("status") == "pass"
++                    and summary.get("passed") == expected and not any(summary.get(key) for key in ("failed", "errored", "skipped")))
++          print(json.dumps({"configuration": config, "expected_runs": expected, "summary": summary,
++                            "terraform_exit_code": status, "passed": passed}, sort_keys=True))
++          if not passed:
++              raise SystemExit("Pre-implementation draft tests failed or their run count changed: " + config)
++          PY
++          done <<'LIST'
++          infra/modules/amp_ingest_identity|aws|
++          infra/modules/cloudwatch_observability_addon|aws|
++          infra/modules/cost_guardrails|aws|
++          infra/modules/database_access|aws|
++          infra/modules/karpenter_controller|aws|
++          infra/modules/log_stream_forwarder|aws|
++          infra/modules/managed_grafana|aws|
++          infra/modules/network_firewall_rule_group|aws|
++          infra/modules/technology_selection|none|
++          infra/modules/vault_aws_dependencies|aws|
++          infra/modules/workload_identity|aws|
++          infra/services/dev/ca-central-1/cost-guardrails|aws|
++          infra/services/dev/ca-central-1/technology-selection|none|
++          infra/services/dev/ca-central-1/network-protection|own|tests/preimpl_rule_group_wiring.tftest.hcl
++          infra/services/dev/ca-central-1/platform-addons|own|tests/preimpl_identities_wiring.tftest.hcl
++          infra/services/dev/ca-central-1/observability|own|tests/preimpl_observability_wiring.tftest.hcl
++          LIST
++          cd "$GITHUB_WORKSPACE"
++          python3 - <<'PY'
++          import json
++          import os
++          import sys
++          from pathlib import Path
++
++          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"] + "/scripts/ci"); from expected_counts import load
++          rows = [json.loads(line) for line in Path(os.environ["RUNNER_TEMP"], "preimplementation-drafts.jsonl").read_text().splitlines()]
++          expected = load("preimplementation_drafts")
++          observed = {"configurations": len(rows), "native_tests": sum(row["expected_runs"] for row in rows)}
++          if not all(row["passed"] for row in rows) or len({row["configuration"] for row in rows}) != len(rows) or observed != expected:
++              raise SystemExit("Pre-implementation draft evidence or counts changed; independent review required.")
++          print("Pre-implementation draft verification:", json.dumps(observed))
++          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
++              output.write(f"passed={observed['native_tests']}\n")
++          PY
+
+       - name: Summarize actual validation results
+         id: summary
+@@ -1598,6 +1685,8 @@
+           REGISTRY_PASSED: ${{ steps.registry.outputs.passed }}
+           DEVELOPER_ACCESS_RESULT: ${{ steps.developer_access.outcome }}
+           DEVELOPER_ACCESS_PASSED: ${{ steps.developer_access.outputs.passed }}
++          PREIMPLEMENTATION_RESULT: ${{ steps.preimplementation_drafts.outcome }}
++          PREIMPLEMENTATION_PASSED: ${{ steps.preimplementation_drafts.outputs.passed }}
+         run: |
+           set -euo pipefail
+           # The trigger record (event, pull request, exact HEAD, base main, tested tree and binding)
+@@ -1641,6 +1730,7 @@
+             ("DEV State bucket module/bootstrap root plans/mutations", "TFSTATE_RESULT", os.environ.get("TFSTATE_PASSED", "")),
+             ("DEV private ECR registry module/root plans/image lock/mutations", "REGISTRY_RESULT", os.environ.get("REGISTRY_PASSED", "")),
+             ("Developer access module/root plans/mutations", "DEVELOPER_ACCESS_RESULT", os.environ.get("DEVELOPER_ACCESS_PASSED", "")),
++            ("Pre-implementation draft modules/roots mock plans (inert by default, nothing activated)", "PREIMPLEMENTATION_RESULT", os.environ.get("PREIMPLEMENTATION_PASSED", "")),
+             ("Committed DEV values mock plans/local workflow preflight/backend examples", "COMMITTED_VALUES_RESULT", ""),
+             ("Toolkit offline self-tests/export/dry-run", "TOOLKIT_RESULT", os.environ.get("TOOLKIT_PASSED", "")),
+           ]
+--- a/scripts/ci/impact_map.json
++++ b/scripts/ci/impact_map.json
+@@ -32,7 +32,8 @@
+       "developer_access",
+       "committed_values",
+       "toolkit",
+-      "integration_contracts"
++      "integration_contracts",
++      "preimplementation_drafts"
+     ],
+     "shard_contracts": [
+       "emulator_contracts_unit",
+@@ -123,7 +124,8 @@
+       "emulator_contracts_rehearsal",
+       "emulator_contracts_ledger_tests",
+       "emulator_contracts_ledger_check",
+-      "integration_contracts"
++      "integration_contracts",
++      "preimplementation_drafts"
+     ]
+   },
+   "companions": {
+@@ -605,10 +607,10 @@
+     "infra/services/dev/ca-central-1/ec2-service": [],
+     "infra/services/dev/ca-central-1/edge": [],
+     "infra/services/dev/ca-central-1/kms": [],
+-    "infra/services/dev/ca-central-1/network-protection": [],
+-    "infra/services/dev/ca-central-1/observability": [],
++    "infra/services/dev/ca-central-1/network-protection": ["preimplementation_drafts"],
++    "infra/services/dev/ca-central-1/observability": ["preimplementation_drafts"],
+     "infra/services/dev/ca-central-1/ops-automation": [],
+-    "infra/services/dev/ca-central-1/platform-addons": [],
++    "infra/services/dev/ca-central-1/platform-addons": ["preimplementation_drafts"],
+     "infra/services/dev/ca-central-1/security-baseline": [],
+     "infra/stacks/security": ["integration_contracts"],
+     "infra/stacks/platform-addons": ["integration_contracts"],
+@@ -620,22 +622,22 @@
+     "infra/stacks/serverless-api": [
+       "root_integration"
+     ],
+-    "infra/modules/amp_ingest_identity": [],
++    "infra/modules/amp_ingest_identity": ["preimplementation_drafts"],
+     "infra/modules/artifactory_repositories": [],
+-    "infra/modules/cloudwatch_observability_addon": [],
+-    "infra/modules/cost_guardrails": [],
+-    "infra/modules/database_access": [],
+-    "infra/modules/karpenter_controller": [],
+-    "infra/modules/log_stream_forwarder": [],
+-    "infra/modules/managed_grafana": [],
+-    "infra/modules/network_firewall_rule_group": [],
+-    "infra/modules/technology_selection": [],
+-    "infra/modules/vault_aws_dependencies": [],
++    "infra/modules/cloudwatch_observability_addon": ["preimplementation_drafts"],
++    "infra/modules/cost_guardrails": ["preimplementation_drafts"],
++    "infra/modules/database_access": ["preimplementation_drafts"],
++    "infra/modules/karpenter_controller": ["preimplementation_drafts"],
++    "infra/modules/log_stream_forwarder": ["preimplementation_drafts"],
++    "infra/modules/managed_grafana": ["preimplementation_drafts"],
++    "infra/modules/network_firewall_rule_group": ["preimplementation_drafts"],
++    "infra/modules/technology_selection": ["preimplementation_drafts"],
++    "infra/modules/vault_aws_dependencies": ["preimplementation_drafts"],
+     "infra/modules/vault_platform_config": [],
+-    "infra/modules/workload_identity": [],
++    "infra/modules/workload_identity": ["preimplementation_drafts"],
+     "infra/services/dev/ca-central-1/artifactory": [],
+-    "infra/services/dev/ca-central-1/cost-guardrails": [],
+-    "infra/services/dev/ca-central-1/technology-selection": [],
++    "infra/services/dev/ca-central-1/cost-guardrails": ["preimplementation_drafts"],
++    "infra/services/dev/ca-central-1/technology-selection": ["preimplementation_drafts"],
+     "infra/services/dev/ca-central-1/vault-config": []
+   }
+ }
+--- a/scripts/ci/expected_counts.py
++++ b/scripts/ci/expected_counts.py
+@@ -78,6 +78,7 @@
+     "developer_access_root": ["native_tests", "positive_plans", "negative_cases", "required_input_rejections",
+                               "semantic_mutations", "capture_failure_injections"],
+     "toolkit": ["tests"],
++    "preimplementation_drafts": ["configurations", "native_tests"],
+ }
+
+
+--- a/tests/expected-counts.json
++++ b/tests/expected-counts.json
+@@ -235,6 +235,10 @@
+     },
+     "toolkit": {
+       "tests": 153
++    },
++    "preimplementation_drafts": {
++      "configurations": 16,
++      "native_tests": 72
+     }
+   },
+   "approved_reductions": []
