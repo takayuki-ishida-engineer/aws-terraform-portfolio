@@ -1,0 +1,34 @@
+# Pre-implementation manifest (local branch asset, pass 9). Owner: protected bootstrap.
+# Design page 1, Admission Security frame: policy-controller + ClusterImagePolicy.
+#
+# Enforces the supply chain of cicd/github-actions/image-supply-chain.workflow-candidate.yml:
+# keyless Cosign signature from the GitHub Actions OIDC identity of the image workflow on
+# main, plus a CycloneDX SBOM attestation, both recorded in the public transparency log.
+# Applies only to namespaces labelled policy.sigstore.dev/include=true (the platform
+# namespace renderer adds the label; kubernetes/addons/policy-controller/values.yaml
+# selects on it, failurePolicy Fail).
+#
+# ${github_repository}: <owner>/<repository> of the reviewed source repository.
+# ${ecr_registry}: <account>.dkr.ecr.<region>.amazonaws.com. Both are environment inputs.
+# The webhook reads signatures with its Pod Identity role
+# (<project>-<env>-role-policy-controller, read-only ECR on the named repositories).
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: "${project}-signed-images"
+spec:
+  images:
+    - glob: "${ecr_registry}/${project}-${environment}-ecr-*"
+  mode: enforce
+  authorities:
+    - name: github-actions-keyless
+      keyless:
+        url: https://fulcio.sigstore.dev
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-supply-chain\\.yml@refs/heads/main$"
+      ctlog:
+        url: https://rekor.sigstore.dev
+      attestations:
+        - name: sbom-cyclonedx
+          predicateType: https://cyclonedx.org/bom

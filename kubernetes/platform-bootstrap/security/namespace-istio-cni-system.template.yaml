@@ -1,0 +1,19 @@
+# Pre-implementation manifest (local branch asset, pass 9). Owner: protected bootstrap.
+# The istio-cni node agent writes the CNI plugin and conflist on every node (hostPath
+# /opt/cni/bin and /etc/cni/net.d) and runs privileged, so its namespace cannot use the
+# restricted profile of kubernetes/platform-bootstrap/namespaces/render_namespace.py.
+# The exception is confined to this namespace: no workload is deployed here, and the
+# AppProject has no destination in it. The images are mirrored upstream Istio images,
+# not images signed by this repository, so the namespace is not in policy-controller
+# scope; their digests come from the private ECR mirror lock.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-cni-system
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce-version: "${psa_version}"
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/audit-version: "${psa_version}"
+    pod-security.kubernetes.io/warn: baseline
+    pod-security.kubernetes.io/warn-version: "${psa_version}"

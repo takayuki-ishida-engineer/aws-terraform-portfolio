@@ -1,0 +1,39 @@
+# Pass 9 pre-implementation values for the Istio 1.32.0 istio-cni chart
+# (github.com/istio/istio commit 19cc19624069db78ce5c6940b7be94c540eecfb0,
+# manifests/charts/istio-cni; values.yaml sha256
+# e2e19958cc00bd0045f269b8f90602331042504474bb8c58a886f747db26ca55, read 2026-12-12).
+# The chart keys are top level (the chart's _internal_defaults_do_not_set wrapper is not
+# set by users). Design page 1: istio-cni-system frame.
+#
+# Purpose: replace the privileged istio-init container (NET_ADMIN/NET_RAW in every
+# application Pod) with a node-level DaemonSet, so application Pods keep the restricted
+# Pod Security profile. Sidecar mode stays (no ambient).
+#
+# Connection: istiod must run with cni.enabled=true and the node untaint controller
+# (istiod chart 1.32.0 keys cni.enabled, taint.enabled, taint.namespace; candidate in
+# docs/preimplementation/pass9-fulfillment.md). The install-cni image must be
+# mirrored into private ECR and pinned in kubernetes/images.lock.json (protected). Until
+# that is approved, ${istio_install_cni_image} has no value and the add-on is not
+# installable.
+image: "${istio_install_cni_image}"
+global:
+  istioNamespace: istio-system
+# Amazon VPC CNI writes its conflist in the standard paths; istio-cni chains onto it.
+chained: true
+cniBinDir: /opt/cni/bin
+cniConfDir: /etc/cni/net.d
+excludeNamespaces:
+  - kube-system
+  - istio-cni-system
+repair:
+  enabled: true
+# Required outside kube-system: the chart creates a ResourceQuota that admits the
+# system-node-critical priority class.
+resourceQuotas:
+  enabled: true
+seccompProfile:
+  type: RuntimeDefault
+resources:
+  requests:
+    cpu: 100m
+    memory: 100Mi

@@ -1,0 +1,13 @@
+{
+  "fu": "C3",
+  "status": "BLOCKED",
+  "install": false,
+  "chart_blob_sha256": null,
+  "rendered_manifest_sha256": null,
+  "inputs": {
+    "namespace": "istio-cni-system",
+    "chart_source": "github.com/istio/istio@19cc19624069db78ce5c6940b7be94c540eecfb0:manifests/charts/istio-cni",
+    "image_lock": "REQUIRED: install-cni mirror entry in kubernetes/images.lock.json (protected)",
+    "istiod_values": "cni.enabled=true, taint.enabled=true, taint.namespace=istio-cni-system"
+  }
+}

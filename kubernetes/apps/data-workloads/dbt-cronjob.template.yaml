@@ -1,0 +1,157 @@
+# Pre-implementation manifests (local branch asset, pass 9). Design page 1, Data
+# Workloads frame: "dbt Job / CronJob (TBD)". Alternative runtime to the MWAA dbt task
+# (data/dags/warehouse_dbt.py) for the same dbt project (data/dbt); one runtime is
+# selected per environment so the models never run twice.
+#
+# Namespace ${project}-data is rendered by the protected bootstrap
+# (render_namespace.py: restricted Pod Security, policy.sigstore.dev/include=true).
+# Identity: EKS Pod Identity role <project>-<env>-role-dbt
+# (infra/modules/platform_addon_identities) bound to ServiceAccount ${project}-dbt; it
+# may only call redshift-serverless:GetCredentials and GetWorkgroup on one workgroup,
+# so no database password exists anywhere.
+# ${dbt_image}: digest-pinned image that contains the dbt project (data/dbt
+# m2a-artifact-contract.json: allow_mutable_image_tags = false). Never a tag.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-dbt"
+  namespace: "${project}-data"
+automountServiceAccountToken: false
+---
+# Non-secret connection profile. method: iam makes dbt-redshift request temporary
+# credentials for the Pod Identity role; the host is the workgroup endpoint reached
+# through the Redshift Serverless VPC endpoint.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "${project}-dbt-profile"
+  namespace: "${project}-data"
+data:
+  profiles.yml: |
+    portfolio_warehouse:
+      target: "${environment}"
+      outputs:
+        ${environment}:
+          type: redshift
+          method: iam
+          host: "${redshift_workgroup_endpoint}"
+          port: 5439
+          region: "${aws_region}"
+          dbname: "${redshift_database}"
+          schema: "${dbt_schema}"
+          sslmode: verify-full
+          threads: 4
+          connect_timeout: 30
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: "${project}-dbt-build"
+  namespace: "${project}-data"
+spec:
+  # Daily after the raw-to-processed Spark window; UTC so DST never shifts it.
+  # Change condition: the data freshness target in the data platform design.
+  schedule: "${dbt_schedule}"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: dbt
+            app.kubernetes.io/part-of: "${project}-data"
+        spec:
+          serviceAccountName: "${project}-dbt"
+          # Pod Identity injects credentials through the agent; no API token is needed.
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: dbt
+              image: "${dbt_image}"
+              args: ["build", "--profiles-dir", "/etc/dbt", "--project-dir", "/app", "--fail-fast"]
+              env:
+                - name: DBT_TARGET_PATH
+                  value: /tmp/target
+                - name: DBT_LOG_PATH
+                  value: /tmp/logs
+                - name: DBT_SEND_ANONYMOUS_USAGE_STATS
+                  value: "false"
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: profile
+                  mountPath: /etc/dbt
+                  readOnly: true
+                - name: scratch
+                  mountPath: /tmp
+          volumes:
+            - name: profile
+              configMap:
+                name: "${project}-dbt-profile"
+            - name: scratch
+              emptyDir:
+                sizeLimit: 1Gi
+---
+# Default deny with the minimum egress: DNS, the EKS Pod Identity agent, and HTTPS/5439
+# inside the VPC (interface endpoints for STS, eks-auth and Redshift Serverless, and the
+# workgroup endpoint). No ingress: the job serves nothing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-dbt-egress"
+  namespace: "${project}-data"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dbt
+  policyTypes: ["Ingress", "Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - protocol: TCP
+          port: 80
+    - to:
+        - ipBlock:
+            cidr: "${vpc_cidr}"
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 5439

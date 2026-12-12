@@ -1,0 +1,39 @@
+# Pre-implementation manifest (local branch asset, pass 9). Certificate source option
+# "aws_pca" for the AWS Load Balancer Controller webhook serving certificate.
+#
+# Keeps the existing runtime contract: the Secret name stays
+# aws-load-balancer-controller-tls (kubernetes/tools/render.py mounts it; validate.py
+# checks the volume), and webhook_ca_bundle becomes the Private CA chain, which is
+# stable across leaf rotations. cert-manager renews 30 days before expiry, replacing the
+# manual rotation of the local workflow material for this Secret.
+#
+# Not used for the gateway backend certificate: the REST API private integration
+# verifies the backend certificate (tls_config.insecure_skip_verification = false) and
+# API Gateway trusts only certificates from publicly trusted CAs for that check, so a
+# Private CA leaf there would fail the handshake. That certificate stays on its current
+# source.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: aws-load-balancer-controller-tls
+  namespace: kube-system
+spec:
+  secretName: aws-load-balancer-controller-tls
+  issuerRef:
+    group: awspca.cert-manager.io
+    kind: AWSPCAClusterIssuer
+    name: "${project}-pca"
+  dnsNames:
+    - "aws-load-balancer-webhook-service.kube-system.svc"
+    - "aws-load-balancer-webhook-service.kube-system.svc.cluster.local"
+  # 90 days with renewal at 60: inside the CertificateRequestPolicy maxDuration and short
+  # enough that a leaked key has limited value. Change condition: PCA short-lived mode.
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature

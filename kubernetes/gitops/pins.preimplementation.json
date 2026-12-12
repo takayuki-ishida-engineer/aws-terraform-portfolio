@@ -85,6 +85,38 @@
       "url": "https://github.com/solarwinds/swi-k8s-opentelemetry-collector/releases/download/swo-k8s-collector-5.3.1/swo-k8s-collector-5.3.1.tgz",
       "sha256": "e7a5a2756d3322170f9f712dc417a36f019a0285d871c2a44d8326936407c8f0",
       "verification": "OK"
+    },
+    {
+      "chart": "cert-manager",
+      "version": "v1.21.3",
+      "app_version": "v1.21.3",
+      "url": "https://charts.jetstack.io/charts/cert-manager-v1.21.3.tgz",
+      "sha256": "9ec67938b2981d8b333af61b3fcf53e26b4f6f5deb7ccda3de4ea116bb373a17",
+      "verification": "OK (pass 9, 2026-12-12)"
+    },
+    {
+      "chart": "cert-manager-approver-policy",
+      "version": "v0.29.0",
+      "app_version": "v0.29.0",
+      "url": "https://charts.jetstack.io/charts/cert-manager-approver-policy-v0.29.0.tgz",
+      "sha256": "26ed4380e709a6e0ef87bd9a5e4633806f66bc39896977143be17e2e4aa9d766",
+      "verification": "OK (pass 9, 2026-12-12)"
+    },
+    {
+      "chart": "aws-privateca-issuer",
+      "version": "v1.14.0",
+      "app_version": "v1.14.0",
+      "url": "https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-v1.14.0.tgz",
+      "sha256": "209f4db48c245f6c0262700bbf64e4de9221e0a82c4a829ba51484435e841a0e",
+      "verification": "OK (pass 9, 2026-12-12)"
+    },
+    {
+      "chart": "policy-controller",
+      "version": "0.10.8",
+      "app_version": "0.13.1",
+      "url": "https://github.com/sigstore/helm-charts/releases/download/policy-controller-0.10.8/policy-controller-0.10.8.tgz",
+      "sha256": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+      "verification": "OK (pass 9, 2026-12-12)"
     }
   ],
   "oci_charts": [
@@ -399,6 +431,16 @@
     "kube-prometheus-stack 96.2.1: index digest recorded in the alternatives candidates, archive not downloaded",
     "signatures (cosign / provenance) were not verified for any artifact; only content digests",
     "per-chart images that are disabled in the candidate values are not pinned; every image rendered by helm template 3.22.1 with the candidate values is digest-pinned (2026-12-12)",
-    "operand images of the Strimzi (Kafka 4.3.2) and ECK (Elastic Stack) candidates are tag-only; only the operator images are digest-pinned"
+    "operand images of the Strimzi (Kafka 4.3.2) and ECK (Elastic Stack) candidates are tag-only; only the operator images are digest-pinned",
+    "pass 9 charts (cert-manager, approver-policy, aws-privateca-issuer, policy-controller): archive sha256 compared with the published Helm index digest; images rendered by these charts are not yet pinned"
+  ],
+  "git_charts": [
+    {
+      "chart": "istio-cni",
+      "version": "1.32.0",
+      "source": "https://github.com/istio/istio/tree/19cc19624069db78ce5c6940b7be94c540eecfb0/manifests/charts/istio-cni",
+      "values_sha256": "e2e19958cc00bd0045f269b8f90602331042504474bb8c58a886f747db26ca55",
+      "verification": "values.yaml read at the pinned commit (pass 9, 2026-12-12); the istio-release Helm index was not readable anonymously, so no archive digest; package from the same commit as the vendored istiod/base/gateway 1.32.0 archives"
+    }
   ]
 }

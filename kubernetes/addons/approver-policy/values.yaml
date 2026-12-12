@@ -1,0 +1,14 @@
+# Pass 9 pre-implementation values for cert-manager-approver-policy v0.29.0 (chart pin in
+# kubernetes/gitops/pins.preimplementation.json). Keys checked against the chart's
+# values.yaml at that version.
+#
+# Approve only requests for the PCA ClusterIssuer; every other signer stays unapproved,
+# matching cert-manager's disableAutoApproval: true. The policy itself is
+# kubernetes/platform-bootstrap/security/approver-policy.template.yaml.
+replicaCount: 2
+app:
+  approveSignerNames:
+    - "awspcaclusterissuers.awspca.cert-manager.io/*"
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

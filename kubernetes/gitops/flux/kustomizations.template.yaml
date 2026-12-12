@@ -79,3 +79,31 @@ spec:
     substituteFrom:
       - kind: ConfigMap
         name: "${project}-app-substitutions"
+---
+# Pass 9: dbt CronJob (kubernetes/apps/data-workloads, Data Workloads frame). Only when
+# the environment selects the EKS dbt runtime instead of the MWAA task; the selection
+# record is the ${project}-data-substitutions ConfigMap (dbt_image digest, workgroup
+# endpoint, database, schema, schedule, vpc_cidr), which is reviewed and non-secret.
+# suspend: true until that selection is approved, so nothing reconciles by default.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "${project}-data-workloads"
+  namespace: flux-system
+spec:
+  suspend: true
+  dependsOn:
+    - name: "${project}-platform"
+  interval: 30m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: "${project}-platform"
+  path: ./kubernetes/apps/data-workloads
+  targetNamespace: "${project}-data"
+  prune: true
+  wait: true
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: "${project}-data-substitutions"
