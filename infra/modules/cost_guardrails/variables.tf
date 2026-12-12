@@ -60,7 +60,7 @@ variable "notification" {
   validation {
     condition = (var.notification.sns_topic_arn != null) != (length(var.notification.email_addresses) > 0) && (
       var.notification.sns_topic_arn == null ? true : can(regex("^arn:aws:sns:[a-z0-9-]+:${var.expected_scope.account_id}:[A-Za-z0-9_-]{1,256}$", var.notification.sns_topic_arn))
-      ) && length(var.notification.email_addresses) <= 10 && alltrue([for e in var.notification.email_addresses : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
+    ) && length(var.notification.email_addresses) <= 10 && alltrue([for e in var.notification.email_addresses : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
     error_message = "Set either a same-account SNS topic ARN or 1-10 email addresses, not both."
   }
 }

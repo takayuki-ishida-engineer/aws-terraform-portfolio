@@ -27,7 +27,7 @@ resource "aws_budgets_budget" "monthly" {
   dynamic "cost_filter" {
     for_each = var.monthly_budget.tag_filter == null ? [] : [var.monthly_budget.tag_filter]
     content {
-      name   = "TagKeyValue"
+      name = "TagKeyValue"
       # Budgets TagKeyValue format: user:<key>$<value>
       values = [format("user:%s$%s", cost_filter.value.key, cost_filter.value.value)]
     }

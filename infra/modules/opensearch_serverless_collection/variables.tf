@@ -47,11 +47,13 @@ variable "network" {
   })
   nullable = false
   validation {
-    condition = can(regex("^vpc-([0-9a-f]{8}|[0-9a-f]{17})$", var.network.vpc_id)) &&
+    condition = (
+      can(regex("^vpc-([0-9a-f]{8}|[0-9a-f]{17})$", var.network.vpc_id)) &&
       length(var.network.subnet_ids) >= 2 && length(var.network.subnet_ids) <= 6 &&
       alltrue([for id in var.network.subnet_ids : can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", id))]) &&
       length(var.network.approved_source_security_group_ids) >= 1 && length(var.network.approved_source_security_group_ids) <= 10 &&
-    alltrue([for purpose, id in var.network.approved_source_security_group_ids : can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", purpose)) && can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))])
+      alltrue([for purpose, id in var.network.approved_source_security_group_ids : can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", purpose)) && can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))])
+    )
     error_message = "network needs a VPC ID, 2-6 private subnet IDs and 1-10 approved source security groups (lowercase-hyphen purpose => sg- ID)."
   }
 }

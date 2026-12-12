@@ -65,9 +65,12 @@ variable "vpc_configuration" {
   })
   nullable = false
   validation {
-    condition = length(var.vpc_configuration.subnet_ids) >= 2 && length(var.vpc_configuration.subnet_ids) <= 6 && length(var.vpc_configuration.security_group_ids) >= 1 && length(var.vpc_configuration.security_group_ids) <= 5 &&
+    condition = (
+      length(var.vpc_configuration.subnet_ids) >= 2 && length(var.vpc_configuration.subnet_ids) <= 6 &&
+      length(var.vpc_configuration.security_group_ids) >= 1 && length(var.vpc_configuration.security_group_ids) <= 5 &&
       alltrue([for id in var.vpc_configuration.subnet_ids : can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", id))]) &&
-    alltrue([for id in var.vpc_configuration.security_group_ids : can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))])
+      alltrue([for id in var.vpc_configuration.security_group_ids : can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))])
+    )
     error_message = "vpc_configuration needs 2-6 subnet IDs and 1-5 security group IDs."
   }
 }

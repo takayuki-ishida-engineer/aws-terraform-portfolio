@@ -86,7 +86,7 @@ variable "log_stream_forwarder" {
       buffering_interval_seconds = optional(number, 300)
     }))
     backup_bucket_arn = string
-    kms_key_arn            = string
+    kms_key_arn       = string
     log_group_subscriptions = optional(map(object({
       log_group_name = string
       filter_pattern = optional(string, "")
@@ -138,18 +138,18 @@ module "log_stream_forwarder" {
   source   = "../../../../modules/log_stream_forwarder"
   for_each = var.log_stream_forwarder == null ? {} : var.log_stream_forwarder
 
-  name_prefix             = local.preimpl_name_prefix
-  purpose                 = each.key
-  expected_scope          = { account_id = var.scope.account_id, region = var.scope.region }
-  destination             = each.value.destination
-  splunk                  = each.value.splunk
-  http_endpoint           = each.value.http_endpoint
-  destination_secret_arn  = each.value.destination_secret_arn
+  name_prefix            = local.preimpl_name_prefix
+  purpose                = each.key
+  expected_scope         = { account_id = var.scope.account_id, region = var.scope.region }
+  destination            = each.value.destination
+  splunk                 = each.value.splunk
+  http_endpoint          = each.value.http_endpoint
+  destination_secret_arn = each.value.destination_secret_arn
   opensearch_serverless = each.value.opensearch_serverless == null ? null : merge(each.value.opensearch_serverless, {
     collection_arn      = module.log_analytics_collection["candidate"].collection_arn
     collection_endpoint = module.log_analytics_collection["candidate"].collection_endpoint
   })
-  backup_bucket_arn = each.value.backup_bucket_arn
+  backup_bucket_arn       = each.value.backup_bucket_arn
   kms_key_arn             = each.value.kms_key_arn
   log_group_subscriptions = each.value.log_group_subscriptions
 }

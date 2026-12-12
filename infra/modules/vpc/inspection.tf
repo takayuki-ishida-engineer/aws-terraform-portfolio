@@ -72,8 +72,8 @@ variable "inspection" {
 }
 
 locals {
-  firewall_subnets = var.inspection == null ? {} : var.inspection.firewall_subnets
-  firewall_azs     = toset([for subnet in values(local.firewall_subnets) : subnet.availability_zone])
+  firewall_subnets   = var.inspection == null ? {} : var.inspection.firewall_subnets
+  firewall_azs       = toset([for subnet in values(local.firewall_subnets) : subnet.availability_zone])
   firewall_key_by_az = { for key, subnet in local.firewall_subnets : subnet.availability_zone => key }
   # Phase 2 only: protected AZs whose firewall endpoint is known.
   inspection_active = var.inspection == null ? {} : { for az, id in var.inspection.firewall_endpoint_ids_by_az : az => id if contains(var.inspection.protected_private_azs, az) }
