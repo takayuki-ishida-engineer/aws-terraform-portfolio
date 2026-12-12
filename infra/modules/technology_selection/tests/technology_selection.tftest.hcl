@@ -58,6 +58,9 @@ run "deviation_is_reported" {
   }
 }
 
+# Pass 7: AppDynamics moved from reference_only to preimplementation_external_input
+# (documented routes implemented; vendor inputs outstanding). The reference_only list
+# is still asserted, now empty for that selection, and the new list is asserted.
 run "reference_only_is_listed" {
   command = plan
   variables {
@@ -65,8 +68,13 @@ run "reference_only_is_listed" {
   }
 
   assert {
-    condition     = tolist(output.reference_only_selections) == tolist(["apm"])
-    error_message = "A selection without implementation must be listed as reference only."
+    condition     = length(output.reference_only_selections) == 0
+    error_message = "AppDynamics is no longer reference only."
+  }
+
+  assert {
+    condition     = tolist(output.external_input_required_selections) == tolist(["apm"])
+    error_message = "AppDynamics needs vendor inputs and must be listed as external input required."
   }
 }
 
@@ -109,8 +117,8 @@ run "tool_and_optional_bindings" {
     error_message = "SonarQube and Trivy must map to their CI/CD candidates."
   }
   assert {
-    condition     = tolist(output.root_bindings.solarwinds_observability) == tolist(["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"]) && length(output.root_bindings.bmc_helix) == 0
-    error_message = "SolarWinds maps to its values template; BMC Helix stays reference only."
+    condition     = tolist(output.root_bindings.solarwinds_observability) == tolist(["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"]) && tolist(output.root_bindings.bmc_helix) == tolist(["observability.event_integration_adapter", "ops/lambdas/event_forwarder"])
+    error_message = "SolarWinds maps to its values template; BMC Helix maps to the vendor-neutral event adapter (pass 7)."
   }
 }
 
@@ -145,5 +153,17 @@ run "appdynamics_binds_the_export_interface" {
   assert {
     condition     = contains(output.root_bindings.apm, "kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml")
     error_message = "AppDynamics binds the in-cluster OTLP export interface."
+  }
+}
+
+run "bmc_helix_binds_the_event_adapter" {
+  command = plan
+  variables {
+    bmc_helix = true
+  }
+
+  assert {
+    condition     = contains(output.root_bindings.bmc_helix, "observability.event_integration_adapter")
+    error_message = "BMC Helix binds the vendor-neutral event integration adapter."
   }
 }

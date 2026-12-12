@@ -1,0 +1,190 @@
+# Pre-implementation integration for apm = splunk_appdynamics, route "otis_direct"
+# (pass 7, unverified: never rendered, validated or applied).
+#
+# Documented contract (help.splunk.com, AppDynamics SaaS 26.11.0, "Splunk AppDynamics
+# for OpenTelemetry" > "Configure the OpenTelemetry Collector", read 2026-12-12):
+# - Configure Exporters: "only HTTP is supported to transmit OTLP trace export calls";
+#   exporter otlphttp with endpoint "<appd-endpoint>" and headers {"x-api-key": ...}.
+# - Attribute Descriptions: x-api-key is required on the otlphttp exporter; required
+#   resource attributes appdynamics.controller.account, appdynamics.controller.host
+#   (no scheme), appdynamics.controller.port, service.name (tier) and
+#   service.namespace (application, non-empty).
+# - Before You Begin: the key is generated in the Controller (OTel > Get Started >
+#   Generate Access Key) and read under OTel > Access Key.
+# - Regions and Endpoints: the endpoint host is chosen per region; the concrete host
+#   could not be read and is an external input (appdynamics_otlp_endpoint).
+# - The OTIS to OTIG migration guide states that this direct ingestion (OTIS) reaches
+#   end of life in 2027 (May 31 in the overview, April 1 in the procedure: the pages
+#   disagree). Use the "otig_gateway" route (appdynamics-otig-export.template.yaml)
+#   for anything meant to outlive that date.
+#
+# Only traces are exported (the documented scope of this ingestion). Metrics and logs
+# stay on the selected metrics_storage / log_analytics paths.
+#
+# Secret handling: the API key is never a value here. The Kubernetes Secret
+# ${project}-appdynamics-otel (key x-api-key) is delivered by the selected secrets
+# path (Secrets Manager + ASCP sync, or Vault Secrets Operator) from a secret whose
+# value an operator registers outside Git and Terraform.
+#
+# Placeholders: project, environment, appdynamics_otlp_endpoint (https URL from the
+# Controller's region endpoint list), appdynamics_controller_account,
+# appdynamics_controller_host, appdynamics_application_name,
+# appdynamics_sampling_percentage (DEV 100, STG/PROD 10; appdynamics.parameters.json).
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+spec:
+  mode: deployment
+  replicas: 2
+  serviceAccount: "${project}-appdynamics-export"
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  env:
+    - name: MY_POD_IP
+      valueFrom:
+        fieldRef:
+          fieldPath: status.podIP
+    - name: APPD_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: "${project}-appdynamics-otel"
+          key: x-api-key
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: "$${env:MY_POD_IP}:4317"
+          http:
+            endpoint: "$${env:MY_POD_IP}:4318"
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      resource/appdynamics:
+        attributes:
+          - key: appdynamics.controller.account
+            value: "${appdynamics_controller_account}"
+            action: upsert
+          - key: appdynamics.controller.host
+            value: "${appdynamics_controller_host}"
+            action: upsert
+          - key: appdynamics.controller.port
+            value: 443
+            action: upsert
+          - key: service.namespace
+            value: "${appdynamics_application_name}"
+            action: upsert
+          - key: deployment.environment.name
+            value: "${environment}"
+            action: upsert
+      probabilistic_sampler:
+        sampling_percentage: ${appdynamics_sampling_percentage}
+      batch:
+        send_batch_size: 512
+        send_batch_max_size: 1024
+        timeout: 5s
+    exporters:
+      otlphttp/appdynamics:
+        endpoint: "${appdynamics_otlp_endpoint}"
+        headers:
+          x-api-key: "$${env:APPD_API_KEY}"
+        compression: gzip
+        timeout: 10s
+        tls:
+          insecure: false
+        sending_queue:
+          enabled: true
+          num_consumers: 4
+          queue_size: 2000
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 30s
+          max_elapsed_time: 300s
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, resource/appdynamics, probabilistic_sampler, batch]
+          exporters: [otlphttp/appdynamics]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+automountServiceAccountToken: false
+---
+# Egress: OTLP in from the application namespace only; out to DNS and HTTPS. A
+# NetworkPolicy cannot name a host, so the HTTPS destination is narrowed by the
+# Network Firewall domain allowlist (appdynamics.parameters.json firewall_domains,
+# external input) on the egress path.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "${project}-appdynamics-export-collector"
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-app"
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: "${project}-appdynamics"
+  namespace: "${project}-app"
+spec:
+  exporter:
+    endpoint: "http://${project}-appdynamics-export-collector.${project}-observability.svc:4318"
+  propagators:
+    - tracecontext
+    - baggage
+  sampler:
+    type: parentbased_always_on

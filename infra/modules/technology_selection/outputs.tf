@@ -35,6 +35,11 @@ output "reference_only_selections" {
   value       = sort([for capability, item in local.or_implementation : capability if item.status == "reference_only"])
 }
 
+output "external_input_required_selections" {
+  description = "Selected OR values whose repository side is implemented but needs vendor-supplied inputs (endpoint, account, credentials or a vendor-hosted component) before it can run."
+  value       = sort([for capability, item in local.or_implementation : capability if item.status == "preimplementation_external_input"])
+}
+
 output "deviations_from_environment_default" {
   description = "OR capabilities whose selection differs from the environment default."
   value       = local.deviations_from_environment_default

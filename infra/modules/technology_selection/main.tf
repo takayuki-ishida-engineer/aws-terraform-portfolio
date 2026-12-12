@@ -98,17 +98,19 @@ locals {
   # "preimplementation_module" / "preimplementation_manifest" point at local-branch
   # candidates (not activated); "preimplementation_blocked" records a candidate whose
   # chart version is known but whose values could not be confirmed from a primary source.
+  # "preimplementation_external_input" (pass 7): the repository side is implemented and
+  # wired from documented vendor contracts, but it cannot run without vendor-supplied
+  # inputs (endpoint, account, credentials or a vendor-hosted component).
   implementation_catalog = {
     cloudwatch_application_signals = { status = "repository_closed_draft", source = "kubernetes/addons/cloudwatch-observability" }
     datadog                        = { status = "repository_closed_draft", source = "kubernetes/addons/datadog" }
     dynatrace                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/dynakube.template.yaml" }
     new_relic                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml" }
     splunk_observability_cloud     = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml" }
-    # Stays reference_only: the vendor ingestion gateway (OTIG) is a customer-hosted,
-    # account-specific package whose endpoint and authentication contract could not be
-    # confirmed. The repository side (in-cluster OTLP export collector) is bound in
-    # root_binding_catalog as an integration interface.
-    splunk_appdynamics             = { status = "reference_only", source = null }
+    # Pass 7: both documented routes are implemented (OTLP/HTTP with x-api-key and the
+    # documented controller attributes; OTLP/gRPC to the customer-hosted OTIG gateway).
+    # The region endpoint, account, key and the OTIG package are vendor inputs.
+    splunk_appdynamics             = { status = "preimplementation_external_input", source = "kubernetes/gitops/alternatives/apm/appdynamics.parameters.json" }
     unselected                     = { status = "not_selected", source = null }
     amazon_opensearch              = { status = "preimplementation_module", source = "infra/modules/opensearch_serverless_collection" }
     elastic_stack                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
@@ -145,7 +147,7 @@ locals {
     dynatrace                      = ["kubernetes/gitops/alternatives/apm/dynakube.template.yaml"]
     new_relic                      = ["kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml"]
     splunk_observability_cloud     = ["kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml"]
-    splunk_appdynamics             = ["kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml", "kubernetes/addons/adot"]
+    splunk_appdynamics             = ["kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml", "kubernetes/gitops/alternatives/apm/appdynamics-otis-export.template.yaml", "kubernetes/gitops/alternatives/apm/appdynamics.parameters.json", "kubernetes/addons/adot"]
     unselected                     = []
     amazon_opensearch              = ["observability.log_analytics_collection", "observability.log_stream_forwarder (destination opensearchserverless)"]
     elastic_stack                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
@@ -186,9 +188,11 @@ locals {
       sonarqube                = var.sonarqube ? ["cicd/sonarqube/sonar-project.properties", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
       trivy                    = var.trivy ? ["cicd/trivy/trivy.yaml", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
       solarwinds_observability = var.solarwinds_observability ? ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"] : []
-      # BMC Helix stays reference only: no public chart or provider was confirmed, and
-      # the vendor documentation refused automated access (HTTP 403, pass 6).
-      bmc_helix = []
+      # BMC Helix (pass 7): vendor-neutral event integration adapter (SNS -> SQS ->
+      # forwarder Lambda -> HTTPS endpoint with a Secrets Manager credential). The BMC
+      # event API, its authentication and payload schema could not be confirmed from a
+      # public source, so the BMC-specific mapping and endpoint stay external inputs.
+      bmc_helix = var.bmc_helix ? ["observability.event_integration_adapter", "ops/lambdas/event_forwarder"] : []
     }
   )
 

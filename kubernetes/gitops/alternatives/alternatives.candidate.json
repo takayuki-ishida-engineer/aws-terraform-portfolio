@@ -169,13 +169,20 @@
       "selection": "apm = splunk_appdynamics",
       "chart": null,
       "manifests": [
-        "apm/appdynamics-otig-export.template.yaml"
+        "apm/appdynamics-otig-export.template.yaml",
+        "apm/appdynamics-otis-export.template.yaml",
+        "apm/appdynamics.parameters.json"
       ],
       "blockers": [
-        "the official AppDynamics Helm chart repository is marked unmaintained and redirects to a vendor download site; no verifiable chart version",
-        "direct OTLP ingestion (OTIS) is being retired; the replacement OTIG gateway is a customer-hosted, account-specific package (help.splunk.com OTIS to OTIG migration guide, read 2026-12-12); endpoint, port and authentication come from that package and are not invented",
-        "the manifest is the repository-side interface only (OTLP export collector on the ADOT operator, opentelemetry_adot = true); OTIG deployment and account enablement are external dependencies",
-        "sampler argument 1.0 is the DEV value; STG/PROD lower it (for example 0.1) at adoption"
+        "the official AppDynamics Helm chart repository is marked unmaintained and redirects to a vendor download site; no verifiable chart version (the OTLP routes need no AppDynamics chart)",
+        "external inputs: controller account name, controller host, OTLP trace endpoint (region-specific; not confirmed from public pages), API key in Secret <project>-appdynamics-otel key x-api-key, OTIG package and its endpoint for STG/PROD",
+        "OTIS end of life is 2027 (help.splunk.com pages disagree: May 31 vs April 1); otis_direct is DEV-only, otig_gateway is the default route for STG/PROD"
+      ],
+      "status": "IMPLEMENTED_EXTERNAL_INPUT_REQUIRED",
+      "resolved": [
+        "pass 7: trace export uses OTLP over HTTP only, exporter otlphttp with header x-api-key; required resource attributes appdynamics.controller.account, appdynamics.controller.host (no scheme), appdynamics.controller.port 443, service.name (tier), service.namespace (application) (help.splunk.com AppDynamics SaaS 26.11.0, read 2026-12-12)",
+        "pass 7: OTIG is customer-hosted, receives OTLP gRPC/HTTP, ships as a Docker image tarball plus otel-collector-k8s.yaml from the Downloads portal; application name order appd.app.name, service.namespace, deployment.environment.name",
+        "sampling DEV 100 %, STG/PROD 10 % (appdynamics.parameters.json)"
       ]
     },
     {
@@ -239,8 +246,17 @@
       "chart": null,
       "manifests": [],
       "blockers": [
-        "REFERENCE_ONLY: BMC Helix integration is a SaaS/ITSM contract (event and CMDB connectors) with no public chart or Terraform provider confirmed; no enterprise service management requirement is defined",
-        "pass 6: docs.bmc.com refused automated access (HTTP 403); the event ingestion API and any Alertmanager connector need authenticated vendor documentation before an interface is written"
+        "no BMC Helix API contract confirmed: docs.bmc.com and community.bmc.com return HTTP 403 to automated access, github.com/bmc-software has no public repositories, developers.bmc.com redirects to the community site (pass 6 and pass 7, 2026-12-12)",
+        "external inputs: Helix event ingestion endpoint (tenant host), authentication flow (static header or token exchange), payload field mapping, rate limits, retry semantics; supplied by the BMC tenant owner"
+      ],
+      "status": "IMPLEMENTED_EXTERNAL_INPUT_REQUIRED",
+      "terraform": [
+        "infra/modules/event_integration_adapter",
+        "infra/services/dev/ca-central-1/observability/preimpl-event-integration.tf",
+        "ops/lambdas/event_forwarder"
+      ],
+      "resolved": [
+        "pass 7: vendor-neutral adapter: SNS (CloudWatch alarms, Alertmanager SNS receiver) -> SQS with DLQ -> VPC Lambda -> HTTPS endpoint restricted to allowed_hosts; Secrets Manager runtime read of the auth value; DynamoDB dedupe; partial batch failures; DLQ, backlog, error and permanent-failure alarms"
       ]
     },
     {

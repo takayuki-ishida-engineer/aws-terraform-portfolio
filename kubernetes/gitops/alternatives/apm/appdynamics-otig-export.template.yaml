@@ -18,8 +18,17 @@
 # team). The collector image is the ADOT add-on operator default for the pinned add-on
 # version; it is not overridden here.
 #
+# Pass 7 (help.splunk.com "OpenTelemetry Ingestion Gateway for AppDynamics", 26.11.0,
+# read 2026-12-12): OTIG receives OTLP gRPC and HTTP; it ships as a Docker image tarball
+# and a Kubernetes manifest from the Downloads portal (no Helm chart); its AppDynamics
+# exporter takes urlbase, account and accesskey; the application name comes from
+# appd.app.name, then service.namespace, then deployment.environment.name. The direct
+# route (OTLP/HTTP with x-api-key) is appdynamics-otis-export.template.yaml; values,
+# inputs and activation conditions are in appdynamics.parameters.json.
+#
 # Placeholders: project, environment, appdynamics_otig_endpoint (host:port of the
-# customer-hosted OTIG OTLP/gRPC receiver), appdynamics_service_namespace.
+# customer-hosted OTIG OTLP/gRPC receiver), appdynamics_service_namespace (the
+# AppDynamics application name), appdynamics_sampling_percentage, vpc_cidr.
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
@@ -68,32 +77,43 @@ spec:
         spike_limit_percentage: 20
       resource:
         attributes:
+          - key: appd.app.name
+            value: "${appdynamics_service_namespace}"
+            action: upsert
           - key: service.namespace
             value: "${appdynamics_service_namespace}"
             action: upsert
           - key: deployment.environment.name
             value: "${environment}"
             action: upsert
+      probabilistic_sampler:
+        sampling_percentage: ${appdynamics_sampling_percentage}
       batch:
-        send_batch_size: 1024
+        send_batch_size: 512
+        send_batch_max_size: 1024
         timeout: 5s
     exporters:
       otlp/otig:
         endpoint: "${appdynamics_otig_endpoint}"
+        compression: gzip
+        timeout: 10s
         tls:
           insecure: false
           ca_file: /etc/otig-ca/ca.crt
         sending_queue:
           enabled: true
+          num_consumers: 4
           queue_size: 2000
         retry_on_failure:
           enabled: true
+          initial_interval: 5s
+          max_interval: 30s
           max_elapsed_time: 300s
     service:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, resource, batch]
+          processors: [memory_limiter, resource, probabilistic_sampler, batch]
           exporters: [otlp/otig]
         metrics:
           receivers: [otlp]
@@ -116,6 +136,50 @@ metadata:
   namespace: "${project}-observability"
 automountServiceAccountToken: false
 ---
+# OTLP in from the application namespace only; out to DNS and to the gateway inside
+# the VPC (the OTIG receiver is never exposed to the internet).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "${project}-appdynamics-export-collector"
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-app"
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "${vpc_cidr}"
+      ports:
+        - protocol: TCP
+          port: 4317
+---
 # Auto-instrumentation for the application namespace. The sample application keeps its
 # DEV annotation instrumentation.opentelemetry.io/inject-java; with this selection the
 # overlay points it at this Instrumentation instead of Application Signals.
@@ -131,5 +195,6 @@ spec:
     - tracecontext
     - baggage
   sampler:
-    type: parentbased_traceidratio
-    argument: "1.0"
+    # Sampling is decided once in the collector (probabilistic_sampler), so the SDK
+    # keeps every span it is given and respects the parent decision.
+    type: parentbased_always_on

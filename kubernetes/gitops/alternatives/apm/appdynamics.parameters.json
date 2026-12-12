@@ -1,0 +1,79 @@
+{
+  "selection": "apm = splunk_appdynamics",
+  "status": "IMPLEMENTED_EXTERNAL_INPUT_REQUIRED",
+  "activation": "NOT_ACTIVATED",
+  "requires": {
+    "technology_selection": {
+      "apm": "splunk_appdynamics",
+      "opentelemetry_adot": true
+    },
+    "kubernetes": [
+      "ADOT add-on with the opentelemetry-operator CRDs (kubernetes/addons/adot)",
+      "a NetworkPolicy engine for the collector egress policy"
+    ]
+  },
+  "routes": {
+    "otis_direct": {
+      "manifest": "appdynamics-otis-export.template.yaml",
+      "protocol": "OTLP/HTTP (the only documented transport)",
+      "auth": "x-api-key header from Kubernetes Secret <project>-appdynamics-otel key x-api-key",
+      "end_of_life": "2027 per the OTIS to OTIG migration guide (May 31 overview, April 1 procedure)",
+      "use_when": "short-lived demonstration before the EOL date"
+    },
+    "otig_gateway": {
+      "manifest": "appdynamics-otig-export.template.yaml",
+      "protocol": "OTLP/gRPC to the customer-hosted OTIG gateway over verified TLS",
+      "auth": "the gateway holds the AppDynamics exporter credentials (urlbase, account, accesskey) inside its vendor package",
+      "use_when": "default for any lasting adoption"
+    }
+  },
+  "environments": {
+    "dev": {
+      "route": "otis_direct or otig_gateway",
+      "sampling_percentage": 100,
+      "collector_replicas": 2,
+      "queue_size": 2000,
+      "reason": "low volume; full traces help demonstrations"
+    },
+    "stg": {
+      "route": "otig_gateway",
+      "sampling_percentage": 10,
+      "collector_replicas": 2,
+      "queue_size": 2000,
+      "reason": "representative sampling; ingest cost scales with spans"
+    },
+    "prod": {
+      "route": "otig_gateway",
+      "sampling_percentage": 10,
+      "collector_replicas": 3,
+      "queue_size": 5000,
+      "reason": "Active-Active across two AZs plus one spare; larger queue rides out gateway restarts"
+    }
+  },
+  "settings_basis": {
+    "retry_on_failure": "OpenTelemetry Collector exporterhelper: exponential backoff 5s to 30s, give up after 300s; the sending queue holds batches meanwhile",
+    "batch": "512 spans or 5s, at most 1024: small payloads for an HTTP endpoint",
+    "timeout": "10s per export request",
+    "memory_limiter": "80% of the 512Mi limit with a 20% spike allowance, so the collector sheds load instead of being OOM-killed"
+  },
+  "external_inputs": [
+    "appdynamics_otlp_endpoint: region endpoint URL from the Controller's 'Regions and Endpoints' / 'SaaS Domains and IP Ranges for OpenTelemetry endpoints' (not readable here)",
+    "appdynamics_controller_account, appdynamics_controller_host (no scheme), appdynamics_application_name",
+    "API key: generated in the Controller (OTel > Get Started > Generate Access Key); stored as a secret value outside Git and Terraform",
+    "otig: the OTIG package (Docker image tarball or otel-collector-k8s.yaml from the Downloads portal), its server certificate CA, its endpoint host:port and account enablement",
+    "firewall_domains: the endpoint host (otis_direct) or none (otig_gateway inside the VPC); added to the network_firewall_rule_group allowed_domains"
+  ],
+  "activation_conditions": [
+    "Owner selection apm = splunk_appdynamics for the environment and a Splunk AppDynamics contract",
+    "the external inputs above registered; the API key or gateway credentials provisioned outside Git",
+    "ADOT add-on activated (its own m2a-selection.json gate) and the alternatives manifest adopted by a reviewed change",
+    "rendering and schema validation in the verification stage"
+  ],
+  "otig_preparation": [
+    "download the OTIG package for the account from the Splunk Downloads portal and verify its checksum",
+    "mirror the gateway image into the private registry by digest; deploy otel-collector-k8s.yaml into a dedicated namespace with the restricted Pod Security profile",
+    "configure the gateway exporter with the Controller urlbase, account and access key from a secret (never in Git)",
+    "expose the gateway receiver only inside the cluster or VPC with a server certificate; publish its CA bundle as ConfigMap <project>-appdynamics-otig-ca",
+    "set appdynamics_otig_endpoint to the gateway host:port and confirm traces in the Controller"
+  ]
+}

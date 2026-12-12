@@ -25,6 +25,7 @@ other value, so nothing is created and the activation state is unchanged.
 | `log_analytics_collection` | `opensearch_serverless_collection` (purpose `logs`, TIMESERIES) | Null; when set: private VPC endpoint, no public access, retention 30 days, writers are the Firehose roles of `opensearchserverless` forwarders | Root fixed for the draft; Module Defaults |
 | `cloudwatch_observability_addon`, `amp_ingest_identity`, `managed_grafana` | modules of the same names | Null (earlier passes) | Root fixed for the draft |
 | `log_stream_forwarder` | `log_stream_forwarder` | Null; destination `splunk`, `http_endpoint` or `opensearchserverless` (endpoint and ARN from the collection) | Root fixed for the draft |
+| `event_integration_adapter` (pass 7) | `event_integration_adapter` (OPTIONAL `bmc_helix`, vendor-neutral) | Null; when set, keyed by purpose: SNS → SQS (redrive 5, DLQ 14 days) → VPC Lambda → HTTPS endpoint in `allowed_hosts`, DynamoDB dedupe TTL 3600 s, timeout 5 s; log retention 30 / 90 / 365 days DEV / STG / PROD | Root Override (retention), Module Defaults; endpoint, auth and mapping are external inputs |
 
 Output `log_analytics_collection` is an empty map. The A4 data-search domain stays in
 the data-warehouse root and is unchanged.
