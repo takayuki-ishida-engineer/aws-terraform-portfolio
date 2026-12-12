@@ -1,0 +1,15 @@
+# PROD candidate for purpose vector (data-warehouse root input ai_search_collection;
+# only when ai_search = amazon_opensearch_service). Placeholders fail validation.
+expected_scope = { environment = "prod", partition = "aws", region = "ca-central-1", account_id = "REPLACE_WITH_PROD_ACCOUNT_ID" }
+name_prefix    = "project-prod"
+purpose        = "vector"
+kms_key_arn    = "REPLACE_WITH_PROD_AI_SEARCH_KMS_KEY_ARN"
+network = {
+  vpc_id                             = "REPLACE_WITH_PROD_VPC_ID"
+  subnet_ids                         = ["REPLACE_WITH_PROD_PRIVATE_SUBNET_A", "REPLACE_WITH_PROD_PRIVATE_SUBNET_B", "REPLACE_WITH_PROD_PRIVATE_SUBNET_C"]
+  approved_source_security_group_ids = { "eks-node" = "REPLACE_WITH_PROD_EKS_NODE_SG_ID" }
+}
+standby_replicas      = true
+retention_days        = null # RAG indexes are managed by the embedding pipeline
+writer_principal_arns = ["REPLACE_WITH_PROD_EMBEDDING_PIPELINE_ROLE_ARN"]
+reader_principal_arns = ["REPLACE_WITH_PROD_APPLICATION_POD_IDENTITY_ROLE_ARN"]

@@ -43,3 +43,18 @@ run "log_forwarder_refused" {
   }
   expect_failures = [var.log_stream_forwarder]
 }
+
+run "log_analytics_collection_refused" {
+  command = plan
+  variables {
+    log_analytics_collection = {
+      kms_key_arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
+      network = {
+        vpc_id                             = "vpc-0123456789abcdef0"
+        subnet_ids                         = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"]
+        approved_source_security_group_ids = { "firehose" = "sg-0123456789abcdef0" }
+      }
+    }
+  }
+  expect_failures = [var.log_analytics_collection]
+}

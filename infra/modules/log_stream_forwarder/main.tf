@@ -5,6 +5,10 @@
 #   destination = "splunk"        splunk_configuration (HEC), token from Secrets Manager
 #   destination = "http_endpoint" http_endpoint_configuration (Elastic, Datadog and other
 #                                 Firehose HTTP endpoint partners), key from Secrets Manager
+#   destination = "opensearchserverless"
+#                                 opensearchserverless_configuration with vpc_config to a
+#                                 TIMESERIES collection (opensearch_serverless_collection,
+#                                 purpose logs); IAM authentication, no secret
 #
 # Secrets Manager approach A: the secret metadata exists elsewhere (secrets_manager
 # module) and its value is registered outside Terraform. Firehose reads it at run time
@@ -32,6 +36,7 @@ locals {
   partition = "aws"
 
   stream_arn = "arn:${local.partition}:firehose:${local.region}:${local.account}:deliverystream/${local.stream_name}"
+  to_aoss    = var.destination == "opensearchserverless"
 
   # Built-in processors for CloudWatch Logs payloads (gzip, subscription envelope).
   processors = var.decompress_cloudwatch_logs ? [
@@ -89,12 +94,6 @@ resource "aws_iam_role_policy" "firehose" {
       Resource = ["${aws_cloudwatch_log_group.firehose.arn}:log-stream:*"]
     },
     {
-      Sid      = "ReadDestinationSecret"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = var.destination_secret_arn
-    },
-    {
       Sid      = "UseKmsKey"
       Effect   = "Allow"
       Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
@@ -103,7 +102,31 @@ resource "aws_iam_role_policy" "firehose" {
         "s3.${local.region}.amazonaws.com", "secretsmanager.${local.region}.amazonaws.com", "firehose.${local.region}.amazonaws.com",
       ] } }
     },
-  ]) })
+    ], var.destination_secret_arn == null ? [] : [{
+      Sid      = "ReadDestinationSecret"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = var.destination_secret_arn
+    }], local.to_aoss && var.opensearch_serverless != null ? [
+    {
+      # The collection's data access policy limits the indexes and operations further.
+      Sid      = "OpenSearchServerlessApi"
+      Effect   = "Allow"
+      Action   = ["aoss:APIAccessAll"]
+      Resource = var.opensearch_serverless.collection_arn
+    },
+    {
+      # Firehose VPC delivery: Firehose creates and removes its network interfaces in the
+      # listed subnets (Firehose developer guide, access control for VPC destinations).
+      # The describe calls do not support resource-level scoping.
+      Sid    = "VpcDeliveryInterfaces"
+      Effect = "Allow"
+      Action = ["ec2:DescribeVpcs", "ec2:DescribeVpcAttribute", "ec2:DescribeSubnets", "ec2:DescribeSecurityGroups", "ec2:DescribeNetworkInterfaces",
+      "ec2:CreateNetworkInterface", "ec2:CreateNetworkInterfacePermission", "ec2:DeleteNetworkInterface"]
+      Resource  = "*"
+      Condition = { StringEquals = { "aws:RequestedRegion" = local.region } }
+    },
+  ] : []) })
 }
 
 # --------------------------------------------------------------- delivery stream
@@ -245,12 +268,75 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
     }
   }
 
+  dynamic "opensearchserverless_configuration" {
+    for_each = local.to_aoss && var.opensearch_serverless != null ? [var.opensearch_serverless] : []
+    content {
+      collection_endpoint = opensearchserverless_configuration.value.collection_endpoint
+      index_name          = opensearchserverless_configuration.value.index_name
+      role_arn            = aws_iam_role.firehose.arn
+      retry_duration      = var.retry_duration_seconds
+      buffering_size      = opensearchserverless_configuration.value.buffering_size_mib
+      buffering_interval  = opensearchserverless_configuration.value.buffering_interval_seconds
+      s3_backup_mode      = "FailedDocumentsOnly"
+
+      vpc_config {
+        role_arn           = aws_iam_role.firehose.arn
+        subnet_ids         = sort(tolist(opensearchserverless_configuration.value.subnet_ids))
+        security_group_ids = sort(tolist(opensearchserverless_configuration.value.security_group_ids))
+      }
+
+      s3_configuration {
+        role_arn            = aws_iam_role.firehose.arn
+        bucket_arn          = var.backup_bucket_arn
+        prefix              = "${var.purpose}/failed/"
+        error_output_prefix = "${var.purpose}/error/!{firehose:error-output-type}/"
+        compression_format  = "GZIP"
+        kms_key_arn         = var.kms_key_arn
+        cloudwatch_logging_options {
+          enabled         = true
+          log_group_name  = aws_cloudwatch_log_group.firehose.name
+          log_stream_name = aws_cloudwatch_log_stream.backup.name
+        }
+      }
+
+      dynamic "processing_configuration" {
+        for_each = length(local.processors) > 0 ? [1] : []
+        content {
+          enabled = true
+          dynamic "processors" {
+            for_each = local.processors
+            content {
+              type = processors.value.type
+              dynamic "parameters" {
+                for_each = processors.value.parameters
+                content {
+                  parameter_name  = parameters.value.name
+                  parameter_value = parameters.value.value
+                }
+              }
+            }
+          }
+        }
+      }
+
+      cloudwatch_logging_options {
+        enabled         = true
+        log_group_name  = aws_cloudwatch_log_group.firehose.name
+        log_stream_name = aws_cloudwatch_log_stream.destination.name
+      }
+    }
+  }
+
   tags = merge(var.tags, { Name = local.stream_name, service = "firehose" })
 
   lifecycle {
     precondition {
-      condition     = (var.destination == "splunk") == (var.splunk != null) && (var.destination == "http_endpoint") == (var.http_endpoint != null)
-      error_message = "Provide exactly the configuration object that matches destination (splunk or http_endpoint)."
+      condition     = (var.destination == "splunk") == (var.splunk != null) && (var.destination == "http_endpoint") == (var.http_endpoint != null) && local.to_aoss == (var.opensearch_serverless != null)
+      error_message = "Provide exactly the configuration object that matches destination (splunk, http_endpoint or opensearch_serverless)."
+    }
+    precondition {
+      condition     = local.to_aoss == (var.destination_secret_arn == null)
+      error_message = "destination_secret_arn is required for splunk and http_endpoint and must be null for opensearchserverless."
     }
   }
 }

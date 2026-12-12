@@ -32,12 +32,40 @@ variable "expected_scope" {
 }
 
 variable "destination" {
-  description = "Firehose destination type: splunk (Splunk Enterprise Security / Splunk log analytics) or http_endpoint (Elastic, Datadog and other HTTP endpoint partners)."
+  description = "Firehose destination type: splunk (Splunk Enterprise Security / Splunk log analytics), http_endpoint (Elastic, Datadog and other HTTP endpoint partners) or opensearchserverless (log_analytics = amazon_opensearch, a TIMESERIES collection)."
   type        = string
   nullable    = false
   validation {
-    condition     = contains(["splunk", "http_endpoint"], var.destination)
-    error_message = "destination must be splunk or http_endpoint."
+    condition     = contains(["splunk", "http_endpoint", "opensearchserverless"], var.destination)
+    error_message = "destination must be splunk, http_endpoint or opensearchserverless."
+  }
+}
+
+variable "opensearch_serverless" {
+  description = "OpenSearch Serverless log analytics collection (opensearch_serverless_collection outputs) and the private subnets / security groups for Firehose VPC delivery. The collection's data access policy must list the Firehose role as a writer."
+  type = object({
+    collection_arn             = string
+    collection_endpoint        = string
+    index_name                 = string
+    subnet_ids                 = set(string)
+    security_group_ids         = set(string)
+    buffering_size_mib         = optional(number, 5)
+    buffering_interval_seconds = optional(number, 300)
+  })
+  default = null
+  validation {
+    condition = var.opensearch_serverless == null || try(
+      can(regex("^arn:aws:aoss:[a-z0-9-]+:[0-9]{12}:collection/[a-z0-9]{3,40}$", var.opensearch_serverless.collection_arn)) &&
+      can(regex("^https://[a-z0-9]+\\.[a-z0-9-]+\\.aoss\\.amazonaws\\.com$", var.opensearch_serverless.collection_endpoint)) &&
+      can(regex("^[a-z0-9][a-z0-9._-]{0,254}$", var.opensearch_serverless.index_name)) &&
+      length(var.opensearch_serverless.subnet_ids) >= 1 && length(var.opensearch_serverless.subnet_ids) <= 16 &&
+      length(var.opensearch_serverless.security_group_ids) >= 1 && length(var.opensearch_serverless.security_group_ids) <= 5 &&
+      alltrue([for id in var.opensearch_serverless.subnet_ids : can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", id))]) &&
+      alltrue([for id in var.opensearch_serverless.security_group_ids : can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))]) &&
+      var.opensearch_serverless.buffering_size_mib >= 1 && var.opensearch_serverless.buffering_size_mib <= 100 &&
+      var.opensearch_serverless.buffering_interval_seconds >= 0 && var.opensearch_serverless.buffering_interval_seconds <= 900,
+    false)
+    error_message = "opensearch_serverless needs a collection ARN and an https aoss endpoint, a lowercase index name, 1-16 subnets, 1-5 security groups, 1-100 MiB and 0-900 seconds buffering."
   }
 }
 
@@ -76,11 +104,11 @@ variable "http_endpoint" {
 }
 
 variable "destination_secret_arn" {
-  description = "Secrets Manager secret ARN (metadata from the secrets_manager module) holding the HEC token or HTTP endpoint key. Its value is registered outside Terraform."
+  description = "Secrets Manager secret ARN (metadata from the secrets_manager module) holding the HEC token or HTTP endpoint key. Its value is registered outside Terraform. Required for splunk and http_endpoint; null for opensearchserverless (IAM authentication)."
   type        = string
-  nullable    = false
+  default     = null
   validation {
-    condition     = can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+$", var.destination_secret_arn))
+    condition     = var.destination_secret_arn == null || can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+$", var.destination_secret_arn))
     error_message = "destination_secret_arn must be a Secrets Manager secret ARN."
   }
 }

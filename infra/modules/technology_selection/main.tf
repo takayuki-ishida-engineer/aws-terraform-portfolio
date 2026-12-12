@@ -106,7 +106,7 @@ locals {
     splunk_observability_cloud     = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml" }
     splunk_appdynamics             = { status = "reference_only", source = null }
     unselected                     = { status = "not_selected", source = null }
-    amazon_opensearch              = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
+    amazon_opensearch              = { status = "preimplementation_module", source = "infra/modules/opensearch_serverless_collection" }
     elastic_stack                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
     splunk                         = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
     eks_argocd_capability          = { status = "repository_closed_draft", source = "infra/modules/argocd_capability" }
@@ -123,7 +123,7 @@ locals {
     hashicorp_vault                = { status = "preimplementation_module", source = "infra/modules/vault_aws_dependencies" }
     rds_postgresql                 = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
     aurora_postgresql              = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
-    amazon_opensearch_service      = { status = "repository_module_new_use", source = "infra/modules/opensearch" }
+    amazon_opensearch_service      = { status = "preimplementation_module", source = "infra/modules/opensearch_serverless_collection" }
     elasticsearch                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
     splunk_enterprise_security     = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
     elastic_security               = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
@@ -143,7 +143,7 @@ locals {
     splunk_observability_cloud     = ["kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml"]
     splunk_appdynamics             = []
     unselected                     = []
-    amazon_opensearch              = ["infra/modules/opensearch (no root wiring in this pass)"]
+    amazon_opensearch              = ["observability.log_analytics_collection", "observability.log_stream_forwarder (destination opensearchserverless)"]
     elastic_stack                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
     splunk                         = ["observability.log_stream_forwarder"]
     eks_argocd_capability          = ["platform-addons.configuration.argocd_capability", "kubernetes/gitops/argocd"]
@@ -160,7 +160,7 @@ locals {
     hashicorp_vault                = ["platform-addons.vault_aws_dependencies", "vault-config.vault_platform_config", "kubernetes/gitops/vault", "kubernetes/apps/sample-api/components/secrets-vault"]
     rds_postgresql                 = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
     aurora_postgresql              = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
-    amazon_opensearch_service      = ["infra/modules/opensearch (no root wiring in this pass)"]
+    amazon_opensearch_service      = ["data-warehouse.ai_search_collection"]
     elasticsearch                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
     splunk_enterprise_security     = ["observability.log_stream_forwarder"]
     elastic_security               = ["observability.log_stream_forwarder"]

@@ -1,0 +1,15 @@
+# DEV candidate for purpose logs (observability root input log_analytics_collection).
+# Real values belong in untracked local.auto.tfvars; placeholders fail validation.
+expected_scope = { environment = "dev", partition = "aws", region = "ca-central-1", account_id = "REPLACE_WITH_DEV_ACCOUNT_ID" }
+name_prefix    = "project-dev"
+purpose        = "logs"
+kms_key_arn    = "REPLACE_WITH_DEV_LOGS_KMS_KEY_ARN"
+network = {
+  vpc_id                             = "REPLACE_WITH_DEV_VPC_ID" # network root output
+  subnet_ids                         = ["REPLACE_WITH_DEV_PRIVATE_SUBNET_A", "REPLACE_WITH_DEV_PRIVATE_SUBNET_B"]
+  approved_source_security_group_ids = { "firehose" = "REPLACE_WITH_DEV_FIREHOSE_SG_ID", "eks-node" = "REPLACE_WITH_DEV_EKS_NODE_SG_ID" }
+}
+standby_replicas      = false # DEV: halves the minimum OCU cost; no AZ standby
+retention_days        = 14
+writer_principal_arns = [] # the root adds log_stream_forwarder firehose_role_arn
+reader_principal_arns = []

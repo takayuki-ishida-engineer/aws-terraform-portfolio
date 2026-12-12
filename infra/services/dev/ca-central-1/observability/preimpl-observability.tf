@@ -75,8 +75,17 @@ variable "log_stream_forwarder" {
       buffering_interval_seconds = optional(number, 60)
       common_attributes          = optional(map(string), {})
     }))
-    destination_secret_arn = string
-    backup_bucket_arn      = string
+    destination_secret_arn = optional(string)
+    # destination = "opensearchserverless": delivery to log_analytics_collection
+    # (collection ARN and endpoint come from that module).
+    opensearch_serverless = optional(object({
+      index_name                 = string
+      subnet_ids                 = set(string)
+      security_group_ids         = set(string)
+      buffering_size_mib         = optional(number, 5)
+      buffering_interval_seconds = optional(number, 300)
+    }))
+    backup_bucket_arn = string
     kms_key_arn            = string
     log_group_subscriptions = optional(map(object({
       log_group_name = string
@@ -136,7 +145,11 @@ module "log_stream_forwarder" {
   splunk                  = each.value.splunk
   http_endpoint           = each.value.http_endpoint
   destination_secret_arn  = each.value.destination_secret_arn
-  backup_bucket_arn       = each.value.backup_bucket_arn
+  opensearch_serverless = each.value.opensearch_serverless == null ? null : merge(each.value.opensearch_serverless, {
+    collection_arn      = module.log_analytics_collection["candidate"].collection_arn
+    collection_endpoint = module.log_analytics_collection["candidate"].collection_endpoint
+  })
+  backup_bucket_arn = each.value.backup_bucket_arn
   kms_key_arn             = each.value.kms_key_arn
   log_group_subscriptions = each.value.log_group_subscriptions
 }
@@ -147,5 +160,6 @@ output "observability_units_candidate" {
     amp_ingest_identity            = { for k, m in module.amp_ingest_identity : k => { ingest_role_arn = m.ingest_role_arn, remote_write_url = m.remote_write_url } }
     managed_grafana                = { for k, m in module.managed_grafana : k => { workspace_id = m.workspace_id, workspace_endpoint = m.workspace_endpoint } }
     log_stream_forwarder           = { for k, m in module.log_stream_forwarder : k => { delivery_stream_arn = m.delivery_stream_arn } }
+    log_analytics_collection       = { for k, m in module.log_analytics_collection : k => { collection_arn = m.collection_arn, collection_endpoint = m.collection_endpoint, vpc_endpoint_id = m.vpc_endpoint_id } }
   }
 }

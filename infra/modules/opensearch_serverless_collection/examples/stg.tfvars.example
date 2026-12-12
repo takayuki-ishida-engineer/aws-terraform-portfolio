@@ -1,0 +1,15 @@
+# STG candidate for purpose logs (no STG root exists yet; see
+# docs/preimplementation/environments/). Placeholders fail validation.
+expected_scope = { environment = "stg", partition = "aws", region = "ca-central-1", account_id = "REPLACE_WITH_STG_ACCOUNT_ID" }
+name_prefix    = "project-stg"
+purpose        = "logs"
+kms_key_arn    = "REPLACE_WITH_STG_LOGS_KMS_KEY_ARN"
+network = {
+  vpc_id                             = "REPLACE_WITH_STG_VPC_ID"
+  subnet_ids                         = ["REPLACE_WITH_STG_PRIVATE_SUBNET_A", "REPLACE_WITH_STG_PRIVATE_SUBNET_B"]
+  approved_source_security_group_ids = { "firehose" = "REPLACE_WITH_STG_FIREHOSE_SG_ID", "eks-node" = "REPLACE_WITH_STG_EKS_NODE_SG_ID" }
+}
+standby_replicas      = true
+retention_days        = 30
+writer_principal_arns = []
+reader_principal_arns = []

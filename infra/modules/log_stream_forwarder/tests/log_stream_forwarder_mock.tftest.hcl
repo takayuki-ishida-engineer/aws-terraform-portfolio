@@ -76,3 +76,62 @@ run "rejects_mismatched_configuration" {
   }
   expect_failures = [aws_kinesis_firehose_delivery_stream.this]
 }
+
+run "opensearch_serverless_destination" {
+  command = plan
+  variables {
+    purpose                = "logs"
+    destination            = "opensearchserverless"
+    destination_secret_arn = null
+    opensearch_serverless = {
+      collection_arn      = "arn:aws:aoss:ca-central-1:000000000000:collection/abcdefghij0123456789"
+      collection_endpoint = "https://abcdefghij0123456789.ca-central-1.aoss.amazonaws.com"
+      index_name          = "application-logs"
+      subnet_ids          = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"]
+      security_group_ids  = ["sg-0123456789abcdef0"]
+    }
+  }
+  assert {
+    condition     = length(aws_kinesis_firehose_delivery_stream.this.opensearchserverless_configuration) == 1 && one(aws_kinesis_firehose_delivery_stream.this.opensearchserverless_configuration).index_name == "application-logs"
+    error_message = "OpenSearch Serverless delivery must target the configured index."
+  }
+  assert {
+    condition     = length(one(aws_kinesis_firehose_delivery_stream.this.opensearchserverless_configuration).vpc_config) == 1
+    error_message = "Delivery to the private collection must use Firehose VPC delivery."
+  }
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.firehose.policy, "secretsmanager:GetSecretValue") && strcontains(aws_iam_role_policy.firehose.policy, "aoss:APIAccessAll")
+    error_message = "IAM authentication replaces the destination secret."
+  }
+}
+
+run "rejects_secret_with_opensearch_serverless" {
+  command = plan
+  variables {
+    destination = "opensearchserverless"
+    opensearch_serverless = {
+      collection_arn      = "arn:aws:aoss:ca-central-1:000000000000:collection/abcdefghij0123456789"
+      collection_endpoint = "https://abcdefghij0123456789.ca-central-1.aoss.amazonaws.com"
+      index_name          = "application-logs"
+      subnet_ids          = ["subnet-0123456789abcdef0"]
+      security_group_ids  = ["sg-0123456789abcdef0"]
+    }
+  }
+  expect_failures = [aws_kinesis_firehose_delivery_stream.this]
+}
+
+run "rejects_public_collection_endpoint_form" {
+  command = plan
+  variables {
+    destination            = "opensearchserverless"
+    destination_secret_arn = null
+    opensearch_serverless = {
+      collection_arn      = "arn:aws:aoss:ca-central-1:000000000000:collection/abcdefghij0123456789"
+      collection_endpoint = "http://abcdefghij0123456789.ca-central-1.aoss.amazonaws.com"
+      index_name          = "application-logs"
+      subnet_ids          = ["subnet-0123456789abcdef0"]
+      security_group_ids  = ["sg-0123456789abcdef0"]
+    }
+  }
+  expect_failures = [var.opensearch_serverless]
+}
