@@ -26,6 +26,7 @@ is rendered or applied from this branch.
 | Application Signals annotation | `inject-java: "true"` | none | none |
 | Secret delivery component | `secrets-aws` | `secrets-aws` | `secrets-aws` |
 | Metrics component | `metrics` | `metrics` | `metrics` |
+| Database component | none (database null) | `database-iam` | `database-iam` |
 
 Components follow the Technology Selection defaults: `secrets_management =
 aws_secrets_manager` selects `components/secrets-aws` (Secrets Store CSI driver with

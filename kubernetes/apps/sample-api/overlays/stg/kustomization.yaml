@@ -6,6 +6,8 @@ resources:
 components:
   - ../../components/secrets-aws
   - ../../components/metrics
+  # Aurora PostgreSQL with IAM database authentication (relational_database default).
+  - ../../components/database-iam
 patches:
   - target:
       kind: Deployment
