@@ -1,0 +1,74 @@
+Patch candidate 0004 (not applied): let the Closed Draft network_firewall module take
+the strict-order policy from infra/modules/network_firewall_policy.
+
+Owner of the touched files: infra/modules/network_firewall/main.tf.json is registered
+to functional unit PR-S in docs/step3/qualification/main-fu-registry.json; applying
+this needs that unit's authorization. The fixture gate stays exact (it now also
+requires firewall_policy_arn == null), the firewall resource keeps for_each = {}, and
+the root keeps configuration == null, so applying the patch activates nothing.
+
+Apply from the repository root: git apply docs/preimplementation/ci-patches/0004-network-firewall-policy-arn.patch
+
+diff --git a/infra/modules/network_firewall/main.tf.json b/infra/modules/network_firewall/main.tf.json
+index bee964b..1e13812 100644
+--- a/infra/modules/network_firewall/main.tf.json
++++ b/infra/modules/network_firewall/main.tf.json
+@@ -13,10 +13,10 @@
+       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
+     },
+     "configuration": {
+-      "type": "object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string })",
++      "type": "object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string, firewall_policy_arn = optional(string) })",
+       "default": null,
+       "validation": {
+-        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0)}",
++        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0 && var.configuration.firewall_policy_arn == null)}",
+         "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
+       }
+     }
+@@ -24,7 +24,7 @@
+   "resource": {
+     "aws_networkfirewall_firewall_policy": {
+       "this": {
+-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
++        "for_each": "${local.fixture_configuration == null ? {} : (local.fixture_configuration.firewall_policy_arn == null ? { candidate = local.fixture_configuration } : {})}",
+         "name": "${each.value.name}",
+         "firewall_policy": {
+           "stateless_default_actions": [
+@@ -49,7 +49,7 @@
+         "name": "${each.value.name}",
+         "vpc_id": "${each.value.vpc_id}",
+         "delete_protection": true,
+-        "firewall_policy_arn": "${aws_networkfirewall_firewall_policy.this[each.key].arn}",
++        "firewall_policy_arn": "${each.value.firewall_policy_arn != null ? each.value.firewall_policy_arn : aws_networkfirewall_firewall_policy.this[each.key].arn}",
+         "dynamic": {
+           "subnet_mapping": {
+             "for_each": "${each.value.subnet_ids}",
+@@ -96,9 +96,13 @@
+     "endpoint_ids_by_az": {
+       "description": "Firewall endpoint ID per AZ (sync_states attachment), input for vpc inspection.firewall_endpoint_ids_by_az. Empty while the draft creates nothing.",
+       "value": "${try({ for s in aws_networkfirewall_firewall.this[\"candidate\"].firewall_status[0].sync_states : s.availability_zone => s.attachment[0].endpoint_id }, {})}"
++    },
++    "firewall_policy_arn": {
++      "description": "Policy the firewall references: the supplied firewall_policy_arn (network_firewall_policy candidate) or the module-built default-order policy. Null while the draft creates nothing.",
++      "value": "${try(aws_networkfirewall_firewall.this[\"candidate\"].firewall_policy_arn, null)}"
+     }
+   },
+   "locals": {
+-    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0) ? var.configuration : null)}"
++    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-firewall\" && var.configuration.vpc_id == \"vpc-00000000\" && var.configuration.rule_group_arn == \"arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/fixture-dev-inspection\" && var.configuration.flow_log_group == \"\" && var.configuration.alert_log_group == \"\" && length(var.configuration.subnet_ids) == 0 && var.configuration.firewall_policy_arn == null) ? var.configuration : null)}"
+   }
+ }
+diff --git a/infra/services/dev/ca-central-1/network-protection/main.tf.json b/infra/services/dev/ca-central-1/network-protection/main.tf.json
+index 61688c4..d67d2e8 100644
+--- a/infra/services/dev/ca-central-1/network-protection/main.tf.json
++++ b/infra/services/dev/ca-central-1/network-protection/main.tf.json
+@@ -8,7 +8,7 @@
+       }
+     },
+     "configuration": {
+-      "type": "object({ dns_firewall = optional(object({ name = string, vpc_id = string, approved_domains = list(string) })), network_firewall = optional(object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string })) })",
++      "type": "object({ dns_firewall = optional(object({ name = string, vpc_id = string, approved_domains = list(string) })), network_firewall = optional(object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string, firewall_policy_arn = optional(string) })) })",
+       "default": null,
+       "validation": {
+         "condition": "${var.configuration == null}",

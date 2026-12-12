@@ -30,3 +30,19 @@ run "rule_group_input_refused" {
   }
   expect_failures = [var.network_firewall_rule_group]
 }
+
+run "firewall_policy_inert_by_default" {
+  command = plan
+  assert {
+    condition     = length(output.network_firewall_policy_candidate) == 0
+    error_message = "The firewall policy candidate must create nothing while its input is null."
+  }
+}
+
+run "firewall_policy_input_refused" {
+  command = plan
+  variables {
+    network_firewall_policy = {}
+  }
+  expect_failures = [var.network_firewall_policy]
+}

@@ -86,3 +86,22 @@ run "rejects_unknown_target_type" {
   }
   expect_failures = [var.target_types]
 }
+
+run "strict_order_for_policy_candidate" {
+  command = plan
+  variables {
+    rule_order = "STRICT_ORDER"
+  }
+  assert {
+    condition     = aws_networkfirewall_rule_group.egress_allowlist.rule_group[0].stateful_rule_options[0].rule_order == "STRICT_ORDER" && output.rule_order == "STRICT_ORDER"
+    error_message = "rule_order must reach stateful_rule_options and the output."
+  }
+}
+
+run "rejects_unknown_rule_order" {
+  command = plan
+  variables {
+    rule_order = "ACTION_ORDER"
+  }
+  expect_failures = [var.rule_order]
+}

@@ -50,6 +50,17 @@ variable "capacity" {
   }
 }
 
+variable "rule_order" {
+  description = "Stateful rule evaluation order. It must equal the consuming firewall policy's rule_order: DEFAULT_ACTION_ORDER for the Closed Draft network_firewall policy, STRICT_ORDER for the network_firewall_policy candidate (deny-by-default egress)."
+  type        = string
+  default     = "DEFAULT_ACTION_ORDER"
+  nullable    = false
+  validation {
+    condition     = contains(["DEFAULT_ACTION_ORDER", "STRICT_ORDER"], var.rule_order)
+    error_message = "rule_order must be DEFAULT_ACTION_ORDER or STRICT_ORDER."
+  }
+}
+
 variable "kms_key_arn" {
   description = "Optional customer managed KMS key for the rule group. null uses an AWS owned key."
   type        = string

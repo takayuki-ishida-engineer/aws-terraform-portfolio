@@ -1,0 +1,13 @@
+# DEV candidate for infra/modules/network_firewall_policy. Placeholders in <>
+# are environment-specific values kept in untracked local.auto.tfvars; none is assumed.
+name_prefix = "project-dev"
+# The egress allowlist rule group built with rule_order = "STRICT_ORDER"
+# (network_firewall_rule_group examples/dev.tfvars.example).
+stateful_rule_groups = [
+  { arn = "<dev-egress-allowlist-rule-group-arn>", priority = 10 },
+]
+managed_threat_rule_groups = []
+stateful_default_actions   = ["aws:drop_established", "aws:alert_established"]
+stream_exception_policy    = "REJECT"
+home_net_cidrs             = [] # rule group HOME_NET (10.40.0.0/16) applies
+kms_key_arn                = null # AWS owned key; DEV keeps the managed groups off to save capacity

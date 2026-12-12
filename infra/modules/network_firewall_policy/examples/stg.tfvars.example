@@ -1,0 +1,13 @@
+# STG candidate for infra/modules/network_firewall_policy. Placeholders in <>
+# are environment-specific values kept in untracked local.auto.tfvars; none is assumed.
+name_prefix = "project-stg"
+# The egress allowlist rule group built with rule_order = "STRICT_ORDER"
+# (network_firewall_rule_group examples/stg.tfvars.example).
+stateful_rule_groups = [
+  { arn = "<stg-egress-allowlist-rule-group-arn>", priority = 10 },
+]
+managed_threat_rule_groups = ["MalwareDomainsStrictOrder", "BotNetCommandAndControlDomainsStrictOrder"]
+stateful_default_actions   = ["aws:drop_established", "aws:alert_established"]
+stream_exception_policy    = "REJECT"
+home_net_cidrs             = [] # rule group HOME_NET (<stg-vpc-cidr>) applies
+kms_key_arn                = "<stg-kms-key-arn>" # placeholder: the STG network KMS key

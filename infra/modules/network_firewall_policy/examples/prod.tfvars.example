@@ -1,0 +1,13 @@
+# PROD candidate for infra/modules/network_firewall_policy. Placeholders in <>
+# are environment-specific values kept in untracked local.auto.tfvars; none is assumed.
+name_prefix = "project-prod"
+# The egress allowlist rule group built with rule_order = "STRICT_ORDER"
+# (network_firewall_rule_group examples/prod.tfvars.example).
+stateful_rule_groups = [
+  { arn = "<prod-egress-allowlist-rule-group-arn>", priority = 10 },
+]
+managed_threat_rule_groups = ["MalwareDomainsStrictOrder", "BotNetCommandAndControlDomainsStrictOrder", "ThreatSignaturesMalwareStrictOrder", "ThreatSignaturesBotnetStrictOrder"]
+stateful_default_actions   = ["aws:drop_established", "aws:alert_established"]
+stream_exception_policy    = "REJECT"
+home_net_cidrs             = [] # rule group HOME_NET (<prod-vpc-cidr>) applies
+kms_key_arn                = "<prod-kms-key-arn>" # placeholder: the PROD network KMS key

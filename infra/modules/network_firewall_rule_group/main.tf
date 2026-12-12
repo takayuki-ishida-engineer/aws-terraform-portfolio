@@ -12,7 +12,9 @@
 # encryption_configuration).
 #
 # Scope note: a domain ALLOWLIST rule group filters HTTP and TLS traffic only. Other
-# protocols are governed by the firewall policy defaults (network_firewall module).
+# protocols are governed by the firewall policy defaults: with DEFAULT_ACTION_ORDER
+# (Closed Draft network_firewall) they pass; with STRICT_ORDER and the
+# network_firewall_policy candidate's aws:drop_established default they are dropped.
 
 locals {
   name = "${var.name_prefix}-nfw-egress-allowlist"
@@ -32,6 +34,10 @@ resource "aws_networkfirewall_rule_group" "egress_allowlist" {
           definition = sort(tolist(var.home_net_cidrs))
         }
       }
+    }
+
+    stateful_rule_options {
+      rule_order = var.rule_order
     }
 
     rules_source {
