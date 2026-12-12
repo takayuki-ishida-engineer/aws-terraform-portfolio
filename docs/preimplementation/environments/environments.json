@@ -165,7 +165,7 @@
     "platform/terraform.tfvars, developer-access/terraform.tfvars, api/terraform.tfvars: hand-off values (network_reference, bootstrap_admin_role_arn, callback URLs) come from the applied upstream roots of the same environment; the platform candidate keeps them as placeholders",
     "README.md and comments: the DEV wording is left as is and listed in remaining_dev_tokens",
     "every root: tests/ are not copied; STG/PROD tests are written with the authorizing change",
-    "registry: images.lock.json is generated from the DEV lock (same digests, repository <project>-{environment}-ecr-<purpose>); kubernetes/tools and scripts/local-workflow (mirror, runtime apply) still render the DEV repository name only, so STG/PROD mirroring and rendering need their own authorized change"
+    "registry: images.lock.json is generated from the DEV lock (same digests, repository <project>-{environment}-ecr-<purpose>); pass 7: kubernetes/tools renders STG/PROD from this generated lock (render.py --image-lock), and the mirror and runtime evidence changes are candidate patch 0011 (protected local workflow)"
   ],
   "skip": [
     "tests",

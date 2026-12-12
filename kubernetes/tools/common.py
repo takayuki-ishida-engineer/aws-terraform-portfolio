@@ -42,11 +42,21 @@ IMAGE_PURPOSES={'istio-pilot':('docker.io/istio/pilot','istiod'),'istio-proxy':(
 INDEX_TYPES={'application/vnd.docker.distribution.manifest.list.v2+json','application/vnd.oci.image.index.v1+json'}
 CHILD_TYPES={'application/vnd.docker.distribution.manifest.v2+json','application/vnd.oci.image.manifest.v1+json'}
 DIGEST=re.compile(r'sha256:[0-9a-f]{64}')
-def image_lock(lock=None,read=None):
+# Pre-implementation pass 7: STG/PROD render from the materialized environment lock
+# (same digests, repository <project>-<environment>-ecr-<purpose>). The fixture stays
+# DEV, and a lock whose repository names another environment is refused, so an
+# environment's bundle can never reference another environment's registry.
+ENVIRONMENTS=('dev','stg','prod')
+def repository_template(environment):
+ need(environment in ENVIRONMENTS,'environment');return '${project}-'+environment+'-ecr-${purpose}'
+def load_lock(path=None):
+ raw=(ROOT/'kubernetes/images.lock.json').read_bytes() if path is None else Path(path).read_bytes()
+ return parse(raw.decode()),sha(raw)
+def image_lock(lock=None,read=None,environment='dev'):
  lock=parse((ROOT/'kubernetes/images.lock.json').read_text()) if lock is None else lock
  read=read or (lambda path:(ROOT/path).read_bytes())
  need(set(lock)=={'lock_version','description','registry','required_platform','images'} and lock['lock_version']==1 and lock['required_platform']=='linux/amd64','image lock envelope')
- need(lock['registry']=={'region':'ca-central-1','host':'${account_id}.dkr.ecr.ca-central-1.amazonaws.com','repository':'${project}-dev-ecr-${purpose}','reference':'digest'},'private ECR registry contract')
+ need(lock['registry']=={'region':'ca-central-1','host':'${account_id}.dkr.ecr.ca-central-1.amazonaws.com','repository':repository_template(environment),'reference':'digest'},'private ECR registry contract')
  images={}
  for item in lock['images']:
   need(isinstance(item,dict) and set(item)=={'purpose','source','tag','manifest_file','digest','media_type','kind','platforms','observed'} and item['purpose'] in IMAGE_PURPOSES and item['purpose'] not in images,'image lock entry')
@@ -66,13 +76,13 @@ def image_lock(lock=None,read=None):
  need(set(images)==set(IMAGE_PURPOSES),'every required image is locked, no other')
  return images
 def image_refs(d,lock=None,read=None):
- host=d['controller_identity']['scope']['account_id']+'.dkr.ecr.ca-central-1.amazonaws.com'
- return host,{k:host+'/'+d['runtime']['project']+'-dev-ecr-'+k+'@'+v['digest'] for k,v in image_lock(lock,read).items()}
+ s=d['controller_identity']['scope'];host=s['account_id']+'.dkr.ecr.ca-central-1.amazonaws.com'
+ return host,{k:host+'/'+d['runtime']['project']+'-'+s['environment']+'-ecr-'+k+'@'+v['digest'] for k,v in image_lock(lock,read,s['environment']).items()}
 def metadata(d,fixture=False):
  # Input interface 2 adds runtime.project (finding F11); interface 1 inputs are refused.
  need(set(d)=={'interface_version','fixture','controller_identity','private_ingress','runtime'} and d['interface_version']==2 and d['fixture'] is fixture,'manifest/fixture boundary')
  c=d['controller_identity'];p=d['private_ingress'];s=c['scope'];r=d['runtime']
- need(s==p['scope'] and set(s)=={'environment','partition','region','account_id'} and s['environment']=='dev' and s['partition']=='aws' and s['region']=='ca-central-1' and re.fullmatch('[0-9]{12}',s['account_id']),'scope')
+ need(s==p['scope'] and set(s)=={'environment','partition','region','account_id'} and s['environment'] in ENVIRONMENTS and (s['environment']=='dev' or not fixture) and s['partition']=='aws' and s['region']=='ca-central-1' and re.fullmatch('[0-9]{12}',s['account_id']),'scope')
  need(c['interface_version']==p['interface_version']==1 and c['namespace']=='kube-system' and c['service_account']=='aws-load-balancer-controller','identity interface')
  need(c['target_group_arn']==p['target_group_arn'] and re.fullmatch('arn:aws:elasticloadbalancing:ca-central-1:'+s['account_id']+r':targetgroup/[A-Za-z0-9-]+/[0-9a-f]{16}',p['target_group_arn']),'target scope')
  need(re.fullmatch('arn:aws:iam::'+s['account_id']+r':role/[a-z][a-z0-9-]*-lbc',c['role_arn']),'role scope')
@@ -82,7 +92,7 @@ def metadata(d,fixture=False):
  need(re.fullmatch(r'vpc-([0-9a-f]{8}|[0-9a-f]{17})',p['vpc_id']) and type(p['backend_target_port']) is int and 1024<=p['backend_target_port']<=65535 and not 15000<=p['backend_target_port']<=15090,'VPC/backend port: integer1024-65535, reserving Istio control/probe range15000-15090')
  need(set(r)=={'project','backend_hostname','gateway_tls_secret','gateway_client_ca_secret','expected_client_spki','trust_domain','webhook_tls_secret','webhook_ca_bundle','istio_ca_secret','resources'},'runtime fields')
  n=names(r['project'])
- need(c['cluster_name']==r['project']+'-dev-eks' and c['role_arn'].endswith(':role/'+r['project']+'-dev-role-lbc'),'project matches the platform cluster and controller role names')
+ need(c['cluster_name']==r['project']+'-'+s['environment']+'-eks' and c['role_arn'].endswith(':role/'+r['project']+'-'+s['environment']+'-role-lbc'),'project matches the platform cluster and controller role names')
  for field in ['backend_hostname','trust_domain']:
   need(len(r[field])<=253 and re.fullmatch(r'[a-z0-9]([a-z0-9.-]*[a-z0-9])?',r[field]) and '.' in r[field] and '*' not in r[field] and '..' not in r[field],'exact DNS:'+field)
  for field in ['gateway_tls_secret','gateway_client_ca_secret','istio_ca_secret','webhook_tls_secret']:need(re.fullmatch(r'[a-z0-9]([a-z0-9-]*[a-z0-9])?',r[field]),'Secret reference:'+field)

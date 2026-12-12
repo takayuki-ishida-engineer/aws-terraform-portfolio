@@ -1,0 +1,99 @@
+diff --git a/scripts/local-workflow/k8s_runtime.py b/scripts/local-workflow/k8s_runtime.py
+index 19d54c1..db1a30f 100644
+--- a/scripts/local-workflow/k8s_runtime.py
++++ b/scripts/local-workflow/k8s_runtime.py
+@@ -156,13 +156,17 @@ def load_stage_table(project):
+     return filled
+
+
+-def check_evidence(objects, evidence, document):
++def check_evidence(objects, evidence, document, lock_file=None):
++    # Pass 7 candidate: STG/PROD bundles are rendered from the materialized environment lock;
++    # the evidence must name that exact file and the input's environment.
++    lock_path = preflight.REPOSITORY / "kubernetes/images.lock.json" if lock_file is None else Path(lock_file)
++    require(evidence.get("environment") == document["controller_identity"]["scope"]["environment"],
++            "environment_evidence")
+     require(evidence.get("status") == "rendered" and evidence.get("complete_v5") is False
+             and evidence.get("actual_helm_renders") == 4, "render_evidence_status")
+     require(type(evidence.get("runtime_contract_version")) is int
+             and evidence["runtime_contract_version"] == CONTRACT_VERSION, "runtime_contract_version")
+-    require(evidence.get("image_lock_sha256") == common.sha((preflight.REPOSITORY / "kubernetes/images.lock.json")
+-                                                             .read_bytes()), "image_lock_evidence")
++    require(evidence.get("image_lock_sha256") == common.sha(lock_path.read_bytes()), "image_lock_evidence")
+     require(evidence.get("helm_sha256") == common.LOCK["helm"]["binary_sha256"]
+             and evidence.get("charts") == {k: v["sha256"] for k, v in common.LOCK["charts"].items()},
+             "pinned_artifact_evidence")
+diff --git a/scripts/local-workflow/mirror_images.py b/scripts/local-workflow/mirror_images.py
+index f704461..07e8ebf 100644
+--- a/scripts/local-workflow/mirror_images.py
++++ b/scripts/local-workflow/mirror_images.py
+@@ -110,12 +110,22 @@ class Plan:
+         return self.repository_template.replace("${project}", project).replace("${purpose}", image.purpose)
+
+
+-def lock_plan(purposes=None, lock=None, read=None):
+-    """Re-prove the lock offline with the Kubernetes validator and return the images to mirror."""
+-    lock = json.loads(LOCK_FILE.read_text(encoding="utf-8")) if lock is None else lock
++ENVIRONMENTS = ("dev", "stg", "prod")
++
++
++def lock_plan(purposes=None, lock=None, read=None, environment="dev", lock_file=None):
++    """Re-prove the lock offline with the Kubernetes validator and return the images to mirror.
++
++    STG/PROD read the materialized environment lock (registry/images.lock.json of the generated
++    root); its repository template must name the same environment, so a DEV lock can never fill
++    STG/PROD repositories and the reverse."""
++    if environment not in ENVIRONMENTS or (environment != "dev" and lock is None and lock_file is None):
++        raise MirrorError("environment_lock_required")
++    source = LOCK_FILE if lock_file is None else Path(lock_file)
++    lock = json.loads(source.read_text(encoding="utf-8")) if lock is None else lock
+     read = read or (lambda path: (preflight.REPOSITORY / path).read_bytes())
+     try:
+-        digests = verify_image_lock(lock, read)
++        digests = verify_image_lock(lock, read, environment)
+     except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError) as error:
+         raise MirrorError("image_lock_invalid:" + str(error)[:120]) from None
+     items = {item["purpose"]: item for item in lock["images"]}
+@@ -396,13 +406,16 @@ def raise_on_signal(signum, _frame):
+
+
+ def mirror(project, account_id, purposes=None, aws="aws", skopeo="skopeo", terraform="terraform",
+-           services=preflight.SERVICES, env=None, confirm=input, out_fn=print, lock=None, read=None):
++           services=preflight.SERVICES, env=None, confirm=input, out_fn=print, lock=None, read=None,
++           environment="dev", lock_file=None):
+     environment = dict(os.environ if env is None else env)
+     refusal = live_refusal(project, account_id, environment)
+     if refusal:
+         out_fn("Refused (" + refusal + "): images are mirrored only from the operator's workstation.")
+         return 1
+-    plan = lock_plan(purposes, lock, read)
++    if environment != "dev" and Path(services) == Path(preflight.SERVICES):
++        raise MirrorError("environment_services_required (pass the generated " + environment + " roots)")
++    plan = lock_plan(purposes, lock, read, environment, lock_file)
+     for tool, name in ((aws, "aws"), (skopeo, "skopeo")):
+         tool_env = aws_environment(environment) if name == "aws" else environment
+         if execute([tool, "--version"], tool_env).returncode != 0:
+@@ -484,15 +497,21 @@ def main(argv=None):
+         command.add_argument("--project", required=required)
+         command.add_argument("--account-id", required=required)
+         command.add_argument("--purpose", action="append", help="limit to a locked purpose (repeatable)")
++        command.add_argument("--environment", choices=ENVIRONMENTS, default="dev")
++        command.add_argument("--image-lock", help="STG/PROD: the generated root's registry/images.lock.json")
+     copy.add_argument("--aws", default="aws")
+     copy.add_argument("--skopeo", default="skopeo")
+     copy.add_argument("--terraform", default="terraform", help="reads the applied registry root's output")
++    copy.add_argument("--services", default=str(preflight.SERVICES),
++                      help="STG/PROD: the generated environment roots (materialize.py output)")
+     args = parser.parse_args(argv)
+     try:
+         if args.command == "plan":
+-            show_plan(lock_plan(args.purpose), args.project, args.account_id)
++            show_plan(lock_plan(args.purpose, environment=args.environment, lock_file=args.image_lock),
++                      args.project, args.account_id)
+             return 0
+-        return mirror(args.project, args.account_id, args.purpose, args.aws, args.skopeo, args.terraform)
++        return mirror(args.project, args.account_id, args.purpose, args.aws, args.skopeo, args.terraform,
++                      args.services, environment=args.environment, lock_file=args.image_lock)
+     except (MirrorError, preflight.PreflightError, OSError, ValueError) as error:
+         # MirrorError and PreflightError messages are fixed codes; other errors show only their type.
+         message = str(error) if isinstance(error, (MirrorError, preflight.PreflightError)) else type(error).__name__

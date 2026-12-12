@@ -48,11 +48,12 @@ def structural(objects):
 # not Kubernetes admission: nothing here stops a different Pod on a real cluster.
 LOCKED_IMAGES={'istio-pilot':('docker.io/istio/pilot','istiod'),'istio-proxy':('docker.io/istio/proxyv2','istiod'),'lbc':('public.ecr.aws/eks/aws-load-balancer-controller','controller')}
 PUBLIC_REFERENCE=re.compile(r'(?<![A-Za-z0-9.-])(docker\.io|index\.docker\.io|registry-1\.docker\.io|quay\.io|gcr\.io|k8s\.gcr\.io|ghcr\.io|registry\.k8s\.io|public\.ecr\.aws|registry\.istio\.io|mcr\.microsoft\.com|registry\.gitlab\.com|cgr\.dev)(?![A-Za-z0-9-])|busybox')
-def verify_image_lock(lock=None,read=None):
+def verify_image_lock(lock=None,read=None,environment='dev'):
+ need(environment in ('dev','stg','prod'),'image lock environment')
  lock=json.loads((ROOT/'kubernetes/images.lock.json').read_text()) if lock is None else lock
  read=read or (lambda path:(ROOT/path).read_bytes())
  need(isinstance(lock,dict) and sorted(lock)==['description','images','lock_version','registry','required_platform'] and lock['lock_version']==1,'image lock version')
- need(lock['required_platform']=='linux/amd64' and lock['registry']=={'region':'ca-central-1','host':'${account_id}.dkr.ecr.ca-central-1.amazonaws.com','repository':'${project}-dev-ecr-${purpose}','reference':'digest'},'image lock registry contract')
+ need(lock['required_platform']=='linux/amd64' and lock['registry']=={'region':'ca-central-1','host':'${account_id}.dkr.ecr.ca-central-1.amazonaws.com','repository':'${project}-'+environment+'-ecr-${purpose}','reference':'digest'},'image lock registry contract')
  need(isinstance(lock['images'],list) and sorted(i.get('purpose') for i in lock['images'] if isinstance(i,dict))==sorted(LOCKED_IMAGES),'exactly the reviewed images, each once')
  digests={}
  for item in lock['images']:
@@ -77,9 +78,10 @@ def chart_file(chart,name):
  path=ROOT/LOCK['charts'][chart]['path'];data=path.read_bytes();need(sha(data)==LOCK['charts'][chart]['sha256'],'chart integrity:'+chart)
  with tarfile.open(fileobj=io.BytesIO(data)) as archive:return archive.extractfile(name).read().decode()
 def images(objects,d,lock=None,read=None):
- digests=verify_image_lock(lock,read);project=d['runtime']['project'];REV=names(project)['revision'];GW=names(project)['gateway']
+ environment=d['controller_identity']['scope']['environment']
+ digests=verify_image_lock(lock,read,environment);project=d['runtime']['project'];REV=names(project)['revision'];GW=names(project)['gateway']
  host=d['controller_identity']['scope']['account_id']+'.dkr.ecr.ca-central-1.amazonaws.com'
- refs={k:host+'/'+project+'-dev-ecr-'+k+'@'+v for k,v in digests.items()}
+ refs={k:host+'/'+project+'-'+environment+'-ecr-'+k+'@'+v for k,v in digests.items()}
  found=[]
  def walk(x,owner):
   if isinstance(x,dict):
@@ -119,8 +121,10 @@ def application_network_policy(objects,project):
  namespace=next(o for o in objects if o['kind']=='Namespace' and o['metadata']['name']==N['app_namespace'])
  need(objects.index(namespace)<objects.index(policy),'application namespace before NetworkPolicy')
 
-def verify(objects,d,fixture=False):
- metadata(d,fixture);need(isinstance(objects,list),'resource list');rows={}
+def verify(objects,d,fixture=False,lock_path=None):
+ metadata(d,fixture);need(lock_path is None or not fixture,'fixture uses the reviewed DEV lock')
+ lock=None if lock_path is None else json.loads((ROOT/lock_path).read_text())
+ need(isinstance(objects,list),'resource list');rows={}
  for o in objects:
   need(isinstance(o,dict) and all(k in o for k in ['apiVersion','kind','metadata']),'resource envelope');i=identity(o);need(i not in rows,'duplicate object');rows[i]=o
  project=d['runtime']['project'];N=names(project);REV=N['revision'];ING=N['ingress_namespace'];GW=N['gateway'];APP=N['app_namespace']
@@ -128,7 +132,7 @@ def verify(objects,d,fixture=False):
  # The inventory holds ${project} tokens for the names the project creates (F11).
  expected=fill(json.loads((ROOT/'kubernetes/tests/expected-inventory.json').read_text()),project);need(set(rows)=={tuple(x) for x in expected},'complete exact ownership inventory')
  structural(objects)
- refs=images(objects,d)
+ refs=images(objects,d,lock)
  def obj(kind,name,ns=''):return next(o for o in objects if o['kind']==kind and o['metadata']['name']==name and o['metadata'].get('namespace','')==ns)
  c=d['controller_identity'];p=d['private_ingress'];r=d['runtime']
  for o in objects:
