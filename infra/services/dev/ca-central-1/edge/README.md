@@ -19,3 +19,17 @@ Pass 6 (pre-implementation, unverified): the root `configuration` type now match
 origin mutual-TLS client certificate, and the optional `waf_web_acl.viewer_host`).
 The earlier type omitted both, so the typed null could not convert to the stack input.
 The value stays null under the same validation; no resource is enabled.
+
+Pass 9 (pre-implementation, unverified): `preimpl-route53-dns.tf` adds the public DNS
+leg of the viewer path (Users -> Route 53, DNS only) through
+[`route53_dns`](../../../../modules/route53_dns/README.md). It covers:
+- a created or existing public zone;
+- A/AAAA aliases to the CloudFront distribution;
+- deduplicated ACM DNS validation records;
+- an Amazon-only CAA record;
+- optional query logging to a us-east-1 log group;
+- DNSSEC with a PROD design default; the `check` block reports a missing key.
+
+`route53_dns` must stay null (validation), so the Closed Draft activation of this root
+is unchanged. The distribution domain and the validation records are environment
+inputs; they are never guessed.
