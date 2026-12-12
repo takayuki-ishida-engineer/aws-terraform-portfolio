@@ -103,9 +103,12 @@ locals {
       ]
       readers = try(local.access["audit"].readers, [])
     }
+    # backup_tier "standard": application data is a system of record, so AWS Backup
+    # takes daily recovery points (backup-recovery.md section 3) on top of versioning.
     app-data = {
       kms_key_arn        = local.kms.data
       access_log_purpose = "access-logs"
+      backup_tier        = "standard"
       lifecycle          = { noncurrent_days = local.m.noncurrent }
       readers            = try(local.access["app-data"].readers, [])
       writers            = try(local.access["app-data"].writers, [])
@@ -119,9 +122,13 @@ locals {
       readers            = try(local.access["mtls-truststore"].readers, [])
       writers            = try(local.access["mtls-truststore"].writers, [])
     }
+    # backup_tier "standard": the raw landing zone is the replay source for data-processed
+    # within raw_days; data-processed, data-artifacts and logs are rebuilt or re-delivered
+    # (versioning only), which keeps recovery-point storage to the non-derivable data.
     data-raw = {
       kms_key_arn        = local.kms.data
       access_log_purpose = "access-logs"
+      backup_tier        = "standard"
       eventbridge        = true
       lifecycle          = { noncurrent_days = local.m.noncurrent, expiration_days = local.m.raw_days }
       readers            = try(local.access["data-raw"].readers, [])

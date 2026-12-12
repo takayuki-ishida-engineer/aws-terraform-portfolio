@@ -38,6 +38,11 @@ variable "buckets" {
 
     readers / writers: IAM role ARNs granted object read or write through the bucket policy
     in addition to their identity policies (both must allow). Same account only.
+
+    backup_tier: optional AWS Backup tier tag (backup=<tier>) selected by the backup
+    root's backup_protection plans. AWS Backup for S3 requires versioning, so a tier
+    needs versioning on. The backup service role reads through its identity policy
+    (AWSBackupServiceRolePolicyForS3Backup) and needs a grant in the bucket key policy.
   EOT
   type = map(object({
     encryption         = optional(string, "kms")
@@ -61,8 +66,9 @@ variable "buckets" {
       prefix      = optional(string, "")
       source_arns = optional(list(string), [])
     })), [])
-    readers = optional(set(string), [])
-    writers = optional(set(string), [])
+    readers     = optional(set(string), [])
+    writers     = optional(set(string), [])
+    backup_tier = optional(string)
   }))
 
   validation {
@@ -100,6 +106,10 @@ variable "buckets" {
   validation {
     condition     = alltrue([for k, b in var.buckets : b.access_log_purpose == null || (contains(keys(var.buckets), coalesce(b.access_log_purpose, "-")) && b.access_log_purpose != k)])
     error_message = "access_log_purpose must name another bucket in this map."
+  }
+  validation {
+    condition     = alltrue([for k, b in var.buckets : b.backup_tier == null || (can(regex("^[a-z]{3,16}$", coalesce(b.backup_tier, "-"))) && b.versioning)])
+    error_message = "backup_tier must be a short lowercase tier name and needs versioning on (AWS Backup for S3 requires versioning)."
   }
   validation {
     condition     = alltrue([for k, b in var.buckets : !b.versioning || try(b.lifecycle.noncurrent_days >= 1, true)])

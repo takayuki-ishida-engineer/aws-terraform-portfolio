@@ -1,0 +1,154 @@
+# Pre-implementation manifest (local branch asset, pass 10): scheduled Raft snapshots
+# of the self-managed Vault (secrets_management = hashicorp_vault, ALT). Nothing here
+# is installed; install stays false in chart.candidate.json.
+#
+# Recovery layering (docs/preimplementation/backup-recovery.md, Vault row):
+# 1. Native: `GET /v1/sys/storage/raft/snapshot` (the CLI `vault operator raft
+#    snapshot save`) taken by this CronJob every day at 04:30 UTC, before the AWS
+#    Backup window (05:00 UTC), so the daily EBS recovery point holds the newest file.
+# 2. AWS Backup: the snapshot PVC uses the encrypted gp3 class, whose StorageClass
+#    tagSpecification sets backup=standard; backup_protection selects the volume by
+#    that tag (daily, 7/14/35 days by environment).
+# Restore (R12): copy a snapshot out of a restored volume and run
+# `vault operator raft snapshot restore` against the active node with a token that
+# holds the restore policy (break-glass, not this job's policy). The awskms seal key
+# must still exist: a snapshot is unusable without it.
+#
+# Identity: Vault Kubernetes auth. The job's ServiceAccount gets a projected token with
+# audience "vault" and a 10-minute lifetime; the Vault role (configured in Vault, not
+# here) binds that ServiceAccount and namespace and grants only:
+#   path "sys/storage/raft/snapshot" { capabilities = ["read"] }
+# The Vault-side role, policy and the auth method configuration are adoption inputs
+# (EXTERNAL_SPECIFICATION_REQUIRED). No Vault token or secret value is stored here.
+# TLS: the job verifies the listener with the CA from the vault-tls Secret (cert-manager,
+# Private CA issuer); verification is never disabled.
+# Network: the vault namespace NetworkPolicy must allow this pod to reach vault-active
+# on 8200 (no other egress is needed).
+# Edition note: Vault Enterprise automated snapshots would replace this job; the
+# community edition has none, so the CronJob is the design for the community edition.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-raft-snapshot
+  namespace: vault
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vault-raft-snapshots
+  namespace: vault
+  labels:
+    app.kubernetes.io/name: vault-raft-snapshot
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # Encrypted gp3 class with backup=standard volume tags (platform-storage).
+  storageClassName: "${project}-gp3-encrypted"
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-raft-snapshot
+  namespace: vault
+spec:
+  schedule: "30 4 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: vault-raft-snapshot
+        spec:
+          serviceAccountName: vault-raft-snapshot
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: snapshot
+              # Same pinned image as the server (values-server.template.yaml).
+              image: "hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6"
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: VAULT_ADDR
+                  value: "https://vault-active.vault.svc:8200"
+                - name: VAULT_CACERT
+                  value: /vault/tls/ca.crt
+                - name: VAULT_ROLE
+                  value: "${project}-raft-snapshot"
+                - name: HOME
+                  value: /home/vault
+                - name: RETAIN_DAYS
+                  # Files on the volume; AWS Backup recovery points keep the history.
+                  value: "7"
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  umask 077
+                  VAULT_TOKEN="$(vault write -field=token auth/kubernetes/login role="$VAULT_ROLE" jwt=@/var/run/secrets/vault/token)"
+                  export VAULT_TOKEN
+                  out="/snapshots/vault-$(date -u +%Y%m%dT%H%M%SZ).snap"
+                  vault operator raft snapshot save "$out.partial"
+                  mv "$out.partial" "$out"
+                  vault token revoke -self
+                  find /snapshots -name 'vault-*.snap' -type f -mtime +"$RETAIN_DAYS" -delete
+                  find /snapshots -name '*.partial' -type f -delete
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: snapshots
+                  mountPath: /snapshots
+                - name: vault-token
+                  mountPath: /var/run/secrets/vault
+                  readOnly: true
+                - name: vault-ca
+                  mountPath: /vault/tls
+                  readOnly: true
+                - name: home
+                  mountPath: /home/vault
+          volumes:
+            - name: snapshots
+              persistentVolumeClaim:
+                claimName: vault-raft-snapshots
+            - name: vault-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      audience: vault
+                      expirationSeconds: 600
+            - name: vault-ca
+              secret:
+                secretName: vault-tls
+                items:
+                  - key: ca.crt
+                    path: ca.crt
+            - name: home
+              emptyDir:
+                sizeLimit: 16Mi

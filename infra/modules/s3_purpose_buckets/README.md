@@ -44,7 +44,11 @@ Not created here:
   - Object Lock needs versioning;
   - service writers are limited to `cloudtrail`, `config` and `access_logs`;
   - readers and writers must be same-account role ARNs;
-  - `access_log_purpose` must name another bucket in the map.
+  - `access_log_purpose` must name another bucket in the map;
+  - `backup_tier` (Module Default `null`, no tag) is a short lowercase tier name, and
+    needs versioning because AWS Backup for S3 requires it. The DEV storage root sets
+    `standard` on `app-data` and `data-raw` (Root Override); the backup service role
+    then needs a decrypt grant in the data key policy (KMS root input).
 
 ## Outputs
 

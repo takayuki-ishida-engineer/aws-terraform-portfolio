@@ -31,11 +31,11 @@ resource "aws_s3_bucket" "this" {
   force_destroy       = false
   object_lock_enabled = each.value.object_lock != null
 
-  tags = {
+  tags = merge(each.value.backup_tier == null ? {} : { backup = each.value.backup_tier }, {
     Name    = local.names[each.key]
     service = "s3"
     purpose = each.key
-  }
+  })
 
   # Data buckets are never removed by a routine apply. Removing one is an explicit
   # operator decision: empty it, remove this guard in a reviewed change, then destroy.
