@@ -48,6 +48,17 @@ phases:
         [ "${allowed}" = true ] || { echo "IMAGE_REF is not a digest in an allowed repository"; exit 1; }
       - |
         [[ ",${ALLOWED_NAMESPACES}," == *",${RELEASE_NAMESPACE},"* ]] || { echo "RELEASE_NAMESPACE not allowed"; exit 1; }
+      # Pass 7: an ECR image must come from this environment's repository (no
+      # cross-environment delivery; STG/PROD images arrive there by promotion).
+      - |
+        if [[ "${IMAGE_REF}" == *".dkr.ecr."* ]]; then
+          [[ "${IMAGE_REF}" == *"-${TARGET_ENVIRONMENT}-ecr-"* ]] || { echo "IMAGE_REF is not in a ${TARGET_ENVIRONMENT} repository"; exit 1; }
+        fi
+      # Artifactory option: registry login for signature reads (token from Secrets Manager).
+      - |
+        if [ -n "${ARTIFACTORY_HOST:-}" ]; then
+          printf '%s' "${ARTIFACTORY_TOKEN}" | cosign login "${ARTIFACTORY_HOST}" --username "${ARTIFACTORY_USER}" --password-stdin
+        fi
       # Keyless signature and SBOM attestation from the expected workflow identity.
       - cosign verify --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
       - cosign verify-attestation --type cyclonedx --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
@@ -65,8 +76,10 @@ phases:
             kubectl --namespace "${RELEASE_NAMESPACE}" rollout status deployment --timeout=600s
             ;;
           helm)
+            # --atomic rolls the release back to the previous revision when the upgrade
+            # or its readiness wait fails (rollback runbook: cicd/README.md).
             helm upgrade --install "${RELEASE_NAME}" "${CHART_PATH}" --namespace "${RELEASE_NAMESPACE}" \
-              --set-string image.digestRef="${IMAGE_REF}" --atomic --wait --timeout 10m
+              --set-string image.digestRef="${IMAGE_REF}" --atomic --wait --timeout 10m --history-max 10
             ;;
           *) echo "unknown DEPLOY_MODE"; exit 1 ;;
         esac

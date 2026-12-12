@@ -42,6 +42,19 @@ variable "delivery" {
       log_kms_key_arn        = optional(string)
       artifact_kms_key_arn   = optional(string)
     }), {})
+    # Pass 7: STG/PROD promotion of signed lower-environment images (null in DEV) and
+    # the Artifactory registry option (token in Secrets Manager, approach A).
+    promotion = optional(object({
+      source_repository_arns = list(string)
+      subjects               = list(string)
+    }))
+    artifactory = optional(object({
+      host                  = string
+      repository_prefix     = string
+      username              = string
+      read_token_secret_arn = string
+      secret_kms_key_arn    = optional(string)
+    }))
   })
   default = null
   validation {
@@ -68,6 +81,8 @@ module "delivery" {
   signature_identity     = each.value.signature_identity
   notification_topic_arn = each.value.notification_topic_arn
   codebuild              = each.value.codebuild
+  promotion              = each.value.promotion
+  artifactory            = each.value.artifactory
   tags                   = var.tags
 }
 
@@ -79,5 +94,8 @@ output "delivery" {
     deploy_role_arn         = module.delivery["this"].deploy_role_arn
     eks_access              = module.delivery["this"].eks_access
     security_group_id       = module.delivery["this"].security_group_id
+    github_promote_role_arn = module.delivery["this"].github_promote_role_arn
+    promotion_source        = module.delivery["this"].promotion_source_environment
+    egress_requirements     = module.delivery["this"].egress_requirements
   }, null)
 }

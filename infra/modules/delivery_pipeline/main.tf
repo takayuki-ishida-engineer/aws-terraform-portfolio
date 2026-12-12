@@ -171,6 +171,18 @@ resource "aws_iam_role_policy" "deploy" {
         Action   = ["ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
         Resource = var.ecr_repository_arns
       }],
+      var.artifactory == null ? [] : concat([{
+        Sid      = "ReadArtifactoryToken"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = [var.artifactory.read_token_secret_arn]
+        }], var.artifactory.secret_kms_key_arn == null ? [] : [{
+        Sid       = "DecryptArtifactoryToken"
+        Effect    = "Allow"
+        Action    = ["kms:Decrypt"]
+        Resource  = [var.artifactory.secret_kms_key_arn]
+        Condition = { StringEquals = { "kms:ViaService" = "secretsmanager.${local.region}.amazonaws.com" } }
+      }]),
       var.codebuild.artifact_kms_key_arn == null ? [] : [{
         Sid       = "ArtifactKeyThroughS3"
         Effect    = "Allow"
@@ -274,7 +286,29 @@ resource "aws_codebuild_project" "deploy" {
     }
     environment_variable {
       name  = "ALLOWED_REPOSITORY_PREFIXES"
-      value = join(",", [for a in var.ecr_repository_arns : "${local.account}.dkr.ecr.${local.region}.amazonaws.com/${join("/", slice(split("/", a), 1, length(split("/", a))))}@sha256:"])
+      value = join(",", concat(
+        [for a in var.ecr_repository_arns : "${local.account}.dkr.ecr.${local.region}.amazonaws.com/${join("/", slice(split("/", a), 1, length(split("/", a))))}@sha256:"],
+        var.artifactory == null ? [] : ["${var.artifactory.host}/${var.artifactory.repository_prefix}"],
+      ))
+    }
+    environment_variable {
+      name  = "TARGET_ENVIRONMENT"
+      value = var.expected_scope.environment
+    }
+    dynamic "environment_variable" {
+      # Artifactory option: host and user are plain values; the read token is resolved
+      # by CodeBuild from Secrets Manager at build time (type SECRETS_MANAGER), so the
+      # value never passes through Terraform, the plan or the State.
+      for_each = var.artifactory == null ? {} : {
+        ARTIFACTORY_HOST  = { value = var.artifactory.host, type = "PLAINTEXT" }
+        ARTIFACTORY_USER  = { value = var.artifactory.username, type = "PLAINTEXT" }
+        ARTIFACTORY_TOKEN = { value = var.artifactory.read_token_secret_arn, type = "SECRETS_MANAGER" }
+      }
+      content {
+        name  = environment_variable.key
+        value = environment_variable.value.value
+        type  = environment_variable.value.type
+      }
     }
     environment_variable {
       name  = "SIGNATURE_IDENTITY"

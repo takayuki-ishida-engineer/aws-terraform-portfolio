@@ -33,6 +33,16 @@ on:
         required: true
         default: false
         type: boolean
+      promote_to:
+        description: "Promotion only: stg or prod (empty: build, scan, sign and optionally deploy in DEV)"
+        required: false
+        default: ""
+        type: string
+      promote_from_ref:
+        description: "Promotion only: digest reference in the next lower environment"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -72,6 +82,7 @@ jobs:
 
   build-scan-sign:
     needs: static-analysis
+    if: ${{ inputs.promote_to == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: image-publish
@@ -162,3 +173,63 @@ jobs:
           done
           echo "deploy build ${build_id} did not finish in time"
           exit 1
+
+  # Pass 7 candidate: promotion (separate dispatch). Images are built once in DEV;
+  # STG and PROD receive the same digest, signature and attestation by copy
+  # (cicd/promotion/promote.py). Each target has its own GitHub environment
+  # (promote-stg, promote-prod) with required reviewers, its own promote role
+  # (delivery output github_promote_role_arn) and its own deploy project.
+  # Trigger: workflow_dispatch inputs promote_to (stg or prod) and promote_from_ref
+  # (DEV or STG digest reference). The job is skipped while promote_to is empty, and
+  # build-scan-sign is skipped while it is set (no rebuild in STG/PROD).
+  promote:
+    if: ${{ inputs.promote_to == 'stg' || inputs.promote_to == 'prod' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: promote-${{ inputs.promote_to }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
+        with:
+          persist-credentials: false
+      - name: Install Cosign (pinned, checksum verified)
+        uses: sigstore/cosign-installer@REQUIRED_SHA_PIN
+        with:
+          cosign-release: v${{ env.COSIGN_VERSION }}
+      - name: Configure AWS credentials (GitHub OIDC, promote role of the target)
+        uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
+        with:
+          role-to-assume: ${{ vars.ECR_PROMOTE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: image-promote
+      - name: Registry logins (source and target registries)
+        run: |
+          for registry in "${{ vars.PROMOTE_SOURCE_REGISTRY }}" "${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"; do
+            aws ecr get-login-password --region "${{ vars.AWS_REGION }}" | cosign login "${registry}" --username AWS --password-stdin
+          done
+      - name: Verify, copy by digest and verify again
+        id: promote
+        env:
+          SOURCE_REF: ${{ inputs.promote_from_ref }}
+        run: |
+          python3 cicd/promotion/promote.py --execute \
+            --source-ref "${SOURCE_REF}" \
+            --target-environment "${{ inputs.promote_to }}" \
+            --target-account-id "${{ vars.AWS_ACCOUNT_ID }}" \
+            --project "${{ vars.PROJECT }}" \
+            --signature-identity "${{ vars.SIGNATURE_IDENTITY }}" > promotion.json
+          echo "ref=$(python3 -c 'import json;print(json.load(open("promotion.json"))["target"])')" >> "${GITHUB_OUTPUT}"
+      - name: Start the target's verify/deploy build
+        env:
+          IMAGE_REF: ${{ steps.promote.outputs.ref }}
+          RELEASE_NAMESPACE: ${{ vars.PROJECT }}-${{ inputs.release_namespace }}
+          PROJECT_NAME: ${{ vars.DEPLOY_PROJECT_NAME }}
+        run: |
+          build_id="$(aws codebuild start-build --project-name "${PROJECT_NAME}" \
+            --environment-variables-override \
+              "name=IMAGE_REF,value=${IMAGE_REF},type=PLAINTEXT" \
+              "name=RELEASE_NAMESPACE,value=${RELEASE_NAMESPACE},type=PLAINTEXT" \
+            --query build.id --output text)"
+          echo "Started ${build_id}; the build state rule notifies the shared topic."

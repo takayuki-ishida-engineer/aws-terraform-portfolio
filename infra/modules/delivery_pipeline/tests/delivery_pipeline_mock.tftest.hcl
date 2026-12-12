@@ -88,3 +88,93 @@ run "existing_provider_reused" {
     error_message = "An existing provider must not be duplicated."
   }
 }
+
+# Pass 7 (written, not run): promotion, environment binding, Artifactory and egress.
+
+run "dev_has_no_promote_role" {
+  command = plan
+  assert {
+    condition     = length(aws_iam_role.promote) == 0 && output.promotion_source_environment == null
+    error_message = "DEV builds images; it has no promotion role."
+  }
+  assert {
+    condition     = contains(output.egress_requirements.https_domains, "rekor.sigstore.dev") && !contains(output.egress_requirements.https_domains, "get.helm.sh")
+    error_message = "gitops mode needs Sigstore and no Helm download."
+  }
+}
+
+run "dev_refuses_promotion" {
+  command = plan
+  variables {
+    promotion = {
+      source_repository_arns = ["arn:aws:ecr:ca-central-1:000000000000:repository/project-dev-ecr-sample"]
+      subjects               = ["repo:example-owner/example-repo:environment:promote-dev"]
+    }
+  }
+  expect_failures = [var.promotion]
+}
+
+run "stg_promotes_from_dev_only" {
+  command = plan
+  variables {
+    expected_scope      = { environment = "stg", partition = "aws", region = "ca-central-1", account_id = "000000000000" }
+    name_prefix         = "project-stg"
+    ecr_repository_arns = ["arn:aws:ecr:ca-central-1:000000000000:repository/project-stg-ecr-sample"]
+    eks = {
+      cluster_name = "project-stg-eks"
+      cluster_arn  = "arn:aws:eks:ca-central-1:000000000000:cluster/project-stg-eks"
+      namespaces   = ["sample"]
+    }
+    promotion = {
+      source_repository_arns = ["arn:aws:ecr:ca-central-1:000000000000:repository/project-dev-ecr-sample"]
+      subjects               = ["repo:example-owner/example-repo:environment:promote-stg"]
+    }
+  }
+  assert {
+    condition     = length(aws_iam_role.promote) == 1 && output.promotion_source_environment == "dev"
+    error_message = "STG gets one promote role sourcing DEV."
+  }
+  assert {
+    condition     = strcontains(aws_iam_role_policy.promote["this"].policy, "project-dev-ecr-sample") && !strcontains(aws_iam_role_policy.promote["this"].policy, "ecr:BatchDeleteImage")
+    error_message = "The promote role pulls DEV and never deletes images."
+  }
+}
+
+run "prod_refuses_dev_sources" {
+  command = plan
+  variables {
+    expected_scope      = { environment = "prod", partition = "aws", region = "ca-central-1", account_id = "000000000000" }
+    name_prefix         = "project-prod"
+    ecr_repository_arns = ["arn:aws:ecr:ca-central-1:000000000000:repository/project-prod-ecr-sample"]
+    eks = {
+      cluster_name = "project-prod-eks"
+      cluster_arn  = "arn:aws:eks:ca-central-1:000000000000:cluster/project-prod-eks"
+      namespaces   = ["sample"]
+    }
+    promotion = {
+      source_repository_arns = ["arn:aws:ecr:ca-central-1:000000000000:repository/project-dev-ecr-sample"]
+      subjects               = ["repo:example-owner/example-repo:environment:promote-prod"]
+    }
+  }
+  expect_failures = [var.promotion]
+}
+
+run "artifactory_token_is_a_secret_reference" {
+  command = plan
+  variables {
+    artifactory = {
+      host                  = "registry.example.com"
+      repository_prefix     = "docker-local/project"
+      username              = "codebuild-reader"
+      read_token_secret_arn = "arn:aws:secretsmanager:ca-central-1:000000000000:secret:project/dev/artifactory/read-abc123"
+    }
+  }
+  assert {
+    condition     = one([for v in aws_codebuild_project.deploy.environment[0].environment_variable : v.type if v.name == "ARTIFACTORY_TOKEN"]) == "SECRETS_MANAGER"
+    error_message = "The Artifactory token must be resolved by CodeBuild from Secrets Manager."
+  }
+  assert {
+    condition     = contains(output.egress_requirements.https_domains, "registry.example.com")
+    error_message = "The Artifactory host is part of the egress contract."
+  }
+}

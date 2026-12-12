@@ -15,7 +15,8 @@ registry root (input `delivery`, null by default). Matches the workflow candidat
 | Identity | May | May not |
 | --- | --- | --- |
 | `<prefix>-role-github-publish` (GitHub OIDC, exact subjects) | push to the listed ECR repositories, start this CodeBuild project, read its logs | EKS, IAM, State, other projects |
-| `<prefix>-role-codebuild-deploy` (CodeBuild, this project only) | pull/verify listed repositories, VPC ENIs in listed subnets, `eks:DescribeCluster`, namespace-scoped EKS access policy | ECR push, IAM, cluster admin |
+| `<prefix>-role-codebuild-deploy` (CodeBuild, this project only) | pull/verify listed repositories, VPC ENIs in listed subnets, `eks:DescribeCluster`, namespace-scoped EKS access policy, read the Artifactory token secret when `artifactory` is set | ECR push, IAM, cluster admin |
+| `<prefix>-role-github-promote` (STG/PROD only, `promotion` set; exact GitHub environment subjects) | pull the listed lower-environment repositories, push this environment's repositories, start this CodeBuild project | build, delete images, EKS, IAM, State |
 
 ## Values and reasons
 
@@ -32,10 +33,22 @@ registry root (input `delivery`, null by default). Matches the workflow candidat
 | Signature | keyless Cosign, identity = signing workflow, issuer GitHub | Root Override | Same identity that S8 policy-controller enforces at admission |
 | Notifications | EventBridge rule on build state → shared SNS topic | Module Fixed | Correlated deploy success/failure events |
 | Log retention | 30 days | Module Default | STG/PROD 90 |
+| Promotion (pass 7) | null; STG sources `-dev-ecr-`, PROD sources `-stg-ecr-` only | Root Override | Build once, promote the same digest, signature and attestation; no rebuild in STG/PROD |
+| Environment check (pass 7) | `TARGET_ENVIRONMENT`; an ECR `IMAGE_REF` must name `-<env>-ecr-` | Module Fixed | No cross-environment delivery |
+| Artifactory (pass 7) | null; host, prefix, user, token secret ARN (CodeBuild `SECRETS_MANAGER` variable) | Root Override | Technology Selection OR with ECR; the token value is resolved by CodeBuild, never by Terraform |
+| Helm rollback | `--atomic --wait --timeout 10m --history-max 10` | Module Fixed | Failed upgrade returns to the previous revision |
+| Egress contract | output `egress_requirements`: endpoints ecr.api, ecr.dkr, s3 (gateway), logs, sts, eks, secretsmanager; domains rekor/fulcio/tuf-repo-cdn.sigstore.dev, github.com, objects/release-assets.githubusercontent.com, dl.k8s.io, cdn.dl.k8s.io (+ get.helm.sh in helm mode, + Artifactory host) | Module Fixed | Input to the Network Firewall domain allowlist and the network root's endpoint list |
 
 DEV/STG/PROD: one module call per environment account; DEV `gitops` with the sample
-namespace, STG/PROD `gitops` with protected GitHub environments `image-publish-stg`
-and `image-publish-prod` (required reviewers).
+namespace and no promotion; STG `gitops` with `promotion` from the DEV repositories and
+the GitHub environment `promote-stg`; PROD `gitops` with `promotion` from the STG
+repositories and `promote-prod` (both with required reviewers and a `main`-only branch
+policy). Images are built and signed only in DEV.
+
+Writers: in `gitops` mode the GitOps controller (Argo CD or Flux) is the only writer
+of application objects and CodeBuild holds the namespace-scoped View policy, so the
+two never write the same object. `helm` mode is for environments without a GitOps
+controller; choose one mode per environment.
 
 ## Open
 
@@ -44,5 +57,9 @@ and `image-publish-prod` (required reviewers).
 - The EKS cluster security group must admit the CodeBuild group on 443 if the cluster
   limits API sources.
 - Not verified: OIDC claims at runtime, Sigstore reachability, EKS access behaviour.
+- Promotion needs the source environment's repository policy to allow the promote
+  role (cross-account pull); the application repositories themselves wait for the A6
+  purpose registration (`registry` root `new_purposes`), so promotion is APPROVAL_BLOCKED
+  until then.
 
 Mock test (not run): `tests/delivery_pipeline_mock.tftest.hcl`.

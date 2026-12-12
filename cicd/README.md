@@ -28,6 +28,31 @@ Pass 6 additions (unverified):
   `image-publish` and `image-deploy` with required reviewers and a `main`-only
   deployment branch policy.
 
+Pass 7 additions (unverified):
+- Promotion: `promotion/promote.py` (tests `promotion/test_promote.py`, not run) and the
+  workflow `promote` job. DEV builds and signs once; STG and PROD receive the same digest
+  with its signature and SBOM attestation (`cosign copy`), verified before and after the
+  copy. Order DEV -> STG -> PROD only; other projects, purposes, tags and skipped stages
+  are refused. The promote role is `delivery.github_promote_role_arn` of the target
+  environment (`ECR_PROMOTE_ROLE_ARN`); `PROMOTE_SOURCE_REGISTRY` and
+  `SIGNATURE_IDENTITY` are repository variables of the `promote-stg` / `promote-prod`
+  environments.
+- Rollback:
+  - `gitops` mode (default): revert the Git commit that changed the image digest; the
+    controller reconciles to the previous digest, which is still signed and still in
+    the repository (ECR lifecycle keeps the last tagged images).
+  - `helm` mode: `--atomic` rolls back automatically when the upgrade fails; a later
+    manual rollback runs as a new CodeBuild build with the previous digest, never from
+    a workstation.
+  - Database schema changes are not part of this pipeline.
+- Audit: GitHub environment approvals, the CodeBuild build history and logs (30/90/365
+  days), the EventBridge build-state notifications, CloudTrail for the OIDC role
+  sessions and Rekor entries for every signature.
+- Registry choice: ECR is the default; with Artifactory the deploy project reads the
+  signatures with the token from Secrets Manager (`delivery.artifactory`) and the
+  workflow pushes with JFrog OIDC (vendor action, `REQUIRED_SHA_PIN`), not a static
+  token. GitOps: Argo CD (EKS capability) or Flux; either one is the single writer.
+
 Blockers before adoption:
 - `REQUIRED_SHA_PIN` (third-party actions) and `REQUIRED_VERSION_PIN` (Trivy, Checkov,
   Cosign) must be filled from official releases with checksums;
