@@ -1,0 +1,135 @@
+# Pre-implementation integration interface for apm = splunk_appdynamics (pass 6,
+# unverified: never rendered, validated or applied).
+#
+# Official route (help.splunk.com, AppDynamics SaaS "OTIS to OTIG migration guide",
+# read 2026-12-12): direct OTLP ingestion into the controller (OTIS) is being retired,
+# and the replacement is the OpenTelemetry Ingestion Gateway (OTIG), a CUSTOMER-HOSTED
+# gateway built on OpenTelemetry Collector technology. Its package comes from an
+# account-specific Splunk download location; the guide says not to assume default ports
+# or endpoints and points to the package README. No public Helm chart, endpoint form,
+# header name or required resource attribute could be confirmed, so none is invented.
+#
+# What this file implements is the repository side of that contract: an in-cluster
+# OpenTelemetry Collector (opentelemetry-operator CRD served by the ADOT EKS add-on,
+# kubernetes/addons/adot, opentelemetry_adot = true) that receives OTLP from the
+# application (Instrumentation below) and forwards it over verified TLS to the OTIG
+# endpoint the operator deploys from the vendor package. OTIG itself, its controller
+# credentials and its account enablement are external dependencies (Owner / account
+# team). The collector image is the ADOT add-on operator default for the pinned add-on
+# version; it is not overridden here.
+#
+# Placeholders: project, environment, appdynamics_otig_endpoint (host:port of the
+# customer-hosted OTIG OTLP/gRPC receiver), appdynamics_service_namespace.
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+spec:
+  mode: deployment
+  replicas: 2
+  serviceAccount: "${project}-appdynamics-export"
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  volumes:
+    - name: otig-ca
+      configMap:
+        # Non-secret CA bundle of the OTIG server certificate (operator supplied).
+        name: "${project}-appdynamics-otig-ca"
+  volumeMounts:
+    - name: otig-ca
+      mountPath: /etc/otig-ca
+      readOnly: true
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: "$${env:MY_POD_IP}:4317"
+          http:
+            endpoint: "$${env:MY_POD_IP}:4318"
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      resource:
+        attributes:
+          - key: service.namespace
+            value: "${appdynamics_service_namespace}"
+            action: upsert
+          - key: deployment.environment.name
+            value: "${environment}"
+            action: upsert
+      batch:
+        send_batch_size: 1024
+        timeout: 5s
+    exporters:
+      otlp/otig:
+        endpoint: "${appdynamics_otig_endpoint}"
+        tls:
+          insecure: false
+          ca_file: /etc/otig-ca/ca.crt
+        sending_queue:
+          enabled: true
+          queue_size: 2000
+        retry_on_failure:
+          enabled: true
+          max_elapsed_time: 300s
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, resource, batch]
+          exporters: [otlp/otig]
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, resource, batch]
+          exporters: [otlp/otig]
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, resource, batch]
+          exporters: [otlp/otig]
+  env:
+    - name: MY_POD_IP
+      valueFrom:
+        fieldRef:
+          fieldPath: status.podIP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+automountServiceAccountToken: false
+---
+# Auto-instrumentation for the application namespace. The sample application keeps its
+# DEV annotation instrumentation.opentelemetry.io/inject-java; with this selection the
+# overlay points it at this Instrumentation instead of Application Signals.
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: "${project}-appdynamics"
+  namespace: "${project}-app"
+spec:
+  exporter:
+    endpoint: "http://${project}-appdynamics-export-collector.${project}-observability.svc:4318"
+  propagators:
+    - tracecontext
+    - baggage
+  sampler:
+    type: parentbased_traceidratio
+    argument: "1.0"

@@ -168,10 +168,14 @@
     {
       "selection": "apm = splunk_appdynamics",
       "chart": null,
-      "manifests": [],
+      "manifests": [
+        "apm/appdynamics-otig-export.template.yaml"
+      ],
       "blockers": [
         "the official AppDynamics Helm chart repository is marked unmaintained and redirects to a vendor download site; no verifiable chart version",
-        "REFERENCE_ONLY until the vendor's current Kubernetes agent distribution is confirmed"
+        "direct OTLP ingestion (OTIS) is being retired; the replacement OTIG gateway is a customer-hosted, account-specific package (help.splunk.com OTIS to OTIG migration guide, read 2026-12-12); endpoint, port and authentication come from that package and are not invented",
+        "the manifest is the repository-side interface only (OTLP export collector on the ADOT operator, opentelemetry_adot = true); OTIG deployment and account enablement are external dependencies",
+        "sampler argument 1.0 is the DEV value; STG/PROD lower it (for example 0.1) at adoption"
       ]
     },
     {
@@ -235,7 +239,8 @@
       "chart": null,
       "manifests": [],
       "blockers": [
-        "REFERENCE_ONLY: BMC Helix integration is a SaaS/ITSM contract (event and CMDB connectors) with no public chart or Terraform provider confirmed; no enterprise service management requirement is defined"
+        "REFERENCE_ONLY: BMC Helix integration is a SaaS/ITSM contract (event and CMDB connectors) with no public chart or Terraform provider confirmed; no enterprise service management requirement is defined",
+        "pass 6: docs.bmc.com refused automated access (HTTP 403); the event ingestion API and any Alertmanager connector need authenticated vendor documentation before an interface is written"
       ]
     },
     {

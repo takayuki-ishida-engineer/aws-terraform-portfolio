@@ -14,6 +14,10 @@ output "technology_selection_reference" {
     condition     = local.rules.self_managed_prometheus_requires_scrape
     error_message = "metrics_storage = \"self_managed_prometheus\" requires prometheus_collector = true."
   }
+  precondition {
+    condition     = local.rules.appdynamics_requires_otel_collector
+    error_message = "apm = \"splunk_appdynamics\" requires opentelemetry_adot = true (the OTLP export collector forwards to the customer-hosted OTIG gateway)."
+  }
 }
 
 output "modes" {

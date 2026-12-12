@@ -125,3 +125,25 @@ run "opensearch_purpose_split" {
     error_message = "Log analytics and AI search must bind to their separate serverless collections."
   }
 }
+
+# Pass 6 (unverified): the AppDynamics interface needs the OTLP export collector.
+run "rejects_appdynamics_without_otel_collector" {
+  command = plan
+  variables {
+    apm                = "splunk_appdynamics"
+    opentelemetry_adot = false
+  }
+  expect_failures = [output.technology_selection_reference]
+}
+
+run "appdynamics_binds_the_export_interface" {
+  command = plan
+  variables {
+    apm = "splunk_appdynamics"
+  }
+
+  assert {
+    condition     = contains(output.root_bindings.apm, "kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml")
+    error_message = "AppDynamics binds the in-cluster OTLP export interface."
+  }
+}

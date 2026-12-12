@@ -56,7 +56,15 @@ RDS in PROD is allowed (OR) and reported in `deviations_from_environment_default
 
 `reference_only` values have no repository implementation. None is invented;
 each needs an integration contract, edition / hosting decision and evidence.
-Remaining `reference_only` value: `splunk_appdynamics` (no maintained official chart).
+Remaining `reference_only` value: `splunk_appdynamics`. The vendor route is the
+customer-hosted OpenTelemetry Ingestion Gateway (OTIG; direct controller ingestion
+OTIS is being retired), an account-specific package with no public chart, endpoint or
+header contract. Pass 6 adds the repository side as an integration interface:
+`root_bindings.apm` lists `kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml`
+(in-cluster OTLP collector exporting over verified TLS to an operator-supplied OTIG
+endpoint) and `kubernetes/addons/adot`; the rule `appdynamics_requires_otel_collector`
+refuses `apm = splunk_appdynamics` with `opentelemetry_adot = false`. The value stays
+`reference_only` until the gateway contract is confirmed.
 `new_relic`, `splunk_observability_cloud` and `sumo_logic_cloud_siem` are now
 `preimplementation_manifest`: their values were checked against the published chart
 values and reference credentials only through named Kubernetes Secrets (Sumo Logic uses
@@ -67,7 +75,9 @@ null-only) and Kubernetes candidate paths that implement it. The AND and OPTIONA
 tools map too: `sonarqube` and `trivy` to the CI/CD candidates under `cicd/`,
 `solarwinds_observability` to the swo-k8s-collector values template (token read from
 the existing Secret `solarwinds-api-token`), and `bmc_helix` to nothing (reference
-only). OpenSearch is split by purpose: `amazon_opensearch` (log analytics) and
+only: no public chart or provider confirmed, and the vendor documentation refused
+automated access with HTTP 403 in pass 6). `amazon_ecr` also binds
+`registry.delivery` (GitHub OIDC publish role and private CodeBuild deploy). OpenSearch is split by purpose: `amazon_opensearch` (log analytics) and
 `amazon_opensearch_service` (vector search) use `opensearch_serverless_collection`
 in the observability and data-warehouse roots, while the A4 data search keeps the
 managed domain module `opensearch`.

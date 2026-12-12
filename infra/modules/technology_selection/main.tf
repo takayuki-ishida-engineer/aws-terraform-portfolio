@@ -104,6 +104,10 @@ locals {
     dynatrace                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/dynakube.template.yaml" }
     new_relic                      = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml" }
     splunk_observability_cloud     = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml" }
+    # Stays reference_only: the vendor ingestion gateway (OTIG) is a customer-hosted,
+    # account-specific package whose endpoint and authentication contract could not be
+    # confirmed. The repository side (in-cluster OTLP export collector) is bound in
+    # root_binding_catalog as an integration interface.
     splunk_appdynamics             = { status = "reference_only", source = null }
     unselected                     = { status = "not_selected", source = null }
     amazon_opensearch              = { status = "preimplementation_module", source = "infra/modules/opensearch_serverless_collection" }
@@ -141,14 +145,14 @@ locals {
     dynatrace                      = ["kubernetes/gitops/alternatives/apm/dynakube.template.yaml"]
     new_relic                      = ["kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml"]
     splunk_observability_cloud     = ["kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml"]
-    splunk_appdynamics             = []
+    splunk_appdynamics             = ["kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml", "kubernetes/addons/adot"]
     unselected                     = []
     amazon_opensearch              = ["observability.log_analytics_collection", "observability.log_stream_forwarder (destination opensearchserverless)"]
     elastic_stack                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
     splunk                         = ["observability.log_stream_forwarder"]
     eks_argocd_capability          = ["platform-addons.configuration.argocd_capability", "kubernetes/gitops/argocd"]
     flux_cd                        = ["kubernetes/gitops/flux"]
-    amazon_ecr                     = ["registry.module.repositories"]
+    amazon_ecr                     = ["registry.module.repositories", "registry.delivery (GitHub OIDC publish, private CodeBuild deploy)"]
     jfrog_artifactory              = ["artifactory.artifactory_repositories"]
     amazon_msk                     = ["data-streaming.configuration.msk_cluster"]
     self_managed_kafka             = ["kubernetes/gitops/alternatives/strimzi/kafka.template.yaml"]
@@ -182,7 +186,8 @@ locals {
       sonarqube                = var.sonarqube ? ["cicd/sonarqube/sonar-project.properties", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
       trivy                    = var.trivy ? ["cicd/trivy/trivy.yaml", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
       solarwinds_observability = var.solarwinds_observability ? ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"] : []
-      # BMC Helix stays reference only: no public chart or provider was confirmed.
+      # BMC Helix stays reference only: no public chart or provider was confirmed, and
+      # the vendor documentation refused automated access (HTTP 403, pass 6).
       bmc_helix = []
     }
   )
@@ -194,7 +199,7 @@ locals {
     [local.or_selection.apm == "datadog" ? "datadog" : ""],
     [local.or_selection.metrics_storage == "self_managed_prometheus" || var.prometheus_collector ? "prometheus" : ""],
     [local.or_selection.visualization == "self_managed_grafana" ? "grafana" : ""],
-    [var.opentelemetry_adot ? "adot" : ""],
+    [var.opentelemetry_adot || local.or_selection.apm == "splunk_appdynamics" ? "adot" : ""],
   ))))
 
   # Cross-capability rules. Each entry is true when the rule holds.
@@ -202,6 +207,7 @@ locals {
     vault_dynamic_credentials_requires_vault = !var.vault_dynamic_credentials || local.or_selection.secrets_management == "hashicorp_vault"
     amp_requires_a_collector                 = local.or_selection.metrics_storage != "amazon_managed_prometheus" || var.prometheus_collector || var.opentelemetry_adot
     self_managed_prometheus_requires_scrape  = local.or_selection.metrics_storage != "self_managed_prometheus" || var.prometheus_collector
+    appdynamics_requires_otel_collector      = local.or_selection.apm != "splunk_appdynamics" || var.opentelemetry_adot
   }
 
   selection_document = {
