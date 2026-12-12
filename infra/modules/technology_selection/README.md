@@ -63,7 +63,14 @@ values and reference credentials only through named Kubernetes Secrets (Sumo Log
 in-cluster collection, so the Firehose URL-token path stays excluded).
 
 Output `root_bindings` maps each selected capability to the root inputs (M2a,
-null-only) and Kubernetes candidate paths that implement it.
+null-only) and Kubernetes candidate paths that implement it. The AND and OPTIONAL
+tools map too: `sonarqube` and `trivy` to the CI/CD candidates under `cicd/`,
+`solarwinds_observability` to the swo-k8s-collector values template (token read from
+the existing Secret `solarwinds-api-token`), and `bmc_helix` to nothing (reference
+only). OpenSearch is split by purpose: `amazon_opensearch` (log analytics) and
+`amazon_opensearch_service` (vector search) use `opensearch_serverless_collection`
+in the observability and data-warehouse roots, while the A4 data search keeps the
+managed domain module `opensearch`.
 The sample application candidate (`kubernetes/apps/sample-api`) is a Kustomize base
 with components and overlays, so adopting it as written needs `kustomize = true`; the
 committed DEV selection keeps `kustomize = false` and `root_bindings.kustomize` empty.

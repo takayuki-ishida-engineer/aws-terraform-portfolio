@@ -218,10 +218,16 @@
           "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
         }
       },
-      "manifests": [],
+      "manifests": [
+        "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"
+      ],
       "blockers": [
         "OPTIONAL: only when hybrid, network or data-center scope exists; no such scope is defined",
-        "chart 5.3.1 values expose otel.api_token as a plain value (a Secret is created from it); a reference to a pre-existing Secret was not found in values.yaml, so no values file is written"
+        "external: SWO contract, OTEL ingestion endpoint of the contracted data center and the API token registered in the secrets backend",
+        "image digest of solarwinds/solarwinds-otel-collector:0.161.5 not observed (Docker Hub returned HTTP 429 on 2026-12-12)"
+      ],
+      "resolved": [
+        "token Secret reference: with otel.api_token empty the chart creates no Secret and every collector reads the existing Secret solarwinds-api-token, key SOLARWINDS_API_TOKEN (templates/_helpers.tpl common.secret and README Mandatory configuration, pinned 5.3.1 archive, read 2026-12-12)"
       ]
     },
     {

@@ -178,6 +178,12 @@ locals {
       # and overlays; adopting it as written needs kustomize = true.
       kustomize = var.kustomize ? ["kubernetes/apps/sample-api"] : []
       vault_dynamic_credentials = var.vault_dynamic_credentials ? ["vault-config.vault_platform_config.database_secrets"] : []
+      # Pipeline tools are wired in the CI/CD candidates (cicd/, not Terraform roots).
+      sonarqube                = var.sonarqube ? ["cicd/sonarqube/sonar-project.properties", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
+      trivy                    = var.trivy ? ["cicd/trivy/trivy.yaml", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
+      solarwinds_observability = var.solarwinds_observability ? ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"] : []
+      # BMC Helix stays reference only: no public chart or provider was confirmed.
+      bmc_helix = []
     }
   )
 

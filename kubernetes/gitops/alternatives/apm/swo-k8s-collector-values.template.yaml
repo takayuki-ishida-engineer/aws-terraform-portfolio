@@ -1,0 +1,35 @@
+# Pre-implementation values (local branch asset): solarwinds_observability = true
+# (OPTIONAL). Chart swo-k8s-collector 5.3.1 (app 0.161.5) from
+# https://helm.solarwinds.com, archive sha256 pinned in
+# kubernetes/gitops/pins.preimplementation.json. Installs nothing by itself.
+#
+# Credentials: otel.api_token stays empty, so the chart creates no Secret and the
+# collectors read the existing Secret "solarwinds-api-token" (key
+# SOLARWINDS_API_TOKEN) in the release namespace. That Secret is synced from the
+# selected secrets backend (AWS Secrets Manager through the Secrets Store CSI driver,
+# or Vault); the token is never in Git, Helm values or Terraform.
+#
+# Evidence (read 2026-12-12 from the pinned 5.3.1 archive): README "Mandatory
+# configuration" (secret solarwinds-api-token, otel.endpoint, cluster.name);
+# templates/_helpers.tpl "common.secret" (falls back to solarwinds-api-token when
+# otel.api_token is empty); templates/secret.yaml (created only when api_token is
+# set); values.yaml (otel.windows.enabled, cluster.uid, ebpfNetworkMonitoring,
+# swoagent, aws_fargate).
+#
+# Placeholders: ${solarwinds_otel_endpoint} is the SWO OTEL ingestion endpoint of the
+# contracted data center, for example otel.collector.na-01.cloud.solarwinds.com:443;
+# ${cluster_name} is the EKS cluster name. Both are environment inputs.
+otel:
+  endpoint: "${solarwinds_otel_endpoint}"
+  tls_insecure: false
+  api_token: ""
+  https_proxy_url: ""
+  windows:
+    enabled: false # EKS node pools are Linux only
+cluster:
+  name: "${cluster_name}"
+  uid: "" # empty: the chart derives the UID from the cluster
+swoagent:
+  enabled: false # the SWO agent for integrations is a separate decision
+aws_fargate:
+  enabled: false # no Fargate profiles in the platform design

@@ -95,3 +95,33 @@ run "rejects_unknown_value" {
   }
   expect_failures = [var.gitops]
 }
+
+run "tool_and_optional_bindings" {
+  command = plan
+  variables {
+    sonarqube                = true
+    trivy                    = true
+    solarwinds_observability = true
+    bmc_helix                = true
+  }
+  assert {
+    condition     = contains(output.root_bindings.sonarqube, "cicd/sonarqube/sonar-project.properties") && contains(output.root_bindings.trivy, "cicd/trivy/trivy.yaml")
+    error_message = "SonarQube and Trivy must map to their CI/CD candidates."
+  }
+  assert {
+    condition     = output.root_bindings.solarwinds_observability == ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"] && length(output.root_bindings.bmc_helix) == 0
+    error_message = "SolarWinds maps to its values template; BMC Helix stays reference only."
+  }
+}
+
+run "opensearch_purpose_split" {
+  command = plan
+  variables {
+    log_analytics = "amazon_opensearch"
+    ai_search     = "amazon_opensearch_service"
+  }
+  assert {
+    condition     = contains(output.root_bindings.log_analytics, "observability.log_analytics_collection") && output.root_bindings.ai_search == ["data-warehouse.ai_search_collection"] && output.or_implementation.ai_search.source == "infra/modules/opensearch_serverless_collection"
+    error_message = "Log analytics and AI search must bind to their separate serverless collections."
+  }
+}
