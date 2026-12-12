@@ -8,6 +8,10 @@ kind: Application
 metadata:
   name: "${project}-app"
   namespace: argocd
+  annotations:
+    # Pass 8: failure notifications (argocd/notifications.template.yaml).
+    notifications.argoproj.io/subscribe.on-sync-failed.alertmanager: ""
+    notifications.argoproj.io/subscribe.on-health-degraded.alertmanager: ""
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -15,7 +19,9 @@ spec:
   source:
     repoURL: "${git_repository_url}"
     targetRevision: "${git_commit_sha}"
-    path: "kubernetes/apps/sample-api/overlays/${environment}"
+    # Pass 8: the tree pre-rendered by cicd/promotion/release_lock.py render from the
+    # environment release lock, committed by the release writer job with the lock.
+    path: "kubernetes/apps/sample-api/releases/rendered/${environment}/overlays/${environment}"
   destination:
     name: "${argocd_destination_cluster}"
     namespace: "${project}-app"

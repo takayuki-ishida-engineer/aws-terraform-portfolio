@@ -24,6 +24,8 @@ check, mutation or protection is reduced, skipped or weakened.
 | [`0009`](ci-patches/0009-core-vpc-inspection.patch) | Now only `scripts/local-workflow/check_committed_values.py` (protected) | The source part (Core `vpc` inspection tier, network root, `check_network_configuration.py`, `network_cases.json`) is **integrated in pass 6** (`9b989a8`). The remaining protected change adds the network firewall declarations to `LEGACY_DECLARATIONS` (reviewed declared-address total 101 → 107) | Core change to C1 `network`; closure requalification (pinned checkers) |
 | [`0010`](ci-patches/0010-ci-integration-historical-count-schema.patch) | `scripts/ci/test_ci_integration.py` | T74/T76 analyse the fixed historical trees against the count schema of their own time (`POST_HISTORICAL_SUITES`); current trees keep the full schema | CI change; closure requalification. Needed by 0002 |
 | [`0011`](ci-patches/0011-stg-prod-mirror-and-runtime-lock.patch) | `scripts/local-workflow/mirror_images.py`, `scripts/local-workflow/k8s_runtime.py` | Pass 7: `--environment`, `--image-lock` and `--services` for the mirror (STG/PROD read the materialized environment lock; a DEV lock or the DEV roots are refused for STG/PROD), and the runtime evidence check binds `image_lock_sha256` to the lock actually used and `environment` to the input scope | Protected path (`scripts/local-workflow/**` change authority); its mutation tests (`test_mirror_images.py`, `test_k8s_runtime.py`) need cases for the new arguments and evidence field. Independent of the CI patches |
+| [`0012`](ci-patches/0012-developer-access-hardened-image.patch) | developer-access root and Core `developer_access` module | Pass 7: hardened image input and the Terraform-owned agent log group (section 7) | Core change with its pinned checkers |
+| [`0013`](ci-patches/0013-artifact-bucket-noncurrent-retention.patch) | Core `s3_artifact_bucket` | Pass 8: optional noncurrent version expiry and multipart cleanup (section 8) | Core change; closure requalification |
 
 Order: 0001, 0002, 0010 and 0006 together (the CI step needs all four), then
 `python3 scripts/ci/pr_safety_workflow.py --write` (the PR Safety workflow is
@@ -139,3 +141,41 @@ requalification are deferred to a later instruction. Nothing below was run.
 | Impact map and Full CI step | Patches 0001/0002 still do not list the pass-6 and pass-7 paths: `apps/**`, `cicd/promotion/**`, `infra/modules/delivery_pipeline`, `infra/modules/instance_schedule_controller`, `infra/modules/event_integration_adapter`, `ops/lambdas/instance_schedule`, `ops/lambdas/event_forwarder`, `kubernetes/tests/check_environment_lock.py`, `kubernetes/gitops/alternatives/apm/appdynamics*`, `packer/**` and `ansible/**` additions | impact map, offline CI workflow, expected counts | CI stage (deferred by the pass-7 instruction) |
 | Ownership | 0007 regenerated in pass 7 for the new paths | `infra/catalog/ownership.json` | INT registration |
 | Existing tests touched | Additive: `technology_selection.tftest.hcl` (+1 run, 2 assertions changed for the new status and the BMC binding), `delivery_pipeline_mock.tftest.hcl` (+5 runs); new suites `event_integration_adapter_mock.tftest.hcl`, `test_forwarder.py`, `test_promote.py`, `check_environment_lock.py` | — | Counts recorded in the CI stage |
+
+## 8. Pass 8 additions (not run)
+
+| Item | State | Target paths | Owner decision / authority needed |
+| --- | --- | --- | --- |
+| Backup protection | Implemented on the branch (M2a null) | `infra/modules/backup_protection`, backup root `preimpl-backup-protection.tf`, `eks_cluster_addons` `snapshot_controller`, `kubernetes/platform-storage/*`, `kubernetes/gitops/alternatives/eck/snapshot.template.yaml` | Functional unit (PR-O backup, PR-C platform-addons) for adoption; Vault Lock mode is an Owner decision |
+| Artifact bucket noncurrent expiry | Patch [`0013`](ci-patches/0013-artifact-bucket-noncurrent-retention.patch) | Core `infra/modules/s3_artifact_bucket` (`main.tf`, `variables.tf`) | Core module change; its contract is pinned by protected CI files (`scripts/ci/integration_contract.json`, `st02_synthetic.py`) and `check_committed_values.py`, so it needs the authorized Core change and closure requalification |
+| Release writer step | **Deferred CI change** (not written into the workflow candidate) | `cicd/github-actions/image-supply-chain.workflow-candidate.yml` | A job with `contents: write` and `pull-requests: write` (GitHub App or the default token, no PAT) that runs `release_lock.py record` (and `substitutions`/`render` for the GitOps controller in use) after a DEV build or a promotion and opens a pull request; never pushes to `main`. CI change: high-risk, Full CI, Owner decision |
+| Release locks and tooling | Implemented on the branch | `kubernetes/apps/sample-api/releases/**`, `cicd/promotion/release_lock.py`, `test_release_lock.py` | B2/PR-C adoption |
+| GitOps release wiring and notifications | Implemented on the branch | `kubernetes/gitops/flux/{kustomizations,notifications}.template.yaml`, `kubernetes/gitops/argocd/{application-sample-api,notifications}.template.yaml` | GitOps adoption; the managed Argo CD capability support for notifications is an external check |
+| Artifactory promotion and deploy check | Implemented on the branch | `cicd/promotion/promote.py`, `test_promote.py`, `delivery_pipeline/buildspec-deploy.yml` | Same as pass 7 delivery |
+| Impact map and Full CI step | Still missing the pass-6 to pass-8 paths (now also `infra/modules/backup_protection`, `cicd/promotion/release_lock.py`, `kubernetes/apps/sample-api/releases/**`, `kubernetes/platform-storage/volumesnapshotclass-ebs.template.yaml`, `kubernetes/gitops/*/notifications.template.yaml`) | impact map, offline CI workflow, expected counts | CI stage (deferred) |
+| Ownership | 0007 regenerated in pass 8 for the new paths | `infra/catalog/ownership.json` | INT registration |
+| Existing tests touched | Additive: `eks_cluster_addons_mock.tftest.hcl` (+2 runs), `test_promote.py` (+1 class, 3 tests); new suites `backup_protection_mock.tftest.hcl`, `test_release_lock.py` | — | Counts recorded in the CI stage |
+
+## 9. Protected patch classification (pass 8)
+
+Checked with `git apply --check` against the pass-8 HEAD (forward, then reverse to
+detect integrated patches). Nothing was applied and no protected path was edited.
+
+| Patch | Classification | Evidence | Next authority |
+| --- | --- | --- | --- |
+| 0001 impact map | CI_ALIGNMENT_DEFERRED | Applies, but lacks every pass-6 to pass-8 path; PR Safety CI fails closed on unmapped paths | CI stage: regenerate, then closure requalification |
+| 0002 Full CI step | CI_ALIGNMENT_DEFERRED | Does not apply on top of 0001 on this HEAD (`scripts/ci/impact_map.json` hunk at line 620); counts predate passes 6-8 | CI stage: regenerate with 0001, 0006 and 0010 |
+| 0004 firewall policy ARN | SOURCE_ALREADY_INTEGRATED | Reverse check applies (integrated in `9b989a8`); must not be applied again | PR-S S7 adoption |
+| 0005 tfstate backend keys | SOURCE_ALREADY_INTEGRATED | Reverse check applies (`9b989a8`) | LR-TFSTATE adoption |
+| 0006 provider locks (vault, artifactory) | APPROVAL_BLOCKED | Applies; lock files are protected closure paths | Closure requalification (with the CI set) |
+| 0007 ownership writers | IMPLEMENTATION_PATCH_PREPARED | Applies; regenerated in pass 8 for the new paths | INT registration (`NOT_REGISTERED` otherwise) |
+| 0008 architecture Karpenter wording | APPROVAL_BLOCKED | Applies; governance document | GOV decision |
+| 0009 Core VPC inspection | SOURCE_ALREADY_INTEGRATED (source) / APPROVAL_BLOCKED (remainder) | The remaining hunk for `scripts/local-workflow/check_committed_values.py` applies | `scripts/local-workflow/**` change authority, closure requalification |
+| 0010 historical count schema | CI_ALIGNMENT_DEFERRED | Applies; needed by 0002 | CI stage |
+| 0011 STG/PROD mirror and runtime lock | IMPLEMENTATION_PATCH_PREPARED | Applies; protected local workflow | Protected-path authority with mutation tests |
+| 0012 hardened developer access image | IMPLEMENTATION_PATCH_PREPARED | Applies; Core module and pinned checkers change together | Core developer-access change |
+| 0013 artifact bucket noncurrent expiry | IMPLEMENTATION_PATCH_PREPARED | Applies (new in pass 8) | Core `s3_artifact_bucket` change |
+
+No patch is SUPERSEDED or NOT_REQUIRED. SOURCE_IMPLEMENTATION_REQUIRED does not apply
+either: every source-side change these patches need is integrated on the branch, and
+what remains is protected, CI or approval-bound.

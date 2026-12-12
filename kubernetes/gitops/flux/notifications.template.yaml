@@ -1,0 +1,59 @@
+# Pre-implementation manifests (local branch asset, pass 8), gitops = flux_cd:
+# deployment notifications (chain step 17). Flux notification-controller sends
+# reconciliation errors of the platform, Karpenter, release and application
+# Kustomizations to the in-cluster Alertmanager (kube-prometheus-stack), which already
+# routes to the Alertmanager SNS receiver topic and from there to the shared alarm
+# path and the optional event integration adapter. No webhook secret is needed for the
+# in-cluster address; the NetworkPolicy of the monitoring namespace must admit
+# flux-system to port 9093 (adoption item).
+# API notification.toolkit.fluxcd.io/v1beta3 (Flux 2.3 and later); the Provider type
+# alertmanager posts to the Alertmanager v2 alerts API. Adoption review checks both
+# against the pinned Flux version. ${alertmanager_service} is the Alertmanager Service
+# name of the kube-prometheus-stack release (chart naming, read from the rendered
+# release at adoption; not guessed here).
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Provider
+metadata:
+  name: "${project}-alertmanager"
+  namespace: flux-system
+spec:
+  type: alertmanager
+  address: "http://${alertmanager_service}.${prometheus_namespace}.svc:9093/api/v2/alerts/"
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: "${project}-deploy-errors"
+  namespace: flux-system
+spec:
+  providerRef:
+    name: "${project}-alertmanager"
+  eventSeverity: error
+  eventSources:
+    - kind: Kustomization
+      name: "${project}-platform"
+    - kind: Kustomization
+      name: "${project}-karpenter-nodes"
+    - kind: Kustomization
+      name: "${project}-app-release"
+    - kind: Kustomization
+      name: "${project}-app"
+    - kind: HelmRelease
+      name: "*"
+---
+# Successful application releases (info) for the audit trail: the event carries the
+# Git revision, which identifies the release lock commit and therefore the digest.
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: "${project}-deploy-releases"
+  namespace: flux-system
+spec:
+  providerRef:
+    name: "${project}-alertmanager"
+  eventSeverity: info
+  eventSources:
+    - kind: Kustomization
+      name: "${project}-app"
+  inclusionList:
+    - ".*Reconciliation finished.*"

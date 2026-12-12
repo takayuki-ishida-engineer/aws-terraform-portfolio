@@ -1,0 +1,12 @@
+{
+  "project": "project",
+  "vpc_cidr": "10.0.0.0/16",
+  "backend_hostname": "api.example.invalid",
+  "trust_domain": "cluster.local",
+  "app_secret_arn": "arn:aws:secretsmanager:ca-central-1:000000000000:secret:/project/dev/app/config-AbCdEf",
+  "prometheus_release": "kube-prometheus-stack",
+  "prometheus_namespace": "monitoring",
+  "db_host": "project-stg-rds.cluster-example.ca-central-1.rds.amazonaws.com",
+  "db_name": "app",
+  "db_user": "app_iam"
+}

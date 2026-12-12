@@ -65,3 +65,53 @@ Blockers before adoption:
   checksum are placeholders; it has never been built.
 - The existing S8 design (`docs/step3/pr-s/S8/m2a-contract.json`) stays the binding
   supply-chain contract; these files are inputs to it, not a replacement.
+
+Pass 8 additions (unverified):
+- Environment release locks: `kubernetes/apps/sample-api/releases/<env>.json`, written
+  only by `promotion/release_lock.py record` in a release-writer pull request
+  (deferred CI change, `docs/preimplementation/ci-change-candidates.md` section 8).
+  STG must hold a DEV release digest and PROD a STG release digest; tags, foreign
+  repositories and skipped stages are refused (`promotion/test_release_lock.py`, not
+  run).
+- Artifactory promotion: `promote.py` accepts
+  `<host>/<project>-<env>-docker-local/<purpose>@sha256:...` and promotes on the same
+  host; the deploy buildspec refuses an Artifactory image outside the local repository
+  of the target environment.
+- GitOps rendering: Flux applies the generated substitutions ConfigMap
+  (`${project}-app-release` Kustomization) before the application; Argo CD reads the
+  tree pre-rendered by `release_lock.py render`.
+- Notifications: Flux `Provider`/`Alert` and Argo CD notifications to the in-cluster
+  Alertmanager (`kubernetes/gitops/{flux,argocd}/notifications.template.yaml`), beside
+  the CodeBuild build-state rule.
+
+Delivery chain (STG/PROD), pass 8 status:
+
+| # | Step | Implementation | Status |
+| --- | --- | --- | --- |
+| 1 | App source | `apps/sample-api` (Java 21) | IMPLEMENTED_CANDIDATE |
+| 2 | Build | workflow `build-scan-sign` (Maven in the pinned build image) | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (base image digests) |
+| 3 | Image | multi-stage Dockerfile, non-root runtime | IMPLEMENTED_CANDIDATE |
+| 4 | ECR / Artifactory storage | registry root (ECR, IMMUTABLE) / `artifactory_repositories` | IMPLEMENTED_CANDIDATE / IMPLEMENTED_EXTERNAL_INPUT_REQUIRED |
+| 5 | Signing | keyless Cosign sign + CycloneDX attestation | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (Cosign version and action SHA) |
+| 6 | Digest pinning | push by digest; every downstream input is `@sha256:` | IMPLEMENTED_CANDIDATE |
+| 7 | DEV image lock | `releases/dev.json` (`record --environment dev`) | IMPLEMENTED_CANDIDATE (no digest yet) |
+| 8 | DEV -> STG promotion | `promote.py` + workflow `promote` job, `promote-stg` environment | IMPLEMENTED_CANDIDATE |
+| 9 | STG image lock | `releases/stg.json` | IMPLEMENTED_CANDIDATE |
+| 10 | STG -> PROD promotion | same, `promote-prod` | IMPLEMENTED_CANDIDATE |
+| 11 | PROD image lock | `releases/prod.json` | IMPLEMENTED_CANDIDATE |
+| 12 | Environment-aware rendering | `kubernetes/tools` `--image-lock` (platform images), `release_lock.py substitutions/render` (application) | IMPLEMENTED_CANDIDATE |
+| 13 | Signature verification | promote (before/after copy) and CodeBuild deploy (`cosign verify`) | IMPLEMENTED_CANDIDATE |
+| 14 | Private CodeBuild | `delivery_pipeline` (VPC, namespace-scoped access entry) | IMPLEMENTED_CANDIDATE |
+| 15 | GitOps reconciliation | Flux Kustomizations / Argo CD Application (manual sync) | IMPLEMENTED_CANDIDATE |
+| 16 | Kubernetes deployment | overlays; CodeBuild gitops mode proves the rollout read-only | IMPLEMENTED_CANDIDATE |
+| 17 | Notification | CodeBuild build-state rule, Flux/Argo notifications, Alertmanager SNS receiver | IMPLEMENTED_CANDIDATE |
+| 18 | Rollback / recovery | revert the lock commit; Helm `--atomic` / history 10; backup-recovery.md R10-R11 | IMPLEMENTED_CANDIDATE |
+| 19 | Audit evidence | below | IMPLEMENTED_CANDIDATE |
+
+Audit evidence per release: the lock commit and its pull request review (who approved
+which digest), GitHub environment approvals (`image-publish`, `promote-stg`,
+`promote-prod`), the workflow run and its promotion plan JSON, Rekor entries of the
+signature and attestation, CloudTrail sessions of the publish and promote roles, ECR
+image push events, the CodeBuild build and its logs (30/90/365 days), and the GitOps
+controller events. None of these is permanent evidence by itself (GitHub retention);
+the lock history in Git is the durable index.

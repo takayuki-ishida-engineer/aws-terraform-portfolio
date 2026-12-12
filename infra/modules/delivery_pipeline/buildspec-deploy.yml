@@ -57,6 +57,11 @@ phases:
         if [[ "${IMAGE_REF}" == *".dkr.ecr."* ]]; then
           [[ "${IMAGE_REF}" == *"-${TARGET_ENVIRONMENT}-ecr-"* ]] || { echo "IMAGE_REF is not in a ${TARGET_ENVIRONMENT} repository"; exit 1; }
         fi
+      # Pass 8: the same rule for Artifactory (<project>-<env>-docker-local).
+      - |
+        if [ -n "${ARTIFACTORY_HOST:-}" ] && [[ "${IMAGE_REF}" == "${ARTIFACTORY_HOST}/"* ]]; then
+          [[ "${IMAGE_REF}" == *"-${TARGET_ENVIRONMENT}-docker-local/"* ]] || { echo "IMAGE_REF is not in a ${TARGET_ENVIRONMENT} Artifactory repository"; exit 1; }
+        fi
       # Artifactory option: registry login for signature reads (token from Secrets Manager).
       - |
         if [ -n "${ARTIFACTORY_HOST:-}" ]; then

@@ -1,0 +1,36 @@
+# Pre-implementation manifest (local branch asset, pass 8), gitops = Argo CD:
+# deployment notifications (chain step 17) through Argo CD notifications. Sync
+# failures and degraded health of subscribed Applications (annotations in
+# application-sample-api.template.yaml) are posted to the in-cluster Alertmanager v2
+# alerts API, which routes to the Alertmanager SNS receiver topic.
+# Adoption items: whether the managed EKS Argo CD capability accepts a customer
+# argocd-notifications-cm (otherwise use a self-managed Argo CD or the EventBridge
+# route for the capability); the NetworkPolicy from argocd to the monitoring
+# namespace on port 9093; ${alertmanager_service}, the Alertmanager Service name of
+# the kube-prometheus-stack release (read from the rendered release, not guessed).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  service.webhook.alertmanager: |
+    url: http://${alertmanager_service}.${prometheus_namespace}.svc:9093/api/v2/alerts
+    headers:
+      - name: Content-Type
+        value: application/json
+  template.app-alert: |
+    webhook:
+      alertmanager:
+        method: POST
+        body: |
+          [{"labels": {"alertname": "ArgoCDApplication{{.app.status.health.status}}", "severity": "critical",
+            "application": "{{.app.metadata.name}}", "project": "${project}", "environment": "${environment}"},
+            "annotations": {"summary": "{{.app.metadata.name}}: sync {{.app.status.operationState.phase}}, health {{.app.status.health.status}}",
+            "revision": "{{.app.status.sync.revision}}"}}]
+  trigger.on-sync-failed: |
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
+      send: [app-alert]
+  trigger.on-health-degraded: |
+    - when: app.status.health.status == 'Degraded'
+      send: [app-alert]

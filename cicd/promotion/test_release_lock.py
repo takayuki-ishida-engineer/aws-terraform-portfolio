@@ -1,0 +1,125 @@
+"""Offline tests for release_lock.py (pre-implementation pass 8: written, not run)."""
+import datetime
+import tempfile
+import unittest
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_lock as rl  # noqa: E402
+
+D1 = "sha256:" + "1" * 64
+D2 = "sha256:" + "2" * 64
+COMMIT = "a" * 40
+IDENTITY = "https://github.com/owner/repo/.github/workflows/image-supply-chain.yml@refs/heads/main"
+NOW = datetime.datetime(2026, 12, 12, tzinfo=datetime.timezone.utc)
+
+
+def ref(environment, digest, account="000000000000"):
+    return "{}.dkr.ecr.ca-central-1.amazonaws.com/demo-{}-ecr-synthetic-app@{}".format(account, environment, digest)
+
+
+SETTINGS = {"project": "demo", "vpc_cidr": "10.0.0.0/16", "backend_hostname": "api.example.invalid",
+            "trust_domain": "cluster.local", "prometheus_release": "kps", "prometheus_namespace": "monitoring",
+            "app_secret_arn": "arn:aws:secretsmanager:ca-central-1:000000000000:secret:/demo/app-AbCdEf"}
+
+
+def empty_locks():
+    return {e: rl.empty(e) for e in rl.ENVIRONMENTS}
+
+
+class ReleaseChain(unittest.TestCase):
+    def test_empty_locks_are_valid(self):
+        self.assertEqual(rl.validate(empty_locks()), [])
+
+    def test_dev_stg_prod_chain(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        locks["stg"] = rl.record(locks, "stg", ref("stg", D1, "111111111111"), now=NOW)
+        locks["prod"] = rl.record(locks, "prod", ref("prod", D1, "222222222222"), now=NOW)
+        self.assertEqual(rl.validate(locks), [])
+        self.assertEqual(locks["prod"]["promoted_from"], {"environment": "stg", "digest": D1})
+
+    def test_stg_refuses_unreleased_digest(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(locks, "stg", ref("stg", D2, "111111111111"), now=NOW)
+
+    def test_prod_cannot_skip_stg(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(locks, "prod", ref("prod", D1, "222222222222"), now=NOW)
+
+    def test_wrong_repository_and_tag_refused(self):
+        locks = empty_locks()
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(locks, "dev", ref("stg", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(locks, "dev", ref("dev", D1).replace("@" + D1, ":1.0.0"), None, NOW)
+
+    def test_dev_needs_source(self):
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(empty_locks(), "dev", ref("dev", D1), {"git_commit": "main", "signature_identity": IDENTITY}, NOW)
+
+    def test_history_keeps_previous_release_for_rollback(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D2), {"git_commit": "b" * 40, "signature_identity": IDENTITY}, NOW)
+        self.assertEqual(locks["dev"]["history"][0]["digest"], D1)
+        # STG may still take the older DEV release (it is in history).
+        locks["stg"] = rl.record(locks, "stg", ref("stg", D1, "111111111111"), now=NOW)
+        self.assertEqual(rl.validate(locks), [])
+
+    def test_same_digest_twice_refused(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+
+    def test_tampered_lock_detected(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        locks["dev"]["image"]["digest"] = D2
+        self.assertIn("dev:digest_mismatch", rl.validate(locks))
+
+
+class Rendering(unittest.TestCase):
+    def setUp(self):
+        locks = empty_locks()
+        self.lock = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+
+    def test_substitutions_configmap(self):
+        text = rl.substitutions(self.lock, SETTINGS, False)
+        self.assertIn('name: "demo-app-substitutions"', text)
+        self.assertIn('app_image: "' + ref("dev", D1) + '"', text)
+
+    def test_missing_or_secret_like_settings_refused(self):
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitutions(self.lock, {k: v for k, v in SETTINGS.items() if k != "vpc_cidr"}, False)
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitutions(self.lock, dict(SETTINGS, backend_hostname="password=hunter2"), False)
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitutions(self.lock, SETTINGS, True)  # database settings missing
+
+    def test_unreleased_lock_refused(self):
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitutions(rl.empty("stg"), SETTINGS, False)
+
+    def test_substitute_keeps_comments_and_stops_on_unknown(self):
+        self.assertEqual(rl.substitute("# ${var}\nimage: ${app_image}\n", {"app_image": "x"}), "# ${var}\nimage: x\n")
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitute("name: ${unknown}\n", {})
+
+    def test_render_overlay_tree(self):
+        app = Path(__file__).resolve().parents[2] / "kubernetes" / "apps" / "sample-api"
+        with tempfile.TemporaryDirectory() as out:
+            written = rl.render(app, self.lock, SETTINGS, False, out)
+            self.assertIn("overlays/dev/kustomization.yaml", written)
+            self.assertIn("base/deployment.yaml", written)
+            self.assertNotIn("${app_image}", (Path(out) / "base" / "deployment.yaml").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()
