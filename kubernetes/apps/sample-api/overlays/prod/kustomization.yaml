@@ -7,9 +7,25 @@ resources:
 components:
   - ../../components/secrets-aws
   - ../../components/metrics
+  # Traces through the OpenTelemetry operator (pass 7: all environments).
+  - ../../components/tracing
   # Aurora PostgreSQL with IAM database authentication (relational_database default).
   - ../../components/database-iam
 patches:
+  # deployment.environment.name for traces (components/tracing), merged by name.
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: "${project}-sample-api"
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: DEPLOYMENT_ENVIRONMENT
+                    value: prod
   - target:
       kind: Deployment
     patch: |

@@ -33,6 +33,11 @@ aws_secrets_manager` selects `components/secrets-aws` (Secrets Store CSI driver 
 the AWS provider, Pod Identity, file mount only); `hashicorp_vault` selects
 `components/secrets-vault` instead (Vault Secrets Operator Secret `app-config`). Both
 mount at `/mnt/secrets`. `prometheus_collector = true` selects `components/metrics`.
+`opentelemetry_adot = true` selects `components/tracing` (pass 7, every overlay): Java
+agent injection by the OpenTelemetry operator, `service.name` sample-api,
+`service.namespace` `${project}-app` and `deployment.environment.name` from the overlay
+(`DEPLOYMENT_ENVIRONMENT`). With the AppDynamics route the same attributes name the
+AppDynamics application and tier.
 `components/database-iam` (pass 6, unverified) passes the non-secret IAM-auth
 connection settings (`db_host`, `db_name`, `db_user` placeholders, port 5432,
 `ca-central-1`) to the application of [`apps/sample-api`](../../../apps/sample-api/README.md);

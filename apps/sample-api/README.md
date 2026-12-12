@@ -12,7 +12,7 @@ been built, tested, scanned or pushed. It is a candidate, not a released artifac
 | `/metrics` | Prometheus text 0.0.4; the `route` label comes from a fixed set, so paths never create series |
 | Writable `/tmp` only | `-Djava.io.tmpdir=/tmp`; nothing else is written |
 | Secret file | Presence check only; the content never reaches logs or responses |
-| Database | Optional (`DB_HOST`): IAM authentication token from `RdsUtilities` with the default credential chain (EKS Pod Identity), TLS `sslmode=verify-full` with the Amazon RDS CA bundle, 5 s login timeout, result cached 15 s. The master secret is never used |
+| Database | Optional (`DB_HOST`): IAM authentication token from `RdsUtilities` with the default credential chain (EKS Pod Identity), TLS `sslmode=verify-full` with the Amazon RDS CA bundle, 5 s login timeout, result cached 15 s. One connection is reused for at most 10 minutes (IAM tokens are valid for 15) and re-opened with a fresh token when older, invalid or after a failure; closed on shutdown (pass 7). The master secret is never used |
 | Shutdown | SIGTERM fails readiness, then drains for 20 s (below `terminationGracePeriodSeconds: 30`) |
 | Image user | Numeric `65532:65532` (distroless `nonroot`) |
 | APM | DEV overlay `instrumentation.opentelemetry.io/inject-java` (Application Signals) works with this Java runtime through `JAVA_TOOL_OPTIONS`; no agent is bundled |
@@ -26,6 +26,7 @@ been built, tested, scanned or pushed. It is a candidate, not a released artifac
 | `APP_SECRET_REQUIRED` | `true` | `false` only for local runs without a mount |
 | `DB_HOST`, `DB_PORT` (5432), `DB_NAME`, `DB_USER`, `AWS_REGION` | unset | Non-secret; from the database root's client hand-off. `DB_USER` is the IAM-auth database user |
 | `DB_SSL_ROOT_CERT` | the RDS global bundle under `/opt/app/rds-ca/` | Baked into the image |
+| `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, `DEPLOYMENT_ENVIRONMENT` | set by `components/tracing` | Read by the injected OpenTelemetry Java agent, not by the application code (pass 7) |
 
 ## Versions and reasons
 

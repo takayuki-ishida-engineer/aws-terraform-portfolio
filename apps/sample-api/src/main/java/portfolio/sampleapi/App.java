@@ -57,6 +57,7 @@ public final class App {
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
       }
+      database.ifPresent(Database::close);
     }));
     server.start();
     System.out.println("sample-api listening on port " + config.port());

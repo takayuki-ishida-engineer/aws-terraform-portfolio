@@ -2,12 +2,15 @@ package portfolio.sampleapi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
@@ -70,6 +73,43 @@ class SampleApiTest {
     assertEquals(1, calls.get());
     assertFalse(db.ready(t0.plus(Database.CACHE)));
     assertEquals(2, calls.get());
+  }
+
+  /** A connection whose isValid answer is controlled; close() is counted. */
+  private static Connection fakeConnection(boolean[] valid, AtomicInteger closed) {
+    return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(), new Class<?>[] {Connection.class},
+        (proxy, method, args) -> switch (method.getName()) {
+          case "isValid" -> valid[0];
+          case "close" -> {
+            closed.incrementAndGet();
+            yield null;
+          }
+          default -> throw new UnsupportedOperationException(method.getName());
+        });
+  }
+
+  @Test
+  void connectionIsReusedThenRenewedWithAFreshToken() throws SQLException {
+    AtomicInteger opened = new AtomicInteger();
+    AtomicInteger closed = new AtomicInteger();
+    boolean[] valid = {true};
+    Database db = new Database(() -> {
+      opened.incrementAndGet();
+      return fakeConnection(valid, closed);
+    });
+    Instant t0 = Instant.parse("2026-12-12T00:00:00Z");
+    Connection first = db.connection(t0);
+    assertSame(first, db.connection(t0.plusSeconds(60)));
+    assertEquals(1, opened.get());
+    db.connection(t0.plus(Database.MAX_LIFETIME));
+    assertEquals(2, opened.get());
+    assertEquals(1, closed.get());
+    valid[0] = false;
+    db.connection(t0.plus(Database.MAX_LIFETIME).plusSeconds(1));
+    assertEquals(3, opened.get());
+    db.close();
+    db.close();
+    assertEquals(3, closed.get());
   }
 
   @Test

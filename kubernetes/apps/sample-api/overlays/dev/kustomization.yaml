@@ -8,7 +8,23 @@ resources:
 components:
   - ../../components/secrets-aws
   - ../../components/metrics
+  # Traces through the OpenTelemetry operator (pass 7: all environments).
+  - ../../components/tracing
 patches:
+  # deployment.environment.name for traces (components/tracing), merged by name.
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: "${project}-sample-api"
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: DEPLOYMENT_ENVIRONMENT
+                    value: dev
   - target:
       kind: HorizontalPodAutoscaler
     patch: |
@@ -24,9 +40,6 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 1
-      - op: add
-        path: /spec/template/metadata/annotations/instrumentation.opentelemetry.io~1inject-java
-        value: "true"
   - target:
       kind: PodDisruptionBudget
     patch: |
