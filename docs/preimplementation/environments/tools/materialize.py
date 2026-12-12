@@ -31,9 +31,9 @@ DEV_TOKEN = re.compile(r'"dev"|-dev-|/dev/|\bDEV\b')
 BACKEND_TF = """# Materialized {environment} root (docs/preimplementation/environments/). The S3 backend
 # is required for {environment}; every setting lives in the untracked
 # backend.s3.tfbackend (copy backend.s3.tfbackend.example).
-terraform {{
-  backend "s3" {{}}
-}}
+terraform {
+  backend "s3" {}
+}
 """
 
 

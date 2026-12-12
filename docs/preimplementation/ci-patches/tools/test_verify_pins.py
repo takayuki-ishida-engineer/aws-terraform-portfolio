@@ -27,7 +27,7 @@ class Check(unittest.TestCase):
         verify_pins.check(copy.deepcopy(VALID))
 
     def test_repository_pins_file(self):
-        path = pathlib.Path(__file__).resolve().parents[3] / "kubernetes/gitops/pins.preimplementation.json"
+        path = pathlib.Path(__file__).resolve().parents[4] / "kubernetes/gitops/pins.preimplementation.json"
         verify_pins.load(path)
 
     def mutated(self, mutate):
