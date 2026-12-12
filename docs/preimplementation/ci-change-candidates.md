@@ -1,6 +1,8 @@
 # CI change candidates for the Option C pre-implementation branch
 
-**Status: CANDIDATE PATCHES, NOT APPLIED ON ANY BRANCH.** No protected file is edited
+**Status (pass 6, 2026-12-12): CANDIDATE PATCHES.** Pass 6 ("Complete Implementation
+First") integrated the non-protected source of `0004`, `0005` and `0009` into this
+branch (see section 6); the protected parts stay patches. No protected file is edited
 on this branch. The patches under [`ci-patches/`](ci-patches/) were produced and
 verified only in isolated, detached verification trees outside the repository (never
 pushed). Applying any of them is a CI or Core change: high-risk, FULL mode,
@@ -14,12 +16,12 @@ check, mutation or protection is reduced, skipped or weakened.
 | --- | --- | --- | --- |
 | [`0001`](ci-patches/0001-impact-map.patch) | `scripts/ci/impact_map.json` | 23 new configurations in `planned_configurations` (19 modules, 4 roots), a `preimplementation-candidates` rule for `cicd/**` and `docs/preimplementation/**`, and `high_risk.terraform-security-boundary` regenerated with the `impact.py` rules (14 → 29 files) | CI change; closure requalification (section 5) |
 | [`0002`](ci-patches/0002-full-ci-preimplementation-step.patch) | `.github/workflows/terraform-offline-ci.yml`, `scripts/ci/impact_map.json`, `scripts/ci/expected_counts.py`, `tests/expected-counts.json` | Full CI step `preimplementation_drafts`: 28 configurations, 138 native test runs, its summary row, step registration and reviewed counts | CI change; new count suite; closure requalification |
-| [`0004`](ci-patches/0004-network-firewall-policy-arn.patch) | `infra/modules/network_firewall/main.tf.json`, network-protection `main.tf.json` | Closed Draft firewall takes `firewall_policy_arn` from `network_firewall_policy`; the fixture gate stays exact | Functional unit PR-S (S7) |
-| [`0005`](ci-patches/0005-tfstate-backend-keys.patch) | `infra/services/dev/ca-central-1/tfstate/main.tf` and two tests | One DEV State key per S3-capable catalog root (6 → 19) | LR-TFSTATE (Core root `tfstate`) |
+| [`0004`](ci-patches/0004-network-firewall-policy-arn.patch) | `infra/modules/network_firewall/main.tf.json`, network-protection `main.tf.json` | **Integrated in pass 6** (`9b989a8`); file kept as history. Closed Draft firewall takes `firewall_policy_arn` from `network_firewall_policy`; the fixture gate stays exact | Functional unit PR-S (S7) for adoption |
+| [`0005`](ci-patches/0005-tfstate-backend-keys.patch) | `infra/services/dev/ca-central-1/tfstate/main.tf` and two tests | **Integrated in pass 6** (`9b989a8`); file kept as history. One DEV State key per S3-capable catalog root (6 → 19) | LR-TFSTATE (Core root `tfstate`) for adoption |
 | [`0006`](ci-patches/0006-provider-locks-vault-artifactory.patch) | new `vault-config` and `artifactory` `.terraform.lock.hcl` | gpg-verified hashes for hashicorp/vault 5.14.0 and jfrog/artifactory 12.11.14; needed by 0002 | Lock files are closure paths: closure requalification |
-| [`0007`](ci-patches/0007-ownership-preimplementation-writers.patch) | `infra/catalog/ownership.json`, `infra/modules/context/tests/test_int00_contracts.py` | CANDIDATE writer rules for branch paths without a writer | INT registration: `contract_target` refuses unregistered catalog changes (`NOT_REGISTERED`), so this needs a registered integration manifest |
+| [`0007`](ci-patches/0007-ownership-preimplementation-writers.patch) | `infra/catalog/ownership.json`, `infra/modules/context/tests/test_int00_contracts.py` | CANDIDATE writer rules for branch paths without a writer; regenerated in pass 6 (431 → 467 rules, new digest) for `apps/sample-api`, `delivery_pipeline`, `instance_schedule_controller`, `vpc_database_tier`, `dynamodb_gateway_endpoint`, `eks_cluster_addons`, `eks_zonal_node_groups` | INT registration: `contract_target` refuses unregistered catalog changes (`NOT_REGISTERED`), so this needs a registered integration manifest |
 | [`0008`](ci-patches/0008-architecture-v2-karpenter.patch) | `docs/architecture-v2.md` | Karpenter application NodePool model instead of Cluster Autoscaler wording | GOV design decision |
-| [`0009`](ci-patches/0009-core-vpc-inspection.patch) | Core `vpc` module (`inspection.tf`, `main.tf`, `routing.tf`, `variables.tf`, README), network root (`inspection.tf`, `main.tf`), `check_network_configuration.py`, `network_cases.json`, `check_committed_values.py` | Network Firewall inspection tier with two-phase routing and the extra interface endpoint services; the pinned checkers updated for the new outputs and declarations (reviewed declared-address total 101 → 107) | Core change to C1 `network`; closure requalification (pinned checkers) |
+| [`0009`](ci-patches/0009-core-vpc-inspection.patch) | Now only `scripts/local-workflow/check_committed_values.py` (protected) | The source part (Core `vpc` inspection tier, network root, `check_network_configuration.py`, `network_cases.json`) is **integrated in pass 6** (`9b989a8`). The remaining protected change adds the network firewall declarations to `LEGACY_DECLARATIONS` (reviewed declared-address total 101 → 107) | Core change to C1 `network`; closure requalification (pinned checkers) |
 | [`0010`](ci-patches/0010-ci-integration-historical-count-schema.patch) | `scripts/ci/test_ci_integration.py` | T74/T76 analyse the fixed historical trees against the count schema of their own time (`POST_HISTORICAL_SUITES`); current trees keep the full schema | CI change; closure requalification. Needed by 0002 |
 
 Order: 0001, 0002, 0010 and 0006 together (the CI step needs all four), then
@@ -109,3 +111,19 @@ So every CI patch needs that requalification before required CI on GitHub can pa
 with it. It is not fabricated here. Without the patches, PR Safety CI fails closed at
 the impact check (`configurations_do_not_match_map`). Either way the branch is not
 merge-ready on its own.
+
+## 6. Pass 6 integration and new protected-change candidates
+
+Pass 6 puts implementation first; verification, CI realignment and closure
+requalification are deferred to a later instruction. Nothing below was run.
+
+| Item | State | Target paths | Owner decision / authority needed |
+| --- | --- | --- | --- |
+| 0004, 0005, 0009 source | Integrated on the branch | firewall Closed Draft, tfstate root, Core `vpc` and network root | Functional unit / Core root adoption (S7, LR-TFSTATE, C1 network); closure requalification for the pinned checker `check_network_configuration.py` |
+| 0009 remainder | Patch | `scripts/local-workflow/check_committed_values.py` | Protected path; `scripts/local-workflow/**` change authority |
+| 0007 regenerated | Patch | `infra/catalog/ownership.json`, `test_int00_contracts.py` | INT registration (17 tracked paths outside this branch scope, such as `.claude/**`, `CLAUDE.md` and evidence files, still have no writer; not addressed here) |
+| Impact map and Full CI step | Patches 0001/0002 do **not** yet list pass-6 paths (`apps/**`, `infra/modules/delivery_pipeline`, `infra/modules/instance_schedule_controller`, `ops/lambdas/instance_schedule`); PR Safety CI fails closed on unmapped paths until they are added | `scripts/ci/impact_map.json`, `.github/workflows/terraform-offline-ci.yml`, `tests/expected-counts.json` | CI change (high-risk, Full CI) and closure requalification; regenerate 0001/0002 in the CI stage |
+| STG/PROD image mirroring and rendering | Not changed | `scripts/local-workflow/mirror_images.py`, `k8s_runtime_apply.py` (protected), `kubernetes/tools/common.py`, `kubernetes/tools/validate.py` | They name `<project>-dev-ecr-<purpose>`; the materializer now generates an environment lock for the registry root only. An environment parameter needs an authorized runtime change with its mutation tests |
+| Application source path | New top-level `apps/` | `apps/sample-api/**` | Repository hygiene and secret scanners may need rules for Java/Maven files; scanner configuration is protected (`scripts/repository-hygiene/**`) |
+| Supply-chain workflow adoption | Candidate under `cicd/` | `.github/workflows/**` | CI change; GitHub environments `image-publish`, `image-deploy` (Owner settings) |
+| Existing tests touched | Additive only: `technology_selection.tftest.hcl` +2 runs; `test_materialize.py` +2 tests; new module tests for delivery and schedule control; `preimpl_database_wiring.tftest.hcl` rewritten for the moved network ownership (2 runs) | — | Expected counts for these suites are recorded in the CI stage, never from observed runs |

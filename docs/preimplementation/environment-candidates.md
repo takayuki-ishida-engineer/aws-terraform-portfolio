@@ -27,12 +27,23 @@ external contracts); placeholders for them fail validation by design.
 | sample-api replicas / HPA / PDB | 1 / 1-3 / maxUnavailable 1 | 2 / 2-6 / minAvailable 1 | 3 / 3-12 / minAvailable 2 | `kubernetes/apps/sample-api/README.md` |
 | sample-api secret component | `secrets-aws` | `secrets-aws` | `secrets-aws` | `secrets_management` defaults |
 | sample-api metrics component | `metrics` | `metrics` | `metrics` | `prometheus_collector` default true |
+| Platform node group AZs (platform root, pass 6) | one AZ (committed) | two AZs, each with a same-AZ NAT (`platform.stg.tfvars.candidate`: m6i.large 2/2/4, 50 GiB) | two AZs (`platform.prod.tfvars.candidate`: m6i.xlarge 2/2/6, 50 GiB) | `local.environment` condition in `platform/variables.tf`; zonal failure isolation needs capacity and egress in each AZ |
+| Ingress subnets (`ingress_additional_subnet_keys`) | `[]` | `["private2"]` | `["private2"]` | Internal NLB in both node AZs |
+| NAT gateways (network root) | one AZ (committed) | one per private AZ, same-AZ routes | one per private AZ, same-AZ routes | `local.environment` condition in `network/variables.tf`; no cross-AZ egress dependency |
+| `inspection` (network root, pass 6) | null | fw1/fw2 /28 at 10.41.20.0 and 10.41.20.16, phase 1 (no endpoint map) | 10.42.20.0 and 10.42.20.16, phase 1 | `vpc/inspection.tf`; endpoints come from the network-protection root of the same environment (two-phase apply) |
+| `database_tier` / `dynamodb_gateway_endpoint` (network root, pass 6) | null | 10.41.30.0/24, 10.41.31.0/24; endpoint policy limited to the ops table and automation role | 10.42.30.0/24, 10.42.31.0/24; same policy shape | Network owns subnets and endpoints; the database root consumes `network_data_tier` |
+| Interface endpoints (network) | committed DEV set | 19 services (grafana-workspace omitted until Managed Grafana is selected) | 19 services | Private reachability of AWS APIs from private subnets (NAT not required for AWS APIs) |
+| `instance_schedule` (developer-access, pass 6) | null (candidate: Mon-Fri 08-19 America/Toronto, grace 20 min, watchdog 15 min) | null (developer access is DEV-only by design) | null | Cost: stop the bastion outside working hours; watchdog detects drift |
+| `delivery` (registry, pass 6) | null (candidate: gitops mode, `BUILD_GENERAL1_SMALL`, 20/60 min timeouts, logs 30 d) | gitops mode, CMK logs/artifacts, logs 90 d | gitops mode, CMK logs/artifacts, logs 365 d, `image-deploy` environment with required reviewers | GitHub OIDC exact subjects; deploy only signed digests; namespace-scoped EKS access entry |
+| sample-api application image | built from `apps/sample-api` (placeholders pinned at adoption) | same digest promoted after verification | same digest promoted after STG | Build once, promote by digest; no per-environment rebuild |
+| AppDynamics export interface (`apm = splunk_appdynamics`) | sampler 1.0 | sampler 0.1 | sampler 0.1 (Owner choice by volume) | Customer-hosted OTIG gateway is an external dependency |
 
 Module examples: `infra/modules/network_firewall_rule_group/examples/`,
 `infra/modules/workload_identity/examples/`,
 `infra/modules/technology_selection/examples/`.
 
 Environment roots and remote State: [environments/](environments/README.md)
-(model, STG/PROD network candidates, materializer and patch candidate 0005).
+(model, STG/PROD network and platform candidates, generated registry image lock,
+materializer; patch 0005 is integrated in pass 6).
 OpenSearch Serverless candidates: `infra/modules/opensearch_serverless_collection/examples/`;
 firewall policy candidates: `infra/modules/network_firewall_policy/examples/`.

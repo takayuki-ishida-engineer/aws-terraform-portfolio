@@ -1,23 +1,26 @@
 Patch candidate 0007 (not applied): writer rules for the pre-implementation paths.
 
-29 paths added by the local branch had no writer in
-infra/catalog/ownership.json (owner_for would raise no_writer). This adds one
-CANDIDATE rule per path with the existing owner of its area (PR-O observability,
-cost and alternatives; PR-S firewall, Vault, secrets and pins; PR-C platform,
-identity, registry, selection and GitOps; CI-INT cicd/; GOV docs/preimplementation/),
-fu null, and updates the pinned rule count (431 -> 460) and the writer
-catalog digest in test_int00_contracts.py. Every branch path then has exactly one
-writer. directories.json (the 20 release-scope roots) is not changed: adding the four
+Branch paths added by the local branch had no writer in infra/catalog/ownership.json
+(owner_for would raise no_writer). This adds one CANDIDATE rule per path with the
+existing owner of its area (PR-O observability, cost and alternatives; PR-S firewall,
+Vault, secrets and pins; PR-C platform, identity, registry, delivery, application,
+selection and GitOps; CI-INT cicd/; GOV docs/preimplementation/), fu null, and
+updates the pinned rule count (431 -> 467) and the writer catalog digest in
+test_int00_contracts.py. Pass 6 regenerated it with 7 more rules (apps/sample-api,
+delivery_pipeline, instance_schedule_controller and the pass-5 modules vpc_database_tier,
+dynamodb_gateway_endpoint, eks_cluster_addons, eks_zonal_node_groups).
+Paths still without a writer after this patch: 17.
+directories.json (the 20 release-scope roots) is not changed: adding the
 pre-implementation roots is an Owner scope decision. Applying this needs the INT
 writer's authorization (the catalog and the test are owned by INT).
 
 Apply from the repository root: git apply docs/preimplementation/ci-patches/0007-ownership-preimplementation-writers.patch
 
 diff --git a/infra/catalog/ownership.json b/infra/catalog/ownership.json
-index 6699e32..fc0e221 100644
+index 6699e32..d3b8532 100644
 --- a/infra/catalog/ownership.json
 +++ b/infra/catalog/ownership.json
-@@ -4548,6 +4548,325 @@
+@@ -4548,6 +4548,402 @@
          "path": "scripts/emulator-evidence/README.md",
          "status": "R3_OWNER_APPROVED_FOR_PLAN",
          "write_mode": "EXCLUSIVE_MAIN_ONLY"
@@ -340,22 +343,98 @@ index 6699e32..fc0e221 100644
 +        "path": "docs/preimplementation",
 +        "status": "CANDIDATE",
 +        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "apps/sample-api",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/delivery_pipeline",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/instance_schedule_controller",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/vpc_database_tier",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/dynamodb_gateway_endpoint",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/eks_cluster_addons",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 6); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/eks_zonal_node_groups",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
        }
      ]
    },
 diff --git a/infra/modules/context/tests/test_int00_contracts.py b/infra/modules/context/tests/test_int00_contracts.py
-index dbb4608..9675401 100644
+index dbb4608..5fda837 100644
 --- a/infra/modules/context/tests/test_int00_contracts.py
 +++ b/infra/modules/context/tests/test_int00_contracts.py
-@@ -360,9 +360,9 @@ class INT00Contracts(unittest.TestCase):
-
+@@ -361,8 +361,8 @@ class INT00Contracts(unittest.TestCase):
      def test_owner_single_writer(self):
          rules = self.data['ownership.json']['writer_catalog']['rules']
 -        self.assertEqual(len(rules), 431)
-+        self.assertEqual(len(rules), 460)
++        self.assertEqual(len(rules), 467)
          self.assertEqual(digest(self.data['ownership.json']['writer_catalog']),
 -                         'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')
-+                         '930ec26b77aced0af953ff8192d072c9b57e97063b7777551fc84f41f35bf94f')
++                         'ff3603138a0a1c4aa215f60ff534b78bbb0514bae2c7399511fb1654cd6c9618')
          self.assertEqual(len({(r['path'],r['match']) for r in rules}), len(rules))
          paths = ['infra/catalog/' + p for p in PATHS] + ['infra/modules/context/' + p for p in
                  ('main.tf','variables.tf','outputs.tf','tests/context.tftest.hcl','tests/test_int00_contracts.py')]

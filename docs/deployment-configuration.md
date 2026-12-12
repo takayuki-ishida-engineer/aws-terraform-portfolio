@@ -156,13 +156,13 @@ several resource types uses the type. New tokens follow the same principle.
 | Area | Tokens |
 | --- | --- |
 | Network | `vpc` VPC, `subnet` subnet, `rtb` route table, `igw` internet gateway, `nat` NAT gateway, `eip` Elastic IP, `vpce` VPC endpoint, `sg` security group |
-| Compute | `ec2` instance, `lt` launch template, `eks` EKS cluster, `ng` EKS node group, `lambda` function |
+| Compute | `ec2` instance, `lt` launch template, `eks` EKS cluster, `ng` EKS node group, `lambda` function, `codebuild` CodeBuild project (pre-implementation) |
 | Containers | `ecr` ECR private repository |
 | IAM | `role` role, `policy` managed or inline policy, `profile` instance profile, `oidc` OIDC identity provider |
 | Load balancing and API | `nlb` Network Load Balancer, `alb` Application Load Balancer, `tg` target group, `apigw` API Gateway API |
 | Identity | `cognito` user pool, `client` app client, `auth` Cognito domain prefix |
 | Secrets, keys, certificates | `secret` secret, `kms` key, `acm` certificate |
-| Data and messaging | `s3` bucket, `rds` DB instance or cluster, `sqs` queue, `sns` topic, `rule` EventBridge rule, `firehose` Data Firehose delivery stream (pre-implementation), `aoss` OpenSearch Serverless collection, its security, access and lifecycle policies and its VPC endpoint, purpose `logs` or `vector` (pre-implementation) |
+| Data and messaging | `s3` bucket, `rds` DB instance or cluster, `sqs` queue, `sns` topic, `rule` EventBridge rule, `schedule` EventBridge Scheduler schedule or schedule group (pre-implementation), `firehose` Data Firehose delivery stream (pre-implementation), `aoss` OpenSearch Serverless collection, its security, access and lifecycle policies and its VPC endpoint, purpose `logs` or `vector` (pre-implementation) |
 | Edge and monitoring | `cloudfront` distribution, `waf` web ACL, `r53` hosted zone, `alarm` CloudWatch alarm, `trail` CloudTrail trail, `grafana` Managed Grafana workspace, `budget` AWS Budgets budget, `anomaly` Cost Anomaly Detection monitor or subscription (pre-implementation) |
 
 Sub-resources without a name of their own (listeners, add-ons, associations, rules
