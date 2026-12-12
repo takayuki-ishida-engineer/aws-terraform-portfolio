@@ -660,6 +660,37 @@ Gaps closed in source:
 Patch 0007 is regenerated to 479 rules. Every new M2a input is null by validation, and
 no Closed Draft, gate or policy state changed. Nothing was run, tested or reviewed.
 
+## Tenth pass (2026-12-12): final design decisions against draw.io R5
+
+Results per item, adopted values, R5 fulfillment, new gaps, protected-file candidates,
+external dependencies and the verification hand-off are in
+[pass10-fulfillment.md](pass10-fulfillment.md). The baseline is draw.io R5, page 1.
+
+Closed in source:
+- REST private integration over VPC Link V2 (`api_gateway_rest_private`), with
+  read/write/admin scope tiers per method; the V2 client certificate question stays
+  OPEN and fails closed.
+- Isolated DB and warehouse tiers with overlap checks (`vpc_database_tier`, network
+  root).
+- Redshift Serverless (`redshift_serverless_warehouse`) in a 2-AZ EVR-off variant
+  (security exception required, not recorded) and a 3-AZ EVR-on variant.
+- Add-on image digests for install-cni, cert-manager, approver-policy,
+  privateca-issuer and policy-controller (raw manifests, patch 0014, lock-driven
+  values).
+- Split admission policies, and the image mirror and release-lock workflow candidates.
+- Release-lock rollback and path allowlist.
+- C3 renderer hardening with candidate patch 0015.
+- Backup selection for S3, Redshift and Vault, and restore testing types.
+
+Patch 0007 is regenerated to 490 rules. Every new M2a input is null by validation,
+and no Closed Draft, gate, policy or security exception state changed. Nothing was
+run, tested or reviewed.
+
+Guard events: two commands were refused as unverifiable hook input, and one as a
+shell mutation because its text named protected paths, although its target was not
+protected. Nothing ran. The same edits to the permitted files were then made with the
+file-edit tool, as the guard message directs. No protected file was touched.
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
