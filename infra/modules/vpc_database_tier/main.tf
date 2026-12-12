@@ -30,7 +30,15 @@ resource "aws_subnet" "this" {
 resource "aws_route_table" "this" {
   vpc_id = var.vpc_id
   route  = []
-  tags   = merge(var.tags, { Name = "${var.name_prefix}-rtb-database", service = "rtb" })
+  tags   = merge(var.tags, { Name = "${var.name_prefix}-rtb-${var.purpose}", service = "rtb" })
+}
+
+# Pass 10: S3 gateway endpoint routes (prefix-list targets only, never 0.0.0.0/0).
+resource "aws_vpc_endpoint_route_table_association" "this" {
+  for_each = var.gateway_endpoint_ids
+
+  vpc_endpoint_id = each.value
+  route_table_id  = aws_route_table.this.id
 }
 
 resource "aws_route_table_association" "this" {

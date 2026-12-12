@@ -81,6 +81,50 @@ variable "database_subnets" {
   }
 }
 
+# Pass 10 (R5 "[DB / DATA] Isolated DB tier and Redshift"): the same module builds the
+# isolated warehouse tier, so the route table name carries the purpose, and every tier
+# subnet is checked against the subnets that already exist in the VPC.
+
+variable "purpose" {
+  description = "Tier purpose token used in the route table name <name_prefix>-rtb-<purpose> (database, warehouse)."
+  type        = string
+  default     = "database"
+  nullable    = false
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]{1,15}$", var.purpose))
+    error_message = "purpose must be a short lowercase token."
+  }
+}
+
+variable "reserved_cidrs" {
+  description = "CIDRs already allocated in the VPC (private, public, firewall and other tier subnets). A tier subnet that overlaps any of them is refused at plan time instead of failing at create time."
+  type        = list(string)
+  default     = []
+  nullable    = false
+  validation {
+    condition = try(alltrue(flatten([for subnet in values(var.database_subnets) : [for reserved in var.reserved_cidrs :
+      !(
+        sum([for i, o in split(".", split("/", subnet.cidr_block)[0]) : tonumber(o) * pow(256, 3 - i)]) <
+        sum([for i, o in split(".", split("/", reserved)[0]) : tonumber(o) * pow(256, 3 - i)]) + pow(2, 32 - tonumber(split("/", reserved)[1])) &&
+        sum([for i, o in split(".", split("/", reserved)[0]) : tonumber(o) * pow(256, 3 - i)]) <
+        sum([for i, o in split(".", split("/", subnet.cidr_block)[0]) : tonumber(o) * pow(256, 3 - i)]) + pow(2, 32 - tonumber(split("/", subnet.cidr_block)[1]))
+      )
+    ]])), false)
+    error_message = "A tier subnet CIDR overlaps an existing VPC subnet (reserved_cidrs)."
+  }
+}
+
+variable "gateway_endpoint_ids" {
+  description = "Gateway endpoints (S3) whose prefix-list routes are added to this tier's route table. Empty for the database tier; the warehouse tier needs S3 for Redshift enhanced VPC routing COPY/UNLOAD. A gateway endpoint route is not a default route."
+  type        = set(string)
+  default     = []
+  nullable    = false
+  validation {
+    condition     = alltrue([for id in var.gateway_endpoint_ids : can(regex("^vpce-[0-9a-f]{8,17}$", id))])
+    error_message = "gateway_endpoint_ids must be VPC endpoint IDs."
+  }
+}
+
 variable "tags" {
   description = "Additional resource tags."
   type        = map(string)

@@ -28,6 +28,28 @@ variable "database_tier" {
   default = null
 }
 
+# warehouse_tier (pass 10, R5 "[DB / DATA] Isolated DB tier and Redshift")
+#   Isolated Redshift Serverless subnets, separate from the database tier so that RDS and
+#   the warehouse keep separate route tables and IP headroom. No default route; only
+#   the S3 gateway endpoint route (prefix list) is added when the vpc module has an S3
+#   gateway endpoint, because enhanced VPC routing sends COPY/UNLOAD traffic through the
+#   VPC. Reference CIDRs (R5, not allocated): 10.40.30.0/24 (a), 10.40.31.0/24 (b), and
+#   10.40.32.0/24 (d) only for the 3-AZ EVR configuration. A /24 leaves far more than the
+#   free IPs Redshift needs (EVR: 9 IPs at 8 RPU up to 69 at 256 RPU, /25; without EVR:
+#   3 per subnet; docs.aws.amazon.com/redshift/latest/mgmt/serverless-usage-considerations.html).
+#
+# Every tier subnet is checked against the private, public, firewall and other tier
+# CIDRs (reserved_cidrs) so an overlap fails at plan time.
+
+variable "warehouse_tier" {
+  description = "Isolated Redshift Serverless subnets keyed by a short token, two or more AZs (three for enhanced VPC routing). null creates nothing."
+  type = map(object({
+    cidr_block        = string
+    availability_zone = string
+  }))
+  default = null
+}
+
 variable "dynamodb_gateway_endpoint" {
   description = "DynamoDB gateway endpoint: policy_json (validated by the module) and optional AZ filter for the private route tables. null creates nothing."
   type = object({
@@ -45,6 +67,15 @@ locals {
     region      = local.region
     account_id  = var.aws_account_id
   }
+  # Pass 10: CIDRs already in the VPC, for the tier overlap checks.
+  vpc_reserved_cidrs = concat(
+    [for s in values(var.private_subnets) : s.cidr_block],
+    [for s in values(var.public_subnets) : s.cidr_block],
+    var.inspection == null ? [] : [for s in values(var.inspection.firewall_subnets) : s.cidr_block],
+  )
+  database_tier_cidrs = var.database_tier == null ? [] : [for s in values(var.database_tier) : s.cidr_block]
+  s3_gateway_endpoint = try(module.network.endpoint_ids.gateway["s3"], null)
+
   dynamodb_route_table_ids = var.dynamodb_gateway_endpoint == null ? [] : [
     for az, id in module.network.private_route_table_ids_by_az : id
     if length(var.dynamodb_gateway_endpoint.route_table_azs) == 0 || contains(var.dynamodb_gateway_endpoint.route_table_azs, az)
@@ -60,6 +91,21 @@ module "vpc_database_tier" {
   vpc_id           = module.network.vpc_id
   vpc_cidr         = module.network.vpc_cidr
   database_subnets = each.value
+  reserved_cidrs   = local.vpc_reserved_cidrs
+}
+
+module "vpc_warehouse_tier" {
+  source   = "../../../../modules/vpc_database_tier"
+  for_each = var.warehouse_tier == null ? {} : { this = var.warehouse_tier }
+
+  expected_scope       = local.data_tier_scope
+  name_prefix          = local.name_prefix
+  purpose              = "warehouse"
+  vpc_id               = module.network.vpc_id
+  vpc_cidr             = module.network.vpc_cidr
+  database_subnets     = each.value
+  reserved_cidrs       = concat(local.vpc_reserved_cidrs, local.database_tier_cidrs)
+  gateway_endpoint_ids = local.s3_gateway_endpoint == null ? [] : [local.s3_gateway_endpoint]
 }
 
 module "dynamodb_gateway_endpoint" {
@@ -81,6 +127,10 @@ output "network_data_tier" {
     database_subnet_ids = try(module.vpc_database_tier["this"].database_subnet_ids, {})
     database_subnet_azs = try(module.vpc_database_tier["this"].database_subnet_azs, {})
     database_route_table_id = try(module.vpc_database_tier["this"].route_table_id, null)
+    database_subnet_az_ids  = try(module.vpc_database_tier["this"].database_subnet_az_ids, {})
+    warehouse_subnet_ids    = try(module.vpc_warehouse_tier["this"].database_subnet_ids, {})
+    warehouse_subnet_az_ids = try(module.vpc_warehouse_tier["this"].database_subnet_az_ids, {})
+    warehouse_route_table_id = try(module.vpc_warehouse_tier["this"].route_table_id, null)
     dynamodb_endpoint_id    = try(module.dynamodb_gateway_endpoint["this"].endpoint_id, null)
     dynamodb_prefix_list_id = try(module.dynamodb_gateway_endpoint["this"].prefix_list_id, null)
   }

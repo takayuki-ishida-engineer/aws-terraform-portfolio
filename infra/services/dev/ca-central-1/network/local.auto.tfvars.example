@@ -3,3 +3,17 @@
 
 project        = "myproj"       # 1-10 lowercase characters; becomes <project>-dev-...
 aws_account_id = "111122223333" # the dedicated DEV workload account
+
+# Pass 10 reference allocation (Draw.io R5, VPC 10.40.0.0/16; not an environment
+# allocation). Uncomment only after checking the real VPC: the modules refuse an
+# overlap with the private (10.40.1-2.0/24), public (10.40.10-11.0/24) and firewall
+# subnets at plan time.
+# database_tier = {
+#   db1 = { cidr_block = "10.40.20.0/24", availability_zone = "ca-central-1a" }
+#   db2 = { cidr_block = "10.40.21.0/24", availability_zone = "ca-central-1b" }
+# }
+# warehouse_tier = {
+#   wh1 = { cidr_block = "10.40.30.0/24", availability_zone = "ca-central-1a" }
+#   wh2 = { cidr_block = "10.40.31.0/24", availability_zone = "ca-central-1b" }
+#   # wh3 = { cidr_block = "10.40.32.0/24", availability_zone = "ca-central-1d" } # 3-AZ EVR only
+# }
