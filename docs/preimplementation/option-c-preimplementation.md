@@ -3,8 +3,11 @@
 **Status: PRE-IMPLEMENTATION ASSET.** Local branch `claude/preimpl-option-c-20261211`
 from `main` `06a7e3e`. Passes 1-4 were code only; the fifth pass ran Terraform
 (fmt, init without backend, validate, mock tests), Kubernetes rendering and a local
-reproduction of the CI steps (see [Fifth pass](#fifth-pass-2026-12-12)). No AWS
-access, no State, no real plan. Not independently reviewed, not adopted. This record changes no
+reproduction of the CI steps (see [Fifth pass](#fifth-pass-2026-12-12)). The sixth
+pass ("Complete Implementation First", see [Sixth pass](#sixth-pass-2026-12-12))
+added and integrated implementation without running any verification: its result
+is an Implementation Complete Candidate with verification and CI deferred, not
+merge-ready and not production-ready. No AWS access, no State, no real plan. Not independently reviewed, not adopted. This record changes no
 MASTER POLICY, Owner decision, gate, completion decision or activation state.
 Each commit is one independently adoptable unit.
 
@@ -222,6 +225,93 @@ reproduction and the patch checks.
 | Emulator lifecycle | BLOCKED: no Docker daemon in the session; the fourteen controls cannot be established. NOT_TESTED |
 | GitHub Actions (PR Safety CI, Full CI, Offline Contracts) | NOT_RUN on GitHub: no PR was opened (see the closure blocker) |
 
+## Sixth pass (2026-12-12)
+
+Owner instruction: complete the implementation first; verification, CI realignment
+(impact map, expected counts, trust closure) and review come in a later, separate
+instruction. Nothing in this pass was formatted, initialised, validated, tested,
+rendered, scanned or reviewed. Protected paths were not edited; their changes stay
+patch candidates (see [ci-change-candidates.md](ci-change-candidates.md#6-pass-6-integration-and-new-protected-change-candidates)).
+Repository guard, writer ownership and the M2a Closed Draft gates are unchanged.
+
+Note on roles: the Owner-designated policy in AGENTS.md assigns Claude review-only
+work by default; this pass follows the Owner's explicit instruction for this branch
+and changes no policy, decision, gate or activation state.
+
+### Changes
+
+| Commit | Unit | Content |
+| --- | --- | --- |
+| `9b989a8` | Core integration | 0009 source (Core `vpc` inspection tier, two-phase routing, extra interface endpoints, network root `inspection` input and `network_inspection` output, network checker cases), 0004 (Closed Draft firewall takes the policy ARN), 0005 (19 State keys in `tfstate`) |
+| `760fc20` | Network data tier | The network root owns the database subnets and the DynamoDB gateway endpoint (`database_tier`, `dynamodb_gateway_endpoint`, output `network_data_tier`); the database root consumes the hand-off |
+| `5e69107` | Environments | `local.environment` conditions: STG/PROD need two node AZs with same-AZ NAT, a NAT per private AZ, no DEV loopback, environment-scoped parameter paths; STG/PROD network and platform candidate tfvars |
+| `24c3b70` | Operations | Developer-access instance schedule: EventBridge Scheduler to SQS to a controller Lambda (start/stop of the configured instance only), watchdog Lambda with drift alarm and SNS, DLQs, alarms |
+| `d7b82e1` | Delivery | `delivery_pipeline`: GitHub Actions OIDC publish role (exact subjects), VPC-attached CodeBuild that verifies keyless Cosign signature and SBOM attestation and deploys by digest under a namespace-scoped EKS access entry, build notifications; registry root `delivery` |
+| `b0fc6af` | Application | `apps/sample-api` (Java 21) implementing the Kubernetes application contract, digest-pinned Dockerfile with placeholder pins, workflow candidate build context and deploy job |
+| `6e778df` | Selection | AppDynamics OTLP export interface (customer-hosted OTIG gateway), `appdynamics_requires_otel_collector` rule (+2 test runs), `amazon_ecr` delivery binding, BMC Helix blocker record |
+| `6c9dd9e` | Edge | DEV edge `configuration` type aligned with the stack (`origin_client_cert_arn`, `viewer_host`) |
+| `bce3b58` | Environments | Materializer `generated_files`: STG/PROD registry image lock derived from the reviewed DEV lock |
+| `f473969` | Docs | Naming tokens `codebuild`, `schedule`; environment candidate values; patch 0007 regenerated (467 rules) |
+
+### Technology Selection fulfillment (22 Matrix rows)
+
+`Implemented` means repository source or a candidate exists and is wired to its root
+or manifest path; none of it is verified or activated.
+
+| Row | Mode | Values and where they are implemented | State |
+| --- | --- | --- | --- |
+| APM | OR | Application Signals (`cloudwatch_observability_addon`, observability root); Datadog, Dynatrace, New Relic, Splunk Observability Cloud (alternatives manifests and values); AppDynamics (OTLP export interface only) | All values covered; AppDynamics vendor gateway contract unconfirmed (`reference_only`) |
+| Log analytics | OR | OpenSearch Serverless (`log_analytics_collection` + `log_stream_forwarder`), Elastic Stack (ECK), Splunk (Firehose forwarder) | Implemented |
+| GitOps | OR | EKS Argo CD capability (Closed Draft + `kubernetes/gitops/argocd`), Flux (`kubernetes/gitops/flux`) | Implemented |
+| Artifact registry | OR | ECR (`registry` root, plus `delivery`), Artifactory (`artifactory` root) | Implemented |
+| Event streaming | OR | MSK (Closed Draft), self-managed Kafka (Strimzi) | Implemented |
+| Metrics storage | OR | AMP (Closed Draft + ingest identity), self-managed Prometheus | Implemented |
+| Visualization | OR | Self-managed Grafana, Amazon Managed Grafana | Implemented |
+| Secrets management | OR | Secrets Manager + ASCP (`secrets-aws`), Vault (`vault_aws_dependencies`, `vault-config`, VSO) | Implemented |
+| Relational database | OR | RDS PostgreSQL / Aurora PostgreSQL (`rds_postgres`, `database_access`, IAM DB auth); subnets from the network root | Implemented |
+| AI Search & Data Platform | OR | OpenSearch Serverless vector collection, Elasticsearch (ECK) | Implemented |
+| SIEM | OR | Splunk ES, Elastic Security, Datadog Cloud SIEM (forwarder), Sumo Logic (values) | Implemented |
+| OpenTelemetry / ADOT | AND | `kubernetes/addons/adot` candidate; AppDynamics export collector | Implemented (add-on BLOCKED, install=false) |
+| Prometheus collector | AND | Prometheus add-on + sample-api `metrics` component | Implemented |
+| Kustomize | AND | `kubernetes/apps/sample-api` base, components, overlays | Implemented |
+| SonarQube | AND | `cicd/sonarqube` (now also the Java application) | Implemented (external server) |
+| Trivy | AND | `cicd/trivy`, workflow scan and SBOM | Implemented |
+| PagerDuty | AND | Alertmanager config template | Implemented (external tenant) |
+| Vault dynamic credentials | OPTIONAL | `vault_platform_config.database_secrets` | Implemented |
+| SolarWinds Observability | OPTIONAL | swo-k8s-collector values | Implemented (image digest NOT_VERIFIED) |
+| BMC Helix | OPTIONAL | none | Reference only: no public chart or provider; vendor documentation refused automated access (HTTP 403) |
+| Cosign / Checkov | CONTEXT | Workflow candidate (keyless sign and attest, Checkov config), CodeBuild verification, policy-controller (S8) | Implemented (pins required) |
+| GitHub Actions OIDC / private CodeBuild | CONTEXT | `delivery_pipeline` (registry root `delivery`) | Implemented (pass 6) |
+
+### Key values and reasons (pass 6)
+
+| Value | Choice | Reason, security, cost, environment difference, change condition |
+| --- | --- | --- |
+| Node AZs outside DEV | two AZs, each with a same-AZ NAT | Zonal failure isolation (EKS best practice); DEV stays one AZ for cost; more AZs once the third AZ CIDRs are confirmed |
+| Inspection subnets | /28 per firewall AZ, phase 1 without endpoint map | AWS Network Firewall needs a dedicated subnet per AZ; routes switch only after the network-protection root reports endpoints (two-phase apply avoids a black hole) |
+| DynamoDB gateway endpoint policy | ops table and automation role only | Least privilege on the endpoint as a second boundary; free gateway endpoint |
+| Instance schedule | Mon-Fri 08:00-19:00 America/Toronto, grace 20 min, watchdog 15 min, max command age 30 min | Stops the DEV bastion outside working hours (cost); stale commands are dropped (safe replay); DLQ 14 days; developer access is DEV-only, so STG/PROD keep null |
+| Lambda runtime | python3.13, arm64, 128 MB, 30 s | Lowest-cost supported runtime for small API calls; reconsider at runtime end of support |
+| CodeBuild | `amazonlinux-x86_64-standard:5.0`, `BUILD_GENERAL1_SMALL`, 20/60 min, not privileged, concurrency 1 | Deploy only (no image build in CodeBuild), serialised deploys, VPC-only egress on 443; logs 30/90/365 days DEV/STG/PROD |
+| EKS access for deploy | View (gitops) or Edit (helm), namespace scope, system namespaces refused | Least privilege; GitOps mode only verifies the rollout of the digest Argo CD or Flux applied |
+| OIDC subjects | exact `repo:<owner>/<repo>:environment:<env>` or `ref:`; no wildcard | Prevents other repositories, branches or forks assuming the role |
+| Application | Java 21, port 8080, readiness on secret and DB, IAM DB auth with `verify-full` | Matches the manifests and the database client TLS contract; no master secret in the Pod |
+| Sampler (AppDynamics) | DEV 1.0, STG/PROD 0.1 | Full traces where volume is low; vendor cost scales with ingest |
+
+### Deferred to the verification and CI stage
+
+- `terraform fmt` (new files were not formatted), `init`, `validate`, native and
+  mock tests for every changed module and root, including the new module tests and
+  the rewritten database wiring test.
+- `mvn verify` for `apps/sample-api`; `python -m unittest` for
+  `ops/lambdas/instance_schedule` and `environments/tools`.
+- Kubernetes rendering and schema validation of the new AppDynamics template.
+- Regeneration of patches 0001/0002 for the pass-6 paths, expected counts, the
+  pinned network checker and closure requalification; patch 0009 remainder.
+- Offline plan review for address stability: DEV must show no change with default
+  inputs (all new inputs default to null).
+- Independent review and Owner decisions per unit.
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
@@ -240,11 +330,13 @@ Governance:
   pinned by `core.closure` (`OD-V18-DOC-CLOSURE-REQUALIFICATION-01`); required CI
   fails closed (`unqualified_repository_delta`) until the Owner issues a new
   requalification record. See [ci-change-candidates.md](ci-change-candidates.md#5-blocker-integration-closure-requalification-owner-decision).
-- Core change C1 `network` for the inspection tier (patch 0009).
-- STG/PROD image lock for the `registry` root (protected `kubernetes/images.lock.json`
-  is DEV-bound).
-- STG/PROD: `platform` validation that forbids single-AZ outside DEV, the local
-  workflow that accepts six roots, State CMKs and accounts.
+- Core change C1 `network` for the inspection tier and data tier (source integrated
+  in pass 6; the protected checker part of 0009 remains a patch).
+- STG/PROD image mirroring and rendering: the registry root gets a generated lock
+  (pass 6), but `scripts/local-workflow` and `kubernetes/tools` still name the DEV
+  repository.
+- STG/PROD: the local workflow that accepts six roots, State CMKs and accounts. (The
+  single-AZ platform validation is environment-aware since pass 6.)
 
 External dependencies (cannot be met in the repository):
 - Real AWS values: STG/PROD accounts, CIDRs and KMS keys, EKS add-on versions
@@ -253,7 +345,9 @@ External dependencies (cannot be met in the repository):
 - Vendor tenants and credentials (New Relic, Splunk, Sumo Logic, Datadog, Dynatrace,
   PagerDuty, Artifactory, SonarQube, SolarWinds), registered outside Terraform.
 - Vault initialisation recovery keys / root token custody and a Vault provider token.
-- An application image and Dockerfile; no application exists in the repository.
+- Base image digests and the RDS CA bundle checksum for `apps/sample-api`, and GitHub
+  environments `image-publish` / `image-deploy` (Owner settings).
+- AppDynamics OTIG gateway package, endpoint and account enablement (Splunk account).
 
 Not verified (no claim is made):
 - Runtime behaviour of every unit, Pod Identity session-tag conditions at runtime,
@@ -267,8 +361,9 @@ Not verified (no claim is made):
 - Splunk cluster name discovery depends on instance metadata (EKS distribution).
 
 Not implemented on purpose:
-- AppDynamics (no maintained official chart) and BMC Helix (no qualifying scope) stay
-  reference only.
+- AppDynamics keeps `reference_only` (repository-side OTLP export interface only);
+  BMC Helix stays reference only (no confirmed public integration; documentation
+  not reachable for automated reading).
 - VPC CNI network policy agent and NP-2B (PAUSED).
 - Tracked STG/PROD roots: they are generated by `environments/tools/materialize.py`
   for review, not committed (remote state is a later phase).
@@ -276,8 +371,10 @@ Not implemented on purpose:
 
 ## Verification status
 
-The current status is in [Fifth pass](#fifth-pass-2026-12-12). Earlier passes ran
-no Terraform, tests or CI; their NOT_RUN entries are superseded by that table.
+The last verified status is in [Fifth pass](#fifth-pass-2026-12-12). Everything
+added in the [Sixth pass](#sixth-pass-2026-12-12) is NOT_RUN. Earlier passes ran no
+Terraform, tests or CI; their NOT_RUN entries are superseded by the fifth-pass table
+for the code that existed then.
 
 Next steps for adoption: per unit, an exact-scope Owner decision, the closure
 requalification where a protected path changes, the CI patches, the affected native

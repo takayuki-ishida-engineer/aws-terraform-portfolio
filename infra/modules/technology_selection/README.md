@@ -34,7 +34,9 @@ CI, not adopted. It changes no Closed Draft gate, Owner decision or activation.
 | BMC Helix | OPTIONAL | `bmc_helix` | bool | `false` |
 
 Cosign / Checkov and GitHub Actions OIDC / private CodeBuild are CONTEXT rows
-in the Matrix and intentionally have no selector.
+in the Matrix and intentionally have no selector. Their implementations are the
+supply-chain workflow candidate under `cicd/` and, since pass 6, the
+`delivery_pipeline` module (registry root input `delivery`).
 
 ## Rules (output preconditions)
 
