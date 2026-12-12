@@ -1,10 +1,11 @@
+diff --git a/.github/workflows/terraform-offline-ci.yml b/.github/workflows/terraform-offline-ci.yml
+index a004af9..d915aef 100644
 --- a/.github/workflows/terraform-offline-ci.yml
 +++ b/.github/workflows/terraform-offline-ci.yml
-@@ -1541,6 +1541,110 @@
-           MAIN_FU_PROVIDER_MIRROR=$(mktemp -d "$RUNNER_TEMP/main-fu-provider-mirror.XXXXXX")
+@@ -1542,6 +1542,115 @@ jobs:
            trap 'rm -rf -- "$MAIN_FU_PROVIDER_MIRROR"' EXIT
            python3 scripts/ci/integration_catalog.py run-contracts
-+
+
 +      - name: Validate pre-implementation draft modules and roots (mock plans only)
 +        id: preimplementation_drafts
 +        run: |
@@ -82,6 +83,10 @@
 +          infra/modules/vault_platform_config|vault|
 +          infra/modules/vault_aws_dependencies|aws|
 +          infra/modules/workload_identity|aws|
++          infra/modules/dynamodb_gateway_endpoint|aws|
++          infra/modules/eks_cluster_addons|aws|
++          infra/modules/eks_zonal_node_groups|aws|
++          infra/modules/vpc_database_tier|aws|
 +          infra/services/dev/ca-central-1/cost-guardrails|aws|
 +          infra/services/dev/ca-central-1/technology-selection|none|
 +          infra/services/dev/ca-central-1/artifactory|own|
@@ -90,6 +95,7 @@
 +          infra/services/dev/ca-central-1/network-protection|own|tests/preimpl_rule_group_wiring.tftest.hcl
 +          infra/services/dev/ca-central-1/platform-addons|own|tests/preimpl_identities_wiring.tftest.hcl
 +          infra/services/dev/ca-central-1/observability|own|tests/preimpl_observability_wiring.tftest.hcl
++          infra/services/dev/ca-central-1/database|own|tests/preimpl_database_wiring.tftest.hcl
 +          LIST
 +          cd "$GITHUB_WORKSPACE"
 +          python3 - <<'PY'
@@ -108,10 +114,11 @@
 +          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
 +              output.write(f"passed={observed['native_tests']}\n")
 +          PY
-
++
        - name: Summarize actual validation results
          id: summary
-@@ -1598,6 +1702,8 @@
+         if: ${{ always() }}
+@@ -1598,6 +1707,8 @@ jobs:
            REGISTRY_PASSED: ${{ steps.registry.outputs.passed }}
            DEVELOPER_ACCESS_RESULT: ${{ steps.developer_access.outcome }}
            DEVELOPER_ACCESS_PASSED: ${{ steps.developer_access.outputs.passed }}
@@ -120,7 +127,7 @@
          run: |
            set -euo pipefail
            # The trigger record (event, pull request, exact HEAD, base main, tested tree and binding)
-@@ -1641,6 +1747,7 @@
+@@ -1641,6 +1752,7 @@ jobs:
              ("DEV State bucket module/bootstrap root plans/mutations", "TFSTATE_RESULT", os.environ.get("TFSTATE_PASSED", "")),
              ("DEV private ECR registry module/root plans/image lock/mutations", "REGISTRY_RESULT", os.environ.get("REGISTRY_PASSED", "")),
              ("Developer access module/root plans/mutations", "DEVELOPER_ACCESS_RESULT", os.environ.get("DEVELOPER_ACCESS_PASSED", "")),
@@ -128,6 +135,20 @@
              ("Committed DEV values mock plans/local workflow preflight/backend examples", "COMMITTED_VALUES_RESULT", ""),
              ("Toolkit offline self-tests/export/dry-run", "TOOLKIT_RESULT", os.environ.get("TOOLKIT_PASSED", "")),
            ]
+diff --git a/scripts/ci/expected_counts.py b/scripts/ci/expected_counts.py
+index 254737f..7fc3188 100644
+--- a/scripts/ci/expected_counts.py
++++ b/scripts/ci/expected_counts.py
+@@ -78,6 +78,7 @@ SCHEMA = {
+     "developer_access_root": ["native_tests", "positive_plans", "negative_cases", "required_input_rejections",
+                               "semantic_mutations", "capture_failure_injections"],
+     "toolkit": ["tests"],
++    "preimplementation_drafts": ["configurations", "native_tests"],
+ }
+
+
+diff --git a/scripts/ci/impact_map.json b/scripts/ci/impact_map.json
+index e7ec7f2..991fa45 100644
 --- a/scripts/ci/impact_map.json
 +++ b/scripts/ci/impact_map.json
 @@ -32,7 +32,8 @@
@@ -150,13 +171,14 @@
      ]
    },
    "companions": {
-@@ -601,15 +603,15 @@
+@@ -600,15 +602,15 @@
      "infra/services/dev/ca-central-1/access": [],
      "infra/services/dev/ca-central-1/backup": [],
      "infra/services/dev/ca-central-1/data-streaming": [],
 -    "infra/services/dev/ca-central-1/data-warehouse": [],
+-    "infra/services/dev/ca-central-1/database": [],
 +    "infra/services/dev/ca-central-1/data-warehouse": ["preimplementation_drafts"],
-     "infra/services/dev/ca-central-1/database": [],
++    "infra/services/dev/ca-central-1/database": ["preimplementation_drafts"],
      "infra/services/dev/ca-central-1/ec2-service": [],
      "infra/services/dev/ca-central-1/edge": [],
      "infra/services/dev/ca-central-1/kms": [],
@@ -170,7 +192,7 @@
      "infra/services/dev/ca-central-1/security-baseline": [],
      "infra/stacks/security": ["integration_contracts"],
      "infra/stacks/platform-addons": ["integration_contracts"],
-@@ -621,24 +623,24 @@
+@@ -620,28 +622,28 @@
      "infra/stacks/serverless-api": [
        "root_integration"
      ],
@@ -189,6 +211,10 @@
 -    "infra/modules/vault_aws_dependencies": [],
 -    "infra/modules/vault_platform_config": [],
 -    "infra/modules/workload_identity": [],
+-    "infra/modules/dynamodb_gateway_endpoint": [],
+-    "infra/modules/eks_cluster_addons": [],
+-    "infra/modules/eks_zonal_node_groups": [],
+-    "infra/modules/vpc_database_tier": [],
 -    "infra/services/dev/ca-central-1/artifactory": [],
 -    "infra/services/dev/ca-central-1/cost-guardrails": [],
 -    "infra/services/dev/ca-central-1/technology-selection": [],
@@ -208,22 +234,18 @@
 +    "infra/modules/vault_aws_dependencies": ["preimplementation_drafts"],
 +    "infra/modules/vault_platform_config": ["preimplementation_drafts"],
 +    "infra/modules/workload_identity": ["preimplementation_drafts"],
++    "infra/modules/dynamodb_gateway_endpoint": ["preimplementation_drafts"],
++    "infra/modules/eks_cluster_addons": ["preimplementation_drafts"],
++    "infra/modules/eks_zonal_node_groups": ["preimplementation_drafts"],
++    "infra/modules/vpc_database_tier": ["preimplementation_drafts"],
 +    "infra/services/dev/ca-central-1/artifactory": ["preimplementation_drafts"],
 +    "infra/services/dev/ca-central-1/cost-guardrails": ["preimplementation_drafts"],
 +    "infra/services/dev/ca-central-1/technology-selection": ["preimplementation_drafts"],
 +    "infra/services/dev/ca-central-1/vault-config": ["preimplementation_drafts"]
    }
  }
---- a/scripts/ci/expected_counts.py
-+++ b/scripts/ci/expected_counts.py
-@@ -78,6 +78,7 @@
-     "developer_access_root": ["native_tests", "positive_plans", "negative_cases", "required_input_rejections",
-                               "semantic_mutations", "capture_failure_injections"],
-     "toolkit": ["tests"],
-+    "preimplementation_drafts": ["configurations", "native_tests"],
- }
-
-
+diff --git a/tests/expected-counts.json b/tests/expected-counts.json
+index b7525ef..32efc68 100644
 --- a/tests/expected-counts.json
 +++ b/tests/expected-counts.json
 @@ -235,6 +235,10 @@
@@ -232,8 +254,8 @@
        "tests": 153
 +    },
 +    "preimplementation_drafts": {
-+      "configurations": 23,
-+      "native_tests": 113
++      "configurations": 28,
++      "native_tests": 138
      }
    },
    "approved_reductions": []

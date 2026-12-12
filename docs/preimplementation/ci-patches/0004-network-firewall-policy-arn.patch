@@ -46,7 +46,7 @@ index bee964b..1e13812 100644
              "for_each": "${each.value.subnet_ids}",
 @@ -96,9 +96,13 @@
      "endpoint_ids_by_az": {
-       "description": "Firewall endpoint ID per AZ (sync_states attachment), input for vpc inspection.firewall_endpoint_ids_by_az. Empty while the draft creates nothing.",
+       "description": "Firewall endpoint ID per AZ (sync_states attachment), input for the candidate vpc inspection.firewall_endpoint_ids_by_az (docs/preimplementation/ci-patches/0009). Empty while the draft creates nothing.",
        "value": "${try({ for s in aws_networkfirewall_firewall.this[\"candidate\"].firewall_status[0].sync_states : s.availability_zone => s.attachment[0].endpoint_id }, {})}"
 +    },
 +    "firewall_policy_arn": {

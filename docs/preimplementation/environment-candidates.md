@@ -9,7 +9,8 @@ external contracts); placeholders for them fail validation by design.
 
 | Unit / input | DEV | STG | PROD | Basis |
 | --- | --- | --- | --- | --- |
-| `eks_platform` Pod Identity Agent / EBS CSI | null (candidate: enable with verified add-on versions) | enabled | enabled | Pod Identity is the identity model for every add-on and workload |
+| `eks_cluster_addons` Pod Identity Agent / EBS CSI (platform-addons root) | null (candidate: enable with verified add-on versions) | enabled | enabled | Pod Identity is the identity model for every add-on and workload |
+| `zonal_node_groups` (platform-addons root) | none | `sys` 1/1/2 per AZ, two AZs, node repair on | `sys` 1/2/3 per AZ, every active AZ, node repair on | AZ-local ASGs; always-on capacity cost per AZ |
 | EBS CSI KMS key | AWS managed `aws/ebs` | customer managed | customer managed | Encryption at rest with key ownership for STG/PROD |
 | `karpenter_controller` | null (candidate: zonal shift off, SQS-managed SSE) | zonal shift on, CMK queue | zonal shift on, CMK queue | Karpenter getting-started guide; queue parity with karpenter_prereqs |
 | Karpenter application pool | single AZ (DEV pool) | two AZ, DoNotSchedule spread | two AZ Active-Active | `kubernetes/gitops/karpenter/application-pool.parameters.json` |

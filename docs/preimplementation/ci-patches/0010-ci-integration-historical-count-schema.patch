@@ -1,0 +1,64 @@
+diff --git a/scripts/ci/test_ci_integration.py b/scripts/ci/test_ci_integration.py
+index cf65f45..5ffe902 100644
+--- a/scripts/ci/test_ci_integration.py
++++ b/scripts/ci/test_ci_integration.py
+@@ -21,6 +21,23 @@ from integration_provenance import (PRIMARY, SIGNER, ProvenanceError, bind_archi
+
+
+ REVIEWED_MAIN = "9eaf64c91d5732add30ccd8f6ac728db5699c437"
++# Expected-count suites added after the fixed historical trees. Those trees are
++# analysed against the count schema of their own time; current trees keep the full
++# schema, so a missing step or count for these suites still fails closed.
++POST_HISTORICAL_SUITES = ("preimplementation_drafts",)
++
++
++@contextmanager
++def historical_count_schema():
++    import expected_counts
++    saved = dict(expected_counts.SCHEMA)
++    for suite in POST_HISTORICAL_SUITES:
++        expected_counts.SCHEMA.pop(suite)
++    try:
++        yield
++    finally:
++        expected_counts.SCHEMA.clear()
++        expected_counts.SCHEMA.update(saved)
+
+
+ @contextmanager
+@@ -778,7 +795,8 @@ class CIFixTests(unittest.TestCase):
+         with registered_impact_fixture(cover_candidate=True):
+             a = impact.Analysis(current, base, main_proposal=("a" * 40, "b" * 40))
+         stable = impact.Tree(REVIEWED_MAIN)
+-        self.assertGreater(impact.Analysis(stable, stable).coverage(), 0)
++        with historical_count_schema():
++            self.assertGreater(impact.Analysis(stable, stable).coverage(), 0)
+         self.assertIn("integration_contracts", a.map_file("tests/verification.d/A3.json")[0])
+         for path in ("infra/modules/context/main.tf","infra/catalog/dependencies.json","docs/step3/pr-c/C1/test_contract.py","tests/verification.d/C1.json","scripts/ci/integration_catalog.py"):
+             self.assertIn("integration_contracts",a.map_file(path)[0])
+@@ -794,12 +812,13 @@ class CIFixTests(unittest.TestCase):
+         # OD-CI-CONS-01 schema projection: the fixed tree predates steps.full_mode. The strict
+         # current validator still refuses it unprojected; only storage_after_modules (full_only
+         # there, never selectable) moves, so selection inputs are unchanged and compared below.
+-        with self.assertRaisesRegex(impact.ImpactError,"full_mode_shape"):impact.Analysis(old,old)
++        with self.assertRaisesRegex(impact.ImpactError,"full_mode_shape"),historical_count_schema():impact.Analysis(old,old)
+         legacy=json.loads(old.read("scripts/ci/impact_map.json"));steps=legacy["steps"]
+         self.assertNotIn("full_mode",steps);self.assertNotIn("storage_after_modules",steps["selectable"])
+         steps["full_mode"]={"storage_after_modules":steps["full_only"].pop("storage_after_modules")}
+         old=old.with_files({"scripts/ci/impact_map.json":json.dumps(legacy)})
+-        a = impact.Analysis(old, old)
++        with historical_count_schema():
++            a = impact.Analysis(old, old)
+         from main_fu_registry import all_paths
+         # Integration contracts bind the F38 source inventory through the GUARD
+         # pin. The independently protected A2 delta excludes emulator changes.
+@@ -830,7 +849,8 @@ class CIFixTests(unittest.TestCase):
+         with registered_impact_fixture():
+             b = impact.Analysis(cur, protected, main_proposal=proposal)
+         stable = impact.Tree(REVIEWED_MAIN)
+-        readback = impact.Analysis(stable, stable)
++        with historical_count_schema():
++            readback = impact.Analysis(stable, stable)
+         for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
+             x = a.select([("M", path)])
+             protected_result = readback.select([("M", path)])

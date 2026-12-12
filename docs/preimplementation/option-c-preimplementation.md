@@ -1,8 +1,10 @@
 # Architecture Option C — pre-implementation record (local branch)
 
 **Status: PRE-IMPLEMENTATION ASSET.** Local branch `claude/preimpl-option-c-20261211`
-from `main` `06a7e3e`. Code only: no `terraform init/validate/plan`, no tests, no CI,
-no AWS access, no push or PR. Not reviewed, not adopted. This record changes no
+from `main` `06a7e3e`. Passes 1-4 were code only; the fifth pass ran Terraform
+(fmt, init without backend, validate, mock tests), Kubernetes rendering and a local
+reproduction of the CI steps (see [Fifth pass](#fifth-pass-2026-12-12)). No AWS
+access, no State, no real plan. Not independently reviewed, not adopted. This record changes no
 MASTER POLICY, Owner decision, gate, completion decision or activation state.
 Each commit is one independently adoptable unit.
 
@@ -36,6 +38,16 @@ Second pass (2026-12-11), on top of units 1–8:
 | 16 | HashiCorp Vault alternative | `infra/modules/vault_aws_dependencies/`, `infra/modules/vault_platform_config/`, `kubernetes/gitops/vault/` | 12 |
 | 17 | Flux CD alternative + Argo CD Application | `kubernetes/gitops/flux/`, `kubernetes/gitops/argocd/` | 13 |
 | 18 | Kustomize sample application on the Karpenter pool | `kubernetes/apps/sample-api/` | 3, 17 |
+
+**Relocated in the fifth pass.** The Core `vpc` and `eks_platform` modules and the
+`network` and `platform` roots are back to `main`. Unit 2 is now
+`infra/modules/eks_zonal_node_groups/` (AZ-local pools beside the unchanged platform
+group); unit 12 and the EBS CSI add-on are `infra/modules/eks_cluster_addons/`; both
+are wired in the platform-addons root. Unit 4's DB subnets are
+`infra/modules/vpc_database_tier/` and unit 9's DynamoDB endpoint is
+`infra/modules/dynamodb_gateway_endpoint/`, wired in the database root. Units 4's
+interface endpoint list, 9's inspection tier and 10's network wiring are Core
+candidate patch 0009. The decisions below keep their original wording as a record.
 | 19 | Strimzi, ECK, APM vendors, PagerDuty, Artifactory | `kubernetes/gitops/alternatives/`, `infra/modules/artifactory_repositories/` | 1 |
 | 20 | Inactive CI/CD candidates | `cicd/` | — |
 | 21 | Native mock test candidates (+ a forwarder fix) | `infra/modules/*/tests/*_mock.tftest.hcl` | 13–16 |
@@ -157,6 +169,59 @@ Each item is a separate commit; decisions are recorded in the files named.
 | CI and ownership | Patches 0001 and 0002 regenerated (19 planned configurations, 31 security-boundary files; 23 configurations and 113 test runs); patch 0007 adds 29 CANDIDATE writer rules | `0088758` |
 | Architecture document | Patch 0008 replaces the Cluster Autoscaler wording with the Karpenter model | `1a767a4` |
 
+## Fifth pass (2026-12-12)
+
+Scope: implementation expansion, security hardening and merge readiness, with
+Terraform, Kubernetes, local CI reproduction and Emulator checks now permitted. No
+real AWS resource was created, changed or deleted; no credential, State or real API
+was used.
+
+### Changes
+
+| Area | Result | Commit |
+| --- | --- | --- |
+| Terraform 1.17.0 fixes | Multi-line validations parenthesized; `terraform fmt -recursive` clean | `0fb2bd9` |
+| Native tests | All draft mock tests pass: set/list comparisons (`tolist`, `one`), plan-time overrides for computed ARNs, Firehose AOSS conditional split | `d196e6d` |
+| Supply chain | Every image the vendor charts render is digest-pinned (35 images); Sumo Logic chart acknowledgements; VSO helm-test hook (untagged image) disabled; SolarWinds eBPF network topology (privileged) disabled | `745fb15` |
+| Core isolation | The Core `vpc` and `eks_platform` modules and the `network` and `platform` roots equal `main` again. Their closure-pinned checkers (output inventory, add-on identity pattern, declaration inventory) refused the earlier edits | `ced1c2a` |
+| New modules | `eks_cluster_addons` (Pod Identity Agent; EBS CSI with Pod Identity trust scoped by `aws:SourceAccount` / cluster `aws:SourceArn`, KMS use only via EC2), `eks_zonal_node_groups` (one managed node group, one ASG, per AZ; IMDSv2 hop 1, encrypted gp3, no public IP), `vpc_database_tier` (local route only, CIDR containment check), `dynamodb_gateway_endpoint` (role- and table-scoped policy) | `ced1c2a` |
+| Root wiring | platform-addons `eks_cluster_addons`, `zonal_node_groups`; database `database_tier`, `dynamodb_gateway_endpoint`; all M2a null with refusing validation | `ced1c2a` |
+| Inspection tier | Moved to Core candidate patch 0009 with the pinned checker updates | this pass |
+| CI candidates | 0001/0002 regenerated (23 planned configurations, 29 security-boundary files; 28 configurations and 138 test runs); 0004 rebased; new 0009 and 0010 | this pass |
+| Tool fixes | `materialize.py` wrote `{{}}` into the STG/PROD S3 backend block; `test_verify_pins.py` resolved the repository root one level short | this pass |
+
+### Value decisions added in this pass
+
+| Setting | DEV | STG | PROD | Reason and production check |
+| --- | --- | --- | --- | --- |
+| Zonal node pools | none | `sys` 1/1/2 per AZ, 2 AZs | `sys` 1/2/3 per AZ, every active AZ | AZ-local ASGs keep zone-aware scaling and AZ-bound EBS volumes intact; check instance availability per AZ and always-on cost |
+| Node auto repair | off | on | on | Replaces unhealthy nodes without operator action; free feature |
+| EBS CSI | off | on when a PVC is needed | on | Volumes are billed only when created; customer managed key per environment |
+| DynamoDB endpoint | off | on with Ops tables | on | Gateway endpoints have no charge and keep traffic off NAT |
+| Database tier | off | 2 AZs | 2+ AZs | Required by the DB subnet group; real CIDRs stay local |
+
+### Verification in this pass
+
+See [ci-change-candidates.md](ci-change-candidates.md) section 2 for the CI
+reproduction and the patch checks.
+
+| Check | Result |
+| --- | --- |
+| `terraform fmt -check -recursive infra/` | PASS |
+| Draft configurations (28: 19 modules, 4 new roots, 5 Closed Draft root wiring tests), `init -backend=false` / `validate` / `test` with mock providers | PASS, 138 runs |
+| Materialized STG and PROD roots (24 each), `init -backend=false` / `validate` | 22/24 PASS each; `edge` also fails `validate` on `main` (pre-existing, unchanged); `registry` needs a per-environment image lock |
+| `kustomize build` sample-api dev/stg/prod | PASS, 10 resources each |
+| kubeconform (Kubernetes 1.33 + CRD catalog) | PASS for complete manifests; three strategic-merge fragments validate only after build |
+| Karpenter EC2NodeClass / NodePool rendering dev/stg/prod | PASS |
+| `helm template` of 13 charts from digest-verified archives | PASS; every rendered image digest-pinned; rendered output passes kubeconform |
+| `verify_pins.py check`; pin tool tests (18); materializer tests (10) | PASS |
+| Secret / credential patterns, protected paths in the branch diff | none found; no protected path changed |
+| Full CI steps, local ordered reproduction in a simulated pull_request (branch + 0001 + 0002 + 0010 + 0006) | see [ci-change-candidates.md](ci-change-candidates.md) section 3 |
+| AWS Emulator Offline Contracts (four offline steps; no emulator started) | PASS |
+| `integration_evidence.py closure` | branch alone PASS (`passed_finite_scope`); each CI patch refused until the Owner requalifies the closure (ci-change-candidates.md section 5) |
+| Emulator lifecycle | BLOCKED: no Docker daemon in the session; the fourteen controls cannot be established. NOT_TESTED |
+| GitHub Actions (PR Safety CI, Full CI, Offline Contracts) | NOT_RUN on GitHub: no PR was opened (see the closure blocker) |
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
@@ -168,8 +233,16 @@ Governance:
 - The four new DEV roots are outside the 20-root release scope and the
   digest-pinned catalog; adding them is a scope decision.
 - Vault BUSL-1.1 licence acceptance; Elastic licence tier; vendor contracts.
-- Applying patches 0001 to 0008 (CI, Closed Draft firewall input, State keys,
-  provider locks, ownership writers, architecture text), each under its own unit.
+- Applying patches 0001 to 0010 (CI, Closed Draft firewall input, State keys,
+  provider locks, ownership writers, architecture text, Core inspection tier,
+  historical count schema), each under its own unit.
+- Integration closure requalification: 0001, 0002, 0006, 0009 and 0010 touch paths
+  pinned by `core.closure` (`OD-V18-DOC-CLOSURE-REQUALIFICATION-01`); required CI
+  fails closed (`unqualified_repository_delta`) until the Owner issues a new
+  requalification record. See [ci-change-candidates.md](ci-change-candidates.md#5-blocker-integration-closure-requalification-owner-decision).
+- Core change C1 `network` for the inspection tier (patch 0009).
+- STG/PROD image lock for the `registry` root (protected `kubernetes/images.lock.json`
+  is DEV-bound).
 - STG/PROD: `platform` validation that forbids single-AZ outside DEV, the local
   workflow that accepts six roots, State CMKs and accounts.
 
@@ -203,17 +276,11 @@ Not implemented on purpose:
 
 ## Verification status
 
-| Check | Status |
-| --- | --- |
-| terraform fmt / init / validate / test | NOT_RUN (no Terraform binary in the session; tests were not to be run) |
-| Native mock test candidates | WRITTEN, NOT_RUN (113 runs in the 0002 step; the vault/jfrog rows need patch 0006) |
-| PR Safety CI / Full CI / Offline Contracts | NOT_RUN; PR Safety CI is expected to fail closed until patch 0001 is applied |
-| Helm render / kustomize build / kubeconform | NOT_RUN |
-| JSON / YAML parse of changed files | Checked locally (parse only) |
-| Chart archive sha256 | Recomputed from the official downloads (see `pins.preimplementation.json`) |
-| Image digests | Read from the official registries; signatures NOT_VERIFIED |
-| Emulator / AWS | NOT_TESTED (out of scope) |
+The current status is in [Fifth pass](#fifth-pass-2026-12-12). Earlier passes ran
+no Terraform, tests or CI; their NOT_RUN entries are superseded by that table.
 
-Next steps for adoption: per unit, apply the CI patches, run fmt, validate and the
-affected native and mock tests, review the offline plan for address stability (DEV
-must show no change with default inputs), then open a scoped PR with Owner approval.
+Next steps for adoption: per unit, an exact-scope Owner decision, the closure
+requalification where a protected path changes, the CI patches, the affected native
+and mock tests, the offline plan review for address stability (DEV must show no
+change with default inputs), then a scoped PR with required CI, independent review
+and Owner approval.
