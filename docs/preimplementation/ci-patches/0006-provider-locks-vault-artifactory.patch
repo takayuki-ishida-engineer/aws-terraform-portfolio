@@ -1,0 +1,76 @@
+Patch candidate 0006 (not applied): dependency locks for the vault-config and
+artifactory roots, which pin hashicorp/vault ~> 5.14.0 and jfrog/artifactory
+~> 12.11.14 but have no lock file (the repository tracks every lock).
+
+How the hashes were obtained (2026-12-12, anonymous HTTPS, no credentials):
+- registry.terraform.io download metadata for linux_amd64 gave the SHA256SUMS URL,
+  its detached signature and the signing key; gpg verified the signature (GOODSIG):
+  hashicorp/vault 5.14.0 key 34365D9472D7468F (VALIDSIG 374EC75B485913604A831CC7C820C6D5CD27AB87),
+  jfrog/artifactory 12.11.14 key 2FA4D2A520237FA7 (VALIDSIG 7F2AD74397A7E25E2D0B082E2FA4D2A520237FA7).
+- zh: every zip listed in the signed SHA256SUMS (12 and 13 platforms).
+- h1: the linux_amd64 zip, checked against SHA256SUMS, hashed with the dirhash h1
+  algorithm; the same computation reproduces the repository's hashicorp/aws 6.72.0
+  h1 (h1:v8OGTOUuY1sbRr4VDjYW7ypqV5NBB1cosUY5LrcwqTs=).
+`terraform init` was not run; `terraform providers lock` on an approved workstation
+should produce the same entries. Lock files are protected paths: applying this needs
+the owning task's authorization.
+
+Apply from the repository root: git apply docs/preimplementation/ci-patches/0006-provider-locks-vault-artifactory.patch
+
+diff --git a/infra/services/dev/ca-central-1/artifactory/.terraform.lock.hcl b/infra/services/dev/ca-central-1/artifactory/.terraform.lock.hcl
+new file mode 100644
+index 0000000..d72e56a
+--- /dev/null
++++ b/infra/services/dev/ca-central-1/artifactory/.terraform.lock.hcl
+@@ -0,0 +1,23 @@
++# This file is maintained automatically by "terraform init".
++# Manual edits may be lost in future updates.
++
++provider "registry.terraform.io/jfrog/artifactory" {
++  version     = "12.11.14"
++  constraints = "~> 12.11.14"
++  hashes = [
++    "h1:7/jr22mLkAnsf1shADWwPyRoYqhVCbvlFItQU+yQPCE=",
++    "zh:036a8b1c7bf01fca55d1144b99346f0e4e34ee29a13f2f8331bfe397cdbaafc5",
++    "zh:27e16f4eb79978e16392b897de6c2c87f28a6d43cfcfb163fb4cd2558452b921",
++    "zh:2b84e0a221e0f46b16216ba142f4321a309f2fe4fc32e59a3a7cbf59a02b143d",
++    "zh:52380363f451b6b2db267b3183e500148c3b8a89924350b61a6884fdf43c00c2",
++    "zh:58da948aece7e338d676cee0265b5ee2ed8829696eb69f0fa7a577972cff70c2",
++    "zh:821c3a71fba12a1ccc2dd624e72651e57a98ccddf6d5983956f98fa3cb166911",
++    "zh:8f03320b8e1b06e3305869dd8f32ab58d73085caf083dbe8c516457ffb21c5df",
++    "zh:a4804e872353280f4f2986fb71b9b7797f15bab2f16aec4ef77b44ea4019c481",
++    "zh:aadaf90267cf47507bbf89f65592e1bd0059b70e2d7f600a5e67f6c933cecf80",
++    "zh:b2dd6b1c6ea68370ecf8b6764208053aefbbafb3d5acdc2c0cee24bb4635ea20",
++    "zh:c572520ca0b5e41cf58debb04f925e1871155b22e5971e00c572940314f56c43",
++    "zh:cd5308dc8c8dcf8684638cb7f8bb01dc384b56533c27ab8b5d087bbdd620b621",
++    "zh:d686f1307315366ae389a74a1e83985c422ecbc15d82972d9cec971cdd75dd08",
++  ]
++}
+diff --git a/infra/services/dev/ca-central-1/vault-config/.terraform.lock.hcl b/infra/services/dev/ca-central-1/vault-config/.terraform.lock.hcl
+new file mode 100644
+index 0000000..c234704
+--- /dev/null
++++ b/infra/services/dev/ca-central-1/vault-config/.terraform.lock.hcl
+@@ -0,0 +1,22 @@
++# This file is maintained automatically by "terraform init".
++# Manual edits may be lost in future updates.
++
++provider "registry.terraform.io/hashicorp/vault" {
++  version     = "5.14.0"
++  constraints = "~> 5.14.0"
++  hashes = [
++    "h1:5+tObmv1WqrXUhu5O89ZioLFe22pt3wiBSDhcIlDszI=",
++    "zh:0ee50588780bc9c1d34aa3f204966ee38d05a07ebfac9067e7dedc0753f2abc4",
++    "zh:222150a22f8fde32993582e04ad119ff583145204705d1eb8fe1ba2fced2a85d",
++    "zh:2affde198012e8f759bf2b5efb231ff00726ac2d54f3c47b544737d1120dac07",
++    "zh:43853482c47919e7192db43cff581bc3060b16b4bae71e0d4d3d7adb67e84082",
++    "zh:7059e4645293d94b6f0b4fc32b949e961b8321350c3fa6e9e86b213055f456a7",
++    "zh:780cfd197c8ad4090cbeaec0af079841cae92f1f6a51c05535cfb480d9d2e117",
++    "zh:93c8581c40c0c610668bb3407b3cce7269529acabab8bfb53a6d71c3872b4bcf",
++    "zh:9467ad305768bb5dd2e3bc2da21ff166fbf37e05afc067de07bfad44c2470d26",
++    "zh:974cce6f1cc49b76bb61335af38f833062f64beef525a3658210c5f290382267",
++    "zh:b22fb61449dfdc147568411bbc268ab8886f3c262119413c1507625a048396df",
++    "zh:ca9002e76e2abb094d90edd87a05bc684ab1b16eec0491dffc5d854c76ec4059",
++    "zh:ecff653d7e7c4fb4b2ed7944a9afdfce1882257f96af71ddf57cb342cb4b3512",
++  ]
++}
