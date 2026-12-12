@@ -5,8 +5,10 @@
 #
 # Flow (Technology Selection CONTEXT: GitHub Actions OIDC, Cosign, Checkov; AND:
 # Trivy, SonarQube): static analysis -> IaC policy -> build -> image scan -> push by
-# digest -> keyless Cosign signature and SBOM attestation. policy-controller (S8)
-# verifies the signature at admission.
+# digest -> keyless Cosign signature and SBOM attestation -> private CodeBuild verify
+# and deploy (infra/modules/delivery_pipeline, registry root `delivery`). The CodeBuild
+# project re-verifies the signature and attestation before it touches the cluster;
+# policy-controller (S8) verifies the signature again at admission.
 #
 # Every third-party action must be pinned to a full commit SHA before adoption;
 # REQUIRED_SHA_PIN marks the places. Tool versions are pinned variables, filled from
@@ -19,7 +21,18 @@ on:
       image_purpose:
         description: "ECR repository purpose token (<project>-<env>-ecr-<purpose>)"
         required: true
+        default: synthetic-app
         type: string
+      release_namespace:
+        description: "Target namespace suffix (<project>-<suffix> must be in the deploy project's ALLOWED_NAMESPACES)"
+        required: true
+        default: app
+        type: string
+      deploy:
+        description: "Start the private CodeBuild verify/deploy project after publishing"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -65,6 +78,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      image_ref: ${{ steps.push.outputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
@@ -76,8 +91,16 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: image-supply-chain
       - name: Build image
+        # Build context apps/sample-api (the only application source). Base images and
+        # the RDS CA checksum come from reviewed repository variables; the Dockerfile
+        # defaults are placeholders that fail the build.
         run: |
-          docker build --pull --tag "candidate:${GITHUB_SHA}" .
+          docker build --pull \
+            --build-arg "BUILD_IMAGE=${{ vars.APP_BUILD_IMAGE }}" \
+            --build-arg "RUNTIME_IMAGE=${{ vars.APP_RUNTIME_IMAGE }}" \
+            --build-arg "RDS_CA_BUNDLE_SHA256=${{ vars.RDS_CA_BUNDLE_SHA256 }}" \
+            --platform linux/amd64 \
+            --tag "candidate:${GITHUB_SHA}" apps/sample-api
       - name: Trivy image scan (fail on HIGH/CRITICAL)
         run: |
           trivy image --config cicd/trivy/trivy.yaml "candidate:${GITHUB_SHA}"
@@ -98,3 +121,44 @@ jobs:
         run: |
           cosign sign --yes "${{ steps.push.outputs.ref }}"
           cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "${{ steps.push.outputs.ref }}"
+
+  deploy:
+    # Starts the VPC-attached CodeBuild project with the image digest. The publish role
+    # may only StartBuild/BatchGetBuilds on that one project; cluster credentials stay
+    # inside CodeBuild (EKS access entry scoped to the allowed namespaces).
+    needs: build-scan-sign
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: image-deploy
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Configure AWS credentials (GitHub OIDC, no static keys)
+        uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
+        with:
+          role-to-assume: ${{ vars.ECR_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: image-deploy
+      - name: Start verify/deploy build and wait
+        env:
+          IMAGE_REF: ${{ needs.build-scan-sign.outputs.image_ref }}
+          RELEASE_NAMESPACE: ${{ vars.PROJECT }}-${{ inputs.release_namespace }}
+          PROJECT_NAME: ${{ vars.DEPLOY_PROJECT_NAME }}
+        run: |
+          build_id="$(aws codebuild start-build --project-name "${PROJECT_NAME}" \
+            --environment-variables-override \
+              "name=IMAGE_REF,value=${IMAGE_REF},type=PLAINTEXT" \
+              "name=RELEASE_NAMESPACE,value=${RELEASE_NAMESPACE},type=PLAINTEXT" \
+            --query build.id --output text)"
+          for _ in $(seq 1 100); do
+            status="$(aws codebuild batch-get-builds --ids "${build_id}" --query 'builds[0].buildStatus' --output text)"
+            case "${status}" in
+              SUCCEEDED) exit 0 ;;
+              IN_PROGRESS) sleep 15 ;;
+              *) echo "deploy build ${build_id} ended ${status}"; exit 1 ;;
+            esac
+          done
+          echo "deploy build ${build_id} did not finish in time"
+          exit 1

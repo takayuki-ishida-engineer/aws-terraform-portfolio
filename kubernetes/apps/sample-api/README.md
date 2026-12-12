@@ -52,8 +52,10 @@ contract); it never receives the master secret.
 
 ## Blockers
 
-- No application image exists in the repository (`kubernetes/images.lock.json` holds
-  only Istio and LBC images); the contract above is what the image must implement.
+- No application image exists yet (`kubernetes/images.lock.json` holds only Istio and
+  LBC images). The source that implements the contract above is
+  [`apps/sample-api`](../../../apps/sample-api/README.md) (pass 6, never built); its
+  digest is registered under the A6 `synthetic-app` purpose once built and signed.
 - The NetworkPolicy needs the VPC CNI network policy agent enabled.
 - NP-2B stays PAUSED; these allow rules are a candidate for that review, not an
   activation.

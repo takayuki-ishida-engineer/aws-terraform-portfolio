@@ -1,0 +1,5 @@
+# Build context is apps/sample-api only; keep local build output and editor files out.
+target/
+.idea/
+*.iml
+.vscode/
