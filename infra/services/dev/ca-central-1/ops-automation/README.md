@@ -13,3 +13,14 @@ This root composes `dynamodb_table`, `ops_automation`, `ssm_operations`, `eventi
 Terraform supplies the default project, environment and managed tags. Child modules supply resource-specific Name and service tags on supported resources.
 
 The root remains an offline candidate. Provider lock adoption, real scope binding and any use requiring the operator workflow remain subject to Q3 and the original gates.
+
+Pass 9 (pre-implementation, unverified): `preimpl-ssm-runbooks.tf` adds custom SSM
+Automation runbooks through
+[`ssm_automation_runbooks`](../../../../modules/ssm_automation_runbooks/README.md):
+- an ASG rolling instance refresh with auto rollback;
+- a pre-change RDS or Aurora snapshot;
+- an `aws:approve` gate in STG and PROD;
+- optional AUTOMATION tasks in the `ssm_operations` maintenance window.
+
+`ssm_runbooks` must stay null (validation), so this root's Closed Draft activation is
+unchanged.

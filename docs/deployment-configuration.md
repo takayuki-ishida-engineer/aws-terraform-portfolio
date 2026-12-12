@@ -156,7 +156,7 @@ several resource types uses the type. New tokens follow the same principle.
 | Area | Tokens |
 | --- | --- |
 | Network | `vpc` VPC, `subnet` subnet, `rtb` route table, `igw` internet gateway, `nat` NAT gateway, `eip` Elastic IP, `vpce` VPC endpoint, `sg` security group |
-| Compute | `ec2` instance, `lt` launch template, `eks` EKS cluster, `ng` EKS node group, `lambda` function, `codebuild` CodeBuild project (pre-implementation) |
+| Compute | `ec2` instance, `lt` launch template, `eks` EKS cluster, `ng` EKS node group, `lambda` function, `codebuild` CodeBuild project (pre-implementation), `ssm` Systems Manager Automation document (pre-implementation, pass 9) |
 | Containers | `ecr` ECR private repository |
 | IAM | `role` role, `policy` managed or inline policy, `profile` instance profile, `oidc` OIDC identity provider |
 | Load balancing and API | `nlb` Network Load Balancer, `alb` Application Load Balancer, `tg` target group, `apigw` API Gateway API |
