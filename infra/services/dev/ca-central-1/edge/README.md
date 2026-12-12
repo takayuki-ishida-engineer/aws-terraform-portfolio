@@ -13,3 +13,9 @@ This root composes `waf_web_acl`, `cloudfront_distribution`. Its input and outpu
 Terraform supplies the default project, environment and managed tags. Child modules supply resource-specific Name and service tags on supported resources.
 
 The root remains an offline candidate. Provider lock adoption, real scope binding and any use requiring the operator workflow remain subject to Q3 and the original gates.
+
+Pass 6 (pre-implementation, unverified): the root `configuration` type now matches the
+`infra/stacks/edge` contract (`cloudfront_distribution.origin_client_cert_arn`, the
+origin mutual-TLS client certificate, and the optional `waf_web_acl.viewer_host`).
+The earlier type omitted both, so the typed null could not convert to the stack input.
+The value stays null under the same validation; no resource is enabled.
