@@ -1,0 +1,15 @@
+# Pre-implementation values (local branch asset): Dynatrace Operator chart
+# dynatrace-operator 1.11.1 (OCI chart layer digest in
+# kubernetes/gitops/pins.preimplementation.json) for apm = dynatrace; the DynaKube
+# resource is dynakube.template.yaml.
+#
+# Image: imageRef.digest renders repository@digest and the tag is ignored
+# (templates/_helpers.tpl dynatrace-operator.image, pinned archive read 2026-12-12).
+# The CSI driver stays on, as the chart default, for the cloudNativeFullStack mode
+# the DynaKube candidate uses.
+imageRef:
+  repository: public.ecr.aws/dynatrace/dynatrace-operator
+  digest: "sha256:11461c52f8086c5a54f2d3ca487ce3a4ef16a47a63976daf0b917c44adbcf933"
+installCRD: true
+csidriver:
+  enabled: true

@@ -120,8 +120,8 @@
       "version": "3.6.0",
       "oci_ref": "oci://docker.elastic.co/eck-charts/eck-operator",
       "manifest_digest": "sha256:915db5855afc861080997065361df182969ebb9fd0478fa67e3875e3457b32ce",
-      "chart_layer_digest": null,
-      "verification": "MANIFEST_ONLY"
+      "chart_layer_digest": "sha256:2497cb4a1bea637b86a50f3e2b5812766f4b84191ba04b5c2641397f7335ce04",
+      "verification": "OK (2026-12-12: manifest sha256 matched manifest_digest; the chart layer blob, fetched following the registry redirect, matched the layer digest)"
     }
   ],
   "images": [
@@ -288,9 +288,10 @@
     }
   ],
   "not_verified": [
-    "eck-operator 3.6.0 chart archive: the OCI blob request returned HTTP 400, so only the manifest digest is recorded",
     "kube-prometheus-stack 96.2.1: index digest recorded in the alternatives candidates, archive not downloaded",
     "signatures (cosign / provenance) were not verified for any artifact; only content digests",
-    "per-chart images that are disabled in the candidate values are not pinned"
+    "per-chart images that are disabled in the candidate values are not pinned",
+    "solarwinds/solarwinds-otel-collector:0.161.5 image digest: Docker Hub returned HTTP 429 (anonymous pull rate limit) on 2026-12-12, so no digest is recorded",
+    "operand images of the Strimzi (Kafka 4.3.2) and ECK (Elastic Stack) candidates are tag-only; only the operator images are digest-pinned"
   ]
 }

@@ -1,0 +1,17 @@
+# Pre-implementation values (local branch asset): Strimzi cluster operator chart
+# strimzi-kafka-operator 1.3.1 (OCI chart layer digest in
+# kubernetes/gitops/pins.preimplementation.json) for event_streaming =
+# self_managed_kafka; the Kafka resource is kafka.template.yaml.
+#
+# Image: the chart's strimzi.image helper prefers image.digest over the tag and renders
+# registry/repository/name@digest (templates/_helpers.tpl, pinned archive read
+# 2026-12-12). Only the operator image is pinned; operand images (Kafka, topic and
+# user operators) follow defaultImageTag 1.3.1 and are not digest-pinned yet.
+watchNamespaces: ["kafka"] # namespace of kafka.template.yaml, besides the release namespace
+watchAnyNamespace: false
+defaultImageRegistry: quay.io
+defaultImageRepository: strimzi
+defaultImageTag: 1.3.1
+image:
+  name: operator
+  digest: "sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926"

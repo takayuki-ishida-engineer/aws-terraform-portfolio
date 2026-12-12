@@ -55,7 +55,15 @@ class Check(unittest.TestCase):
         self.mutated(lambda d: d["images"].append(copy.deepcopy(d["images"][0])))
 
     def test_rejects_unknown_platform(self):
-        self.mutated(lambda d: d["images"][0]["platforms"].update({"windows/amd64": DIGEST}))
+        self.mutated(lambda d: d["images"][0]["platforms"].update({"darwin/amd64": DIGEST}))
+
+    def test_rejects_malformed_platform(self):
+        self.mutated(lambda d: d["images"][0]["platforms"].update({"linux/x86_64": DIGEST}))
+
+    def test_accepts_windows_platform_from_an_image_index(self):
+        data = copy.deepcopy(VALID)
+        data["images"][0]["platforms"]["windows/amd64"] = DIGEST
+        verify_pins.check(data)
 
     def test_rejects_other_status(self):
         self.mutated(lambda d: d.update(status="LOCK"))

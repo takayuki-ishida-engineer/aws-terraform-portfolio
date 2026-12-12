@@ -1,0 +1,18 @@
+# Pre-implementation values (local branch asset): Datadog Operator chart
+# datadog-operator 2.33.0 (archive sha256 in kubernetes/gitops/pins.preimplementation.json)
+# for apm = datadog; the DatadogAgent resource is datadog-agent.template.yaml.
+#
+# Image: the chart renders "repository:tag" and its tag check splits the tag on "@",
+# so tag carries tag@digest (templates/deployment.yaml, _helpers.tpl check-image-tag,
+# pinned archive read 2026-12-12). Keys: the operator reads the existing Secret
+# datadog-secret (keys api-key and app-key, the names the chart's deployment uses),
+# the same Secret the DatadogAgent references; no key is in Git or Helm values.
+image:
+  repository: registry.datadoghq.com/operator
+  tag: "1.32.0@sha256:20e54617bbc599fadf08ded288829f854c999d4f996698c1246d00ecac59a879"
+  pullPolicy: IfNotPresent
+apiKeyExistingSecret: datadog-secret
+appKeyExistingSecret: datadog-secret
+site: "${datadog_site}"
+clusterName: "${cluster_name}"
+installCRDs: true

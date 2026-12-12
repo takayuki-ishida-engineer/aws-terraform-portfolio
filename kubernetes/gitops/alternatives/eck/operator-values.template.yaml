@@ -1,0 +1,18 @@
+# Pre-implementation values (local branch asset): ECK operator chart eck-operator 3.6.0
+# (OCI manifest and chart layer digests in kubernetes/gitops/pins.preimplementation.json)
+# for log_analytics = elastic_stack and ai_search = elasticsearch; the Elasticsearch and
+# Kibana resources are elastic.template.yaml.
+#
+# Image: with image.digest set the chart renders repository:tag@digest
+# (templates/_helpers.tpl eck-operator.imageReference, pinned archive read 2026-12-12).
+# Telemetry to the Elastic telemetry endpoint is off, so the operator needs no egress
+# beyond the cluster and the image registry. Elastic Stack images are not pinned here.
+image:
+  repository: docker.elastic.co/eck/eck-operator
+  tag: "3.6.0"
+  digest: "sha256:1090615b10ed356ec8094ef03fe6acb468be7ed2c7e9ce35e6776697ad7ed64f"
+  pullPolicy: IfNotPresent
+installCRDs: true
+managedNamespaces: ["elastic"] # namespace of elastic.template.yaml
+telemetry:
+  disabled: true

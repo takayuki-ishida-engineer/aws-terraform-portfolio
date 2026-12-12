@@ -26,6 +26,8 @@ HEX = re.compile(r"^[0-9a-f]{64}$")
 VERSION = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
+# Image index platforms as registries publish them (os/architecture[/variant]).
+PLATFORM = re.compile(r"^(linux|windows)/(amd64|arm64|arm|ppc64le|s390x)(/v[0-9]+)?$")
 
 
 class PinError(Exception):
@@ -77,7 +79,7 @@ def check(data):
         require(re.match(r"^[a-z0-9.-]+(?::[0-9]+)?/[a-z0-9._/-]+:[A-Za-z0-9._-]+$", item["ref"]), "image_ref:" + str(item.get("ref")))
         require(DIGEST.match(item["digest"]), "image_digest:" + item["ref"])
         for platform, digest in item.get("platforms", {}).items():
-            require(re.match(r"^linux/(amd64|arm64)$", platform) and DIGEST.match(digest), "image_platform:" + item["ref"])
+            require(PLATFORM.match(platform) and DIGEST.match(digest), "image_platform:" + item["ref"])
         require(item["ref"] not in refs, "duplicate_image:" + item["ref"])
         refs.add(item["ref"])
     require(isinstance(data["not_verified"], list) and all(isinstance(x, str) and x for x in data["not_verified"]), "not_verified")
