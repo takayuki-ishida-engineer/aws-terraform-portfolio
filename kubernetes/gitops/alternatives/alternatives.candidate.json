@@ -21,7 +21,7 @@
       ],
       "blockers": [
         "Kafka client authentication and KafkaUser/KafkaTopic ownership are not designed",
-        "storage uses the encrypted gp3 class (kubernetes/platform-storage); backup remains an environment decision"
+        "storage uses the encrypted gp3 class (kubernetes/platform-storage), tagged backup=standard for AWS Backup EBS snapshots (crash-consistent only); Kafka recovery is replication (RF 3, min ISR 2, rack awareness) plus replay from producers or an S3 sink, see docs/preimplementation/backup-recovery.md (pass 8)"
       ]
     },
     {
@@ -35,7 +35,8 @@
         "verification": "MANIFEST_ONLY: the chart blob request returned HTTP 400, archive not verified"
       },
       "manifests": [
-        "eck/elastic.template.yaml"
+        "eck/elastic.template.yaml",
+        "eck/snapshot.template.yaml"
       ],
       "evidence": [
         "https://github.com/elastic/cloud-on-k8s/releases (3.6.0)",
@@ -44,7 +45,8 @@
       "blockers": [
         "Elastic license tier (Basic vs Enterprise) decides security features such as SIEM detections",
         "the Elastic Stack version is an input checked against the ECK 3.6 support matrix",
-        "Elastic Cloud (SaaS) uses infra/modules/log_stream_forwarder instead of this in-cluster stack"
+        "Elastic Cloud (SaaS) uses infra/modules/log_stream_forwarder instead of this in-cluster stack",
+        "snapshot repository authentication (IRSA web identity token for repository-s3) is NOT_VERIFIED for the chosen Stack version; repository and SLM registration is an operator runbook step (pass 8)"
       ]
     },
     {

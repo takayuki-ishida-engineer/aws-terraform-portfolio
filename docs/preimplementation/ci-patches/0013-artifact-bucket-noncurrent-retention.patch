@@ -1,0 +1,49 @@
+diff --git a/infra/modules/s3_artifact_bucket/main.tf b/infra/modules/s3_artifact_bucket/main.tf
+index a634d99..2904f22 100644
+--- a/infra/modules/s3_artifact_bucket/main.tf
++++ b/infra/modules/s3_artifact_bucket/main.tf
+@@ -73,3 +73,25 @@ resource "aws_s3_bucket_policy" "this" {
+
+   depends_on = [aws_s3_bucket_public_access_block.this]
+ }
++
++resource "aws_s3_bucket_lifecycle_configuration" "this" {
++  count  = var.noncurrent_version_retention_days == null ? 0 : 1
++  bucket = aws_s3_bucket.this.id
++
++  rule {
++    id     = "expire-noncurrent-versions"
++    status = "Enabled"
++    filter {}
++
++    noncurrent_version_expiration {
++      noncurrent_days = var.noncurrent_version_retention_days
++    }
++
++    abort_incomplete_multipart_upload {
++      days_after_initiation = 7
++    }
++  }
++
++  # Noncurrent-version rules apply only once versioning is enabled.
++  depends_on = [aws_s3_bucket_versioning.this]
++}
+diff --git a/infra/modules/s3_artifact_bucket/variables.tf b/infra/modules/s3_artifact_bucket/variables.tf
+index b2d0377..66eb49a 100644
+--- a/infra/modules/s3_artifact_bucket/variables.tf
++++ b/infra/modules/s3_artifact_bucket/variables.tf
+@@ -27,3 +27,14 @@ variable "tags" {
+     error_message = "tags plus the module-owned Name and service must contain at most 50 non-secret entries with 1-128-character non-reserved keys and non-null values up to 256 characters; the aws: prefix is reserved."
+   }
+ }
++
++variable "noncurrent_version_retention_days" {
++  description = "Optional days a superseded object version is kept before S3 expires it (candidate patch 0013, pass 8). null (Module Default) keeps every version, the current behavior. Incomplete multipart uploads are aborted after 7 days when set."
++  type        = number
++  default     = null
++
++  validation {
++    condition     = var.noncurrent_version_retention_days == null || (try(var.noncurrent_version_retention_days >= 7 && var.noncurrent_version_retention_days <= 3650 && floor(var.noncurrent_version_retention_days) == var.noncurrent_version_retention_days, false))
++    error_message = "noncurrent_version_retention_days must be null or a whole number of days from 7 through 3650."
++  }
++}

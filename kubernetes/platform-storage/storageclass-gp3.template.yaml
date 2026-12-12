@@ -6,6 +6,11 @@
 # Karpenter's zone choice and the volume consistent. ${ebs_kms_key_arn} is the key
 # passed as ebs_csi_driver.kms_key_arn (the add-on role holds its grant permissions).
 # Nothing here is applied; no workload in this repository requests a volume yet.
+# Pass 8 backup: tagSpecification_N parameters (same parameters.md, "key=value") tag
+# every dynamically provisioned volume backup=standard and env=${env}, which the
+# backup_protection standard tier selects (AWS Backup EBS snapshots, retention per
+# environment in docs/preimplementation/backup-recovery.md). reclaimPolicy Retain keeps
+# the volume when a PVC is deleted, so a mistaken deletion is recoverable.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -18,6 +23,9 @@ parameters:
   encrypted: "true"
   kmsKeyId: "${ebs_kms_key_arn}"
   csi.storage.k8s.io/fstype: ext4
+  tagSpecification_1: "backup=standard"
+  tagSpecification_2: "env=${env}"
+  tagSpecification_3: "project=${project}"
 reclaimPolicy: Retain
 allowVolumeExpansion: true
 volumeBindingMode: WaitForFirstConsumer

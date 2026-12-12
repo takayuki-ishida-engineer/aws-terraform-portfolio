@@ -55,6 +55,22 @@ variable "ebs_csi_driver" {
   }
 }
 
+variable "snapshot_controller" {
+  description = "Optional CSI snapshot controller add-on (snapshot-controller, pass 8): externally verified add-on version (vX.Y.Z-eksbuild.N). Installs the VolumeSnapshot CRDs and controller used by kubernetes/platform-storage/volumesnapshotclass-ebs.template.yaml; needs the EBS CSI driver. null (Module Default) creates nothing."
+  type = object({
+    addon_version = string
+  })
+  default = null
+  validation {
+    condition     = var.snapshot_controller == null || can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+-eksbuild\\.[0-9]+$", try(var.snapshot_controller.addon_version, "")))
+    error_message = "snapshot_controller.addon_version must be vX.Y.Z-eksbuild.N."
+  }
+  validation {
+    condition     = var.snapshot_controller == null || var.ebs_csi_driver != null
+    error_message = "snapshot_controller needs ebs_csi_driver: snapshots are taken by the EBS CSI driver."
+  }
+}
+
 variable "tags" {
   description = "Additional resource tags; the root's provider default_tags supply project, env and managed."
   type        = map(string)

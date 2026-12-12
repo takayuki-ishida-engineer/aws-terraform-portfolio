@@ -7,7 +7,8 @@
 # - eks_cluster_addons: eks-pod-identity-agent (needed by every Pod Identity
 #   association in preimpl-identities.tf and by the observability root's CloudWatch
 #   agent) and the optional aws-ebs-csi-driver with its Pod Identity role
-#   (kubernetes/platform-storage StorageClass).
+#   (kubernetes/platform-storage StorageClass), and (pass 8) the optional
+#   snapshot-controller for VolumeSnapshots of persistent volumes.
 # - zonal_node_groups: optional always-on pools, one managed node group (one ASG) per
 #   AZ, beside the platform group. Values come from the platform outputs
 #   (role_arns.nodes, security_group_ids.nodes) and network outputs (private subnet
@@ -20,6 +21,9 @@ variable "eks_cluster_addons" {
     ebs_csi_driver = optional(object({
       addon_version = string
       kms_key_arn   = optional(string)
+    }))
+    snapshot_controller = optional(object({
+      addon_version = string
     }))
   })
   default = null
@@ -67,6 +71,7 @@ module "eks_cluster_addons" {
   cluster_name                     = local.preimpl_cluster_name
   pod_identity_agent_addon_version = each.value.pod_identity_agent_addon_version
   ebs_csi_driver                   = each.value.ebs_csi_driver
+  snapshot_controller              = each.value.snapshot_controller
 }
 
 module "zonal_node_groups" {
@@ -90,7 +95,7 @@ module "zonal_node_groups" {
 }
 
 output "eks_cluster_addons_candidate" {
-  value = { for k, m in module.eks_cluster_addons : k => { pod_identity_agent_addon_arn = m.pod_identity_agent_addon_arn, ebs_csi_driver = m.ebs_csi_driver } }
+  value = { for k, m in module.eks_cluster_addons : k => { pod_identity_agent_addon_arn = m.pod_identity_agent_addon_arn, ebs_csi_driver = m.ebs_csi_driver, snapshot_controller_addon_arn = m.snapshot_controller_addon_arn } }
 }
 
 output "zonal_node_groups_candidate" {

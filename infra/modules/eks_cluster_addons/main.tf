@@ -11,6 +11,10 @@
 #   AmazonEBSCSIDriverPolicyV2, Pod Identity suggested over IRSA. A customer managed
 #   KMS key needs the grant and key-use statements below.
 #
+# - pass 8, "CSI snapshot controller" add-on (snapshot-controller): VolumeSnapshot CRDs
+#   and controller; no AWS permissions of its own (the EBS CSI driver role creates the
+#   EBS snapshots).
+#
 # Security: no configuration overrides (defaults of the AWS managed add-on), conflict
 # resolution NONE so an existing self-managed installation is never overwritten,
 # preserve=false so deletion removes the add-on objects it created.
@@ -98,4 +102,16 @@ resource "aws_eks_addon" "ebs_csi" {
 
   tags       = merge(var.tags, { Name = "${var.cluster_name}-ebs-csi", service = "eks" })
   depends_on = [aws_eks_addon.pod_identity_agent, aws_iam_role_policy_attachment.ebs_csi, aws_iam_role_policy.ebs_csi_kms]
+}
+
+resource "aws_eks_addon" "snapshot_controller" {
+  count                       = var.snapshot_controller == null ? 0 : 1
+  cluster_name                = var.cluster_name
+  addon_name                  = "snapshot-controller"
+  addon_version               = var.snapshot_controller.addon_version
+  resolve_conflicts_on_create = "NONE"
+  resolve_conflicts_on_update = "NONE"
+  preserve                    = false
+  tags                        = merge(var.tags, { Name = "${var.cluster_name}-snapshot", service = "eks" })
+  depends_on                  = [aws_eks_addon.ebs_csi]
 }

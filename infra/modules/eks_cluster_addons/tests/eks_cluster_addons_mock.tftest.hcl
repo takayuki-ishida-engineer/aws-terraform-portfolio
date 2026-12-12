@@ -94,3 +94,23 @@ run "rejects_foreign_kms_key" {
 
   expect_failures = [var.ebs_csi_driver]
 }
+
+run "snapshot_controller_with_ebs_csi" {
+  command = plan
+  variables {
+    ebs_csi_driver      = { addon_version = "v1.50.0-eksbuild.1" }
+    snapshot_controller = { addon_version = "v8.3.0-eksbuild.1" }
+  }
+  assert {
+    condition     = aws_eks_addon.snapshot_controller[0].addon_name == "snapshot-controller" && aws_eks_addon.snapshot_controller[0].resolve_conflicts_on_create == "NONE"
+    error_message = "The snapshot controller add-on follows the same conflict rules."
+  }
+}
+
+run "rejects_snapshot_controller_without_ebs_csi" {
+  command = plan
+  variables {
+    snapshot_controller = { addon_version = "v8.3.0-eksbuild.1" }
+  }
+  expect_failures = [var.snapshot_controller]
+}
