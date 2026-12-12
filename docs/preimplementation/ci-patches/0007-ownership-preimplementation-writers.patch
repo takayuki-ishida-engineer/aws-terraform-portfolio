@@ -5,10 +5,12 @@ Branch paths added by the local branch had no writer in infra/catalog/ownership.
 existing owner of its area (PR-O observability, cost and alternatives; PR-S firewall,
 Vault, secrets and pins; PR-C platform, identity, registry, delivery, application,
 selection and GitOps; CI-INT cicd/; GOV docs/preimplementation/), fu null, and
-updates the pinned rule count (431 -> 467) and the writer catalog digest in
-test_int00_contracts.py. Pass 6 regenerated it with 7 more rules (apps/sample-api,
+updates the pinned rule count (431 -> 469) and the writer catalog digest in
+test_int00_contracts.py. Pass 6 regenerated it with 8 more rules (apps/sample-api,
 delivery_pipeline, instance_schedule_controller and the pass-5 modules vpc_database_tier,
 dynamodb_gateway_endpoint, eks_cluster_addons, eks_zonal_node_groups).
+Pass 7 adds 2 more (infra/modules/event_integration_adapter for PR-O and
+kubernetes/tests/check_environment_lock.py for RT-01, beside check_runtime.py).
 Paths still without a writer after this patch: 17.
 directories.json (the 20 release-scope roots) is not changed: adding the
 pre-implementation roots is an Owner scope decision. Applying this needs the INT
@@ -17,10 +19,10 @@ writer's authorization (the catalog and the test are owned by INT).
 Apply from the repository root: git apply docs/preimplementation/ci-patches/0007-ownership-preimplementation-writers.patch
 
 diff --git a/infra/catalog/ownership.json b/infra/catalog/ownership.json
-index 6699e32..d3b8532 100644
+index 6699e32..f3b60c3 100644
 --- a/infra/catalog/ownership.json
 +++ b/infra/catalog/ownership.json
-@@ -4548,6 +4548,402 @@
+@@ -4548,6 +4548,424 @@
          "path": "scripts/emulator-evidence/README.md",
          "status": "R3_OWNER_APPROVED_FOR_PLAN",
          "write_mode": "EXCLUSIVE_MAIN_ONLY"
@@ -420,21 +422,44 @@ index 6699e32..d3b8532 100644
 +        "path": "infra/modules/eks_zonal_node_groups",
 +        "status": "CANDIDATE",
 +        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/event_integration_adapter",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "EXACT",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7); FU assignment and adoption pending Owner decision",
++        "owner": "RT-01",
++        "path": "kubernetes/tests/check_environment_lock.py",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
        }
      ]
    },
 diff --git a/infra/modules/context/tests/test_int00_contracts.py b/infra/modules/context/tests/test_int00_contracts.py
-index dbb4608..5fda837 100644
+index dbb4608..8708524 100644
 --- a/infra/modules/context/tests/test_int00_contracts.py
 +++ b/infra/modules/context/tests/test_int00_contracts.py
-@@ -361,8 +361,8 @@ class INT00Contracts(unittest.TestCase):
+@@ -360,9 +360,9 @@ class INT00Contracts(unittest.TestCase):
+
      def test_owner_single_writer(self):
          rules = self.data['ownership.json']['writer_catalog']['rules']
 -        self.assertEqual(len(rules), 431)
-+        self.assertEqual(len(rules), 467)
++        self.assertEqual(len(rules), 469)
          self.assertEqual(digest(self.data['ownership.json']['writer_catalog']),
 -                         'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')
-+                         'ff3603138a0a1c4aa215f60ff534b78bbb0514bae2c7399511fb1654cd6c9618')
++                         '843f89c639355e722b25e8ab2d7a6a71ee3bd43dd3131d9e8900ce402e76ad0c')
          self.assertEqual(len({(r['path'],r['match']) for r in rules}), len(rules))
          paths = ['infra/catalog/' + p for p in PATHS] + ['infra/modules/context/' + p for p in
                  ('main.tf','variables.tf','outputs.tf','tests/context.tftest.hcl','tests/test_int00_contracts.py')]
