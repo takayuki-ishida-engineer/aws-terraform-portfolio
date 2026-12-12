@@ -1,0 +1,79 @@
+---
+# Pre-implementation pass 7 (local Source candidate, never run). Developer tooling for
+# the developer access image (packer/developer-access.pkr.hcl). Offline: every binary
+# comes from the reviewed input directory copied by Packer, pinned by version and
+# SHA-256; nothing is downloaded on the instance. Versions and checksums are filled from
+# the vendors' official release pages at the A5 build (REQUIRED_* placeholders fail the
+# assertion, so an unpinned build cannot pass).
+#
+# The host is a port-forwarding and inspection host: no credentials are baked in, the
+# Kubernetes client reads no kubeconfig from the image, and the AWS CLI uses the
+# instance role or the operator's Session Manager session only.
+- name: Developer tooling from pinned local inputs
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    tools_directory: /var/tmp/approved-tools
+    developer_tools:
+      - { name: kubectl, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: false }
+      - { name: helm, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: true, member: linux-amd64/helm }
+      - { name: k9s, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: true, member: k9s }
+      - { name: psql, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: false, rpm: true }
+  tasks:
+    - name: Require pinned versions and checksums
+      ansible.builtin.assert:
+        that:
+          - item.version is match('^[0-9]+\.[0-9]+(\.[0-9]+)?$')
+          - item.sha256 is match('^[a-f0-9]{64}$')
+        fail_msg: "{{ item.name }} must be pinned to an official release and checksum"
+      loop: "{{ developer_tools }}"
+
+    - name: Check each input file
+      ansible.builtin.stat:
+        path: "{{ tools_directory }}/{{ item.name }}-{{ item.version }}"
+        checksum_algorithm: sha256
+        follow: false
+      loop: "{{ developer_tools }}"
+      register: tool_files
+
+    - name: Reject substituted inputs
+      ansible.builtin.assert:
+        that:
+          - item.stat.isreg | default(false)
+          - not (item.stat.islnk | default(false))
+          - item.stat.checksum | default('') == item.item.sha256
+      loop: "{{ tool_files.results }}"
+
+    - name: Install single binaries
+      ansible.builtin.copy:
+        src: "{{ tools_directory }}/{{ item.name }}-{{ item.version }}"
+        dest: "/usr/local/bin/{{ item.name }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ developer_tools | rejectattr('archive') | rejectattr('rpm', 'defined') | list }}"
+
+    - name: Extract archived binaries
+      ansible.builtin.unarchive:
+        src: "{{ tools_directory }}/{{ item.name }}-{{ item.version }}"
+        dest: /usr/local/bin
+        remote_src: true
+        include: ["{{ item.member }}"]
+        extra_opts: ["--strip-components={{ item.member.split('/') | length - 1 }}", "--no-same-owner"]
+      loop: "{{ developer_tools | selectattr('archive') | rejectattr('rpm', 'defined') | list }}"
+
+    - name: Install RPM tools (signature checked, no network repository)
+      ansible.builtin.dnf:
+        conf_file: /etc/dnf/portfolio-image.conf
+        name: "{{ tools_directory }}/{{ item.name }}-{{ item.version }}"
+        state: present
+        disablerepo: "*"
+        disable_gpg_check: false
+      loop: "{{ developer_tools | selectattr('rpm', 'defined') | list }}"
+
+    - name: Remove the input directory
+      ansible.builtin.file:
+        path: "{{ tools_directory }}"
+        state: absent

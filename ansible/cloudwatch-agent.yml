@@ -1,0 +1,42 @@
+---
+# Pre-implementation pass 7 (local Source candidate, never run). Installs the CloudWatch
+# agent from the approved, signed local RPM set and writes its configuration. The
+# agent starts only when the instance role allows it to write (see packer/README.md:
+# the Core developer_access module allows one managed SSM policy only, so its IAM
+# change is a candidate needing approval).
+#
+# Variables (from the Packer build, non-secret):
+#   cloudwatch_log_group  /<project>/<environment>/ec2/<purpose>  (path form, AGENTS.md)
+#   cloudwatch_namespace  CWAgent
+- name: CloudWatch agent
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    cloudwatch_namespace: CWAgent
+  tasks:
+    - name: Require the log group path form
+      ansible.builtin.assert:
+        that:
+          - cloudwatch_log_group is match('^/[a-z][a-z0-9-]*/(dev|stg|prod)/ec2/[a-z][a-z0-9-]*$')
+
+    - name: Agent package from the approved local set (signature checked)
+      ansible.builtin.dnf:
+        conf_file: /etc/dnf/portfolio-image.conf
+        name: amazon-cloudwatch-agent
+        state: present
+        disablerepo: "*"
+        disable_gpg_check: false
+
+    - name: Agent configuration
+      ansible.builtin.template:
+        src: templates/amazon-cloudwatch-agent.json.j2
+        dest: /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Agent enabled at boot (fetches the local file configuration)
+      ansible.builtin.systemd:
+        name: amazon-cloudwatch-agent
+        enabled: true

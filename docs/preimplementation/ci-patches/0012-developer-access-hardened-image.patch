@@ -1,0 +1,102 @@
+diff --git a/infra/modules/developer_access/main.tf b/infra/modules/developer_access/main.tf
+index f7b7b96..2dda84f 100644
+--- a/infra/modules/developer_access/main.tf
++++ b/infra/modules/developer_access/main.tf
+@@ -79,3 +79,25 @@ resource "aws_instance" "this" {
+   # The agent registers with Session Manager only once its role and egress exist.
+   depends_on = [aws_iam_role_policy_attachment.ssm, aws_vpc_security_group_egress_rule.vpc_https]
+ }
++
++# CloudWatch agent (hardened image only): log group owned here, write-only policy.
++resource "aws_cloudwatch_log_group" "agent" {
++  for_each          = var.cloudwatch_agent == null ? {} : { this = var.cloudwatch_agent }
++  name              = each.value.log_group_name
++  retention_in_days = each.value.log_retention_in_days
++  kms_key_id        = each.value.kms_key_arn
++  tags              = merge(var.tags, { Name = each.value.log_group_name, service = "ec2" })
++}
++
++resource "aws_iam_role_policy" "agent" {
++  for_each = aws_cloudwatch_log_group.agent
++  name     = "${var.name_prefix}-policy-bastion-agent"
++  role     = aws_iam_role.this.id
++  policy = jsonencode({
++    Version = "2012-10-17"
++    Statement = [
++      { Sid = "WriteHostLogs", Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"], Resource = ["${each.value.arn}:*"] },
++      { Sid = "AgentMetricsNamespaceOnly", Effect = "Allow", Action = ["cloudwatch:PutMetricData"], Resource = ["*"], Condition = { StringEquals = { "cloudwatch:namespace" = "CWAgent" } } },
++    ]
++  })
++}
+diff --git a/infra/modules/developer_access/outputs.tf b/infra/modules/developer_access/outputs.tf
+index ae79ecb..15717ff 100644
+--- a/infra/modules/developer_access/outputs.tf
++++ b/infra/modules/developer_access/outputs.tf
+@@ -17,3 +17,8 @@ output "private_ip" {
+   description = "Private IPv4 address; private service security groups can allow it."
+   value       = aws_instance.this.private_ip
+ }
++
++output "agent_log_group_name" {
++  description = "Host log group (null without the CloudWatch agent)."
++  value       = try(aws_cloudwatch_log_group.agent["this"].name, null)
++}
+diff --git a/infra/modules/developer_access/variables.tf b/infra/modules/developer_access/variables.tf
+index aab10a7..50bed56 100644
+--- a/infra/modules/developer_access/variables.tf
++++ b/infra/modules/developer_access/variables.tf
+@@ -83,3 +83,17 @@ variable "tags" {
+     error_message = "tags must not set Name, service or an aws: key and, with Name and service, hold at most 50 entries with 1-128-character keys and values up to 256 characters."
+   }
+ }
++
++variable "cloudwatch_agent" {
++  description = "null (default): SSM policy only. Set with the hardened image: Terraform-owned log group and a write-only agent policy."
++  type = object({
++    log_group_name        = string
++    log_retention_in_days = optional(number, 30)
++    kms_key_arn           = optional(string)
++  })
++  default = null
++  validation {
++    condition     = var.cloudwatch_agent == null || can(regex("^/[a-z][a-z0-9-]*/(dev|stg|prod)/ec2/bastion$", var.cloudwatch_agent.log_group_name))
++    error_message = "cloudwatch_agent.log_group_name must be /<project>/<env>/ec2/bastion."
++  }
++}
+diff --git a/infra/services/dev/ca-central-1/developer-access/main.tf b/infra/services/dev/ca-central-1/developer-access/main.tf
+index 02fad84..4ef13fe 100644
+--- a/infra/services/dev/ca-central-1/developer-access/main.tf
++++ b/infra/services/dev/ca-central-1/developer-access/main.tf
+@@ -24,8 +24,13 @@ module "developer_access" {
+   vpc_id        = var.network_reference.vpc_id
+   vpc_cidr      = var.network_reference.vpc_cidr
+   subnet_id     = var.network_reference.private_subnet_ids[var.subnet_key]
+-  ami_id        = data.aws_ssm_parameter.al2023.insecure_value
++  ami_id        = coalesce(var.hardened_ami_id, data.aws_ssm_parameter.al2023.insecure_value)
+   instance_type = var.instance_type
++  # Only with the hardened image (packer/developer-access.pkr.hcl), which carries the agent.
++  cloudwatch_agent = var.hardened_ami_id == null ? null : {
++    log_group_name        = "/${var.project}/${local.environment}/ec2/bastion"
++    log_retention_in_days = local.environment == "prod" ? 365 : (local.environment == "stg" ? 90 : 30)
++  }
+   default_tags  = local.default_tags
+   tags          = var.tags
+ }
+diff --git a/infra/services/dev/ca-central-1/developer-access/variables.tf b/infra/services/dev/ca-central-1/developer-access/variables.tf
+index 08935b0..9a24a3a 100644
+--- a/infra/services/dev/ca-central-1/developer-access/variables.tf
++++ b/infra/services/dev/ca-central-1/developer-access/variables.tf
+@@ -67,3 +67,13 @@ variable "instance_type" {
+   default     = "t3.micro"
+   nullable    = false
+ }
++
++variable "hardened_ami_id" {
++  description = "AMI built by packer/developer-access.pkr.hcl (FU A5). null keeps the AL2023 public parameter."
++  type        = string
++  default     = null
++  validation {
++    condition     = var.hardened_ami_id == null || can(regex("^ami-[0-9a-f]{17}$", var.hardened_ami_id))
++    error_message = "hardened_ami_id must be an exact AMI ID."
++  }
++}
