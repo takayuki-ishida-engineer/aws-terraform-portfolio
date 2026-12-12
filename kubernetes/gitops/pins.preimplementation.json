@@ -285,13 +285,120 @@
         "linux/arm64": "sha256:ff7329eaa6e543a8af0e373bd79b9e22dc29ca392a90d973dd6a88c0bfbaaa7b"
       },
       "note": "default tag of the flux2 2.20.0 chart values; digest resolved from ghcr.io"
+    },
+    {
+      "ref": "registry-1.docker.io/newrelic/infrastructure-bundle:3.6.6",
+      "digest": "sha256:28f74891a7af1dc51603602b4230d0f038d3a52c2d110cfca39b196dba4b7727",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry-1.docker.io/newrelic/k8s-events-forwarder:2.2.0",
+      "digest": "sha256:9e3599024969abdba98db43219238f16757c6e6d7d137c21e6303714408ae37a",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry-1.docker.io/newrelic/k8s-metadata-injection:1.47.0",
+      "digest": "sha256:281365c9b259966a4302c176ac5d5552628839cb0af7b7ffc37d519c099a6754",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry-1.docker.io/newrelic/nri-kube-events:2.26.0",
+      "digest": "sha256:e8982e6f449bf8130ed66ecd89089a8b5ab0fc9fadf4d1b26304542f313e2f62",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry-1.docker.io/newrelic/nri-kubernetes:5.0.3",
+      "digest": "sha256:1c155ecea205ff4788dee2a8d1a83a3b7fc003d4aa9dc3723c5d7b7b8ce3e8a9",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry-1.docker.io/solarwinds/solarwinds-otel-collector:0.161.5-k8s",
+      "digest": "sha256:16e0e8cf0c1f969e725b42ad7a02263e15e633b485470f0c4ea98e64d098ee10",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument:v0.9.0",
+      "digest": "sha256:26f82b148dfe8cb0530561ab72a3cb5490b3ae5df556a33c27984af2e28542cf",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "public.ecr.aws/sumologic/busybox:1.38.0",
+      "digest": "sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "public.ecr.aws/sumologic/kube-state-metrics:v2.20.0",
+      "digest": "sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "public.ecr.aws/sumologic/kubernetes-setup:3.19.0",
+      "digest": "sha256:6a7cf6f9db6382cd8380de06b6744673ef31ab1d60dd4c3d3b67eaac1de2381a",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "public.ecr.aws/sumologic/node-exporter:v1.3.1",
+      "digest": "sha256:f2269e73124dd0f60a7d19a2ce1264d33d08a985aed0ee6b0b89d0be470592cd",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "public.ecr.aws/sumologic/opentelemetry-operator:0.162.0",
+      "digest": "sha256:771d341d89b2c0a31580293c0a9e09598e2c425b6cf342d31b91da16c2b952d9",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "public.ecr.aws/sumologic/sumologic-otel-collector:0.165.0-sumo-0",
+      "digest": "sha256:9f142975adb70d3b2febbad0778db76831e4ecfdbee5e09879ead4a535714d46",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "quay.io/signalfx/splunk-otel-collector:0.166.0",
+      "digest": "sha256:0d936787760a3b7163c91a8019df12a57f186633268f6b4d62adf7d4e2594986",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry.access.redhat.com/ubi9/ubi:9.7",
+      "digest": "sha256:e9a31af6530caffa3551f266c51a0d43b602e8f76a0dc12826dbeebceb487c92",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.4.3",
+      "digest": "sha256:a320a50cc91bd15fd2d6fa6de58bd98c1bd64b9a6f926ce23a600d87043455a3",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.16.0",
+      "digest": "sha256:e750cd4b43f782e3106537026c2995cac85d921aedea334e1d16caad7877c360",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
+    },
+    {
+      "ref": "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.19.0",
+      "digest": "sha256:6b2f0b6f2f86ac5b1aa883a033a8dd55bb96c16d191ec973393bdaadaddac914",
+      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "observed": "2026-12-12 anonymous registry HEAD (index digest); reflected in the chart values template"
     }
   ],
   "not_verified": [
     "kube-prometheus-stack 96.2.1: index digest recorded in the alternatives candidates, archive not downloaded",
     "signatures (cosign / provenance) were not verified for any artifact; only content digests",
-    "per-chart images that are disabled in the candidate values are not pinned",
-    "solarwinds/solarwinds-otel-collector:0.161.5 image digest: Docker Hub returned HTTP 429 (anonymous pull rate limit) on 2026-12-12, so no digest is recorded",
+    "per-chart images that are disabled in the candidate values are not pinned; every image rendered by helm template 3.22.1 with the candidate values is digest-pinned (2026-12-12)",
     "operand images of the Strimzi (Kafka 4.3.2) and ECK (Elastic Stack) candidates are tag-only; only the operator images are digest-pinned"
   ]
 }

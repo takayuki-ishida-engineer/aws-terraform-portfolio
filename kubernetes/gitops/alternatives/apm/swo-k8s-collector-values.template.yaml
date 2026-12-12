@@ -19,11 +19,19 @@
 # Placeholders: ${solarwinds_otel_endpoint} is the SWO OTEL ingestion endpoint of the
 # contracted data center, for example otel.collector.na-01.cloud.solarwinds.com:443;
 # ${cluster_name} is the EKS cluster name. Both are environment inputs.
+#
+# Images: every rendered image is pinned by its index digest (anonymous registry HEAD,
+# 2026-12-12); the chart renders repository:tag, so the tag carries tag@digest. Verified
+# with helm template 3.22.1: no tag-only image remains.
+# network_topology (OpenTelemetry eBPF instrumentation, privileged with host PID) is off:
+# the selection asks for metrics, logs and events only; enable it with its own review.
 otel:
   endpoint: "${solarwinds_otel_endpoint}"
   tls_insecure: false
   api_token: ""
   https_proxy_url: ""
+  image:
+    tag: "0.161.5-k8s@sha256:16e0e8cf0c1f969e725b42ad7a02263e15e633b485470f0c4ea98e64d098ee10"
   windows:
     enabled: false # EKS node pools are Linux only
 cluster:
@@ -33,3 +41,9 @@ swoagent:
   enabled: false # the SWO agent for integrations is a separate decision
 aws_fargate:
   enabled: false # no Fargate profiles in the platform design
+network_topology:
+  enabled: false
+kube-state-metrics:
+  image:
+    tag: v2.19.0
+    sha: "sha256:6b2f0b6f2f86ac5b1aa883a033a8dd55bb96c16d191ec973393bdaadaddac914"

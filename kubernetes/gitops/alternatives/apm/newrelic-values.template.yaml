@@ -3,6 +3,9 @@
 # The license key is never a value here: global.customSecretName/customSecretLicenseKey
 # point at the Kubernetes Secret newrelic-license (key license-key), supplied outside
 # Git and Terraform (see alternatives.candidate.json credential_delivery).
+# Images: every enabled image is pinned by its index digest (registry HEAD, 2026-12-12).
+# These subcharts render repository:tag, so the tag carries tag@digest; kube-state-metrics
+# has a separate sha key. Verified with helm template 3.22.1: no tag-only image remains.
 global:
   cluster: "${cluster_name}"
   customSecretName: newrelic-license
@@ -10,12 +13,31 @@ global:
   lowDataMode: true
 newrelic-infrastructure:
   enabled: true
+  images:
+    forwarder:
+      tag: "2.2.0@sha256:9e3599024969abdba98db43219238f16757c6e6d7d137c21e6303714408ae37a"
+    agent:
+      tag: "3.6.6@sha256:28f74891a7af1dc51603602b4230d0f038d3a52c2d110cfca39b196dba4b7727"
+    integration:
+      tag: "5.0.3@sha256:1c155ecea205ff4788dee2a8d1a83a3b7fc003d4aa9dc3723c5d7b7b8ce3e8a9"
 nri-metadata-injection:
   enabled: true
+  image:
+    tag: "1.47.0@sha256:281365c9b259966a4302c176ac5d5552628839cb0af7b7ffc37d519c099a6754"
+  jobImage:
+    tag: "v1.4.3@sha256:a320a50cc91bd15fd2d6fa6de58bd98c1bd64b9a6f926ce23a600d87043455a3"
 kube-state-metrics:
   enabled: true
+  image:
+    tag: v2.16.0
+    sha: "sha256:e750cd4b43f782e3106537026c2995cac85d921aedea334e1d16caad7877c360"
 nri-kube-events:
   enabled: true
+  images:
+    integration:
+      tag: "2.26.0@sha256:e8982e6f449bf8130ed66ecd89089a8b5ab0fc9fadf4d1b26304542f313e2f62"
+    agent:
+      tag: "2.2.0@sha256:9e3599024969abdba98db43219238f16757c6e6d7d137c21e6303714408ae37a"
 newrelic-logging:
   enabled: false # CloudWatch / Fluent Bit stays the log path unless selected
 newrelic-prometheus-agent:

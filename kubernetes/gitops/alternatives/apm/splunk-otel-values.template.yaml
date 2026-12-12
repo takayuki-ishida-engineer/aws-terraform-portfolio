@@ -5,10 +5,21 @@
 # token is never a value here: secret.create=false uses the existing Secret
 # splunk-otel-collector (key splunk_observability_access_token) supplied outside Git and
 # Terraform; validateSecret keeps the chart checking that key.
+# Images: every rendered image is pinned by its index digest (anonymous registry HEAD,
+# 2026-12-12); the chart renders repository:tag, so the tag carries tag@digest. Verified
+# with helm template 3.22.1: no tag-only image remains.
+# The two UBI 9 helper images use the 9.7 tag instead of the chart default latest.
 splunkObservability:
   realm: "${splunk_realm}"
   metricsEnabled: true
   tracesEnabled: true
+image:
+  otelcol:
+    tag: "0.166.0@sha256:0d936787760a3b7163c91a8019df12a57f186633268f6b4d62adf7d4e2594986"
+  initPatchLogDirs:
+    tag: "9.7@sha256:e9a31af6530caffa3551f266c51a0d43b602e8f76a0dc12826dbeebceb487c92"
+  validateSecret:
+    tag: "9.7@sha256:e9a31af6530caffa3551f266c51a0d43b602e8f76a0dc12826dbeebceb487c92"
 cloudProvider: aws
 distribution: eks
 environment: "${environment}"

@@ -4,12 +4,53 @@
 # would have entered Terraform state. sumologic.envFromSecret makes the setup job read
 # SUMOLOGIC_ACCESSID and SUMOLOGIC_ACCESSKEY from the Kubernetes Secret sumo-api-secret,
 # supplied outside Git and Terraform; the installation token it creates stays in the
-# cluster. sourcelessModeAck is an Owner acknowledgement and stays false (the chart
-# requires it only for upgrades in sourceless mode).
+# cluster. Chart 6.5.0 refuses to render (templates/checks.txt) until sourcelessModeAck
+# and metrics.collector.otelcol.singleLayerPipeline.migrationDocAcknowledged are true;
+# its message says a first-time installation sets both (no v5 data to migrate). Verified
+# with helm template 3.22.1 on 2026-12-12. Re-read the v6 upgrade guide before using
+# these values against an existing v5 installation.
+# Images: every rendered image is pinned by its index digest (anonymous registry HEAD,
+# 2026-12-12); the chart renders repository:tag, so the tag carries tag@digest. Verified
+# with helm template 3.22.1: no tag-only image remains.
 sumologic:
   clusterName: "${cluster_name}"
   envFromSecret: sumo-api-secret
   setupEnabled: true
   cleanupEnabled: false
   sourcelessMode: true
-  sourcelessModeAck: false
+  sourcelessModeAck: true
+  setup:
+    job:
+      image:
+        tag: "3.19.0@sha256:6a7cf6f9db6382cd8380de06b6744673ef31ab1d60dd4c3d3b67eaac1de2381a"
+      initContainerImage:
+        tag: "1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
+  otelcolImage:
+    tag: "0.165.0-sumo-0@sha256:9f142975adb70d3b2febbad0778db76831e4ecfdbee5e09879ead4a535714d46"
+  metrics:
+    collector:
+      otelcol:
+        singleLayerPipeline:
+          migrationDocAcknowledged: true
+kube-prometheus-stack:
+  kube-state-metrics:
+    image:
+      tag: "v2.20.0@sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b"
+  prometheus-node-exporter:
+    image:
+      tag: "v1.3.1@sha256:f2269e73124dd0f60a7d19a2ce1264d33d08a985aed0ee6b0b89d0be470592cd"
+otellogs:
+  daemonset:
+    initContainers:
+      changeowner:
+        image:
+          tag: "1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
+opentelemetry-operator:
+  manager:
+    image:
+      tag: "0.162.0@sha256:771d341d89b2c0a31580293c0a9e09598e2c425b6cf342d31b91da16c2b952d9"
+    collectorImage:
+      tag: "0.165.0-sumo-0@sha256:9f142975adb70d3b2febbad0778db76831e4ecfdbee5e09879ead4a535714d46"
+  testFramework:
+    image:
+      tag: "1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
