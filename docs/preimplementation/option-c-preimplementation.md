@@ -313,6 +313,120 @@ or manifest path; none of it is verified or activated.
   inputs (all new inputs default to null).
 - Independent review and Owner decisions per unit.
 
+## Seventh pass (2026-12-12)
+
+Owner instruction: implementation first, remaining implementation completion. The
+Owner names **MASTER POLICY v18.3** as the formal governing document; AGENTS.md (a
+protected file, not edited here) still names v18.0 and says a record-only later
+release needs no version-only edit when the Owner confirms the substance is unchanged.
+Nothing in this pass was formatted, initialised, validated, tested, rendered, scanned
+or reviewed; tests were written but not run. Protected paths were not edited: their
+changes are patch candidates 0011 and 0012 and the regenerated 0007. Guard, writer
+ownership, Closed Draft gates, activation and completion decisions are unchanged.
+
+Status words in this section: IMPLEMENTED_CANDIDATE (source wired to its root or
+manifest, not verified), IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (wired; vendor or account
+values missing), APPROVAL_BLOCKED (source exists; a gate, protected path or Core
+contract change needs an Owner decision), PARTIAL, REFERENCE_ONLY, NOT_IMPLEMENTED.
+
+### Changes
+
+| Commit | Unit | Content |
+| --- | --- | --- |
+| `22b8971` | Selection, APM, BMC | AppDynamics direct OTLP/HTTP export (`otis_direct`, DEV) beside the OTIG route, official exporter header and resource attributes, sampling, queue/retry/timeout, NetworkPolicy, `appdynamics.parameters.json`; status `preimplementation_external_input`, output `external_input_required_selections`; vendor-neutral `event_integration_adapter` module and `event_forwarder` Lambda for BMC Helix; observability root input (M2a) |
+| `2f5194d` | Delivery | Promote role (STG from DEV, PROD from STG, exact GitHub environment subjects, no delete), Artifactory token as CodeBuild Secrets Manager variable, `TARGET_ENVIRONMENT` check, Helm history, `egress_requirements`; `cicd/promotion/promote.py`; workflow `promote` job; rollback and audit notes |
+| `2229100` | STG/PROD rendering | Environment-aware image lock, references and scope in `kubernetes/tools`; `render.py --image-lock`; fixture stays DEV; candidate patch 0011 (mirror, runtime evidence) |
+| `e58e9e3` | Application | Connection reuse at most 10 min with fresh IAM token renewal and close on shutdown; `components/tracing` in every overlay |
+| `c1e95c4` | Images | Hardening, CloudWatch agent and developer tooling playbooks; developer access Packer template; candidate patch 0012 (Core developer-access) |
+| `ef90bd8` | Settings | Kubernetes client 1.35.12 and Helm 3.22.1 pins; [settings-classification.md](settings-classification.md); environment candidates |
+| `521279d` | Security | Event forwarder refuses HTTP redirects (credential stays on allowed hosts); 3xx is a permanent failure |
+| `ee47f6d` | Ownership | Patch 0007 regenerated (469 rules) |
+
+### Technology Selection fulfillment (22 Matrix rows, every value)
+
+| Row | Mode | Value | Implementation | Status |
+| --- | --- | --- | --- | --- |
+| APM | OR | `cloudwatch_application_signals` | Closed Draft add-on, observability root | APPROVAL_BLOCKED (Closed Draft gate) |
+| | | `datadog` | Closed Draft + values (named Secret) | APPROVAL_BLOCKED; API key external |
+| | | `dynatrace`, `new_relic`, `splunk_observability_cloud` | alternatives manifests/values, named Secrets | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (tenant tokens) |
+| | | `splunk_appdynamics` | OTIG and OTIS export templates, parameters, ADOT rule | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (controller account/host/endpoint, key, OTIG package) |
+| Log analytics | OR | `amazon_opensearch` | OpenSearch Serverless collection + forwarder | IMPLEMENTED_CANDIDATE |
+| | | `elastic_stack` | ECK manifests | IMPLEMENTED_CANDIDATE |
+| | | `splunk` | Firehose forwarder | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (HEC endpoint/token) |
+| GitOps | OR | `eks_argocd_capability` | Closed Draft + `kubernetes/gitops/argocd` | APPROVAL_BLOCKED |
+| | | `flux_cd` | `kubernetes/gitops/flux` | IMPLEMENTED_CANDIDATE |
+| Artifact registry | OR | `amazon_ecr` | registry root (Core) + `delivery` + promotion | IMPLEMENTED_CANDIDATE (Core repositories; application purposes APPROVAL_BLOCKED by A6) |
+| | | `jfrog_artifactory` | `artifactory` root + delivery option | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (host, token) |
+| Event streaming | OR | `amazon_msk` | Closed Draft | APPROVAL_BLOCKED |
+| | | `self_managed_kafka` | Strimzi manifests | IMPLEMENTED_CANDIDATE |
+| Metrics storage | OR | `amazon_managed_prometheus`, `self_managed_prometheus` | Closed Drafts + ingest identity | APPROVAL_BLOCKED |
+| Visualization | OR | `self_managed_grafana` | Closed Draft | APPROVAL_BLOCKED |
+| | | `amazon_managed_grafana` | `managed_grafana` module | IMPLEMENTED_CANDIDATE |
+| Secrets management | OR | `aws_secrets_manager` | Core module + ASCP component | IMPLEMENTED_CANDIDATE (Core) |
+| | | `hashicorp_vault` | Vault dependencies, config, VSO | IMPLEMENTED_CANDIDATE |
+| Relational database | OR | `rds_postgresql`, `aurora_postgresql` | Closed Drafts + `database_access`, IAM DB auth, app component | APPROVAL_BLOCKED |
+| AI Search | OR | `amazon_opensearch_service` | vector collection | IMPLEMENTED_CANDIDATE |
+| | | `elasticsearch` | ECK manifests | IMPLEMENTED_CANDIDATE |
+| SIEM | OR | `splunk_enterprise_security`, `elastic_security`, `datadog_cloud_siem`, `sumo_logic_cloud_siem` | forwarder / values | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (tenant endpoints, tokens) |
+| OpenTelemetry / ADOT | AND | `true` | ADOT add-on candidate (install=false), `components/tracing`, AppDynamics collectors | APPROVAL_BLOCKED (add-on BLOCKED); app side IMPLEMENTED_CANDIDATE |
+| Prometheus collector | AND | `true` | add-on + `components/metrics` | IMPLEMENTED_CANDIDATE |
+| Kustomize | AND | `true` | sample-api base, components, overlays | IMPLEMENTED_CANDIDATE |
+| SonarQube | AND | `true` | `cicd/sonarqube` | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (server, token) |
+| Trivy | AND | `true` | `cicd/trivy`, workflow scan and SBOM | APPROVAL_BLOCKED (S8 activation, CI change) |
+| PagerDuty | AND | `true` | Alertmanager config template | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (routing key) |
+| Vault dynamic credentials | OPTIONAL | `true` | `vault_platform_config.database_secrets` | IMPLEMENTED_CANDIDATE (ALT path) |
+| SolarWinds | OPTIONAL | `true` | swo-k8s-collector values | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (token; image digest NOT_VERIFIED) |
+| BMC Helix | OPTIONAL | `true` | `event_integration_adapter` + `event_forwarder` | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (endpoint, auth, mapping; API not confirmed) |
+| Cosign / Checkov | CONTEXT | — | workflow candidate, CodeBuild verification, promotion, policy-controller (S8) | APPROVAL_BLOCKED (CI change; Cosign and action pins) |
+| GitHub Actions OIDC / private CodeBuild | CONTEXT | — | `delivery_pipeline`, registry root `delivery` | IMPLEMENTED_CANDIDATE (input null; real AWS out of scope) |
+
+No value is REFERENCE_ONLY or NOT_IMPLEMENTED after this pass.
+
+### Area fulfillment
+
+| Area | Implementation | Status | Remaining |
+| --- | --- | --- | --- |
+| Network, Multi-AZ, routing | Core `vpc`, NAT per AZ outside DEV, inspection tier, data tier | IMPLEMENTED_CANDIDATE | Real CIDR confirmation (class C) |
+| Firewall, egress | Closed Draft firewall, policy/rule group, delivery and adapter egress contracts | APPROVAL_BLOCKED | HOME_NET (Architecture 01 "CIDR TBD") |
+| VPC endpoints | 19 interface services STG/PROD, DynamoDB gateway | IMPLEMENTED_CANDIDATE | — |
+| EKS, node groups, ASG, Karpenter | Core platform, zonal node groups, Karpenter controller and pool | IMPLEMENTED_CANDIDATE / APPROVAL_BLOCKED (add-ons) | Add-on versions |
+| Add-ons, Istio, storage/CSI | add-on candidates, Istio runtime, EBS CSI | APPROVAL_BLOCKED | Activation |
+| IAM, RBAC, workload identity | Pod Identity, namespace-scoped access entries, promote/publish roles | IMPLEMENTED_CANDIDATE | — |
+| Secrets, PKI | Secrets Manager approach A, external CA | IMPLEMENTED_CANDIDATE | Secret values outside Terraform |
+| Admission, supply chain | policy-controller (S8), Cosign verify in CodeBuild and promotion | APPROVAL_BLOCKED | S8 activation, pins |
+| Monitoring, logging, APM, SIEM | as in the selection table; host CloudWatch agent | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED / APPROVAL_BLOCKED | Vendor inputs; patch 0012 |
+| Data platform, AI search, Kafka, database | collections, ECK, Strimzi, MSK and RDS/Aurora Closed Drafts | IMPLEMENTED_CANDIDATE / APPROVAL_BLOCKED | Activation |
+| Serverless, API | Core api root, Lambda workload, event forwarder, schedule controller | IMPLEMENTED_CANDIDATE | — |
+| GitOps, delivery | Argo CD / Flux, delivery pipeline, promotion, rollback | IMPLEMENTED_CANDIDATE / APPROVAL_BLOCKED (A6 application repositories, workflow adoption) | GitHub environments (Owner settings) |
+| STG/PROD image mirror and rendering | renderer `--image-lock`, materialized lock | IMPLEMENTED_CANDIDATE (renderer) / APPROVAL_BLOCKED (patch 0011) | Protected mirror and runtime evidence |
+| Java application | config, health, metrics, tracing, IAM DB auth, TLS, lifecycle, Pod security, PDB, HPA | IMPLEMENTED_CANDIDATE | Base image digests (class F) |
+| Packer, Ansible, developer access | hardening, agent, tooling, templates | APPROVAL_BLOCKED (A5, patch 0012) | Source AMI, RPM manifest, k9s/psql pins |
+| Schedule chain | developer-access schedule -> SQS/DLQ -> controller and watchdog Lambdas; O5 Scheduler hand-off | APPROVAL_BLOCKED (O5 gate; connected) | — |
+| Backend, State, environments | tfstate root, materializer, environment candidates | IMPLEMENTED_CANDIDATE | Accounts, remote State |
+| Operations, backup, recovery | PITR, deletion protection outside DEV, DLQs and alarms | PARTIAL | Cross-region DR is out of scope (AGENTS.md) |
+
+### Writers
+
+No writer conflict was added: in `gitops` mode the controller is the only writer of
+application objects and CodeBuild has View access; promotion writes only image
+repositories; the event adapter owns its own queues, table and function; new paths
+get writer rules in patch 0007.
+
+### Remaining gaps, inputs and approvals
+
+- External inputs: see [settings-classification.md](settings-classification.md) classes
+  C, D and F.
+- Approvals: Closed Draft activations; A5 (images), A6 (application repositories);
+  S8; Core changes in patch 0012; protected patches 0011, 0007, 0001/0002/0010 and
+  the CI stage; GitHub environments and reviewers.
+- Deferred verification: `terraform fmt`/`init`/`validate` and mock tests for
+  `event_integration_adapter`, `delivery_pipeline` (+5 runs), `technology_selection`,
+  observability and registry roots; `python -m unittest` for `event_forwarder`,
+  `cicd/promotion`, `check_environment_lock.py`; `mvn verify`; Kustomize builds of the
+  three overlays with `components/tracing`; rendering with `--image-lock`; Packer
+  validate and Ansible syntax checks; impact map, expected counts and closure
+  requalification; independent review.
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
