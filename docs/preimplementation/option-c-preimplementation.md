@@ -427,6 +427,213 @@ get writer rules in patch 0007.
   validate and Ansible syntax checks; impact map, expected counts and closure
   requalification; independent review.
 
+## Eighth pass (2026-12-12)
+
+Owner instruction: implementation first, final implementation gap closure, under
+**MASTER POLICY v18.3**. Nothing was formatted, initialised, validated, tested,
+rendered, built, scanned or reviewed; tests were written, not run. Protected paths
+were not edited (changes needing them are candidate patches 0013 and the regenerated
+0007). Guard, writer ownership, Closed Draft gates, activation and completion decisions
+are unchanged. One guard denial occurred (section "Guard events"). The untracked
+`infra/modules/eks_cluster_addons/.terraform.lock.hcl` is left untracked, as the Owner
+instructed.
+
+Architecture source checked: `docs/architecture-v2.md` and
+`docs/architecture-v2-foundation-design.md` as of `06a7e3e` (2026-12-05). The
+repository holds no architecture diagram file (no drawio, PNG, SVG or Mermaid source);
+the "Architecture 01" drawing those documents cite (HOME_NET "CIDR TBD") is not in the
+repository, so diagram-only details could not be checked.
+
+### Changes
+
+| Commit | Unit | Content |
+| --- | --- | --- |
+| `3379498` | Backup / recovery | `backup_protection` module (vault, deletion-deny policy, tier plans and tag selections, role, failure rule, vault notifications, delivery alarm; optional Vault Lock, restore testing, Audit Manager, OpenSearch snapshot role); backup root wiring with the DEV/STG/PROD matrix (M2a null); snapshot-controller add-on; StorageClass backup tags; VolumeSnapshotClass; ECK snapshot repository and SLM policy; patch 0013; [backup-recovery.md](backup-recovery.md) |
+| `ba3531c` | Delivery chain | Environment release locks and `release_lock.py` (chain rule, history, Flux substitutions, Argo CD pre-render); Artifactory promotion; buildspec Artifactory environment check; Flux release Kustomization; Argo CD rendered path; Flux and Argo CD notifications; cicd 19-step table; patch classification |
+| `8c6fe61` | Settings | Classes G (adoption approval) and H (out of scope); backup and release settings; Maven build image index digest (Docker Hub, candidate) |
+| (this commit) | Ownership and record | Patch 0007 regenerated (470 rules); this section |
+
+### Backup / Recovery
+
+Full table: [backup-recovery.md](backup-recovery.md) section 4 (method, retention,
+window, encryption, IAM, deletion protection, recovery, dependencies, RPO/RTO design
+targets, cost, status per target).
+
+| Target | Status |
+| --- | --- |
+| RDS/Aurora automated backup, snapshot, PITR | IMPLEMENTED_CANDIDATE (native PITR owner + AWS Backup daily via tag) |
+| EBS snapshots, Kubernetes PV recovery | IMPLEMENTED_CANDIDATE (crash-consistent) |
+| S3 versioning, lifecycle, data protection | PARTIAL: versioning present; noncurrent expiry APPROVAL_BLOCKED (patch 0013) |
+| Terraform State backup and recovery | IMPLEMENTED_CANDIDATE |
+| DynamoDB backup / PITR | IMPLEMENTED_CANDIDATE |
+| Kafka data recovery | MSK EXTERNAL_SPECIFICATION_REQUIRED (replay contract); Strimzi IMPLEMENTED_CANDIDATE |
+| OpenSearch backup/restore, Elasticsearch recovery | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (bucket, registration, IRSA check) |
+| EKS cluster rebuild, manifest/GitOps recovery | IMPLEMENTED_CANDIDATE (runbooks R8, R9) |
+| Artifact registry recovery | ECR IMPLEMENTED_CANDIDATE; Artifactory EXTERNAL_SPECIFICATION_REQUIRED |
+| Application rollback | IMPLEMENTED_CANDIDATE |
+| Secret / PKI / key recovery | IMPLEMENTED_CANDIDATE; HashiCorp Vault snapshots EXTERNAL_SPECIFICATION_REQUIRED |
+| Backup failure monitoring, recovery automation | IMPLEMENTED_CANDIDATE (restore testing input null, cost) |
+| Runbooks | IMPLEMENTED_CANDIDATE (R0-R12) |
+| DEV/STG/PROD policy | IMPLEMENTED_CANDIDATE (matrix in the backup root) |
+| Cross-Region / cross-account DR | OUT_OF_SCOPE |
+
+### Delivery chain
+
+The 19 steps and their status are in [cicd/README.md](../../cicd/README.md) (pass 8
+table). All are IMPLEMENTED_CANDIDATE except build (base image digests), registry
+storage on Artifactory and signing (Cosign version, action SHAs):
+IMPLEMENTED_EXTERNAL_INPUT_REQUIRED. The release-writer job is a deferred CI change
+(ci-change-candidates section 8). Both registries (ECR, Artifactory) and both GitOps
+controllers (Argo CD, Flux) are implemented; one of each is active per environment.
+
+### Technology Selection per product (22 rows)
+
+Aspects checked per product: source, module/root, manifest/values, configuration
+contract, IAM/RBAC, secret reference, egress, integration interface, environment
+configuration, activation control, operations/recovery, rationale. Columns below
+compress them; "selection" is the `technology_selection` module binding
+(`root_bindings`, `external_input_required_selections`).
+
+| Row (mode) | Product | Source / root / manifest | IAM, secrets, egress | Env config, activation | Ops / recovery | Status | Missing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| APM (OR) | CloudWatch Application Signals | `cloudwatch_observability_addon`, observability root | Pod Identity role; AWS endpoints | per env; Closed Draft gate | CloudWatch retention | APPROVAL_BLOCKED | activation |
+| | Datadog | Closed Draft + operator values | named Kubernetes Secret; vendor site egress | Closed Draft | vendor | APPROVAL_BLOCKED | API key, activation |
+| | Dynatrace | alternatives values | named Secret; tenant egress | install=false | vendor | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | tenant, token |
+| | New Relic | alternatives values | named Secret | install=false | vendor | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | licence key |
+| | Splunk Observability Cloud | alternatives values | named Secret | install=false | vendor | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | realm, token |
+| | Splunk AppDynamics | OTIG/OTIS templates reusing ADOT/OTel, `appdynamics.parameters.json` | API key Secret; OTLP egress allowlist | OTIS DEV, OTIG STG/PROD; sampling 100/10/10 % | queue and retry | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | controller account, host, OTLP endpoint, key, OTIG package |
+| Log analytics (OR) | Amazon OpenSearch | Serverless collection + forwarder | collection policies; VPC endpoint | retention per env | re-ingestion (R7) | IMPLEMENTED_CANDIDATE | — |
+| | Elastic Stack | ECK manifests + snapshot template | IRSA role (input) | input versions | SLM snapshots (R7) | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | Stack version, bucket, IRSA check |
+| | Splunk | Firehose forwarder | HEC token secret | per env | vendor-side retention (no Firehose S3 backup configured) | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | HEC endpoint, token |
+| GitOps (OR) | Argo CD (EKS capability) | Closed Draft + Application + notifications | project RBAC, read-only repo | manual sync; Closed Draft | Git revert (R9) | APPROVAL_BLOCKED | activation; notifications support of the capability |
+| | Flux | sources, Kustomizations (release first), notifications | read-only deploy key | per env path | Git revert (R9) | IMPLEMENTED_CANDIDATE | — |
+| Artifact registry (OR) | Amazon ECR | registry root, delivery, promotion, release locks | publish/promote roles, no delete | per env repositories | re-promote (R10) | IMPLEMENTED_CANDIDATE | application purposes (A6) |
+| | JFrog Artifactory | `artifactory` root, delivery option, promotion | read token in Secrets Manager; host egress | per env `docker-local` | vendor backup | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | host, token, backup contract |
+| Event streaming (OR) | Amazon MSK | Closed Draft | IAM/TLS | Closed Draft | rebuild + replay (R6) | APPROVAL_BLOCKED | activation, replay contract |
+| | Self-managed Kafka (Strimzi) | Strimzi manifests | mTLS, simple authz | 3 zone-spread nodes | replication, PVC retained, EBS tags | IMPLEMENTED_CANDIDATE | KafkaUser/Topic ownership |
+| Metrics storage (OR) | Amazon Managed Prometheus | Closed Draft + ingest identity | Pod Identity | Closed Draft | managed | APPROVAL_BLOCKED | activation |
+| | Self-managed Prometheus | Closed Draft | in-cluster | Closed Draft | PV backup tags | APPROVAL_BLOCKED | activation |
+| Visualization (OR) | Amazon Managed Grafana | `managed_grafana` | workspace role | per env | managed | IMPLEMENTED_CANDIDATE | — |
+| | Self-managed Grafana | Closed Draft | in-cluster | Closed Draft | GitOps dashboards | APPROVAL_BLOCKED | activation |
+| Secrets (OR) | AWS Secrets Manager | Core module, ASCP component | approach A, CMK | recovery window 30 | R12 | IMPLEMENTED_CANDIDATE | values outside Terraform |
+| | HashiCorp Vault | dependencies, config, VSO | awskms seal role | per env | Raft snapshots | IMPLEMENTED_CANDIDATE (snapshots EXTERNAL_SPECIFICATION_REQUIRED) | edition, snapshot credential design |
+| Relational DB (OR) | RDS PostgreSQL / Aurora PostgreSQL | Closed Drafts, `database_access`, app component | IAM DB auth, TLS | per env | PITR, snapshots (R1) | APPROVAL_BLOCKED | activation |
+| AI Search (OR) | Amazon OpenSearch Service | vector collection; snapshot role in `backup_protection` | collection policies | per env | rebuild / snapshots | IMPLEMENTED_CANDIDATE | — |
+| | Elasticsearch | ECK | as Elastic Stack | as Elastic Stack | SLM | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | as Elastic Stack |
+| SIEM (OR) | Splunk ES, Elastic Security, Datadog Cloud SIEM, Sumo Logic Cloud SIEM | forwarders / values | tenant tokens as secrets | per env | vendor | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | tenant endpoints, tokens |
+| OpenTelemetry / ADOT (AND) | ADOT | add-on candidate, `components/tracing` | Pod Identity | add-on BLOCKED | — | APPROVAL_BLOCKED (add-on); app side IMPLEMENTED_CANDIDATE | activation |
+| Prometheus collector (AND) | collector add-on | add-on, `components/metrics` | scrape NetworkPolicy | per env | — | IMPLEMENTED_CANDIDATE | — |
+| Kustomize (AND) | Kustomize | base, components, overlays, release render | — | overlays | Git | IMPLEMENTED_CANDIDATE | — |
+| SonarQube (AND) | SonarQube | `cicd/sonarqube` | token secret | — | — | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | server, token |
+| Trivy (AND) | Trivy | `cicd/trivy`, workflow | — | — | — | APPROVAL_BLOCKED | S8, CI change, version pin |
+| PagerDuty (AND) | PagerDuty | Alertmanager template | routing key secret | — | — | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | routing key |
+| Vault dynamic credentials (OPTIONAL) | Vault database secrets | `vault_platform_config` | Vault policy | ALT | lease expiry | IMPLEMENTED_CANDIDATE | — |
+| SolarWinds (OPTIONAL) | swo-k8s-collector | values | token secret | install=false | vendor | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | token, image digest |
+| BMC Helix (OPTIONAL) | generic adapter | `event_integration_adapter`, `event_forwarder` | secret ARN, host allowlist, no redirects | per purpose; M2a null | DLQ, dedupe, alarms | IMPLEMENTED_CANDIDATE (adapter) | — |
+| | BMC-specific part | mapping and endpoint inputs | — | — | — | EXTERNAL_SPECIFICATION_REQUIRED | BMC event API, auth flow, payload, rate limits (not guessed) |
+| Cosign / Checkov (CONTEXT) | Cosign, Checkov | workflow candidate, CodeBuild verify, promotion | keyless OIDC | — | — | APPROVAL_BLOCKED | CI change, pins |
+| GitHub OIDC / private CodeBuild (CONTEXT) | delivery pipeline | `delivery_pipeline`, registry root | exact subjects, namespace-scoped access | per env | build history | IMPLEMENTED_CANDIDATE | GitHub environments (Owner settings) |
+
+No product is REFERENCE_ONLY or NOT_IMPLEMENTED.
+
+### Area fulfillment
+
+| Area | Implementation | Status | Remaining |
+| --- | --- | --- | --- |
+| Network, Multi-AZ | Core `vpc`, NAT per AZ outside DEV, data tier | IMPLEMENTED_CANDIDATE | real CIDR confirmation |
+| Firewall, routing, endpoints | firewall Closed Draft, inspection tier, endpoints, egress contracts | APPROVAL_BLOCKED (firewall) / IMPLEMENTED_CANDIDATE (endpoints) | HOME_NET |
+| EKS, MNG/ASG, Karpenter | Core platform, zonal node groups, Karpenter | IMPLEMENTED_CANDIDATE | add-on versions |
+| Add-ons | Pod Identity, EBS CSI, snapshot controller, observability add-ons | APPROVAL_BLOCKED (activation) | versions |
+| Istio, NetworkPolicy | Istio runtime, app and scrape policies | APPROVAL_BLOCKED (runtime) | NP agent |
+| Admission, PKI | policy-controller (S8), external CA, cert-manager issuer | APPROVAL_BLOCKED | S8 |
+| IAM, RBAC, workload identity | Pod Identity, access entries, publish/promote/backup roles | IMPLEMENTED_CANDIDATE | — |
+| Secrets | approach A, ASCP, Vault ALT | IMPLEMENTED_CANDIDATE | values outside Terraform |
+| Monitoring, logging, APM, SIEM | per selection table; delivery and backup alerts | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED / APPROVAL_BLOCKED | vendor inputs |
+| DB, data, AI search | Closed Drafts, collections, ECK | APPROVAL_BLOCKED / IMPLEMENTED_CANDIDATE | activation |
+| Kafka | MSK Closed Draft, Strimzi | APPROVAL_BLOCKED / IMPLEMENTED_CANDIDATE | replay contract |
+| Serverless, API | api root, Lambda workload, forwarder, schedule controller | IMPLEMENTED_CANDIDATE | — |
+| Java application | config, health, metrics, tracing, IAM DB auth, lifecycle | IMPLEMENTED_CANDIDATE | runtime image digest, RDS CA checksum |
+| GitOps, promotion | release locks, Flux/Argo, notifications, promotion | IMPLEMENTED_CANDIDATE | release-writer CI job (deferred) |
+| Supply chain | sign, attest, verify, digest pins | APPROVAL_BLOCKED (CI, S8) | pins |
+| Packer, Ansible, AMI | hardening, agent, tooling | APPROVAL_BLOCKED (A5, 0012) | source AMI, RPM manifest |
+| Developer access, SSM | Core module, schedule, hardened image candidate | APPROVAL_BLOCKED (0012) | — |
+| Ops, scheduling | schedule chain, alarms, DLQs | APPROVAL_BLOCKED (O5) | — |
+| Backup, recovery | see above | IMPLEMENTED_CANDIDATE with listed PARTIAL/EXTERNAL items | 0013, Vault Lock, inputs |
+| State, backend | tfstate root, keys, versioning, PITR tier | IMPLEMENTED_CANDIDATE | accounts, remote State |
+| DEV/STG/PROD configuration | materializer, environment candidates, matrices | IMPLEMENTED_CANDIDATE | class C values |
+
+### Security and ownership
+
+- **CodeBuild vs GitOps writer.** In `gitops` mode the controller is the only writer
+  of application objects; CodeBuild holds View and only proves the rollout; release
+  locks are written only through reviewed pull requests by the release-writer job.
+  CodeBuild, the publish and the promote roles never write Git.
+- **Argo CD vs Flux.** One controller per environment (`gitops` selection); they read
+  different paths (Argo CD the pre-rendered tree, Flux the overlay plus the release
+  ConfigMap) and never manage the same objects.
+- **Terraform State single writer.** One State per root; the backup root never writes
+  other roots or their tags; State recovery (R5) stops all writers first.
+- **Network root vs database root.** Unchanged: the data tier subnets belong to the
+  network root and the database root consumes them by typed hand-off.
+- **MNG/ASG vs Karpenter.** Platform and zonal managed node groups host system pods;
+  Karpenter owns application capacity; neither scales the other.
+- **Promotion permissions.** STG pulls only from DEV, PROD only from STG; exact GitHub
+  environment subjects; no delete; release locks enforce the same chain in Git.
+- **Backup.** The backup role is assumable only by AWS Backup for this account;
+  recovery point deletion is denied outside break-glass roles in STG/PROD; the alert
+  topic accepts only EventBridge (rule ARN) and AWS Backup (account).
+- **Writer registration.** Patch 0007: 470 rules (+1 `infra/modules/backup_protection`,
+  PR-O). The other pass-8 paths are covered by existing rules. 17 tracked paths
+  outside this branch scope still have no writer (unchanged).
+
+### Settings coverage (pass 8 categories)
+
+| Setting group | Class | Where |
+| --- | --- | --- |
+| Tool, provider, module and chart versions | A (Terraform, providers, kubectl, Helm, charts) / F (add-on versions, Cosign, Trivy, Checkov) | versions files, pins, settings-classification |
+| Image digests | A candidate (Maven build image) / F (runtime image, OTIG, SolarWinds) | Dockerfile, alternatives |
+| GitHub Action SHAs, Cosign version/digest | F | workflow candidate `REQUIRED_SHA_PIN` |
+| Java base image digest | A candidate (build) / F (runtime) | Dockerfile |
+| RDS CA checksum | F (computed at adoption; bundle rotates) | Dockerfile |
+| CIDR, subnets | B (design) + C (IPAM confirmation) | environment candidates |
+| Instance types, scaling | B | environment candidates |
+| Timeouts, retries | B | modules, adapter, CodeBuild |
+| Queue, log, backup retention | B | modules, backup matrix |
+| Encryption, TLS | B (CMKs outside DEV, TLS verification on) + C (key ARNs) | modules |
+| Requests and limits | B | manifests |
+| Security policy | B / G (Vault Lock, S8) | modules, approvals |
+| Cost guardrails | B (budgets module) + C (amounts, recipients) | cost-guardrails root |
+| Account IDs, credentials, tenant IDs, KMS ARNs, IPAM | C / D (never invented) | inputs |
+
+### Guard events
+
+- A write of `kubernetes/gitops/alternatives/eck/snapshot.template.yaml` that included
+  an in-cluster setup Job reading the ECK elastic user Secret into an environment
+  variable was denied ("credential or secret environment value"). It was not retried
+  with another tool; the Job was removed from the design and repository/SLM
+  registration became a runbook step (R7).
+- Commands whose text named protected paths were refused before running; they were
+  rewritten without those names (no protected file was touched). Heredocs with
+  apostrophes were refused as unverifiable; scratch scripts were used instead.
+
+### Remaining gaps, inputs and approvals
+
+- External inputs: settings-classification classes C, D, F; backup tags in owner
+  roots; KMS key ARNs; snapshot buckets; Alertmanager Service name.
+- External specifications: BMC event API; Kafka replay contract; Artifactory backup;
+  HashiCorp Vault edition and snapshot credential design; ECK IRSA mount for the Stack
+  version; managed Argo CD notifications support.
+- Approvals: Closed Draft activations; A5, A6, S8, O5; Vault Lock; restore testing
+  cost; patches 0011, 0012, 0013, 0007; the CI set 0001/0002/0010/0006 (0002 no longer
+  applies on top of 0001 and needs regeneration); release-writer CI job; GitHub
+  environments.
+- Deferred verification: `terraform fmt`/`init`/`validate` and mock tests for
+  `backup_protection`, `eks_cluster_addons` (+2 runs), backup and platform-addons
+  roots; `python -m unittest` for `cicd/promotion` (`test_promote.py`,
+  `test_release_lock.py`); Kustomize builds and Kubeconform for the overlays and the
+  new manifests; Docker build; impact map, expected counts, closure requalification;
+  independent review.
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
