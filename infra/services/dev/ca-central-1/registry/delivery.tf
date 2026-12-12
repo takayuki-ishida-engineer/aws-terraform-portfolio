@@ -60,6 +60,8 @@ variable "delivery" {
     }))
     # Pass 10: image mirror workflow role (exact image-mirror-<env> subjects).
     mirror_subjects = optional(list(string))
+    # Pass 10: read-only verify role of the release-lock workflow (release-<env>).
+    release_verify_subjects = optional(list(string))
   })
   default = null
   validation {
@@ -82,19 +84,20 @@ module "delivery" {
   source   = "../../../../modules/delivery_pipeline"
   for_each = var.delivery == null ? {} : { this = var.delivery }
 
-  expected_scope         = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
-  name_prefix            = local.name_prefix
-  github_oidc            = each.value.github_oidc
-  ecr_repository_arns    = each.value.ecr_repository_arns
-  network                = each.value.network
-  eks                    = each.value.eks
-  signature_identity     = each.value.signature_identity
-  notification_topic_arn = each.value.notification_topic_arn
-  codebuild              = each.value.codebuild
-  promotion              = each.value.promotion
-  artifactory            = each.value.artifactory
-  mirror                 = each.value.mirror_subjects == null ? null : { subjects = each.value.mirror_subjects, repository_arns = local.mirror_repository_arns }
-  tags                   = var.tags
+  expected_scope          = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
+  name_prefix             = local.name_prefix
+  github_oidc             = each.value.github_oidc
+  ecr_repository_arns     = each.value.ecr_repository_arns
+  network                 = each.value.network
+  eks                     = each.value.eks
+  signature_identity      = each.value.signature_identity
+  notification_topic_arn  = each.value.notification_topic_arn
+  codebuild               = each.value.codebuild
+  promotion               = each.value.promotion
+  artifactory             = each.value.artifactory
+  mirror                  = each.value.mirror_subjects == null ? null : { subjects = each.value.mirror_subjects, repository_arns = local.mirror_repository_arns }
+  release_verify_subjects = each.value.release_verify_subjects
+  tags                    = var.tags
 }
 
 output "delivery" {
@@ -109,5 +112,6 @@ output "delivery" {
     promotion_source        = module.delivery["this"].promotion_source_environment
     egress_requirements     = module.delivery["this"].egress_requirements
     github_mirror_role_arn  = module.delivery["this"].github_mirror_role_arn
+    github_release_role_arn = module.delivery["this"].github_release_verify_role_arn
   }, null)
 }

@@ -1,0 +1,78 @@
+diff --git a/kubernetes/platform-bootstrap/inventory.json b/kubernetes/platform-bootstrap/inventory.json
+index 4f7e8f8..579af46 100644
+--- a/kubernetes/platform-bootstrap/inventory.json
++++ b/kubernetes/platform-bootstrap/inventory.json
+@@ -5,9 +5,54 @@
+   "workloads_contract": "kubernetes/gitops/projects/m2a-workloads.json",
+   "bootstrap_boundary": "kubernetes/platform-bootstrap/policies/m2a-bootstrap-boundary.json",
+   "workload_resource_kinds": [
+-    {"group": "", "kind": "ConfigMap"},
+-    {"group": "", "kind": "Service"},
+-    {"group": "apps", "kind": "Deployment"}
++    {
++      "group": "",
++      "kind": "ConfigMap"
++    },
++    {
++      "group": "",
++      "kind": "Service"
++    },
++    {
++      "group": "",
++      "kind": "ServiceAccount"
++    },
++    {
++      "group": "apps",
++      "kind": "Deployment"
++    },
++    {
++      "group": "batch",
++      "kind": "CronJob"
++    },
++    {
++      "group": "autoscaling",
++      "kind": "HorizontalPodAutoscaler"
++    },
++    {
++      "group": "policy",
++      "kind": "PodDisruptionBudget"
++    },
++    {
++      "group": "networking.k8s.io",
++      "kind": "NetworkPolicy"
++    },
++    {
++      "group": "networking.istio.io",
++      "kind": "VirtualService"
++    },
++    {
++      "group": "security.istio.io",
++      "kind": "AuthorizationPolicy"
++    },
++    {
++      "group": "monitoring.coreos.com",
++      "kind": "PodMonitor"
++    },
++    {
++      "group": "secrets-store.csi.x-k8s.io",
++      "kind": "SecretProviderClass"
++    }
+   ],
+   "automatic_sync": false,
+   "registration_effect": "none"
+diff --git a/kubernetes/gitops/projects/m2a-workloads.json b/kubernetes/gitops/projects/m2a-workloads.json
+index 89f69be..c9ac157 100644
+--- a/kubernetes/gitops/projects/m2a-workloads.json
++++ b/kubernetes/gitops/projects/m2a-workloads.json
+@@ -3,7 +3,10 @@
+   "status": "BLOCKED",
+   "project": "workloads",
+   "cluster_scoped_owner": "protected-bootstrap",
+-  "allowed_workload_namespaces": null,
++  "allowed_workload_namespaces": [
++    "${project}-app",
++    "${project}-data"
++  ],
+   "source_artifact_digest": null,
+   "auto_sync": false
+ }

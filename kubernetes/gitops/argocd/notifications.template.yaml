@@ -1,7 +1,7 @@
 # Pre-implementation manifest (local branch asset, pass 8), gitops = Argo CD:
 # deployment notifications (chain step 17) through Argo CD notifications. Sync
-# failures and degraded health of subscribed Applications (annotations in
-# application-sample-api.template.yaml) are posted to the in-cluster Alertmanager v2
+# failures and degraded health of subscribed Applications (annotations written by
+# scripts/platform-bootstrap/render_workloads.py) are posted to the in-cluster Alertmanager v2
 # alerts API, which routes to the Alertmanager SNS receiver topic.
 # Adoption items: whether the managed EKS Argo CD capability accepts a customer
 # argocd-notifications-cm (otherwise use a self-managed Argo CD or the EventBridge

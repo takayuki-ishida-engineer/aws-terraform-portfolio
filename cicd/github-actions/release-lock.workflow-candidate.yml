@@ -1,0 +1,190 @@
+# Pre-implementation workflow CANDIDATE (pass 10, local branch asset). Not active: it
+# lives outside .github/workflows, never runs, and adopting it is a CI change (high-risk,
+# Full CI required, separate Owner decision). Nothing in this pass runs it, creates its
+# GitHub App, or opens a release pull request.
+#
+# The only writer of the environment release locks
+# (kubernetes/apps/sample-api/releases/<env>.json) and of the Argo CD pre-rendered tree
+# (releases/rendered/<env>/). Build and promotion jobs never write the repository.
+#
+# Chain: image-supply-chain (DEV build, sign, attest) or its promote job (STG/PROD copy
+# of the same digest) -> this workflow records the digest (or rolls back to an approved
+# one) on a new branch and opens a pull request -> required CI, independent review,
+# Branch Protection and the Owner's approval -> squash merge -> Argo CD manual sync of
+# the reviewed commit (AppProject "workloads": no automated sync).
+#
+# Controls:
+# - main only; GitHub environment release-<env> with required reviewers;
+#   concurrency release-lock-<env> (one writer per environment, queued, never cancelled).
+# - The default GITHUB_TOKEN stays read-only. The branch push and the pull request use a
+#   GitHub App installation token limited to this repository with contents:write and
+#   pull-requests:write (a GITHUB_TOKEN pull request would not trigger the required CI).
+#   The App and its private key are external dependencies, not created here.
+# - File allowlist: release_lock.py check-paths refuses any staged path other than
+#   releases/<env>.json and releases/rendered/<env>/**.yaml.
+# - Rollback only to a digest already released in that environment (release_lock.py
+#   rollback); STG/PROD rollback targets must still be released in the lower environment.
+# - The digest's signature is verified with the admission identity before it is recorded.
+# - No direct main update, no merge, no auto-merge, no force push.
+#
+# REQUIRED_SHA_PIN / REQUIRED_VERSION_PIN mark pins that are filled at adoption.
+name: Release lock (candidate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment whose release lock changes"
+        required: true
+        type: choice
+        options: [dev, stg, prod]
+      action:
+        description: "release: record image_ref; rollback: release digest again from this environment's history"
+        required: true
+        type: choice
+        options: [release, rollback]
+      image_ref:
+        description: "release: digest reference in this environment's repository"
+        required: false
+        default: ""
+        type: string
+      digest:
+        description: "rollback: sha256 digest from this environment's release history"
+        required: false
+        default: ""
+        type: string
+      git_commit:
+        description: "release in DEV: source commit the image was built from"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-lock-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  COSIGN_VERSION: "REQUIRED_VERSION_PIN"
+  SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-supply-chain.yml@refs/heads/main
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
+  LOCK_DIR: kubernetes/apps/sample-api/releases
+
+jobs:
+  write-release-lock:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release-${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Validate inputs
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          ACTION: ${{ inputs.action }}
+          IMAGE_REF: ${{ inputs.image_ref }}
+          DIGEST: ${{ inputs.digest }}
+          GIT_COMMIT: ${{ inputs.git_commit }}
+        run: |
+          if [[ "${ACTION}" == "release" ]]; then
+            [[ "${IMAGE_REF}" =~ ^[0-9]{12}\.dkr\.ecr\.ca-central-1\.amazonaws\.com/[a-z0-9-]+-${TARGET_ENVIRONMENT}-ecr-[a-z0-9-]+@sha256:[0-9a-f]{64}$ ]] \
+              || { echo "image_ref must be a digest reference in the ${TARGET_ENVIRONMENT} repository"; exit 1; }
+            if [[ "${TARGET_ENVIRONMENT}" == "dev" ]]; then [[ "${GIT_COMMIT}" =~ ^[0-9a-f]{40}$ ]] || { echo "git_commit required"; exit 1; }; fi
+          else
+            [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "digest invalid"; exit 1; }
+          fi
+      - name: Install Cosign (pinned, checksum verified)
+        uses: sigstore/cosign-installer@REQUIRED_SHA_PIN
+        with:
+          cosign-release: v${{ env.COSIGN_VERSION }}
+      - name: Configure AWS credentials (GitHub OIDC, read-only verify role)
+        uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
+        with:
+          role-to-assume: ${{ vars.ECR_RELEASE_VERIFY_ROLE_ARN }}
+          aws-region: ca-central-1
+          role-session-name: release-lock-verify
+      - name: Record or roll back (offline tool), validate the chain
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          ACTION: ${{ inputs.action }}
+          IMAGE_REF: ${{ inputs.image_ref }}
+          DIGEST: ${{ inputs.digest }}
+          GIT_COMMIT: ${{ inputs.git_commit }}
+        run: |
+          if [[ "${ACTION}" == "release" ]]; then
+            python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" record \
+              --environment "${TARGET_ENVIRONMENT}" --image-ref "${IMAGE_REF}" \
+              --git-commit "${GIT_COMMIT}" --signature-identity "${SIGNER_IDENTITY}" > /dev/null
+          else
+            python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" rollback \
+              --environment "${TARGET_ENVIRONMENT}" --digest "${DIGEST}" > /dev/null
+          fi
+          python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" validate
+      - name: Verify the released digest's signature and attestations
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          ref="$(jq -r .image.ref "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          registry="${ref%%/*}"
+          aws ecr get-login-password --region ca-central-1 | cosign login "${registry}" --username AWS --password-stdin
+          cosign verify --certificate-identity "${SIGNER_IDENTITY}" --certificate-oidc-issuer "${SIGNER_ISSUER}" "${ref}" > /dev/null
+          for type in cyclonedx vuln; do
+            cosign verify-attestation --type "${type}" --certificate-identity "${SIGNER_IDENTITY}" \
+              --certificate-oidc-issuer "${SIGNER_ISSUER}" "${ref}" > /dev/null
+          done
+      - name: Pre-render the Argo CD tree from the lock
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          # Reviewed non-secret settings (settings.example.json keys), per environment.
+          RELEASE_SETTINGS_JSON: ${{ vars.RELEASE_SETTINGS_JSON }}
+          RELEASE_DATABASE: ${{ vars.RELEASE_DATABASE }}
+        run: |
+          settings="$(mktemp)"; printf '%s' "${RELEASE_SETTINGS_JSON}" > "${settings}"
+          rm -rf "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}"
+          database=(); [[ "${RELEASE_DATABASE}" == "true" ]] && database=(--database)
+          python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" render \
+            --environment "${TARGET_ENVIRONMENT}" --settings "${settings}" "${database[@]}" \
+            --out "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" > /dev/null
+          rm -f "${settings}"
+      - name: Stage exactly the allowed paths
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          git add -- "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json" "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}"
+          mapfile -t changed < <(git diff --cached --name-only)
+          python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" check-paths \
+            --environment "${TARGET_ENVIRONMENT}" "${changed[@]}"
+          [[ -z "$(git status --porcelain --untracked-files=all | grep -v '^[AM] ')" ]] || { echo "unexpected working tree change"; exit 1; }
+      - name: GitHub App token (this repository; contents and pull requests write)
+        id: app-token
+        uses: actions/create-github-app-token@REQUIRED_SHA_PIN
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Commit to a new release branch and open a pull request (never merge)
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          digest="$(jq -r .image.digest "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          branch="release/${TARGET_ENVIRONMENT}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name "release-lock[bot]"
+          git config user.email "release-lock@users.noreply.github.com"
+          git switch -c "${branch}"
+          git commit -m "release(${TARGET_ENVIRONMENT}): ${ACTION} ${digest}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}:${branch}"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls" -f base=main -f head="${branch}" \
+            -f title="release(${TARGET_ENVIRONMENT}): ${ACTION} ${digest}" \
+            -f body="Release lock change by ${GITHUB_WORKFLOW} run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}. Paths limited by release_lock.py check-paths. Merge only after required CI, independent review and Owner approval." > /dev/null

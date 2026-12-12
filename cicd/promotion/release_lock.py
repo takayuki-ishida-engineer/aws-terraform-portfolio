@@ -22,6 +22,12 @@ Commands (all offline; no registry, cloud or cluster call):
                 settings) for kubernetes/gitops/flux/kustomizations.template.yaml
   render        pre-render base, components and the environment overlay with the same
                 values for Argo CD (Argo CD does not expand ${var})
+  rollback      (pass 10) release a digest from the environment's own history again:
+                only an image that was already approved and released there, and for
+                STG/PROD still released in the lower environment
+  check-paths   (pass 10) refuse a release change that touches any file other than
+                releases/<env>.json and releases/rendered/<env>/**; the release writer
+                workflow runs it on the staged diff before it opens the pull request
 """
 import argparse
 import datetime
@@ -142,6 +148,15 @@ def validate(locks):
     return sorted(errors)
 
 
+def history_entry(lock):
+    """The current image of lock as a history item; DEV keeps its build source for rollback."""
+    item = {"ref": lock["image"]["ref"], "digest": lock["image"]["digest"],
+            "released_at": lock["image"].get("released_at")}
+    if lock.get("environment") == "dev" and lock.get("source"):
+        item["source"] = lock["source"]
+    return item
+
+
 def record(locks, environment, ref, source=None, now=None):
     """Return a new lock for environment with ref released; the old image moves to history."""
     if environment not in ENVIRONMENTS:
@@ -153,8 +168,7 @@ def record(locks, environment, ref, source=None, now=None):
     if current.get("image"):
         if current["image"]["digest"] == m["digest"]:
             raise ReleaseError("already_released")
-        history.insert(0, {"ref": current["image"]["ref"], "digest": current["image"]["digest"],
-                           "released_at": current["image"].get("released_at")})
+        history.insert(0, history_entry(current))
     new = {"schema": SCHEMA, "status": "RELEASED", "environment": environment, "registry": registry,
            "purpose": m["purpose"], "image": {"ref": ref, "digest": m["digest"], "released_at": released_at},
            "promoted_from": None if environment == "dev" else {"environment": ORDER[environment], "digest": m["digest"]},
@@ -165,6 +179,61 @@ def record(locks, environment, ref, source=None, now=None):
     if problems:
         raise ReleaseError(",".join(problems))
     return new
+
+
+def rollback(locks, environment, digest, now=None):
+    """Return a new lock for environment that releases digest again from its own history.
+
+    Rollback never introduces a new artifact: the digest must be a previous release of
+    this environment (already reviewed, signed and approved there). The current image
+    moves to history, and the result passes the same chain validation as record.
+    """
+    if environment not in ENVIRONMENTS:
+        raise ReleaseError("environment")
+    current = locks.get(environment) or {}
+    if not current.get("image"):
+        raise ReleaseError("nothing_to_roll_back")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest or ""):
+        raise ReleaseError("digest")
+    if current["image"]["digest"] == digest:
+        raise ReleaseError("already_released")
+    previous = [item for item in current.get("history", []) if item.get("digest") == digest]
+    if not previous:
+        raise ReleaseError("rollback_target_not_in_history")
+    target = previous[0]
+    source = None
+    if environment == "dev":
+        source = target.get("source")
+        if not source:
+            raise ReleaseError("rollback_source_unknown")
+    released_at = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    history = [history_entry(current)] + [item for item in current["history"] if item.get("digest") != digest]
+    new = {"schema": SCHEMA, "status": "RELEASED", "environment": environment, "registry": current["registry"],
+           "purpose": current["purpose"], "image": {"ref": target["ref"], "digest": digest, "released_at": released_at},
+           "promoted_from": None if environment == "dev" else {"environment": ORDER[environment], "digest": digest},
+           "source": source, "history": history[:HISTORY_LIMIT]}
+    candidate = dict(locks)
+    candidate[environment] = new
+    problems = [e for e in validate(candidate) if e.startswith(environment + ":")]
+    if problems:
+        raise ReleaseError(",".join(problems))
+    return new
+
+
+def check_paths(environment, paths, lock_dir="kubernetes/apps/sample-api/releases"):
+    """Return the paths a release change for environment may not touch (empty: allowed)."""
+    if environment not in ENVIRONMENTS:
+        raise ReleaseError("environment")
+    lock_file = lock_dir + "/" + environment + ".json"
+    rendered = lock_dir + "/rendered/" + environment + "/"
+    refused = []
+    for path in paths:
+        parts = path.split("/")
+        if not path or path.startswith("/") or any(part in ("", ".", "..") for part in parts):
+            refused.append(path)
+        elif path != lock_file and not (path.startswith(rendered) and path.endswith((".yaml", ".yml"))):
+            refused.append(path)
+    return sorted(refused)
 
 
 def settings_for(environment, settings, database):
@@ -246,6 +315,12 @@ def main(argv=None):
     rec.add_argument("--image-ref", required=True)
     rec.add_argument("--git-commit")
     rec.add_argument("--signature-identity")
+    rb = sub.add_parser("rollback")
+    rb.add_argument("--environment", required=True, choices=ENVIRONMENTS)
+    rb.add_argument("--digest", required=True)
+    cp = sub.add_parser("check-paths")
+    cp.add_argument("--environment", required=True, choices=ENVIRONMENTS)
+    cp.add_argument("paths", nargs="*", help="changed repository paths (git diff --name-only)")
     for name in ("substitutions", "render"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--environment", required=True, choices=ENVIRONMENTS)
@@ -269,6 +344,15 @@ def main(argv=None):
             (Path(args.lock_dir) / (args.environment + ".json")).write_text(json.dumps(new, indent=2) + "\n")
             print(json.dumps(new, indent=2))
             return 0
+        if args.command == "rollback":
+            new = rollback(locks, args.environment, args.digest)
+            (Path(args.lock_dir) / (args.environment + ".json")).write_text(json.dumps(new, indent=2) + "\n")
+            print(json.dumps(new, indent=2))
+            return 0
+        if args.command == "check-paths":
+            refused = check_paths(args.environment, args.paths, args.lock_dir)
+            print(json.dumps({"refused": refused}, indent=2))
+            return 1 if refused or not args.paths else 0
         settings = json.loads(Path(args.settings).read_text())
         lock = locks[args.environment]
         if args.command == "substitutions":

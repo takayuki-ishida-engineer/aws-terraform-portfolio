@@ -1,0 +1,14 @@
+{
+  "fu": "C3",
+  "status": "BLOCKED",
+  "project": "workloads",
+  "cluster_scoped_owner": "protected-bootstrap",
+  "allowed_workload_namespaces": [
+    "${project}-app",
+    "${project}-data"
+  ],
+  "source_artifact_digest": null,
+  "auto_sync": false,
+  "candidate_of": "kubernetes/gitops/projects/m2a-workloads.json",
+  "note": "Pass 10 review candidate. Not the contract: patch 0015 changes the committed file after approval; status stays BLOCKED until the Owner decides."
+}

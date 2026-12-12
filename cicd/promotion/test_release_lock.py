@@ -121,5 +121,48 @@ class Rendering(unittest.TestCase):
             self.assertNotIn("${app_image}", (Path(out) / "base" / "deployment.yaml").read_text())
 
 
+
+class RollbackAndPaths(unittest.TestCase):
+    """Pass 10 (written, not run): rollback only to approved history; release writer path allowlist."""
+
+    def released_twice(self):
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D2), {"git_commit": "b" * 40, "signature_identity": IDENTITY}, NOW)
+        return locks
+
+    def test_dev_rollback_restores_digest_and_source(self):
+        locks = self.released_twice()
+        back = rl.rollback(locks, "dev", D1, NOW)
+        self.assertEqual(back["image"]["digest"], D1)
+        self.assertEqual(back["source"]["git_commit"], COMMIT)
+        self.assertEqual(back["history"][0]["digest"], D2)
+        locks["dev"] = back
+        self.assertEqual(rl.validate(locks), [])
+
+    def test_rollback_refuses_unknown_digest(self):
+        with self.assertRaises(rl.ReleaseError):
+            rl.rollback(self.released_twice(), "dev", "sha256:" + "3" * 64, NOW)
+
+    def test_rollback_refuses_current_digest(self):
+        with self.assertRaises(rl.ReleaseError):
+            rl.rollback(self.released_twice(), "dev", D2, NOW)
+
+    def test_stg_rollback_needs_lower_release(self):
+        locks = self.released_twice()
+        locks["stg"] = rl.record(locks, "stg", ref("stg", D1, "111111111111"), now=NOW)
+        locks["stg"] = rl.record(locks, "stg", ref("stg", D2, "111111111111"), now=NOW)
+        back = rl.rollback(locks, "stg", D1, NOW)
+        self.assertEqual(back["promoted_from"], {"environment": "dev", "digest": D1})
+
+    def test_check_paths(self):
+        ok = ["kubernetes/apps/sample-api/releases/stg.json",
+              "kubernetes/apps/sample-api/releases/rendered/stg/overlays/stg/kustomization.yaml"]
+        self.assertEqual(rl.check_paths("stg", ok), [])
+        bad = ["kubernetes/apps/sample-api/releases/prod.json", ".github/workflows/x.yml",
+               "kubernetes/apps/sample-api/releases/rendered/stg/../prod/a.yaml",
+               "kubernetes/apps/sample-api/releases/rendered/stg/notes.txt"]
+        self.assertEqual(rl.check_paths("stg", bad), sorted(bad))
+
 if __name__ == "__main__":
     unittest.main()
