@@ -23,7 +23,7 @@ run "default_allowlist" {
     error_message = "Default inspection covers TLS SNI and HTTP Host."
   }
   assert {
-    condition     = aws_networkfirewall_rule_group.egress_allowlist.rule_group[0].rule_variables[0].ip_sets[0].key == "HOME_NET"
+    condition     = one(aws_networkfirewall_rule_group.egress_allowlist.rule_group[0].rule_variables[0].ip_sets).key == "HOME_NET"
     error_message = "HOME_NET must be set explicitly."
   }
   assert {

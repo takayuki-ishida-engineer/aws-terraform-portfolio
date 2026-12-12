@@ -19,7 +19,7 @@ run "sns_channel" {
     error_message = "Budget name, amount and period must follow the module contract."
   }
   assert {
-    condition     = one(aws_budgets_budget.monthly.cost_filter).values == ["user:project$test"]
+    condition     = tolist(one(aws_budgets_budget.monthly.cost_filter).values) == tolist(["user:project$test"])
     error_message = "The tag filter must use the Budgets TagKeyValue format."
   }
   assert {

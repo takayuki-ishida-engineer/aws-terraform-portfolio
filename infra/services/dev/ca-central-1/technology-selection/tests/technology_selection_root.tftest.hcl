@@ -33,7 +33,7 @@ run "kustomize_binding" {
   }
 
   assert {
-    condition     = output.root_bindings.kustomize == ["kubernetes/apps/sample-api"]
+    condition     = tolist(output.root_bindings.kustomize) == tolist(["kubernetes/apps/sample-api"])
     error_message = "Selecting Kustomize binds the sample application layout."
   }
 }

@@ -14,7 +14,7 @@ run "local_only" {
     error_message = "Without an upstream URL only the local repository is created."
   }
   assert {
-    condition     = artifactory_virtual_docker_repository.resolve.repositories == ["test-dev-docker-local"] && artifactory_virtual_docker_repository.resolve.default_deployment_repo == "test-dev-docker-local"
+    condition     = tolist(artifactory_virtual_docker_repository.resolve.repositories) == tolist(["test-dev-docker-local"]) && artifactory_virtual_docker_repository.resolve.default_deployment_repo == "test-dev-docker-local"
     error_message = "The virtual repository resolves and deploys to the local repository."
   }
   assert {
@@ -34,7 +34,7 @@ run "with_upstream_cache" {
     error_message = "The remote repository caches the upstream registry."
   }
   assert {
-    condition     = artifactory_virtual_docker_repository.resolve.repositories == ["test-dev-docker-local", "test-dev-docker-remote"]
+    condition     = tolist(artifactory_virtual_docker_repository.resolve.repositories) == tolist(["test-dev-docker-local", "test-dev-docker-remote"])
     error_message = "Local first, then the upstream cache."
   }
 }

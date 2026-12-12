@@ -107,15 +107,13 @@ resource "aws_iam_role_policy" "firehose" {
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
       Resource = var.destination_secret_arn
-    }], local.to_aoss && var.opensearch_serverless != null ? [
-    {
+      }], local.to_aoss && var.opensearch_serverless != null ? [{
       # The collection's data access policy limits the indexes and operations further.
       Sid      = "OpenSearchServerlessApi"
       Effect   = "Allow"
       Action   = ["aoss:APIAccessAll"]
       Resource = var.opensearch_serverless.collection_arn
-    },
-    {
+      }] : [], local.to_aoss && var.opensearch_serverless != null ? [{
       # Firehose VPC delivery: Firehose creates and removes its network interfaces in the
       # listed subnets (Firehose developer guide, access control for VPC destinations).
       # The describe calls do not support resource-level scoping.
@@ -125,8 +123,7 @@ resource "aws_iam_role_policy" "firehose" {
       "ec2:CreateNetworkInterface", "ec2:CreateNetworkInterfacePermission", "ec2:DeleteNetworkInterface"]
       Resource  = "*"
       Condition = { StringEquals = { "aws:RequestedRegion" = local.region } }
-    },
-  ] : []) })
+  }] : []) })
 }
 
 # --------------------------------------------------------------- delivery stream

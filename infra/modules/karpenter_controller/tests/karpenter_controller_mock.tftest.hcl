@@ -72,6 +72,14 @@ run "rejects_unexpected_region" {
 
 run "customer_managed_queue_key" {
   command = plan
+  # The controller policy embeds the queue ARN; give it a plan-time value.
+  override_resource {
+    target          = aws_sqs_queue.interruption
+    override_during = plan
+    values = {
+      arn = "arn:aws:sqs:ca-central-1:000000000000:test-dev-sqs-karpenter"
+    }
+  }
   variables {
     queue_kms_key_arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
   }

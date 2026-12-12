@@ -65,7 +65,7 @@ run "reference_only_is_listed" {
   }
 
   assert {
-    condition     = output.reference_only_selections == ["apm"]
+    condition     = tolist(output.reference_only_selections) == tolist(["apm"])
     error_message = "A selection without implementation must be listed as reference only."
   }
 }
@@ -109,7 +109,7 @@ run "tool_and_optional_bindings" {
     error_message = "SonarQube and Trivy must map to their CI/CD candidates."
   }
   assert {
-    condition     = output.root_bindings.solarwinds_observability == ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"] && length(output.root_bindings.bmc_helix) == 0
+    condition     = tolist(output.root_bindings.solarwinds_observability) == tolist(["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"]) && length(output.root_bindings.bmc_helix) == 0
     error_message = "SolarWinds maps to its values template; BMC Helix stays reference only."
   }
 }

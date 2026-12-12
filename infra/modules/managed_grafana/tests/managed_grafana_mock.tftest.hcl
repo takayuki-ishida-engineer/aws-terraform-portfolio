@@ -35,7 +35,7 @@ run "private_workspace" {
     error_message = "The workspace reaches data sources through the VPC."
   }
   assert {
-    condition     = aws_grafana_workspace.this.data_sources == ["PROMETHEUS", "CLOUDWATCH"]
+    condition     = tolist(aws_grafana_workspace.this.data_sources) == tolist(["PROMETHEUS", "CLOUDWATCH"])
     error_message = "Data sources follow the granted permissions."
   }
   assert {

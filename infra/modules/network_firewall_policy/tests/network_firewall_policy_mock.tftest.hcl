@@ -59,7 +59,7 @@ run "managed_groups_follow_customer_groups" {
     error_message = "kms_key_arn must select CUSTOMER_KMS."
   }
   assert {
-    condition     = aws_networkfirewall_firewall_policy.this.firewall_policy[0].policy_variables[0].rule_variables[0].key == "HOME_NET"
+    condition     = one(aws_networkfirewall_firewall_policy.this.firewall_policy[0].policy_variables[0].rule_variables).key == "HOME_NET"
     error_message = "home_net_cidrs must set the policy HOME_NET variable."
   }
 }

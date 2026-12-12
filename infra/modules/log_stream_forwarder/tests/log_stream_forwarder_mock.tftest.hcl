@@ -79,6 +79,14 @@ run "rejects_mismatched_configuration" {
 
 run "opensearch_serverless_destination" {
   command = plan
+  # The role policy embeds the delivery log group ARN; give it a plan-time value.
+  override_resource {
+    target          = aws_cloudwatch_log_group.firehose
+    override_during = plan
+    values = {
+      arn = "arn:aws:logs:ca-central-1:000000000000:log-group:/aws/kinesisfirehose/test-dev-firehose-logs"
+    }
+  }
   variables {
     purpose                = "logs"
     destination            = "opensearchserverless"

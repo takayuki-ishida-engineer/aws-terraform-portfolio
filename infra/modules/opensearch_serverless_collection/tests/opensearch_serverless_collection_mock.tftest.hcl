@@ -1,8 +1,10 @@
 # Pre-implementation native test candidate (not run). Mock provider only; synthetic
 # account 000000000000 and synthetic resource IDs.
 mock_provider "aws" {
+  # The network policy embeds the endpoint ID, so the mock value is needed at plan time.
   mock_resource "aws_opensearchserverless_vpc_endpoint" {
-    defaults = { id = "vpce-0123456789abcdef0" }
+    override_during = plan
+    defaults        = { id = "vpce-0123456789abcdef0" }
   }
 }
 
@@ -34,7 +36,7 @@ run "log_analytics_collection" {
     error_message = "Encryption uses the customer managed key."
   }
   assert {
-    condition     = jsondecode(aws_opensearchserverless_security_policy.network.policy)[0].AllowFromPublic == false && jsondecode(aws_opensearchserverless_security_policy.network.policy)[0].SourceVPCEs == ["vpce-0123456789abcdef0"]
+    condition     = jsondecode(aws_opensearchserverless_security_policy.network.policy)[0].AllowFromPublic == false && tolist(jsondecode(aws_opensearchserverless_security_policy.network.policy)[0].SourceVPCEs) == tolist(["vpce-0123456789abcdef0"])
     error_message = "Only the dedicated VPC endpoint may reach the collection."
   }
   assert {
