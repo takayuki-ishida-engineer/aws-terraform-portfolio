@@ -1,4 +1,4 @@
-# Settings classification (pre-implementation pass 7, local branch)
+# Settings classification (pre-implementation passes 7 and 8, local branch)
 
 Every remaining placeholder, `REQUIRED_*` pin, `TBD` and `null` in the
 pre-implementation assets falls into one of the classes below. Values that can be
@@ -15,6 +15,14 @@ changed.
 | D | External contract input (vendor endpoint, tenant, credential, licence) | Owner and vendor; secret values never pass through Terraform (approach A) |
 | E | Intentional safety null or Closed Draft activation control (M2a `== null`, `activation = BLOCKED`, `enable_* = false`) | A separate Owner activation decision; never "filled in" |
 | F | Version or digest pin that needs the official artifact and checksum at adoption | The adopting change, from the vendor release page |
+| G | Adoption approval: the value is designed, but choosing it changes risk, cost or an irreversible control (pass 8) | Owner decision |
+| H | Out of scope: deliberately not set (AGENTS.md, MASTER_POLICY section 15) | Not resolved in this portfolio |
+
+Pass 8 category names map to these classes: official specification = A; design
+decision = B; external environment input = C; external vendor specification = D and F
+(F when it is an artifact pin); adoption approval = G; intentional safety null = E;
+out of scope = H. Choosing a candidate version (A, F) is separate from formal
+supply-chain closure, which still needs the reviewed lock and checksum change.
 
 ## A. Chosen from official sources
 
@@ -26,6 +34,9 @@ changed.
 | RDS IAM token lifetime and connection renewal | token 15 min; connection reused at most 10 min | RDS IAM database authentication documentation | Same everywhere |
 | Amazon Time Sync endpoint | `169.254.169.123` | EC2 documentation | Same everywhere |
 | GitHub OIDC issuer and audience | `https://token.actions.githubusercontent.com`, `sts.amazonaws.com` | GitHub OIDC hardening guide, IAM user guide | Same everywhere |
+| Build image of the sample application (pass 8 candidate) | `maven:3.9-eclipse-temurin-21@sha256:99e61abc…f8278320` (OCI index) | hub.docker.com tag API (last_updated 2026-09-26, read 2026-12-12) | Same everywhere (built once in DEV); the tag moves, so it is re-read at adoption |
+| EBS CSI volume tags | `tagSpecification_N` `key=value` parameters | aws-ebs-csi-driver `docs/parameters.md` (read 2026-12-11) | Same; values per environment |
+| AWS Backup continuous backup retention ceiling | 35 days | AWS Backup point-in-time recovery limits | Module validation |
 | Sigstore endpoints for keyless verification | `rekor.sigstore.dev`, `fulcio.sigstore.dev`, `tuf-repo-cdn.sigstore.dev` | Sigstore public-good instance | Same everywhere (firewall allowlist input) |
 
 ## B. Chosen by design
@@ -45,6 +56,14 @@ changed.
 | Promotion | none (build here) | from DEV | from STG | Build once, promote the same digest |
 | Developer access schedule | Mon-Fri 08-19 America/Toronto (candidate) | none | none | Developer access is DEV-only |
 | Encryption keys | AWS managed / AWS owned | customer managed | customer managed | Key ownership in STG/PROD |
+| Backup daily retention (pass 8) | 7 d | 14 d | 35 d | backup-recovery.md section 3 |
+| Backup monthly retention | none | none | 365 d | Yearly look-back for PROD |
+| State bucket continuous backup | none (versioning) | 14 d | 35 d | S3 point-in-time restore |
+| Recovery point deletion deny | off | on | on | Cleanup in DEV, protection elsewhere |
+| Backup schedule / windows | 05:00 UTC, start 60 min, completion 8 h (monthly 12 h) | same | same | Outside the business-hours scheduler window |
+| Elasticsearch SLM retention | 14 d | 14 d | 35 d | Matches the snapshot tier |
+| Release history kept per environment lock | 10 | 10 | 10 | Matches Helm `--history-max 10` |
+| GitOps notifications | errors to Alertmanager | errors + release info | errors + release info | Audit trail of releases |
 
 ## C. Real-environment allocation (not invented)
 
@@ -73,10 +92,32 @@ data-warehouse, platform-addons, ops-automation, network protection, developer-a
 `m2a-ami-contract.json` (A5 BLOCKED); EventBridge Scheduler schedules created
 `DISABLED`; `allow_internet_https = false`; DEV `delivery.promotion = null`.
 
+## G. Adoption approval (pass 8)
+
+Vault Lock mode and bounds (governance recommended for PROD; compliance is
+irreversible); restore testing schedules (cost of restored copies); Audit Manager
+framework (needs AWS Config recording); candidate patch 0013 (Core artifact bucket
+noncurrent expiry, 30-3650 days to be chosen); activation of any M2a input (class E
+until decided); the release-writer CI job permissions (`contents: write`,
+`pull-requests: write`).
+
+## H. Out of scope
+
+Cross-Region and cross-account backup copies, logically air-gapped vaults, DR
+orchestration (AGENTS.md); measured RPO/RTO and real restore drills (no real AWS);
+real AWS/EKS deployment of any value here.
+
 ## F. Pins at adoption
 
 Cosign version and checksum (buildspec and workflow); Trivy and Checkov versions and
 `cicd/checkov/requirements.lock`; third-party GitHub Action commit SHAs
-(`REQUIRED_SHA_PIN`); k9s and PostgreSQL client in the developer image; sample-api base
-images and RDS CA checksum; Packer source AMI and RPM manifest (A5); the `ansible.posix`
+(`REQUIRED_SHA_PIN`); k9s and PostgreSQL client in the developer image; sample-api
+runtime image digest (`gcr.io/distroless/java21-debian12:nonroot`, not readable from
+the gcr.io tag list in pass 8) and the RDS CA checksum (computed at adoption from
+`truststore.pki.rds.amazonaws.com/global/global-bundle.pem`, which AWS rotates, so the
+checksum changes with the bundle; not fetched here because this pass makes no request
+to AWS endpoints); snapshot-controller and EBS CSI add-on versions
+(`aws eks describe-addon-versions` for the cluster version); Alertmanager Service name
+of the kube-prometheus-stack release; Elastic Stack version for the IRSA repository
+mount; Packer source AMI and RPM manifest (A5); the `ansible.posix`
 collection; AppDynamics OTIG image (vendor download portal).
