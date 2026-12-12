@@ -252,6 +252,7 @@ and changes no policy, decision, gate or activation state.
 | `6c9dd9e` | Edge | DEV edge `configuration` type aligned with the stack (`origin_client_cert_arn`, `viewer_host`) |
 | `bce3b58` | Environments | Materializer `generated_files`: STG/PROD registry image lock derived from the reviewed DEV lock |
 | `f473969` | Docs | Naming tokens `codebuild`, `schedule`; environment candidate values; patch 0007 regenerated (467 rules) |
+| `2491383`, `c56ac50` | Application | `components/database-iam` (non-secret IAM-auth settings for the application), included in the STG/PROD overlays (Aurora default), not in DEV |
 
 ### Technology Selection fulfillment (22 Matrix rows)
 
