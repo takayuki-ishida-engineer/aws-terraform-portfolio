@@ -8,7 +8,7 @@
       }
     },
     "configuration": {
-      "type": "object({ dns_firewall = optional(object({ name = string, vpc_id = string, approved_domains = list(string) })), network_firewall = optional(object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string })) })",
+      "type": "object({ dns_firewall = optional(object({ name = string, vpc_id = string, approved_domains = list(string) })), network_firewall = optional(object({ name = string, vpc_id = string, subnet_ids = set(string), rule_group_arn = string, flow_log_group = string, alert_log_group = string, firewall_policy_arn = optional(string) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",

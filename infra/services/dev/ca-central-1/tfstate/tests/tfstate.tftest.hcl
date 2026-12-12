@@ -30,12 +30,25 @@ run "bootstrap_state_bucket" {
       use_lockfile = true
       encrypt      = true
       keys = {
-        network            = "test/dev/ca-central-1/network/terraform.tfstate"
-        platform           = "test/dev/ca-central-1/platform/terraform.tfstate"
-        "serverless-api"   = "test/dev/ca-central-1/serverless-api/terraform.tfstate"
-        api                = "test/dev/ca-central-1/api/terraform.tfstate"
-        "developer-access" = "test/dev/ca-central-1/developer-access/terraform.tfstate"
-        registry           = "test/dev/ca-central-1/registry/terraform.tfstate"
+        network              = "test/dev/ca-central-1/network/terraform.tfstate"
+        platform             = "test/dev/ca-central-1/platform/terraform.tfstate"
+        "serverless-api"     = "test/dev/ca-central-1/serverless-api/terraform.tfstate"
+        api                  = "test/dev/ca-central-1/api/terraform.tfstate"
+        "developer-access"   = "test/dev/ca-central-1/developer-access/terraform.tfstate"
+        registry             = "test/dev/ca-central-1/registry/terraform.tfstate"
+        kms                  = "test/dev/ca-central-1/kms/terraform.tfstate"
+        access               = "test/dev/ca-central-1/access/terraform.tfstate"
+        "security-baseline"  = "test/dev/ca-central-1/security-baseline/terraform.tfstate"
+        "network-protection" = "test/dev/ca-central-1/network-protection/terraform.tfstate"
+        edge                 = "test/dev/ca-central-1/edge/terraform.tfstate"
+        database             = "test/dev/ca-central-1/database/terraform.tfstate"
+        observability        = "test/dev/ca-central-1/observability/terraform.tfstate"
+        "ops-automation"     = "test/dev/ca-central-1/ops-automation/terraform.tfstate"
+        backup               = "test/dev/ca-central-1/backup/terraform.tfstate"
+        "data-streaming"     = "test/dev/ca-central-1/data-streaming/terraform.tfstate"
+        "data-warehouse"     = "test/dev/ca-central-1/data-warehouse/terraform.tfstate"
+        "platform-addons"    = "test/dev/ca-central-1/platform-addons/terraform.tfstate"
+        "ec2-service"        = "test/dev/ca-central-1/ec2-service/terraform.tfstate"
       }
     }
     error_message = "backend_settings must give the bucket, Region, native locking, encryption and one <project>/dev/ca-central-1/<root>/terraform.tfstate key per root."

@@ -25,4 +25,6 @@ module "network" {
   }
   gateway_endpoints   = var.gateway_endpoints
   interface_endpoints = var.interface_endpoints
+  # Candidate inspection tier (inspection.tf); null creates nothing.
+  inspection = var.inspection
 }

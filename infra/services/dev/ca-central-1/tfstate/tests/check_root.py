@@ -37,9 +37,30 @@ NEGATIVE = {
     "rejects_invalid_account": "aws_account_id must be exactly 12 decimal digits",
     "rejects_reserved_tag": "tags must not set project, env, service, managed or Name",
 }
+BACKEND_ROOTS = (
+    "network",
+    "platform",
+    "serverless-api",
+    "api",
+    "developer-access",
+    "registry",
+    "kms",
+    "access",
+    "security-baseline",
+    "network-protection",
+    "edge",
+    "database",
+    "observability",
+    "ops-automation",
+    "backup",
+    "data-streaming",
+    "data-warehouse",
+    "platform-addons",
+    "ec2-service",
+)
 BACKEND_SETTINGS = {
     "bucket": BUCKET, "region": "ca-central-1", "use_lockfile": True, "encrypt": True,
-    "keys": {root: f"test/dev/ca-central-1/{root}/terraform.tfstate" for root in ("network", "platform", "serverless-api", "api", "developer-access", "registry")},
+    "keys": {root: f"test/dev/ca-central-1/{root}/terraform.tfstate" for root in BACKEND_ROOTS},
 }
 REQUIRED = ("project", "aws_account_id")
 

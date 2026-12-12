@@ -310,6 +310,11 @@ def verify_plan(plan, inputs, scope):
         "endpoint_ids": {"gateway": {s: ids[address("aws_vpc_endpoint", "gateway", s)] for s in inputs.get("gateway_endpoints", {})},
                          "interface": {s: ids[address("aws_vpc_endpoint", "interface", s)] for s in (interface or {}).get("services", [])}},
         "routing_mode": "per_az" if per_az else "legacy_shared", "interface_version": 1,
+        # Candidate 0009: inspection tier outputs (empty while inspection is omitted).
+        "firewall_subnet_ids_by_az": {s["availability_zone"]: ids[address("aws_subnet", "firewall", k)]
+                                      for k, s in ((inputs.get("inspection") or {}).get("firewall_subnets") or {}).items()},
+        "inspection_active_azs": sorted(az for az in ((inputs.get("inspection") or {}).get("firewall_endpoint_ids_by_az") or {})
+                                        if az in ((inputs.get("inspection") or {}).get("protected_private_azs") or [])),
     }
     def az_ids():
         values = {group: {key: read(address("aws_subnet", group, key), "availability_zone_id")
@@ -323,6 +328,10 @@ def verify_plan(plan, inputs, scope):
         expected_outputs["scope"] = dict(inputs["expected_scope"], environment="dev")
         v1 = expected_outputs
         expected_outputs = {"network": v1}
+        # Candidate 0009: additive inspection hand-off of the network root.
+        expected_outputs["network_inspection"] = {"interface_version": 1, "vpc_id": vpc,
+            "firewall_subnet_ids_by_az": v1.pop("firewall_subnet_ids_by_az"),
+            "inspection_active_azs": v1.pop("inspection_active_azs")}
         if (ROOT / "context.tf").is_file():
             expected_outputs["network_v2"] = {**v1, "interface_version": 2,
                 "scope": dict(v1["scope"], project=inputs["project"]), "subnet_az_ids": az_ids()}

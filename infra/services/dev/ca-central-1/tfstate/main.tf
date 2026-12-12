@@ -9,7 +9,29 @@ locals {
     managed = "terraform"
   }
   # Roots that may use the optional S3 backend; one State key per root (section 3).
-  backend_roots = ["network", "platform", "serverless-api", "api", "developer-access", "registry"]
+  # The list follows infra/catalog/directories.json backend_modes (every root but
+  # tfstate admits S3); the first six are the legacy roots.
+  backend_roots = [
+    "network",
+    "platform",
+    "serverless-api",
+    "api",
+    "developer-access",
+    "registry",
+    "kms",
+    "access",
+    "security-baseline",
+    "network-protection",
+    "edge",
+    "database",
+    "observability",
+    "ops-automation",
+    "backup",
+    "data-streaming",
+    "data-warehouse",
+    "platform-addons",
+    "ec2-service",
+  ]
 }
 
 module "state_bucket" {
