@@ -18,6 +18,7 @@ Manager, so a local workstation can port-forward to the private EKS endpoint
 | Hardening | IMDSv2 hop 1, encrypted gp3, no key/user data, `AmazonSSMManagedInstanceCore` only | Module Fixed |
 | Provider | `ca-central-1`, `allowed_account_ids`, `default_tags` `project`, `env = dev`, `managed = terraform` | Root Fixed |
 | Backend | `local`; optional S3 backend through the untracked override files | Root Fixed |
+| Schedule control (pre-implementation, unverified) | `instance_schedule` null: nothing created. When set: [`instance_schedule_controller`](../../../../modules/instance_schedule_controller/README.md) (SQS command queue and DLQ, controller and watchdog Lambdas, alarms); output `developer_access_schedule.ssm_operations_handoff` feeds the ops-automation `ssm_operations` schedules (08:00-19:00 MON-FRI America/Toronto) | Root Override (null) |
 
 Prerequisite: the network root's `ssm`, `ssmmessages` and `ec2messages` interface
 endpoints (committed in its `terraform.tfvars`). Apply after the network root.
