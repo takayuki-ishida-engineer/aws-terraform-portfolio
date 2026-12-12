@@ -1,6 +1,6 @@
 --- a/.github/workflows/terraform-offline-ci.yml
 +++ b/.github/workflows/terraform-offline-ci.yml
-@@ -1541,6 +1541,93 @@
+@@ -1541,6 +1541,110 @@
            MAIN_FU_PROVIDER_MIRROR=$(mktemp -d "$RUNNER_TEMP/main-fu-provider-mirror.XXXXXX")
            trap 'rm -rf -- "$MAIN_FU_PROVIDER_MIRROR"' EXIT
            python3 scripts/ci/integration_catalog.py run-contracts
@@ -11,17 +11,27 @@
 +          set -euo pipefail
 +          umask 077
 +          # Inert drafts: every root input defaults to null and creates nothing. Mock providers
-+          # only; no credentials, State or real API. hashicorp/vault and jfrog/artifactory
-+          # configurations wait for reviewed provider lock files and are not listed here.
++          # only; no credentials, State or real API. The hashicorp/vault and jfrog/artifactory
++          # rows need the reviewed locks of patch candidate 0006 (vault-config, artifactory).
 +          aws_lock="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/platform/.terraform.lock.hcl"
++          vault_lock="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/vault-config/.terraform.lock.hcl"
++          jfrog_lock="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/artifactory/.terraform.lock.hcl"
 +          results="$RUNNER_TEMP/preimplementation-drafts.jsonl"
 +          : > "$results"
-+          # configuration | lock (aws: the reviewed AWS 6.72.0 platform lock; own: committed; none: no provider) | test file
++          # configuration | lock (aws, vault, jfrog: the reviewed root lock of that provider; own: committed; none: no provider) | test file
 +          while IFS='|' read -r config lock filter; do
 +            cd "$GITHUB_WORKSPACE/$config"
-+            if [[ "$lock" == "aws" ]]; then
++            case "$lock" in
++              aws) source_lock="$aws_lock" ;;
++              vault) source_lock="$vault_lock" ;;
++              jfrog) source_lock="$jfrog_lock" ;;
++              own | none) source_lock="" ;;
++              *) echo "unknown lock mode: $lock" >&2; exit 1 ;;
++            esac
++            if [[ -n "$source_lock" ]]; then
 +              test ! -e .terraform.lock.hcl
-+              cp "$aws_lock" .terraform.lock.hcl
++              test -f "$source_lock"
++              cp "$source_lock" .terraform.lock.hcl
 +            fi
 +            terraform init -backend=false -input=false -no-color -lockfile=readonly < /dev/null
 +            terraform validate -no-color < /dev/null
@@ -64,12 +74,19 @@
 +          infra/modules/karpenter_controller|aws|
 +          infra/modules/log_stream_forwarder|aws|
 +          infra/modules/managed_grafana|aws|
++          infra/modules/network_firewall_policy|aws|
 +          infra/modules/network_firewall_rule_group|aws|
++          infra/modules/opensearch_serverless_collection|aws|
++          infra/modules/artifactory_repositories|jfrog|
 +          infra/modules/technology_selection|none|
++          infra/modules/vault_platform_config|vault|
 +          infra/modules/vault_aws_dependencies|aws|
 +          infra/modules/workload_identity|aws|
 +          infra/services/dev/ca-central-1/cost-guardrails|aws|
 +          infra/services/dev/ca-central-1/technology-selection|none|
++          infra/services/dev/ca-central-1/artifactory|own|
++          infra/services/dev/ca-central-1/vault-config|own|
++          infra/services/dev/ca-central-1/data-warehouse|own|tests/preimpl_ai_search_wiring.tftest.hcl
 +          infra/services/dev/ca-central-1/network-protection|own|tests/preimpl_rule_group_wiring.tftest.hcl
 +          infra/services/dev/ca-central-1/platform-addons|own|tests/preimpl_identities_wiring.tftest.hcl
 +          infra/services/dev/ca-central-1/observability|own|tests/preimpl_observability_wiring.tftest.hcl
@@ -94,7 +111,7 @@
 
        - name: Summarize actual validation results
          id: summary
-@@ -1598,6 +1685,8 @@
+@@ -1598,6 +1702,8 @@
            REGISTRY_PASSED: ${{ steps.registry.outputs.passed }}
            DEVELOPER_ACCESS_RESULT: ${{ steps.developer_access.outcome }}
            DEVELOPER_ACCESS_PASSED: ${{ steps.developer_access.outputs.passed }}
@@ -103,7 +120,7 @@
          run: |
            set -euo pipefail
            # The trigger record (event, pull request, exact HEAD, base main, tested tree and binding)
-@@ -1641,6 +1730,7 @@
+@@ -1641,6 +1747,7 @@
              ("DEV State bucket module/bootstrap root plans/mutations", "TFSTATE_RESULT", os.environ.get("TFSTATE_PASSED", "")),
              ("DEV private ECR registry module/root plans/image lock/mutations", "REGISTRY_RESULT", os.environ.get("REGISTRY_PASSED", "")),
              ("Developer access module/root plans/mutations", "DEVELOPER_ACCESS_RESULT", os.environ.get("DEVELOPER_ACCESS_PASSED", "")),
@@ -133,7 +150,13 @@
      ]
    },
    "companions": {
-@@ -605,10 +607,10 @@
+@@ -601,15 +603,15 @@
+     "infra/services/dev/ca-central-1/access": [],
+     "infra/services/dev/ca-central-1/backup": [],
+     "infra/services/dev/ca-central-1/data-streaming": [],
+-    "infra/services/dev/ca-central-1/data-warehouse": [],
++    "infra/services/dev/ca-central-1/data-warehouse": ["preimplementation_drafts"],
+     "infra/services/dev/ca-central-1/database": [],
      "infra/services/dev/ca-central-1/ec2-service": [],
      "infra/services/dev/ca-central-1/edge": [],
      "infra/services/dev/ca-central-1/kms": [],
@@ -147,40 +170,48 @@
      "infra/services/dev/ca-central-1/security-baseline": [],
      "infra/stacks/security": ["integration_contracts"],
      "infra/stacks/platform-addons": ["integration_contracts"],
-@@ -620,22 +622,22 @@
+@@ -621,24 +623,24 @@
      "infra/stacks/serverless-api": [
        "root_integration"
      ],
 -    "infra/modules/amp_ingest_identity": [],
-+    "infra/modules/amp_ingest_identity": ["preimplementation_drafts"],
-     "infra/modules/artifactory_repositories": [],
+-    "infra/modules/artifactory_repositories": [],
 -    "infra/modules/cloudwatch_observability_addon": [],
 -    "infra/modules/cost_guardrails": [],
 -    "infra/modules/database_access": [],
 -    "infra/modules/karpenter_controller": [],
 -    "infra/modules/log_stream_forwarder": [],
 -    "infra/modules/managed_grafana": [],
+-    "infra/modules/network_firewall_policy": [],
 -    "infra/modules/network_firewall_rule_group": [],
+-    "infra/modules/opensearch_serverless_collection": [],
 -    "infra/modules/technology_selection": [],
 -    "infra/modules/vault_aws_dependencies": [],
+-    "infra/modules/vault_platform_config": [],
+-    "infra/modules/workload_identity": [],
+-    "infra/services/dev/ca-central-1/artifactory": [],
+-    "infra/services/dev/ca-central-1/cost-guardrails": [],
+-    "infra/services/dev/ca-central-1/technology-selection": [],
+-    "infra/services/dev/ca-central-1/vault-config": []
++    "infra/modules/amp_ingest_identity": ["preimplementation_drafts"],
++    "infra/modules/artifactory_repositories": ["preimplementation_drafts"],
 +    "infra/modules/cloudwatch_observability_addon": ["preimplementation_drafts"],
 +    "infra/modules/cost_guardrails": ["preimplementation_drafts"],
 +    "infra/modules/database_access": ["preimplementation_drafts"],
 +    "infra/modules/karpenter_controller": ["preimplementation_drafts"],
 +    "infra/modules/log_stream_forwarder": ["preimplementation_drafts"],
 +    "infra/modules/managed_grafana": ["preimplementation_drafts"],
++    "infra/modules/network_firewall_policy": ["preimplementation_drafts"],
 +    "infra/modules/network_firewall_rule_group": ["preimplementation_drafts"],
++    "infra/modules/opensearch_serverless_collection": ["preimplementation_drafts"],
 +    "infra/modules/technology_selection": ["preimplementation_drafts"],
 +    "infra/modules/vault_aws_dependencies": ["preimplementation_drafts"],
-     "infra/modules/vault_platform_config": [],
--    "infra/modules/workload_identity": [],
++    "infra/modules/vault_platform_config": ["preimplementation_drafts"],
 +    "infra/modules/workload_identity": ["preimplementation_drafts"],
-     "infra/services/dev/ca-central-1/artifactory": [],
--    "infra/services/dev/ca-central-1/cost-guardrails": [],
--    "infra/services/dev/ca-central-1/technology-selection": [],
++    "infra/services/dev/ca-central-1/artifactory": ["preimplementation_drafts"],
 +    "infra/services/dev/ca-central-1/cost-guardrails": ["preimplementation_drafts"],
 +    "infra/services/dev/ca-central-1/technology-selection": ["preimplementation_drafts"],
-     "infra/services/dev/ca-central-1/vault-config": []
++    "infra/services/dev/ca-central-1/vault-config": ["preimplementation_drafts"]
    }
  }
 --- a/scripts/ci/expected_counts.py
@@ -201,8 +232,8 @@
        "tests": 153
 +    },
 +    "preimplementation_drafts": {
-+      "configurations": 16,
-+      "native_tests": 72
++      "configurations": 23,
++      "native_tests": 113
      }
    },
    "approved_reductions": []

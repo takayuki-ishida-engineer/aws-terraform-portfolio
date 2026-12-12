@@ -16,7 +16,7 @@
      }
    ],
    "high_risk": {
-@@ -494,20 +503,35 @@
+@@ -494,20 +503,36 @@
        "infra/**/*.tf.json"
      ],
      "terraform-security-boundary": [
@@ -33,6 +33,7 @@
 +      "infra/modules/karpenter_controller/main.tf",
 +      "infra/modules/log_stream_forwarder/main.tf",
 +      "infra/modules/managed_grafana/main.tf",
++      "infra/modules/opensearch_serverless_collection/main.tf",
        "infra/modules/private_ingress/main.tf",
        "infra/modules/s3_artifact_bucket/main.tf",
        "infra/modules/secrets_manager/main.tf",
@@ -53,7 +54,7 @@
      ],
      "claude-code-harness": [
        "CLAUDE.md",
-@@ -595,6 +619,23 @@
+@@ -595,6 +620,25 @@
      "infra/stacks/data-warehouse": ["integration_contracts"],
      "infra/stacks/serverless-api": [
        "root_integration"
@@ -67,7 +68,9 @@
 +    "infra/modules/karpenter_controller": [],
 +    "infra/modules/log_stream_forwarder": [],
 +    "infra/modules/managed_grafana": [],
++    "infra/modules/network_firewall_policy": [],
 +    "infra/modules/network_firewall_rule_group": [],
++    "infra/modules/opensearch_serverless_collection": [],
 +    "infra/modules/technology_selection": [],
 +    "infra/modules/vault_aws_dependencies": [],
 +    "infra/modules/vault_platform_config": [],

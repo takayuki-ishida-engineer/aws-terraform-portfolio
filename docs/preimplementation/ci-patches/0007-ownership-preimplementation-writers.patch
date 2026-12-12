@@ -1,0 +1,361 @@
+Patch candidate 0007 (not applied): writer rules for the pre-implementation paths.
+
+29 paths added by the local branch had no writer in
+infra/catalog/ownership.json (owner_for would raise no_writer). This adds one
+CANDIDATE rule per path with the existing owner of its area (PR-O observability,
+cost and alternatives; PR-S firewall, Vault, secrets and pins; PR-C platform,
+identity, registry, selection and GitOps; CI-INT cicd/; GOV docs/preimplementation/),
+fu null, and updates the pinned rule count (431 -> 460) and the writer
+catalog digest in test_int00_contracts.py. Every branch path then has exactly one
+writer. directories.json (the 20 release-scope roots) is not changed: adding the four
+pre-implementation roots is an Owner scope decision. Applying this needs the INT
+writer's authorization (the catalog and the test are owned by INT).
+
+Apply from the repository root: git apply docs/preimplementation/ci-patches/0007-ownership-preimplementation-writers.patch
+
+diff --git a/infra/catalog/ownership.json b/infra/catalog/ownership.json
+index 6699e32..fc0e221 100644
+--- a/infra/catalog/ownership.json
++++ b/infra/catalog/ownership.json
+@@ -4548,6 +4548,325 @@
+         "path": "scripts/emulator-evidence/README.md",
+         "status": "R3_OWNER_APPROVED_FOR_PLAN",
+         "write_mode": "EXCLUSIVE_MAIN_ONLY"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/amp_ingest_identity",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/cloudwatch_observability_addon",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/log_stream_forwarder",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/managed_grafana",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/opensearch_serverless_collection",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/cost_guardrails",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/services/dev/ca-central-1/cost-guardrails",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "kubernetes/gitops/alternatives",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "infra/modules/network_firewall_policy",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "infra/modules/network_firewall_rule_group",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "infra/modules/vault_aws_dependencies",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "infra/modules/vault_platform_config",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "infra/services/dev/ca-central-1/vault-config",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "kubernetes/gitops/vault",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "kubernetes/addons/secrets-store-csi",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "EXACT",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "kubernetes/gitops/pins.preimplementation.json",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/karpenter_controller",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/workload_identity",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/database_access",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/artifactory_repositories",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/services/dev/ca-central-1/artifactory",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/technology_selection",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/services/dev/ca-central-1/technology-selection",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "kubernetes/apps/sample-api",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "kubernetes/gitops/flux",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "kubernetes/gitops/argocd",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "kubernetes/platform-storage",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "main",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "CI-INT",
++        "path": "cicd",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "main",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211); FU assignment and adoption pending Owner decision",
++        "owner": "GOV",
++        "path": "docs/preimplementation",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
+       }
+     ]
+   },
+diff --git a/infra/modules/context/tests/test_int00_contracts.py b/infra/modules/context/tests/test_int00_contracts.py
+index dbb4608..9675401 100644
+--- a/infra/modules/context/tests/test_int00_contracts.py
++++ b/infra/modules/context/tests/test_int00_contracts.py
+@@ -360,9 +360,9 @@ class INT00Contracts(unittest.TestCase):
+ 
+     def test_owner_single_writer(self):
+         rules = self.data['ownership.json']['writer_catalog']['rules']
+-        self.assertEqual(len(rules), 431)
++        self.assertEqual(len(rules), 460)
+         self.assertEqual(digest(self.data['ownership.json']['writer_catalog']),
+-                         'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')
++                         '930ec26b77aced0af953ff8192d072c9b57e97063b7777551fc84f41f35bf94f')
+         self.assertEqual(len({(r['path'],r['match']) for r in rules}), len(rules))
+         paths = ['infra/catalog/' + p for p in PATHS] + ['infra/modules/context/' + p for p in
+                 ('main.tf','variables.tf','outputs.tf','tests/context.tftest.hcl','tests/test_int00_contracts.py')]
