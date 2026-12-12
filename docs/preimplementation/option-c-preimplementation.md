@@ -634,6 +634,32 @@ No product is REFERENCE_ONLY or NOT_IMPLEMENTED.
   new manifests; Docker build; impact map, expected counts, closure requalification;
   independent review.
 
+## Ninth pass (2026-12-12): full design implementation and connection
+
+The design-wide fulfillment table, decisions, external dependencies, approval requests
+and protected-file waits are in [pass9-fulfillment.md](pass9-fulfillment.md).
+The baseline is draw.io page 1, the Technology Selection Matrix and the Architecture
+Design Notes.
+
+Gaps closed in source:
+- `s3_purpose_buckets` and the `storage` root: the S3 bucket inventory.
+- `route53_dns` and the edge wiring: Route 53, DNS only.
+- `ssm_automation_runbooks` and the ops-automation wiring: SSM Automation with an
+  approval gate.
+- `platform_addon_identities` and the platform-addons wiring: Pod Identity for the PCA
+  issuer, policy-controller and dbt.
+- Protected-bootstrap security objects: the PCA ClusterIssuer, the CertificateRequestPolicy,
+  the LBC webhook certificate, the ClusterImagePolicy and the istio-cni-system namespace.
+- approver-policy and istio-cni add-on values, plus the gated istiod CNI values in
+  `render.py`.
+- The Argo CD AppProject.
+- The dbt CronJob with a suspended Flux Kustomization.
+- The `redshift-serverless` interface endpoint.
+- Verified chart pins.
+
+Patch 0007 is regenerated to 479 rules. Every new M2a input is null by validation, and
+no Closed Draft, gate or policy state changed. Nothing was run, tested or reviewed.
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
