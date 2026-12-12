@@ -38,7 +38,7 @@ cluster-internal webhook certificate instead, where the API server trusts the
 - `${github_repository}` and `${ecr_registry}`: environment inputs.
 - istio-cni needs an `install-cni` mirror entry in `kubernetes/images.lock.json`
   (protected).
-- istio-cni also needs istiod `cni.enabled` and the untaint controller in
-  `kubernetes/tools/render.py`. The runtime field set is fixed (`common.py` and the
-  local workflow), so this goes through a protected-file integration. See
-  `docs/preimplementation/pass9-fulfillment.md`.
+- istiod `cni.enabled` and the untaint controller are connected in
+  `kubernetes/tools/render.py`. They are gated on `install` in
+  `kubernetes/addons/istio-cni/m2a-selection.json` (false), so the reviewed render
+  output and the runtime field set are unchanged until that selection is approved.

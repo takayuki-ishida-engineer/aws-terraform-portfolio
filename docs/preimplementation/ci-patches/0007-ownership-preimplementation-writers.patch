@@ -5,16 +5,21 @@ Branch paths added by the local branch had no writer in infra/catalog/ownership.
 existing owner of its area (PR-O observability, cost and alternatives; PR-S firewall,
 Vault, secrets and pins; PR-C platform, identity, registry, delivery, application,
 selection and GitOps; CI-INT cicd/; GOV docs/preimplementation/), fu null, and
-updates the pinned rule count (431 -> 470) and the writer catalog digest in
+updates the pinned rule count (431 -> 479) and the writer catalog digest in
 test_int00_contracts.py. Pass 6 regenerated it with 8 more rules (apps/sample-api,
 delivery_pipeline, instance_schedule_controller and the pass-5 modules vpc_database_tier,
 dynamodb_gateway_endpoint, eks_cluster_addons, eks_zonal_node_groups).
-Pass 7 added 2 more (infra/modules/event_integration_adapter for PR-O and
+Pass 7 adds 9 more (infra/modules/event_integration_adapter for PR-O and
 kubernetes/tests/check_environment_lock.py for RT-01, beside check_runtime.py).
-Pass 8 adds 1 more: infra/modules/backup_protection for PR-O (the existing backup
-writer). The other pass-8 paths (cicd/promotion, kubernetes/apps/sample-api/releases,
-kubernetes/platform-storage, the GitOps notification templates and the ECK snapshot
-template) are already covered by existing rules.
+Pass 8 adds the backup and release paths that had no writer yet (backup_protection
+and the ECK snapshot template for PR-O; release locks, storage and notification
+manifests for PR-C; cicd/promotion for CI-INT), only where no existing rule covers
+them.
+Pass 9 adds the design-gap paths: the S3 purpose bucket module and storage root,
+route53_dns and platform_addon_identities (PR-C), ssm_automation_runbooks (PR-O), the
+protected-bootstrap security objects and approver-policy (PR-S), istio-cni (PR-C)
+and the dbt data workloads (PR-A, beside data/dbt); the Argo CD AppProject is already
+covered by an existing GitOps rule.
 Paths still without a writer after this patch: 17.
 directories.json (the 20 release-scope roots) is not changed: adding the
 pre-implementation roots is an Owner scope decision. Applying this needs the INT
@@ -23,10 +28,10 @@ writer's authorization (the catalog and the test are owned by INT).
 Apply from the repository root: git apply docs/preimplementation/ci-patches/0007-ownership-preimplementation-writers.patch
 
 diff --git a/infra/catalog/ownership.json b/infra/catalog/ownership.json
-index 6699e32..4237d5c 100644
+index 6699e32..298b411 100644
 --- a/infra/catalog/ownership.json
 +++ b/infra/catalog/ownership.json
-@@ -4548,6 +4548,435 @@
+@@ -4548,6 +4548,534 @@
          "path": "scripts/emulator-evidence/README.md",
          "status": "R3_OWNER_APPROVED_FOR_PLAN",
          "write_mode": "EXCLUSIVE_MAIN_ONLY"
@@ -459,11 +464,110 @@ index 6699e32..4237d5c 100644
 +        "path": "infra/modules/backup_protection",
 +        "status": "CANDIDATE",
 +        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/s3_purpose_buckets",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/services/dev/ca-central-1/storage",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/route53_dns",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/ssm_automation_runbooks",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/platform_addon_identities",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "kubernetes/platform-bootstrap/security",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-S",
++        "path": "kubernetes/addons/approver-policy",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "kubernetes/addons/istio-cni",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9); FU assignment and adoption pending Owner decision",
++        "owner": "PR-A",
++        "path": "kubernetes/apps/data-workloads",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
        }
      ]
    },
 diff --git a/infra/modules/context/tests/test_int00_contracts.py b/infra/modules/context/tests/test_int00_contracts.py
-index dbb4608..20148bf 100644
+index dbb4608..7f91d90 100644
 --- a/infra/modules/context/tests/test_int00_contracts.py
 +++ b/infra/modules/context/tests/test_int00_contracts.py
 @@ -360,9 +360,9 @@ class INT00Contracts(unittest.TestCase):
@@ -471,10 +575,10 @@ index dbb4608..20148bf 100644
      def test_owner_single_writer(self):
          rules = self.data['ownership.json']['writer_catalog']['rules']
 -        self.assertEqual(len(rules), 431)
-+        self.assertEqual(len(rules), 470)
++        self.assertEqual(len(rules), 479)
          self.assertEqual(digest(self.data['ownership.json']['writer_catalog']),
 -                         'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')
-+                         'd54f34644409eb267fece58eac25e3a28eac32a14413b9abdaad6429db25a01a')
++                         '67570ef750edf2b46400a1bf4d8f52f87615b5a2b11d66c460cba6c2dd4e44b9')
          self.assertEqual(len({(r['path'],r['match']) for r in rules}), len(rules))
          paths = ['infra/catalog/' + p for p in PATHS] + ['infra/modules/context/' + p for p in
                  ('main.tf','variables.tf','outputs.tf','tests/context.tftest.hcl','tests/test_int00_contracts.py')]

@@ -10,8 +10,8 @@
 # Pod Security profile. Sidecar mode stays (no ambient).
 #
 # Connection: istiod must run with cni.enabled=true and the node untaint controller
-# (istiod chart 1.32.0 keys cni.enabled, taint.enabled, taint.namespace; candidate in
-# docs/preimplementation/pass9-fulfillment.md). The install-cni image must be
+# (istiod chart 1.32.0 keys cni.enabled, taint.enabled, taint.namespace), set by
+# kubernetes/tools/render.py when m2a-selection.json install is true. The install-cni image must be
 # mirrored into private ECR and pinned in kubernetes/images.lock.json (protected). Until
 # that is approved, ${istio_install_cni_image} has no value and the add-on is not
 # installable.

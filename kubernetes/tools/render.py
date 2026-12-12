@@ -69,6 +69,14 @@ def render(d,tool,fixture=False,lock_path=None):
  stages['base']=base
  values={'global':global_values,'image':IMAGES['istio-pilot'],'revision':REV,'autoscaleEnabled':False,'replicaCount':1,'resources':r['resources']['istiod'],'nodeSelector':{'topology.kubernetes.io/zone':c['active_workload_az']},'meshConfig':{'trustDomain':r['trust_domain'],'accessLogFile':'','defaultConfig':{'holdApplicationUntilProxyStarts':True}},'seccompProfile':{'type':'RuntimeDefault'},'env':{'PILOT_ENABLE_GATEWAY_API':'false','PILOT_ENABLE_GATEWAY_API_DEPLOYMENT_CONTROLLER':'false'}}
  values.update(base={'validationCABundle':''},istiodRemote={'injectionCABundle':''})
+ # Pass 9 (pre-implementation): istio-cni-system frame. Only when the istio-cni add-on
+ # selection says install=true (default false, so the reviewed output is unchanged):
+ # istiod 1.32.0 chart keys cni.enabled and taint.{enabled,namespace} switch injection
+ # from the privileged istio-init container to the CNI node agent and let istiod
+ # untaint nodes once the agent is ready. Adoption also needs the install-cni image in
+ # the protected images lock.
+ if json.loads((ROOT/'kubernetes/addons/istio-cni/m2a-selection.json').read_text())['install'] is True:
+  values.update(cni={'enabled':True},taint={'enabled':True,'namespace':'istio-cni-system'})
  istiod=helm(tool,'istiod',values,'istio-system',version);raw_counts['istiod']=len(istiod)
  istiod=[o for o in istiod if '-gateway-controller-' not in o['metadata']['name']]
  for obj in istiod:
