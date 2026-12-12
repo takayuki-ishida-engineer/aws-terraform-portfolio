@@ -172,6 +172,17 @@ def _secret(config, client=None):
     return value
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect: urllib would re-send the request, with the auth header,
+    to the Location host, which may be outside ALLOWED_HOSTS."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def deliver(payload, config, opener=None, secret_client=None):
     body = json.dumps(payload, separators=(",", ":")).encode()
     request = urllib.request.Request(config["endpoint"], data=body, method="POST",
@@ -179,7 +190,7 @@ def deliver(payload, config, opener=None, secret_client=None):
     secret = _secret(config, secret_client)
     if secret:
         request.add_header(config["auth_header"], secret)
-    opener = opener or urllib.request.urlopen
+    opener = opener or _OPENER.open
     try:
         with opener(request, timeout=config["timeout"]) as response:
             status = response.status
@@ -189,7 +200,7 @@ def deliver(payload, config, opener=None, secret_client=None):
         raise RetryLater(type(error).__name__)
     if status in RETRYABLE_STATUS:
         raise RetryLater("HTTP %d" % status)
-    if status >= 400:
+    if status >= 300:  # 3xx (redirects are refused) and 4xx are not retried
         if status in (401, 403):
             _secret_cache.update(value=None, expires=0.0)
         raise Permanent("HTTP %d" % status)

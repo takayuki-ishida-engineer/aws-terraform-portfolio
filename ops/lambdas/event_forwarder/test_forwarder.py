@@ -115,5 +115,11 @@ class ForwarderTest(unittest.TestCase):
         self.assertIsNone(forwarder._secret_cache["value"])
 
 
+class RedirectRefused(unittest.TestCase):
+    def test_redirects_are_not_followed(self):
+        handler = forwarder._NoRedirect()
+        self.assertIsNone(handler.redirect_request(None, None, 302, "Found", {}, "https://elsewhere.example/"))
+
+
 if __name__ == "__main__":
     unittest.main()
