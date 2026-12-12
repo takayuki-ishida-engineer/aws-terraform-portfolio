@@ -32,6 +32,11 @@ aws_secrets_manager` selects `components/secrets-aws` (Secrets Store CSI driver 
 the AWS provider, Pod Identity, file mount only); `hashicorp_vault` selects
 `components/secrets-vault` instead (Vault Secrets Operator Secret `app-config`). Both
 mount at `/mnt/secrets`. `prometheus_collector = true` selects `components/metrics`.
+`components/database-iam` (pass 6, unverified) passes the non-secret IAM-auth
+connection settings (`db_host`, `db_name`, `db_user` placeholders, port 5432,
+`ca-central-1`) to the application of [`apps/sample-api`](../../../apps/sample-api/README.md);
+an overlay includes it once the database root is applied (not in DEV, whose
+database stays null).
 
 ## Placeholders
 
