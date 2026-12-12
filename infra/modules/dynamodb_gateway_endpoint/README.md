@@ -1,8 +1,8 @@
 # dynamodb_gateway_endpoint (pre-implementation asset)
 
 DynamoDB gateway VPC endpoint (Architecture 01 "DynamoDB endpoint if needed"). Called
-by the database Closed Draft root (input `dynamodb_gateway_endpoint`, null by default).
-The Core `vpc` module is unchanged. Local-branch asset: offline mock tests only.
+by the Core network root (input `dynamodb_gateway_endpoint`, null by default; `network/data-tier.tf`).
+Local-branch asset: offline mock tests only.
 
 | Resource | Name |
 | --- | --- |

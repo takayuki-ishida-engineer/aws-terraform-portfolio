@@ -5,7 +5,7 @@
 # configuration.rds_postgres.subnet_group / security_group_ids / parameter_group_name.
 
 variable "database_access" {
-  description = "Database boundary candidate: engine (Technology Selection relational_database), parameter group family, VPC and database subnets (database_tier_candidate outputs) and approved source security groups."
+  description = "Database boundary candidate: engine (Technology Selection relational_database), parameter group family, VPC and database subnets (network root output network_data_tier) and approved source security groups."
   type = object({
     engine                             = string
     parameter_group_family             = string

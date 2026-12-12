@@ -1,8 +1,8 @@
 # vpc_database_tier (pre-implementation asset)
 
 Dedicated private database subnets in the existing VPC (Architecture 01 "Private DB
-A / B"). Called by the database Closed Draft root (input `database_tier`, null by
-default). The Core `vpc` module and network root are unchanged. Local-branch asset:
+A / B"). Called by the Core network root (input `database_tier`, null by
+default; `network/data-tier.tf`), which owns every route table. Local-branch asset:
 offline mock tests only.
 
 | Resource | Name |

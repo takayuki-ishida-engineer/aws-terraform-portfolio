@@ -133,6 +133,18 @@ No current serverless root interfaces or R1/R2 moves change. No real state migra
 is verified. Existing users need an authorized external plan and reviewed routing
 cutover before opting in; creation mocks do not prove no replacement/disruption.
 
+Pre-implementation additions (local branch, unverified; committed values keep them
+off):
+
+| Input | Effective value | Source | Output |
+| --- | --- | --- | --- |
+| `inspection` | null: no firewall subnets, NAT routes unchanged. When set: firewall subnet per protected AZ, phase 1 keeps NAT routes, phase 2 (endpoint IDs from network-protection `endpoint_ids_by_az`) sends protected AZs through the firewall with symmetric return routes | Root Override (null) | `network_inspection` |
+| `database_tier` | null. When set: dedicated DB subnets in two or more AZs, local-route-only route table | Root Override (null) | `network_data_tier` |
+| `dynamodb_gateway_endpoint` | null. When set: gateway endpoint on the private route tables (all, or the AZs in `route_table_azs`), validated same-account policy | Root Override (null) | `network_data_tier` |
+| `interface_endpoints` | the vpc module accepts the extended service list (eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose) | Module Default list; root value unchanged | `network.endpoint_ids` |
+
+The extra outputs are additive; `network` and `network_v2` keep their shape.
+
 Output publication/access/freshness/versioning/custodian decisions stay OPEN.
 This root does not publish a manifest, create a configuration service or consume
 terraform_remote_state. Giving a consumer state access can expose the whole
