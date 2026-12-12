@@ -66,6 +66,18 @@ database_tier = {
   db2 = { cidr_block = "10.42.31.0/24", availability_zone = "ca-central-1b" }
 }
 
+# Redshift Serverless warehouse subnets (data-tier.tf, pass 10): local route only plus
+# the S3 gateway endpoint route. Three AZs because this environment runs enhanced VPC
+# routing (AWS: three subnets in three supported AZ IDs). /24 leaves room for the EVR
+# free-IP requirement up to 512 RPU (133 addresses). The operator confirms that the
+# three AZ IDs are supported by Redshift Serverless before use. EKS and the
+# application stay on two AZs.
+warehouse_tier = {
+  wh1 = { cidr_block = "10.42.40.0/24", availability_zone = "ca-central-1a" }
+  wh2 = { cidr_block = "10.42.41.0/24", availability_zone = "ca-central-1b" }
+  wh3 = { cidr_block = "10.42.42.0/24", availability_zone = "ca-central-1d" }
+}
+
 # DynamoDB gateway endpoint: no charge, keeps the Ops tables off NAT. The role and table
 # ARNs are placeholders in the placeholder account; replace them in local.auto.tfvars.
 dynamodb_gateway_endpoint = {
