@@ -63,6 +63,7 @@
     "technology-selection",
     "tfstate",
     "kms",
+    "storage",
     "network",
     "access",
     "security-baseline",
@@ -89,7 +90,8 @@
     "technology-selection",
     "artifactory",
     "vault-config",
-    "cost-guardrails"
+    "cost-guardrails",
+    "storage"
   ],
   "rewrites": [
     {

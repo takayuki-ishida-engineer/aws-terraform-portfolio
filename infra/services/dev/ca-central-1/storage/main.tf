@@ -1,0 +1,188 @@
+# Pre-implementation DEV root for the customer-managed S3 bucket inventory (pass 9;
+# design page 1 "Amazon S3 - Bucket Inventory"). s3_inventory = null (committed
+# default) creates nothing.
+#
+# Design decision (recorded, change condition below): page 1 leaves "bucket vs prefix"
+# open for raw/processed data. This root uses separate buckets for data-raw and
+# data-processed because the writer (Firehose, MSK Connect) and the readers (EMR
+# Serverless, Glue, Redshift) differ and bucket policies are the reliable boundary.
+# Change condition: a single bucket with prefixes is acceptable only if one principal set
+# writes and reads both and the retention matches.
+
+variable "project" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,14}[a-z0-9]$", var.project))
+    error_message = "project must be lowercase letters, digits or hyphens."
+  }
+}
+
+variable "aws_account_id" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
+    error_message = "aws_account_id must be 12 digits."
+  }
+}
+
+variable "s3_inventory" {
+  description = <<-EOT
+    null creates nothing. Set only in untracked local.auto.tfvars after approval.
+    kms_key_arns: CMK per key purpose from the kms root (data, audit, artifact).
+    trail_arns / config_role_scope: source ARNs that may deliver audit logs.
+    access: optional same-account role ARNs that read or write each purpose
+    (for example the Firehose delivery role writes data-raw, the EMR job role reads
+    data-raw and writes data-processed, the API truststore updater writes mtls-truststore).
+  EOT
+  type = object({
+    kms_key_arns = object({
+      data     = string
+      audit    = string
+      artifact = string
+    })
+    trail_arns         = optional(list(string), [])
+    config_source_arns = optional(list(string), [])
+    access = optional(map(object({
+      readers = optional(set(string), [])
+      writers = optional(set(string), [])
+    })), {})
+  })
+  default = null
+
+  validation {
+    condition     = var.s3_inventory == null || alltrue([for k, _ in try(var.s3_inventory.access, {}) : contains(["app-data", "mtls-truststore", "audit", "data-raw", "data-processed", "data-artifacts"], k)])
+    error_message = "access keys must be bucket purposes defined by this root."
+  }
+}
+
+locals {
+  environment = "dev"
+  name_prefix = "${var.project}-${local.environment}"
+
+  # Environment matrix (shared mechanism; the materializer rewrites environment).
+  # Values are portfolio defaults chosen for cost and audit needs, not contractual
+  # retention requirements. Change condition: a recorded retention or legal requirement.
+  #   audit: dev 90 days; stg 400 days (13 months); prod 2557 days (7 years) with
+  #          GOVERNANCE Object Lock (COMPLIANCE cannot be shortened, so it needs an
+  #          Owner decision) and IA/Glacier IR transitions.
+  #   data:  raw kept 30/90/400 days; processed has no expiry (warehouse source).
+  matrix = {
+    dev  = { audit_days = 90, audit_lock = null, raw_days = 30, noncurrent = 7, ia = null, gir = null }
+    stg  = { audit_days = 400, audit_lock = { mode = "GOVERNANCE", days = 30 }, raw_days = 90, noncurrent = 30, ia = 30, gir = 90 }
+    prod = { audit_days = 2557, audit_lock = { mode = "GOVERNANCE", days = 365 }, raw_days = 400, noncurrent = 90, ia = 30, gir = 90 }
+  }
+  m = local.matrix[local.environment]
+
+  # Built unconditionally (try() for the null case) so no conditional has to unify an
+  # empty object with the bucket objects; the module call is what is gated on null.
+  access = try(var.s3_inventory.access, {})
+  kms    = try(var.s3_inventory.kms_key_arns, { data = null, audit = null, artifact = null })
+
+  buckets = {
+    access-logs = {
+      encryption      = "s3"
+      versioning      = false
+      lifecycle       = { expiration_days = local.m.audit_days }
+      service_writers = [{ service = "access_logs", source_arns = ["arn:aws:s3:::${local.name_prefix}-s3-*"] }]
+    }
+    audit = {
+      kms_key_arn        = local.kms.audit
+      access_log_purpose = "access-logs"
+      object_lock        = local.m.audit_lock
+      lifecycle = {
+        noncurrent_days            = local.m.noncurrent
+        expiration_days            = local.m.audit_days
+        transition_ia_days         = local.m.ia
+        transition_glacier_ir_days = local.m.gir
+      }
+      service_writers = [
+        { service = "cloudtrail", source_arns = try(var.s3_inventory.trail_arns, []) },
+        { service = "config", source_arns = try(var.s3_inventory.config_source_arns, []) },
+      ]
+      readers = try(local.access["audit"].readers, [])
+    }
+    app-data = {
+      kms_key_arn        = local.kms.data
+      access_log_purpose = "access-logs"
+      lifecycle          = { noncurrent_days = local.m.noncurrent }
+      readers            = try(local.access["app-data"].readers, [])
+      writers            = try(local.access["app-data"].writers, [])
+    }
+    # Versioned truststore object for API Gateway mutual TLS (REST API custom domain).
+    # API Gateway reads the object by S3 URI and version; keep versions for rollback.
+    mtls-truststore = {
+      kms_key_arn        = local.kms.artifact
+      access_log_purpose = "access-logs"
+      lifecycle          = { noncurrent_days = 90 }
+      readers            = try(local.access["mtls-truststore"].readers, [])
+      writers            = try(local.access["mtls-truststore"].writers, [])
+    }
+    data-raw = {
+      kms_key_arn        = local.kms.data
+      access_log_purpose = "access-logs"
+      eventbridge        = true
+      lifecycle          = { noncurrent_days = local.m.noncurrent, expiration_days = local.m.raw_days }
+      readers            = try(local.access["data-raw"].readers, [])
+      writers            = try(local.access["data-raw"].writers, [])
+    }
+    data-processed = {
+      kms_key_arn        = local.kms.data
+      access_log_purpose = "access-logs"
+      lifecycle          = { noncurrent_days = local.m.noncurrent, transition_ia_days = local.m.ia }
+      readers            = try(local.access["data-processed"].readers, [])
+      writers            = try(local.access["data-processed"].writers, [])
+    }
+    # Flink application JARs and EMR Serverless Spark entry points (versioned artifacts).
+    data-artifacts = {
+      kms_key_arn        = local.kms.artifact
+      access_log_purpose = "access-logs"
+      lifecycle          = { noncurrent_days = 90 }
+      readers            = try(local.access["data-artifacts"].readers, [])
+      writers            = try(local.access["data-artifacts"].writers, [])
+    }
+  }
+}
+
+provider "aws" {
+  region              = "ca-central-1"
+  allowed_account_ids = [var.aws_account_id]
+  default_tags {
+    tags = {
+      project = var.project
+      env     = local.environment
+      managed = "terraform"
+    }
+  }
+}
+
+module "s3_purpose_buckets" {
+  source   = "../../../../modules/s3_purpose_buckets"
+  for_each = var.s3_inventory == null ? {} : { inventory = true }
+
+  expected_scope = { environment = local.environment, partition = "aws", region = "ca-central-1", account_id = var.aws_account_id }
+  name_prefix    = local.name_prefix
+  buckets        = local.buckets
+}
+
+output "s3_inventory" {
+  description = "Bucket name and ARN per purpose, plus the consumer bindings that other roots take as inputs."
+  value = { for k, m in module.s3_purpose_buckets : k => {
+    buckets                            = m.buckets
+    required_kms_key_policy_statements = m.required_kms_key_policy_statements
+    # Consumer bindings (hand-off inputs for other roots; none is read through remote State):
+    consumer_bindings = {
+      "security-baseline.audit_logging.bucket_name"           = m.buckets["audit"].name
+      "security-baseline.audit_logging.config_channel_bucket" = m.buckets["audit"].name
+      "api.mtls_truststore_uri"                               = "s3://${m.buckets["mtls-truststore"].name}/truststore.pem"
+      "data-streaming.firehose.destination_bucket_arn"        = m.buckets["data-raw"].arn
+      "data-streaming.flink_artifact.bucket_arn"              = m.buckets["data-artifacts"].arn
+      "data-processing.emr.entry_point_bucket_arn"            = m.buckets["data-artifacts"].arn
+      "data-processing.emr.output_bucket_arn"                 = m.buckets["data-processed"].arn
+      "data-catalog.glue.raw_location"                        = "s3://${m.buckets["data-raw"].name}/"
+      "data-catalog.glue.processed_location"                  = "s3://${m.buckets["data-processed"].name}/"
+      "backup.backup_protection.standard_resource_arns"       = [m.buckets["app-data"].arn, m.buckets["data-processed"].arn]
+    }
+  } }
+}
