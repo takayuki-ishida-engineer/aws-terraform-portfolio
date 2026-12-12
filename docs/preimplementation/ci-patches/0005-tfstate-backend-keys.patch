@@ -44,7 +44,7 @@ index 2d13b37..86bd3fa 100644
 +    "ec2-service",
 +  ]
  }
- 
+
  module "state_bucket" {
 diff --git a/infra/services/dev/ca-central-1/tfstate/tests/check_root.py b/infra/services/dev/ca-central-1/tfstate/tests/check_root.py
 index 29b2be2..c202406 100644
@@ -81,7 +81,7 @@ index 29b2be2..c202406 100644
 +    "keys": {root: f"test/dev/ca-central-1/{root}/terraform.tfstate" for root in BACKEND_ROOTS},
  }
  REQUIRED = ("project", "aws_account_id")
- 
+
 diff --git a/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl b/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl
 index 45031a1..32b083b 100644
 --- a/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl

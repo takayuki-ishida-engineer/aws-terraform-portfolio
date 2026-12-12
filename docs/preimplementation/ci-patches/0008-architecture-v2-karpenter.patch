@@ -25,7 +25,7 @@ index 9e3dd2e..d81455e 100644
 +tainted Karpenter NodePool with bounded limits. Karpenter never scales Managed Node
 +Groups and no Cluster Autoscaler is deployed, so each node has exactly one scaling
 +owner (candidate: infra/modules/karpenter_controller, kubernetes/gitops/karpenter).
- 
+
  | Property | DEV | STG / PROD |
  | --- | --- | --- |
 @@ -394,7 +397,7 @@ owns managed-node scaling under bounded policies; no concurrent Karpenter owners
