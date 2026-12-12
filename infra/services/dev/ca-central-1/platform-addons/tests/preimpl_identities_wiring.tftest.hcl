@@ -49,3 +49,35 @@ run "workload_identity_refused" {
   }
   expect_failures = [var.workload_identity]
 }
+
+run "eks_addons_inert_by_default" {
+  command = plan
+  assert {
+    condition     = length(output.eks_cluster_addons_candidate) == 0 && length(output.zonal_node_groups_candidate) == 0
+    error_message = "No EKS add-on or node pool may be created while its input is null."
+  }
+}
+
+run "eks_cluster_addons_refused" {
+  command = plan
+  variables {
+    eks_cluster_addons = { pod_identity_agent_addon_version = "v1.3.10-eksbuild.2" }
+  }
+  expect_failures = [var.eks_cluster_addons]
+}
+
+run "zonal_node_groups_refused" {
+  command = plan
+  variables {
+    zonal_node_groups = {
+      sys = {
+        kubernetes_version     = "1.33"
+        node_role_arn          = "arn:aws:iam::000000000000:role/project-dev-role-eks-node"
+        node_security_group_id = "sg-0123456789abcdef0"
+        subnet_ids_by_az       = { "ca-central-1a" = ["subnet-0aaaaaaaaaaaaaaa1"] }
+        node_pool              = { instance_types = ["t3.medium"], min_size = 1, desired_size = 1, max_size = 2 }
+      }
+    }
+  }
+  expect_failures = [var.zonal_node_groups]
+}

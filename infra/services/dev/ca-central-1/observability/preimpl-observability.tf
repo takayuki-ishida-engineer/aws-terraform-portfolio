@@ -9,7 +9,8 @@
 # - managed_grafana: dashboards = amazon_managed_grafana.
 # - log_stream_forwarder: SIEM / log analytics delivery through Firehose (Splunk HEC or
 #   an HTTP endpoint partner); the destination credential stays in Secrets Manager.
-# Pod Identity units need eks_platform pod_identity_agent_addon_version (platform root).
+# Pod Identity units need the eks-pod-identity-agent add-on (platform-addons root
+# input eks_cluster_addons, infra/modules/eks_cluster_addons).
 
 locals {
   preimpl_name_prefix  = "${var.scope.project}-${var.scope.environment}"

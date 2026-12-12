@@ -49,7 +49,7 @@ variable "vpc_id" {
 }
 
 variable "database_subnet_ids" {
-  description = "Dedicated database subnet IDs by key (vpc module output database_subnet_ids). Two or more, in two or more AZs; AZ coverage is checked by AWS and by database_subnet_azs."
+  description = "Dedicated database subnet IDs by key (vpc_database_tier output database_subnet_ids). Two or more, in two or more AZs; AZ coverage is checked by AWS and by database_subnet_azs."
   type        = map(string)
   nullable    = false
   validation {
@@ -59,7 +59,7 @@ variable "database_subnet_ids" {
 }
 
 variable "database_subnet_azs" {
-  description = "Availability Zone per database subnet key (vpc module output database_subnet_azs)."
+  description = "Availability Zone per database subnet key (vpc_database_tier output database_subnet_azs)."
   type        = map(string)
   nullable    = false
   validation {

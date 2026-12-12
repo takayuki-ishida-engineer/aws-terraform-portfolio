@@ -12,7 +12,7 @@ resource "aws_vpc_endpoint" "gateway" {
 
 locals {
   interface_services = local.per_az && var.interface_endpoints != null ? var.interface_endpoints.services : toset([])
-  endpoint_count     = length(var.gateway_endpoints) + length(local.interface_services) + (local.per_az && var.dynamodb_gateway_endpoint != null ? 1 : 0)
+  endpoint_count     = length(var.gateway_endpoints) + length(local.interface_services)
 }
 
 # Interface endpoints let private workloads (for example EKS nodes) reach AWS

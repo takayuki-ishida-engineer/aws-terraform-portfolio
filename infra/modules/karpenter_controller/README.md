@@ -25,8 +25,8 @@ Deviations, with reasons:
 - Queue name `<prefix>-sqs-karpenter` instead of the cluster name (naming rule);
   pass it to `settings.interruptionQueue`.
 
-Prerequisites: `eks_platform` `pod_identity_agent_addon_version` set (Pod Identity
-Agent add-on). Helm: `kubernetes/gitops/karpenter/chart.candidate.json` and
+Prerequisites: the Pod Identity Agent add-on (`infra/modules/eks_cluster_addons`,
+platform-addons root input `eks_cluster_addons`). Helm: `kubernetes/gitops/karpenter/chart.candidate.json` and
 `values-controller.template.yaml`. Supersedes, as a candidate, the Closed Draft
 `infra/modules/karpenter_prereqs`, which stays unchanged.
 

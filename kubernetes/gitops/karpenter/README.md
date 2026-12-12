@@ -11,9 +11,10 @@ Status: local-branch candidate. Not reviewed, not rendered in CI, not installed.
 | `application-pool.parameters.json` | Per-environment sizing candidates (DEV one zone; STG/PROD two zones) and binding sources. |
 | `render_application_pool.py` | Offline renderer to a `v1/List`; validates IDs and fails closed on unresolved placeholders. Not executed in this task. |
 
-Compute model: Managed Node Groups are always-on platform capacity, Active-Active
-in every active AZ (`eks_platform` `node_group_topology = "per_az_active_active"`
-for STG/PROD). Application Pods tolerate `<project>/application` and land on
+Compute model: Managed Node Groups are always-on platform capacity: the Core
+`eks_platform` group, plus, for STG/PROD, AZ-local pools with one managed node group
+(one ASG) per active AZ (`infra/modules/eks_zonal_node_groups`, platform-addons root
+input `zonal_node_groups`). Application Pods tolerate `<project>/application` and land on
 Karpenter-provisioned workers. Karpenter does not scale the managed groups.
 
 Open items: controller IAM role and interruption queue remain the Closed Draft in

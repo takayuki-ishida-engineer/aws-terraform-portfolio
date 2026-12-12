@@ -26,7 +26,7 @@ Application Signals on Amazon EKS"; Terraform `aws_eks_addon`
 `pod_identity_association`.
 
 Dependencies and residual risk:
-- Requires the Pod Identity Agent add-on (`eks_platform.pod_identity_agent_addon_version`).
+- Requires the Pod Identity Agent add-on (`infra/modules/eks_cluster_addons`, platform-addons root input `eks_cluster_addons`).
 - The exact add-on version per Kubernetes version comes from
   `aws eks describe-addon-versions`, which is a real AWS call and was not made.
 - Auto-instrumentation needs the workload annotations from output

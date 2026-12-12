@@ -1,5 +1,5 @@
 # Pre-implementation (local branch asset): default encrypted gp3 StorageClass for the
-# Amazon EBS CSI driver add-on (infra/modules/eks_platform ebs_csi_driver).
+# Amazon EBS CSI driver add-on (infra/modules/eks_cluster_addons ebs_csi_driver).
 # Parameters from kubernetes-sigs/aws-ebs-csi-driver docs/parameters.md (read
 # 2026-12-11): type, encrypted, kmsKeyId (full key ARN), csi.storage.k8s.io/fstype.
 # WaitForFirstConsumer binds the volume in the AZ of the scheduled Pod, which keeps

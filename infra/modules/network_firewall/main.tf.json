@@ -94,7 +94,7 @@
       "value": "${try(aws_networkfirewall_firewall.this[\"candidate\"].arn, null)}"
     },
     "endpoint_ids_by_az": {
-      "description": "Firewall endpoint ID per AZ (sync_states attachment), input for vpc inspection.firewall_endpoint_ids_by_az. Empty while the draft creates nothing.",
+      "description": "Firewall endpoint ID per AZ (sync_states attachment), input for the candidate vpc inspection.firewall_endpoint_ids_by_az (docs/preimplementation/ci-patches/0009). Empty while the draft creates nothing.",
       "value": "${try({ for s in aws_networkfirewall_firewall.this[\"candidate\"].firewall_status[0].sync_states : s.availability_zone => s.attachment[0].endpoint_id }, {})}"
     }
   },

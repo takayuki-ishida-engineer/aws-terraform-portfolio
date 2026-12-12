@@ -25,8 +25,4 @@ module "network" {
   }
   gateway_endpoints   = var.gateway_endpoints
   interface_endpoints = var.interface_endpoints
-  # Pre-implementation extensions (extensions.tf); defaults create nothing.
-  database_subnets          = var.database_subnets
-  inspection                = var.inspection
-  dynamodb_gateway_endpoint = var.dynamodb_gateway_endpoint
 }

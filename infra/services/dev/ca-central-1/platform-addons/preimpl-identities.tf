@@ -9,7 +9,8 @@
 # - vault_aws_dependencies is used only when secrets_management = hashicorp_vault.
 # - workload_identity binds the platform-owned ServiceAccount <project>-application in
 #   <project>-app (kubernetes/platform/istio/application-security.yaml).
-# All three need eks_platform pod_identity_agent_addon_version (platform root).
+# All three need the eks-pod-identity-agent add-on (eks_cluster_addons in
+# preimpl-eks-addons.tf of this root).
 
 locals {
   preimpl_expected_scope = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
