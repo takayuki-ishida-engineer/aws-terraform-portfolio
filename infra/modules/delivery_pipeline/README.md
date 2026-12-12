@@ -52,7 +52,9 @@ controller; choose one mode per environment.
 
 ## Open
 
-- Tool versions and checksums in `buildspec-deploy.yml` (`REQUIRED_VERSION_PIN`).
+- Cosign version and checksum in `buildspec-deploy.yml` (`REQUIRED_VERSION_PIN`); the
+  Kubernetes client (1.35.12, dl.k8s.io checksum) and Helm (3.22.1, the reviewed lock)
+  are pinned since pass 7.
 - The shared topic policy must allow `events.amazonaws.com` (O7 owner).
 - The EKS cluster security group must admit the CodeBuild group on 443 if the cluster
   limits API sources.

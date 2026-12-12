@@ -20,7 +20,7 @@ the build itself are separate authorized steps. No AMI is published.
 | Hardening | sysctl network/kernel set, no core dumps, sshd disabled and masked for the next boot (not stopped during the build: the Session Manager interface tunnels SSH), no authorized keys, Amazon Time Sync `169.254.169.123`, auditd rules (identity, privilege, time, modules, root exec), persistent bounded journald, umask 027, shadow/gshadow 0000, unused filesystems and protocols disabled, machine-id and cloud-init state cleared before capture | Baseline for an SSM-only host; no internet NTP; audit trail on the host |
 | Patching | immutable images: rebuild from the patched source AMI and replace the host; SSM Patch Manager (O5) reports compliance between rebuilds | No package repository is enabled on the host |
 | CloudWatch agent | from the signed local RPM set; memory, disk and swap metrics in `CWAgent`; audit, SSM agent and dnf logs to `/<project>/<env>/ec2/bastion` (retention owned by Terraform: 30 / 90 / 365 days DEV / STG / PROD) | Host logs off the instance |
-| Developer tooling | Kubernetes client, Helm, k9s, PostgreSQL client: versions and SHA-256 are `REQUIRED_*` placeholders that fail the build until filled from official releases | Offline, pinned, no download on the host; no credentials or kubeconfig in the image |
+| Developer tooling | Kubernetes client 1.35.12 (dl.k8s.io checksum, matches `kubernetes_version` 1.35) and Helm 3.22.1 (reviewed lock checksum) pinned; k9s and the PostgreSQL client stay `REQUIRED_*` placeholders that fail the build until filled from official releases | Offline, pinned, no download on the host; no credentials or kubeconfig in the image |
 
 ## Wiring into the developer-access root (APPROVAL_BLOCKED)
 

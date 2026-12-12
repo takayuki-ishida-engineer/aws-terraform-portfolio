@@ -13,10 +13,13 @@ env:
   variables:
     COSIGN_VERSION: "REQUIRED_VERSION_PIN"
     COSIGN_SHA256: "REQUIRED_CHECKSUM_PIN"
-    KUBECTL_VERSION: "REQUIRED_VERSION_PIN"
-    KUBECTL_SHA256: "REQUIRED_CHECKSUM_PIN"
-    HELM_VERSION: "REQUIRED_VERSION_PIN"
-    HELM_SHA256: "REQUIRED_CHECKSUM_PIN"
+    # Pass 7: client of the platform root's Kubernetes 1.35 line; stable-1.35 and its
+    # official checksum from dl.k8s.io (read 2026-12-12). Raise with kubernetes_version.
+    KUBECTL_VERSION: "1.35.12"
+    KUBECTL_SHA256: "8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6"
+    # Same Helm release and archive checksum as the reviewed kubernetes/dependencies.lock.json.
+    HELM_VERSION: "3.22.1"
+    HELM_SHA256: "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea"
 
 phases:
   install:

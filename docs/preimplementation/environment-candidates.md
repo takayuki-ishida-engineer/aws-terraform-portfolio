@@ -36,7 +36,11 @@ external contracts); placeholders for them fail validation by design.
 | `instance_schedule` (developer-access, pass 6) | null (candidate: Mon-Fri 08-19 America/Toronto, grace 20 min, watchdog 15 min) | null (developer access is DEV-only by design) | null | Cost: stop the bastion outside working hours; watchdog detects drift |
 | `delivery` (registry, pass 6) | null (candidate: gitops mode, `BUILD_GENERAL1_SMALL`, 20/60 min timeouts, logs 30 d) | gitops mode, CMK logs/artifacts, logs 90 d | gitops mode, CMK logs/artifacts, logs 365 d, `image-deploy` environment with required reviewers | GitHub OIDC exact subjects; deploy only signed digests; namespace-scoped EKS access entry |
 | sample-api application image | built from `apps/sample-api` (placeholders pinned at adoption) | same digest promoted after verification | same digest promoted after STG | Build once, promote by digest; no per-environment rebuild |
-| AppDynamics export interface (`apm = splunk_appdynamics`) | sampler 1.0 | sampler 0.1 | sampler 0.1 (Owner choice by volume) | Customer-hosted OTIG gateway is an external dependency |
+| AppDynamics export (`apm = splunk_appdynamics`, pass 7) | route `otis_direct` (or `otig_gateway`), sampling 100 %, 2 replicas, queue 2000 | `otig_gateway`, 10 %, 2 replicas, queue 2000 | `otig_gateway`, 10 %, 3 replicas, queue 5000 | `kubernetes/gitops/alternatives/apm/appdynamics.parameters.json`; account values are external inputs |
+| `event_integration_adapter` (observability, pass 7; `bmc_helix`) | null (candidate: dedupe 3600 s, redrive 5, timeout 5 s, logs 30 d) | same, CMK queue/table, logs 90 d | same, CMK, logs 365 d, table deletion protection | Endpoint, auth and mapping are BMC tenant inputs |
+| `delivery.promotion` (registry, pass 7) | null (images built here) | from DEV repositories, GitHub environment `promote-stg` | from STG repositories, `promote-prod` | Build once, promote the same digest and signature |
+| sample-api tracing component (pass 7) | `tracing`, `deployment.environment.name=dev` | `stg` | `prod` | `opentelemetry_adot` default true |
+| Developer access image (pass 7) | AL2023 public parameter (committed); hardened image after A5 + patch 0012 | — | — | `packer/README.md` |
 
 Module examples: `infra/modules/network_firewall_rule_group/examples/`,
 `infra/modules/workload_identity/examples/`,
@@ -47,3 +51,6 @@ Environment roots and remote State: [environments/](environments/README.md)
 materializer; patch 0005 is integrated in pass 6).
 OpenSearch Serverless candidates: `infra/modules/opensearch_serverless_collection/examples/`;
 firewall policy candidates: `infra/modules/network_firewall_policy/examples/`.
+
+Value classes (official source, design, real allocation, external input, safety null,
+adoption pin): [settings-classification.md](settings-classification.md).

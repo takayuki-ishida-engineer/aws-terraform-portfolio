@@ -16,8 +16,10 @@
   vars:
     tools_directory: /var/tmp/approved-tools
     developer_tools:
-      - { name: kubectl, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: false }
-      - { name: helm, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: true, member: linux-amd64/helm }
+      # Kubernetes client 1.35.12 (stable-1.35, dl.k8s.io official checksum, read 2026-12-12).
+      - { name: kubectl, version: "1.35.12", sha256: "8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6", archive: false }
+      # Helm 3.22.1 archive, as pinned in kubernetes/dependencies.lock.json.
+      - { name: helm, version: "3.22.1", sha256: "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea", archive: true, member: linux-amd64/helm }
       - { name: k9s, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: true, member: k9s }
       - { name: psql, version: "REQUIRED_VERSION_PIN", sha256: "REQUIRED_CHECKSUM_PIN", archive: false, rpm: true }
   tasks:
