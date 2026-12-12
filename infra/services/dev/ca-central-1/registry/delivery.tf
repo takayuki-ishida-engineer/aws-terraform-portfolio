@@ -1,0 +1,83 @@
+# Optional delivery path (pre-implementation, unverified): GitHub Actions OIDC publish
+# role, private CodeBuild verify/deploy project and build notifications
+# (infra/modules/delivery_pipeline). The registry root owns ECR, so it owns the role
+# that pushes to it. null creates nothing; the committed DEV registry is unchanged.
+#
+# ecr_repository_arns: application repositories only (for example the purpose
+# candidates synthetic-app / operations-lambda once activated), never the mirror
+# repositories of kubernetes/images.lock.json, which only the operator mirror writes.
+
+variable "delivery" {
+  description = "Delivery path inputs (see infra/modules/delivery_pipeline/README.md). null creates nothing."
+  type = object({
+    github_oidc = object({
+      existing_provider_arn = optional(string)
+      subjects              = list(string)
+    })
+    ecr_repository_arns = list(string)
+    network = object({
+      vpc_id                       = string
+      vpc_cidr                     = string
+      subnet_ids                   = list(string)
+      https_egress_prefix_list_ids = optional(list(string), [])
+      allow_internet_https         = optional(bool, false)
+    })
+    eks = object({
+      cluster_name = string
+      cluster_arn  = string
+      mode         = optional(string, "gitops")
+      namespaces   = list(string)
+    })
+    signature_identity = object({
+      certificate_identity = string
+      oidc_issuer          = optional(string, "https://token.actions.githubusercontent.com")
+    })
+    notification_topic_arn = string
+    codebuild = optional(object({
+      image                  = optional(string, "aws/codebuild/amazonlinux-x86_64-standard:5.0")
+      compute_type           = optional(string, "BUILD_GENERAL1_SMALL")
+      build_timeout_minutes  = optional(number, 20)
+      queued_timeout_minutes = optional(number, 60)
+      log_retention_in_days  = optional(number, 30)
+      log_kms_key_arn        = optional(string)
+      artifact_kms_key_arn   = optional(string)
+    }), {})
+  })
+  default = null
+  validation {
+    # Mirror repositories (images.lock.json purposes) are written by the operator
+    # mirror only; the publish role never gets push access to them.
+    condition = var.delivery == null || alltrue([
+      for arn in try(var.delivery.ecr_repository_arns, []) :
+      !contains([for p in local.purposes : "${local.name_prefix}-ecr-${p}"], element(split("/", arn), length(split("/", arn)) - 1))
+    ])
+    error_message = "delivery.ecr_repository_arns must not include the mirror repositories of kubernetes/images.lock.json."
+  }
+}
+
+module "delivery" {
+  source   = "../../../../modules/delivery_pipeline"
+  for_each = var.delivery == null ? {} : { this = var.delivery }
+
+  expected_scope         = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
+  name_prefix            = local.name_prefix
+  github_oidc            = each.value.github_oidc
+  ecr_repository_arns    = each.value.ecr_repository_arns
+  network                = each.value.network
+  eks                    = each.value.eks
+  signature_identity     = each.value.signature_identity
+  notification_topic_arn = each.value.notification_topic_arn
+  codebuild              = each.value.codebuild
+  tags                   = var.tags
+}
+
+output "delivery" {
+  description = "GitHub workflow variables (ECR_PUBLISH_ROLE_ARN), deploy project and EKS access scope. null while delivery is null."
+  value = try({
+    github_publish_role_arn = module.delivery["this"].github_publish_role_arn
+    deploy_project_name     = module.delivery["this"].deploy_project_name
+    deploy_role_arn         = module.delivery["this"].deploy_role_arn
+    eks_access              = module.delivery["this"].eks_access
+    security_group_id       = module.delivery["this"].security_group_id
+  }, null)
+}

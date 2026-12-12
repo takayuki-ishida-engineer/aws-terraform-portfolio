@@ -1,0 +1,75 @@
+# CodeBuild deploy buildspec (pre-implementation, unverified). Inputs per build
+# (StartBuild environment overrides): IMAGE_REF (repository@sha256:<digest>) and
+# RELEASE_NAMESPACE; for helm mode also CHART_PATH and RELEASE_NAME. Fixed inputs come
+# from the project: CLUSTER_NAME, DEPLOY_MODE, ALLOWED_NAMESPACES,
+# ALLOWED_REPOSITORY_PREFIXES, SIGNATURE_IDENTITY, SIGNATURE_ISSUER.
+#
+# Tool versions are REQUIRED_VERSION_PIN placeholders, filled with official release
+# checksums at adoption (same rule as cicd/README.md). Nothing here is active.
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    COSIGN_VERSION: "REQUIRED_VERSION_PIN"
+    COSIGN_SHA256: "REQUIRED_CHECKSUM_PIN"
+    KUBECTL_VERSION: "REQUIRED_VERSION_PIN"
+    KUBECTL_SHA256: "REQUIRED_CHECKSUM_PIN"
+    HELM_VERSION: "REQUIRED_VERSION_PIN"
+    HELM_SHA256: "REQUIRED_CHECKSUM_PIN"
+
+phases:
+  install:
+    commands:
+      - set -euo pipefail
+      - |
+        fetch() {  # url sha256 destination
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 -L "$1" -o "$3"
+          echo "$2  $3" | sha256sum --check --strict
+        }
+      - fetch "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64" "${COSIGN_SHA256}" /usr/local/bin/cosign
+      - fetch "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl" "${KUBECTL_SHA256}" /usr/local/bin/kubectl
+      - chmod 0755 /usr/local/bin/cosign /usr/local/bin/kubectl
+      - |
+        if [ "${DEPLOY_MODE}" = "helm" ]; then
+          fetch "https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz" "${HELM_SHA256}" /tmp/helm.tgz
+          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm && install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
+        fi
+  pre_build:
+    commands:
+      - set -euo pipefail
+      # Inputs: digest-pinned image in an allowed repository, allowed namespace.
+      - |
+        allowed=false
+        IFS=',' read -ra prefixes <<< "${ALLOWED_REPOSITORY_PREFIXES}"
+        for p in "${prefixes[@]}"; do
+          [[ "${IMAGE_REF}" == "${p}"* ]] && [[ "${IMAGE_REF}" =~ @sha256:[0-9a-f]{64}$ ]] && allowed=true
+        done
+        [ "${allowed}" = true ] || { echo "IMAGE_REF is not a digest in an allowed repository"; exit 1; }
+      - |
+        [[ ",${ALLOWED_NAMESPACES}," == *",${RELEASE_NAMESPACE},"* ]] || { echo "RELEASE_NAMESPACE not allowed"; exit 1; }
+      # Keyless signature and SBOM attestation from the expected workflow identity.
+      - cosign verify --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
+      - cosign verify-attestation --type cyclonedx --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
+      - aws eks update-kubeconfig --name "${CLUSTER_NAME}" --kubeconfig /tmp/kubeconfig
+      - export KUBECONFIG=/tmp/kubeconfig
+  build:
+    commands:
+      - set -euo pipefail
+      - |
+        case "${DEPLOY_MODE}" in
+          gitops)
+            # Argo CD / Flux applies the Git change; this step only proves the
+            # rollout of the verified digest (read-only access policy).
+            kubectl --namespace "${RELEASE_NAMESPACE}" get deployments -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.template.spec.containers[*].image}{"\n"}{end}' | grep -F "${IMAGE_REF#*@}"
+            kubectl --namespace "${RELEASE_NAMESPACE}" rollout status deployment --timeout=600s
+            ;;
+          helm)
+            helm upgrade --install "${RELEASE_NAME}" "${CHART_PATH}" --namespace "${RELEASE_NAMESPACE}" \
+              --set-string image.digestRef="${IMAGE_REF}" --atomic --wait --timeout 10m
+            ;;
+          *) echo "unknown DEPLOY_MODE"; exit 1 ;;
+        esac
+  post_build:
+    commands:
+      - echo "Deploy step finished with CODEBUILD_BUILD_SUCCEEDING=${CODEBUILD_BUILD_SUCCEEDING}"

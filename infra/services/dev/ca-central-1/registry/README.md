@@ -40,6 +40,7 @@ session.
 | Output | Description |
 | --- | --- |
 | `registry` | `host` (`<account>.dkr.ecr.ca-central-1.amazonaws.com`) and `repositories`: per locked purpose, the repository `name`, `arn` and `repository_url`. No credentials or tokens |
+| `delivery` | Pre-implementation candidate (unverified): `github_publish_role_arn` (the GitHub variable `ECR_PUBLISH_ROLE_ARN`), `deploy_project_name`, `deploy_role_arn`, `eks_access` and `security_group_id` of the optional [`delivery_pipeline`](../../../../modules/delivery_pipeline/README.md). `null` while `var.delivery = null` (default), which creates nothing |
 
 ## Use
 
