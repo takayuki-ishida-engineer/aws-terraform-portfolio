@@ -143,23 +143,40 @@ Each item is a separate commit; decisions are recorded in the files named.
 | CI | Applicable patches `ci-patches/0001` and `0002`, a pin verifier and its tests | See `ci-change-candidates.md` |
 | Environments | `environment-candidates.md` and per-module `examples/{dev,stg,prod}.tfvars.example` | STG/PROD values that need real data stay placeholders that fail validation |
 
+## Resolved in the fourth pass
+
+| Area | Result | Commit |
+| --- | --- | --- |
+| Selection input | Tracked `technology-selection/terraform.tfvars` (the `.auto.tfvars` name was gitignored) | `355df10` |
+| OpenSearch responsibilities | A4 data search keeps the managed domain; new `opensearch_serverless_collection` (encryption, VPC-only network, access and lifecycle policies) gives log analytics a TIMESERIES collection in `observability` and AI search a VECTORSEARCH collection in `data-warehouse`; `log_stream_forwarder` gains an `opensearchserverless` destination | `d6e910e`, `88dd3aa` |
+| Network Firewall | New `network_firewall_policy` (STRICT_ORDER, `aws:drop_established`, stream exception REJECT, documented AWS managed STRICT_ORDER groups only); the allowlist rule group follows the policy rule order; patch 0004 lets the Closed Draft firewall take its ARN | `e47ab4e` |
+| Environments | `environments/environments.json` (24 roots, apply order, rewrites), STG/PROD network candidates and `materialize.py`, which writes STG/PROD root trees outside the repository; patch 0005 adds one State key per S3-capable root | `ab31909` |
+| Selection wiring | SolarWinds collector reads the existing Secret `solarwinds-api-token` (key confirmed in chart 5.3.1); root bindings for SonarQube, Trivy, SolarWinds and BMC Helix | `470e441` |
+| Pins | Datadog, Strimzi, ECK and Dynatrace operator values pinned by digest in the key each chart reads; ECK chart layer digest recorded | `f2b595a` |
+| Provider locks | Patch 0006: gpg-verified (GOODSIG) lock candidates for hashicorp/vault 5.14.0 and jfrog/artifactory 12.11.14 | `e4eb514` |
+| CI and ownership | Patches 0001 and 0002 regenerated (19 planned configurations, 31 security-boundary files; 23 configurations and 113 test runs); patch 0007 adds 29 CANDIDATE writer rules | `0088758` |
+| Architecture document | Patch 0008 replaces the Cluster Autoscaler wording with the Karpenter model | `1a767a4` |
+
 ## Remaining blockers and Owner / reviewer decisions
 
 Governance:
 - AGENTS.md (MASTER POLICY v18.0) records implementation expansion as stopped. This
   branch exists only because the Owner directed a local draft; adopting any unit
   needs a new exact-scope Owner decision, PR, required CI and independent review.
-- `docs/architecture-v2.md` still names Cluster Autoscaler; units 2, 3 and 13 need an
-  Owner decision and a doc update.
+- `docs/architecture-v2.md` still names Cluster Autoscaler until patch 0008 is
+  adopted with an Owner decision for units 2, 3 and 13.
 - The four new DEV roots are outside the 20-root release scope and the
   digest-pinned catalog; adding them is a scope decision.
 - Vault BUSL-1.1 licence acceptance; Elastic licence tier; vendor contracts.
-- Applying the CI patches, protected provider lock files for `hashicorp/vault` and
-  `jfrog/artifactory`, and any add-on lock with vendored archives.
+- Applying patches 0001 to 0008 (CI, Closed Draft firewall input, State keys,
+  provider locks, ownership writers, architecture text), each under its own unit.
+- STG/PROD: `platform` validation that forbids single-AZ outside DEV, the local
+  workflow that accepts six roots, State CMKs and accounts.
 
 External dependencies (cannot be met in the repository):
 - Real AWS values: STG/PROD accounts, CIDRs and KMS keys, EKS add-on versions
-  (`describe-addon-versions`), Network Firewall endpoint IDs, backup bucket.
+  (`describe-addon-versions`), Network Firewall endpoint IDs, backup bucket,
+  confirmed STG/PROD CIDRs or IPAM pools.
 - Vendor tenants and credentials (New Relic, Splunk, Sumo Logic, Datadog, Dynatrace,
   PagerDuty, Artifactory, SonarQube, SolarWinds), registered outside Terraform.
 - Vault initialisation recovery keys / root token custody and a Vault provider token.
@@ -167,18 +184,21 @@ External dependencies (cannot be met in the repository):
 
 Not verified (no claim is made):
 - Runtime behaviour of every unit, Pod Identity session-tag conditions at runtime,
-  rendered manifest hashes, cosign signatures, the ECK chart archive (OCI blob request
-  failed) and the SolarWinds token Secret reference (no chart key found).
+  rendered manifest hashes and cosign signatures.
+- SolarWinds collector image digest (Docker Hub HTTP 429) and tag-only operand
+  images (Kafka, Elastic Stack); listed in `not_verified`.
+- Firehose delivery to an OpenSearch Serverless VPC endpoint and the OCU cost of
+  the two collections.
 - Vault database roles are created before the connection exists; the runbook orders
   the steps, but Terraform does not enforce the order.
 - Splunk cluster name discovery depends on instance metadata (EKS distribution).
 
 Not implemented on purpose:
 - AppDynamics (no maintained official chart) and BMC Helix (no qualifying scope) stay
-  reference only; SolarWinds values are not written because the chart takes the API
-  token as a plain value.
+  reference only.
 - VPC CNI network policy agent and NP-2B (PAUSED).
-- STG/PROD roots (remote state is a later phase); OpenSearch has no root wiring.
+- Tracked STG/PROD roots: they are generated by `environments/tools/materialize.py`
+  for review, not committed (remote state is a later phase).
 - Karpenter-launched instances are tagged `managed = karpenter` (not Terraform-owned).
 
 ## Verification status
@@ -186,7 +206,7 @@ Not implemented on purpose:
 | Check | Status |
 | --- | --- |
 | terraform fmt / init / validate / test | NOT_RUN (no Terraform binary in the session; tests were not to be run) |
-| Native mock test candidates | WRITTEN, NOT_RUN (72 runs in the 0002 step, 15 more waiting for provider locks) |
+| Native mock test candidates | WRITTEN, NOT_RUN (113 runs in the 0002 step; the vault/jfrog rows need patch 0006) |
 | PR Safety CI / Full CI / Offline Contracts | NOT_RUN; PR Safety CI is expected to fail closed until patch 0001 is applied |
 | Helm render / kustomize build / kubeconform | NOT_RUN |
 | JSON / YAML parse of changed files | Checked locally (parse only) |
