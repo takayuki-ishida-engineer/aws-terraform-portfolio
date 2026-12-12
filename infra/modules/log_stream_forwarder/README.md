@@ -6,7 +6,7 @@ Selection `siem` (splunk_enterprise_security, elastic_security, datadog_cloud_si
 and `log_analytics` (splunk, elastic_stack), and the in-account log analytics use of
 Technology Selection `amazon_opensearch` through an OpenSearch Serverless TIMESERIES
 collection. Wired as an M2a Closed Draft into the observability root
-(`preimpl-observability.tf`, input `log_stream_forwarders`, default `null`).
+(`preimpl-observability.tf`, input `log_stream_forwarder`, default `null`).
 
 | Setting | Value | Source |
 | --- | --- | --- |
