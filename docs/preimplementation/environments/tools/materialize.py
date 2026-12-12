@@ -14,6 +14,11 @@ the skip list), applies the generic and path-specific rewrites, replaces backend
 with an empty S3 backend, writes backend.s3.tfbackend.example from the catalog key
 template and records every remaining "dev" token in MANIFEST.json for review. It
 fails if a configured rewrite no longer matches its source text.
+
+generated_files adds files derived at generation time. Kind "image_lock" reads the
+reviewed DEV image lock (read only; the lock is a protected file) and writes an
+environment copy whose registry repository template names the target environment, so
+the digests are never duplicated in the repository and cannot drift.
 """
 import argparse
 import fnmatch
@@ -80,6 +85,19 @@ def skipped(rel, skip):
     return any(part in skip for part in rel.parts) or any(fnmatch.fnmatch(rel.name, s) for s in skip)
 
 
+DEV_REPOSITORY = "${project}-dev-ecr-${purpose}"
+
+
+def image_lock_for(repo, source, environment):
+    lock = json.loads((repo / source).read_text())
+    if lock.get("lock_version") != 1 or lock.get("registry", {}).get("repository") != DEV_REPOSITORY:
+        raise SystemExit("image lock contract changed: review generated_files before materializing")
+    lock["registry"]["repository"] = "${project}-" + environment + "-ecr-${purpose}"
+    lock["description"] = (f"Materialized {environment} copy of {source} (generated; digests unchanged). "
+                           "The original description follows. " + lock["description"])
+    return json.dumps(lock, indent=2) + "\n"
+
+
 def materialize(environment, out, model=None, repo=REPO):
     model = model or load_model()
     if environment not in model["environments"] or environment == model["source_environment"]:
@@ -128,6 +146,12 @@ def materialize(environment, out, model=None, repo=REPO):
             if rel.as_posix() == "backend.tf":
                 text = fmt(BACKEND_TF, environment)
             files[rel.as_posix()] = text
+        for rule in model.get("generated_files", []):
+            if rule["root"] != root or environment not in rule["environments"]:
+                continue
+            if rule["kind"] != "image_lock":
+                raise SystemExit(f"unknown generated file kind: {rule['kind']}")
+            files[rule["path"]] = image_lock_for(repo, rule["source"], environment)
         entry = catalog.get(root)
         if root != "tfstate":
             files["backend.s3.tfbackend.example"] = tfbackend(model, environment, root)

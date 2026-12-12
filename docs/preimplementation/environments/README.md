@@ -47,20 +47,27 @@ Decisions taken for the candidate:
 `tools/materialize.py --environment stg|prod --out <dir outside the repository>`
 copies the git-tracked files of every DEV root (no `tests/`, no local values),
 rewrites the environment bindings listed in `environments.json` (`rewrites`,
-`path_rewrites`), replaces `backend.tf` with an empty S3 backend, writes
+`path_rewrites`), adds `generated_files` (the registry root's `images.lock.json`,
+derived from the reviewed DEV lock with the same digests and the repository template
+`${project}-<env>-ecr-${purpose}`; the protected DEV lock is only read), replaces
+`backend.tf` with an empty S3 backend, writes
 `backend.s3.tfbackend.example` per root and records every remaining DEV token in
 `MANIFEST.json`. A path rewrite that no longer matches its source fails the run, so
 a DEV change cannot silently produce a wrong STG/PROD copy. `tools/test_materialize.py`
 holds offline tests (candidate, not registered in CI, not run).
 
-Open items the materializer cannot decide (`manual_review_markers`): the platform
-root's single-AZ worker validation (STG/PROD need two AZs and an authorized platform
-change), hand-off values from the applied upstream roots, and DEV wording in READMEs.
+Open items the materializer cannot decide (`manual_review_markers`): hand-off values
+from the applied upstream roots, DEV wording in READMEs, and STG/PROD image mirroring
+and Kubernetes rendering (`kubernetes/tools`, `scripts/local-workflow` still name the
+DEV repository). Pass 6 moved the DEV/STG/PROD differences of the network, platform,
+developer-access and api roots into `local.environment` conditions in the DEV source
+(two node AZs with same-AZ NAT outside DEV), and added the network and platform
+candidate tfvars for STG/PROD.
 
 ## Related patch candidates
 
-- `../ci-patches/0005-tfstate-backend-keys.patch`: the DEV `tfstate` root lists a
-  State key for all 19 S3-capable catalog roots instead of the six legacy ones.
+- `0005` (tfstate backend keys for all 19 S3-capable catalog roots) is integrated
+  into the DEV `tfstate` root in pass 6; the patch file is kept as history.
 - Environment values per unit: [environment candidates](../environment-candidates.md).
 
 Blockers (external): account IDs, State CMKs, confirmed CIDRs (IPAM), the

@@ -149,13 +149,23 @@
         "prod"
       ],
       "replace_with": "docs/preimplementation/environments/platform.{environment}.tfvars.candidate"
+    },
+    {
+      "path": "registry/main.tf",
+      "environments": [
+        "stg",
+        "prod"
+      ],
+      "from": "file(\"${path.module}/../../../../../kubernetes/images.lock.json\")",
+      "to": "file(\"${path.module}/images.lock.json\")"
     }
   ],
   "manual_review_markers": [
     "network, platform, developer-access and api: the DEV/STG/PROD differences are now conditions on local.environment in the DEV source (rewritten by the generic rule), not text substitutions",
     "platform/terraform.tfvars, developer-access/terraform.tfvars, api/terraform.tfvars: hand-off values (network_reference, bootstrap_admin_role_arn, callback URLs) come from the applied upstream roots of the same environment; the platform candidate keeps them as placeholders",
     "README.md and comments: the DEV wording is left as is and listed in remaining_dev_tokens",
-    "every root: tests/ are not copied; STG/PROD tests are written with the authorizing change"
+    "every root: tests/ are not copied; STG/PROD tests are written with the authorizing change",
+    "registry: images.lock.json is generated from the DEV lock (same digests, repository <project>-{environment}-ecr-<purpose>); kubernetes/tools and scripts/local-workflow (mirror, runtime apply) still render the DEV repository name only, so STG/PROD mirroring and rendering need their own authorized change"
   ],
   "skip": [
     "tests",
@@ -163,5 +173,17 @@
     "backend.s3.tfbackend",
     "backend_override.tf",
     ".terraform"
+  ],
+  "generated_files": [
+    {
+      "root": "registry",
+      "path": "images.lock.json",
+      "environments": [
+        "stg",
+        "prod"
+      ],
+      "kind": "image_lock",
+      "source": "kubernetes/images.lock.json"
+    }
   ]
 }

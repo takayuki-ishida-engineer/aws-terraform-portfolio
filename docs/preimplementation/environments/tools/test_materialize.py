@@ -80,6 +80,23 @@ class MaterializeTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             materialize.materialize("dev", Path(self.tmp.name) / "dev", model=self.model)
 
+    def test_registry_lock_is_generated_for_the_environment(self):
+        registry = self.root / "registry"
+        lock = json.loads((registry / "images.lock.json").read_text())
+        source = json.loads((Path(materialize.REPO) / "kubernetes" / "images.lock.json").read_text())
+        self.assertEqual(lock["registry"]["repository"], "${project}-stg-ecr-${purpose}")
+        self.assertEqual([i["digest"] for i in lock["images"]], [i["digest"] for i in source["images"]])
+        main = (registry / "main.tf").read_text()
+        self.assertIn('file("${path.module}/images.lock.json")', main)
+        self.assertNotIn("kubernetes/images.lock.json", main)
+        self.assertIn("$${project}-stg-ecr-$${purpose}", (registry / "outputs.tf").read_text())
+
+    def test_unknown_generated_kind_fails(self):
+        model = json.loads(json.dumps(self.model))
+        model["generated_files"].append({"root": "registry", "path": "x.json", "environments": ["prod"], "kind": "other", "source": "x"})
+        with self.assertRaises(SystemExit):
+            materialize.materialize("prod", Path(self.tmp.name) / "unknown", model=model)
+
     def test_stale_path_rewrite_fails(self):
         model = json.loads(json.dumps(self.model))
         model["path_rewrites"].append({"path": "network/variables.tf", "environments": ["prod"], "from": "no such text", "to": "x"})
