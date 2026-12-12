@@ -17,6 +17,7 @@ registry root (input `delivery`, null by default). Matches the workflow candidat
 | `<prefix>-role-github-publish` (GitHub OIDC, exact subjects) | push to the listed ECR repositories, start this CodeBuild project, read its logs | EKS, IAM, State, other projects |
 | `<prefix>-role-codebuild-deploy` (CodeBuild, this project only) | pull/verify listed repositories, VPC ENIs in listed subnets, `eks:DescribeCluster`, namespace-scoped EKS access policy, read the Artifactory token secret when `artifactory` is set | ECR push, IAM, cluster admin |
 | `<prefix>-role-github-promote` (STG/PROD only, `promotion` set; exact GitHub environment subjects) | pull the listed lower-environment repositories, push this environment's repositories, start this CodeBuild project | build, delete images, EKS, IAM, State |
+| `<prefix>-role-github-mirror` (pass 10, `mirror` set; exact `image-mirror-<env>` environment subjects) | push and read the mirror repositories of the image lock (the copied index plus its signature and attestation tags) | application repositories, delete images, CodeBuild, EKS, IAM, State |
 
 ## Values and reasons
 

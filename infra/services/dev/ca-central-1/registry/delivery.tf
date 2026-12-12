@@ -6,6 +6,9 @@
 # ecr_repository_arns: application repositories only (for example the purpose
 # candidates synthetic-app / operations-lambda once activated), never the mirror
 # repositories of kubernetes/images.lock.json, which only the operator mirror writes.
+# Pass 10: optional mirror_subjects (image-mirror workflow candidate): a separate role
+# that may push only to exactly those mirror repositories. Adopting it is an Owner
+# decision; the publish role still never gets them.
 
 variable "delivery" {
   description = "Delivery path inputs (see infra/modules/delivery_pipeline/README.md). null creates nothing."
@@ -55,6 +58,8 @@ variable "delivery" {
       read_token_secret_arn = string
       secret_kms_key_arn    = optional(string)
     }))
+    # Pass 10: image mirror workflow role (exact image-mirror-<env> subjects).
+    mirror_subjects = optional(list(string))
   })
   default = null
   validation {
@@ -66,6 +71,11 @@ variable "delivery" {
     ])
     error_message = "delivery.ecr_repository_arns must not include the mirror repositories of kubernetes/images.lock.json."
   }
+}
+
+locals {
+  # Mirror repositories of this environment, one per image lock purpose.
+  mirror_repository_arns = [for p in local.purposes : "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}"]
 }
 
 module "delivery" {
@@ -83,6 +93,7 @@ module "delivery" {
   codebuild              = each.value.codebuild
   promotion              = each.value.promotion
   artifactory            = each.value.artifactory
+  mirror                 = each.value.mirror_subjects == null ? null : { subjects = each.value.mirror_subjects, repository_arns = local.mirror_repository_arns }
   tags                   = var.tags
 }
 
@@ -97,5 +108,6 @@ output "delivery" {
     github_promote_role_arn = module.delivery["this"].github_promote_role_arn
     promotion_source        = module.delivery["this"].promotion_source_environment
     egress_requirements     = module.delivery["this"].egress_requirements
+    github_mirror_role_arn  = module.delivery["this"].github_mirror_role_arn
   }, null)
 }

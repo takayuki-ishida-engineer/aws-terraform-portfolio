@@ -10,7 +10,7 @@ verified on a cluster.
 | `awspcaclusterissuer.template.yaml` | cert-manager + AWS PCA Issuer | `AWSPCAClusterIssuer ${project}-pca` -> AWS Private CA (`${pca_arn}`); the controller uses Pod Identity |
 | `approver-policy.template.yaml` | cert-manager + AWS PCA Issuer | `CertificateRequestPolicy`: PCA issuer only, ECDSA P-256, at most 90 days, exact DNS names; `use` bound to the cert-manager controller only |
 | `certificate-lbc-webhook.template.yaml` | Admission webhook | The AWS Load Balancer Controller webhook serving certificate from Private CA. The Secret name is unchanged and `webhook_ca_bundle` becomes the CA chain |
-| `clusterimagepolicy.template.yaml` | Admission Security | policy-controller enforces a keyless Cosign signature from the GitHub Actions image workflow on `main`, plus a CycloneDX attestation, for `<project>-<env>-ecr-*` images |
+| `clusterimagepolicy.template.yaml` | Admission Security | Pass 10: two non-overlapping policies. Application repositories (`synthetic-app`, `dbt`): keyless Cosign signature of `image-supply-chain.yml@refs/heads/main` plus CycloneDX SBOM and Trivy vulnerability attestations. Mirrored `istio-proxy` (the injected sidecar): signature and mirror-provenance attestation of `image-mirror.yml@refs/heads/main`. Images matching no policy are denied (`no-match-policy: deny`) |
 | `namespace-istio-cni-system.template.yaml` | istio-cni-system | Privileged Pod Security confined to the CNI node agent namespace |
 
 ## Add-ons and pins
@@ -36,8 +36,16 @@ cluster-internal webhook certificate instead, where the API server trusts the
 
 - `${pca_arn}`: the `private_ca` module output.
 - `${github_repository}` and `${ecr_registry}`: environment inputs.
-- istio-cni needs an `install-cni` mirror entry in `kubernetes/images.lock.json`
-  (protected).
+- istio-cni and the other add-on images: the mirror entries are candidate patch
+  `docs/preimplementation/ci-patches/0014-addon-image-lock.patch` (protected lock). The
+  raw index manifests are committed in `kubernetes/image-manifests/`;
+  `kubernetes/tools/addon_values.py` fills the add-on values from the lock and fails
+  closed until the patch is applied. Render add-ons with `helm template --no-hooks`.
+- Bootstrap admission exception: the platform namespaces are not labelled for
+  policy-controller (the webhook and its certificate issuer run there); their images are
+  only lock-pinned mirror digests proven offline.
+- Upstream publisher signature identities for the mirrored images are not recorded
+  (`UPSTREAM_SIGNERS_JSON` of the image mirror workflow candidate).
 - istiod `cni.enabled` and the untaint controller are connected in
   `kubernetes/tools/render.py`. They are gated on `install` in
   `kubernetes/addons/istio-cni/m2a-selection.json` (false), so the reviewed render

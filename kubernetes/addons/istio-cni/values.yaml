@@ -11,11 +11,14 @@
 #
 # Connection: istiod must run with cni.enabled=true and the node untaint controller
 # (istiod chart 1.32.0 keys cni.enabled, taint.enabled, taint.namespace), set by
-# kubernetes/tools/render.py when m2a-selection.json install is true. The install-cni image must be
-# mirrored into private ECR and pinned in kubernetes/images.lock.json (protected). Until
-# that is approved, ${istio_install_cni_image} has no value and the add-on is not
-# installable.
-image: "${istio_install_cni_image}"
+# kubernetes/tools/render.py when m2a-selection.json install is true.
+# Images (pass 10): private ECR mirror pinned by the upstream index digest in
+# kubernetes/images.lock.json (entries added by candidate patch 0014). The
+# ${image_repository:<purpose>} / ${image_digest:<purpose>} placeholders are filled by
+# kubernetes/tools/addon_values.py from the lock; it fails closed while the entry is
+# missing. Render with helm template --no-hooks (addon_values.HELM_FLAGS).
+# The Istio charts use a value containing "/" as the full image reference.
+image: "${image_ref:install-cni}"
 global:
   istioNamespace: istio-system
 # Amazon VPC CNI writes its conflist in the standard paths; istio-cni chains onto it.

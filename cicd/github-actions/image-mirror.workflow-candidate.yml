@@ -1,0 +1,136 @@
+# Pre-implementation workflow CANDIDATE (pass 10, local branch asset). Not active: it
+# lives outside .github/workflows, never runs, and adopting it is a CI change (high-risk,
+# Full CI required, separate Owner decision). It needs real AWS access (ECR push through
+# GitHub OIDC), which is outside the current scope.
+#
+# Approved mirror policy for third-party images (R5 "Third-party images: official
+# signature or approved mirror"):
+# 1. The only image inventory is kubernetes/images.lock.json. The independent validator
+#    (kubernetes/tools/validate.py verify_image_lock) proves every pinned index digest
+#    from the committed raw manifest before anything is copied.
+# 2. Where the publisher signs its images, the upstream signature is verified before the
+#    copy with the publisher identity from the reviewed repository variable
+#    UPSTREAM_SIGNERS_JSON ({"<purpose>": {"identity_regexp": ..., "issuer": ...}}).
+#    Those identities are not recorded yet (external dependency); a purpose without an
+#    entry is copied on digest proof alone and the attestation says so.
+# 3. skopeo copies the whole index by digest (--all --preserve-digests); the mirrored
+#    digest is checked to be unchanged.
+# 4. The workflow signs the unchanged digest keyless and attests the mirror provenance
+#    (predicate type https://github.com/<repo>/cicd/attestations/image-mirror/v1). The
+#    mirror ClusterImagePolicy accepts exactly this workflow on main.
+#
+# The operator-workstation tool scripts/local-workflow/mirror_images.py stays the
+# reviewed local path (copy and verify, no signature). Adopting this workflow is the
+# CI/CD path; which one is authoritative is an Owner decision.
+#
+# REQUIRED_SHA_PIN / REQUIRED_VERSION_PIN mark pins that are filled at adoption.
+name: Image mirror (candidate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment (repository <project>-<env>-ecr-<purpose>)"
+        required: true
+        type: choice
+        options: [dev, stg, prod]
+      purposes:
+        description: "Space-separated purposes from kubernetes/images.lock.json"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-mirror-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  COSIGN_VERSION: "REQUIRED_VERSION_PIN"
+  SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-mirror.yml@refs/heads/main
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
+  PREDICATE_TYPE: https://github.com/${{ github.repository }}/cicd/attestations/image-mirror/v1
+
+jobs:
+  mirror:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: image-mirror-${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
+        with:
+          persist-credentials: false
+      - name: Validate inputs and prove the lock offline
+        env:
+          PURPOSES: ${{ inputs.purposes }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          for p in ${PURPOSES}; do [[ "${p}" =~ ^[a-z0-9-]{2,40}$ ]] || { echo "purpose invalid"; exit 1; }; done
+          python3 -I - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, 'kubernetes/tools')
+          from validate import verify_image_lock
+          digests = verify_image_lock()  # DEV lock: same digests in every environment
+          wanted = os.environ['PURPOSES'].split()
+          missing = [p for p in wanted if p not in digests]
+          if missing or not wanted:
+              sys.exit('purposes not in the lock: %s' % missing)
+          PY
+      - name: Install Cosign (pinned, checksum verified)
+        uses: sigstore/cosign-installer@REQUIRED_SHA_PIN
+        with:
+          cosign-release: v${{ env.COSIGN_VERSION }}
+      - name: Install skopeo (Ubuntu archive)
+        run: sudo apt-get install -y --no-install-recommends skopeo
+      - name: Configure AWS credentials (GitHub OIDC, mirror role of the target)
+        uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
+        with:
+          role-to-assume: ${{ vars.ECR_MIRROR_ROLE_ARN }}
+          aws-region: ca-central-1
+          role-session-name: image-mirror
+      - name: Verify upstream, copy by digest, sign and attest
+        env:
+          PURPOSES: ${{ inputs.purposes }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          PROJECT: ${{ vars.PROJECT }}
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          UPSTREAM_SIGNERS_JSON: ${{ vars.UPSTREAM_SIGNERS_JSON }}
+        run: |
+          [[ "${PROJECT}" =~ ^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$ && "${AWS_ACCOUNT_ID}" =~ ^[0-9]{12}$ ]] || { echo "project or account invalid"; exit 1; }
+          registry="${AWS_ACCOUNT_ID}.dkr.ecr.ca-central-1.amazonaws.com"
+          aws ecr get-login-password --region ca-central-1 | skopeo login --username AWS --password-stdin "${registry}"
+          aws ecr get-login-password --region ca-central-1 | cosign login "${registry}" --username AWS --password-stdin
+          lock_sha256="$(sha256sum kubernetes/images.lock.json | cut -d' ' -f1)"
+          signers="${UPSTREAM_SIGNERS_JSON}"; [[ -n "${signers}" ]] || signers='{}'
+          for purpose in ${PURPOSES}; do
+            entry="$(jq -c --arg p "${purpose}" '.images[] | select(.purpose == $p)' kubernetes/images.lock.json)"
+            source="$(jq -r .source <<<"${entry}")"; tag="$(jq -r .tag <<<"${entry}")"; digest="$(jq -r .digest <<<"${entry}")"
+            upstream="${source}@${digest}"
+            signer="$(jq -c --arg p "${purpose}" '.[$p] // empty' <<<"${signers}")"
+            if [[ -n "${signer}" ]]; then
+              cosign verify --certificate-identity-regexp "$(jq -r .identity_regexp <<<"${signer}")" \
+                --certificate-oidc-issuer "$(jq -r .issuer <<<"${signer}")" "${upstream}" > /dev/null
+              upstream_signature="verified"
+            else
+              upstream_signature="not_configured"
+            fi
+            target="${registry}/${PROJECT}-${TARGET_ENVIRONMENT}-ecr-${purpose}"
+            skopeo copy --all --preserve-digests "docker://${upstream}" "docker://${target}:${tag}"
+            [[ "$(skopeo inspect --raw "docker://${target}@${digest}" | sha256sum | cut -d' ' -f1)" == "${digest#sha256:}" ]] \
+              || { echo "mirrored digest changed for ${purpose}"; exit 1; }
+            jq -n --arg purpose "${purpose}" --arg source "${source}" --arg tag "${tag}" --arg digest "${digest}" \
+              --arg lock_sha256 "${lock_sha256}" --arg upstream_signature "${upstream_signature}" \
+              --arg run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}" \
+              '{purpose:$purpose, source:$source, tag:$tag, digest:$digest, lock_file:"kubernetes/images.lock.json", lock_sha256:$lock_sha256, upstream_signature:$upstream_signature, run:$run}' > predicate.json
+            cosign sign --yes "${target}@${digest}"
+            cosign attest --yes --type "${PREDICATE_TYPE}" --predicate predicate.json "${target}@${digest}"
+            cosign verify --certificate-identity "${SIGNER_IDENTITY}" --certificate-oidc-issuer "${SIGNER_ISSUER}" "${target}@${digest}" > /dev/null
+            cosign verify-attestation --type "${PREDICATE_TYPE}" --certificate-identity "${SIGNER_IDENTITY}" \
+              --certificate-oidc-issuer "${SIGNER_ISSUER}" "${target}@${digest}" > /dev/null
+            echo "- ${purpose}: \`${target}@${digest}\` (upstream signature: ${upstream_signature})" >> "${GITHUB_STEP_SUMMARY}"
+          done

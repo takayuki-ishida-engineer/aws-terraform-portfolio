@@ -3,12 +3,21 @@
 # change (high-risk, Full CI required, separate Owner decision). It also needs real
 # AWS access (ECR push through GitHub OIDC), which is outside the current scope.
 #
-# Flow (Technology Selection CONTEXT: GitHub Actions OIDC, Cosign, Checkov; AND:
-# Trivy, SonarQube): static analysis -> IaC policy -> build -> image scan -> push by
-# digest -> keyless Cosign signature and SBOM attestation -> private CodeBuild verify
-# and deploy (infra/modules/delivery_pipeline, registry root `delivery`). The CodeBuild
-# project re-verifies the signature and attestation before it touches the cluster;
-# policy-controller (S8) verifies the signature again at admission.
+# Flow (R5 supply chain): Source -> Build -> Scan (Trivy, Checkov, SonarQube) -> SBOM
+# (CycloneDX) -> Registry (private ECR, push by digest) -> Cosign keyless sign and
+# attest (GitHub OIDC -> Fulcio, Rekor) -> Release Lock (separate release-lock workflow
+# candidate; this workflow never writes the repository) -> GitOps (Argo CD reads the
+# release lock) -> Admission (policy-controller ClusterImagePolicy).
+#
+# Pass 10 hardening:
+# - Signing runs only on refs/heads/main: the admission policy accepts exactly the
+#   subject .github/workflows/image-supply-chain.yml@refs/heads/main of this repository.
+# - Inputs reach shell scripts only through environment variables and are validated
+#   against allowlists first (no ${{ }} expansion inside run scripts).
+# - Trivy and Cosign are installed pinned; the Trivy vulnerability report is attested
+#   (cosign vuln predicate) next to the CycloneDX SBOM; the job verifies its own
+#   signature and both attestations with the exact identity before it reports the digest.
+# - Concurrency is per environment and image purpose; runs queue, never cancel.
 #
 # Every third-party action must be pinned to a full commit SHA before adoption;
 # REQUIRED_SHA_PIN marks the places. Tool versions are pinned variables, filled from
@@ -22,7 +31,10 @@ on:
         description: "ECR repository purpose token (<project>-<env>-ecr-<purpose>)"
         required: true
         default: synthetic-app
-        type: string
+        type: choice
+        options:
+          - synthetic-app
+          - dbt
       release_namespace:
         description: "Target namespace suffix (<project>-<suffix> must be in the deploy project's ALLOWED_NAMESPACES)"
         required: true
@@ -48,13 +60,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: image-supply-chain-${{ github.ref }}
+  group: image-supply-chain-${{ vars.ENVIRONMENT }}-${{ inputs.image_purpose }}
   cancel-in-progress: false
 
 env:
   TRIVY_VERSION: "REQUIRED_VERSION_PIN"
   CHECKOV_VERSION: "REQUIRED_VERSION_PIN"
   COSIGN_VERSION: "REQUIRED_VERSION_PIN"
+  SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-supply-chain.yml@refs/heads/main
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
 
 jobs:
   static-analysis:
@@ -82,7 +96,8 @@ jobs:
 
   build-scan-sign:
     needs: static-analysis
-    if: ${{ inputs.promote_to == '' }}
+    # Signatures only from main: the admission identity pins refs/heads/main.
+    if: ${{ inputs.promote_to == '' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: image-publish
@@ -95,6 +110,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
+      - name: Validate inputs and repository variables
+        env:
+          IMAGE_PURPOSE: ${{ inputs.image_purpose }}
+          PROJECT: ${{ vars.PROJECT }}
+          ENVIRONMENT: ${{ vars.ENVIRONMENT }}
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          [[ "${IMAGE_PURPOSE}" =~ ^(synthetic-app|dbt)$ ]] || { echo "image_purpose not allowed"; exit 1; }
+          [[ "${PROJECT}" =~ ^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$ ]] || { echo "PROJECT invalid"; exit 1; }
+          [[ "${ENVIRONMENT}" == "dev" ]] || { echo "builds run in DEV only; STG/PROD receive promoted digests"; exit 1; }
+          [[ "${AWS_ACCOUNT_ID}" =~ ^[0-9]{12}$ && "${AWS_REGION}" == "ca-central-1" ]] || { echo "account or region invalid"; exit 1; }
+      - name: Install Cosign (pinned, checksum verified)
+        uses: sigstore/cosign-installer@REQUIRED_SHA_PIN
+        with:
+          cosign-release: v${{ env.COSIGN_VERSION }}
+      - name: Install Trivy (pinned)
+        uses: aquasecurity/setup-trivy@REQUIRED_SHA_PIN
+        with:
+          version: v${{ env.TRIVY_VERSION }}
       - name: Configure AWS credentials (GitHub OIDC, no static keys)
         uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
         with:
@@ -105,11 +140,15 @@ jobs:
         # Build context apps/sample-api (the only application source). Base images and
         # the RDS CA checksum come from reviewed repository variables; the Dockerfile
         # defaults are placeholders that fail the build.
+        env:
+          BUILD_IMAGE: ${{ vars.APP_BUILD_IMAGE }}
+          RUNTIME_IMAGE: ${{ vars.APP_RUNTIME_IMAGE }}
+          RDS_CA_BUNDLE_SHA256: ${{ vars.RDS_CA_BUNDLE_SHA256 }}
         run: |
           docker build --pull \
-            --build-arg "BUILD_IMAGE=${{ vars.APP_BUILD_IMAGE }}" \
-            --build-arg "RUNTIME_IMAGE=${{ vars.APP_RUNTIME_IMAGE }}" \
-            --build-arg "RDS_CA_BUNDLE_SHA256=${{ vars.RDS_CA_BUNDLE_SHA256 }}" \
+            --build-arg "BUILD_IMAGE=${BUILD_IMAGE}" \
+            --build-arg "RUNTIME_IMAGE=${RUNTIME_IMAGE}" \
+            --build-arg "RDS_CA_BUNDLE_SHA256=${RDS_CA_BUNDLE_SHA256}" \
             --platform linux/amd64 \
             --tag "candidate:${GITHUB_SHA}" apps/sample-api
       - name: Trivy image scan (fail on HIGH/CRITICAL)
@@ -117,26 +156,55 @@ jobs:
           trivy image --config cicd/trivy/trivy.yaml "candidate:${GITHUB_SHA}"
       - name: Push by digest
         id: push
+        env:
+          IMAGE_PURPOSE: ${{ inputs.image_purpose }}
+          PROJECT: ${{ vars.PROJECT }}
+          ENVIRONMENT: ${{ vars.ENVIRONMENT }}
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
-          registry="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
-          repo="${registry}/${{ vars.PROJECT }}-${{ vars.ENVIRONMENT }}-ecr-${{ inputs.image_purpose }}"
-          aws ecr get-login-password --region "${{ vars.AWS_REGION }}" | docker login --username AWS --password-stdin "${registry}"
+          registry="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          repo="${registry}/${PROJECT}-${ENVIRONMENT}-ecr-${IMAGE_PURPOSE}"
+          aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${registry}"
+          aws ecr get-login-password --region "${AWS_REGION}" | cosign login "${registry}" --username AWS --password-stdin
           docker tag "candidate:${GITHUB_SHA}" "${repo}:${GITHUB_SHA}"
           docker push "${repo}:${GITHUB_SHA}"
-          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${repo}:${GITHUB_SHA}")"
-          echo "ref=${digest}" >> "${GITHUB_OUTPUT}"
-      - name: SBOM (Trivy CycloneDX)
+          ref="$(docker inspect --format '{{index .RepoDigests 0}}' "${repo}:${GITHUB_SHA}")"
+          [[ "${ref}" =~ ^${repo}@sha256:[0-9a-f]{64}$ ]] || { echo "pushed reference is not a digest of ${repo}"; exit 1; }
+          echo "ref=${ref}" >> "${GITHUB_OUTPUT}"
+      - name: SBOM (CycloneDX) and vulnerability report (Trivy)
+        env:
+          IMAGE_REF: ${{ steps.push.outputs.ref }}
         run: |
-          trivy image --format cyclonedx --output sbom.cdx.json "${{ steps.push.outputs.ref }}"
+          trivy image --format cyclonedx --output sbom.cdx.json "${IMAGE_REF}"
+          trivy image --format cosign-vuln --output vuln.json "${IMAGE_REF}"
       - name: Cosign keyless sign and attest
+        env:
+          IMAGE_REF: ${{ steps.push.outputs.ref }}
         run: |
-          cosign sign --yes "${{ steps.push.outputs.ref }}"
-          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "${{ steps.push.outputs.ref }}"
+          cosign sign --yes "${IMAGE_REF}"
+          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "${IMAGE_REF}"
+          cosign attest --yes --type vuln --predicate vuln.json "${IMAGE_REF}"
+      - name: Verify the signature and attestations with the admission identity
+        env:
+          IMAGE_REF: ${{ steps.push.outputs.ref }}
+        run: |
+          cosign verify --certificate-identity "${SIGNER_IDENTITY}" --certificate-oidc-issuer "${SIGNER_ISSUER}" "${IMAGE_REF}" > /dev/null
+          for type in cyclonedx vuln; do
+            cosign verify-attestation --type "${type}" --certificate-identity "${SIGNER_IDENTITY}" \
+              --certificate-oidc-issuer "${SIGNER_ISSUER}" "${IMAGE_REF}" > /dev/null
+          done
+          {
+            echo "### Signed image (input for the release-lock workflow)"
+            echo "\`${IMAGE_REF}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
 
   deploy:
     # Starts the VPC-attached CodeBuild project with the image digest. The publish role
     # may only StartBuild/BatchGetBuilds on that one project; cluster credentials stay
-    # inside CodeBuild (EKS access entry scoped to the allowed namespaces).
+    # inside CodeBuild (EKS access entry scoped to the allowed namespaces). With Argo CD
+    # selected (gitops_engine), deployment goes through the release lock instead and
+    # this job stays off.
     needs: build-scan-sign
     if: ${{ inputs.deploy }}
     runs-on: ubuntu-24.04
@@ -146,6 +214,11 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Validate inputs
+        env:
+          RELEASE_NAMESPACE_SUFFIX: ${{ inputs.release_namespace }}
+        run: |
+          [[ "${RELEASE_NAMESPACE_SUFFIX}" =~ ^[a-z][a-z0-9-]{0,20}$ ]] || { echo "release_namespace invalid"; exit 1; }
       - name: Configure AWS credentials (GitHub OIDC, no static keys)
         uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
         with:
@@ -181,9 +254,10 @@ jobs:
   # (delivery output github_promote_role_arn) and its own deploy project.
   # Trigger: workflow_dispatch inputs promote_to (stg or prod) and promote_from_ref
   # (DEV or STG digest reference). The job is skipped while promote_to is empty, and
-  # build-scan-sign is skipped while it is set (no rebuild in STG/PROD).
+  # build-scan-sign is skipped while it is set (no rebuild in STG/PROD). Recording the
+  # promoted digest in the release lock is the release-lock workflow's job.
   promote:
-    if: ${{ inputs.promote_to == 'stg' || inputs.promote_to == 'prod' }}
+    if: ${{ (inputs.promote_to == 'stg' || inputs.promote_to == 'prod') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: promote-${{ inputs.promote_to }}
@@ -194,6 +268,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
+      - name: Validate inputs
+        env:
+          SOURCE_REF: ${{ inputs.promote_from_ref }}
+        run: |
+          [[ "${SOURCE_REF}" =~ ^[0-9]{12}\.dkr\.ecr\.ca-central-1\.amazonaws\.com/[a-z0-9-]+@sha256:[0-9a-f]{64}$ ]] || { echo "promote_from_ref must be an ECR digest reference"; exit 1; }
       - name: Install Cosign (pinned, checksum verified)
         uses: sigstore/cosign-installer@REQUIRED_SHA_PIN
         with:
@@ -205,21 +284,28 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: image-promote
       - name: Registry logins (source and target registries)
+        env:
+          SOURCE_REGISTRY: ${{ vars.PROMOTE_SOURCE_REGISTRY }}
+          TARGET_REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com
+          AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
-          for registry in "${{ vars.PROMOTE_SOURCE_REGISTRY }}" "${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"; do
-            aws ecr get-login-password --region "${{ vars.AWS_REGION }}" | cosign login "${registry}" --username AWS --password-stdin
+          for registry in "${SOURCE_REGISTRY}" "${TARGET_REGISTRY}"; do
+            aws ecr get-login-password --region "${AWS_REGION}" | cosign login "${registry}" --username AWS --password-stdin
           done
       - name: Verify, copy by digest and verify again
         id: promote
         env:
           SOURCE_REF: ${{ inputs.promote_from_ref }}
+          TARGET_ENVIRONMENT: ${{ inputs.promote_to }}
+          TARGET_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          PROJECT: ${{ vars.PROJECT }}
         run: |
           python3 cicd/promotion/promote.py --execute \
             --source-ref "${SOURCE_REF}" \
-            --target-environment "${{ inputs.promote_to }}" \
-            --target-account-id "${{ vars.AWS_ACCOUNT_ID }}" \
-            --project "${{ vars.PROJECT }}" \
-            --signature-identity "${{ vars.SIGNATURE_IDENTITY }}" > promotion.json
+            --target-environment "${TARGET_ENVIRONMENT}" \
+            --target-account-id "${TARGET_ACCOUNT_ID}" \
+            --project "${PROJECT}" \
+            --signature-identity "${SIGNER_IDENTITY}" > promotion.json
           echo "ref=$(python3 -c 'import json;print(json.load(open("promotion.json"))["target"])')" >> "${GITHUB_OUTPUT}"
       - name: Start the target's verify/deploy build
         env:

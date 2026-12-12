@@ -7,7 +7,7 @@
 # root's Closed Draft activation is unchanged.
 
 variable "platform_addon_identities" {
-  description = "Private CA ARN (private_ca output), the ECR repository names under the image policy, and the Redshift Serverless workgroup ARN for dbt. Environment inputs; never invented."
+  description = "Private CA ARN (private_ca output), the ECR repository names under the image policies (application repositories and, since pass 10, the mirrored <project>-<env>-ecr-istio-proxy repository: clusterimagepolicy.template.yaml), and the Redshift Serverless workgroup ARN for dbt. Environment inputs; never invented."
   type = object({
     privateca_ca_arn        = optional(string)
     signed_repository_names = optional(set(string), [])

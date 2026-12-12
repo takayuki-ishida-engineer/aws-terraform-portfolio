@@ -3,3 +3,31 @@ crds:
   enabled: false
   keep: true
 disableAutoApproval: true
+# Images (pass 10): private ECR mirror pinned by the upstream index digest in
+# kubernetes/images.lock.json (entries added by candidate patch 0014). The
+# ${image_repository:<purpose>} / ${image_digest:<purpose>} placeholders are filled by
+# kubernetes/tools/addon_values.py from the lock; it fails closed while the entry is
+# missing. Render with helm template --no-hooks (addon_values.HELM_FLAGS).
+# image.repository set: the chart then ignores imageRegistry/imageNamespace and renders
+# <repository>@<digest> (cert-manager v1.21.3 _helpers.tpl "image").
+image:
+  repository: "${image_repository:cert-manager-controller}"
+  digest: "${image_digest:cert-manager-controller}"
+webhook:
+  image:
+    repository: "${image_repository:cert-manager-webhook}"
+    digest: "${image_digest:cert-manager-webhook}"
+cainjector:
+  image:
+    repository: "${image_repository:cert-manager-cainjector}"
+    digest: "${image_digest:cert-manager-cainjector}"
+# acmesolver: rendered into the controller's --acme-http01-solver-image flag; ACME is not
+# used (Private CA only), but the flag must still point at a pinned mirror image.
+acmesolver:
+  image:
+    repository: "${image_repository:cert-manager-acmesolver}"
+    digest: "${image_digest:cert-manager-acmesolver}"
+# startupapicheck is a post-install hook Job (excluded by --no-hooks) and its image is
+# not locked; disabled so no unpinned image can render.
+startupapicheck:
+  enabled: false

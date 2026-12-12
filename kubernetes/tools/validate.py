@@ -47,6 +47,12 @@ def structural(objects):
 # the three private ECR references pinned by digest. This is offline bundle validation,
 # not Kubernetes admission: nothing here stops a different Pod on a real cluster.
 LOCKED_IMAGES={'istio-pilot':('docker.io/istio/pilot','istiod'),'istio-proxy':('docker.io/istio/proxyv2','istiod'),'lbc':('public.ecr.aws/eks/aws-load-balancer-controller','controller')}
+# Pre-implementation pass 10: optional reviewed add-on images (same lock). Written out
+# here independently of the renderer's table on purpose.
+ADDON_IMAGES={'install-cni':('docker.io/istio/install-cni','1.32.0'),'cert-manager-controller':('quay.io/jetstack/cert-manager-controller','v1.21.3'),
+ 'cert-manager-webhook':('quay.io/jetstack/cert-manager-webhook','v1.21.3'),'cert-manager-cainjector':('quay.io/jetstack/cert-manager-cainjector','v1.21.3'),
+ 'cert-manager-acmesolver':('quay.io/jetstack/cert-manager-acmesolver','v1.21.3'),'approver-policy':('quay.io/jetstack/cert-manager-approver-policy','v0.29.0'),
+ 'privateca-issuer':('public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer','v1.14.0'),'policy-controller':('ghcr.io/sigstore/policy-controller/policy-controller','v0.13.1')}
 PUBLIC_REFERENCE=re.compile(r'(?<![A-Za-z0-9.-])(docker\.io|index\.docker\.io|registry-1\.docker\.io|quay\.io|gcr\.io|k8s\.gcr\.io|ghcr\.io|registry\.k8s\.io|public\.ecr\.aws|registry\.istio\.io|mcr\.microsoft\.com|registry\.gitlab\.com|cgr\.dev)(?![A-Za-z0-9-])|busybox')
 def verify_image_lock(lock=None,read=None,environment='dev'):
  need(environment in ('dev','stg','prod'),'image lock environment')
@@ -54,22 +60,29 @@ def verify_image_lock(lock=None,read=None,environment='dev'):
  read=read or (lambda path:(ROOT/path).read_bytes())
  need(isinstance(lock,dict) and sorted(lock)==['description','images','lock_version','registry','required_platform'] and lock['lock_version']==1,'image lock version')
  need(lock['required_platform']=='linux/amd64' and lock['registry']=={'region':'ca-central-1','host':'${account_id}.dkr.ecr.ca-central-1.amazonaws.com','repository':'${project}-'+environment+'-ecr-${purpose}','reference':'digest'},'image lock registry contract')
- need(isinstance(lock['images'],list) and sorted(i.get('purpose') for i in lock['images'] if isinstance(i,dict))==sorted(LOCKED_IMAGES),'exactly the reviewed images, each once')
+ purposes=[i.get('purpose') for i in lock['images'] if isinstance(i,dict)] if isinstance(lock['images'],list) else None
+ need(purposes is not None and len(purposes)==len(lock['images'])==len(set(purposes)) and set(LOCKED_IMAGES)<=set(purposes)<=set(LOCKED_IMAGES)|set(ADDON_IMAGES),'exactly the reviewed images, each once (core required, add-ons optional)')
  digests={}
  for item in lock['images']:
-  source,chart=LOCKED_IMAGES[item['purpose']]
+  addon=item['purpose'] in ADDON_IMAGES
+  source,tag=ADDON_IMAGES[item['purpose']] if addon else (LOCKED_IMAGES[item['purpose']][0],LOCK['charts'][LOCKED_IMAGES[item['purpose']][1]]['app_version'])
   need(sorted(item)==['digest','kind','manifest_file','media_type','observed','platforms','purpose','source','tag'],'image lock fields')
-  need(item['source']==source and item['tag']==LOCK['charts'][chart]['app_version'],'upstream source and tag equal the pinned chart')
+  need(item['source']==source and item['tag']==tag,'upstream source and tag equal the pinned chart')
   need(item['manifest_file']=='kubernetes/image-manifests/'+item['purpose']+'.index.json','raw manifest path')
   raw=read(item['manifest_file']);need(re.fullmatch(r'sha256:[0-9a-f]{64}',item['digest']) and 'sha256:'+hashlib.sha256(raw).hexdigest()==item['digest'],'raw manifest bytes prove the pinned digest')
   index=parse(raw.decode())
   need(item['kind']=='index' and index.get('schemaVersion')==2 and index.get('mediaType')==item['media_type'] in ('application/vnd.docker.distribution.manifest.list.v2+json','application/vnd.oci.image.index.v1+json'),'multi-platform index; single-platform or unknown manifests are refused')
-  need(sorted(index)==['manifests','mediaType','schemaVersion'] and isinstance(index['manifests'],list) and index['manifests'],'index structure')
+  need(sorted(k for k in index if not (addon and k=='annotations'))==['manifests','mediaType','schemaVersion'] and isinstance(index['manifests'],list) and index['manifests'],'index structure')
+  attestations=[]
   found={}
   for child in index['manifests']:
    need(child.get('mediaType') in ('application/vnd.docker.distribution.manifest.v2+json','application/vnd.oci.image.manifest.v1+json') and re.fullmatch(r'sha256:[0-9a-f]{64}',str(child.get('digest'))),'supported child manifest')
-   platform=child.get('platform',{});key='/'.join([platform.get('os',''),platform.get('architecture','')]+([platform['variant']] if platform.get('variant') else []))
+   platform=child.get('platform',{})
+   if addon and platform=={'os':'unknown','architecture':'unknown'} and (child.get('annotations') or {}).get('vnd.docker.reference.type')=='attestation-manifest':
+    attestations.append((child.get('annotations') or {}).get('vnd.docker.reference.digest'));continue
+   key='/'.join([platform.get('os',''),platform.get('architecture','')]+([platform['variant']] if platform.get('variant') else []))
    need(key not in found,'duplicate platform');found[key]={'digest':child['digest'],'media_type':child['mediaType']}
+  need(all(a in [v['digest'] for v in found.values()] for a in attestations),'attestations reference recorded platform manifests')
   need(item['platforms']==found and 'linux/amd64' in found,'recorded platforms and linux/amd64 child digest equal the raw manifest')
   need(sorted(item['observed'])==['at','endpoint','method'] and item['observed']['endpoint']==source.split('/')[0].replace('docker.io','registry-1.docker.io'),'observation provenance')
   digests[item['purpose']]=item['digest']

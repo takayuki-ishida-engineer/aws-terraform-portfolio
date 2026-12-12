@@ -3,3 +3,14 @@ disableApprovedCheck: false
 disableClientSideRateLimiting: false
 disableClusterIssuerAmbientCredentials: true
 enableIssuerAmbientCredentials: false
+# Images (pass 10): private ECR mirror pinned by the upstream index digest in
+# kubernetes/images.lock.json (entries added by candidate patch 0014). The
+# ${image_repository:<purpose>} / ${image_digest:<purpose>} placeholders are filled by
+# kubernetes/tools/addon_values.py from the lock; it fails closed while the entry is
+# missing. Render with helm template --no-hooks (addon_values.HELM_FLAGS).
+# The v1.14.0 chart renders "<repository>:<tag>" with no digest key, so the tag carries
+# the digest: "v1.14.0@sha256:..." is a valid tag-and-digest reference and the runtime
+# pulls by digest.
+image:
+  repository: "${image_repository:privateca-issuer}"
+  tag: "${image_tag_digest:privateca-issuer}"

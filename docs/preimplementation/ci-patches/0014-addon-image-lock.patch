@@ -1,0 +1,259 @@
+diff --git a/kubernetes/images.lock.json b/kubernetes/images.lock.json
+index dcd7e9d..ff3f362 100644
+--- a/kubernetes/images.lock.json
++++ b/kubernetes/images.lock.json
+@@ -80,6 +80,254 @@
+         "endpoint": "public.ecr.aws",
+         "method": "Operator workstation: anonymous skopeo inspect --raw by tag (index body; ECR Public refused the cloud session GET with 429 data limit). Claude Code cloud session: anonymous HEAD by tag returned the same digest at 22:03Z and 22:59Z; linux/amd64 child HEAD; body SHA-256 recomputed"
+       }
++    },
++    {
++      "purpose": "install-cni",
++      "source": "docker.io/istio/install-cni",
++      "tag": "1.32.0",
++      "manifest_file": "kubernetes/image-manifests/install-cni.index.json",
++      "digest": "sha256:e37743a29f5cc2e37e823bbeaef3a2a62bbdf758e4db5d3ab2101450652f09ed",
++      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
++      "kind": "index",
++      "platforms": {
++        "linux/arm64": {
++          "digest": "sha256:e6684c29e660b50d7356ed7538becb2dee7bc7b463cd23f56a1b7e7a88ebcf2f",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/amd64": {
++          "digest": "sha256:8c5fe02f09a6ff6a9017aa3f3608a417d0dcb45c843da42495aaa80de31570ff",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:03Z",
++        "endpoint": "registry-1.docker.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
++    },
++    {
++      "purpose": "cert-manager-controller",
++      "source": "quay.io/jetstack/cert-manager-controller",
++      "tag": "v1.21.3",
++      "manifest_file": "kubernetes/image-manifests/cert-manager-controller.index.json",
++      "digest": "sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc",
++      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:9b262e9493ab3e0daebc2c9cfbddc6df68b9ac91afc036a759584f3d49d607e5",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm/v7": {
++          "digest": "sha256:b046cf8d91981cf35b9ca5c2012caa85d792b3edc5992326640edb187d38cde2",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm64/v8": {
++          "digest": "sha256:e396f69ba33cf623694dcfb1f7c637911b06d71984350fb44158e0f7938f5a80",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/ppc64le": {
++          "digest": "sha256:0811eab1937f930004c03ad8d4434bce8b113ee8d0bc5614dadf53ae43843a4b",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/s390x": {
++          "digest": "sha256:eccbd31e3867c036272685865191bd3221b09685e37a006ac829d6a4aac387ce",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:04Z",
++        "endpoint": "quay.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
++    },
++    {
++      "purpose": "cert-manager-webhook",
++      "source": "quay.io/jetstack/cert-manager-webhook",
++      "tag": "v1.21.3",
++      "manifest_file": "kubernetes/image-manifests/cert-manager-webhook.index.json",
++      "digest": "sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458",
++      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:fc2845cc042ab57c8b98c5ff62462d50dcd5d8d3302f9e6875cd05042ce1020b",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm/v7": {
++          "digest": "sha256:63833dbd653c0a152a638477f2671dc888645f791a55108b030bfcd7eb64e40f",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm64/v8": {
++          "digest": "sha256:acef59f95954b7e94a7f8a3bcccd65608bec579db567ad5e2b5a1d38c4b75f62",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/ppc64le": {
++          "digest": "sha256:3bdfec74f226667d77fcaaa9141069f808266b07df7611db4c6297e169f067de",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/s390x": {
++          "digest": "sha256:3d4a856db9dc8a80e058cfc980ad8ea49fe86be85806e85fb3d27476fc448908",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:04Z",
++        "endpoint": "quay.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
++    },
++    {
++      "purpose": "cert-manager-cainjector",
++      "source": "quay.io/jetstack/cert-manager-cainjector",
++      "tag": "v1.21.3",
++      "manifest_file": "kubernetes/image-manifests/cert-manager-cainjector.index.json",
++      "digest": "sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f",
++      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:165691f631d61931a27e4fbbb82bbed8205431d0446b3c14d170081aeff75f0a",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm/v7": {
++          "digest": "sha256:259fb5a4d31c0f6df2e371a4b9ef1efa4d37f1a70115d2cef85debcce832f8e8",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm64/v8": {
++          "digest": "sha256:02d5ccb77275b12db6ab5a6275860be90d334be70def56e16b49e4eb7d96f142",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/ppc64le": {
++          "digest": "sha256:b901cbd6f0903247465bd012f75bf131d6c9318ff977246cb546b9ca103a8879",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/s390x": {
++          "digest": "sha256:5942b4e4ef3f91772493624d3b69a3f8594d48ad1f83e7709fe73bc228f4b498",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:05Z",
++        "endpoint": "quay.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
++    },
++    {
++      "purpose": "cert-manager-acmesolver",
++      "source": "quay.io/jetstack/cert-manager-acmesolver",
++      "tag": "v1.21.3",
++      "manifest_file": "kubernetes/image-manifests/cert-manager-acmesolver.index.json",
++      "digest": "sha256:c8c1225bb2fe8ab37a330b77f0d8c2ee6a41210fcb54fc07ca606ab9a022b8b7",
++      "media_type": "application/vnd.docker.distribution.manifest.list.v2+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:5d9c98380d108c34fba252ce675857a9b63e00271ecb64ecfa7f58626723dac0",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm/v7": {
++          "digest": "sha256:eeaed8eefcb43a20367cd3db554a4a95c51736b09c8e65e0cacd469252b66193",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/arm64/v8": {
++          "digest": "sha256:40e58d6cce5a382461f82b1049aa0ea325b4971cdbf426d1a984edf5491cd0e0",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/ppc64le": {
++          "digest": "sha256:a1ccadaee100550d3988134b9cf69ae2273a391c276d86827af508a9a69b98da",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        },
++        "linux/s390x": {
++          "digest": "sha256:be0eee5589036ebe3d446edf8ac8730ffa5693addec1faf212c9fb006cd192ee",
++          "media_type": "application/vnd.docker.distribution.manifest.v2+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:05Z",
++        "endpoint": "quay.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
++    },
++    {
++      "purpose": "approver-policy",
++      "source": "quay.io/jetstack/cert-manager-approver-policy",
++      "tag": "v0.29.0",
++      "manifest_file": "kubernetes/image-manifests/approver-policy.index.json",
++      "digest": "sha256:b516dba9e41d8e29957fa8f16479fb109741f7d3f418ef6aa2b47221dfdd5ef3",
++      "media_type": "application/vnd.oci.image.index.v1+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:f2d08531c38c1aa97f93d29c924ead0dadb7d17cda2845a4b1cec978ef2c080b",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        },
++        "linux/arm/v7": {
++          "digest": "sha256:dccc674ac2a884ef64b1cec781f63d66920f4061856eaaf0dd9295b3fc199a82",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        },
++        "linux/arm64": {
++          "digest": "sha256:55d21acb7c1a637ecbdef44bd55b0ff6ff5e8981e2208e3fb61e599d310dc093",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        },
++        "linux/ppc64le": {
++          "digest": "sha256:0034a73fc50008ef24b70090943e01076016ee98e7b7daf0c8a81e40932bf936",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:06Z",
++        "endpoint": "quay.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
++    },
++    {
++      "purpose": "privateca-issuer",
++      "source": "public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer",
++      "tag": "v1.14.0",
++      "manifest_file": "kubernetes/image-manifests/privateca-issuer.index.json",
++      "digest": "sha256:ceffa07545b453d203a5021e02625fd7028eb652041c845dc6470cb44e7f3721",
++      "media_type": "application/vnd.oci.image.index.v1+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:576f76471f22646d665328db600f160323fc6a921eccb8075c2060560fe0649e",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        },
++        "linux/arm64": {
++          "digest": "sha256:e482dea160322060f0de6a7f60401152ad19cda624271926c0a442a0236c5972",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:07Z",
++        "endpoint": "public.ecr.aws",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; ECR Public sent no Docker-Content-Digest header, so the digest is the body SHA-256, confirmed by the identical GET by digest)"
++      }
++    },
++    {
++      "purpose": "policy-controller",
++      "source": "ghcr.io/sigstore/policy-controller/policy-controller",
++      "tag": "v0.13.1",
++      "manifest_file": "kubernetes/image-manifests/policy-controller.index.json",
++      "digest": "sha256:0bcd60beb93f4427c29cf3a669743caf58490e98ded4380c33c09f092734a6ab",
++      "media_type": "application/vnd.oci.image.index.v1+json",
++      "kind": "index",
++      "platforms": {
++        "linux/amd64": {
++          "digest": "sha256:f3392ba1adfc6ebb353747ea97f15969b12d7c326968c88546e54eb30df5bc59",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        },
++        "linux/arm64": {
++          "digest": "sha256:64de5c346310181c3edcff371a69b310fd0a4a9ffaed7db4eba63dbe0e175d64",
++          "media_type": "application/vnd.oci.image.manifest.v1+json"
++        }
++      },
++      "observed": {
++        "at": "2026-12-12T19:30:07Z",
++        "endpoint": "ghcr.io",
++        "method": "Claude Code cloud session: anonymous registry API index GET by tag and by digest (identical bytes; Docker-Content-Digest equals the body SHA-256)"
++      }
+     }
+   ]
+ }

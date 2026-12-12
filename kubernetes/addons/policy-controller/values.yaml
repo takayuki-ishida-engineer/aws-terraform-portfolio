@@ -1,7 +1,23 @@
 # Protected bootstrap owns the CRDs; governed namespaces opt in via their labels.
+# Images (pass 10): private ECR mirror pinned by the upstream index digest in
+# kubernetes/images.lock.json (entries added by candidate patch 0014). The
+# ${image_repository:<purpose>} / ${image_digest:<purpose>} placeholders are filled by
+# kubernetes/tools/addon_values.py from the lock; it fails closed while the entry is
+# missing. Render with helm template --no-hooks (addon_values.HELM_FLAGS).
+# The chart's leases-cleanup post-delete hook uses cgr.dev/chainguard/kubectl:latest-dev
+# (unpinned); --no-hooks keeps it out of the bundle, and kubernetes/tools/validate.py
+# refuses any cgr.dev reference. Lease cleanup after uninstall is a runbook step.
 installCRDs: false
 webhook:
   failurePolicy: Fail
+  # Pass 10: images that match no ClusterImagePolicy are denied in governed namespaces
+  # (config-policy-controller no-match-policy; chart 0.10.8 webhook.configData).
+  configData:
+    no-match-policy: deny
+  # Chart 0.10.8 renders <repository>@<version> when version starts with sha256:.
+  image:
+    repository: "${image_repository:policy-controller}"
+    version: "${image_digest:policy-controller}"
   namespaceSelector:
     matchExpressions:
       - key: policy.sigstore.dev/include

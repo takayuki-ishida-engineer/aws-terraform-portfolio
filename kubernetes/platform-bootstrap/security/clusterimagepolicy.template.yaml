@@ -1,34 +1,90 @@
-# Pre-implementation manifest (local branch asset, pass 9). Owner: protected bootstrap.
-# Design page 1, Admission Security frame: policy-controller + ClusterImagePolicy.
+# Pre-implementation manifest (local branch asset, pass 9; split in pass 10). Owner:
+# protected bootstrap. Design page 1, Admission Security frame: policy-controller +
+# ClusterImagePolicy.
 #
-# Enforces the supply chain of cicd/github-actions/image-supply-chain.workflow-candidate.yml:
-# keyless Cosign signature from the GitHub Actions OIDC identity of the image workflow on
-# main, plus a CycloneDX SBOM attestation, both recorded in the public transparency log.
-# Applies only to namespaces labelled policy.sigstore.dev/include=true (the platform
-# namespace renderer adds the label; kubernetes/addons/policy-controller/values.yaml
-# selects on it, failurePolicy Fail).
+# Scope: namespaces labelled policy.sigstore.dev/include=true (the platform namespace
+# renderer adds the label; kubernetes/addons/policy-controller/values.yaml selects on it,
+# failurePolicy Fail). There every image must match exactly one policy below: when
+# several ClusterImagePolicies match an image, policy-controller requires all of them,
+# so the globs never overlap, and images matching none are denied (no-match-policy:
+# deny in the policy-controller values).
 #
-# ${github_repository}: <owner>/<repository> of the reviewed source repository.
-# ${ecr_registry}: <account>.dkr.ecr.<region>.amazonaws.com. Both are environment inputs.
+# Pass 10 gap fixed: the pass 9 glob <project>-<env>-ecr-* also matched the mirrored
+# istio-proxy sidecar that istiod injects into every workload Pod. That image is an
+# upstream image copied by digest, never signed by the application workflow, so every
+# governed Pod would have been refused. It now has its own mirror policy.
+#
+# Inputs (environment values, never guessed):
+#   ${ecr_registry}       <account>.dkr.ecr.<region>.amazonaws.com
+#   ${github_repository}  <owner>/<repository> of the reviewed source repository
 # The webhook reads signatures with its Pod Identity role
 # (<project>-<env>-role-policy-controller, read-only ECR on the named repositories).
+#
+# Glob form: <repository>* matches the digest (and any tag) suffix of that one
+# repository. No other purpose starts with these names (registry purposes:
+# kubernetes/images.lock.json and registry/purpose_candidates.tf).
+#
+# Bootstrap exception (minimal, recorded): the platform namespaces (istio-system,
+# istio-cni-system, the ingress namespace, cert-manager, aws-privateca-issuer,
+# approver-policy, policy-controller system namespace, kube-system) are not labelled.
+# Their images are only the lock-pinned mirror digests that the offline validator proves
+# (kubernetes/tools/validate.py, kubernetes/tools/addon_values.py); admission there would
+# be circular (the admission webhook and its certificate issuer run there).
+---
+# Application images: built, scanned and signed once by the image workflow on main.
 apiVersion: policy.sigstore.dev/v1beta1
 kind: ClusterImagePolicy
 metadata:
-  name: "${project}-signed-images"
+  name: "${project}-signed-application-images"
 spec:
   images:
-    - glob: "${ecr_registry}/${project}-${environment}-ecr-*"
+    - glob: "${ecr_registry}/${project}-${environment}-ecr-synthetic-app*"
+    - glob: "${ecr_registry}/${project}-${environment}-ecr-dbt*"
   mode: enforce
   authorities:
-    - name: github-actions-keyless
+    - name: github-actions-image-workflow
       keyless:
         url: https://fulcio.sigstore.dev
         identities:
+          # Repository, workflow file and ref are all fixed: a signature from a branch,
+          # a fork, a pull request or another workflow is refused.
           - issuer: https://token.actions.githubusercontent.com
             subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-supply-chain\\.yml@refs/heads/main$"
       ctlog:
         url: https://rekor.sigstore.dev
       attestations:
+        # CycloneDX SBOM (trivy image --format cyclonedx) and the Trivy vulnerability
+        # report (cosign vuln predicate). The HIGH/CRITICAL gate runs before signing;
+        # admission checks that both attestations exist and are signed by the same
+        # identity.
         - name: sbom-cyclonedx
           predicateType: https://cyclonedx.org/bom
+        - name: vulnerability-scan
+          predicateType: https://cosign.sigstore.dev/attestation/vuln/v1
+---
+# Mirrored upstream images that run inside governed namespaces: the Istio sidecar.
+# Copied by digest (skopeo copy --all --preserve-digests) by the image mirror workflow,
+# which signs the unchanged digest and attests where it came from (lock entry, upstream
+# source and tag, raw index SHA-256). Upstream publisher signatures are verified before
+# the copy where the publisher provides them (image-mirror workflow input); the
+# publisher identities are not recorded yet (external dependency).
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: "${project}-mirrored-mesh-images"
+spec:
+  images:
+    - glob: "${ecr_registry}/${project}-${environment}-ecr-istio-proxy*"
+  mode: enforce
+  authorities:
+    - name: github-actions-image-mirror
+      keyless:
+        url: https://fulcio.sigstore.dev
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-mirror\\.yml@refs/heads/main$"
+      ctlog:
+        url: https://rekor.sigstore.dev
+      attestations:
+        - name: mirror-provenance
+          predicateType: "https://github.com/${github_repository}/cicd/attestations/image-mirror/v1"
