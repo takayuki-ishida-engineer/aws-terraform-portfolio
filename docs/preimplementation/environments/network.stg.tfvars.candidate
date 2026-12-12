@@ -30,16 +30,18 @@ nat = {
 # Same reviewed service list as DEV, with private DNS endpoints in both AZs.
 # Extended list (pass 6): EKS control plane and Pod Identity (eks, eks-auth), the
 # observability path (monitoring, xray, aps-workspaces, kinesis-firehose), secrets and
-# keys (secretsmanager, kms), Karpenter interruption (sqs) and private CA (acm-pca), so
+# keys (secretsmanager, kms), Karpenter interruption (sqs), private CA (acm-pca) and
+# (pass 9) Redshift Serverless IAM credentials for the EKS dbt runtime
+# (redshift-serverless; its NetworkPolicy allows HTTPS only inside the VPC), so
 # platform traffic does not need the NAT path. Cost: each interface endpoint is billed
-# per AZ-hour plus data (Amazon VPC pricing); 19 services x 2 AZs is the main fixed
+# per AZ-hour plus data (Amazon VPC pricing); 20 services x 2 AZs is the main fixed
 # cost of this file. Drop a service when its consumer is not selected; add
 # grafana-workspace only with Amazon Managed Grafana.
 interface_endpoints = {
   services = [
     "ec2", "ec2messages", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "ssm", "ssmmessages", "sts",
     "eks", "eks-auth", "monitoring", "xray", "secretsmanager", "kms", "sqs",
-    "aps-workspaces", "kinesis-firehose", "acm-pca",
+    "aps-workspaces", "kinesis-firehose", "acm-pca", "redshift-serverless",
   ]
   subnet_keys = ["private1", "private2"]
 }

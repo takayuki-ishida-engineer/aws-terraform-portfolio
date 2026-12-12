@@ -141,7 +141,7 @@ off):
 | `inspection` | null: no firewall subnets, NAT routes unchanged. When set: firewall subnet per protected AZ, phase 1 keeps NAT routes, phase 2 (endpoint IDs from network-protection `endpoint_ids_by_az`) sends protected AZs through the firewall with symmetric return routes | Root Override (null) | `network_inspection` |
 | `database_tier` | null. When set: dedicated DB subnets in two or more AZs, local-route-only route table | Root Override (null) | `network_data_tier` |
 | `dynamodb_gateway_endpoint` | null. When set: gateway endpoint on the private route tables (all, or the AZs in `route_table_azs`), validated same-account policy | Root Override (null) | `network_data_tier` |
-| `interface_endpoints` | the vpc module accepts the extended service list (eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose) | Module Default list; root value unchanged | `network.endpoint_ids` |
+| `interface_endpoints` | the vpc module accepts the extended service list (eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose, redshift-serverless) | Module Default list; root value unchanged | `network.endpoint_ids` |
 
 The extra outputs are additive; `network` and `network_v2` keep their shape.
 

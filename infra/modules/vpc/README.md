@@ -431,7 +431,7 @@ is additive while its inputs are omitted: every existing address and value stays
 | Input | Category | Default | Effect |
 | --- | --- | --- | --- |
 | `inspection` | Module Default | `null` | Firewall subnets (one per AZ), `aws_route_table.firewall_by_az` with a same-AZ NAT default, and, once `firewall_endpoint_ids_by_az` is set (phase 2), the protected private default route moves from NAT to the firewall endpoint (`aws_route.private_firewall`) and `aws_route.public_return` adds symmetric return routes on the public table. Requires same-AZ NAT for every protected AZ. |
-| `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`, `aps-workspaces`, `grafana-workspace`, `kinesis-firehose`. `eks-auth` is required for EKS Pod Identity on private nodes. Each endpoint adds one ENI per selected AZ and hourly cost. |
+| `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`, `aps-workspaces`, `grafana-workspace`, `kinesis-firehose` and (pass 9) `redshift-serverless` for temporary Redshift Serverless IAM credentials from the EKS dbt runtime. `eks-auth` is required for EKS Pod Identity on private nodes. Each endpoint adds one ENI per selected AZ and hourly cost. |
 
 Outputs: `firewall_subnet_ids_by_az`, `inspection_active_azs`.
 Phase 2 replaces `aws_route.private_nat["<az>"]` with `aws_route.private_firewall["<az>"]`

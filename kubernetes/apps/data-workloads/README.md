@@ -25,6 +25,11 @@ cluster.
   data-warehouse root.
 - `dbt_schedule`: a cron expression.
 
+The NetworkPolicy allows HTTPS only inside the VPC. So `GetCredentials` needs the
+`redshift-serverless` interface endpoint, which the vpc module accepts from pass 9 on
+and which the STG/PROD network candidates include. `sts` and `eks-auth` must be present
+too. The NAT path to the public API is deliberately not allowed.
+
 The workgroup ARN goes to `platform_addon_identities` (`platform-addons` root,
 `dbt_workgroup_arn`). The Redshift user mapping for the IAM role (`IAMR:<role>`) and its
 grants are a Redshift migration (`data/redshift-migrations`).
