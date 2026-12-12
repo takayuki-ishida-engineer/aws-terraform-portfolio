@@ -1,0 +1,39 @@
+Patch candidate 0008 (not applied): align docs/architecture-v2.md with the Karpenter
+compute model of the pre-implementation units 2, 3 and 13.
+
+The design document says Cluster Autoscaler owns managed-node scaling with no
+concurrent Karpenter ownership. The branch candidates (karpenter_controller,
+kubernetes/gitops/karpenter application NodePool, karpenter_prereqs) give
+application nodes to Karpenter and keep Managed Node Groups as fixed platform
+capacity, so no node has two scaling owners. The document is GOV-owned
+(ownership.json EXACT rule); applying this records an Owner design decision.
+
+Apply from the repository root: git apply docs/preimplementation/ci-patches/0008-architecture-v2-karpenter.patch
+
+diff --git a/docs/architecture-v2.md b/docs/architecture-v2.md
+index 9e3dd2e..d81455e 100644
+--- a/docs/architecture-v2.md
++++ b/docs/architecture-v2.md
+@@ -385,8 +385,11 @@ Terraform owns VPC Link, internal NLB/listeners/target groups and network/subnet
+ security resources. Kubernetes-side control owns Gateway Pod target registration.
+ TargetGroupBinding, controller permissions, Pod IP target mode, health checks and
+ NLB compatibility are OPEN. No independent Terraform/controller ownership of the
+-same load balancer is permitted. HPA owns replica scaling and Cluster Autoscaler
+-owns managed-node scaling under bounded policies; no concurrent Karpenter ownership.
++same load balancer is permitted. HPA owns replica scaling. Managed Node Groups are
++fixed-size platform capacity in every active AZ; application nodes come from a
++tainted Karpenter NodePool with bounded limits. Karpenter never scales Managed Node
++Groups and no Cluster Autoscaler is deployed, so each node has exactly one scaling
++owner (candidate: infra/modules/karpenter_controller, kubernetes/gitops/karpenter).
+ 
+ | Property | DEV | STG / PROD |
+ | --- | --- | --- |
+@@ -394,7 +397,7 @@ owns managed-node scaling under bounded policies; no concurrent Karpenter owners
+ | Configured AZ subnets | Additional subnets wherever EKS, NLB, DB subnet groups or service constraints require them | Service-compliant subnets and IP headroom; configured AZ coverage is not workload capacity |
+ | NAT / egress | One NAT; private workloads; cost-reviewed endpoint selection | One NAT per active AZ (two); stronger private exposure and egress restrictions |
+ | Initial EC2-backed EKS capacity | One minimal worker only if Istiod, Gateway, sidecars, system pods, monitoring and application safely fit; increase if demonstrably insufficient | Redundant Istiod/Gateway/apps; adequate remaining-AZ capacity for defined peak after AZ loss, including CPU, memory, Pods, IPs and DB connections |
+-| Scaling / placement | Carefully bounded HPA + Cluster Autoscaler | HPA + Cluster Autoscaler, topology spread, PDBs, readiness and safe update headroom |
++| Scaling / placement | Carefully bounded HPA + Karpenter application NodePool (single AZ) | HPA + Karpenter application NodePool across both AZs, topology spread, PDBs, readiness and safe update headroom |
+ | Replica/node counts | One app replica initially if safe; resource sizing remains cost/capacity review | Two workers/replicas per AZ are candidates only, not fixed approved counts or resilience proof |
+ | Database | Single-AZ RDS PostgreSQL, validated TLS, backup and reviewed auth | Aurora PostgreSQL Provisioned writer/reader across AZs; failover/reconnection, backup/PITR, recovery and schema migration contracts |
+ | Observability | Limited CloudWatch/Fluent Bit/Datadog collection with retention/redaction/cost bounds | Strengthened monitoring/audit/retention and secret redaction |
