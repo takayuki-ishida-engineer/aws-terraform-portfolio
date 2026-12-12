@@ -1,0 +1,75 @@
+# PROD platform candidate for the materialized prod platform root
+# (docs/preimplementation/environments/). Not a committed environment value. The
+# hand-off values (network_reference, bootstrap_admin_role_arn) come from the applied
+# prod network root and the PROD account; until then they are placeholders, and the
+# local workflow refuses to plan while a placeholder remains.
+
+project                  = "project"                                     # placeholder
+aws_account_id           = "123456789012"                                # placeholder
+bootstrap_admin_role_arn = "arn:aws:iam::123456789012:role/example-role" # placeholder: pre-existing admin role
+
+network_reference = {
+  interface_version = 1
+  scope             = { environment = "prod", partition = "aws", region = "ca-central-1", account_id = "123456789012" }
+  routing_mode      = "per_az"
+  vpc_id            = "vpc-0123456789abcdef0"
+  vpc_cidr          = "10.42.0.0/16"
+  private_subnet_ids = {
+    private1 = "subnet-00000000000000001"
+    private2 = "subnet-00000000000000002"
+  }
+  public_subnet_ids = {
+    public1 = "subnet-00000000000000003"
+    public2 = "subnet-00000000000000004"
+  }
+  subnet_azs = { private = { private1 = "ca-central-1a", private2 = "ca-central-1b" } }
+  private_route_table_ids_by_subnet = {
+    private1 = "rtb-00000000000000001"
+    private2 = "rtb-00000000000000002"
+  }
+  public_route_table_id = "rtb-00000000000000003"
+  # One NAT per AZ (network.prod.tfvars.candidate); the platform validation needs a
+  # same-AZ NAT for every node AZ outside DEV.
+  nat_gateway_ids_by_az = { "ca-central-1a" = "nat-00000000000000001", "ca-central-1b" = "nat-00000000000000002" }
+}
+
+# Primary AZ: also the AZ of ingress_subnet_key.
+active_workload_az = "ca-central-1a"
+
+# Same Kubernetes minor and add-on builds as DEV, so one version is promoted through
+# DEV -> STG -> PROD. Re-check with describe-addon-versions before use.
+kubernetes_version = "1.35"
+addon_versions = {
+  vpc_cni    = "v1.23.1-eksbuild.1"
+  coredns    = "v1.14.3-eksbuild.16"
+  kube_proxy = "v1.35.3-eksbuild.25"
+}
+
+service_ipv4_cidr   = "172.20.0.0/16"
+cluster_subnet_keys = ["private1", "private2"]
+
+# System (platform) node group across both AZs. Application capacity comes from the
+# Karpenter NodePools and the AZ-local node groups (platform-addons), not from here.
+# PROD: m6i.xlarge (4 vCPU, 16 GiB) x2 gives headroom for the platform add-ons (GitOps, mesh, observability agents) during an AZ loss; max 6 for surge.
+node_group = {
+  subnet_keys     = ["private1", "private2"]
+  instance_type   = "m6i.xlarge"
+  ami_type        = "AL2023_x86_64_STANDARD"
+  release_version = "1.35.9-20261112"
+  disk_size_gib   = 50
+  min_size        = 2
+  desired_size    = 2
+  max_size        = 6
+}
+
+# Private API clients: the private subnet of the SSM developer-access EC2 is DEV only;
+# PROD admits only the VPC CIDR of the operations path (narrow when known).
+api_client_cidrs = ["10.42.1.0/24"]
+
+node_https_egress_cidrs           = ["10.42.0.0/16"]
+node_https_egress_prefix_list_ids = ["pl-7da54014"] # com.amazonaws.ca-central-1.s3
+
+# Internal NLB in both AZs (ingress_additional_subnet_keys is refused in DEV).
+ingress_subnet_key             = "private1"
+ingress_additional_subnet_keys = ["private2"]
+gateway_target_port            = 8443

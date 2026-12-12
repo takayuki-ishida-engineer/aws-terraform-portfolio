@@ -82,7 +82,7 @@ class MaterializeTest(unittest.TestCase):
 
     def test_stale_path_rewrite_fails(self):
         model = json.loads(json.dumps(self.model))
-        model["path_rewrites"][0]["from"] = "no such text"
+        model["path_rewrites"].append({"path": "network/variables.tf", "environments": ["prod"], "from": "no such text", "to": "x"})
         with self.assertRaises(SystemExit):
             materialize.materialize("prod", Path(self.tmp.name) / "stale", model=model)
 

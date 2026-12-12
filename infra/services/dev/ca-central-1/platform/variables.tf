@@ -97,8 +97,18 @@ variable "node_group" {
     error_message = "Node group requires approved private cluster subnets, explicit AL2023 instance/release strategy, disk >=20 GiB and integers 1 <= min <= desired <= max."
   }
   validation {
-    condition     = try(alltrue([for k in var.node_group.subnet_keys : var.network_reference.subnet_azs.private[k] == var.active_workload_az]) && contains(keys(var.network_reference.nat_gateway_ids_by_az), var.active_workload_az) && length(var.network_reference.nat_gateway_ids_by_az) == 1, false)
-    error_message = "DEV requires one active Node AZ with a declared matching NAT; references do not prove actual routing/connectivity."
+    # DEV: one active worker AZ with its own NAT (cost; Architecture v2 DEV Single-AZ).
+    # STG/PROD (materialized copies rewrite local.environment): node subnets in two or
+    # more AZs, each AZ with a same-AZ NAT so an AZ loss never removes egress of the
+    # surviving AZ (per-AZ NAT, Amazon VPC user guide "NAT gateway basics").
+    condition = try(local.environment == "dev" ? (
+      alltrue([for k in var.node_group.subnet_keys : var.network_reference.subnet_azs.private[k] == var.active_workload_az]) && contains(keys(var.network_reference.nat_gateway_ids_by_az), var.active_workload_az) && length(var.network_reference.nat_gateway_ids_by_az) == 1
+      ) : (
+      length(toset([for k in var.node_group.subnet_keys : var.network_reference.subnet_azs.private[k]])) >= 2 &&
+      alltrue([for k in var.node_group.subnet_keys : contains(keys(var.network_reference.nat_gateway_ids_by_az), var.network_reference.subnet_azs.private[k])]) &&
+      contains([for k in var.node_group.subnet_keys : var.network_reference.subnet_azs.private[k]], var.active_workload_az)
+    ), false)
+    error_message = "DEV requires one active Node AZ with a declared matching NAT; STG/PROD require node subnets in two or more AZs, each with a same-AZ NAT, including active_workload_az. References do not prove actual routing/connectivity."
   }
 
 }
@@ -203,7 +213,7 @@ variable "aws_account_id" {
   }
 }
 variable "active_workload_az" {
-  description = "Explicit single active DEV worker AZ; supported AZ IDs and capacity require external approval."
+  description = "DEV: the single active worker AZ. STG/PROD: the primary AZ (one of the node group AZs; also the AZ of ingress_subnet_key). Supported AZ IDs and capacity require external approval."
   type        = string
   nullable    = false
   validation {

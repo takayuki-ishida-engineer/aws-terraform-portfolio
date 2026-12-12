@@ -5,7 +5,7 @@ variable "certificate_parameter_name" {
 
   validation {
     condition = var.certificate_parameter_name == null ? true : var.certificate_parameter_name == format(
-      "/%s/dev/ca-central-1/pki/backend-client-certificate-arn", var.project
+      "/%s/%s/ca-central-1/pki/backend-client-certificate-arn", var.project, local.environment
     )
     error_message = "The certificate reference must be the exact scoped P0-03 SSM parameter path."
   }

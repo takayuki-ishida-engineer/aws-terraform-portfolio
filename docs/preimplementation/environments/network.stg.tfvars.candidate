@@ -28,7 +28,56 @@ nat = {
 }
 
 # Same reviewed service list as DEV, with private DNS endpoints in both AZs.
+# Extended list (pass 6): EKS control plane and Pod Identity (eks, eks-auth), the
+# observability path (monitoring, xray, aps-workspaces, kinesis-firehose), secrets and
+# keys (secretsmanager, kms), Karpenter interruption (sqs) and private CA (acm-pca), so
+# platform traffic does not need the NAT path. Cost: each interface endpoint is billed
+# per AZ-hour plus data (Amazon VPC pricing); 19 services x 2 AZs is the main fixed
+# cost of this file. Drop a service when its consumer is not selected; add
+# grafana-workspace only with Amazon Managed Grafana.
 interface_endpoints = {
-  services    = ["ec2", "ec2messages", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "ssm", "ssmmessages", "sts"]
+  services = [
+    "ec2", "ec2messages", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "ssm", "ssmmessages", "sts",
+    "eks", "eks-auth", "monitoring", "xray", "secretsmanager", "kms", "sqs",
+    "aps-workspaces", "kinesis-firehose", "acm-pca",
+  ]
   subnet_keys = ["private1", "private2"]
+}
+
+# Network Firewall inspection tier (vpc module inspection.tf). Firewall subnets have no
+# charge; the firewall endpoints are created by the network-protection root and cost
+# per endpoint-hour, so the network-protection input decides that spend. Phase 1 (empty
+# endpoint map) keeps the NAT routes; phase 2 fills firewall_endpoint_ids_by_az from the
+# network-protection output endpoint_ids_by_az, one AZ at a time.
+inspection = {
+  firewall_subnets = {
+    fw1 = { cidr_block = "10.41.20.0/28", availability_zone = "ca-central-1a" }
+    fw2 = { cidr_block = "10.41.20.16/28", availability_zone = "ca-central-1b" }
+  }
+  protected_private_azs       = ["ca-central-1a", "ca-central-1b"]
+  firewall_endpoint_ids_by_az = {}
+}
+
+# Database subnets (data-tier.tf): local route only, two AZs (RDS/Aurora subnet group).
+database_tier = {
+  db1 = { cidr_block = "10.41.30.0/24", availability_zone = "ca-central-1a" }
+  db2 = { cidr_block = "10.41.31.0/24", availability_zone = "ca-central-1b" }
+}
+
+# DynamoDB gateway endpoint: no charge, keeps the Ops tables off NAT. The role and table
+# ARNs are placeholders in the placeholder account; replace them in local.auto.tfvars.
+dynamodb_gateway_endpoint = {
+  policy_json = <<-JSON
+    {
+      "Version": "2012-10-17",
+      "Statement": [{
+        "Sid": "OpsTablesFromOpsRoles",
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:ConditionCheckItem"],
+        "Resource": ["arn:aws:dynamodb:ca-central-1:123456789012:table/project-stg-dynamodb-ops"],
+        "Condition": {"ArnEquals": {"aws:PrincipalArn": ["arn:aws:iam::123456789012:role/project-stg-role-ops-automation"]}}
+      }]
+    }
+  JSON
 }

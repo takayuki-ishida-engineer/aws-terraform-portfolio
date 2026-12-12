@@ -27,7 +27,7 @@ variable "allow_dev_loopback" {
   type     = bool
   nullable = false
   validation {
-    condition     = try(!var.allow_dev_loopback || "dev" == "dev", false)
+    condition     = try(!var.allow_dev_loopback || local.environment == "dev", false)
     error_message = "Invalid or unsafe allow_dev_loopback; provide explicitly reviewed configuration."
   }
 }

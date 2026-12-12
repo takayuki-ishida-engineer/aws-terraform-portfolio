@@ -135,10 +135,19 @@ variable "nat" {
   })
   nullable = false
   validation {
-    condition = try(length(var.nat.public_subnet_key_by_nat_az) == 1 &&
+    # DEV: one NAT in the active AZ (cost). STG/PROD (local.environment is rewritten in
+    # the materialized copies): one NAT in every private subnet AZ and same-AZ routes
+    # only, so an AZ failure never removes the egress of another AZ.
+    condition = try(local.environment == "dev" ? (
+      length(var.nat.public_subnet_key_by_nat_az) == 1 &&
       toset(keys(var.nat.public_subnet_key_by_nat_az)) == toset([var.active_workload_az]) &&
-    var.nat.nat_az_by_private_az[var.active_workload_az] == var.active_workload_az, false)
-    error_message = "DEV requires exactly one public NAT in the active AZ and a same-AZ active workload route. Additional cross-AZ routes must be explicit."
+      var.nat.nat_az_by_private_az[var.active_workload_az] == var.active_workload_az
+      ) : (
+      length(var.nat.public_subnet_key_by_nat_az) >= 2 &&
+      toset(keys(var.nat.public_subnet_key_by_nat_az)) == toset([for subnet in var.private_subnets : subnet.availability_zone]) &&
+      alltrue([for private_az, nat_az in var.nat.nat_az_by_private_az : private_az == nat_az])
+    ), false)
+    error_message = "DEV requires exactly one public NAT in the active AZ and a same-AZ active workload route. STG/PROD require one public NAT in every private subnet AZ and same-AZ routes only."
   }
 }
 

@@ -44,7 +44,7 @@ variable "network_reference" {
   validation {
     condition = (
       var.network_reference.interface_version == 1 &&
-      var.network_reference.scope.environment == "dev" && var.network_reference.scope.partition == "aws" &&
+      var.network_reference.scope.environment == local.environment && var.network_reference.scope.partition == "aws" &&
       var.network_reference.scope.region == "ca-central-1" && var.network_reference.scope.account_id == var.aws_account_id
     )
     error_message = "network_reference must be interface version 1 for the dev environment in aws/ca-central-1 and this aws_account_id."
