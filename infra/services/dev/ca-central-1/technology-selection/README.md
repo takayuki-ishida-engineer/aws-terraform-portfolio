@@ -1,6 +1,6 @@
 # DEV technology-selection root (pre-implementation asset)
 
-Resource-free root. Edit only the top of `technology-selection.auto.tfvars`; every
+Resource-free root. Edit only the top of `terraform.tfvars`; every
 selectable value and its meaning is listed there. The root validates the
 selection through `infra/modules/technology_selection` and outputs
 `technology_selection_reference` for later consumption by other roots.

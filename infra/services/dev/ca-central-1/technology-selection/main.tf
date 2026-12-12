@@ -1,5 +1,5 @@
 # Resource-free DEV root. It validates the Technology Selection in
-# technology-selection.auto.tfvars and publishes a typed reference that other
+# terraform.tfvars and publishes a typed reference that other
 # roots may consume later (as network_reference is consumed today).
 locals {
   environment = "dev"
