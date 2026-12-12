@@ -16,6 +16,9 @@ external contracts); placeholders for them fail validation by design.
 | `workload_identity` | null (candidate: Secrets Manager default key, IAM DB auth to RDS) | CMK secrets, IAM DB auth to Aurora | CMK secrets, IAM DB auth to Aurora | `relational_database` defaults (DEV RDS, STG/PROD Aurora) |
 | `vault_aws_dependencies` / `vault-config` | null (`secrets_management = aws_secrets_manager`) | null | null | Vault is ALT; all defaults are Secrets Manager |
 | `network_firewall_rule_group` | null (candidate HOME_NET 10.40.0.0/16, AWS owned key, capacity 1000) | Owner input CIDR | Owner input CIDR, CMK, capacity 2000 | `infra/modules/network_firewall_rule_group/examples/` |
+| `network_firewall_policy` | null (candidate: strict order, drop/alert established, no managed groups, AWS owned key) | + MalwareDomains, BotNet C2 domains, CMK | + threat signatures Malware and Botnet, CMK | `infra/modules/network_firewall_policy/examples/` |
+| `log_analytics_collection` (observability) | null (candidate: TIMESERIES, retention 14 d, standby off, CMK) | retention 30 d, standby on, CMK | Owner choice (retention per log policy), standby on, CMK | `opensearch_serverless_collection/examples/` dev and stg; OCU cost NOT_VERIFIED |
+| `ai_search_collection` (data-warehouse) | null (candidate: VECTORSEARCH, standby off, CMK) | standby on, CMK | standby on, CMK, no index retention (`examples/prod.tfvars.example`) | `amazon_opensearch_service` vector search |
 | `cloudwatch_observability_addon` | null (candidate: Application Signals on) | Application Signals off (APM datadog) | off (APM datadog) | `apm` defaults (DEV CloudWatch Application Signals, STG/PROD Datadog) |
 | `amp_ingest_identity` | null (DEV `metrics_storage` self-managed Prometheus) | null (STG default self-managed Prometheus) | enabled (PROD `metrics_storage` default AMP) | `metrics_storage` defaults |
 | `managed_grafana` | null | Owner choice | Owner choice | `visualization` selection |
@@ -27,3 +30,8 @@ external contracts); placeholders for them fail validation by design.
 Module examples: `infra/modules/network_firewall_rule_group/examples/`,
 `infra/modules/workload_identity/examples/`,
 `infra/modules/technology_selection/examples/`.
+
+Environment roots and remote State: [environments/](environments/README.md)
+(model, STG/PROD network candidates, materializer and patch candidate 0005).
+OpenSearch Serverless candidates: `infra/modules/opensearch_serverless_collection/examples/`;
+firewall policy candidates: `infra/modules/network_firewall_policy/examples/`.

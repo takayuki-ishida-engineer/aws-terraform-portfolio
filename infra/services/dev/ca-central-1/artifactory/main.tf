@@ -47,7 +47,7 @@ module "artifactory_repositories" {
   source   = "../../../../modules/artifactory_repositories"
   for_each = var.artifactory_repositories == null ? {} : { candidate = var.artifactory_repositories }
 
-  name_prefix           = "${var.project}-dev"
+  name_prefix           = "${var.project}-${local.environment}"
   upstream_registry_url = each.value.upstream_registry_url
   tag_retention         = each.value.tag_retention
   max_unique_tags       = each.value.max_unique_tags
@@ -56,4 +56,10 @@ module "artifactory_repositories" {
 
 output "artifactory_repositories_candidate" {
   value = { for k, m in module.artifactory_repositories : k => m.repository_keys }
+}
+
+# The environment token of this root directory; materialized STG/PROD copies set
+# their own (docs/preimplementation/environments/).
+locals {
+  environment = "dev"
 }

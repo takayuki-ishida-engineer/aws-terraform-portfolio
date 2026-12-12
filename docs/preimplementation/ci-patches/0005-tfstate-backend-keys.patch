@@ -1,0 +1,120 @@
+Patch candidate 0005 (not applied): one DEV State key per S3-capable root.
+
+The tfstate root lists State keys for the six legacy roots only, while
+infra/catalog/directories.json admits the S3 backend mode for 19 roots with the key
+template {project}/{environment}/{region}/<root>/terraform.tfstate. This patch makes
+backend_settings.keys follow the catalog and updates the two tests that pin the
+exact output. tfstate is a legacy zero-diff root (outputs exact), so applying it
+needs the owning unit's authorization (LR-TFSTATE, PR-C). The local workflow
+(scripts/local-workflow/preflight.py BACKEND_ROOTS) still migrates only the six
+legacy roots; extending it belongs to the decision that activates a draft root.
+
+Apply from the repository root: git apply docs/preimplementation/ci-patches/0005-tfstate-backend-keys.patch
+
+diff --git a/infra/services/dev/ca-central-1/tfstate/main.tf b/infra/services/dev/ca-central-1/tfstate/main.tf
+index 2d13b37..86bd3fa 100644
+--- a/infra/services/dev/ca-central-1/tfstate/main.tf
++++ b/infra/services/dev/ca-central-1/tfstate/main.tf
+@@ -9,7 +9,29 @@ locals {
+     managed = "terraform"
+   }
+   # Roots that may use the optional S3 backend; one State key per root (section 3).
+-  backend_roots = ["network", "platform", "serverless-api", "api", "developer-access", "registry"]
++  # The list follows infra/catalog/directories.json backend_modes (every root but
++  # tfstate admits S3); the first six are the legacy roots.
++  backend_roots = [
++    "network",
++    "platform",
++    "serverless-api",
++    "api",
++    "developer-access",
++    "registry",
++    "kms",
++    "access",
++    "security-baseline",
++    "network-protection",
++    "edge",
++    "database",
++    "observability",
++    "ops-automation",
++    "backup",
++    "data-streaming",
++    "data-warehouse",
++    "platform-addons",
++    "ec2-service",
++  ]
+ }
+ 
+ module "state_bucket" {
+diff --git a/infra/services/dev/ca-central-1/tfstate/tests/check_root.py b/infra/services/dev/ca-central-1/tfstate/tests/check_root.py
+index 29b2be2..c202406 100644
+--- a/infra/services/dev/ca-central-1/tfstate/tests/check_root.py
++++ b/infra/services/dev/ca-central-1/tfstate/tests/check_root.py
+@@ -37,9 +37,30 @@ NEGATIVE = {
+     "rejects_invalid_account": "aws_account_id must be exactly 12 decimal digits",
+     "rejects_reserved_tag": "tags must not set project, env, service, managed or Name",
+ }
++BACKEND_ROOTS = (
++    "network",
++    "platform",
++    "serverless-api",
++    "api",
++    "developer-access",
++    "registry",
++    "kms",
++    "access",
++    "security-baseline",
++    "network-protection",
++    "edge",
++    "database",
++    "observability",
++    "ops-automation",
++    "backup",
++    "data-streaming",
++    "data-warehouse",
++    "platform-addons",
++    "ec2-service",
++)
+ BACKEND_SETTINGS = {
+     "bucket": BUCKET, "region": "ca-central-1", "use_lockfile": True, "encrypt": True,
+-    "keys": {root: f"test/dev/ca-central-1/{root}/terraform.tfstate" for root in ("network", "platform", "serverless-api", "api", "developer-access", "registry")},
++    "keys": {root: f"test/dev/ca-central-1/{root}/terraform.tfstate" for root in BACKEND_ROOTS},
+ }
+ REQUIRED = ("project", "aws_account_id")
+ 
+diff --git a/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl b/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl
+index 45031a1..32b083b 100644
+--- a/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl
++++ b/infra/services/dev/ca-central-1/tfstate/tests/tfstate.tftest.hcl
+@@ -30,12 +30,25 @@ run "bootstrap_state_bucket" {
+       use_lockfile = true
+       encrypt      = true
+       keys = {
+-        network            = "test/dev/ca-central-1/network/terraform.tfstate"
+-        platform           = "test/dev/ca-central-1/platform/terraform.tfstate"
+-        "serverless-api"   = "test/dev/ca-central-1/serverless-api/terraform.tfstate"
+-        api                = "test/dev/ca-central-1/api/terraform.tfstate"
+-        "developer-access" = "test/dev/ca-central-1/developer-access/terraform.tfstate"
+-        registry           = "test/dev/ca-central-1/registry/terraform.tfstate"
++        network              = "test/dev/ca-central-1/network/terraform.tfstate"
++        platform             = "test/dev/ca-central-1/platform/terraform.tfstate"
++        "serverless-api"     = "test/dev/ca-central-1/serverless-api/terraform.tfstate"
++        api                  = "test/dev/ca-central-1/api/terraform.tfstate"
++        "developer-access"   = "test/dev/ca-central-1/developer-access/terraform.tfstate"
++        registry             = "test/dev/ca-central-1/registry/terraform.tfstate"
++        kms                  = "test/dev/ca-central-1/kms/terraform.tfstate"
++        access               = "test/dev/ca-central-1/access/terraform.tfstate"
++        "security-baseline"  = "test/dev/ca-central-1/security-baseline/terraform.tfstate"
++        "network-protection" = "test/dev/ca-central-1/network-protection/terraform.tfstate"
++        edge                 = "test/dev/ca-central-1/edge/terraform.tfstate"
++        database             = "test/dev/ca-central-1/database/terraform.tfstate"
++        observability        = "test/dev/ca-central-1/observability/terraform.tfstate"
++        "ops-automation"     = "test/dev/ca-central-1/ops-automation/terraform.tfstate"
++        backup               = "test/dev/ca-central-1/backup/terraform.tfstate"
++        "data-streaming"     = "test/dev/ca-central-1/data-streaming/terraform.tfstate"
++        "data-warehouse"     = "test/dev/ca-central-1/data-warehouse/terraform.tfstate"
++        "platform-addons"    = "test/dev/ca-central-1/platform-addons/terraform.tfstate"
++        "ec2-service"        = "test/dev/ca-central-1/ec2-service/terraform.tfstate"
+       }
+     }
+     error_message = "backend_settings must give the bucket, Region, native locking, encryption and one <project>/dev/ca-central-1/<root>/terraform.tfstate key per root."

@@ -1,0 +1,118 @@
+{
+  "schema": "preimplementation-environments/v1",
+  "status": "DESIGN_CANDIDATE_NO_EXECUTION_AUTHORITY",
+  "region": "ca-central-1",
+  "source_environment": "dev",
+  "source_services_dir": "infra/services/dev/ca-central-1",
+  "catalog": "infra/catalog/directories.json",
+  "state": {
+    "bucket_template": "{project}-{environment}-s3-tfstate",
+    "key_template": "{project}/{environment}/{region}/{root}/terraform.tfstate",
+    "use_lockfile": true,
+    "encrypt": true,
+    "cross_root_contract": "explicit typed inputs (network_reference, registry and platform hand-off through scripts/local-workflow/handoff.py); no terraform_remote_state reads, so no root needs read access to another root's State",
+    "bootstrap": "the tfstate root of each environment is applied first with local State, then migrated into its own bucket"
+  },
+  "environments": {
+    "dev": {
+      "account": "Owner input (dedicated DEV workload account)",
+      "backend_mode": "LOCAL (default); S3 optional through untracked backend_override.tf",
+      "state_kms_key": "none (bucket SSE-S3, tfstate_bucket module)",
+      "tfbackend_settings": ["bucket", "key", "region", "use_lockfile", "encrypt"],
+      "deletion_protection": false,
+      "network": "infra/services/dev/ca-central-1/network/terraform.tfvars (committed)"
+    },
+    "stg": {
+      "account": "Owner input (dedicated STG workload account)",
+      "backend_mode": "S3 (required)",
+      "state_kms_key": "Owner input: STG State CMK ARN (kms_key_id in the tfbackend)",
+      "tfbackend_settings": ["bucket", "key", "region", "use_lockfile", "encrypt", "kms_key_id"],
+      "deletion_protection": true,
+      "network": "network.stg.tfvars.candidate"
+    },
+    "prod": {
+      "account": "Owner input (dedicated PROD workload account)",
+      "backend_mode": "S3 (required)",
+      "state_kms_key": "Owner input: PROD State CMK ARN (kms_key_id in the tfbackend)",
+      "tfbackend_settings": ["bucket", "key", "region", "use_lockfile", "encrypt", "kms_key_id"],
+      "deletion_protection": true,
+      "network": "network.prod.tfvars.candidate"
+    }
+  },
+  "apply_order": [
+    "technology-selection",
+    "tfstate",
+    "kms",
+    "network",
+    "access",
+    "security-baseline",
+    "network-protection",
+    "registry",
+    "artifactory",
+    "platform",
+    "developer-access",
+    "database",
+    "vault-config",
+    "serverless-api",
+    "api",
+    "edge",
+    "observability",
+    "ops-automation",
+    "backup",
+    "cost-guardrails",
+    "data-streaming",
+    "data-warehouse",
+    "platform-addons",
+    "ec2-service"
+  ],
+  "branch_roots": ["technology-selection", "artifactory", "vault-config", "cost-guardrails"],
+  "rewrites": [
+    {"files": "*.tf.json", "from": "var.scope.environment == \\\"dev\\\"", "to": "var.scope.environment == \\\"{environment}\\\""},
+    {"files": "*.tf.json", "from": "This DEV root draft", "to": "This {ENVIRONMENT} root draft"},
+    {"files": "*.tf", "from": "  environment = \"dev\"", "to": "  environment = \"{environment}\""},
+    {"files": "*.tf", "from": "  environment    = \"dev\"", "to": "  environment    = \"{environment}\""},
+    {"files": "*.tfvars", "from": "  environment = \"dev\"", "to": "  environment = \"{environment}\""},
+    {"files": "*.tfvars", "from": "environment = \"dev\",", "to": "environment = \"{environment}\","},
+    {"files": "*.tf", "from": "<project>-dev-", "to": "<project>-{environment}-"},
+    {"files": "*.tf", "from": "$${project}-dev-ecr-", "to": "$${project}-{environment}-ecr-"}
+  ],
+  "path_rewrites": [
+    {
+      "path": "network/variables.tf",
+      "environments": ["stg", "prod"],
+      "from": "    condition = try(length(var.nat.public_subnet_key_by_nat_az) == 1 &&\n      toset(keys(var.nat.public_subnet_key_by_nat_az)) == toset([var.active_workload_az]) &&\n    var.nat.nat_az_by_private_az[var.active_workload_az] == var.active_workload_az, false)\n    error_message = \"DEV requires exactly one public NAT in the active AZ and a same-AZ active workload route. Additional cross-AZ routes must be explicit.\"",
+      "to": "    condition = try(length(var.nat.public_subnet_key_by_nat_az) >= 2 &&\n      toset(keys(var.nat.public_subnet_key_by_nat_az)) == toset([for subnet in var.private_subnets : subnet.availability_zone]) &&\n    alltrue([for private_az, nat_az in var.nat.nat_az_by_private_az : private_az == nat_az]), false)\n    error_message = \"{ENVIRONMENT} requires one public NAT in every private subnet AZ and same-AZ routes only.\""
+    },
+    {
+      "path": "developer-access/variables.tf",
+      "environments": ["stg", "prod"],
+      "from": "var.network_reference.scope.environment == \"dev\"",
+      "to": "var.network_reference.scope.environment == \"{environment}\""
+    },
+    {
+      "path": "api/variables.tf",
+      "environments": ["stg", "prod"],
+      "from": "!var.allow_dev_loopback || \"dev\" == \"dev\"",
+      "to": "!var.allow_dev_loopback || \"{environment}\" == \"dev\""
+    },
+    {
+      "path": "api/certificate_input.tf",
+      "environments": ["stg", "prod"],
+      "from": "\"/%s/dev/ca-central-1/pki/backend-client-certificate-arn\"",
+      "to": "\"/%s/{environment}/ca-central-1/pki/backend-client-certificate-arn\""
+    },
+    {
+      "path": "network/terraform.tfvars",
+      "environments": ["stg", "prod"],
+      "replace_with": "docs/preimplementation/environments/network.{environment}.tfvars.candidate"
+    }
+  ],
+  "manual_review_markers": [
+    "api/variables.tf: allow_dev_loopback is a DEV-only switch; the rewrite makes it refused outside DEV",
+    "platform/variables.tf and platform/ingress_variables.tf: the single active worker AZ validation is DEV design; STG/PROD node groups and ingress need two AZs (Karpenter application pool parameters) and an authorized platform change",
+    "platform/terraform.tfvars, developer-access/terraform.tfvars, api/terraform.tfvars: hand-off values (network_reference, bootstrap_admin_role_arn, callback URLs) come from the applied upstream roots of the same environment",
+    "README.md and comments: the DEV wording is left as is and listed in remaining_dev_tokens",
+    "every root: tests/ are not copied; STG/PROD tests are written with the authorizing change"
+  ],
+  "skip": ["tests", "local.auto.tfvars", "backend.s3.tfbackend", "backend_override.tf", ".terraform"]
+}

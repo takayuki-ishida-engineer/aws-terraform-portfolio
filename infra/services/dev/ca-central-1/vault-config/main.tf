@@ -64,7 +64,7 @@ module "vault_platform_config" {
   source   = "../../../../modules/vault_platform_config"
   for_each = var.vault_platform_config == null ? {} : { candidate = var.vault_platform_config }
 
-  name_prefix       = "${var.project}-dev"
+  name_prefix       = "${var.project}-${local.environment}"
   applications      = each.value.applications
   token_ttl_seconds = each.value.token_ttl_seconds
   database_secrets  = each.value.database_secrets
@@ -72,4 +72,10 @@ module "vault_platform_config" {
 
 output "vault_platform_config_candidate" {
   value = { for k, m in module.vault_platform_config : k => { kubernetes_auth_path = m.kubernetes_auth_path, kv_mount_path = m.kv_mount_path, application_roles = m.application_roles, database_roles = m.database_roles } }
+}
+
+# The environment token of this root directory; materialized STG/PROD copies set
+# their own (docs/preimplementation/environments/).
+locals {
+  environment = "dev"
 }
