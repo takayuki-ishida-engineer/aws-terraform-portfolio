@@ -62,6 +62,13 @@ resource "sumologic_cloudtrail_source" "this" {
   paused        = false
   collector_id  = sumologic_collector.this.id
 
+  # Cloud SIEM ingestion metadata for this CloudTrail source only.
+  # Activation remains blocked; see README for the computed URL state risk.
+  fields = {
+    _siemForward = "true"
+    _parser      = "/Parsers/System/AWS/CloudTrail"
+  }
+
   authentication {
     type     = "AWSRoleBasedAuthentication"
     role_arn = module.role.role_arn

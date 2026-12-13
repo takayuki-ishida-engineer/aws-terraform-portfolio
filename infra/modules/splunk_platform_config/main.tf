@@ -31,7 +31,10 @@ resource "splunk_indexes" "this" {
 
 resource "splunk_authorization_roles" "analyst" {
   name                   = "${local.base}_analyst"
-  imported_roles         = ["user"]
+  # Do not inherit the built-in user role: inherited indexes and capabilities
+  # may broaden the effective permissions beyond the portfolio indexes.
+  imported_roles = []
+  capabilities   = ["search"]
   search_indexes_allowed = [for i in splunk_indexes.this : i.name]
   search_indexes_default = [splunk_indexes.this["logs"].name]
   search_jobs_quota      = 3

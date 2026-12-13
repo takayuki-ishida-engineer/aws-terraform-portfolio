@@ -49,6 +49,16 @@ resource "elasticstack_elasticsearch_index_lifecycle" "logs" {
   }
 }
 
+# Bind the existing ILM policy only to explicitly named, externally managed
+# log templates. The approved template must already reference its @custom
+# component and be dedicated to this project/environment. No adoption here.
+resource "elasticstack_elasticsearch_index_template_ilm_attachment" "logs" {
+  for_each = var.ilm_attachment_template_names
+
+  index_template = each.key
+  lifecycle_name = elasticstack_elasticsearch_index_lifecycle.logs.name
+}
+
 resource "elasticstack_elasticsearch_security_role" "analyst" {
   name        = "${local.base}-analyst"
   description = "Read-only search on ${local.pattern} (Terraform managed)."

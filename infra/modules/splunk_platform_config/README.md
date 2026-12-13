@@ -7,7 +7,7 @@ Firehose forwarder (`infra/modules/log_stream_forwarder`, destination Splunk HEC
 | Resource | Purpose |
 | --- | --- |
 | `splunk_indexes` × 2 | `<project>_<env>_logs` (90 days) and `<project>_<env>_security` (365 days). Both are capped by size |
-| `splunk_authorization_roles` | `<project>_<env>_analyst`: searches only these indexes, with job, disk and time-window quotas |
+| `splunk_authorization_roles` | `<project>_<env>_analyst`: declares only `search`, imports no roles and allows the logs and security indexes (logs by default). Limits are 3 jobs, 500 MB and a 30-day window |
 | `splunk_saved_searches` (optional) | CloudTrail alerts every 5 min over 15 min, suppressed for 1 h |
 
 ## Effective configuration
@@ -26,5 +26,13 @@ External inputs:
   the operator environment;
 - the HEC token, created in Splunk and registered in Secrets Manager.
 
-Enterprise Security correlation searches are content of the ES app and stay outside
-this module.
+## Least privilege
+
+Review each user's role assignments and combined permissions separately.
+Other roles can grant additional capabilities or index access. Whether the
+provider clears existing inheritance with an empty list is NOT_VERIFIED.
+This candidate does not authorize changes to live roles.
+
+The three optional alerts are ordinary saved searches. Native Enterprise
+Security correlation searches and notable, finding and risk actions remain
+unimplemented.

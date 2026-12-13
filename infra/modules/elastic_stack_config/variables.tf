@@ -40,3 +40,23 @@ variable "security_detections" {
   default     = false
   nullable    = false
 }
+
+variable "ilm_attachment_template_names" {
+  description = "Explicit names of pre-existing, externally managed, dedicated project/environment log index templates that reference their own <template>@custom component. Empty keeps attachments absent. Requires separate ownership and activation approval."
+  type        = set(string)
+  default     = []
+  nullable    = false
+  validation {
+    condition = alltrue([
+      for name in var.ilm_attachment_template_names : try(
+        length(name) <= 255 &&
+        can(regex("^[a-z0-9][a-z0-9._-]*$", name)) &&
+        (name == "logs-${var.project}-${var.environment}" ||
+          startswith(name, "logs-${var.project}-${var.environment}-")) &&
+        !endswith(name, "-"),
+        false
+      )
+    ])
+    error_message = "ILM attachment names must identify dedicated project/environment log templates; shared names, wildcards and @custom names are not accepted."
+  }
+}

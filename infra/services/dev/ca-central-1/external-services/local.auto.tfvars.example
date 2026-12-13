@@ -50,7 +50,10 @@ solarwinds           = null
 # dynatrace: dynatrace_principal_arns.
 # sumologic: account_id, cloudtrail { bucket_arn, prefix, kms_key_arn }; optional notify_emails.
 # splunk_platform: optional security_detections, alert_emails.
-# elastic: optional security_detections.
+# elastic: optional security_detections, ilm_attachment_template_names (default []).
+# ilm_attachment_template_names: only explicitly approved existing external
+# log templates dedicated to this project/environment; no shared templates.
+# Do not set names until ownership, @custom reference and lifecycle are resolved.
 # pagerduty: escalation list { delay_minutes, targets list { type, id } }; optional team_id.
 # grafana: metrics_source { kind, url, optional region }; optional sns_topic_arn.
 # solarwinds: optional notification_configuration_ids, alerts map.

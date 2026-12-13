@@ -4,6 +4,6 @@ output "index_names" {
 }
 
 output "analyst_role" {
-  description = "Least-privilege search role limited to these indexes."
+  description = "Name of the portfolio search role; the role declares only search capability and the portfolio indexes. Effective access also depends on other role assignments."
   value       = splunk_authorization_roles.analyst.name
 }

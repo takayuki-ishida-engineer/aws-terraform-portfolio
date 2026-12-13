@@ -214,6 +214,7 @@ variable "elastic" {
   description = "Elastic Stack ILM policy, analyst role and optional detection rules (infra/modules/elastic_stack_config)."
   type = object({
     security_detections = optional(bool, false)
+    ilm_attachment_template_names = optional(set(string), [])
   })
   default = null
   validation {
@@ -463,6 +464,7 @@ module "elastic" {
   project             = var.project
   environment         = local.environment
   security_detections = each.value.security_detections
+  ilm_attachment_template_names = each.value.ilm_attachment_template_names
 }
 
 module "pagerduty" {
@@ -506,7 +508,7 @@ output "external_services_candidate" {
     { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
     { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },
     { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
-    { for k, m in module.elastic : "elastic" => { ilm_policy = m.ilm_policy_name, analyst_role = m.analyst_role } },
+    { for k, m in module.elastic : "elastic" => { ilm_policy = m.ilm_policy_name, analyst_role = m.analyst_role, ilm_attachment_template_names = m.ilm_attachment_template_names } },
     { for k, m in module.pagerduty : "pagerduty" => { service_id = m.service_id, escalation_policy_id = m.escalation_policy_id } },
     { for k, m in module.grafana : "grafana" => { data_source_uid = m.data_source_uid, folder_uid = m.folder_uid, application_slo_dashboard_uid = m.application_slo_dashboard_uid } },
     { for k, m in module.solarwinds : "solarwinds" => { alerts = m.alert_ids } },
