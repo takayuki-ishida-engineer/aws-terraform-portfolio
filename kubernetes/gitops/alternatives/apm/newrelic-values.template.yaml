@@ -6,6 +6,10 @@
 # Images: every enabled image is pinned by its index digest (registry HEAD, 2026-12-12).
 # These subcharts render repository:tag, so the tag carries tag@digest; kube-state-metrics
 # has a separate sha key. Verified with helm template 3.22.1: no tag-only image remains.
+# This bundle handles infrastructure, events and metadata. Application traces
+# use the separate ADOT relay in newrelic-otel-export.template.yaml. Both require
+# the same tenant, region and newrelic-license Secret in ${project}-observability.
+# CloudWatch Metric Streams and complementary VPC inventory remain independent.
 global:
   cluster: "${cluster_name}"
   customSecretName: newrelic-license

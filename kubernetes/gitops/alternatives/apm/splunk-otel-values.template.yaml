@@ -1,8 +1,8 @@
 # Pre-implementation values for splunk-otel-collector 0.166.0 (apm =
 # splunk_observability_cloud). Keys checked against the chart 0.166.0 values.yaml
-# (2026-12-11, archive sha256 verified). clusterName is intentionally unset: with
-# distribution eks the chart auto-discovers it from the cloud provider API. The access
-# token is never a value here: secret.create=false uses the existing Secret
+# (2026-12-11, archive sha256 verified). Use the approved cluster identity without
+# additional discovery IAM. Bind the realm to the same tenant and signalfx API.
+# The access token stays outside values: secret.create=false uses the existing Secret
 # splunk-otel-collector (key splunk_observability_access_token) supplied outside Git and
 # Terraform; validateSecret keeps the chart checking that key.
 # Images: every rendered image is pinned by its index digest (anonymous registry HEAD,
@@ -27,8 +27,66 @@ secret:
   create: false
   name: splunk-otel-collector
   validateSecret: true
+# Reject invalid DNS labels or a final ${project}-splunk-otel-agent Service
+# name longer than 63 characters during shared binding. Never truncate names.
+# Local Service routing requires a ready agent on each application node.
+# Review control-plane and kube-proxy coverage without host networking.
+fullnameOverride: "${project}-splunk-otel"
+namespaceOverride: "${project}-observability"
+clusterName: "${cluster_name}"
+# Existing splunkObservability metricsEnabled/tracesEnabled remain true.
+# Splunk Platform is a separate selection and is not the APM destination.
+splunkPlatform:
+  logsEnabled: false
+  metricsEnabled: false
+  tracesEnabled: false
+autodetect:
+  prometheus: false
+  istio: false
 agent:
   enabled: true
+  tokenPassthrough: false
+  hostNetwork: false
+  service:
+    enabled: true
+    type: ClusterIP
+  podLabels:
+    "${project}/telemetry-route": splunk-observability
+  ports:
+    otlp:
+      hostPort: null
+    otlp-http:
+      hostPort: null
+    zipkin:
+      hostPort: null
+    jaeger-thrift:
+      hostPort: null
+    jaeger-grpc:
+      hostPort: null
+  config:
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+tolerations:
+  - key: node-role.kubernetes.io/master
+    effect: NoSchedule
+    operator: Exists
+  - key: node-role.kubernetes.io/control-plane
+    effect: NoSchedule
+    operator: Exists
+  - key: kubernetes.io/system-node
+    effect: NoSchedule
+    operator: Exists
+  - key: node-role.kubernetes.io/infra
+    effect: NoSchedule
+    operator: Exists
+  - key: batch.amazonaws.com/batch-node
+    operator: Exists
+  - key: "${project}/application"
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
 clusterReceiver:
   enabled: true
 gateway:

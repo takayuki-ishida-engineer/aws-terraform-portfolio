@@ -133,7 +133,8 @@
         }
       },
       "manifests": [
-        "apm/newrelic-values.template.yaml"
+        "apm/newrelic-values.template.yaml",
+        "apm/newrelic-otel-export.template.yaml"
       ],
       "secret_contract": {
         "name": "newrelic-license",
@@ -143,11 +144,21 @@
         "values": "global.customSecretName / global.customSecretLicenseKey"
       },
       "evidence": [
-        "https://github.com/newrelic/helm-charts/releases (nri-bundle-9.0.3)"
+        "https://github.com/newrelic/helm-charts/releases (nri-bundle-9.0.3)",
+        "https://docs.newrelic.com/docs/opentelemetry/best-practices/opentelemetry-otlp/",
+        "https://github.com/newrelic/helm-charts/blob/nri-bundle-9.0.3/charts/nri-bundle/values.yaml"
       ],
       "blockers": [
         "New Relic account, region and license key (external contract)",
-        "per-subchart image digests are not pinned"
+        "Existing values contain enabled image digest references; complete rendered image coverage and the ADOT relay/instrumentation image/CRD compatibility remain unverified and block activation.",
+        "Bind the selected route through the shared renderer and Handoff. Require explicit named Instrumentation without competing injection or export.",
+        "Confirm namespace ownership and selected backend Secret synchronization for the same tenant, provider region and Metric Streams account.",
+        "Pin compatible ADOT, Collector and Java versions and confirm generated Service, Pod labels, port and DNS.",
+        "Require approved NetworkPolicy, mesh, TLS and O-23 DNS/SNI firewall routing to the selected host and runtime acceptance."
+      ],
+      "resolved": [
+        "Candidate trace-only relay and Java Instrumentation using existing ADOT, OTLP/HTTP to New Relic HTTPS 443, api-key via newrelic-license/license-key; US/EU endpoint derived from existing provider region; infrastructure/event monitoring independent of CloudWatch Metric Streams; no SDK metric/log export or second operator.",
+        "${project}-newrelic in ${project}-app targets ${project}-newrelic-export-collector in ${project}-observability on TCP 4318. Derive newrelic_otlp_endpoint from endpoints.newrelic_region in the same scope. US maps to https://otlp.nr-data.net and EU to https://otlp.eu01.nr-data.net with no default."
       ]
     },
     {
@@ -163,15 +174,24 @@
         }
       },
       "manifests": [
-        "apm/splunk-otel-values.template.yaml"
+        "apm/splunk-otel-values.template.yaml",
+        "apm/splunk-otel-instrumentation.template.yaml"
       ],
       "evidence": [
-        "https://github.com/signalfx/splunk-otel-collector-chart/releases (0.166.0)"
+        "https://github.com/signalfx/splunk-otel-collector-chart/releases (0.166.0)",
+        "https://github.com/signalfx/splunk-otel-collector-chart/blob/splunk-otel-collector-0.166.0/helm-charts/splunk-otel-collector/values.yaml",
+        "https://github.com/signalfx/splunk-otel-collector-chart/blob/splunk-otel-collector-0.166.0/helm-charts/splunk-otel-collector/templates/service-agent.yaml",
+        "https://github.com/signalfx/splunk-otel-collector-chart/blob/splunk-otel-collector-0.166.0/helm-charts/splunk-otel-collector/templates/daemonset.yaml"
       ],
       "blockers": [
         "Splunk Observability Cloud realm and access token (external contract)",
-        "cluster name auto-discovery needs ec2:DescribeInstances from the collector; with IMDS hop limit 1 on nodes set clusterName explicitly instead (chart guidance for non-auto-discovery)",
-        "collector image digests are not pinned"
+        "Existing values contain image digest references; complete coalesced/rendered image and ADOT instrumentation coverage not verified.",
+        "Require an approved realm matching endpoints.signalfx_api_url and tenant, namespace ownership and selected backend Secret synchronization.",
+        "Require a ready local agent on every eligible application node during scaling, drains and replacement. Confirm fixed chart coalescing, Service, ports, labels and trace pipeline.",
+        "Confirm control-plane and kube-proxy coverage without host networking, clusterReceiver and agent dependencies, and exact internal traffic permissions.",
+        "Require NetworkPolicy, mesh, TLS, DNS and O-23 firewall approval. No host port or cross-node fallback.",
+        "Bind one named Instrumentation through shared selection, renderer and Handoff with compatible ADOT and Java versions, no competing injection and runtime acceptance.",
+        "Reject invalid DNS labels and final Service names exceeding 63 characters before rendering. Do not truncate."
       ],
       "secret_contract": {
         "name": "splunk-otel-collector",
@@ -179,7 +199,12 @@
           "splunk_observability_access_token"
         ],
         "values": "secret.create=false, secret.name"
-      }
+      },
+      "resolved": [
+        "Existing 0.166.0 agent/clusterReceiver own the Splunk APM route; explicit clusterName; deterministic <project>-splunk-otel-agent Service in <project>-observability, node-local OTLP/HTTP traces from the named ADOT Java Instrumentation; no gateway, second operator, caller token forwarding or Splunk Platform log/metric/trace delivery.",
+        "Candidate uses same-scope ${cluster_name} without a new discovery IAM role. ${project}-splunk-observability targets the chart-owned local agent Service on TCP 4318.",
+        "Candidate intent only. hostNetwork=false and null hostPort overrides for OTLP, OTLP HTTP, Zipkin and both Jaeger ports. Policies pair app=${project}-sample-api in ${project}-app with ${project}/telemetry-route=splunk-observability and component=otel-collector-agent in ${project}-observability."
+      ]
     },
     {
       "selection": "apm = splunk_appdynamics",
