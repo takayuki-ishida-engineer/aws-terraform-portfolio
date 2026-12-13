@@ -1,21 +1,15 @@
-# Pre-implementation overlay (local branch asset): Technology Selection Metrics =
-# amazon_managed_prometheus. Layer after values.yaml. Placeholders are rendered from
-# the amp_ingest_identity module outputs (remote_write_url) and the root Region.
-#
-# kube-prometheus-stack exposes Prometheus' remote_write as
-# prometheus.prometheusSpec.remoteWrite (Prometheus Operator RemoteWriteSpec, with
-# sigv4 support). The AWS guide shows the same fields for the
-# prometheus-community/prometheus chart (server.remoteWrite); the field names below
-# (url, sigv4.region, queue_config values) follow that guide.
-# Credentials come from EKS Pod Identity on the Prometheus service account; no
-# access key or profile is configured.
+# Layer after values.yaml only for AMP with prometheus_collector=true.
+# Require a trusted same-scope ingest binding and Pod Identity signer support.
+# AWS example queue settings require separate capacity review.
 prometheus:
   prometheusSpec:
     remoteWrite:
-      - url: "${amp_remote_write_url}"
+      - name: amp-selected-workspace
+        url: '${amp_remote_write_url}'
         sigv4:
-          region: "${aws_region}"
+          region: '${aws_region}'
         queueConfig:
           maxSamplesPerSend: 1000
           maxShards: 200
           capacity: 2500
+    additionalRemoteWrite: []

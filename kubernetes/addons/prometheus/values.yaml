@@ -5,6 +5,53 @@ prometheusOperator:
   enabled: true
 prometheus:
   enabled: true
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  serviceAccount:
+    create: true
+    name: '${project}-prometheus'
+    automountServiceAccountToken: true
+    createTokenSecret: false
+  controlPlaneScrapeClass:
+    enabled: true
+    name: kube-prometheus-stack-control-plane
+    authorization:
+      type: Bearer
+      credentialsFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+  prometheusSpec:
+    automountServiceAccountToken: true
+    replicas: 1
+    shards: 1
+    enableAdminAPI: false
+    enableRemoteWriteReceiver: false
+    remoteWrite: []
+    additionalRemoteWrite: []
+    remoteRead: []
+    additionalRemoteRead: []
+    serviceMonitorSelectorNilUsesHelmValues: true
+    podMonitorSelectorNilUsesHelmValues: true
+    ruleSelectorNilUsesHelmValues: true
+    probeSelectorNilUsesHelmValues: true
+    scrapeConfigSelectorNilUsesHelmValues: true
+    arbitraryFSAccessThroughSMs:
+      deny: true
+    retention: '${prometheus_retention}'
+    retentionSize: '${prometheus_retention_size}'
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: '${prometheus_storage_class}'
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: '${prometheus_storage_size}'
+    persistentVolumeClaimRetentionPolicy:
+      whenDeleted: Retain
+      whenScaled: Retain
+windowsMonitoring:
+  enabled: false
 grafana:
   enabled: false
 kubeStateMetrics:

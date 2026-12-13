@@ -33,5 +33,25 @@
       "approved secret, identity, network, mesh and admission contracts",
       "M2a authorization and later verification"
     ]
+  },
+  "metrics_binding_contract": {
+    "selection_fields": [
+      "technology_selection_reference.or.metrics_storage",
+      "technology_selection_reference.and.prometheus_collector",
+      "technology_selection_reference.and.opentelemetry_adot"
+    ],
+    "primary_owner_when_prometheus_selected": "Prometheus owns approved Kubernetes, Istio and application metrics. ADOT traces remain independent. Only separately reviewed disjoint series may be added. No duplicate scrape, write or automatic export.",
+    "adot_only_amp": {
+      "metrics_storage": "amazon_managed_prometheus",
+      "prometheus_collector": false,
+      "opentelemetry_adot": true,
+      "status": "BLOCKED",
+      "implementation": "No collector metrics pipeline, exporter or association is supplied by this contract. No Prometheus substitution.",
+      "requires": [
+        "B09/B11 pinned compatible ADOT collector manifest, Prometheus receiver, remote-write exporter and SigV4 extension",
+        "Dedicated scoped identity and trusted producer binding",
+        "Discovery RBAC, approved target scope, labels, TLS and private network access"
+      ]
+    }
   }
 }

@@ -12,5 +12,19 @@
       "kube-state-metrics"
     ],
     "node_exporter": false
+  },
+  "binding_contract": {
+    "chart_candidate": "kubernetes/addons/prometheus/chart.candidate.json",
+    "selection_fields": [
+      "technology_selection_reference.or.metrics_storage",
+      "technology_selection_reference.and.prometheus_collector",
+      "technology_selection_reference.and.opentelemetry_adot"
+    ],
+    "base_condition": "Prometheus collector selected. Use local TSDB only for self_managed_prometheus. Reject local storage without Prometheus.",
+    "overlay_condition": "Only amazon_managed_prometheus with prometheus_collector=true. Layer once after base. No stale overlay or ingest permission for local storage.",
+    "ownership": "Retain inputs.owns and C3/Bootstrap boundaries. Prometheus alone owns its approved scrape targets. No duplicate writes or local query fallback for AMP.",
+    "authentication": "Projected API tokens for discovery and operator. No long-lived token Secret. Separate Pod Identity for AMP.",
+    "effective_binding": "PENDING_BATCH09_BATCH10",
+    "activation_prerequisites": "B11 artifact pins, admission, TLS, RBAC, private connectivity and signer proof. M2a remains blocked."
   }
 }

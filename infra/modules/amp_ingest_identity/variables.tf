@@ -1,3 +1,19 @@
+variable "expected_scope" {
+  description = "Explicit project and AWS scope supplied by the observability root."
+  type        = object({ project = string, environment = string, partition = string, region = string, account_id = string })
+  nullable    = false
+  validation {
+    condition = try(
+      can(regex("^[a-z][a-z0-9-]{0,14}[a-z0-9]$", var.expected_scope.project)) &&
+      contains(["dev", "stg", "prod"], var.expected_scope.environment) &&
+      var.expected_scope.partition == "aws" &&
+      var.expected_scope.region == "ca-central-1" &&
+      can(regex("^[0-9]{12}$", var.expected_scope.account_id)), false
+    )
+    error_message = "Provide a valid project, dev/stg/prod environment, aws partition, ca-central-1 region and 12-digit account."
+  }
+}
+
 variable "name_prefix" {
   description = "Required <project>-<env> naming prefix."
   type        = string
@@ -6,12 +22,20 @@ variable "name_prefix" {
     condition     = can(regex("^[a-z][a-z0-9-]{0,18}[a-z0-9]$", var.name_prefix))
     error_message = "name_prefix must be 2-20 lowercase letters, digits or hyphens."
   }
+  validation {
+    condition     = try(var.name_prefix == "${var.expected_scope.project}-${var.expected_scope.environment}", false)
+    error_message = "name_prefix must match the expected project and environment."
+  }
 }
 
 variable "cluster_name" {
   description = "EKS cluster name for the Pod Identity association."
   type        = string
   nullable    = false
+  validation {
+    condition     = var.cluster_name == "${var.name_prefix}-eks"
+    error_message = "Use the EKS cluster of the expected project and environment."
+  }
 }
 
 variable "workspace_arn" {
@@ -19,21 +43,34 @@ variable "workspace_arn" {
   type        = string
   nullable    = false
   validation {
-    condition     = can(regex("^arn:aws:aps:[a-z0-9-]+:[0-9]{12}:workspace/ws-[A-Za-z0-9-]+$", var.workspace_arn))
-    error_message = "workspace_arn must be an AMP workspace ARN."
+    condition     = can(regex("^arn:${var.expected_scope.partition}:aps:${var.expected_scope.region}:${var.expected_scope.account_id}:workspace/ws-[0-9a-f-]+$", var.workspace_arn))
+    error_message = "workspace_arn must be an AMP workspace ARN in the expected account and region."
   }
 }
 
 variable "service_accounts" {
-  description = "Prometheus service accounts that remote-write (kube-prometheus-stack default: monitoring/<release>-kube-prometheus-prometheus)."
+  description = "Exact collector identities indexed by stable association keys."
   type = map(object({
     namespace = string
     name      = string
   }))
   nullable = false
   validation {
-    condition     = length(var.service_accounts) > 0 && alltrue([for v in values(var.service_accounts) : can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", v.namespace)) && can(regex("^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$", v.name))])
-    error_message = "service_accounts needs at least one entry with DNS-1123 namespace and name."
+    condition = try(length(var.service_accounts) > 0 && alltrue([
+      for key, account in var.service_accounts :
+      alltrue([for label in [key, account.namespace, account.name] :
+        can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", label))
+      ]) &&
+      !contains(["default", "kube-system", "kube-public", "kube-node-lease"], account.namespace) &&
+      !(account.namespace == "monitoring" && account.name == "${var.expected_scope.project}-grafana")
+    ]), false)
+    error_message = "Supply nonempty DNS-label bindings outside reserved namespaces and the Grafana query identity."
+  }
+  validation {
+    condition = try(length(distinct([
+      for account in var.service_accounts : jsonencode([account.namespace, account.name])
+    ])) == length(var.service_accounts), false)
+    error_message = "Each namespace and ServiceAccount pair must be unique."
   }
 }
 

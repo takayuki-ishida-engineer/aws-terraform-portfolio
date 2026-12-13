@@ -12,3 +12,17 @@ output "ingest_role_arn" {
   description = "Pod Identity role with aps:RemoteWrite on the workspace only."
   value       = aws_iam_role.ingest.arn
 }
+
+output "bindings" {
+  description = "Non-secret candidate metadata by stable association key. Readiness requires separate evidence."
+  value = {
+    for key, association in aws_eks_pod_identity_association.ingest : key => {
+      namespace       = association.namespace
+      service_account = association.service_account
+      association_id  = association.id
+      role_arn        = association.role_arn
+      cluster_name    = association.cluster_name
+      workspace_arn   = var.workspace_arn
+    }
+  }
+}
