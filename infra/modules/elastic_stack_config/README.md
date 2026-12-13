@@ -38,7 +38,7 @@ establish effective retention.
 
 ## Security
 
-`security_detections` defaults false. When selected, security-BASE-events
+`security_detections` defaults false. With security_external_stream null, selected security-BASE-events
 has its own template, stream and BASE-security ILM with the same hot rollover
 inputs and no warm phase. `security_retention_days` defaults to 365 positive
 whole days. BASE-security-analyst grants only read/view_index_metadata on
@@ -84,3 +84,18 @@ confirm ECK/server compatibility, TLS and identity. B08 owns model, dimensions,
 encoding, similarity, document IDs/content/metadata and application bindings.
 B09 owns authoritative capability selection and B10 scope and readiness.
 All deployment behavior remains unverified.
+
+## External security storage
+
+With detections enabled, security_external_stream accepts data_stream_name
+(logs-DATASET-NAMESPACE, BASE hyphens replaced by underscores for NAMESPACE)
+and its exact index_template_name (logs-DATASET). The integration owns the
+stream, template and pipeline. Only the security ILM attaches via the template's
+@custom component. Confirm that reference, sole lifecycle writer, exclusive
+environment cluster, absence of other namespaces sharing the template and
+effective retention before activation. Otherwise block attachment.
+
+The analyst and KQL rules target only security_data_stream_name. This output
+identifies the configured target even before ingestion. Verify mappings and
+permissions independently. Changing a populated managed stream requires
+separate migration, retention and state approval. Preserve prevent_destroy.

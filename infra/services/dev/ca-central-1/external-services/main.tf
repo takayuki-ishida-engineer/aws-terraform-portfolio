@@ -72,6 +72,12 @@ variable "endpoints" {
 variable "datadog" {
   description = "Datadog AWS integration, logs index, monitors and optional Cloud SIEM rules (infra/modules/datadog_integration)."
   type = object({
+    security_lake = optional(object({
+      bucket_arn   = string
+      source_names = set(string)
+      region       = string
+      kms_key_arn  = string
+    }))
     datadog_principal_arns = optional(set(string), [])
     service_name           = optional(string)
     notify                 = optional(list(string), [])
@@ -106,7 +112,7 @@ variable "datadog" {
   }
   validation {
     condition = var.datadog == null ? true : (
-      !(var.datadog.apm_enabled || var.datadog.cspm) || try(
+      !(var.datadog.apm_enabled || var.datadog.cspm || var.datadog.security_lake != null) || try(
         length(var.datadog.datadog_principal_arns) > 0 && alltrue([
           for a in var.datadog.datadog_principal_arns :
           can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", a))
@@ -114,6 +120,12 @@ variable "datadog" {
       )
     )
     error_message = "Datadog AWS integration requires documented principal ARNs."
+  }
+  validation {
+    condition = var.datadog == null ? true : try(
+      var.datadog.cloud_siem ? (var.datadog.security_lake.region == local.region) : var.datadog.security_lake == null, false
+    )
+    error_message = "datadog requires scoped Security Lake metadata exactly when cloud_siem is enabled."
   }
 }
 
@@ -240,6 +252,17 @@ variable "splunk_platform" {
 variable "elastic" {
   description = "Independent Elastic logs, security and vector search candidates (infra/modules/elastic_stack_config)."
   type = object({
+    security_lake = optional(object({
+      subscriber_id       = string
+      subscriber_arn      = string
+      role_arn            = string
+      external_id         = string
+      sqs_arn             = string
+      sqs_url             = string
+      source_names        = set(string)
+      fleet_server_host_id = string
+      data_output_id      = string
+    }))
     logs_enabled                   = optional(bool, true)
     external_log_data_stream_names = optional(set(string), [])
     security_retention_days        = optional(number, 365)
@@ -261,6 +284,12 @@ variable "elastic" {
       (var.elastic.security_detections ? var.endpoints.kibana_url != null : true)
     )
     error_message = "elastic requires endpoints.elasticsearch_url; security_detections additionally requires endpoints.kibana_url."
+  }
+  validation {
+    condition = var.elastic == null ? true : try(
+      var.elastic.security_detections ? (contains(var.elastic.security_lake.source_names, "CLOUD_TRAIL_MGMT")) : var.elastic.security_lake == null, false
+    )
+    error_message = "elastic requires scoped Security Lake metadata exactly when security_detections is enabled and must include CLOUD_TRAIL_MGMT."
   }
 }
 
@@ -425,6 +454,7 @@ module "datadog" {
   notify             = each.value.notify
   cspm               = each.value.cspm
   cloud_siem         = each.value.cloud_siem
+  security_lake      = each.value.security_lake
   apm_enabled        = each.value.apm_enabled
   logs_index_enabled = each.value.logs_index_enabled
 }
@@ -503,6 +533,34 @@ module "splunk_platform" {
   alert_emails        = each.value.alert_emails
 }
 
+module "elastic_security_lake_fleet" {
+  source = "../../../../modules/elastic_security_lake_fleet"
+  for_each = var.elastic == null ? {} : (
+    var.elastic.security_detections && var.elastic.security_lake != null ? { candidate = var.elastic.security_lake } : {}
+  )
+  scope = {
+    project     = var.project
+    environment = local.environment
+    partition   = "aws"
+    account_id  = var.aws_account_id
+    region      = local.region
+  }
+  configuration = each.value
+}
+
+locals {
+  security_lake_namespace = replace("${var.project}-${local.environment}", "-", "_")
+  security_lake_kql = join(" and ", [
+    "data_stream.dataset:\"amazon_security_lake.event\"",
+    "data_stream.namespace:\"${local.security_lake_namespace}\"",
+    "ocsf.metadata.product.name:\"CloudTrail\"",
+    "ocsf.class_uid:\"6003\"",
+    "not event.kind:\"pipeline_error\"",
+    "cloud.region:\"${local.region}\"",
+    "(cloud.account.id:\"${var.aws_account_id}\" or (not cloud.account.id:* and ocsf.unmapped.recipientAccountId:\"${var.aws_account_id}\"))",
+  ])
+}
+
 module "elastic" {
   source   = "../../../../modules/elastic_stack_config"
   for_each = var.elastic == null ? {} : { candidate = var.elastic }
@@ -516,29 +574,34 @@ module "elastic" {
   security_retention_days        = each.value.security_retention_days
   ai_search                      = each.value.ai_search
 
-  # Candidate queries pending B06 OCSF/ECS mapping and readiness review.
+  security_external_stream = each.value.security_detections ? {
+    data_stream_name    = module.elastic_security_lake_fleet[each.key].data_stream_name
+    index_template_name = module.elastic_security_lake_fleet[each.key].index_template_name
+  } : null
+
+  # Require installed pipeline mapping and account/region evidence before activation.
   security_rules = each.value.security_detections ? {
     root_usage = {
       name     = "AWS root user activity (${var.project}-${local.environment})"
-      description = "CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
-      tags        = toset(["cloudtrail"])
-      query    = "event.dataset:aws.cloudtrail and aws.cloudtrail.user_identity.type:Root and not event.action:ConsoleLogin"
+      description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
+      tags        = toset(["cloudtrail", "security-lake", "ocsf"])
+      query       = "${local.security_lake_kql} and ocsf.actor.user.type:\"Root\" and not ocsf.api.operation:\"ConsoleLogin\""
       severity = "high"
       risk     = 73
     }
     trail_tamper = {
       name     = "CloudTrail logging stopped or deleted (${var.project}-${local.environment})"
-      description = "CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
-      tags        = toset(["cloudtrail"])
-      query    = "event.dataset:aws.cloudtrail and event.action:(StopLogging or DeleteTrail or UpdateTrail)"
+      description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
+      tags        = toset(["cloudtrail", "security-lake", "ocsf"])
+      query       = "${local.security_lake_kql} and ocsf.api.service.name:\"cloudtrail.amazonaws.com\" and ocsf.api.operation:(\"StopLogging\" or \"DeleteTrail\" or \"UpdateTrail\")"
       severity = "critical"
       risk     = 99
     }
     kms_deletion = {
       name     = "KMS key scheduled for deletion (${var.project}-${local.environment})"
-      description = "CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
-      tags        = toset(["cloudtrail"])
-      query    = "event.dataset:aws.cloudtrail and event.action:ScheduleKeyDeletion"
+      description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
+      tags        = toset(["cloudtrail", "security-lake", "ocsf"])
+      query       = "${local.security_lake_kql} and ocsf.api.service.name:\"kms.amazonaws.com\" and ocsf.api.operation:\"ScheduleKeyDeletion\""
       severity = "high"
       risk     = 73
     }
@@ -580,7 +643,7 @@ module "solarwinds" {
 output "external_services_candidate" {
   description = "Created vendor objects per selected vendor (empty while every block is null)."
   value = merge(
-    { for k, m in module.datadog : "datadog" => { role_arn = m.role_arn, logs_index = m.logs_index_name, monitors = m.monitor_ids, siem_rule_ids = m.siem_rule_ids } },
+    { for k, m in module.datadog : "datadog" => { role_arn = m.role_arn, logs_index = m.logs_index_name, monitors = m.monitor_ids, siem_rule_ids = m.siem_rule_ids, aws_external_id = m.aws_external_id, security_lake_ingestion_candidate = m.security_lake_ingestion_candidate } },
     { for k, m in module.newrelic : "newrelic" => {
       role_arn                        = m.role_arn
       linked_account_id               = m.linked_account_id
@@ -593,6 +656,7 @@ output "external_services_candidate" {
     { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },
     { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
     { for k, m in module.elastic : "elastic" => {
+      security_lake_ingestion_candidate = try(module.elastic_security_lake_fleet[k].security_lake_ingestion_candidate, null)
       ilm_policy                    = m.ilm_policy_name
       analyst_role                  = m.analyst_role
       ilm_attachment_template_names = m.ilm_attachment_template_names

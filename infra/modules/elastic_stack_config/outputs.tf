@@ -18,7 +18,8 @@ output "log_data_stream_names" {
 }
 
 output "security_data_stream_name" {
-  value = var.security_detections ? elasticstack_elasticsearch_data_stream.security[0].name : null
+  description = "Configured target only. Stream existence and ingestion remain unverified."
+  value       = local.security_target_stream_name
 }
 
 output "security_ilm_policy_name" {

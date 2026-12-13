@@ -10,7 +10,7 @@ provider was contacted in pass 11.
 
 | Block | Module | Vendor objects | AWS objects |
 | --- | --- | --- | --- |
-| `datadog` | `datadog_integration` | AWS integration for APM or CSPM, 4 monitors for APM, independent general logs index and 3 optional Cloud SIEM rules | `<project>-dev-role-datadog` with read and deny policies for APM or CSPM only |
+| `datadog` | `datadog_integration` | AWS integration for APM, CSPM or Lake, 4 monitors for APM, independent general logs index and 3 optional Cloud SIEM rules | `<project>-dev-role-datadog` with read and deny policies for APM, CSPM or Lake |
 | `newrelic` | `newrelic_integration` | Metric Streams PUSH, VPC-only PULL, alert policy, 4 NRQL conditions | `<project>-dev-role-newrelic` |
 | `splunk_observability` | `splunk_observability_integration` | AWS integration, 4 detectors | `<project>-dev-role-splunkobs` |
 | `dynatrace` | `dynatrace_integration` | AWS credentials, management zone, alerting profile | `<project>-dev-role-dynatrace` |
@@ -48,7 +48,7 @@ internal defaults to unset inputs. M2a remains in force.
 
 | Candidate | Explicit non-secret input required when non-null (after separate authorization) |
 |---|---|
-| Datadog | `endpoints.datadog_api_url` even for SIEM-only. APM requires `service_name`. APM or CSPM requires documented `datadog_principal_arns` |
+| Datadog | `endpoints.datadog_api_url` even for SIEM-only. APM requires `service_name`. APM, CSPM or Lake requires documented `datadog_principal_arns` |
 | New Relic | `endpoints.newrelic_region` (`US` / `EU`) |
 | Splunk Observability | `endpoints.signalfx_api_url` |
 | Dynatrace | `endpoints.dynatrace_env_url` |
@@ -123,7 +123,7 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 
 | Input | Effective value or default | Source | Replacement or constraint |
 | --- | --- | --- | --- |
-| `datadog` | `null` | Root Override | At least one capability required. Defaults are `apm_enabled = true`, `logs_index_enabled = true`, `cspm = false`, `cloud_siem = false`. Optional `notify = []`. Supply `service_name` for APM and site principals (`datadog_principal_arns`, default `[]`) for APM or CSPM |
+| `datadog` | `null` | Root Override | At least one capability required. Defaults are `apm_enabled = true`, `logs_index_enabled = true`, `cspm = false`, `cloud_siem = false`. Optional `notify = []`. Supply `service_name` for APM and site principals (`datadog_principal_arns`, default `[]`) for APM, CSPM or Lake |
 | `newrelic` | `null` | Root Override | Requires `account_id`, `app_name`, tenant-reviewed `principal_arns`, `metric_stream` and explicit `endpoints.newrelic_region` (`US` or `EU`). Optional `runbook_url = null` |
 | `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
 | `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
@@ -163,7 +163,7 @@ the data source and folder UIDs.
 ## Elastic capability contracts
 
 Elastic defaults to logs only. For SIEM alone set `logs_enabled` = false and
-`security_detections` = true. For AI alone set `logs_enabled` = false and supply
+`security_detections` = true with the required Lake binding. For AI alone set `logs_enabled` = false and supply
 `ai_search` with approved `embedding_model` and `embedding_dimensions`. Combine
 any enabled capabilities on the same environment cluster. Keep elastic null
 under M2a. No selection here establishes runtime readiness.
@@ -171,7 +171,7 @@ under M2a. No selection here establishes runtime readiness.
 With both name sets empty, logs use `logs-<project>-dev-application`. External
 mode requires both `ilm_attachment_template_names` and `external_log_data_stream_names`
 with exact dedicated names. Confirm template ownership, @custom, precedence,
-lifecycle and stream matches. No adoption. Security uses `security-<project>-dev-events`
+lifecycle and stream matches. No adoption. Security uses the dedicated Fleet stream below
 and AI uses `ai-<project>-dev-documents`. Confirm producer mappings, KQL against
 converted events, model compatibility, identity grants and entitlements first.
 
@@ -208,3 +208,32 @@ and integration linked ID changes can cause replacement. Separately authorize
 stopping prior covered polling, cutover and downtime. Confirm the data path
 and prevent duplicate collection. No automatic switch, dual collection,
 adoption, import or migration is authorized.
+
+## Security Lake ingestion candidates
+
+The AWS root requires elastic.security_lake exactly with security_detections.
+Supply subscriber_id, subscriber_arn, role_arn, external_id, sqs_arn, sqs_url,
+source_names including CLOUD_TRAIL_MGMT, fleet_server_host_id and data_output_id.
+Fleet owns logs-amazon_security_lake.event-<namespace> where namespace replaces
+hyphens in <project>-dev with underscores. B07 requires compatible self-managed
+ECK, Fleet Server, enrolled Agent, short-lived reader identity and private TLS.
+Require exclusive environment cluster and template @custom lifecycle ownership.
+Verify version 2.0 OCSF 1.1.0 to ECS mapping, including positive and negative
+region/account cases and unmapped.recipientAccountId when cloud.account.id is
+absent. Never substitute actor identity or drop the account filter.
+
+Datadog requires datadog.security_lake exactly with cloud_siem. Supply bucket_arn,
+source_names, region ca-central-1 and kms_key_arn. SIEM-only disables apm_enabled,
+cspm and logs_index_enabled but requires approved principal ARNs and site URL.
+Confirm the single tenant/account writer, Log Management and Cloud SIEM rights,
+non-rollup object layout and bucket/key policies granting the role access.
+No policy edits or HTTPS provisioning here. Existing raw rules cannot cover
+Lake events. Native mapping and separate HTTPS writer approval remain pending.
+
+Both vendor entries expose nullable security_lake_ingestion_candidate metadata
+(Fleet policy and subscriber bindings or Datadog role and source scope).
+Datadog also exposes aws_external_id when linked. Keep both candidates null
+under M2a. B09/B10 bind one SIEM and verified Handoff, without fanout or
+fallback. Require approved separation across shared accounts and regions.
+No overlapping CloudTrail or CloudWatch Logs delivery. Deduplicate notifications
+and records separately. AWS native security and retention remain independent.

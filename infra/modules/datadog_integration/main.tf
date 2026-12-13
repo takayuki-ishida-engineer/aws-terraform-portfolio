@@ -1,9 +1,7 @@
 # =============================================================================
 # Datadog integration (pass 11): apm = datadog, siem = datadog_cloud_siem.
 #
-# AWS side: a role-delegation read role (saas_integration_role). The permission list
-# comes from the provider's own data source (datadog_integration_aws_iam_permissions_
-# standard: "the minimum list of IAM actions"), so the module invents no action list.
+# Standard IAM permissions serve APM/CSPM. Lake reads use scoped s3_read.
 # Datadog side: the AWS account integration, the environment logs index (retention,
 # daily cap), APM and Kubernetes monitors and, optionally, Cloud SIEM rules.
 #
@@ -17,7 +15,7 @@
 # =============================================================================
 
 data "datadog_integration_aws_iam_permissions_standard" "this" {
-  count = local.aws_integration_enabled ? 1 : 0
+  count = local.standard_permissions_enabled ? 1 : 0
 }
 
 resource "datadog_integration_aws_external_id" "this" {
@@ -35,7 +33,16 @@ module "role" {
     principal_arns = var.aws.datadog_principal_arns
     external_id    = datadog_integration_aws_external_id.this[0].id
   }
-  read_actions = toset(data.datadog_integration_aws_iam_permissions_standard.this[0].iam_permissions)
+  read_actions = local.standard_permissions_enabled ? toset(data.datadog_integration_aws_iam_permissions_standard.this[0].iam_permissions) : toset(["s3:GetBucketLocation"])
+  s3_read = var.security_lake == null ? null : {
+    bucket_arns  = toset([var.security_lake.bucket_arn])
+    kms_key_arns = toset([var.security_lake.kms_key_arn])
+    region       = var.security_lake.region
+    prefixes = toset([
+      for source in var.security_lake.source_names :
+      "aws/${source}/2.0/region=${var.security_lake.region}/accountId=${var.aws.account_id}/*"
+    ])
+  }
   tags         = var.tags
 }
 
@@ -46,7 +53,8 @@ resource "aws_iam_role_policy_attachment" "security_audit" {
 }
 
 locals {
-  aws_integration_enabled = var.apm_enabled || var.cspm
+  standard_permissions_enabled = var.apm_enabled || var.cspm
+  aws_integration_enabled      = var.apm_enabled || var.cspm || var.security_lake != null
 
   name_prefix = "${var.project}-${var.environment}"
   env_tag     = "env:${var.environment}"
@@ -55,6 +63,8 @@ locals {
 
 resource "datadog_integration_aws_account" "this" {
   count = local.aws_integration_enabled ? 1 : 0
+
+  depends_on = [module.role, aws_iam_role_policy_attachment.security_audit]
 
   aws_account_id = var.aws.account_id
   aws_partition  = "aws"
@@ -96,8 +106,7 @@ resource "datadog_integration_aws_account" "this" {
   }
 }
 
-# Cloud SIEM: CloudTrail detections complementing (not replacing) GuardDuty and
-# Security Hub. CloudTrail reaches Datadog through the log forwarder.
+# LEGACY_RAW_CANDIDATE only. Block Lake activation pending native field mapping.
 locals {
   siem_rules = var.cloud_siem ? {
     root_usage = {

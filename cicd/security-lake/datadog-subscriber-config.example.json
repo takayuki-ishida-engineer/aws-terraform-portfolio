@@ -1,0 +1,20 @@
+{
+  "schema": "security-lake-datadog-subscriber/v1",
+  "scope": {
+    "project": "fixture",
+    "environment": "dev",
+    "partition": "aws",
+    "account_id": "000000000000",
+    "region": "ca-central-1"
+  },
+  "site": null,
+  "source_names": [
+    "CLOUD_TRAIL_MGMT"
+  ],
+  "bucket_arn": null,
+  "subscriber_principal": null,
+  "external_id": null,
+  "notification_role_arn": null,
+  "api_key_secret_arn": null,
+  "owned_subscriber_id": null
+}

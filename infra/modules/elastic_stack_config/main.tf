@@ -8,6 +8,10 @@ locals {
   managed_logs = var.logs_enabled && length(var.ilm_attachment_template_names) == 0
   log_stream_name = "logs-${local.base}-application"
   security_stream_name = "security-${local.base}-events"
+  security_namespace = replace(local.base, "-", "_")
+  security_target_stream_name = !var.security_detections ? null : (
+    var.security_external_stream == null ? local.security_stream_name : var.security_external_stream.data_stream_name
+  )
   ai_index_name = "ai-${local.base}-documents"
   log_stream_names = !var.logs_enabled ? toset([]) : (
     local.managed_logs ? toset([local.log_stream_name]) : var.external_log_data_stream_names
@@ -121,7 +125,7 @@ resource "elasticstack_elasticsearch_index_lifecycle" "security" {
 }
 
 resource "elasticstack_elasticsearch_index_template" "security" {
-  count          = var.security_detections ? 1 : 0
+  count          = var.security_detections && var.security_external_stream == null ? 1 : 0
   name           = local.security_stream_name
   index_patterns = [local.security_stream_name]
   priority       = 501
@@ -133,25 +137,33 @@ resource "elasticstack_elasticsearch_index_template" "security" {
   }
 }
 resource "elasticstack_elasticsearch_data_stream" "security" {
-  count      = var.security_detections ? 1 : 0
+  count      = var.security_detections && var.security_external_stream == null ? 1 : 0
   name       = local.security_stream_name
   depends_on = [elasticstack_elasticsearch_index_template.security]
   lifecycle { prevent_destroy = true }
 }
 
+resource "elasticstack_elasticsearch_index_template_ilm_attachment" "security_external" {
+  count          = var.security_detections && var.security_external_stream != null ? 1 : 0
+  index_template = var.security_external_stream.index_template_name
+  lifecycle_name = elasticstack_elasticsearch_index_lifecycle.security[0].name
+}
+
 resource "elasticstack_elasticsearch_security_role" "security_analyst" {
+  depends_on = [elasticstack_elasticsearch_data_stream.security]
   count       = var.security_detections ? 1 : 0
   name        = "${local.base}-security-analyst"
   description = "Read security events for ${local.base} (Terraform managed)."
 
   indices {
-    names      = [local.security_stream_name]
+    names      = [local.security_target_stream_name]
     privileges = ["read", "view_index_metadata"]
   }
 }
 
 resource "elasticstack_kibana_security_detection_rule" "this" {
   for_each = local.detections
+  depends_on = [elasticstack_elasticsearch_data_stream.security]
 
   name        = each.value.name
   description = each.value.description
@@ -164,7 +176,7 @@ resource "elasticstack_kibana_security_detection_rule" "this" {
   from        = "now-15m"
   to          = "now"
   interval    = "5m"
-  index       = [elasticstack_elasticsearch_data_stream.security[0].name]
+  index       = [local.security_target_stream_name]
   author      = ["${var.project} platform team"]
   tags        = sort(tolist(setunion(toset([var.project, var.environment]), each.value.tags)))
   max_signals = 100

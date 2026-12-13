@@ -140,3 +140,23 @@ variable "ai_search" {
     error_message = "AI requires a reviewed non-secret model identifier and explicit whole-number vector dimensions (1–4096)."
   }
 }
+
+variable "security_external_stream" {
+  description = "Exclusive integration stream and template for the environment. Null retains managed security storage."
+  type = object({
+    data_stream_name    = string
+    index_template_name = string
+  })
+  default = null
+  validation {
+    condition = var.security_external_stream == null ? true : try(
+      var.security_detections &&
+      length(var.security_external_stream.data_stream_name) <= 255 &&
+      can(regex("^logs-[a-z0-9_]+([.][a-z0-9_]+)*-${local.security_namespace}$", var.security_external_stream.data_stream_name)) &&
+      var.security_external_stream.index_template_name == trimsuffix(var.security_external_stream.data_stream_name, "-${local.security_namespace}") &&
+      !contains(local.log_stream_names, var.security_external_stream.data_stream_name) &&
+      var.security_external_stream.data_stream_name != local.ai_index_name, false
+    )
+    error_message = "External security requires detections and an exact dedicated dataset template and environment stream separate from logs and AI."
+  }
+}

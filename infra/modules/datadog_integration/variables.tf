@@ -37,7 +37,7 @@ variable "logs_index_enabled" {
 }
 
 variable "aws" {
-  description = "Required AWS side. account_id and regions are this environment's; APM or CSPM requires datadog_principal_arns for the Datadog AWS principal for the organization's Datadog site, as shown on the Datadog AWS manual-setup page for that site (it differs per site, so it is an input, never a default)."
+  description = "Required AWS side. account_id and regions are this environment's; APM, CSPM or Security Lake requires datadog_principal_arns for the Datadog AWS principal for the organization's Datadog site, as shown on the Datadog AWS manual-setup page for that site (it differs per site, so it is an input, never a default)."
   type = object({
     account_id             = string
     regions                = set(string)
@@ -49,7 +49,7 @@ variable "aws" {
     error_message = "aws needs a 12-digit account ID and at least one region."
   }
   validation {
-    condition = !(var.apm_enabled || var.cspm) ? true : try(
+    condition = !(var.apm_enabled || var.cspm || var.security_lake != null) ? true : try(
       length(var.aws.datadog_principal_arns) > 0 && alltrue([
         for a in var.aws.datadog_principal_arns :
         can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", a))
@@ -133,4 +133,28 @@ variable "tags" {
   description = "Additional AWS tags. project, env and managed come from the root provider default_tags."
   type        = map(string)
   default     = {}
+}
+
+variable "security_lake" {
+  description = "Single-account non-rollup Security Lake read scope for Cloud SIEM."
+  type = object({
+    bucket_arn   = string
+    source_names = set(string)
+    region       = string
+    kms_key_arn  = string
+  })
+  default = null
+  validation {
+    condition = var.security_lake == null ? true : try(
+      var.cloud_siem && contains(var.aws.regions, var.security_lake.region) &&
+      length(trimprefix(var.security_lake.bucket_arn, "arn:aws:s3:::")) <= 63 &&
+      can(regex("^arn:aws:s3:::aws-security-data-lake-[a-z0-9.-]*[a-z0-9]$", var.security_lake.bucket_arn)) &&
+      !can(regex("[.][.]|[.]mrap$|--x-s3$|--table-s3$|-s3alias$|--ol-s3$", var.security_lake.bucket_arn)) &&
+      length(var.security_lake.source_names) > 0 && alltrue([
+        for n in var.security_lake.source_names : contains(["CLOUD_TRAIL_MGMT", "VPC_FLOW", "ROUTE53", "SH_FINDINGS"], n)
+      ]) &&
+      can(regex("^arn:aws:kms:${var.security_lake.region}:${var.aws.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.security_lake.kms_key_arn)), false
+    )
+    error_message = "Lake reads require Cloud SIEM, an exact lake bucket, approved sources and a scoped regional KMS key."
+  }
 }

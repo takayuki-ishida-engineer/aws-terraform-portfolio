@@ -41,8 +41,15 @@ solarwinds           = null
 #   logs_index_enabled = false
 #   cspm               = false
 #   cloud_siem         = true
+#   datadog_principal_arns = ["<reviewed site principal ARN>"]
+#   security_lake = {
+#     bucket_arn   = "<approved lake bucket ARN>"
+#     source_names = ["CLOUD_TRAIL_MGMT"]
+#     region       = "ca-central-1"
+#     kms_key_arn  = "<scoped key ARN>"
+#   }
 # }
-# APM or CSPM requires documented tenant principal ARNs; APM also requires
+# APM, CSPM or Lake requires documented tenant principal ARNs; APM also requires
 # service_name. All non-null candidates require endpoints.datadog_api_url.
 # Cloud SIEM ingestion and product-specific setup are separate dependencies.
 # newrelic: account_id, app_name, nonempty tenant-reviewed principal_arns
@@ -65,7 +72,10 @@ solarwinds           = null
 # registration. This is not readiness evidence. Keep sumologic null under M2a.
 # splunk_platform: optional security_detections, alert_emails.
 # Elastic defaults to logs only. For SIEM alone set logs_enabled = false and
-# security_detections = true. For AI alone set logs_enabled = false and supply
+# security_detections = true with elastic.security_lake metadata:
+# subscriber_id, subscriber_arn, role_arn, external_id, sqs_arn, sqs_url,
+# source_names including CLOUD_TRAIL_MGMT, fleet_server_host_id, data_output_id.
+# Only the selected SIEM may consume the approved Lake scope. For AI alone set logs_enabled = false and supply
 # ai_search with approved embedding_model and embedding_dimensions. Combine
 # any enabled capabilities on the same environment cluster. Keep elastic null
 # under M2a. No selection here establishes runtime readiness.
@@ -73,7 +83,7 @@ solarwinds           = null
 # With both name sets empty, logs use logs-<project>-dev-application. External
 # mode requires both ilm_attachment_template_names and external_log_data_stream_names
 # with exact dedicated names. Confirm template ownership, @custom, precedence,
-# lifecycle and stream matches. No adoption. Security uses security-<project>-dev-events
+# lifecycle and stream matches. No adoption. Security uses logs-amazon_security_lake.event-<namespace>
 # and AI uses ai-<project>-dev-documents. Confirm producer mappings, KQL against
 # converted events, model compatibility, identity grants and entitlements first.
 #
