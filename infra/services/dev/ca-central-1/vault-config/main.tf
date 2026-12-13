@@ -15,13 +15,13 @@ variable "project" {
 }
 
 variable "vault_address" {
-  description = "Vault API address reachable from the operator workstation (https only)."
+  description = "Non-secret HTTPS Vault API base address (hostname or IPv4, optional port and trailing slash; no userinfo, path, query or fragment)."
   type        = string
   default     = "https://vault.invalid:8200"
   nullable    = false
   validation {
-    condition     = startswith(var.vault_address, "https://")
-    error_message = "vault_address must use https."
+    condition     = can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$", var.vault_address))
+    error_message = "vault_address must be a non-secret HTTPS base address (hostname or IPv4, optional port, no credentials, path, query or fragment)."
   }
 }
 

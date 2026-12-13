@@ -45,6 +45,19 @@ The account restriction applies to the AWS provider only. Provider initializatio
 and configuration for unselected vendors are NOT_VERIFIED. Providers may apply
 internal defaults to unset inputs. M2a remains in force.
 
+| Candidate | Explicit non-secret input required when non-null (after separate authorization) |
+|---|---|
+| Datadog | `endpoints.datadog_api_url` |
+| New Relic | `endpoints.newrelic_region` (`US` / `EU`) |
+| Splunk Observability | `endpoints.signalfx_api_url` |
+| Dynatrace | `endpoints.dynatrace_env_url` |
+| Sumo Logic | `endpoints.sumologic_deployment` (existing module enum) |
+| Splunk Platform | `endpoints.splunk_management` |
+| Elastic | `endpoints.elasticsearch_url`; `endpoints.kibana_url` when `security_detections = true`; approved CA file where required for trust |
+| Grafana | `endpoints.grafana_url` |
+
+All candidates remain null and activation-blocked. These input requirements do not imply provider configuration or runtime verification. Credentials remain outside Terraform inputs and state.
+
 ## Secrets
 
 Credentials come only from the operator environment: `DD_API_KEY` / `DD_APP_KEY`,

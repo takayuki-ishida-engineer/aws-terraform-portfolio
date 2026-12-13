@@ -3,7 +3,8 @@
 Vault-side configuration through `infra/modules/vault_platform_config` when
 `secrets_management = hashicorp_vault`. Committed `vault_platform_config = null`
 creates nothing (M2a). Provider `hashicorp/vault ~> 5.14.0`; `vault_address`
-(HTTPS only, local override after approval), `vault_ca_cert_file` (local path) and
+(non-secret HTTPS base address (hostname or IPv4, optional port and trailing slash),
+no userinfo, path, query or fragment, Root Override local value), `vault_ca_cert_file` (local path) and
 `skip_tls_verify = false` (fixed by the root provider configuration). The token is read from
 `VAULT_TOKEN` in the operator environment only. Database dynamic credentials follow
 `docs/preimplementation/vault-database-credentials.md`. Local backend (DEV rule). Not run.
@@ -22,7 +23,7 @@ place approved non-secret overrides in this directory's untracked
 | Input | Effective value or default | Source | Replacement or constraint |
 | --- | --- | --- | --- |
 | `project` | `project` | Root Override | DUMMY / EXTERNAL INPUT. Replace with the approved project name |
-| `vault_address` | `https://vault.invalid:8200` | Root default | DUMMY / EXTERNAL INPUT. Approved HTTPS address |
+| `vault_address` | `https://vault.invalid:8200` | Root default | DUMMY / EXTERNAL INPUT. Place the approved non-secret base address only in untracked `local.auto.tfvars` |
 | `vault_ca_cert_file` | `null` | Root default | EXTERNAL INPUT. Approved local CA bundle path |
 | `vault_platform_config` | `null` | Root Override | M2a candidate |
 | `applications` | Required map | EXTERNAL INPUT | Each application requires `service_account` |

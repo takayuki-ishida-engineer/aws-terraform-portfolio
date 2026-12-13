@@ -30,6 +30,13 @@ variable "metrics_source" {
     condition     = (var.metrics_source.kind == "amp" && can(regex("^https://aps-workspaces\\.[a-z0-9-]+\\.amazonaws\\.com/workspaces/ws-[a-z0-9-]+/?$", var.metrics_source.url)) && var.metrics_source.region != null) || (var.metrics_source.kind == "in_cluster" && can(regex("^https?://[a-z0-9.-]+\\.svc(\\.cluster\\.local)?(:[0-9]+)?(/.*)?$", var.metrics_source.url)))
     error_message = "metrics_source must be an AMP workspace URL with region (kind amp) or an in-cluster service URL (kind in_cluster)."
   }
+  validation {
+    condition = var.metrics_source.kind != "amp" ? true : try(
+      regex("^https://aps-workspaces\\.([a-z0-9-]+)\\.amazonaws\\.com/workspaces/ws-[a-z0-9-]+/?$", var.metrics_source.url)[0] == var.metrics_source.region,
+      false
+    )
+    error_message = "AMP metrics_source.region must match the Region in the AMP workspace URL."
+  }
 }
 
 variable "sns_topic_arn" {

@@ -109,6 +109,10 @@ variable "splunk_observability" {
     condition     = var.splunk_observability == null
     error_message = "M2a draft only. splunk_observability must remain null pending authorization."
   }
+  validation {
+    condition     = var.splunk_observability == null ? true : var.endpoints.signalfx_api_url != null
+    error_message = "splunk_observability requires an explicit endpoints.signalfx_api_url."
+  }
 }
 
 variable "dynatrace" {
@@ -120,6 +124,10 @@ variable "dynatrace" {
   validation {
     condition     = var.dynatrace == null
     error_message = "M2a draft only. dynatrace must remain null pending authorization."
+  }
+  validation {
+    condition     = var.dynatrace == null ? true : var.endpoints.dynatrace_env_url != null
+    error_message = "dynatrace requires an explicit endpoints.dynatrace_env_url."
   }
 }
 
@@ -139,6 +147,13 @@ variable "sumologic" {
     condition     = var.sumologic == null
     error_message = "M2a draft only. sumologic must remain null pending authorization."
   }
+  validation {
+    condition = var.sumologic == null ? true : try(
+      contains(["au", "ca", "ch", "de", "esc", "eu", "fed", "jp", "kr", "us1", "us2"], var.endpoints.sumologic_deployment),
+      false
+    )
+    error_message = "sumologic requires an explicit endpoints.sumologic_deployment matching the sumologic_integration module contract."
+  }
 }
 
 variable "splunk_platform" {
@@ -152,6 +167,10 @@ variable "splunk_platform" {
     condition     = var.splunk_platform == null
     error_message = "M2a draft only. splunk_platform must remain null pending authorization."
   }
+  validation {
+    condition     = var.splunk_platform == null ? true : var.endpoints.splunk_management != null
+    error_message = "splunk_platform requires an explicit endpoints.splunk_management."
+  }
 }
 
 variable "elastic" {
@@ -163,6 +182,13 @@ variable "elastic" {
   validation {
     condition     = var.elastic == null
     error_message = "M2a draft only. elastic must remain null pending authorization."
+  }
+  validation {
+    condition = var.elastic == null ? true : (
+      var.endpoints.elasticsearch_url != null &&
+      (var.elastic.security_detections ? var.endpoints.kibana_url != null : true)
+    )
+    error_message = "elastic requires endpoints.elasticsearch_url; security_detections additionally requires endpoints.kibana_url."
   }
 }
 
@@ -199,6 +225,10 @@ variable "grafana" {
   validation {
     condition     = var.grafana == null
     error_message = "M2a draft only. grafana must remain null pending authorization."
+  }
+  validation {
+    condition     = var.grafana == null ? true : var.endpoints.grafana_url != null
+    error_message = "grafana requires an explicit endpoints.grafana_url."
   }
 }
 

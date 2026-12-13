@@ -23,3 +23,6 @@ External inputs:
 - `GRAFANA_URL` and a service account token (`GRAFANA_AUTH`) in the operator
   environment;
 - the AMP workspace URL and SNS topic ARN, from the observability root.
+  For `kind = amp`, `metrics_source.region` must match the Region in the workspace URL.
+  Both values are non-secret inputs. This source-level input contract leaves the
+  SigV4 connection NOT_VERIFIED.

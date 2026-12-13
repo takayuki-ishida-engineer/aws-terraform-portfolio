@@ -7,17 +7,18 @@
 project        = "project" # DUMMY / EXTERNAL INPUT
 aws_account_id = "000000000000" # DUMMY / EXTERNAL INPUT
 endpoints = {
-  # All endpoint fields are optional and intentionally unset.
-  # datadog_api_url      = "https://datadog.example.invalid"
-  # newrelic_region      = "<US or EU>"
-  # signalfx_api_url     = "https://signalfx.example.invalid"
-  # dynatrace_env_url    = "https://dynatrace.example.invalid"
-  # sumologic_deployment = "<deployment>"
-  # splunk_management   = "https://splunk.example.invalid"
-  # elasticsearch_url   = "https://elastic.example.invalid"
-  # elastic_ca_file     = "<local-ca-file>"
-  # kibana_url          = "https://kibana.example.invalid"
-  # grafana_url         = "https://grafana.example.invalid"
+  # Endpoints stay unset while candidates are null. Requirements below apply
+  # only after separate authorization for the corresponding non-null candidate.
+  # datadog_api_url      = "https://datadog.example.invalid" # Required for Datadog
+  # newrelic_region      = "<US or EU>" # Required for New Relic
+  # signalfx_api_url     = "https://signalfx.example.invalid" # Required for Splunk Observability
+  # dynatrace_env_url    = "https://dynatrace.example.invalid" # Required for Dynatrace
+  # sumologic_deployment = "<deployment>" # Required for Sumo Logic: au, ca, ch, de, esc, eu, fed, jp, kr, us1, us2
+  # splunk_management   = "https://splunk.example.invalid" # Required for Splunk Platform
+  # elasticsearch_url   = "https://elastic.example.invalid" # Required for Elastic
+  # elastic_ca_file     = "<local-ca-file>" # Elastic: approved CA file where required for trust
+  # kibana_url          = "https://kibana.example.invalid" # Required for Elastic when security_detections = true
+  # grafana_url         = "https://grafana.example.invalid" # Required for Grafana
 }
 # SECURITY GATE: all candidate blocks must remain null (M2a).
 datadog              = null
