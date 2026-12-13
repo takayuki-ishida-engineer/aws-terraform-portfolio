@@ -8,5 +8,30 @@
     "transport": "OTLP_HTTP",
     "datadog_signal": "traces",
     "aws_xray": false
+  },
+  "binding_contract": {
+    "status": "SOURCE_CANDIDATE_ONLY",
+    "selection_source": "technology_selection_reference.and.opentelemetry_adot",
+    "primary_apm_source": "technology_selection_reference.or.apm",
+    "application_trace_apms": [
+      "datadog",
+      "new_relic",
+      "splunk_observability_cloud",
+      "splunk_appdynamics"
+    ],
+    "application_transport": "OTLP_HTTP_PROTOBUF",
+    "application_signals": [
+      "traces"
+    ],
+    "legacy_datadog_signal_scope": "apm=datadog only",
+    "native_aws_and_dynatrace_injection": false,
+    "independent_adot_selection": true,
+    "effective_binding": "PENDING_BATCH09_BATCH10",
+    "blockers": [
+      "compatible pinned ADOT add-on, CRDs, collector and Java images and exporter schema",
+      "same-scope selection and exclusive named instrumentation",
+      "approved secret, identity, network, mesh and admission contracts",
+      "M2a authorization and later verification"
+    ]
   }
 }

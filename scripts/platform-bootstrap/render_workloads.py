@@ -110,7 +110,8 @@ def release_lock(app, environment, project_name, namespace):
 
 
 def render(*, name, argo_namespace, workload_namespace, server, repository, revision, source_path,
-           project_name=None, environment=None, app=None, contract=None):
+           project_name=None, environment=None, app=None, contract=None,
+           selection=None, appdynamics_route=None, as_of_utc=None):
     inventory, project, _, candidate = load_contract(contract)
     if not all(dns_label(value) for value in (name, argo_namespace, workload_namespace)) or workload_namespace in {"default", argo_namespace} or workload_namespace.startswith("kube-"):
         raise ValueError("An exact, dedicated workload namespace and valid resource names are required")
@@ -137,6 +138,15 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     if not source_path.startswith(rendered_root):
         raise ValueError("source path must be the release lock's pre-rendered tree " + rendered_root)
     lock_path, lock_sha256, digest = release_lock(app, environment, project_name, workload_namespace)
+
+    if app == "sample-api":
+        require_apm_materialization = runpy.run_path(
+            str(ROOT / "cicd/promotion/release_lock.py")
+        )["require_apm_materialization"]
+        require_apm_materialization(
+            selection, project=project_name, environment=environment, gitops="eks_argocd_capability",
+            appdynamics_route=appdynamics_route, as_of_utc=as_of_utc,
+        )
 
     project_ref = inventory["workloads_project"]
     status = "CANDIDATE" if candidate else project.get("status", "BLOCKED")
@@ -197,11 +207,11 @@ def kinds_of(inventory):
 
 def render_bootstrap(*, psa_version, **workload):
     """Keep the protected Bootstrap writer separate from the workload sync writer."""
+    resources = render(**workload)["items"]
     namespace_source = ROOT / "kubernetes/platform-bootstrap/namespaces/render_namespace.py"
     namespace = runpy.run_path(str(namespace_source))["render"](
         workload["workload_namespace"], psa_version
     )
-    resources = render(**workload)["items"]
     return {
         "protected_bootstrap": {"apiVersion": "v1", "kind": "List", "items": [namespace, resources[0]]},
         "workload_sync": {"apiVersion": "v1", "kind": "List", "items": [resources[1]]},

@@ -298,11 +298,197 @@ def settings_for(environment, settings, database, app=DEFAULT_APP):
     return settings
 
 
-def mapping(lock, settings, database):
+ROOT = Path(__file__).resolve().parents[2]
+APM_DIR = "kubernetes/gitops/alternatives/apm"
+# Fixed candidate sources only. No route supplies a selection default.
+APM_ROUTES = {
+    "cloudwatch_application_signals": (
+        "aws_application_signals", "true", "aws_application_signals",
+        ("kubernetes/addons/cloudwatch-observability/m2a-selection.json",),
+        "Confirm managed Java injection and Auto Monitor exclusivity.",
+    ),
+    "datadog": (
+        "adot", "{project}-datadog", "datadog_otlp_http",
+        (f"{APM_DIR}/datadog-operator-values.template.yaml", f"{APM_DIR}/datadog-agent.template.yaml",
+         f"{APM_DIR}/datadog-otel-export.template.yaml"),
+        "Bind the tenant site, relay, Agent and DogStatsD socket and verify trace intake limits.",
+    ),
+    "dynatrace": (
+        "dynatrace_oneagent", "false", "dynatrace_oneagent",
+        (f"{APM_DIR}/dynatrace-operator-values.template.yaml", f"{APM_DIR}/dynakube.template.yaml"),
+        "Confirm OneAgent namespace ownership and exclude competing injection webhooks.",
+    ),
+    "new_relic": (
+        "adot", "{project}-newrelic", "newrelic_otlp_http",
+        (f"{APM_DIR}/newrelic-values.template.yaml", f"{APM_DIR}/newrelic-otel-export.template.yaml"),
+        "Bind the tenant, license and regional OTLP endpoint.",
+    ),
+    "splunk_observability_cloud": (
+        "adot", "{project}-splunk-observability", "splunk_agent_otlp_http",
+        (f"{APM_DIR}/splunk-otel-values.template.yaml", f"{APM_DIR}/splunk-otel-instrumentation.template.yaml"),
+        "Confirm realm, local Agent on every application node and monitoring coverage.",
+    ),
+    "splunk_appdynamics": (
+        "adot", "{project}-appdynamics", None, (),
+        "Bind the exclusive route and recheck OTIS expiry or OTIG package, deployment and identity.",
+    ),
+}
+
+
+def _apm_selection(selection, environment, gitops):
+    # The v1 digest is legacy metadata. Only the future V2 binder can establish trust.
+    groups = {
+        "or": {"apm", "log_analytics", "gitops", "artifact_registry", "event_streaming",
+               "metrics_storage", "visualization", "secrets_management", "relational_database",
+               "ai_search", "siem"},
+        "and": {"opentelemetry_adot", "prometheus_collector", "kustomize", "sonarqube", "trivy", "pagerduty"},
+        "optional": {"vault_dynamic_credentials", "solarwinds_observability", "bmc_helix"},
+    }
+    if (type(selection) is not dict or set(selection) != {"interface_version", "environment", "sha256", *groups}
+            or type(selection["interface_version"]) is not int or selection["interface_version"] != 1
+            or environment not in ENVIRONMENTS or selection["environment"] != environment
+            or type(selection["sha256"]) is not str or not re.fullmatch(r"[a-f0-9]{64}", selection["sha256"])):
+        raise ReleaseError("apm_selection_invalid")
+    for group, keys in groups.items():
+        fields = selection[group]
+        if type(fields) is not dict or set(fields) != keys:
+            raise ReleaseError("apm_selection_fields")
+        if group == "or":
+            if any(type(value) is not str or not value.strip() for value in fields.values()):
+                raise ReleaseError("apm_selection_string")
+        elif any(type(value) is not bool for value in fields.values()):
+            raise ReleaseError("apm_selection_bool")
+    choices = selection["or"]
+    if choices["apm"] not in APM_ROUTES:
+        raise ReleaseError("apm_unknown")
+    if gitops not in ("eks_argocd_capability", "flux_cd") or gitops != choices["gitops"]:
+        raise ReleaseError("apm_gitops_mismatch")
+    if choices["siem"] not in ("unselected", "splunk_enterprise_security", "elastic_security",
+                               "sumo_logic_cloud_siem", "datadog_cloud_siem"):
+        raise ReleaseError("apm_siem_unknown")
+    if not selection["and"]["kustomize"]:
+        raise ReleaseError("apm_kustomize_required")
+    return choices
+
+
+def _appdynamics_sizing(environment):
+    """Read only the fixed candidate contract. Refuse drift instead of substituting defaults."""
+    fields = ("sampling_percentage", "collector_replicas", "queue_size")
+    try:
+        document = json.loads((ROOT / APM_DIR / "appdynamics.parameters.json").read_text(encoding="utf-8"))
+        rows = document["environments"]
+        if set(rows) != set(ENVIRONMENTS):
+            raise ReleaseError("apm_appdynamics_parameters")
+        for env, expected in zip(ENVIRONMENTS, ((100, 2, 2000), (10, 2, 2000), (10, 3, 5000))):
+            row = rows[env]
+            if any(type(row[k]) is not int or row[k] != n for k, n in zip(fields, expected)):
+                raise ReleaseError("apm_appdynamics_parameters")
+        return {k: rows[environment][k] for k in fields}
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raise ReleaseError("apm_appdynamics_parameters") from exc
+
+
+def _appdynamics_manifest(environment, route, as_of_utc):
+    if route == "otig_gateway":
+        return f"{APM_DIR}/appdynamics-otig-export.template.yaml"
+    if route != "otis_direct" or environment != "dev":
+        raise ReleaseError("apm_appdynamics_route")
+    cutoff = datetime.datetime(2027, 4, 1, tzinfo=datetime.timezone.utc)
+    if (not isinstance(as_of_utc, datetime.datetime) or as_of_utc.utcoffset() != datetime.timedelta(0)
+            or as_of_utc >= cutoff):
+        raise ReleaseError("apm_otis_cutoff")
+    return f"{APM_DIR}/appdynamics-otis-export.template.yaml"
+
+
+def resolve_apm_candidate(selection, *, project, environment, gitops, appdynamics_route=None, as_of_utc=None):
+    """Project the selected application route without authorizing rendering or installation."""
+    choices = _apm_selection(selection, environment, gitops)
+    apm = choices["apm"]
+    owner, injection, route, manifests, vendor_blocker = APM_ROUTES[apm]
+    requires_adot = owner == "adot"
+    adot_selected = selection["and"]["opentelemetry_adot"]
+    if requires_adot and not adot_selected:
+        raise ReleaseError("apm_adot_required")
+    if type(project) is not str or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", project):
+        raise ReleaseError("apm_project_invalid")
+    injection = injection.format(project=project)
+    names = [project + "-app", project + "-sample-api", project + "-app-substitutions", injection]
+    if requires_adot:
+        names.append(project + "-observability")
+        if apm == "splunk_observability_cloud":
+            names.extend([project + "-splunk-otel-agent", project + "-splunk-agent-trace-ingress",
+                          project + "-sample-api-splunk-traces"])
+        else:
+            names.append(injection + "-export-collector")
+            names.append(project + "-appdynamics-trace-egress" if apm == "splunk_appdynamics"
+                         else project + "-sample-api-" + injection[len(project) + 1:] + "-traces")
+    if any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", name) for name in names):
+        raise ReleaseError("apm_derived_name_invalid")
+
+    paths = list(manifests)
+    sizing = None
+    if apm == "splunk_appdynamics":
+        paths.append(_appdynamics_manifest(environment, appdynamics_route, as_of_utc))
+        route = appdynamics_route
+        sizing = _appdynamics_sizing(environment)
+    elif appdynamics_route is not None:
+        raise ReleaseError("apm_unexpected_appdynamics_route")
+    blockers = [
+        "Missing trusted same-scope V2 selection receipt and release generation binding.",
+        "M2a remains blocked. Confirm pinned CloudWatch configuration and exclusive injection.",
+        "Secret delivery, identity, network, O-23 firewall, mesh and admission readiness remain open.",
+        vendor_blocker,
+    ]
+    if requires_adot:
+        paths.append("kubernetes/addons/adot/m2a-selection.json")
+        blockers.append("Pin compatible ADOT, CRDs, Collector and Java images and verify named injection.")
+    if apm == "datadog":
+        paths.append("kubernetes/addons/datadog/m2a-selection.json")
+    return {
+        "status": "SOURCE_CANDIDATE_ONLY", "activation": "NOT_ACTIVATED",
+        "environment": environment, "project": project, "selection_sha256": selection["sha256"],
+        "gitops": gitops, "apm": apm, "instrumentation_owner": owner,
+        "java_injection": injection, "trace_route": route, "candidate_paths": paths,
+        "requires_adot": requires_adot, "adot_selected": adot_selected,
+        "application_signals": apm == "cloudwatch_application_signals",
+        "datadog_agent_required": apm == "datadog",
+        "datadog_siem_selected": choices["siem"] == "datadog_cloud_siem",
+        "appdynamics_route": appdynamics_route, "appdynamics_sizing": sizing, "blockers": blockers,
+    }
+
+
+def require_apm_materialization(selection, *, project, environment, gitops, appdynamics_route=None, as_of_utc=None):
+    """B09/B10 must bind source, scope, generation, release and readiness before returning a projection."""
+    if selection is None:
+        raise ReleaseError("apm_selection_required")
+    resolve_apm_candidate(selection, project=project, environment=environment, gitops=gitops,
+                          appdynamics_route=appdynamics_route, as_of_utc=as_of_utc)
+    # A new generator cannot prevent Flux from reconciling a stale release ConfigMap.
+    raise ReleaseError("apm_trusted_handoff_not_implemented")
+
+
+def mapping(lock, settings, database, *, selection=None, gitops=None, appdynamics_route=None, as_of_utc=None):
     if not lock.get("image"):
         raise ReleaseError("not_released")
     app = app_of(lock)
-    values = dict(settings_for(lock["environment"], settings, database, app))
+    reviewed = settings_for(lock["environment"], settings, database, app)
+    if app == DEFAULT_APP:
+        reserved = {
+            "apm", "route", "trace_route", "java_injection", "instrumentation_owner",
+            "application_signals", "opentelemetry_adot", "adot_selected", "requires_adot",
+            "candidate_paths", "selection", "selection_sha256", "gitops", "as_of_utc",
+        }
+        if any(key in reserved or key.startswith(("apm_", "appdynamics_", "datadog_", "dynatrace_",
+                                                 "newrelic_", "splunk_", "otel_", "instrumentation_"))
+               for key in reviewed):
+            raise ReleaseError("apm_settings_override")
+        projection = require_apm_materialization(
+            selection, project=reviewed["project"], environment=lock["environment"], gitops=gitops,
+            appdynamics_route=appdynamics_route, as_of_utc=as_of_utc,
+        )
+    values = dict(reviewed)
+    if app == DEFAULT_APP:
+        values["apm_java_injection"] = projection["java_injection"]
     values[app_config(app)["image_setting"]] = lock["image"]["ref"]
     return values
 
@@ -346,9 +532,10 @@ def generate(lock, settings, database, out_dir):
     Kustomization applies exactly one ConfigMap in flux-system. It is regenerated in the
     same release pull request as the lock and the Argo CD rendered tree.
     """
+    text = substitutions(lock, settings, database)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "substitutions.yaml").write_text(substitutions(lock, settings, database))
+    (out_dir / "substitutions.yaml").write_text(text)
     (out_dir / "kustomization.yaml").write_text(
         "# Generated by cicd/promotion/release_lock.py; do not edit.\n"
         "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - substitutions.yaml\n")

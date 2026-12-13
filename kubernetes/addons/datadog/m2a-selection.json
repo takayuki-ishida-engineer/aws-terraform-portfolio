@@ -9,5 +9,31 @@
     "dogstatsd": true,
     "native_apm": false,
     "site_fqdn": null
+  },
+  "binding_contract": {
+    "status": "SOURCE_CANDIDATE_ONLY",
+    "primary_apm_source": "technology_selection_reference.or.apm",
+    "apm_value": "datadog",
+    "siem_source": "technology_selection_reference.or.siem",
+    "siem_value": "datadog_cloud_siem",
+    "agent_required_for_apm": true,
+    "agent_required_for_siem_only": false,
+    "trace_delivery": "ADOT_DIRECT_OTLP_HTTP",
+    "trace_candidate": "kubernetes/gitops/alternatives/apm/datadog-otel-export.template.yaml",
+    "instrumentation_name": "${project}-datadog",
+    "collector_secret_namespace": "${project}-observability",
+    "collector_secret_name": "datadog-secret",
+    "collector_secret_key": "api-key",
+    "agent_secret_namespace": "datadog",
+    "native_apm": false,
+    "agent_otlp_receiver": false,
+    "general_log_collection": false,
+    "effective_binding": "PENDING_BATCH09_BATCH10",
+    "blockers": [
+      "same-tenant site and trace endpoint",
+      "selected-backend namespace-scoped secret delivery",
+      "ADOT and Agent version, named instrumentation, socket and network compatibility",
+      "O-23 firewall, M2a and later verification"
+    ]
   }
 }

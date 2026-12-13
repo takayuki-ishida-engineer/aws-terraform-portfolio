@@ -9,11 +9,11 @@ output "agent_role_arn" {
 }
 
 output "instrumentation_annotations" {
-  description = "Documented Pod template annotations for Application Signals auto-instrumentation (value \"true\")."
-  value = {
+  description = "Requested instrumentation annotation keys for caller value 'true'. An empty map does not prove Auto Monitor is disabled."
+  value = var.application_signals ? {
     java   = "instrumentation.opentelemetry.io/inject-java"
     python = "instrumentation.opentelemetry.io/inject-python"
     dotnet = "instrumentation.opentelemetry.io/inject-dotnet"
     nodejs = "instrumentation.opentelemetry.io/inject-nodejs"
-  }
+  } : {}
 }

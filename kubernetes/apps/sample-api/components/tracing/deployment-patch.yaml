@@ -6,7 +6,9 @@ spec:
   template:
     metadata:
       annotations:
-        instrumentation.opentelemetry.io/inject-java: "true"
+        # Common projection only, never a settings override. AWS native uses true,
+        # Dynatrace false and the four external ADOT routes a named Instrumentation.
+        instrumentation.opentelemetry.io/inject-java: "${apm_java_injection}"
     spec:
       containers:
         - name: app

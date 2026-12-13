@@ -12,5 +12,21 @@
     "otel_mode": false,
     "kube_state_metrics": false,
     "node_exporter": false
+  },
+  "binding_contract": {
+    "status": "SOURCE_CANDIDATE_ONLY",
+    "primary_apm_source": "technology_selection_reference.or.apm",
+    "application_signals_value": "cloudwatch_application_signals",
+    "application_signals_projection": "true iff primary apm is cloudwatch_application_signals",
+    "baseline_container_insights_and_logs_independent": true,
+    "native_application_instrumentation_exclusive": true,
+    "external_apm_requires_verified_application_signals_and_auto_monitor_disabled": true,
+    "effective_binding": "PENDING_BATCH09_BATCH10",
+    "blockers": [
+      "exact add-on version and complete configuration schema",
+      "AWS-managed instrumentation and Auto Monitor exclusivity",
+      "Container Insights and Fluent Bit ownership and disjoint collection",
+      "same-scope selection, M2a and later verification"
+    ]
   }
 }

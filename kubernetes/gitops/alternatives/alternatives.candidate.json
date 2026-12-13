@@ -64,29 +64,45 @@
         "image": "registry.datadoghq.com/operator:1.32.0@sha256:20e54617bbc599fadf08ded288829f854c999d4f996698c1246d00ecac59a879 (tag@digest in candidate operator values, protected locks unchanged)"
       },
       "manifests": [
-        "apm/datadog-agent.template.yaml"
+        "apm/datadog-agent.template.yaml",
+        "apm/datadog-operator-values.template.yaml",
+        "apm/datadog-otel-export.template.yaml"
       ],
       "secret_contract": {
         "name": "datadog-secret",
         "keys": [
           "api-key",
           "app-key"
-        ]
+        ],
+        "namespace": "datadog"
       },
       "evidence": [
         "https://github.com/DataDog/datadog-operator/blob/main/docs/configuration.v2alpha1.md",
-        "https://github.com/DataDog/datadog-operator/blob/v1.32.0/docs/configuration.v2alpha1.md"
+        "https://github.com/DataDog/datadog-operator/blob/v1.32.0/docs/configuration.v2alpha1.md",
+        "https://docs.datadoghq.com/opentelemetry/setup/otlp_ingest/traces/",
+        "https://docs.datadoghq.com/opentelemetry/setup/collector_exporter/"
       ],
       "blockers": [
         "Datadog site and account contract",
         "existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED until the Owner selects apm = datadog",
-        "Direct ADOT trace collector binding, secret delivery, effective selection, Agent image and admission compatibility, socket binding and runtime readiness remain blocked",
-        "Additional log collection requires a separately reviewed disjoint route"
+        "Effective delivery through the candidate direct ADOT relay, secret delivery, effective selection, Agent image and admission compatibility, socket binding and runtime readiness remain blocked",
+        "Additional log collection requires a separately reviewed disjoint route",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "B07B/B09/B10 must bind namespace-specific secrets and tenant site. Verify fixed ADOT exporter compatibility, HTTP 202 handling, 15 MiB uncompressed payload limit, compute_stats behavior and O-23 otlp.<site> readiness."
       ],
       "resolved": [
         "Candidate disables native APM, instrumentation, admission mutation, Agent OTLP and log collection. DogStatsD retains only the Unix socket without a host port.",
-        "datadog_cloud_siem alone uses the B06C ingestion candidate without this Agent or operator. APM and SIEM retain independent signal routes when combined."
-      ]
+        "datadog_cloud_siem alone uses the B06C ingestion candidate without this Agent or operator. APM and SIEM retain independent signal routes when combined.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-datadog. Effective rendering and adoption remain pending.",
+        "Trace-only relay to https://otlp.${datadog_site} uses dd-api-key from namespace-local datadog-secret/api-key. compute_stats requests backend statistics from traces only. Agent APM, OTLP, automatic injection and log collection remain disabled. SIEM stays independent and the DogStatsD socket remains a candidate."
+      ],
+      "collector_secret_contract": {
+        "namespace": "${project}-observability",
+        "name": "datadog-secret",
+        "keys": [
+          "api-key"
+        ]
+      }
     },
     {
       "selection": "apm = dynatrace",
@@ -114,10 +130,12 @@
       ],
       "blockers": [
         "Tenant, actual token values, scopes and entitlements remain external",
-        "Effective rendering, ${project}-app namespace ownership and injection coordination with ADOT remain blocked pending CF-46 and B09"
+        "Effective rendering, ${project}-app namespace ownership and injection coordination with ADOT remain blocked pending effective B09/B10 binding",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
       ],
       "resolved": [
-        "Candidate selectors limit OneAgent application injection and metadata enrichment to ${project}-app. Node and cluster monitoring remain separate. Runtime behavior is unverified."
+        "Candidate selectors limit OneAgent application injection and metadata enrichment to ${project}-app. Node and cluster monitoring remain separate. Runtime behavior is unverified.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Java injection is false for OneAgent. Effective rendering and adoption remain pending."
       ]
     },
     {
@@ -154,11 +172,13 @@
         "Bind the selected route through the shared renderer and Handoff. Require explicit named Instrumentation without competing injection or export.",
         "Confirm namespace ownership and selected backend Secret synchronization for the same tenant, provider region and Metric Streams account.",
         "Pin compatible ADOT, Collector and Java versions and confirm generated Service, Pod labels, port and DNS.",
-        "Require approved NetworkPolicy, mesh, TLS and O-23 DNS/SNI firewall routing to the selected host and runtime acceptance."
+        "Require approved NetworkPolicy, mesh, TLS and O-23 DNS/SNI firewall routing to the selected host and runtime acceptance.",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
       ],
       "resolved": [
         "Candidate trace-only relay and Java Instrumentation using existing ADOT, OTLP/HTTP to New Relic HTTPS 443, api-key via newrelic-license/license-key; US/EU endpoint derived from existing provider region; infrastructure/event monitoring independent of CloudWatch Metric Streams; no SDK metric/log export or second operator.",
-        "${project}-newrelic in ${project}-app targets ${project}-newrelic-export-collector in ${project}-observability on TCP 4318. Derive newrelic_otlp_endpoint from endpoints.newrelic_region in the same scope. US maps to https://otlp.nr-data.net and EU to https://otlp.eu01.nr-data.net with no default."
+        "${project}-newrelic in ${project}-app targets ${project}-newrelic-export-collector in ${project}-observability on TCP 4318. Derive newrelic_otlp_endpoint from endpoints.newrelic_region in the same scope. US maps to https://otlp.nr-data.net and EU to https://otlp.eu01.nr-data.net with no default.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-newrelic. Effective rendering and adoption remain pending."
       ]
     },
     {
@@ -191,7 +211,8 @@
         "Confirm control-plane and kube-proxy coverage without host networking, clusterReceiver and agent dependencies, and exact internal traffic permissions.",
         "Require NetworkPolicy, mesh, TLS, DNS and O-23 firewall approval. No host port or cross-node fallback.",
         "Bind one named Instrumentation through shared selection, renderer and Handoff with compatible ADOT and Java versions, no competing injection and runtime acceptance.",
-        "Reject invalid DNS labels and final Service names exceeding 63 characters before rendering. Do not truncate."
+        "Reject invalid DNS labels and final Service names exceeding 63 characters before rendering. Do not truncate.",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
       ],
       "secret_contract": {
         "name": "splunk-otel-collector",
@@ -203,7 +224,8 @@
       "resolved": [
         "Existing 0.166.0 agent/clusterReceiver own the Splunk APM route; explicit clusterName; deterministic <project>-splunk-otel-agent Service in <project>-observability, node-local OTLP/HTTP traces from the named ADOT Java Instrumentation; no gateway, second operator, caller token forwarding or Splunk Platform log/metric/trace delivery.",
         "Candidate uses same-scope ${cluster_name} without a new discovery IAM role. ${project}-splunk-observability targets the chart-owned local agent Service on TCP 4318.",
-        "Candidate intent only. hostNetwork=false and null hostPort overrides for OTLP, OTLP HTTP, Zipkin and both Jaeger ports. Policies pair app=${project}-sample-api in ${project}-app with ${project}/telemetry-route=splunk-observability and component=otel-collector-agent in ${project}-observability."
+        "Candidate intent only. hostNetwork=false and null hostPort overrides for OTLP, OTLP HTTP, Zipkin and both Jaeger ports. Policies pair app=${project}-sample-api in ${project}-app with ${project}/telemetry-route=splunk-observability and component=otel-collector-agent in ${project}-observability.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-splunk-observability. Effective rendering and adoption remain pending."
       ]
     },
     {
@@ -222,7 +244,8 @@
         "Account-specific OTIG deployment and configuration remain incomplete. Require package version, SHA-256, image digest, tenant enablement, owner, private receiver CIDR and matching port, CA/SAN, authentication and exact Controller egress.",
         "Splunk OTel Collector 0.164.0 describes the vendor gateway base only. ADOT versions, CRDs, collector, exporter and Java compatibility remain unresolved.",
         "Require selected backend secret delivery, exact <project>-appdynamics injection for sample-api only, verified Service and labels, effective NetworkPolicy, mesh, TLS, admission and O-23 approval.",
-        "Custom metric mapping remains open where required."
+        "Custom metric mapping remains open where required.",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
       ],
       "status": "SOURCE_CANDIDATE_INCOMPLETE",
       "resolved": [
@@ -230,7 +253,8 @@
         "pass 7: OTIG is customer-hosted, receives OTLP gRPC/HTTP, ships as a Docker image tarball plus otel-collector-k8s.yaml from the Downloads portal; application name order appd.app.name, service.namespace, deployment.environment.name",
         "sampling DEV 100 %, STG/PROD 10 % (appdynamics.parameters.json)",
         "Both candidates accept sample-api traces only via OTLP/HTTP on TCP 4318. OTIS exports uncompressed HTTPS and OTIG exports gzip gRPC over verified TLS. SDK metric and log exports are disabled.",
-        "Environment sampling percentage / collector replicas / queue size are DEV 100/2/2000, STG 10/2/2000 and PROD 10/3/5000. Effective binding remains pending."
+        "Environment sampling percentage / collector replicas / queue size are DEV 100/2/2000, STG 10/2/2000 and PROD 10/3/5000. Effective binding remains pending.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-appdynamics with one exclusive route and no default. Effective rendering and adoption remain pending."
       ],
       "evidence": [
         "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/migration-overview",

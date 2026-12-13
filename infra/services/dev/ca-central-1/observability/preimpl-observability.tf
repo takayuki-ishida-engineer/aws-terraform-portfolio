@@ -19,9 +19,18 @@ locals {
 }
 
 variable "cloudwatch_observability_addon" {
-  description = "amazon-cloudwatch-observability add-on candidate (version from the EKS DescribeAddonVersions API)."
+  description = "amazon-cloudwatch-observability add-on candidate (version requires separately approved compatibility evidence)."
   type = object({
     addon_version               = string
+    selection_reference = object({
+      interface_version = number
+      environment       = string
+      or                = map(string)
+      and               = map(bool)
+      optional          = map(bool)
+      sha256            = string
+    })
+    # Compatibility assertion only. External APM must explicitly assert false.
     application_signals         = optional(bool, true)
     enhanced_container_insights = optional(bool, true)
   })
@@ -29,6 +38,31 @@ variable "cloudwatch_observability_addon" {
   validation {
     condition     = var.cloudwatch_observability_addon == null
     error_message = "M2a draft only. cloudwatch_observability_addon must remain null pending authorization."
+  }
+  # V1 integrity only. Independent scope and authority require the V2 handoff.
+  validation {
+    condition = var.cloudwatch_observability_addon == null ? true : try(
+      var.cloudwatch_observability_addon.selection_reference.interface_version == 1 &&
+      var.cloudwatch_observability_addon.selection_reference.environment == var.scope.environment &&
+      var.cloudwatch_observability_addon.selection_reference.and != null &&
+      var.cloudwatch_observability_addon.selection_reference.optional != null &&
+      contains([
+        "cloudwatch_application_signals", "datadog", "dynatrace",
+        "new_relic", "splunk_observability_cloud", "splunk_appdynamics",
+      ], var.cloudwatch_observability_addon.selection_reference.or["apm"]) &&
+      can(regex("^[0-9a-f]{64}$", var.cloudwatch_observability_addon.selection_reference.sha256)) &&
+      var.cloudwatch_observability_addon.application_signals == (
+        var.cloudwatch_observability_addon.selection_reference.or["apm"] == "cloudwatch_application_signals"
+      ) &&
+      var.cloudwatch_observability_addon.selection_reference.sha256 == sha256(jsonencode({
+        interface_version = var.cloudwatch_observability_addon.selection_reference.interface_version
+        environment       = var.cloudwatch_observability_addon.selection_reference.environment
+        or                = var.cloudwatch_observability_addon.selection_reference.or
+        and               = var.cloudwatch_observability_addon.selection_reference.and
+        optional          = var.cloudwatch_observability_addon.selection_reference.optional
+      })), false
+    )
+    error_message = "CloudWatch candidate requires a consistent v1 selection_reference, environment, APM, SHA-256 and application_signals assertion."
   }
 }
 
@@ -117,7 +151,8 @@ module "cloudwatch_observability_addon" {
   name_prefix                 = local.preimpl_name_prefix
   cluster_name                = local.preimpl_cluster_name
   addon_version               = each.value.addon_version
-  application_signals         = each.value.application_signals
+  # False requests no application instrumentation. Verify Auto Monitor separately.
+  application_signals         = each.value.selection_reference.or["apm"] == "cloudwatch_application_signals"
   enhanced_container_insights = each.value.enhanced_container_insights
 }
 
