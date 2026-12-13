@@ -217,13 +217,28 @@
       "blockers": [
         "the official AppDynamics Helm chart repository is marked unmaintained and redirects to a vendor download site; no verifiable chart version (the OTLP routes need no AppDynamics chart)",
         "external inputs: controller account name, controller host, OTLP trace endpoint (region-specific; not confirmed from public pages), API key in Secret <project>-appdynamics-otel key x-api-key, OTIG package and its endpoint for STG/PROD",
-        "OTIS end of life is 2027 (help.splunk.com pages disagree: May 31 vs April 1); otis_direct is DEV-only, otig_gateway is the default route for STG/PROD"
+        "The migration FAQ lists May 31, 2027 for shutdown and the procedure lists April 1, 2027 for decommissioning. Pending vendor confirmation, DEV use must be strictly before 2027-04-01T00:00:00Z.",
+        "Explicit route only. DEV permits either route. STG and PROD require OTIG. No default, fallback or dual publishing. Require same-scope selection and selected-only rendering.",
+        "Account-specific OTIG deployment and configuration remain incomplete. Require package version, SHA-256, image digest, tenant enablement, owner, private receiver CIDR and matching port, CA/SAN, authentication and exact Controller egress.",
+        "Splunk OTel Collector 0.164.0 describes the vendor gateway base only. ADOT versions, CRDs, collector, exporter and Java compatibility remain unresolved.",
+        "Require selected backend secret delivery, exact <project>-appdynamics injection for sample-api only, verified Service and labels, effective NetworkPolicy, mesh, TLS, admission and O-23 approval.",
+        "Custom metric mapping remains open where required."
       ],
-      "status": "IMPLEMENTED_EXTERNAL_INPUT_REQUIRED",
+      "status": "SOURCE_CANDIDATE_INCOMPLETE",
       "resolved": [
-        "pass 7: trace export uses OTLP over HTTP only, exporter otlphttp with header x-api-key; required resource attributes appdynamics.controller.account, appdynamics.controller.host (no scheme), appdynamics.controller.port 443, service.name (tier), service.namespace (application) (help.splunk.com AppDynamics SaaS 26.11.0, read 2026-12-12)",
+        "OTIS candidate trace export uses OTLP over HTTP only, exporter otlphttp with header x-api-key; required resource attributes appdynamics.controller.account, appdynamics.controller.host (no scheme), appdynamics.controller.port 443, service.name (tier), service.namespace (application) (help.splunk.com AppDynamics SaaS 26.11.0, read 2026-12-12)",
         "pass 7: OTIG is customer-hosted, receives OTLP gRPC/HTTP, ships as a Docker image tarball plus otel-collector-k8s.yaml from the Downloads portal; application name order appd.app.name, service.namespace, deployment.environment.name",
-        "sampling DEV 100 %, STG/PROD 10 % (appdynamics.parameters.json)"
+        "sampling DEV 100 %, STG/PROD 10 % (appdynamics.parameters.json)",
+        "Both candidates accept sample-api traces only via OTLP/HTTP on TCP 4318. OTIS exports uncompressed HTTPS and OTIG exports gzip gRPC over verified TLS. SDK metric and log exports are disabled.",
+        "Environment sampling percentage / collector replicas / queue size are DEV 100/2/2000, STG 10/2/2000 and PROD 10/3/5000. Effective binding remains pending."
+      ],
+      "evidence": [
+        "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/migration-overview",
+        "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/frequently-asked-questions",
+        "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/migration-procedure",
+        "https://help.splunk.com/en/appdynamics-saas/application-performance-monitoring/26.11.0/opentelemetry-ingestion-gateway-for-appdynamics",
+        "https://help.splunk.com/en/appdynamics-saas/application-performance-monitoring/26.11.0/splunk-appdynamics-for-opentelemetry/configure-the-opentelemetry-collector/configure-exporters",
+        "https://help.splunk.com/en/appdynamics-saas/release-notes-and-references/agents-release-notes/26.11.0/agent-enhancements"
       ]
     },
     {

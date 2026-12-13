@@ -9,26 +9,14 @@
 # or endpoints and points to the package README. No public Helm chart, endpoint form,
 # header name or required resource attribute could be confirmed, so none is invented.
 #
-# What this file implements is the repository side of that contract: an in-cluster
-# OpenTelemetry Collector (opentelemetry-operator CRD served by the ADOT EKS add-on,
-# kubernetes/addons/adot, opentelemetry_adot = true) that receives OTLP from the
-# application (Instrumentation below) and forwards it over verified TLS to the OTIG
-# endpoint the operator deploys from the vendor package. OTIG itself, its controller
-# credentials and its account enablement are external dependencies (Owner / account
-# team). The collector image is the ADOT add-on operator default for the pinned add-on
-# version; it is not overridden here.
-#
-# Pass 7 (help.splunk.com "OpenTelemetry Ingestion Gateway for AppDynamics", 26.11.0,
-# read 2026-12-12): OTIG receives OTLP gRPC and HTTP; it ships as a Docker image tarball
-# and a Kubernetes manifest from the Downloads portal (no Helm chart); its AppDynamics
-# exporter takes urlbase, account and accesskey; the application name comes from
-# appd.app.name, then service.namespace, then deployment.environment.name. The direct
-# route (OTLP/HTTP with x-api-key) is appdynamics-otis-export.template.yaml; values,
-# inputs and activation conditions are in appdynamics.parameters.json.
-#
-# Placeholders: project, environment, appdynamics_otig_endpoint (host:port of the
-# customer-hosted OTIG OTLP/gRPC receiver), appdynamics_service_namespace (the
-# AppDynamics application name), appdynamics_sampling_percentage, vpc_cidr.
+# Only sample-api traces enter over OTLP/HTTP. The collector forwards them
+# using OTLP/gRPC with server TLS and an independently supplied CA. Require
+# an approved private receiver CIDR and matching endpoint port. No fallback.
+# Gateway deployment, authentication and Controller egress remain open.
+# The vendor gateway version does not establish ADOT compatibility.
+# Read sampling, replica count and queue size from appdynamics.parameters.json.
+# appdynamics_service_namespace carries the approved application name.
+# Other owners retain metrics and logs. Custom metric mapping remains open.
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
@@ -36,7 +24,7 @@ metadata:
   namespace: "${project}-observability"
 spec:
   mode: deployment
-  replicas: 2
+  replicas: ${appdynamics_collector_replicas}
   serviceAccount: "${project}-appdynamics-export"
   securityContext:
     runAsNonRoot: true
@@ -66,8 +54,6 @@ spec:
     receivers:
       otlp:
         protocols:
-          grpc:
-            endpoint: "$${env:MY_POD_IP}:4317"
           http:
             endpoint: "$${env:MY_POD_IP}:4318"
     processors:
@@ -103,7 +89,7 @@ spec:
         sending_queue:
           enabled: true
           num_consumers: 4
-          queue_size: 2000
+          queue_size: ${appdynamics_queue_size}
         retry_on_failure:
           enabled: true
           initial_interval: 5s
@@ -114,14 +100,6 @@ spec:
         traces:
           receivers: [otlp]
           processors: [memory_limiter, resource, probabilistic_sampler, batch]
-          exporters: [otlp/otig]
-        metrics:
-          receivers: [otlp]
-          processors: [memory_limiter, resource, batch]
-          exporters: [otlp/otig]
-        logs:
-          receivers: [otlp]
-          processors: [memory_limiter, resource, batch]
           exporters: [otlp/otig]
   env:
     - name: MY_POD_IP
@@ -155,9 +133,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: "${project}-app"
+          podSelector:
+            matchLabels:
+              app: "${project}-sample-api"
       ports:
-        - protocol: TCP
-          port: 4317
         - protocol: TCP
           port: 4318
   egress:
@@ -175,14 +154,12 @@ spec:
           port: 53
     - to:
         - ipBlock:
-            cidr: "${vpc_cidr}"
+            cidr: "${appdynamics_otig_receiver_cidr}"
       ports:
         - protocol: TCP
-          port: 4317
+          port: ${appdynamics_otig_receiver_port}
 ---
-# Auto-instrumentation for the application namespace. The sample application keeps its
-# DEV annotation instrumentation.opentelemetry.io/inject-java; with this selection the
-# overlay points it at this Instrumentation instead of Application Signals.
+# Future selection must bind this exact Instrumentation to sample-api only.
 apiVersion: opentelemetry.io/v1alpha1
 kind: Instrumentation
 metadata:
@@ -191,10 +168,41 @@ metadata:
 spec:
   exporter:
     endpoint: "http://${project}-appdynamics-export-collector.${project}-observability.svc:4318"
+  env:
+    - name: OTEL_EXPORTER_OTLP_PROTOCOL
+      value: "http/protobuf"
+    - name: OTEL_TRACES_EXPORTER
+      value: "otlp"
+    - name: OTEL_METRICS_EXPORTER
+      value: "none"
+    - name: OTEL_LOGS_EXPORTER
+      value: "none"
   propagators:
     - tracecontext
     - baggage
   sampler:
-    # Sampling is decided once in the collector (probabilistic_sampler), so the SDK
-    # keeps every span it is given and respects the parent decision.
+    # Parent decisions and collector sampling determine effective coverage.
     type: parentbased_always_on
+---
+# Candidate only. Require verified generated labels, mesh and policy binding.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-appdynamics-trace-egress"
+  namespace: "${project}-app"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-observability"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "${project}-appdynamics-export-collector"
+      ports:
+        - protocol: TCP
+          port: 4318

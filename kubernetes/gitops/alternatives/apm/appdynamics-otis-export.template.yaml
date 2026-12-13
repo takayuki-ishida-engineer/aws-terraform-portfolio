@@ -13,10 +13,11 @@
 #   Generate Access Key) and read under OTel > Access Key.
 # - Regions and Endpoints: the endpoint host is chosen per region; the concrete host
 #   could not be read and is an external input (appdynamics_otlp_endpoint).
-# - The OTIS to OTIG migration guide states that this direct ingestion (OTIS) reaches
-#   end of life in 2027 (May 31 in the overview, April 1 in the procedure: the pages
-#   disagree). Use the "otig_gateway" route (appdynamics-otig-export.template.yaml)
-#   for anything meant to outlive that date.
+# - The FAQ gives May 31, 2027 for shutdown and the migration procedure gives
+#   April 1, 2027 for decommissioning. Pending confirmation, explicit DEV use
+#   must be before 2027-04-01T00:00:00Z. Future binding enforces the cutoff.
+#   No default or fallback. Require an approved regional HTTPS base URL with
+#   no credentials, query, fragment or /v1/traces suffix and O-23 host approval.
 #
 # Only traces are exported (the documented scope of this ingestion). Metrics and logs
 # stay on the selected metrics_storage / log_analytics paths.
@@ -29,7 +30,7 @@
 # Placeholders: project, environment, appdynamics_otlp_endpoint (https URL from the
 # Controller's region endpoint list), appdynamics_controller_account,
 # appdynamics_controller_host, appdynamics_application_name,
-# appdynamics_sampling_percentage (DEV 100, STG/PROD 10; appdynamics.parameters.json).
+# Read sampling, replica count and queue size only from appdynamics.parameters.json.
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
@@ -37,7 +38,7 @@ metadata:
   namespace: "${project}-observability"
 spec:
   mode: deployment
-  replicas: 2
+  replicas: ${appdynamics_collector_replicas}
   serviceAccount: "${project}-appdynamics-export"
   securityContext:
     runAsNonRoot: true
@@ -68,8 +69,6 @@ spec:
     receivers:
       otlp:
         protocols:
-          grpc:
-            endpoint: "$${env:MY_POD_IP}:4317"
           http:
             endpoint: "$${env:MY_POD_IP}:4318"
     processors:
@@ -105,14 +104,14 @@ spec:
         endpoint: "${appdynamics_otlp_endpoint}"
         headers:
           x-api-key: "$${env:APPD_API_KEY}"
-        compression: gzip
+        compression: none
         timeout: 10s
         tls:
           insecure: false
         sending_queue:
           enabled: true
           num_consumers: 4
-          queue_size: 2000
+          queue_size: ${appdynamics_queue_size}
         retry_on_failure:
           enabled: true
           initial_interval: 5s
@@ -132,10 +131,8 @@ metadata:
   namespace: "${project}-observability"
 automountServiceAccountToken: false
 ---
-# Egress: OTLP in from the application namespace only; out to DNS and HTTPS. A
-# NetworkPolicy cannot name a host, so the HTTPS destination is narrowed by the
-# Network Firewall domain allowlist (appdynamics.parameters.json firewall_domains,
-# external input) on the egress path.
+# Only sample-api sends traces. DNS and HTTPS egress require the reviewed
+# O-23 domain allowlist. NetworkPolicy alone cannot enforce the host.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -153,9 +150,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: "${project}-app"
+          podSelector:
+            matchLabels:
+              app: "${project}-sample-api"
       ports:
-        - protocol: TCP
-          port: 4317
         - protocol: TCP
           port: 4318
   egress:
@@ -183,8 +181,40 @@ metadata:
 spec:
   exporter:
     endpoint: "http://${project}-appdynamics-export-collector.${project}-observability.svc:4318"
+  env:
+    - name: OTEL_EXPORTER_OTLP_PROTOCOL
+      value: "http/protobuf"
+    - name: OTEL_TRACES_EXPORTER
+      value: "otlp"
+    - name: OTEL_METRICS_EXPORTER
+      value: "none"
+    - name: OTEL_LOGS_EXPORTER
+      value: "none"
   propagators:
     - tracecontext
     - baggage
   sampler:
     type: parentbased_always_on
+---
+# Candidate only. Require verified generated labels, mesh and policy binding.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-appdynamics-trace-egress"
+  namespace: "${project}-app"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-observability"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "${project}-appdynamics-export-collector"
+      ports:
+        - protocol: TCP
+          port: 4318

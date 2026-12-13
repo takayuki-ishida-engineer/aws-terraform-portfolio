@@ -1,6 +1,6 @@
 {
   "selection": "apm = splunk_appdynamics",
-  "status": "IMPLEMENTED_EXTERNAL_INPUT_REQUIRED",
+  "status": "SOURCE_CANDIDATE_INCOMPLETE",
   "activation": "NOT_ACTIVATED",
   "requires": {
     "technology_selection": {
@@ -15,16 +15,31 @@
   "routes": {
     "otis_direct": {
       "manifest": "appdynamics-otis-export.template.yaml",
-      "protocol": "OTLP/HTTP (the only documented transport)",
+      "protocol": "Application OTLP/HTTP to collector, then uncompressed OTLP/HTTP over HTTPS 443",
       "auth": "x-api-key header from Kubernetes Secret <project>-appdynamics-otel key x-api-key",
-      "end_of_life": "2027 per the OTIS to OTIG migration guide (May 31 overview, April 1 procedure)",
-      "use_when": "short-lived demonstration before the EOL date"
+      "end_of_life": "The migration FAQ lists May 31, 2027 for shutdown and the procedure lists April 1, 2027 for decommissioning. Pending vendor confirmation, DEV use must be strictly before 2027-04-01T00:00:00Z.",
+      "use_when": "Explicit short-lived DEV demonstration only before cutoff",
+      "signals": [
+        "traces"
+      ],
+      "allowed_environments": [
+        "dev"
+      ],
+      "not_after_utc_exclusive": "2027-04-01T00:00:00Z"
     },
     "otig_gateway": {
       "manifest": "appdynamics-otig-export.template.yaml",
-      "protocol": "OTLP/gRPC to the customer-hosted OTIG gateway over verified TLS",
+      "protocol": "Application OTLP/HTTP to collector, then OTLP/gRPC over verified TLS to the private gateway",
       "auth": "the gateway holds the AppDynamics exporter credentials (urlbase, account, accesskey) inside its vendor package",
-      "use_when": "default for any lasting adoption"
+      "use_when": "Explicit route for lasting adoption and only permitted route for STG and PROD",
+      "signals": [
+        "traces"
+      ],
+      "allowed_environments": [
+        "dev",
+        "stg",
+        "prod"
+      ]
     }
   },
   "environments": {
@@ -33,21 +48,31 @@
       "sampling_percentage": 100,
       "collector_replicas": 2,
       "queue_size": 2000,
-      "reason": "low volume; full traces help demonstrations"
+      "reason": "low volume; full traces help demonstrations",
+      "allowed_routes": [
+        "otis_direct",
+        "otig_gateway"
+      ]
     },
     "stg": {
       "route": "otig_gateway",
       "sampling_percentage": 10,
       "collector_replicas": 2,
       "queue_size": 2000,
-      "reason": "representative sampling; ingest cost scales with spans"
+      "reason": "representative sampling; ingest cost scales with spans",
+      "allowed_routes": [
+        "otig_gateway"
+      ]
     },
     "prod": {
       "route": "otig_gateway",
       "sampling_percentage": 10,
       "collector_replicas": 3,
       "queue_size": 5000,
-      "reason": "Active-Active across two AZs plus one spare; larger queue rides out gateway restarts"
+      "reason": "Active-Active across two AZs plus one spare; larger queue rides out gateway restarts",
+      "allowed_routes": [
+        "otig_gateway"
+      ]
     }
   },
   "settings_basis": {
@@ -61,13 +86,23 @@
     "appdynamics_controller_account, appdynamics_controller_host (no scheme), appdynamics_application_name",
     "API key: generated in the Controller (OTel > Get Started > Generate Access Key); stored as a secret value outside Git and Terraform",
     "otig: the OTIG package (Docker image tarball or otel-collector-k8s.yaml from the Downloads portal), its server certificate CA, its endpoint host:port and account enablement",
-    "firewall_domains: the endpoint host (otis_direct) or none (otig_gateway inside the VPC); added to the network_firewall_rule_group allowed_domains"
+    "firewall_domains for the exact OTIS host or separately approved OTIG gateway-to-Controller domains under O-23. The OTIG relay requires only DNS and its private receiver.",
+    "Account-specific OTIG package version, SHA-256, image digest, tenant enablement, deployed gateway owner and credential custody",
+    "Private receiver CIDR, endpoint and port, independent CA, SAN, package authentication and TLS requirements and exact Controller egress",
+    "Selected secrets backend, scoped delivery and rotation owner, compatible ADOT CRDs, collector, exporters and Java Instrumentation versions",
+    "Trusted same-scope selection receipt, named instrumentation and reviewed renderer, admission, mesh and NetworkPolicy bindings"
   ],
   "activation_conditions": [
     "Owner selection apm = splunk_appdynamics for the environment and a Splunk AppDynamics contract",
     "the external inputs above registered; the API key or gateway credentials provisioned outside Git",
     "ADOT add-on activated (its own m2a-selection.json gate) and the alternatives manifest adopted by a reviewed change",
-    "rendering and schema validation in the verification stage"
+    "rendering and schema validation in the verification stage",
+    "Block missing or inconsistent inputs, unknown environments, unselected or unsupported routes, dual publishing and automatic fallback. DEV has no default. Render only the selected route from a same-scope receipt.",
+    "The migration FAQ lists May 31, 2027 for shutdown and the procedure lists April 1, 2027 for decommissioning. Pending vendor confirmation, DEV use must be strictly before 2027-04-01T00:00:00Z.",
+    "Require the deployed account-specific OTIG package, verified version, SHA-256 and image digest, tenant enablement, approved ownership and compatible receiver, authentication, network and TLS contract for OTIG. Block unsupported contracts.",
+    "Confirm selected backend secret delivery outside Git and Terraform state, exact O-23 destinations and gateway Controller policy.",
+    "Verify ADOT version, CRDs, collector, exporters, Instrumentation, Service and generated labels. Require explicit <project>-appdynamics injection for sample-api alone without conflicting routes.",
+    "Require effective ingress and egress NetworkPolicy, DNS, strict mesh mTLS, authorization and admission compatibility before adoption. No policy exception."
   ],
   "otig_preparation": [
     "download the OTIG package for the account from the Splunk Downloads portal and verify its checksum",
@@ -75,5 +110,62 @@
     "configure the gateway exporter with the Controller urlbase, account and access key from a secret (never in Git)",
     "expose the gateway receiver only inside the cluster or VPC with a server certificate; publish its CA bundle as ConfigMap <project>-appdynamics-otig-ca",
     "set appdynamics_otig_endpoint to the gateway host:port and confirm traces in the Controller"
+  ],
+  "binding_contract": {
+    "status": "SOURCE_CANDIDATE_ONLY",
+    "effective_binding": "PENDING_CF46_BATCH09",
+    "route_required": true,
+    "exclusive_routes": true,
+    "dual_publish": false,
+    "selected_apm": "splunk_appdynamics",
+    "requires_adot": true,
+    "signals": [
+      "traces"
+    ],
+    "environment_placeholders": {
+      "appdynamics_sampling_percentage": "sampling_percentage",
+      "appdynamics_collector_replicas": "collector_replicas",
+      "appdynamics_queue_size": "queue_size"
+    },
+    "instrumentation_annotation": "instrumentation.opentelemetry.io/inject-java",
+    "instrumentation_name": "<project>-appdynamics",
+    "application_namespace": "<project>-app",
+    "collector_namespace": "<project>-observability",
+    "route_inputs": {
+      "otis_direct": {
+        "inputs": [
+          "appdynamics_otlp_endpoint",
+          "appdynamics_controller_account",
+          "appdynamics_controller_host",
+          "appdynamics_application_name"
+        ],
+        "endpoint": "HTTPS base URL on TCP 443 without credentials, query, fragment or /v1/traces suffix. Require the reviewed tenant region host and matching O-23 firewall domain.",
+        "tls": "Verify server TLS. Supply x-api-key only through the collector Secret. Controller host has no scheme."
+      },
+      "otig_gateway": {
+        "inputs": [
+          "appdynamics_otig_endpoint",
+          "appdynamics_service_namespace",
+          "appdynamics_otig_receiver_cidr",
+          "appdynamics_otig_receiver_port"
+        ],
+        "ca_reference": {
+          "config_map": "<project>-appdynamics-otig-ca",
+          "key": "ca.crt",
+          "mount": "read-only"
+        },
+        "endpoint": "DNS hostname or IPv4 with explicit port, without scheme, path, userinfo or query. Port must equal the integer receiver port (1–65535).",
+        "network": "Require a reviewed narrow private receiver subnet or /32 within the approved same-scope network. Reject public ranges, whole VPC and any resolution outside that CIDR. If Kubernetes Service DNAT or policy enforcement prevents isolation, block pending separately approved namespace and pod binding and verification.",
+        "tls": "Require gRPC, verified server TLS, matching certificate SAN and independently delivered CA. Block any different protocol, client authentication or incompatible TLS requirement. No OTIS key or general collector HTTPS egress."
+      }
+    },
+    "application_identity": "appdynamics_application_name and appdynamics_service_namespace express the same approved application name for their respective routes. No implicit fallback. Preserve instrumented service.name.",
+    "sizing": "Only use environment table integers. No overrides. Queue capacity and effective sampling require later acceptance."
+  },
+  "remaining_source_work": [
+    "Account-specific gateway manifests and package configuration",
+    "Gateway credentials, identity and delivery ownership",
+    "Selected AppDynamics custom metric mapping where required",
+    "CF-46 and Batch 09 renderer, named injection and policy integration with Batch 10 scoped Handoff"
   ]
 }
