@@ -18,6 +18,21 @@ variable "environment" {
   }
 }
 
+variable "newrelic_principal_arns" {
+  description = "Required tenant-specific principals reviewed against New Relic AWS integration documentation."
+  type        = set(string)
+  nullable    = false
+  validation {
+    condition = try(
+      length(var.newrelic_principal_arns) > 0 && alltrue([
+        for arn in var.newrelic_principal_arns :
+        can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", arn))
+      ]), false
+    )
+    error_message = "Supply at least one reviewed New Relic AWS account root or role ARN."
+  }
+}
+
 variable "newrelic_account_id" {
   description = "Required New Relic account ID. New Relic documents it as the sts:ExternalId of the integration role (docs.newrelic.com, connect AWS to New Relic infrastructure monitoring)."
   type        = string

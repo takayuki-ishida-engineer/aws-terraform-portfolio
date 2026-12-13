@@ -5,7 +5,7 @@ This module holds New Relic's side of `apm = new_relic`. The in-cluster part is
 
 | Resource | Purpose |
 | --- | --- |
-| `module.role` | `<project>-<env>-role-newrelic`. It trusts the New Relic AWS account `754728514883`, with the New Relic account ID as external ID (New Relic documentation). It has a read-only action list instead of ReadOnlyAccess |
+| `module.role` | `<project>-<env>-role-newrelic`. It trusts only the supplied `newrelic_principal_arns`, with the New Relic account ID as external ID (New Relic documentation). It has a read-only action list instead of ReadOnlyAccess |
 | `newrelic_cloud_aws_link_account` | Linked account in `PULL` mode |
 | `newrelic_cloud_aws_integrations` | Polling of ALB, API Gateway, DynamoDB, Lambda, RDS, MSK and VPC (NAT gateways on, VPN off) |
 | `newrelic_alert_policy` | One per environment, with incidents per condition |
@@ -49,7 +49,11 @@ Provider account binding to the external ID remains unverified. The child
 can manage alerts independently of collection. Ingestion and metric scope
 remain unverified for B07/B09.
 
-The public inputs and defaults remain unchanged. A single
+The required `newrelic_principal_arns` has no default. Supply at least one
+commercial AWS account root or role ARN. Check each principal against current
+vendor documentation for the selected tenant and integration scope. ARN syntax
+alone cannot establish trust. B06 must review link replacement and retain only
+necessary complementary polling. A single
 [`newrelic_config`](../newrelic_config/README.md) instance inherits the root's
 default vendor provider. The wrapper passes through `alert_policy_id`.
 AWS resource addresses and the root's M2a gate stay unchanged.

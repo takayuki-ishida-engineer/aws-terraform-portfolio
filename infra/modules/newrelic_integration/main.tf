@@ -1,11 +1,8 @@
 # =============================================================================
 # New Relic integration (pass 11): apm = new_relic.
 #
-# AWS side: a read role trusted by the New Relic AWS account 754728514883 with the
-# New Relic account ID as external ID. Both values come from the New Relic
-# documentation (connect AWS to New Relic infrastructure monitoring, read 2026-12-12).
-# That page offers the AWS ReadOnlyAccess managed policy "or your own"; the role here
-# uses its own read-only list (CloudWatch, tags and the inventory reads of the
+# AWS side: trust only reviewed tenant principals with the New Relic account
+# ID as external ID. The role uses its own read-only list (CloudWatch, tags and the inventory reads of the
 # polled services) plus the shared data-plane deny, instead of ReadOnlyAccess, which
 # would include object and item reads.
 #
@@ -32,7 +29,7 @@ module "role" {
   name_prefix = local.name_prefix
   purpose     = "newrelic"
   vendor = {
-    principal_arns = ["arn:aws:iam::754728514883:root"]
+    principal_arns = var.newrelic_principal_arns
     external_id    = var.newrelic_account_id
   }
   read_actions = [

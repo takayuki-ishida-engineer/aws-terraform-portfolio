@@ -1,23 +1,31 @@
-# =============================================================================
-# Elastic Stack configuration (pass 11): log_analytics = elastic_stack,
-# ai_search = elasticsearch, siem = elastic_security.
-#
-# The cluster itself is ECK-managed (kubernetes/gitops/alternatives/eck). This module
-# configures it through the official provider: an ILM policy for the portfolio's log
-# data streams, a read-only analyst role scoped to them and, optionally, Elastic
-# Security detection rules on CloudTrail. No API key, user or password is created
-# here (each would be a secret in state); the provider authenticates with an API key
-# from the operator environment (ELASTICSEARCH_API_KEY / KIBANA_API_KEY) and verifies
-# the cluster certificate against the ECK CA (ca_file in the root, never insecure).
-# =============================================================================
-
+# Independent data and access contracts on one ECK cluster per environment.
+# The root supplies verified TLS and operator credentials outside state.
 locals {
-  base    = "${var.project}-${var.environment}"
-  pattern = "logs-${local.base}*"
-  lc      = var.lifecycle_policy
+  base = "${var.project}-${var.environment}"
+  lc   = var.lifecycle_policy
+  detections = var.security_detections ? var.security_rules : {}
+
+  managed_logs = var.logs_enabled && length(var.ilm_attachment_template_names) == 0
+  log_stream_name = "logs-${local.base}-application"
+  security_stream_name = "security-${local.base}-events"
+  ai_index_name = "ai-${local.base}-documents"
+  log_stream_names = !var.logs_enabled ? toset([]) : (
+    local.managed_logs ? toset([local.log_stream_name]) : var.external_log_data_stream_names
+  )
+}
+
+moved {
+  from = elasticstack_elasticsearch_index_lifecycle.logs
+  to   = elasticstack_elasticsearch_index_lifecycle.logs[0]
+}
+
+moved {
+  from = elasticstack_elasticsearch_security_role.analyst
+  to   = elasticstack_elasticsearch_security_role.analyst[0]
 }
 
 resource "elasticstack_elasticsearch_index_lifecycle" "logs" {
+  count    = var.logs_enabled ? 1 : 0
   name     = "${local.base}-logs"
   metadata = jsonencode({ managed_by = "terraform", project = var.project, environment = var.environment })
 
@@ -56,48 +64,97 @@ resource "elasticstack_elasticsearch_index_template_ilm_attachment" "logs" {
   for_each = var.ilm_attachment_template_names
 
   index_template = each.key
-  lifecycle_name = elasticstack_elasticsearch_index_lifecycle.logs.name
+  lifecycle_name = elasticstack_elasticsearch_index_lifecycle.logs[0].name
+}
+
+resource "elasticstack_elasticsearch_index_template" "logs" {
+  count          = local.managed_logs ? 1 : 0
+  name           = local.log_stream_name
+  index_patterns = [local.log_stream_name]
+  priority       = 501
+  metadata       = jsonencode({ managed_by = "terraform", project = var.project, environment = var.environment, purpose = "logs" })
+  data_stream {}
+  template {
+    settings = jsonencode({ "index.lifecycle.name" = elasticstack_elasticsearch_index_lifecycle.logs[0].name })
+    mappings = jsonencode({ properties = { "@timestamp" = { type = "date" } } })
+  }
+}
+resource "elasticstack_elasticsearch_data_stream" "logs" {
+  count      = local.managed_logs ? 1 : 0
+  name       = local.log_stream_name
+  depends_on = [elasticstack_elasticsearch_index_template.logs]
+  lifecycle { prevent_destroy = true }
 }
 
 resource "elasticstack_elasticsearch_security_role" "analyst" {
+  count       = var.logs_enabled ? 1 : 0
   name        = "${local.base}-analyst"
-  description = "Read-only search on ${local.pattern} (Terraform managed)."
+  description = "Read-only search on exact log streams for ${local.base} (Terraform managed)."
   cluster     = ["monitor"]
 
   indices {
-    names      = [local.pattern]
+    names      = local.log_stream_names
     privileges = ["read", "view_index_metadata"]
   }
 }
 
-locals {
-  detections = var.security_detections ? {
-    root_usage = {
-      name     = "AWS root user activity (${local.base})"
-      query    = "event.dataset:aws.cloudtrail and aws.cloudtrail.user_identity.type:Root and not event.action:ConsoleLogin"
-      severity = "high"
-      risk     = 73
+resource "elasticstack_elasticsearch_index_lifecycle" "security" {
+  count    = var.security_detections ? 1 : 0
+  name     = "${local.base}-security"
+  metadata = jsonencode({ managed_by = "terraform", project = var.project, environment = var.environment, purpose = "security" })
+
+  hot {
+    min_age = "0ms"
+    set_priority {
+      priority = 100
     }
-    trail_tamper = {
-      name     = "CloudTrail logging stopped or deleted (${local.base})"
-      query    = "event.dataset:aws.cloudtrail and event.action:(StopLogging or DeleteTrail or UpdateTrail)"
-      severity = "critical"
-      risk     = 99
+    rollover {
+      max_age                = local.lc.rollover_max_age
+      max_primary_shard_size = "${local.lc.rollover_max_primary_shard_gb}gb"
     }
-    kms_deletion = {
-      name     = "KMS key scheduled for deletion (${local.base})"
-      query    = "event.dataset:aws.cloudtrail and event.action:ScheduleKeyDeletion"
-      severity = "high"
-      risk     = 73
-    }
-  } : {}
+  }
+
+  delete {
+    min_age = "${var.security_retention_days}d"
+    delete {}
+  }
+}
+
+resource "elasticstack_elasticsearch_index_template" "security" {
+  count          = var.security_detections ? 1 : 0
+  name           = local.security_stream_name
+  index_patterns = [local.security_stream_name]
+  priority       = 501
+  metadata       = jsonencode({ managed_by = "terraform", project = var.project, environment = var.environment, purpose = "security" })
+  data_stream {}
+  template {
+    settings = jsonencode({ "index.lifecycle.name" = elasticstack_elasticsearch_index_lifecycle.security[0].name })
+    mappings = jsonencode({ properties = { "@timestamp" = { type = "date" } } })
+  }
+}
+resource "elasticstack_elasticsearch_data_stream" "security" {
+  count      = var.security_detections ? 1 : 0
+  name       = local.security_stream_name
+  depends_on = [elasticstack_elasticsearch_index_template.security]
+  lifecycle { prevent_destroy = true }
+}
+
+resource "elasticstack_elasticsearch_security_role" "security_analyst" {
+  count       = var.security_detections ? 1 : 0
+  name        = "${local.base}-security-analyst"
+  description = "Read security events for ${local.base} (Terraform managed)."
+
+  indices {
+    names      = [local.security_stream_name]
+    privileges = ["read", "view_index_metadata"]
+  }
 }
 
 resource "elasticstack_kibana_security_detection_rule" "this" {
   for_each = local.detections
 
   name        = each.value.name
-  description = "CloudTrail detection for ${local.base} (Terraform managed)."
+  description = each.value.description
   type        = "query"
   query       = each.value.query
   language    = "kuery"
@@ -107,8 +164,49 @@ resource "elasticstack_kibana_security_detection_rule" "this" {
   from        = "now-15m"
   to          = "now"
   interval    = "5m"
-  index       = [local.pattern]
+  index       = [elasticstack_elasticsearch_data_stream.security[0].name]
   author      = ["${var.project} platform team"]
-  tags        = [var.project, var.environment, "cloudtrail"]
+  tags        = sort(tolist(setunion(toset([var.project, var.environment]), each.value.tags)))
   max_signals = 100
+}
+
+resource "elasticstack_elasticsearch_index" "ai" {
+  count               = var.ai_search == null ? 0 : 1
+  name                = local.ai_index_name
+  use_existing        = false
+  deletion_protection = true
+  mappings = jsonencode({
+    _meta = { embedding_model = var.ai_search.embedding_model }
+    properties = {
+      embedding = {
+        type = "dense_vector"
+        dims = var.ai_search.embedding_dimensions
+        index = true
+        similarity = "cosine"
+      }
+    }
+  })
+  lifecycle { prevent_destroy = true }
+}
+
+resource "elasticstack_elasticsearch_security_role" "ai_reader" {
+  count       = var.ai_search != null ? 1 : 0
+  name        = "${local.base}-ai-reader"
+  description = "Read vector documents for ${local.base} (Terraform managed)."
+
+  indices {
+    names      = [elasticstack_elasticsearch_index.ai[0].name]
+    privileges = ["read", "view_index_metadata"]
+  }
+}
+
+resource "elasticstack_elasticsearch_security_role" "ai_writer" {
+  count       = var.ai_search != null ? 1 : 0
+  name        = "${local.base}-ai-writer"
+  description = "Index vector documents for ${local.base} (Terraform managed)."
+
+  indices {
+    names      = [elasticstack_elasticsearch_index.ai[0].name]
+    privileges = ["index", "view_index_metadata"]
+  }
 }

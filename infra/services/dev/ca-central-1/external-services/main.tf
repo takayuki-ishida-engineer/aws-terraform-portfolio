@@ -120,6 +120,7 @@ variable "datadog" {
 variable "newrelic" {
   description = "New Relic AWS account link (pull mode), cloud integrations and NRQL alert conditions (infra/modules/newrelic_integration)."
   type = object({
+    principal_arns = set(string)
     account_id  = string
     app_name    = string
     runbook_url = optional(string)
@@ -132,6 +133,15 @@ variable "newrelic" {
   validation {
     condition     = var.newrelic == null ? true : contains(["US", "EU"], coalesce(var.endpoints.newrelic_region, "UNSET"))
     error_message = "newrelic requires an explicit endpoints.newrelic_region (US or EU)."
+  }
+  validation {
+    condition = var.newrelic == null ? true : try(
+      length(var.newrelic.principal_arns) > 0 && alltrue([
+        for arn in var.newrelic.principal_arns :
+        can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", arn))
+      ]), false
+    )
+    error_message = "Supply at least one reviewed New Relic AWS account root or role ARN."
   }
 }
 
@@ -221,8 +231,15 @@ variable "splunk_platform" {
 }
 
 variable "elastic" {
-  description = "Elastic Stack ILM policy, analyst role and optional detection rules (infra/modules/elastic_stack_config)."
+  description = "Independent Elastic logs, security and vector search candidates (infra/modules/elastic_stack_config)."
   type = object({
+    logs_enabled                   = optional(bool, true)
+    external_log_data_stream_names = optional(set(string), [])
+    security_retention_days        = optional(number, 365)
+    ai_search = optional(object({
+      embedding_model      = string
+      embedding_dimensions = number
+    }))
     security_detections = optional(bool, false)
     ilm_attachment_template_names = optional(set(string), [])
   })
@@ -412,6 +429,7 @@ module "newrelic" {
   project             = var.project
   environment         = local.environment
   newrelic_account_id = each.value.account_id
+  newrelic_principal_arns = each.value.principal_arns
   aws_regions         = [local.region]
   service             = { app_name = each.value.app_name }
   runbook_url         = each.value.runbook_url
@@ -476,6 +494,38 @@ module "elastic" {
   environment         = local.environment
   security_detections = each.value.security_detections
   ilm_attachment_template_names = each.value.ilm_attachment_template_names
+  logs_enabled                   = each.value.logs_enabled
+  external_log_data_stream_names = each.value.external_log_data_stream_names
+  security_retention_days        = each.value.security_retention_days
+  ai_search                      = each.value.ai_search
+
+  # Candidate queries pending B06 OCSF/ECS mapping and readiness review.
+  security_rules = each.value.security_detections ? {
+    root_usage = {
+      name     = "AWS root user activity (${var.project}-${local.environment})"
+      description = "CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
+      tags        = toset(["cloudtrail"])
+      query    = "event.dataset:aws.cloudtrail and aws.cloudtrail.user_identity.type:Root and not event.action:ConsoleLogin"
+      severity = "high"
+      risk     = 73
+    }
+    trail_tamper = {
+      name     = "CloudTrail logging stopped or deleted (${var.project}-${local.environment})"
+      description = "CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
+      tags        = toset(["cloudtrail"])
+      query    = "event.dataset:aws.cloudtrail and event.action:(StopLogging or DeleteTrail or UpdateTrail)"
+      severity = "critical"
+      risk     = 99
+    }
+    kms_deletion = {
+      name     = "KMS key scheduled for deletion (${var.project}-${local.environment})"
+      description = "CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
+      tags        = toset(["cloudtrail"])
+      query    = "event.dataset:aws.cloudtrail and event.action:ScheduleKeyDeletion"
+      severity = "high"
+      risk     = 73
+    }
+  } : {}
 }
 
 module "pagerduty" {
@@ -519,7 +569,21 @@ output "external_services_candidate" {
     { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
     { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },
     { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
-    { for k, m in module.elastic : "elastic" => { ilm_policy = m.ilm_policy_name, analyst_role = m.analyst_role, ilm_attachment_template_names = m.ilm_attachment_template_names } },
+    { for k, m in module.elastic : "elastic" => {
+      ilm_policy                    = m.ilm_policy_name
+      analyst_role                  = m.analyst_role
+      ilm_attachment_template_names = m.ilm_attachment_template_names
+      log_data_stream_names         = m.log_data_stream_names
+      security_data_stream_name     = m.security_data_stream_name
+      security_ilm_policy_name      = m.security_ilm_policy_name
+      security_analyst_role         = m.security_analyst_role
+      security_rule_ids             = m.security_rule_ids
+      ai_index_name                 = m.ai_index_name
+      ai_reader_role                = m.ai_reader_role
+      ai_writer_role                = m.ai_writer_role
+      ai_embedding_model            = m.ai_embedding_model
+      ai_embedding_dimensions       = m.ai_embedding_dimensions
+    } },
     { for k, m in module.pagerduty : "pagerduty" => { service_id = m.service_id, escalation_policy_id = m.escalation_policy_id } },
     { for k, m in module.grafana : "grafana" => { data_source_uid = m.data_source_uid, folder_uid = m.folder_uid, application_slo_dashboard_uid = m.application_slo_dashboard_uid } },
     { for k, m in module.solarwinds : "solarwinds" => { alerts = m.alert_ids } },

@@ -35,7 +35,7 @@ variable "lifecycle_policy" {
 }
 
 variable "security_detections" {
-  description = "Create Elastic Security detection rules on CloudTrail (siem = elastic_security)."
+  description = "Create a dedicated security stream, analyst role and caller-defined detection rules (siem = elastic_security)."
   type        = bool
   default     = false
   nullable    = false
@@ -58,5 +58,85 @@ variable "ilm_attachment_template_names" {
       )
     ])
     error_message = "ILM attachment names must identify dedicated project/environment log templates; shared names, wildcards and @custom names are not accepted."
+  }
+  validation {
+    condition = (
+      (length(var.ilm_attachment_template_names) == 0 && length(var.external_log_data_stream_names) == 0) ||
+      (var.logs_enabled && length(var.ilm_attachment_template_names) > 0 && length(var.external_log_data_stream_names) > 0)
+    )
+    error_message = "External logs require enabled logs and both template and stream names. Otherwise leave both sets empty."
+  }
+}
+
+variable "logs_enabled" {
+  description = "Create general log data configuration; independent of SIEM and AI."
+  type        = bool
+  default     = true
+  nullable    = false
+  validation {
+    condition     = var.logs_enabled || var.security_detections || var.ai_search != null
+    error_message = "Select at least one Elastic capability."
+  }
+}
+variable "external_log_data_stream_names" {
+  description = "Exact existing log data stream names for approved external template mode. Empty in managed mode."
+  type        = set(string)
+  default     = []
+  nullable    = false
+  validation {
+    condition = alltrue([for n in var.external_log_data_stream_names : try(
+      length(n) <= 255 &&
+      can(regex("^[a-z0-9][a-z0-9._-]*$", n)) &&
+      (n == "logs-${var.project}-${var.environment}" || startswith(n, "logs-${var.project}-${var.environment}-")) &&
+      !endswith(n, "-"), false)])
+    error_message = "External stream names must be exact, dedicated project/environment log names."
+  }
+}
+variable "security_retention_days" {
+  description = "Security stream retention in days (yearly audit candidate, same rationale as Sumo/Splunk)."
+  type        = number
+  default     = 365
+  nullable    = false
+  validation {
+    condition     = var.security_retention_days >= 1 && floor(var.security_retention_days) == var.security_retention_days
+    error_message = "Security retention must be a positive whole number of days."
+  }
+}
+variable "security_rules" {
+  description = "Non-secret, normalized vendor KQL rule definitions provided by caller; no built-in cloud-specific query."
+  type = map(object({
+    name        = string
+    description = string
+    query       = string
+    severity    = string
+    risk        = number
+    tags        = set(string)
+  }))
+  default  = {}
+  nullable = false
+  validation {
+    condition = (var.security_detections ? length(var.security_rules) > 0 : length(var.security_rules) == 0) && alltrue([
+      for k, r in var.security_rules : try(
+        can(regex("^[a-z][a-z0-9_]{0,62}$", k)) &&
+        trimspace(r.name) != "" && trimspace(r.description) != "" && trimspace(r.query) != "" &&
+        contains(["low", "medium", "high", "critical"], r.severity) &&
+        r.risk >= 0 && r.risk <= 100 && floor(r.risk) == r.risk &&
+        alltrue([for t in r.tags : trimspace(t) != ""]), false)])
+    error_message = "SIEM needs nonempty reviewed KQL rule definitions; unselected SIEM has none."
+  }
+}
+variable "ai_search" {
+  description = "Optional vector index contract. Caller supplies approved embedding model identifier and dimensions. null creates no AI objects."
+  type = object({
+    embedding_model      = string
+    embedding_dimensions = number
+  })
+  default = null
+  validation {
+    condition = var.ai_search == null ? true : try(
+      can(regex("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$", var.ai_search.embedding_model)) &&
+      var.ai_search.embedding_dimensions >= 1 && var.ai_search.embedding_dimensions <= 4096 &&
+      floor(var.ai_search.embedding_dimensions) == var.ai_search.embedding_dimensions, false)
+    error_message = "AI requires a reviewed non-secret model identifier and explicit whole-number vector dimensions (1–4096)."
   }
 }

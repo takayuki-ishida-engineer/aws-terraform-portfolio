@@ -16,7 +16,7 @@ provider was contacted in pass 11.
 | `dynatrace` | `dynatrace_integration` | AWS credentials, management zone, alerting profile | `<project>-dev-role-dynatrace` |
 | `sumologic` | `sumologic_integration` | collector, partition (365 d), 3 platform monitors, external CloudTrail source candidate only. No native CSE content selected | `<project>-dev-role-sumologic` |
 | `splunk_platform` | `splunk_platform_config` | indexes (logs 90 d, security 365 d), search-only analyst role without inherited roles, optional saved searches. Other role assignments can broaden access. Native ES correlation searches remain unimplemented | none |
-| `elastic` | `elastic_stack_config` | ILM policy, optional explicit ILM template attachments (default empty), analyst role, optional detection rules | none |
+| `elastic` | `elastic_stack_config` | Independent log, security and vector search contracts | none |
 | `pagerduty` | `pagerduty_service` | escalation policy, service | none |
 | `grafana` | `grafana_alerting` | data source, folder, Application SLO Dashboard, rule group, optional SNS contact point | none |
 | `solarwinds` | `solarwinds_observability_config` | `alerts` (Root Override, default `{}`), with metric names from the external tenant metric catalog | none |
@@ -124,12 +124,12 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 | Input | Effective value or default | Source | Replacement or constraint |
 | --- | --- | --- | --- |
 | `datadog` | `null` | Root Override | At least one capability required. Defaults are `apm_enabled = true`, `logs_index_enabled = true`, `cspm = false`, `cloud_siem = false`. Optional `notify = []`. Supply `service_name` for APM and site principals (`datadog_principal_arns`, default `[]`) for APM or CSPM |
-| `newrelic` | `null` | Root Override | Requires `account_id`, `app_name` and the region above. Optional `runbook_url = null` |
+| `newrelic` | `null` | Root Override | Requires `account_id`, `app_name`, tenant-reviewed `principal_arns` and explicit `endpoints.newrelic_region` (`US` or `EU`). Optional `runbook_url = null` |
 | `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
 | `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
 | `sumologic` | `null` | Root Override | Requires explicit deployment, approved `principal_arns`, `account_id` and `cloudtrail` with `bucket_arn`, `prefix` and `kms_key_arn`. Optional `notify_emails = []` |
 | `splunk_platform` | `null` | Root Override | All optional. `security_detections = false`, `alert_emails = []` |
-| `elastic` | `null` | Root Override | Optional `security_detections = false` and `ilm_attachment_template_names = []`. Leave attachments empty pending ownership and activation approval |
+| `elastic` | `null` | Root Override | Defaults to `logs_enabled = true`, `security_detections = false`, `security_retention_days = 365`, `ai_search = null` and both external sets empty |
 | `elastic.ilm_attachment_template_names` | Empty set | Root default | Only approved existing external log templates dedicated to this project and environment. Confirm ownership, `@custom` reference and lifecycle compatibility before setting names. The output lists configured names only and cannot establish effective retention. See the [module README](../../../../modules/elastic_stack_config/README.md) |
 | `pagerduty` | `null` | Root Override | Requires an `escalation` list with `delay_minutes` and `targets` per step. Each target requires `type` and `id`. Optional `team_id = null` |
 | `grafana` | `null` | Root Override | Requires `metrics_source` with `kind` and `url`. Optional `metrics_source.region = null`, `sns_topic_arn = null` |
@@ -158,3 +158,33 @@ need the site URL and separate log ingestion and security product setup.
 Candidate outputs allow null role and index values and empty monitor and
 SIEM rule maps. Grafana exposes `application_slo_dashboard_uid` alongside
 the data source and folder UIDs.
+
+
+## Elastic capability contracts
+
+Elastic defaults to logs only. For SIEM alone set `logs_enabled` = false and
+`security_detections` = true. For AI alone set `logs_enabled` = false and supply
+`ai_search` with approved `embedding_model` and `embedding_dimensions`. Combine
+any enabled capabilities on the same environment cluster. Keep elastic null
+under M2a. No selection here establishes runtime readiness.
+
+With both name sets empty, logs use `logs-<project>-dev-application`. External
+mode requires both `ilm_attachment_template_names` and `external_log_data_stream_names`
+with exact dedicated names. Confirm template ownership, @custom, precedence,
+lifecycle and stream matches. No adoption. Security uses `security-<project>-dev-events`
+and AI uses `ai-<project>-dev-documents`. Confirm producer mappings, KQL against
+converted events, model compatibility, identity grants and entitlements first.
+
+The elastic entry of `external_services_candidate` reports configured values only.
+Log outputs are `ilm_policy`, `analyst_role`, `ilm_attachment_template_names` and
+`log_data_stream_names`. Security adds `security_data_stream_name`, `security_ilm_policy_name`,
+`security_analyst_role` and `security_rule_ids`. AI adds `ai_index_name`, `ai_reader_role`,
+`ai_writer_role`, `ai_embedding_model` and `ai_embedding_dimensions`. Disabled capabilities
+return null scalars and empty collections.
+
+## New Relic trust
+
+Review each required account root or role ARN against current vendor documentation
+for the tenant. There is no default principal. Confirm provider account identity
+against the selected account ID before activation. PULL remains interim pending
+O-24 primary Metric Streams and necessary complementary polling.

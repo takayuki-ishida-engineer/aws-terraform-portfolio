@@ -45,7 +45,9 @@ solarwinds           = null
 # APM or CSPM requires documented tenant principal ARNs; APM also requires
 # service_name. All non-null candidates require endpoints.datadog_api_url.
 # Cloud SIEM ingestion and product-specific setup are separate dependencies.
-# newrelic: account_id, app_name; optional runbook_url.
+# newrelic: account_id, app_name, nonempty tenant-reviewed principal_arns
+# (AWS root or role ARNs), explicit endpoints.newrelic_region (US or EU).
+# Confirm vendor scope and provider account identity. Optional runbook_url.
 # splunk_observability: service_name; optional notifications.
 # dynatrace: dynatrace_principal_arns.
 # sumologic: explicit endpoints.sumologic_deployment, approved principal_arns,
@@ -53,10 +55,25 @@ solarwinds           = null
 # Terraform supplies only sumologic_cloudtrail_source_candidate for external
 # registration. This is not readiness evidence. Keep sumologic null under M2a.
 # splunk_platform: optional security_detections, alert_emails.
-# elastic: optional security_detections, ilm_attachment_template_names (default []).
-# ilm_attachment_template_names: only explicitly approved existing external
-# log templates dedicated to this project/environment; no shared templates.
-# Do not set names until ownership, @custom reference and lifecycle are resolved.
+# Elastic defaults to logs only. For SIEM alone set logs_enabled = false and
+# security_detections = true. For AI alone set logs_enabled = false and supply
+# ai_search with approved embedding_model and embedding_dimensions. Combine
+# any enabled capabilities on the same environment cluster. Keep elastic null
+# under M2a. No selection here establishes runtime readiness.
+#
+# With both name sets empty, logs use logs-<project>-dev-application. External
+# mode requires both ilm_attachment_template_names and external_log_data_stream_names
+# with exact dedicated names. Confirm template ownership, @custom, precedence,
+# lifecycle and stream matches. No adoption. Security uses security-<project>-dev-events
+# and AI uses ai-<project>-dev-documents. Confirm producer mappings, KQL against
+# converted events, model compatibility, identity grants and entitlements first.
+#
+# The elastic entry of external_services_candidate reports configured values only.
+# Log outputs are ilm_policy, analyst_role, ilm_attachment_template_names and
+# log_data_stream_names. Security adds security_data_stream_name, security_ilm_policy_name,
+# security_analyst_role and security_rule_ids. AI adds ai_index_name, ai_reader_role,
+# ai_writer_role, ai_embedding_model and ai_embedding_dimensions. Disabled capabilities
+# return null scalars and empty collections.
 # pagerduty: escalation list { delay_minutes, targets list { type, id } }; optional team_id.
 # grafana: metrics_source { kind, url, optional region }; optional sns_topic_arn.
 # solarwinds: optional notification_configuration_ids, alerts map.
