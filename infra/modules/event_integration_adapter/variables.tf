@@ -43,12 +43,14 @@ variable "source_topic_arns" {
 variable "destination" {
   description = <<-EOT
     Outgoing HTTPS endpoint. endpoint_url host must be listed in allowed_hosts.
-    secret_arn names a Secrets Manager secret whose value is the authorization header
-    value (registered outside Terraform; approach A). mapping_json is the outgoing
-    payload mapping understood by ops/lambdas/event_forwarder (fields, severity_map,
-    status_map, static); "{}" forwards the normalised event unchanged.
+    Generic mode alone uses auth_header_name and mapping_json (fields, severity_map,
+    status_map, static). An empty object forwards the normalised event unchanged.
+    Generic SecretString is the complete header value. Vendor modes require a
+    same-account, same-region secret_arn registered outside Terraform (approach A).
+    BMC uses Authorization and PagerDuty authenticates in the body.
   EOT
   type = object({
+    delivery_mode      = optional(string, "generic")
     endpoint_url       = string
     allowed_hosts      = set(string)
     auth_header_name   = optional(string, "Authorization")
@@ -59,12 +61,39 @@ variable "destination" {
   validation {
     condition = (
       can(regex("^https://[a-z0-9.-]+(:[0-9]{2,5})?(/[A-Za-z0-9._~/%-]*)?$", var.destination.endpoint_url)) &&
-      contains(var.destination.allowed_hosts, regex("^https://([a-z0-9.-]+)", var.destination.endpoint_url)[0]) &&
+      try(contains(var.destination.allowed_hosts, regex("^https://([a-z0-9.-]+)", var.destination.endpoint_url)[0]), false) &&
       can(regex("^[A-Za-z0-9-]{1,64}$", var.destination.auth_header_name)) &&
       (var.destination.secret_arn == null || can(regex("^arn:aws:secretsmanager:${var.expected_scope.region}:${var.expected_scope.account_id}:secret:[A-Za-z0-9/_+=.@-]+$", var.destination.secret_arn))) &&
       can(jsondecode(var.destination.mapping_json))
     )
     error_message = "destination needs an https endpoint whose host is in allowed_hosts, a header name, an optional same-account secret ARN and valid mapping JSON."
+  }
+  validation {
+    condition     = contains(["generic", "bmc_helix_v2", "pagerduty_v2"], var.destination.delivery_mode)
+    error_message = "destination.delivery_mode must be generic, bmc_helix_v2 or pagerduty_v2."
+  }
+  validation {
+    condition = var.destination.delivery_mode == "generic" ? true : try(
+      var.destination.secret_arn != null &&
+      var.destination.auth_header_name == "Authorization" &&
+      length(keys(jsondecode(var.destination.mapping_json))) == 0,
+      false
+    )
+    error_message = "Vendor event modes require a secret ARN, the default Authorization header setting and an empty mapping object."
+  }
+  validation {
+    condition = var.destination.delivery_mode != "bmc_helix_v2" ? true : can(regex(
+      "^https://[a-z0-9.-]+(:443)?/events-service/api/v2[.]0/events$",
+      var.destination.endpoint_url
+    ))
+    error_message = "bmc_helix_v2 requires the HTTPS Helix v2 event ingestion endpoint on port 443."
+  }
+  validation {
+    condition = var.destination.delivery_mode != "pagerduty_v2" ? true : (
+      var.destination.endpoint_url == "https://events.pagerduty.com/v2/enqueue" &&
+      contains(var.destination.allowed_hosts, "events.pagerduty.com")
+    )
+    error_message = "pagerduty_v2 requires the documented Events API v2 endpoint and its allowlisted host."
   }
 }
 

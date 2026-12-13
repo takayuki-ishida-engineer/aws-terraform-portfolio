@@ -178,10 +178,11 @@ module "forwarder" {
   memory_size       = 256
   timeout           = 30
   environment_variables = {
+    DELIVERY_MODE        = var.destination.delivery_mode
     ENDPOINT_URL         = var.destination.endpoint_url
     ALLOWED_HOSTS        = join(",", sort(tolist(var.destination.allowed_hosts)))
     AUTH_HEADER_NAME     = var.destination.auth_header_name
-    SECRET_ARN           = coalesce(var.destination.secret_arn, "")
+    SECRET_ARN           = var.destination.secret_arn == null ? "" : var.destination.secret_arn
     SECRET_CACHE_SECONDS = "300"
     HTTP_TIMEOUT_SECONDS = tostring(var.http_timeout_seconds)
     DEDUPE_TABLE         = aws_dynamodb_table.dedupe.name

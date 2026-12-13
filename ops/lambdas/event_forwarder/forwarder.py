@@ -1,4 +1,4 @@
-"""Vendor-neutral event forwarder (pre-implementation, unverified: never run).
+"""Event forwarder (pre-implementation, unverified: never run).
 
 SQS (subscribed to SNS topics) -> normalise -> map -> deduplicate -> HTTPS POST.
 
@@ -12,20 +12,22 @@ Security:
 - HTTPS only, and the endpoint host must be in ALLOWED_HOSTS.
 - The credential is read at runtime from Secrets Manager (approach A: Terraform never
   sees the value), cached for SECRET_CACHE_SECONDS, never logged.
-- Request bodies are built from an allowlisted mapping; free text is truncated.
+- Request bodies use a generic mapping or a fixed vendor schema; free text is truncated.
 
 Reliability:
 - Retryable failures (timeouts, 408, 429, 5xx) return the message in
   batchItemFailures, so SQS retries it and moves it to the DLQ after maxReceiveCount.
 - Non-retryable responses (other 4xx) are also returned, counted as
   PermanentFailure and land in the DLQ for investigation; nothing is dropped silently.
-- A DynamoDB conditional put on (dedupe_key, status) suppresses duplicates for
-  DEDUPE_TTL_SECONDS; the record is written only after a successful delivery.
+- Separate DynamoDB reads before delivery and writes after success provide
+  best-effort suppression within DEDUPE_TTL_SECONDS. Generic keys track event
+  status. Vendor delivery keys distinguish SQS messages and alert positions.
 """
 import hashlib
 import json
 import logging
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -59,7 +61,20 @@ def load_config(env=None):
     mapping = json.loads(env.get("MAPPING_JSON") or "{}")
     if set(mapping) - {"fields", "severity_map", "status_map", "static"}:
         raise ValueError("MAPPING_JSON has unknown keys")
+    mode = env.get("DELIVERY_MODE", "generic")
+    if mode not in ("generic", "bmc_helix_v2", "pagerduty_v2"):
+        raise ValueError("unsupported delivery mode")
+    if mode != "generic":
+        if not env.get("SECRET_ARN") or env.get("AUTH_HEADER_NAME", "Authorization") != "Authorization" or mapping != {}:
+            raise ValueError("vendor mode requires secret ARN, default header and empty mapping")
+        if mode == "bmc_helix_v2" and not re.fullmatch(
+            r"https://[a-z0-9.-]+(?::443)?/events-service/api/v2[.]0/events", endpoint
+        ):
+            raise ValueError("invalid Helix event endpoint")
+        if mode == "pagerduty_v2" and endpoint != "https://events.pagerduty.com/v2/enqueue":
+            raise ValueError("invalid PagerDuty event endpoint")
     return {
+        "delivery_mode": mode,
         "endpoint": endpoint,
         "environment": env["ENVIRONMENT"],
         "auth_header": env.get("AUTH_HEADER_NAME", "Authorization"),
@@ -183,26 +198,134 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
+def _vendor_key(event):
+    return hashlib.sha256(json.dumps(
+        [event["environment"], event["source"], event["dedupe_key"]],
+        ensure_ascii=True, separators=(",", ":")
+    ).encode("utf-8")).hexdigest()
+
+
+def _vendor_secret(config, secret_client):
+    try:
+        value = _secret(config, secret_client)
+    except KeyError:
+        _secret_cache.update(value=None, expires=0.0)
+        raise Permanent("missing or invalid vendor credential") from None
+    if not isinstance(value, str) or not value or not value.isascii() or any(
+        not (33 <= ord(c) <= 126) for c in value
+    ):
+        _secret_cache.update(value=None, expires=0.0)
+        raise Permanent("missing or invalid vendor credential")
+    return value
+
+
+def _bmc_payload(event):
+    return [{
+        "class": "EVENT",
+        "severity": event["severity"].upper(),
+        "object": event["resource"] or event["title"],
+        "msg": event["title"],
+        "source_identifier": _vendor_key(event),
+        "status": event["status"].upper(),
+        "details": event["description"],
+    }]
+
+
+def _check_bmc_response(response):
+    if response.status == 207:
+        raise Permanent("Helix event ingestion rejected")
+    if response.status != 200:
+        raise RetryLater("unexpected Helix success response")
+    raw = response.read(65537)
+    if len(raw) > 65536:
+        raise RetryLater("Helix response exceeds local limit")
+    try:
+        doc = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise RetryLater("invalid Helix response") from None
+    if not isinstance(doc, dict):
+        raise RetryLater("invalid Helix response")
+    results = doc.get("results")
+    if isinstance(results, list) and any(
+        isinstance(r, dict) and r.get("status") == "FAILURE" for r in results
+    ):
+        raise Permanent("Helix event ingestion rejected")
+    if not (str(doc.get("statusCode")) == "200" and
+            isinstance(results, list) and len(results) == 1 and
+            isinstance(results[0], dict) and results[0].get("position") == 1 and
+            results[0].get("status") == "SUCCESS" and
+            isinstance(results[0].get("id"), str) and results[0]["id"].strip()):
+        raise RetryLater("unconfirmed Helix event ingestion")
+
+
+def _pagerduty_payload(event, routing_key):
+    key = _vendor_key(event)
+    result = {
+        "routing_key": routing_key,
+        "event_action": "resolve" if event["status"] == "closed" else "trigger",
+        "dedup_key": key,
+    }
+    if result["event_action"] == "trigger":
+        severity = {
+            "critical": "critical", "major": "error", "minor": "warning",
+            "warning": "warning", "info": "info", "ok": "info",
+        }[event["severity"]]
+        result["payload"] = {
+            "summary": event["title"],
+            "source": event["resource"] or (event["source"] + ":" + key),
+            "severity": severity,
+            "group": event["environment"],
+            "custom_details": {"description": event["description"]},
+        }
+    return result
+
+
 def deliver(payload, config, opener=None, secret_client=None):
-    body = json.dumps(payload, separators=(",", ":")).encode()
-    request = urllib.request.Request(config["endpoint"], data=body, method="POST",
-                                     headers={"Content-Type": "application/json"})
-    secret = _secret(config, secret_client)
-    if secret:
-        request.add_header(config["auth_header"], secret)
+    mode = config.get("delivery_mode", "generic")
+    headers = {"Content-Type": "application/json"}
+    if mode == "generic":
+        outgoing = payload
+        secret = _secret(config, secret_client)
+        if secret:
+            headers[config["auth_header"]] = secret
+    elif mode == "bmc_helix_v2":
+        secret = _vendor_secret(config, secret_client)
+        parts = secret.split("::")
+        if len(parts) != 3 or not all(parts):
+            _secret_cache.update(value=None, expires=0.0)
+            raise Permanent("invalid Helix API key format")
+        headers["Authorization"] = "apiKey " + secret
+        outgoing = _bmc_payload(payload)
+    elif mode == "pagerduty_v2":
+        secret = _vendor_secret(config, secret_client)
+        if len(secret) != 32:
+            _secret_cache.update(value=None, expires=0.0)
+            raise Permanent("invalid PagerDuty routing key format")
+        outgoing = _pagerduty_payload(payload, secret)
+    else:
+        raise Permanent("unsupported delivery mode")
+
+    body = json.dumps(outgoing, separators=(",", ":")).encode("utf-8")
+    request = urllib.request.Request(config["endpoint"], data=body, method="POST", headers=headers)
     opener = opener or _OPENER.open
     try:
         with opener(request, timeout=config["timeout"]) as response:
             status = response.status
+            if 200 <= status < 300:
+                if mode == "bmc_helix_v2":
+                    _check_bmc_response(response)
+                elif mode == "pagerduty_v2" and status != 202:
+                    raise RetryLater("unexpected PagerDuty success response")
+                return
     except urllib.error.HTTPError as error:
         status = error.code
     except (urllib.error.URLError, TimeoutError, OSError) as error:
-        raise RetryLater(type(error).__name__)
-    if status in RETRYABLE_STATUS:
+        raise RetryLater(type(error).__name__) from None
+    if status in RETRYABLE_STATUS or (mode != "generic" and 500 <= status <= 599):
         raise RetryLater("HTTP %d" % status)
-    if status >= 300:  # 3xx (redirects are refused) and 4xx are not retried
-        if status in (401, 403):
-            _secret_cache.update(value=None, expires=0.0)
+    if status in (401, 403) or (mode == "pagerduty_v2" and status == 400):
+        _secret_cache.update(value=None, expires=0.0)
+    if status >= 300 or mode != "generic":
         raise Permanent("HTTP %d" % status)
 
 
@@ -238,12 +361,23 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
         try:
             envelope = json.loads(record["body"])
             body = envelope.get("Message", envelope) if isinstance(envelope, dict) else envelope
-            for item in normalize(body, config["environment"]):
-                if already_sent(table, item, config["dedupe_ttl"]):
+            mode = config.get("delivery_mode", "generic")
+            for index, item in enumerate(normalize(body, config["environment"])):
+                delivery_item = item
+                if mode != "generic":
+                    if not isinstance(message_id, str) or not message_id:
+                        raise Permanent("missing SQS message identifier")
+                    delivery_key = hashlib.sha256(json.dumps(
+                        [mode, message_id, index, _vendor_key(item), item["status"]],
+                        ensure_ascii=True, separators=(",", ":")
+                    ).encode("utf-8")).hexdigest()
+                    delivery_item = {**item, "dedupe_key": "delivery:" + delivery_key}
+                if already_sent(table, delivery_item, config["dedupe_ttl"]):
                     _emf(config, "Duplicate")
                     continue
-                deliver(map_event(item, config["mapping"]), config, opener, secret_client)
-                record_sent(table, item, config["dedupe_ttl"])
+                outgoing = map_event(item, config["mapping"]) if mode == "generic" else item
+                deliver(outgoing, config, opener, secret_client)
+                record_sent(table, delivery_item, config["dedupe_ttl"])
                 _emf(config, "Delivered")
         except RetryLater as error:
             LOG.warning("message %s retried: %s", message_id, error)

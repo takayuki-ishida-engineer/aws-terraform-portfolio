@@ -1,7 +1,6 @@
-# Pre-implementation (local branch asset, pass 7): OPTIONAL Technology Selection
-# bmc_helix, implemented as the vendor-neutral event integration adapter
-# (infra/modules/event_integration_adapter). The BMC-specific endpoint, credential and
-# payload mapping are inputs; see ops/lambdas/event_forwarder/README.md.
+# Explicit generic, BMC Helix v2 and PagerDuty v2 delivery modes are available
+# in source. Purpose keys such as helix and pagerduty do not select a mode.
+# Technology Selection is not wired. Activation remains prohibited.
 #
 # M2a: event_integration_adapter must stay null, so nothing is created and activation
 # is unchanged.
@@ -11,6 +10,7 @@ variable "event_integration_adapter" {
   type = map(object({
     source_topic_arns = set(string)
     destination = object({
+      delivery_mode      = optional(string, "generic")
       endpoint_url       = string
       allowed_hosts      = set(string)
       auth_header_name   = optional(string, "Authorization")
