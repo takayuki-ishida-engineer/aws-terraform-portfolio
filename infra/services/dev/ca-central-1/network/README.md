@@ -138,7 +138,7 @@ off):
 
 | Input | Effective value | Source | Output |
 | --- | --- | --- | --- |
-| `inspection` | null: no firewall subnets, NAT routes unchanged. When set: firewall subnet per protected AZ, phase 1 keeps NAT routes, phase 2 (endpoint IDs from network-protection `endpoint_ids_by_az`) sends protected AZs through the firewall with symmetric return routes | Root Override (null) | `network_inspection` |
+| `inspection` | Null keeps the existing routing layout. Protection excludes private direct NAT before endpoint binding. | Root Override (null) | `network_inspection`, `network_inspection_candidate` |
 | `database_tier` | null. When set: dedicated DB subnets in two or more AZs, local-route-only route table | Root Override (null) | `network_data_tier` |
 | `dynamodb_gateway_endpoint` | null. When set: gateway endpoint on the private route tables (all, or the AZs in `route_table_azs`), validated same-account policy | Root Override (null) | `network_data_tier` |
 | `interface_endpoints` | the vpc module accepts the extended service list (eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose, redshift-serverless) | Module Default list; root value unchanged | `network.endpoint_ids` |
@@ -192,3 +192,42 @@ All G01–G07 remain OPEN. DEV Live requires separate authorization, maximum cum
 actual JPY 10,000, complete testing and verified cleanup within 72 hours and no
 retained charge-generating exercise resources. Secret 30-day recovery remains an
 unresolved full-teardown blocker. This PR creates no AWS resource or Live evidence.
+
+## Protected egress staging
+
+`network_inspection` retains its four fields. `network_inspection_candidate`
+adds the root scope and interface version 1 to the module's routing intent.
+It identifies protected subnets and distinguishes pending from endpoint-bound
+AZs. This local candidate cannot authorize activation or replace a registered
+interface or trusted V2 receipt. Base topology precedes firewall endpoints
+to avoid a circular dependency. Patch 0009 remains unadopted.
+
+| Inspection intent | Protected AZs | Bound endpoints | Direct NAT in protected AZs | Firewall default and public return |
+| --- | --- | --- | --- | --- |
+| Null | None | None | Existing layout unchanged | None |
+| Preparation | a, b | None | None | None |
+| Partial | a, b | a | None | a only |
+| Complete candidate | a, b | a, b | None | Same-AZ paths in both |
+| Endpoint b withdrawn | a, b | a | None | Only a retains the path |
+| Mixed | a | a or none | None | a only when bound. Explicit non-protected routes remain unchanged |
+
+Every private subnet sharing a protected AZ table is affected. Requesting
+inspection removes its direct NAT default even while the endpoint is pending.
+Only a bound AZ gets a firewall default and a public return route per private
+subnet. The firewall subnet uses same-AZ NAT. Supplied endpoint IDs describe
+intent only. Local routes and service endpoints need separate controls.
+
+A retained NAT gateway cannot ensure reachability. DEV ECR image layers
+currently depend on presigned S3 downloads through NAT. These and other
+dependencies can fail during preparation, replacement or endpoint withdrawal.
+Resolve private S3 access separately. Never widen the allowlist or restore
+direct NAT as an automatic fallback.
+
+Before any separately approved cutover, quiesce affected workloads and plan
+rollback. Stage the network and inspection subnets, attach the strict policy
+to the intended firewall, independently verify subnet, endpoint, policy and
+logging readiness, then reconcile route ownership and symmetric paths before
+authorizing consumers. Replacement and deletion can disrupt traffic. No
+atomic cutover or failover is guaranteed. B09/B10 must reject null inspection
+or downgrade while protected routes are selected or consumers remain active.
+Source inputs cannot detect prior state or out-of-band drift.

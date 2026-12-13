@@ -5,9 +5,9 @@ locals {
   private_nat_azs = try(var.private_routing.nat.nat_az_by_private_az, {})
   # Filter invalid references so the explicit preconditions report the cause.
   nat_public_subnets = { for az, key in local.nat_subnet_keys : az => var.public_subnets[key] if contains(keys(var.public_subnets), key) }
-  # An AZ whose protected egress is active (inspection.tf) routes to the firewall
-  # endpoint instead; every other AZ keeps the NAT default route unchanged.
-  nat_routes = { for az, target in local.private_nat_azs : az => target if local.per_az && contains(local.private_azs, az) && contains(keys(local.nat_public_subnets), target) && !contains(keys(local.inspection_active), az) }
+  # Exclude every requested inspection AZ, including those awaiting endpoints.
+  # Only explicitly mapped non-protected AZs keep their direct NAT defaults.
+  nat_routes = { for az, target in local.private_nat_azs : az => target if local.per_az && contains(local.private_azs, az) && contains(keys(local.nat_public_subnets), target) && !contains(local.inspection_protected_azs, az) }
   # A per-AZ private table takes the tier key of the first private subnet in its AZ, for example private1.
   private_table_purpose = { for az in local.private_azs : az => sort([for key, subnet in var.private_subnets : key if subnet.availability_zone == az])[0] }
 }

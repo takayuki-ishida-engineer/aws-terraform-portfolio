@@ -5,11 +5,8 @@
 # optionally, AWS managed strict-order threat rule groups.
 #
 # Relationship to the Closed Draft network_firewall module (main-owned, unchanged):
-# that module builds its own DEFAULT_ACTION_ORDER policy from one rule_group_arn and
-# admits only an offline synthetic fixture. This module is the policy candidate the
-# firewall would reference once an authorized change lets network_firewall take a
-# firewall_policy_arn (patch candidate:
-# docs/preimplementation/ci-patches/0004-network-firewall-policy-arn.patch).
+# The optional external policy ARN field exists. Only the synthetic fixture is
+# admitted and the firewall resource has no instances. Attachment remains blocked.
 #
 # Evidence (read 2026-12-12): Terraform aws_networkfirewall_firewall_policy 6.72.0
 # (stateful_engine_options rule_order / stream_exception_policy / flow_timeouts,
@@ -84,6 +81,10 @@ resource "aws_networkfirewall_firewall_policy" "this" {
   tags = merge(var.tags, { Name = local.name, service = "nfw" })
 
   lifecycle {
+    precondition {
+      condition     = var.o23_scope == null ? true : try(data.aws_region.current.region == var.o23_scope.region, false)
+      error_message = "O-23 requires the provider region to match the declared policy scope."
+    }
     precondition {
       condition     = local.managed_base + 100 * length(var.managed_threat_rule_groups) <= 65535
       error_message = "Managed rule group priorities would exceed 65535; lower the customer priorities."

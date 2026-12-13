@@ -101,3 +101,27 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "o23_scope" {
+  description = "Declared O-23 SaaS egress scope. Null keeps the generic strict policy contract."
+  type        = object({ partition = string, region = string, account_id = string })
+  default     = null
+  validation {
+    condition = var.o23_scope == null ? true : try(
+      var.o23_scope.partition == "aws" && var.o23_scope.region == "ca-central-1" &&
+      can(regex("^[0-9]{12}$", var.o23_scope.account_id)) &&
+      length(var.stateful_rule_groups) == 1 &&
+      var.stateful_rule_groups[0].priority == 10 &&
+      startswith(var.stateful_rule_groups[0].arn, "arn:${var.o23_scope.partition}:network-firewall:${var.o23_scope.region}:${var.o23_scope.account_id}:stateful-rulegroup/") &&
+      length(var.managed_threat_rule_groups) == 0 &&
+      var.stateful_default_actions == tolist(["aws:drop_established", "aws:alert_established"]) &&
+      contains(["DROP", "REJECT"], var.stream_exception_policy) &&
+      length(var.home_net_cidrs) > 0 &&
+      alltrue([for c in var.home_net_cidrs :
+        can(cidrnetmask(c)) && cidrhost(c, 0) == split("/", c)[0] && tonumber(split("/", c)[1]) > 0
+      ]) &&
+      (var.kms_key_arn == null ? true : startswith(var.kms_key_arn, "arn:aws:kms:${var.o23_scope.region}:${var.o23_scope.account_id}:key/")), false
+    )
+    error_message = "O-23 requires one scoped priority-10 group, no managed groups, established drop then alert, DROP or REJECT, canonical IPv4 HOME_NET and a scoped key if supplied."
+  }
+}

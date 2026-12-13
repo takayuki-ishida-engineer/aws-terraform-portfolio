@@ -146,7 +146,7 @@ STG/PROD approval. EKS cluster-subnet requirements are not implemented by this r
 | aws_route_table.private_by_az[AZ] | Opt-in table per distinct private AZ; no inline route argument |
 | aws_eip.nat[AZ] | Module-owned VPC-domain EIP per requested zonal NAT; release after NAT deletion |
 | aws_nat_gateway.this[AZ] | Fixed zonal/public; actual EIP allocation and selected public subnet references; explicit IGW/public table/association readiness |
-| aws_route.private_nat[private AZ] | Only explicitly mapped AZ defaults, actual NAT ID through nat_gateway_id; never gateway_id or invented IDs |
+| aws_route.private_nat[private AZ] | Only explicitly mapped non-protected AZ defaults, actual NAT ID through nat_gateway_id; never gateway_id or invented IDs |
 | aws_vpc_endpoint.gateway["s3"] | Explicit actual AZ-table association list and service/policy; no standalone endpoint association or service-prefix route owner |
 
 There are thirteen resource declaration templates after extension (eight retained,
@@ -425,17 +425,49 @@ tests or proof of runtime readiness.
 
 ## Candidate: Network Firewall inspection tier (patch 0009, not adopted)
 
-Applied only in an isolated verification tree; not adopted on any branch. The change
-is additive while its inputs are omitted: every existing address and value stays.
+The existing null input preserves legacy routing. No patch adoption or live
+routing change is authorized.
 
 | Input | Category | Default | Effect |
 | --- | --- | --- | --- |
-| `inspection` | Module Default | `null` | Firewall subnets (one per AZ), `aws_route_table.firewall_by_az` with a same-AZ NAT default, and, once `firewall_endpoint_ids_by_az` is set (phase 2), the protected private default route moves from NAT to the firewall endpoint (`aws_route.private_firewall`) and `aws_route.public_return` adds symmetric return routes on the public table. Requires same-AZ NAT for every protected AZ. |
+| `inspection` | Module Default | `null` | Requires a firewall subnet and same-AZ NAT per protected AZ. Direct NAT is excluded from the first phase. |
 | `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`, `aps-workspaces`, `grafana-workspace`, `kinesis-firehose` and (pass 9) `redshift-serverless` for temporary Redshift Serverless IAM credentials from the EKS dbt runtime. `eks-auth` is required for EKS Pod Identity on private nodes. Each endpoint adds one ENI per selected AZ and hourly cost. |
 
 Outputs: `firewall_subnet_ids_by_az`, `inspection_active_azs`.
-Phase 2 replaces `aws_route.private_nat["<az>"]` with `aws_route.private_firewall["<az>"]`
-(destroy/create of a default route: a brief egress interruption in that AZ).
+The additive `inspection_routing_candidate` reports configured subnet metadata,
+requested, endpoint-bound, pending and direct NAT AZs. Status is `NOT_SELECTED`,
+`BLOCKED_ENDPOINT_PENDING` or `ENDPOINT_BOUND_CANDIDATE`. Activation remains false.
+
+| Inspection intent | Protected AZs | Bound endpoints | Direct NAT in protected AZs | Firewall default and public return |
+| --- | --- | --- | --- | --- |
+| Null | None | None | Existing layout unchanged | None |
+| Preparation | a, b | None | None | None |
+| Partial | a, b | a | None | a only |
+| Complete candidate | a, b | a, b | None | Same-AZ paths in both |
+| Endpoint b withdrawn | a, b | a | None | Only a retains the path |
+| Mixed | a | a or none | None | a only when bound. Explicit non-protected routes remain unchanged |
+
+Every private subnet sharing a protected AZ table is affected. Requesting
+inspection removes its direct NAT default even while the endpoint is pending.
+Only a bound AZ gets a firewall default and a public return route per private
+subnet. The firewall subnet uses same-AZ NAT. Supplied endpoint IDs describe
+intent only. Local routes and service endpoints need separate controls.
+
+A retained NAT gateway cannot ensure reachability. DEV ECR image layers
+currently depend on presigned S3 downloads through NAT. These and other
+dependencies can fail during preparation, replacement or endpoint withdrawal.
+Resolve private S3 access separately. Never widen the allowlist or restore
+direct NAT as an automatic fallback.
+
+Before any separately approved cutover, quiesce affected workloads and plan
+rollback. Stage the network and inspection subnets, attach the strict policy
+to the intended firewall, independently verify subnet, endpoint, policy and
+logging readiness, then reconcile route ownership and symmetric paths before
+authorizing consumers. Replacement and deletion can disrupt traffic. No
+atomic cutover or failover is guaranteed. B09/B10 must reject null inspection
+or downgrade while protected routes are selected or consumers remain active.
+Source inputs cannot detect prior state or out-of-band drift.
+
 Dedicated database subnets and the DynamoDB gateway endpoint are separate modules
 (`vpc_database_tier`, `dynamodb_gateway_endpoint`) and are not part of this candidate.
 Open: real firewall CIDRs (Architecture 01 "CIDR TBD").

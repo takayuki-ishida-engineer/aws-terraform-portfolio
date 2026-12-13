@@ -10,10 +10,9 @@
 #                             that subnet's AZ (return path, keeps flows symmetric)
 #
 # Two phases because the firewall belongs to the network-protection root:
-#   1. inspection.firewall_subnets only: subnets and firewall tables are created; the
-#      existing NAT default route stays on the private tables.
-#   2. inspection.firewall_endpoint_ids_by_az (network_firewall output): the private
-#      default route moves from NAT to the firewall endpoint and return routes appear.
+#   1. Requested AZs lose their direct NAT defaults even before endpoints exist.
+#   2. Only endpoint-bound AZs receive inspection defaults and symmetric returns.
+# Withdrawal leaves the requested AZ without an internet default.
 # Omitting inspection (default null) keeps every existing address and route.
 
 variable "inspection" {
@@ -69,9 +68,18 @@ variable "inspection" {
     condition     = var.inspection == null || try(length(setintersection(toset(keys(var.inspection.firewall_subnets)), setunion(toset(keys(var.private_subnets)), toset(keys(var.public_subnets))))) == 0, false)
     error_message = "Firewall subnet keys must differ from private and public subnet keys."
   }
+
+  validation {
+    condition = var.inspection == null ? true : try(
+      length(distinct(values(var.inspection.firewall_endpoint_ids_by_az))) == length(var.inspection.firewall_endpoint_ids_by_az), false
+    )
+    error_message = "Each bound inspection AZ requires a distinct firewall endpoint ID."
+  }
 }
 
 locals {
+  inspection_protected_azs = var.inspection == null ? toset([]) : var.inspection.protected_private_azs
+  inspection_pending_azs   = setsubtract(local.inspection_protected_azs, toset(keys(local.inspection_active)))
   firewall_subnets   = var.inspection == null ? {} : var.inspection.firewall_subnets
   firewall_azs       = toset([for subnet in values(local.firewall_subnets) : subnet.availability_zone])
   firewall_key_by_az = { for key, subnet in local.firewall_subnets : subnet.availability_zone => key }
@@ -115,7 +123,7 @@ resource "aws_route" "firewall_nat" {
   nat_gateway_id         = aws_nat_gateway.this[each.key].id
 }
 
-# Protected private default route: replaces aws_route.private_nat for active AZs.
+# Protected private default route: only endpoint-bound AZs receive a default.
 resource "aws_route" "private_firewall" {
   for_each = local.inspection_active
 
@@ -142,4 +150,26 @@ output "firewall_subnet_ids_by_az" {
 output "inspection_active_azs" {
   description = "Protected AZs whose private default route points at the firewall endpoint."
   value       = sort(keys(local.inspection_active))
+}
+
+output "inspection_routing_candidate" {
+  description = "Configured inspection topology and route intent; not live firewall or route readiness."
+  value = {
+    vpc_id                    = aws_vpc.this.id
+    protected_private_azs     = sort(tolist(local.inspection_protected_azs))
+    endpoint_bound_azs        = sort(keys(local.inspection_active))
+    pending_azs               = sort(tolist(local.inspection_pending_azs))
+    endpoint_ids_by_az        = local.inspection_active
+    firewall_subnet_ids_by_az = { for az, key in local.firewall_key_by_az : az => aws_subnet.firewall[key].id }
+    protected_private_subnets = {
+      for key, subnet in var.private_subnets : key => {
+        subnet_id = aws_subnet.private[key].id
+        cidr_block = subnet.cidr_block
+        availability_zone = subnet.availability_zone
+      } if contains(local.inspection_protected_azs, subnet.availability_zone)
+    }
+    direct_nat_azs = sort(keys(local.nat_routes))
+    status = var.inspection == null ? "NOT_SELECTED" : length(local.inspection_pending_azs) > 0 ? "BLOCKED_ENDPOINT_PENDING" : "ENDPOINT_BOUND_CANDIDATE"
+    activation_permitted = false
+  }
 }

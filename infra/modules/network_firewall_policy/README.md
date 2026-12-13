@@ -25,15 +25,28 @@ Environment candidates: `examples/`.
 Wiring: the `network-protection` root holds the M2a Closed Draft input
 `network_firewall_policy` (default `null`). When set together with
 `network_firewall_rule_group`, the root builds the rule group in strict order and
-passes its ARN here. The Closed Draft `network_firewall` module is unchanged: it
-builds its own default-order policy and admits only the offline fixture. Patch
-candidate `docs/preimplementation/ci-patches/0004-network-firewall-policy-arn.patch`
-shows how it would accept `firewall_policy_arn` instead, after authorization.
+passes its ARN here. The Closed Draft `network_firewall` already has an optional
+external policy ARN field. Only the offline synthetic fixture is admitted.
+No firewall instances or actual attachment result. Patch 0004 remains unadopted.
 
-Behaviour notes: with `aws:drop_established`, TCP and TLS handshakes reach the
-stateful engine so the SNI and Host allowlist can match; established flows that no
-pass rule matches are dropped and alerted. Non-HTTP(S) egress is dropped unless a
-customer rule group passes it. A pass-by-default policy is rejected by validation.
+## O-23 scoped policy
+
+Null `o23_scope` preserves generic strict policy behavior, including optional
+managed groups. A declared AWS partition, ca-central-1 region and account
+require the matching provider region and one same-scope priority-10 group.
+Use the same canonical protected IPv4 HOME_NET in both modules, a scoped KMS
+key or the AWS-owned key, and DROP or REJECT for stream exceptions. The
+350-second default and 60–6000 second range remain. Verify key ownership,
+policy, capacity and attachment independently.
+
+O-23 uses TLS_SNI only with `aws:drop_established` then
+`aws:alert_established`. This permits handshake processing but fragmented
+application data may be dropped before matching. SNI is client-asserted.
+This cannot establish DNS-to-IP binding, port restrictions, certificate
+validity or resistance to SNI manipulation and ECH. No interception or
+resolved-IP validation is enabled. A domain pass may prevent later threat
+signatures from inspecting the flow. O-23 excludes managed groups pending
+an approved evaluation order. Generic strict policies alone do not qualify.
 
 Evidence (read 2026-12-12): Terraform `aws_networkfirewall_firewall_policy` and
 `aws_networkfirewall_rule_group` documentation for provider 6.72.0; AWS Network

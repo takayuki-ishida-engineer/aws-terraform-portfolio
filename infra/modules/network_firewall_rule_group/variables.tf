@@ -77,3 +77,26 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "o23_reviewed_suffixes" {
+  description = "Null preserves generic rules. An empty set selects O-23 exact FQDNs only."
+  type        = set(string)
+  default     = null
+  nullable    = true
+  validation {
+    condition = var.o23_reviewed_suffixes == null ? true : try(
+      var.rule_order == "STRICT_ORDER" && var.target_types == toset(["TLS_SNI"]) &&
+      alltrue([for d in var.allowed_domains :
+        length(trimprefix(d, ".")) <= 253 &&
+        startswith(d, ".") == contains(var.o23_reviewed_suffixes, d)
+      ]) &&
+      alltrue([for d in var.o23_reviewed_suffixes : startswith(d, ".") && contains(var.allowed_domains, d)]) &&
+      var.capacity == floor(var.capacity) &&
+      length(var.home_net_cidrs) > 0 &&
+      alltrue([for c in var.home_net_cidrs :
+        can(cidrnetmask(c)) && cidrhost(c, 0) == split("/", c)[0] && tonumber(split("/", c)[1]) > 0
+      ]), false
+    )
+    error_message = "O-23 requires STRICT_ORDER with TLS_SNI only, the exact reviewed suffix set, whole capacity and canonical protected IPv4 HOME_NET."
+  }
+}

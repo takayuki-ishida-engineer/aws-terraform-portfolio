@@ -23,3 +23,11 @@ output "network_inspection" {
     inspection_active_azs     = module.network.inspection_active_azs
   }
 }
+
+output "network_inspection_candidate" {
+  description = "Scoped source candidate for future network-protection/egress handoff; not readiness."
+  value = merge(module.network.inspection_routing_candidate, {
+    interface_version = 1
+    scope = module.context.scope
+  })
+}
