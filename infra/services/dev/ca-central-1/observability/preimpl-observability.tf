@@ -162,7 +162,30 @@ variable "managed_grafana" {
   type = object({
     grafana_version          = string
     authentication_providers = optional(set(string), ["AWS_SSO"])
-    cloudwatch_read          = optional(bool, true)
+    cloudwatch_read          = bool
+    selection_reference = object({
+      interface_version = number
+      environment       = string
+      or                = map(string)
+      and               = map(bool)
+      optional          = map(bool)
+      sha256            = string
+    })
+    role_associations = optional(map(object({ user_ids = set(string), group_ids = set(string) })), {})
+    network_binding = object({
+      vpc_id     = string
+      account_id = string
+      region     = string
+      partition  = string
+      subnets    = map(object({ vpc_id = string, availability_zone_id = string, private = bool, available_ipv4 = number }))
+      security_groups = map(object({ vpc_id = string }))
+      workspace_endpoints = map(object({
+        vpc_id = string, service_name = string, endpoint_type = string, state = string, private_dns_enabled = bool
+      }))
+      aps_workspace_endpoint = object({
+        id = string, vpc_id = string, service_name = string, endpoint_type = string, state = string, private_dns_enabled = bool
+      })
+    })
     vpc_configuration        = object({ subnet_ids = set(string), security_group_ids = set(string) })
     network_access_vpce_ids  = set(string)
   })
@@ -170,6 +193,31 @@ variable "managed_grafana" {
   validation {
     condition     = var.managed_grafana == null
     error_message = "M2a draft only. managed_grafana must remain null pending authorization."
+  }
+  # V1 checks integrity only. Scope and authority require the trusted V2 handoff.
+  validation {
+    condition = var.managed_grafana == null ? true : try(
+      var.managed_grafana.selection_reference.interface_version == 1 &&
+      var.managed_grafana.selection_reference.environment == var.scope.environment &&
+      var.managed_grafana.selection_reference.or != null &&
+      var.managed_grafana.selection_reference.and != null &&
+      var.managed_grafana.selection_reference.optional != null &&
+      var.managed_grafana.selection_reference.and["prometheus_collector"] == true &&
+      var.managed_grafana.selection_reference.and["opentelemetry_adot"] != null &&
+      var.managed_grafana.selection_reference.or["visualization"] == "amazon_managed_grafana" &&
+      var.managed_grafana.selection_reference.or["metrics_storage"] == "amazon_managed_prometheus" &&
+      var.managed_grafana.cloudwatch_read != null &&
+      var.amp_query_identity == null &&
+      can(regex("^[0-9a-f]{64}$", var.managed_grafana.selection_reference.sha256)) &&
+      var.managed_grafana.selection_reference.sha256 == sha256(jsonencode({
+        interface_version = var.managed_grafana.selection_reference.interface_version
+        environment       = var.managed_grafana.selection_reference.environment
+        or                = var.managed_grafana.selection_reference.or
+        and               = var.managed_grafana.selection_reference.and
+        optional          = var.managed_grafana.selection_reference.optional
+      })), false
+    )
+    error_message = "Require a consistent v1 selection with Prometheus and explicit ADOT status in the root environment."
   }
 }
 
@@ -277,6 +325,9 @@ module "managed_grafana" {
   name_prefix              = local.preimpl_name_prefix
   grafana_version          = each.value.grafana_version
   authentication_providers = each.value.authentication_providers
+  metrics_storage          = each.value.selection_reference.or["metrics_storage"]
+  network_binding          = each.value.network_binding
+  role_associations        = each.value.role_associations
   amp_workspace_arns       = local.preimpl_amp_arn == null ? [] : [local.preimpl_amp_arn]
   cloudwatch_read          = each.value.cloudwatch_read
   vpc_configuration        = each.value.vpc_configuration
@@ -308,7 +359,7 @@ output "observability_units_candidate" {
     cloudwatch_observability_addon = { for k, m in module.cloudwatch_observability_addon : k => { addon_arn = m.addon_arn, instrumentation_annotations = m.instrumentation_annotations } }
     amp_ingest_identity            = { for k, m in module.amp_ingest_identity : k => { ingest_role_arn = m.ingest_role_arn, remote_write_url = m.remote_write_url, workspace_arn = m.workspace_arn, bindings = m.bindings } }
     amp_query_identity             = { for k, m in module.amp_query_identity : k => { query_role_arn = m.query_role_arn, association_id = m.association_id, workspace_arn = m.workspace_arn, query_url = m.query_url, binding = m.binding } }
-    managed_grafana                = { for k, m in module.managed_grafana : k => { workspace_id = m.workspace_id, workspace_endpoint = m.workspace_endpoint } }
+    managed_grafana                = { for k, m in module.managed_grafana : k => { workspace_id = m.workspace_id, workspace_endpoint = m.workspace_endpoint, workspace_arn = m.workspace_arn, workspace_url = m.workspace_url, role_arn = m.role_arn, query_workspace_arn = m.query_workspace_arn, query_url = m.query_url, binding = m.binding } }
     log_stream_forwarder           = { for k, m in module.log_stream_forwarder : k => { delivery_stream_arn = m.delivery_stream_arn } }
     log_analytics_collection       = { for k, m in module.log_analytics_collection : k => { collection_arn = m.collection_arn, collection_endpoint = m.collection_endpoint, vpc_endpoint_id = m.vpc_endpoint_id } }
   }

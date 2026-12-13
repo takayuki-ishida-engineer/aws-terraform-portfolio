@@ -94,7 +94,14 @@ solarwinds           = null
 # ai_writer_role, ai_embedding_model and ai_embedding_dimensions. Disabled capabilities
 # return null scalars and empty collections.
 # pagerduty: escalation list { delay_minutes, targets list { type, id } }; optional team_id.
-# grafana: metrics_source { kind, url, optional region }; optional sns_topic_arn.
+# Grafana source candidate only. Keep grafana null. Future nested field types:
+#   selection_reference = object({ interface_version = number, environment = string, or = map(string), and = map(bool), optional = map(bool), sha256 = string })
+#   target = object({ url = string, workspace_id = optional(string), workspace_arn = optional(string), role_arn = optional(string) })
+#   metrics_source = object({ kind = string, url = string, region = optional(string), workspace_arn = optional(string) })
+#   sns_topic_arn = optional(string)
+# Match target.url to endpoints.grafana_url. Managed IDs only for managed Grafana.
+# AMP requires region and workspace ARN. Local Service requires self-managed Grafana.
+# SNS stays null. Selected endpoints and external operator GRAFANA_AUTH are unverified.
 # solarwinds: optional notification_configuration_ids, alerts map.
 # Each alert: severity, metric_name, target_entity_types, aggregation_type,
 # threshold, duration; optional trigger_delay_s (300).

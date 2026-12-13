@@ -9,7 +9,7 @@ workspace (`infra/modules/managed_grafana`).
 | `grafana_folder` | `<project>-<env>`, the home of dashboards and rules |
 | `grafana_dashboard.application_slo` | Application SLO Dashboard in the existing environment folder, using the existing metrics data source |
 | `grafana_rule_group` | 5xx ratio and p95 latency of `<project>-sample-api`, from Istio standard metrics |
-| `grafana_contact_point` / `grafana_notification_policy` (optional) | SNS on the encrypted alarm topic, using the workspace credentials |
+| `grafana_contact_point` / `grafana_notification_policy` (optional) | Future encrypted alarm topic route, currently blocked |
 
 ## Effective configuration
 
@@ -20,13 +20,30 @@ workspace (`infra/modules/managed_grafana`).
 | No-data state | OK | Module Fixed | A scaled-to-zero DEV workload does not page |
 | Grouping | `alertname`, `environment`; wait 30 s, interval 5 min, repeat 4 h | Module Fixed | Grafana defaults with environment grouping |
 
-External inputs:
-- `GRAFANA_URL` and a service account token (`GRAFANA_AUTH`) in the operator
-  environment;
-- the AMP workspace URL and SNS topic ARN, from the observability root.
-  For `kind = amp`, `metrics_source.region` must match the Region in the workspace URL.
-  Both values are non-secret inputs. This source-level input contract leaves the
-  SigV4 connection NOT_VERIFIED.
+## Selected metrics source
+
+Project `visualization`, `metrics_storage` and `expected_scope` from trusted
+selection and scope metadata. The provider uses the selected endpoint and
+external operator `GRAFANA_AUTH`. Never place credentials in Terraform.
+
+| Visualization | Metrics storage | Single datasource |
+| --- | --- | --- |
+| Self-managed | Local Prometheus | Same-cluster Service with explicit port, no AMP identity |
+| Self-managed | AMP | AMP plugin with the B07C-1 query identity |
+| Amazon Managed Grafana | AMP | AMP plugin with the AWS workspace role |
+| Amazon Managed Grafana | Local Prometheus | BLOCKED_PRIVATE_PROMETHEUS_ROUTE pending approved private TLS routing and implementation |
+
+AMP requires the selected workspace ARN, matching region and exact query URL.
+Use default authentication and POST. No local buffer fallback, CloudWatch
+substitution, static credentials or competing Helm provisioning. B10 must
+attest same-generation endpoint provenance and cluster membership. B11 must
+verify provider 5.2.0, application, plugin, credential chain and API support.
+ADOT-only ingestion remains blocked.
+
+Keep `sns_topic_arn` null (SNS_NOTIFICATION_BINDING_PENDING). Require a
+separately approved same-scope topic, KMS key, publisher, topic and key
+permissions and exclusive PagerDuty/BMC/Alertmanager routing. Existing SNS
+addresses remain reserved. No delivery, deletion or migration is authorized.
 
 ## Application SLO Dashboard
 

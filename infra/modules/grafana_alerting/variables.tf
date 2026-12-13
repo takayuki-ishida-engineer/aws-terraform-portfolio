@@ -18,34 +18,52 @@ variable "environment" {
   }
 }
 
-variable "metrics_source" {
-  description = "Required Prometheus source. kind amp: the AMP workspace query URL (https://aps-workspaces.<region>.amazonaws.com/workspaces/<id>) read with SigV4 through the Grafana workspace role (no key; the AMP plugin type is required for role assumption). kind in_cluster: the in-cluster Prometheus service URL (self-managed Grafana in the same cluster)."
-  type = object({
-    kind   = string
-    url    = string
-    region = optional(string)
-  })
-  nullable = false
+variable "expected_scope" {
+  description = "Explicit workload scope; must match the environment and selected AMP scope."
+  type        = object({ environment = string, partition = string, region = string, account_id = string })
+  nullable    = false
   validation {
-    condition     = (var.metrics_source.kind == "amp" && can(regex("^https://aps-workspaces\\.[a-z0-9-]+\\.amazonaws\\.com/workspaces/ws-[a-z0-9-]+/?$", var.metrics_source.url)) && var.metrics_source.region != null) || (var.metrics_source.kind == "in_cluster" && can(regex("^https?://[a-z0-9.-]+\\.svc(\\.cluster\\.local)?(:[0-9]+)?(/.*)?$", var.metrics_source.url)))
-    error_message = "metrics_source must be an AMP workspace URL with region (kind amp) or an in-cluster service URL (kind in_cluster)."
-  }
-  validation {
-    condition = var.metrics_source.kind != "amp" ? true : try(
-      regex("^https://aps-workspaces\\.([a-z0-9-]+)\\.amazonaws\\.com/workspaces/ws-[a-z0-9-]+/?$", var.metrics_source.url)[0] == var.metrics_source.region,
-      false
-    )
-    error_message = "AMP metrics_source.region must match the Region in the AMP workspace URL."
+    condition     = try(var.expected_scope.environment == var.environment && contains(["dev", "stg", "prod"], var.expected_scope.environment) && var.expected_scope.partition == "aws" && var.expected_scope.region == "ca-central-1" && can(regex("^[0-9]{12}$", var.expected_scope.account_id)) && var.expected_scope.account_id != "000000000000", false)
+    error_message = "Expected scope must identify dev/stg/prod, aws, ca-central-1 and an explicit 12-digit account."
   }
 }
 
+variable "visualization" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = contains(["self_managed_grafana", "amazon_managed_grafana"], var.visualization)
+    error_message = "Require a canonical Grafana visualization."
+  }
+}
+
+variable "metrics_storage" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = contains(["self_managed_prometheus", "amazon_managed_prometheus"], var.metrics_storage)
+    error_message = "Require a canonical Prometheus metrics backend."
+  }
+}
+
+variable "metrics_source" {
+  description = "Selected same-scope AMP query endpoint or same-cluster Prometheus Service."
+  type = object({
+    kind          = string
+    url           = string
+    region        = optional(string)
+    workspace_arn = optional(string)
+  })
+  nullable = false
+}
+
 variable "sns_topic_arn" {
-  description = "Optional SNS topic for notifications (Amazon Managed Grafana publishes with its workspace role; the topic is the encrypted alarm topic of the observability root). null keeps notifications on the Grafana default contact point."
+  description = "Reserved for a separately approved notification binding."
   type        = string
   default     = null
   validation {
-    condition     = var.sns_topic_arn == null || can(regex("^arn:aws:sns:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]{1,256}$", var.sns_topic_arn))
-    error_message = "sns_topic_arn must be an SNS topic ARN."
+    condition     = var.sns_topic_arn == null
+    error_message = "SNS_NOTIFICATION_BINDING_PENDING: publishing and route ownership require separate approval."
   }
 }
 

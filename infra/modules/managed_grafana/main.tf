@@ -2,7 +2,7 @@
 # amazon_managed_grafana [ALT]. Used only when visualization = amazon_managed_grafana;
 # the self-managed Grafana add-on stays the baseline.
 #
-# Private by construction: VPC configuration is required and network access control
+# Private access candidate: VPC configuration is required and network access control
 # admits only the listed interface VPC endpoints. Customer-managed role with
 # read/query permissions for the selected data sources only.
 
@@ -12,8 +12,9 @@ locals {
     role      = "${var.name_prefix}-role-grafana"
     policy    = "${var.name_prefix}-policy-grafana"
   }
-  amp_enabled  = length(var.amp_workspace_arns) > 0
-  data_sources = concat(local.amp_enabled ? ["PROMETHEUS"] : [], var.cloudwatch_read ? ["CLOUDWATCH"] : [])
+  data_sources = concat(["PROMETHEUS"], var.cloudwatch_read ? ["CLOUDWATCH"] : [])
+  query_workspace_arn = one(var.amp_workspace_arns)
+  query_url = "https://aps-workspaces.${var.expected_scope.region}.amazonaws.com/workspaces/${split("/", local.query_workspace_arn)[1]}"
 }
 
 resource "aws_iam_role" "workspace" {
@@ -24,10 +25,17 @@ resource "aws_iam_role" "workspace" {
     Principal = { Service = "grafana.amazonaws.com" }
     Condition = {
       StringEquals = { "aws:SourceAccount" = var.expected_scope.account_id }
-      ArnLike      = { "aws:SourceArn" = "arn:aws:grafana:${var.expected_scope.region}:${var.expected_scope.account_id}:/workspaces/*" }
+      ArnLike      = { "aws:SourceArn" = "arn:${var.expected_scope.partition}:grafana:${var.expected_scope.region}:${var.expected_scope.account_id}:/workspaces/*" }
     }
   }] })
   tags = merge(var.tags, { Name = local.names.role, service = "role" })
+
+  lifecycle {
+    precondition {
+      condition     = length(local.names.role) <= 64 && length(local.names.policy) <= 128
+      error_message = "Generated workspace role and policy names must fit IAM limits."
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "workspace" {
@@ -35,14 +43,13 @@ resource "aws_iam_role_policy" "workspace" {
   name  = local.names.policy
   role  = aws_iam_role.workspace.name
   policy = jsonencode({ Version = "2012-10-17", Statement = concat(
-    local.amp_enabled ? [{
+    [{
       Sid      = "QuerySelectedPrometheusWorkspaces"
       Effect   = "Allow"
       Action   = ["aps:DescribeWorkspace", "aps:QueryMetrics", "aps:GetSeries", "aps:GetLabels", "aps:GetMetricMetadata"]
-      Resource = sort(tolist(var.amp_workspace_arns))
-    }] : [],
-    # CloudWatch metric and Logs Insights read APIs do not support resource-level
-    # scoping for these actions; the statement is bounded to the Region.
+      Resource = local.query_workspace_arn
+    }],
+    # Regional wildcard pending B11 action and log-group scope review.
     var.cloudwatch_read ? [{
       Sid    = "RegionalCloudWatchRead"
       Effect = "Allow"
@@ -77,5 +84,14 @@ resource "aws_grafana_workspace" "this" {
     vpce_ids        = sort(tolist(var.network_access_vpce_ids))
   }
 
+  depends_on = [aws_iam_role_policy.workspace]
   tags = merge(var.tags, { Name = local.names.workspace, service = "grafana" })
+}
+
+resource "aws_grafana_role_association" "workspace" {
+  for_each     = var.role_associations
+  workspace_id = aws_grafana_workspace.this.id
+  role         = each.key
+  user_ids     = each.value.user_ids
+  group_ids    = each.value.group_ids
 }

@@ -315,10 +315,25 @@ variable "pagerduty" {
 variable "grafana" {
   description = "Grafana data source, folder and alert rules (infra/modules/grafana_alerting)."
   type = object({
+    selection_reference = object({
+      interface_version = number
+      environment       = string
+      or                = map(string)
+      and               = map(bool)
+      optional          = map(bool)
+      sha256            = string
+    })
+    target = object({
+      url           = string
+      workspace_id  = optional(string)
+      workspace_arn = optional(string)
+      role_arn      = optional(string)
+    })
     metrics_source = object({
-      kind   = string
-      url    = string
-      region = optional(string)
+      kind          = string
+      url           = string
+      region        = optional(string)
+      workspace_arn = optional(string)
     })
     sns_topic_arn = optional(string)
   })
@@ -330,6 +345,72 @@ variable "grafana" {
   validation {
     condition     = var.grafana == null ? true : var.endpoints.grafana_url != null
     error_message = "grafana requires an explicit endpoints.grafana_url."
+  }
+  # V1 checks integrity only. Scope and authority require the trusted V2 handoff.
+  validation {
+    condition = var.grafana == null ? true : try(
+      var.grafana.selection_reference.interface_version == 1 &&
+      var.grafana.selection_reference.environment == local.environment &&
+      var.grafana.selection_reference.or != null &&
+      var.grafana.selection_reference.and != null &&
+      var.grafana.selection_reference.optional != null &&
+      var.grafana.selection_reference.and["prometheus_collector"] == true &&
+      var.grafana.selection_reference.and["opentelemetry_adot"] != null &&
+      contains(["amazon_managed_grafana", "self_managed_grafana"], var.grafana.selection_reference.or["visualization"]) &&
+      var.aws_account_id != "000000000000" &&
+      can(regex("^[0-9a-f]{64}$", var.grafana.selection_reference.sha256)) &&
+      var.grafana.selection_reference.sha256 == sha256(jsonencode({
+        interface_version = var.grafana.selection_reference.interface_version
+        environment       = var.grafana.selection_reference.environment
+        or                = var.grafana.selection_reference.or
+        and               = var.grafana.selection_reference.and
+        optional          = var.grafana.selection_reference.optional
+      })), false
+    )
+    error_message = "Require a consistent v1 selection with Prometheus and explicit ADOT status in the root environment."
+  }
+  validation {
+    condition = var.grafana == null ? true : try(
+      var.grafana.selection_reference.or["metrics_storage"] == "amazon_managed_prometheus" ? (
+        var.grafana.metrics_source.kind == "amp" &&
+        var.grafana.metrics_source.region == local.region &&
+        can(regex("^arn:aws:aps:${local.region}:${var.aws_account_id}:workspace/ws-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.grafana.metrics_source.workspace_arn)) &&
+        trimsuffix(var.grafana.metrics_source.url, "/") == "https://aps-workspaces.${local.region}.amazonaws.com/workspaces/${split("/", var.grafana.metrics_source.workspace_arn)[1]}"
+      ) : (
+        var.grafana.selection_reference.or["metrics_storage"] == "self_managed_prometheus" &&
+        var.grafana.selection_reference.or["visualization"] == "self_managed_grafana" &&
+        var.grafana.metrics_source.kind == "in_cluster" && var.grafana.metrics_source.region == null && var.grafana.metrics_source.workspace_arn == null &&
+        can(regex("^https?://[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?[.][a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?[.]svc([.]cluster[.]local)?:[0-9]{1,5}$", var.grafana.metrics_source.url)) &&
+        tonumber(split(":", var.grafana.metrics_source.url)[2]) >= 1 && tonumber(split(":", var.grafana.metrics_source.url)[2]) <= 65535
+      ), false
+    )
+    error_message = "Require the selected AMP query binding or a local Service with self-managed Grafana only (BLOCKED_PRIVATE_PROMETHEUS_ROUTE)."
+  }
+  validation {
+    condition = var.grafana == null ? true : try(
+      var.grafana.target.url == var.endpoints.grafana_url &&
+      (var.grafana.selection_reference.or["visualization"] == "amazon_managed_grafana" ? (
+        can(regex("^g-[0-9a-f]{10}$", var.grafana.target.workspace_id)) &&
+        var.grafana.target.workspace_arn == "arn:aws:grafana:${local.region}:${var.aws_account_id}:/workspaces/${var.grafana.target.workspace_id}" &&
+        var.grafana.target.role_arn == "arn:aws:iam::${var.aws_account_id}:role/${var.project}-${local.environment}-role-grafana" &&
+        trimsuffix(var.grafana.target.url, "/") == "https://${var.grafana.target.workspace_id}.grafana-workspace.${local.region}.amazonaws.com"
+      ) : (
+        var.grafana.target.workspace_id == null && var.grafana.target.workspace_arn == null &&
+        var.grafana.target.role_arn == null &&
+        can(regex("^https://[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?([.][a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*(:[0-9]{1,5})?/?$", var.grafana.target.url)) &&
+        !can(regex("[.]grafana-workspace[.]", var.grafana.target.url)) &&
+        !can(regex("^https://(localhost|[0-9.]+)(:|/|$)", var.grafana.target.url)) &&
+        (length(split(":", var.grafana.target.url)) == 2 ? true : (
+          tonumber(split(":", trimsuffix(var.grafana.target.url, "/"))[2]) >= 1 &&
+          tonumber(split(":", trimsuffix(var.grafana.target.url, "/"))[2]) <= 65535
+        ))
+      )), false
+    )
+    error_message = "Grafana requires the exact producer HTTPS base URL and only the identifiers of the selected visualization."
+  }
+  validation {
+    condition     = var.grafana == null ? true : var.grafana.sns_topic_arn == null
+    error_message = "SNS_NOTIFICATION_BINDING_PENDING: keep the notification topic null."
   }
 }
 
@@ -624,6 +705,14 @@ module "grafana" {
 
   project        = var.project
   environment    = local.environment
+  visualization   = each.value.selection_reference.or["visualization"]
+  metrics_storage = each.value.selection_reference.or["metrics_storage"]
+  expected_scope = {
+    environment = local.environment
+    partition   = "aws"
+    region      = local.region
+    account_id  = var.aws_account_id
+  }
   metrics_source = each.value.metrics_source
   sns_topic_arn  = each.value.sns_topic_arn
 }

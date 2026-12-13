@@ -18,7 +18,7 @@ provider was contacted in pass 11.
 | `splunk_platform` | `splunk_platform_config` | indexes (logs 90 d, security 365 d), search-only analyst role without inherited roles, optional saved searches. Other role assignments can broaden access. Native ES correlation searches remain unimplemented | none |
 | `elastic` | `elastic_stack_config` | Independent log, security and vector search contracts | none |
 | `pagerduty` | `pagerduty_service` | escalation policy, service | none |
-| `grafana` | `grafana_alerting` | data source, folder, Application SLO Dashboard, rule group, optional SNS contact point | none |
+| `grafana` | `grafana_alerting` | data source, folder, Application SLO Dashboard, rule group, SNS blocked | none |
 | `solarwinds` | `solarwinds_observability_config` | `alerts` (Root Override, default `{}`), with metric names from the external tenant metric catalog | none |
 
 SonarQube (Web API, `cicd/sonarqube/configure_project.py`), Vault
@@ -132,7 +132,7 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 | `elastic` | `null` | Root Override | Defaults to `logs_enabled = true`, `security_detections = false`, `security_retention_days = 365`, `ai_search = null` and both external sets empty |
 | `elastic.ilm_attachment_template_names` | Empty set | Root default | Only approved existing external log templates dedicated to this project and environment. Confirm ownership, `@custom` reference and lifecycle compatibility before setting names. The output lists configured names only and cannot establish effective retention. See the [module README](../../../../modules/elastic_stack_config/README.md) |
 | `pagerduty` | `null` | Root Override | Requires an `escalation` list with `delay_minutes` and `targets` per step. Each target requires `type` and `id`. Optional `team_id = null` |
-| `grafana` | `null` | Root Override | Requires `metrics_source` with `kind` and `url`. Optional `metrics_source.region = null`, `sns_topic_arn = null` |
+| `grafana` | `null` | Root Override | M2a null only. Future Grafana contract below |
 | `solarwinds` | `null` | Root Override | Both fields optional. `notification_configuration_ids = []`, `alerts = {}` |
 | `solarwinds.alerts[name]` | `trigger_delay_s = 300` | Root default | Each entry requires `severity`, `metric_name`, `target_entity_types`, `aggregation_type`, `threshold` and `duration`. Delay is optional |
 
@@ -237,3 +237,32 @@ under M2a. B09/B10 bind one SIEM and verified Handoff, without fanout or
 fallback. Require approved separation across shared accounts and regions.
 No overlapping CloudTrail or CloudWatch Logs delivery. Deduplicate notifications
 and records separately. AWS native security and retention remain independent.
+
+## Grafana candidate
+
+Keep `grafana = null`. Future nested fields only:
+
+```hcl
+selection_reference = object({ interface_version = number, environment = string, or = map(string), and = map(bool), optional = map(bool), sha256 = string })
+target = object({ url = string, workspace_id = optional(string), workspace_arn = optional(string), role_arn = optional(string) })
+metrics_source = object({ kind = string, url = string, region = optional(string), workspace_arn = optional(string) })
+sns_topic_arn = optional(string)
+```
+
+B09 derives both selections and requires Prometheus collection and an explicit
+ADOT boolean. The V1 document hash checks integrity only. B10 must independently
+verify the same V2 scope, generation, digest, producer outputs and private
+connectivity, including the actual account and selected metrics endpoint.
+
+Match `target.url` exactly to `endpoints.grafana_url`. Managed Grafana
+requires the scoped workspace ID, ARN, workspace role ARN and HTTPS workspace
+base URL. Self-managed Grafana requires an approved private HTTPS base URL
+without managed identifiers. DNS syntax cannot prove privacy. No redirects.
+For AMP use kind `amp`, exact workspace ARN, region and query URL. Only
+self-managed Grafana can use `in_cluster` with the reviewed same-cluster
+Service URL and port, omitting region and ARN. Keep SNS null.
+
+Require reachable authenticated endpoints and independently reviewed operator
+token custody and rotation before configuration. Provider authentication
+through external `GRAFANA_AUTH`, plugin compatibility and selected endpoints
+remain unverified. The existing Grafana modules retain sole ownership.

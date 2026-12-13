@@ -9,30 +9,51 @@
 # - Folder and a Grafana-managed rule group on Istio standard metrics
 #   (istio_requests_total, istio_request_duration_milliseconds_bucket), which every
 #   meshed workload exposes, so the rules need no application-specific metric.
-# - Contact point and notification policy: SNS with the workspace credentials when a
-#   topic is given (no access key).
-# The provider authenticates with a service account token from the operator
-# environment (GRAFANA_URL, GRAFANA_AUTH); no token is created here (the Grafana and
-# Amazon Managed Grafana token resources would put it in state).
+# - SNS resources remain gated pending authorization. Provider authentication
+#   stays outside Terraform through GRAFANA_AUTH.
 # =============================================================================
 
 locals {
   name     = "${var.project}-${var.environment}"
-  amp      = var.metrics_source.kind == "amp"
+  amp      = var.metrics_storage == "amazon_managed_prometheus"
 }
 
 resource "grafana_data_source" "metrics" {
   name = "${local.name}-metrics"
   type = local.amp ? "grafana-amazonprometheus-datasource" : "prometheus"
-  url  = var.metrics_source.url
+  url  = local.amp ? trimsuffix(var.metrics_source.url, "/") : var.metrics_source.url
 
   json_data_encoded = jsonencode(local.amp ? {
     httpMethod    = "POST"
     authType      = "default"
-    defaultRegion = var.metrics_source.region
+    defaultRegion = var.expected_scope.region
     } : {
     httpMethod = "POST"
   })
+
+  lifecycle {
+    precondition {
+      condition     = local.amp || var.visualization == "self_managed_grafana"
+      error_message = "BLOCKED_PRIVATE_PROMETHEUS_ROUTE: managed Grafana requires AMP."
+    }
+    precondition {
+      condition = try(
+        var.metrics_storage == "amazon_managed_prometheus" ? (
+        var.metrics_source.kind == "amp" &&
+        var.metrics_source.region == var.expected_scope.region &&
+        can(regex("^arn:aws:aps:${var.expected_scope.region}:${var.expected_scope.account_id}:workspace/ws-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.metrics_source.workspace_arn)) &&
+        trimsuffix(var.metrics_source.url, "/") == "https://aps-workspaces.${var.expected_scope.region}.amazonaws.com/workspaces/${split("/", var.metrics_source.workspace_arn)[1]}"
+      ) : (
+        var.metrics_storage == "self_managed_prometheus" &&
+        var.visualization == "self_managed_grafana" &&
+        var.metrics_source.kind == "in_cluster" && var.metrics_source.region == null && var.metrics_source.workspace_arn == null &&
+        can(regex("^https?://[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?[.][a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?[.]svc([.]cluster[.]local)?:[0-9]{1,5}$", var.metrics_source.url)) &&
+        tonumber(split(":", var.metrics_source.url)[2]) >= 1 && tonumber(split(":", var.metrics_source.url)[2]) <= 65535
+      ), false
+      )
+      error_message = "Metrics source must match the selected backend, exact AMP scope and query URL or approved in-cluster Service syntax."
+    }
+  }
 }
 
 resource "grafana_contact_point" "sns" {
