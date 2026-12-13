@@ -63,3 +63,48 @@ Vendor contracts and tenants, the per-site Datadog and Dynatrace AWS principals,
 New Relic and Sumo Logic account IDs, PagerDuty schedule IDs, and the provider lock
 file (protected-file candidate). Metric names, attribute paths and query syntax in the
 modules are NOT_VERIFIED against a live tenant.
+
+## Root inputs
+
+[local.auto.tfvars.example](local.auto.tfvars.example) is a template that
+Terraform does not load automatically. Only after separate Owner approval,
+supply non-secret replacements in this directory's untracked `local.auto.tfvars`.
+Never commit real environment values or secrets.
+
+| Input | Effective value or default | Source | Replacement or constraint |
+| --- | --- | --- | --- |
+| `project` | `project` | Root Override | DUMMY / EXTERNAL INPUT. Approved project name |
+| `aws_account_id` | `000000000000` | Root Override | DUMMY / EXTERNAL INPUT. Sole allowed AWS account |
+| `endpoints` | `{}` | Root default | Optional fields below accept non-secret external inputs |
+| `endpoints.datadog_api_url` | `null` | Root default | Explicit HTTPS URL required for Datadog |
+| `endpoints.newrelic_region` | `null` | Root default | Explicit `US` or `EU` required for New Relic |
+| `endpoints.signalfx_api_url` | `null` | Root default | HTTPS API URL |
+| `endpoints.dynatrace_env_url` | `null` | Root default | HTTPS environment URL |
+| `endpoints.sumologic_deployment` | `null` | Root default | Tenant deployment identifier |
+| `endpoints.splunk_management` | `null` | Root default | HTTPS management URL |
+| `endpoints.elasticsearch_url` | `null` | Root default | HTTPS Elasticsearch URL |
+| `endpoints.elastic_ca_file` | `null` | Root default | Local CA file path |
+| `endpoints.kibana_url` | `null` | Root default | HTTPS Kibana URL |
+| `endpoints.grafana_url` | `null` | Root default | HTTPS Grafana URL |
+
+M2a requires all ten vendor blocks to remain `null`. Required fields below
+apply only inside a future authorized block. Optional field values shown
+are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
+
+| Input | Effective value or default | Source | Replacement or constraint |
+| --- | --- | --- | --- |
+| `datadog` | `null` | Root Override | Requires `datadog_principal_arns`, `service_name` and the site URL above. Optional `notify = []`, `cspm = false`, `cloud_siem = false` |
+| `newrelic` | `null` | Root Override | Requires `account_id`, `app_name` and the region above. Optional `runbook_url = null` |
+| `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
+| `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
+| `sumologic` | `null` | Root Override | Requires `account_id` and `cloudtrail` with `bucket_arn`, `prefix` and `kms_key_arn`. Optional `notify_emails = []` |
+| `splunk_platform` | `null` | Root Override | All optional. `security_detections = false`, `alert_emails = []` |
+| `elastic` | `null` | Root Override | Only field is optional, `security_detections = false` |
+| `pagerduty` | `null` | Root Override | Requires an `escalation` list with `delay_minutes` and `targets` per step. Each target requires `type` and `id`. Optional `team_id = null` |
+| `grafana` | `null` | Root Override | Requires `metrics_source` with `kind` and `url`. Optional `metrics_source.region = null`, `sns_topic_arn = null` |
+| `solarwinds` | `null` | Root Override | Both fields optional. `notification_configuration_ids = []`, `alerts = {}` |
+| `solarwinds.alerts[name]` | `trigger_delay_s = 300` | Root default | Each entry requires `severity`, `metric_name`, `target_entity_types`, `aggregation_type`, `threshold` and `duration`. Delay is optional |
+
+See each listed vendor module's README under `infra/modules/` for module
+settings. Provider internal defaults, configuration of unselected providers,
+tenant metrics and schema compatibility remain NOT_VERIFIED.

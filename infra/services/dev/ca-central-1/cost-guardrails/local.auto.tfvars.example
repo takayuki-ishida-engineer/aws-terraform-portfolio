@@ -1,0 +1,27 @@
+# Example only. This file is not automatically loaded by Terraform.
+# DUMMY / EXTERNAL INPUT: replace only in an untracked local.auto.tfvars
+# under separate Owner authorization. Never commit real credentials or secrets.
+# Keep candidate inputs null. Non-null examples are illustrative only and do not
+# authorize activation, provider access, plan, apply or any real operation.
+
+project         = "project" # DUMMY / EXTERNAL INPUT
+aws_account_id  = "123456789012" # DUMMY: retain existing committed convention
+cost_guardrails = null # SECURITY GATE: separate authorization required
+
+# Illustrative values copied from the existing commented tfvars example;
+# they are NOT an approved budget or actual notification destination.
+# cost_guardrails = {
+#   monthly_budget = {
+#     limit_usd = 100
+#     tag_filter = { key = "project", value = "project" }
+#     # notifications = [...] # optional type/threshold_percent entries
+#   }
+#   anomaly = {
+#     total_impact_usd = 20
+#     # email_frequency = "<approved-frequency>" # optional
+#   }
+#   notification = {
+#     email_addresses = ["operator@example.invalid"]
+#     # sns_topic_arn = "<approved-sns-topic-arn>" # optional
+#   }
+# }

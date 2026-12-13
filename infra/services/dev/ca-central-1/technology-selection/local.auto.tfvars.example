@@ -1,0 +1,30 @@
+# Example only. This file is not automatically loaded by Terraform.
+# DUMMY / EXTERNAL INPUT: replace only in an untracked local.auto.tfvars
+# under separate Owner authorization. Never commit real credentials or secrets.
+# Keep candidate inputs null. Non-null examples are illustrative only and do not
+# authorize activation, provider access, plan, apply or any real operation.
+
+# This is an override example, not another canonical selection source.
+# The committed terraform.tfvars and module defaults remain unchanged.
+# To override a selection later, use only the allowed values documented in
+# terraform.tfvars. The example matches the current committed DEV values.
+apm                     = null
+log_analytics           = null
+gitops                  = null
+artifact_registry       = null
+event_streaming         = null
+metrics_storage         = null
+visualization           = null
+secrets_management      = null
+relational_database     = null
+ai_search               = null
+siem                    = null
+opentelemetry_adot      = true
+prometheus_collector    = true
+kustomize               = false
+sonarqube               = false
+trivy                   = true
+pagerduty               = false
+vault_dynamic_credentials = false
+solarwinds_observability   = false
+bmc_helix                  = false

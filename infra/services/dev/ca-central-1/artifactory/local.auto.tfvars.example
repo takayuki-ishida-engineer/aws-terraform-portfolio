@@ -1,0 +1,28 @@
+# Example only. This file is not automatically loaded by Terraform.
+# DUMMY / EXTERNAL INPUT: replace only in an untracked local.auto.tfvars
+# under separate Owner authorization. Never commit real credentials or secrets.
+# Keep candidate inputs null. Non-null examples are illustrative only and do not
+# authorize activation, provider access, plan, apply or any real operation.
+
+project                   = "project" # DUMMY / EXTERNAL INPUT
+artifactory_url           = "https://artifactory.invalid" # DUMMY / EXTERNAL INPUT
+artifactory_repositories  = null # SECURITY GATE: M2a
+artifactory_oidc          = null # SECURITY GATE: M2a; requires repositories
+
+# Credential: JFROG_ACCESS_TOKEN in the operator environment only.
+# Future authorized repository candidate (do not uncomment now):
+# artifactory_repositories = {
+#   upstream_registry_url = null
+#   tag_retention         = 10
+#   max_unique_tags       = 50
+#   xray_index            = false
+# }
+# Future authorized OIDC candidate:
+# artifactory_oidc = {
+#   github_repository = "<owner>/<repository>" # EXTERNAL INPUT
+#   cluster_oidc = { # optional; exact issuer, audience and subject from cluster contract
+#     issuer_url = "https://issuer.example.invalid"
+#     audience   = "<audience>"
+#     subject    = "<subject>"
+#   }
+# }

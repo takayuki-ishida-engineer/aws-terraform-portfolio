@@ -1,0 +1,32 @@
+# Example only. This file is not automatically loaded by Terraform.
+# DUMMY / EXTERNAL INPUT: replace only in an untracked local.auto.tfvars
+# under separate Owner authorization. Never commit real credentials or secrets.
+# Keep candidate inputs null. Non-null examples are illustrative only and do not
+# authorize activation, provider access, plan, apply or any real operation.
+
+project               = "project" # DUMMY / EXTERNAL INPUT
+vault_address         = "https://vault.invalid:8200" # DUMMY / EXTERNAL INPUT
+vault_ca_cert_file    = null # EXTERNAL INPUT: approved local CA bundle path
+vault_platform_config = null # SECURITY GATE: M2a
+# VAULT_TOKEN belongs only in the operator environment.
+
+# Future authorized configuration (structure only):
+# vault_platform_config = {
+#   applications = {
+#     "project-app" = { service_account = "project-application" }
+#   }
+#   token_ttl_seconds = 3600
+#   raft_snapshot = true
+#   # database_secrets = { # optional; requires approved database contract
+#   #   connection_name = "<connection-name>"
+#   #   roles = {
+#   #     "<role-name>" = {
+#   #       application           = "project-app"
+#   #       creation_statements   = ["<approved-statement>"]
+#   #       revocation_statements = []
+#   #       default_ttl           = 3600
+#   #       max_ttl               = 14400
+#   #     }
+#   #   }
+#   # }
+# }

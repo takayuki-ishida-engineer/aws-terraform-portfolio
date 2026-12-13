@@ -1,0 +1,47 @@
+# Example only. This file is not automatically loaded by Terraform.
+# DUMMY / EXTERNAL INPUT: replace only in an untracked local.auto.tfvars
+# under separate Owner authorization. Never commit real credentials or secrets.
+# Keep candidate inputs null. Non-null examples are illustrative only and do not
+# authorize activation, provider access, plan, apply or any real operation.
+
+project        = "project" # DUMMY / EXTERNAL INPUT
+aws_account_id = "000000000000" # DUMMY / EXTERNAL INPUT
+endpoints = {
+  # All endpoint fields are optional and intentionally unset.
+  # datadog_api_url      = "https://datadog.example.invalid"
+  # newrelic_region      = "<US or EU>"
+  # signalfx_api_url     = "https://signalfx.example.invalid"
+  # dynatrace_env_url    = "https://dynatrace.example.invalid"
+  # sumologic_deployment = "<deployment>"
+  # splunk_management   = "https://splunk.example.invalid"
+  # elasticsearch_url   = "https://elastic.example.invalid"
+  # elastic_ca_file     = "<local-ca-file>"
+  # kibana_url          = "https://kibana.example.invalid"
+  # grafana_url         = "https://grafana.example.invalid"
+}
+# SECURITY GATE: all candidate blocks must remain null (M2a).
+datadog              = null
+newrelic             = null
+splunk_observability = null
+dynatrace            = null
+sumologic            = null
+splunk_platform      = null
+elastic              = null
+pagerduty            = null
+grafana              = null
+solarwinds           = null
+
+# Future inputs (not authorized; names/types follow main.tf):
+# datadog: datadog_principal_arns, service_name; optional notify, cspm, cloud_siem.
+# newrelic: account_id, app_name; optional runbook_url.
+# splunk_observability: service_name; optional notifications.
+# dynatrace: dynatrace_principal_arns.
+# sumologic: account_id, cloudtrail { bucket_arn, prefix, kms_key_arn }; optional notify_emails.
+# splunk_platform: optional security_detections, alert_emails.
+# elastic: optional security_detections.
+# pagerduty: escalation list { delay_minutes, targets list { type, id } }; optional team_id.
+# grafana: metrics_source { kind, url, optional region }; optional sns_topic_arn.
+# solarwinds: optional notification_configuration_ids, alerts map.
+# Each alert: severity, metric_name, target_entity_types, aggregation_type,
+# threshold, duration; optional trigger_delay_s (300).
+# Never place provider credentials, integration keys or tokens in this file.

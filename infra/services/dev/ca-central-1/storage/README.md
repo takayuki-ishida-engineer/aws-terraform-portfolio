@@ -51,10 +51,25 @@ consumer:
 No consumer reads this root's State. The values go into each consumer's untracked
 `local.auto.tfvars` once that consumer's activation is approved.
 
-## Inputs
+## Root inputs
 
-- `project` and `aws_account_id` (placeholders here; real values only in local files).
-- `s3_inventory`:
-  - KMS key ARNs for the `data`, `audit` and `artifact` key purposes;
-  - optional trail and Config source ARNs;
-  - optional reader and writer role ARNs per purpose.
+[local.auto.tfvars.example](local.auto.tfvars.example) is a template. Terraform
+does not load it automatically. Only after separate Owner authorization,
+place approved non-secret overrides in this directory's untracked
+`local.auto.tfvars`. Never commit real environment values or secrets.
+
+| Input | Effective value or default | Source | Replacement or constraint |
+| --- | --- | --- | --- |
+| `project` | `project` | Root Override | DUMMY / EXTERNAL INPUT. Replace with the approved project name |
+| `aws_account_id` | `123456789012` | Root Override | DUMMY / EXTERNAL INPUT. Use the approved DEV account |
+| `s3_inventory` | `null` | Root Override | Keep disabled pending separate approval |
+| `s3_inventory.kms_key_arns` | Required | EXTERNAL INPUT | All three key ARNs (`data`, `audit`, `artifact`) must come from the KMS root |
+| `s3_inventory.trail_arns` | `[]` | Root default | Optional CloudTrail source ARN list |
+| `s3_inventory.config_source_arns` | `[]` | Root default | Optional AWS Config source ARN list |
+| `s3_inventory.access` | `{}` | Root default | Optional map keyed by bucket purpose |
+| `access[purpose].readers` | Empty set | Root default | Optional same-account reader role ARNs |
+| `access[purpose].writers` | Empty set | Root default | Optional same-account writer role ARNs |
+
+The key and consumer handoffs remain incomplete. The example shows a future
+manual input format only. Keeping `s3_inventory` null is an operational rule.
+Terraform validation does not enforce a null-only value (F-GATE-01 remains open).

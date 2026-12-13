@@ -55,6 +55,10 @@ variable "artifactory_oidc" {
     condition     = var.artifactory_oidc == null
     error_message = "M2a draft only. artifactory_oidc must remain null pending authorization."
   }
+  validation {
+    condition     = var.artifactory_oidc == null || var.artifactory_repositories != null
+    error_message = "artifactory_oidc requires artifactory_repositories."
+  }
 }
 
 provider "artifactory" {
