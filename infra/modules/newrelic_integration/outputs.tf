@@ -10,5 +10,5 @@ output "linked_account_id" {
 
 output "alert_policy_id" {
   description = "Alert policy of this environment. Notification workflows attach to it in New Relic (destinations hold vendor keys and are configured there)."
-  value       = newrelic_alert_policy.this.id
+  value       = module.config.alert_policy_id
 }

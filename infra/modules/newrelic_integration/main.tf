@@ -9,10 +9,9 @@
 # polled services) plus the shared data-plane deny, instead of ReadOnlyAccess, which
 # would include object and item reads.
 #
-# Metric collection mode is PULL (API polling). PUSH (CloudWatch metric streams)
-# needs a Firehose delivery stream carrying the New Relic license key, a secret that
-# would sit in the delivery stream configuration and Terraform state (Secrets Manager
-# approach A forbids it), so it is not used.
+# PULL remains the current candidate until Batch 06 implements O-24:
+# primary Metric Streams with Secrets Manager runtime authentication
+# and complementary polling without duplicate collection.
 #
 # New Relic side: the linked account, polling integrations for the services the
 # portfolio runs, one alert policy per environment and NRQL conditions. No license or
@@ -23,8 +22,6 @@
 
 locals {
   name_prefix = "${var.project}-${var.environment}"
-  app_ns      = "${var.project}-app"
-  data_ns     = "${var.project}-data"
   regions     = sort(tolist(var.aws_regions))
   interval    = var.polling_interval_seconds
 }
@@ -94,77 +91,20 @@ resource "newrelic_cloud_aws_integrations" "this" {
   }
 }
 
-resource "newrelic_alert_policy" "this" {
-  name                = local.name_prefix
-  incident_preference = "PER_CONDITION"
+module "config" {
+  source = "../newrelic_config"
+
+  project     = var.project
+  environment = var.environment
+  service     = var.service
+  runbook_url = var.runbook_url
 }
 
-locals {
-  app = replace(var.service.app_name, "'", "")
-  conditions = {
-    error_pct = {
-      name     = "${var.service.app_name} error percentage"
-      query    = "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = '${local.app}'"
-      operator = "above"
-      warn     = var.service.error_pct_warn
-      crit     = var.service.error_pct_crit
-    }
-    p95_latency = {
-      name     = "${var.service.app_name} p95 duration"
-      query    = "SELECT percentile(duration, 95) FROM Transaction WHERE appName = '${local.app}'"
-      operator = "above"
-      warn     = var.service.p95_latency_warn_s
-      crit     = var.service.p95_latency_crit_s
-    }
-    dbt_failed = {
-      name     = "dbt job failed pods"
-      query    = "SELECT max(failedPods) FROM K8sJobSample WHERE namespaceName = '${local.data_ns}'"
-      operator = "above"
-      warn     = null
-      crit     = 0
-    }
-    restarts = {
-      name     = "${var.service.app_name} container restarts"
-      query    = "SELECT sum(restartCountDelta) FROM K8sContainerSample WHERE namespaceName = '${local.app_ns}'"
-      operator = "above"
-      warn     = null
-      crit     = 3
-    }
-  }
+moved {
+  from = newrelic_alert_policy.this
+  to   = module.config.newrelic_alert_policy.this
 }
-
-resource "newrelic_nrql_alert_condition" "this" {
-  for_each = local.conditions
-
-  policy_id                    = newrelic_alert_policy.this.id
-  type                         = "static"
-  name                         = "[${var.environment}] ${each.value.name}"
-  runbook_url                  = var.runbook_url
-  enabled                      = true
-  violation_time_limit_seconds = 86400
-  aggregation_window           = 60
-  aggregation_method           = "event_flow"
-  aggregation_delay            = 120
-  fill_option                  = "none"
-
-  nrql {
-    query = each.value.query
-  }
-
-  critical {
-    operator              = each.value.operator
-    threshold             = each.value.crit
-    threshold_duration    = 600
-    threshold_occurrences = "ALL"
-  }
-
-  dynamic "warning" {
-    for_each = each.value.warn == null ? [] : [each.value.warn]
-    content {
-      operator              = each.value.operator
-      threshold             = warning.value
-      threshold_duration    = 600
-      threshold_occurrences = "ALL"
-    }
-  }
+moved {
+  from = newrelic_nrql_alert_condition.this
+  to   = module.config.newrelic_nrql_alert_condition.this
 }

@@ -72,3 +72,33 @@ External inputs:
 Open verifications (NOT_VERIFIED):
 - the root span name of the built image (`servlet.request` is the Java tracer default);
 - the CloudTrail attribute paths in the SIEM queries against the actual log pipeline.
+
+## AWS wrapper and delegated configuration
+
+The wrapper keeps the standard IAM permissions lookup, role, external ID,
+AWS account, CSPM and account-scoped CloudTrail definitions. It supplies
+typed rules to the child, which owns the general logs index, monitors
+and detection resources. Empty `security_rules` creates no rules. CSPM alone
+legitimately leaves the child empty. The wrapper still requires `aws` even
+for SIEM-only use. Site authentication and metrics remain NOT_VERIFIED.
+Field mapping, OCSF, ingestion and deduplication remain open for Batch 06.
+
+The public inputs and defaults remain unchanged. A single
+[`datadog_config`](../datadog_config/README.md) instance inherits the root's
+default vendor provider. The wrapper passes through `logs_index_name`, `monitor_ids`, `siem_rule_ids`.
+AWS resource addresses and the root's M2a gate stay unchanged.
+
+| Previous address | Address under `module.config` |
+| --- | --- |
+| `datadog_logs_index.this` | `module.config.datadog_logs_index.this` |
+| `datadog_monitor.error_ratio` | `module.config.datadog_monitor.error_ratio` |
+| `datadog_monitor.p95_latency` | `module.config.datadog_monitor.p95_latency` |
+| `datadog_monitor.dbt_job_failed` | `module.config.datadog_monitor.dbt_job_failed` |
+| `datadog_monitor.crash_loop` | `module.config.datadog_monitor.crash_loop` |
+| `datadog_security_monitoring_rule.this` | `module.config.datadog_security_monitoring_rule.this` |
+
+The `moved` blocks describe all instance keys within the same root and state.
+No state operation has run here. Compatibility and replacement behavior
+remain NOT_VERIFIED. Batch 12 must retain AWS and output assertions in
+wrapper tests and move vendor resource assertions into child tests.
+Catalog, impact mapping and lock alignment remain pending separate approval.

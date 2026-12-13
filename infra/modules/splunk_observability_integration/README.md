@@ -40,3 +40,26 @@ including its read and explicit-deny policies. Terraform ordering alone
 cannot guarantee IAM propagation or vendor access. The vendor principal,
 realm session token and metric coverage require the approved vendor contract.
 Runtime access remains NOT_VERIFIED.
+
+## AWS wrapper and delegated configuration
+
+Only this wrapper manages the external integration, IAM role, namespace
+synchronization and AWS polling connection. The child owns SignalFlow
+detectors. Realm and administrator session token requirements, effective
+provider settings, metric dimensions and cluster isolation remain unverified
+for B05/B07/B09.
+
+The public inputs and defaults remain unchanged. A single
+[`splunk_observability_config`](../splunk_observability_config/README.md) instance inherits the root's
+default vendor provider. The wrapper passes through `detector_ids`.
+AWS resource addresses and the root's M2a gate stay unchanged.
+
+| Previous address | Address under `module.config` |
+| --- | --- |
+| `signalfx_detector.this` | `module.config.signalfx_detector.this` |
+
+The `moved` blocks describe all instance keys within the same root and state.
+No state operation has run here. Compatibility and replacement behavior
+remain NOT_VERIFIED. Batch 12 must retain AWS and output assertions in
+wrapper tests and move vendor resource assertions into child tests.
+Catalog, impact mapping and lock alignment remain pending separate approval.
