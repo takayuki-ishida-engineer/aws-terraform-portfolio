@@ -17,6 +17,7 @@ vault_platform_config = null # SECURITY GATE: M2a
 #   }
 #   token_ttl_seconds = 3600
 #   raft_snapshot = true
+#   database_mount_enabled = false # Optional; true only for separately authorized mount preparation and later role stage.
 #   # database_secrets = { # optional; requires approved database contract
 #   #   connection_name = "<connection-name>"
 #   #   roles = {

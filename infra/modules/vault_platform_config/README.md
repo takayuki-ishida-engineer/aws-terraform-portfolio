@@ -13,19 +13,33 @@ or output.
 | Application auth role | `<namespace>-app`, audience `vault` | Module Fixed |
 | `applications` | `{}` | Module Default / Root Override |
 | `token_ttl_seconds` | 3600 (max TTL ×4) | Module Default |
-| `database_secrets` | `null` (no database mount) | Module Default |
+| `database_mount_enabled` | `false`. Set true for mount-only preparation. Roles require the operator-configured connection | Module Default |
+| `database_secrets` | `null` (no database roles or credential-read policies) | Module Default |
 | `raft_snapshot` (pass 11) | `null`. When set: a policy that can only `read` `sys/storage/raft/snapshot`, and Kubernetes role `<project>-raft-snapshot` bound to `vault/vault-raft-snapshot`, token TTL 600 s | Module Default / Module Fixed |
 | Database mount / role TTL | `database`; 3600 s default, 14400 s max (≤ 86400) | Module Fixed / Module Default |
 
-`database_secrets` (for `vault_dynamic_credentials = true`) creates the database
-mount, one role per entry referencing the operator-configured connection, and a
-`<namespace>-app-database` policy attached to that application's auth role. Roles
-granting SUPERUSER, CREATEROLE, CREATEDB or `rds_superuser` are refused. The connection
-and its bootstrap password never pass through Terraform; see
+For a future authorized `vault_dynamic_credentials` deployment:
+
+1. Set `database_mount_enabled = true` with `database_secrets = null` to
+   prepare `vault_mount.database[0]` at `database/`. Applications receive
+   no database credential policy at this stage.
+2. The operator registers the connection and rotates the bootstrap credential
+   outside Terraform. Establish connection readiness before configuring roles.
+3. Keep the flag true and supply reviewed `database_secrets` for one role
+   per entry and scoped `<namespace>-app-database` policies on application
+   auth roles. The SQL guard rejects selected privilege keywords. It cannot
+   establish least privilege. Review all statements separately.
+
+For compatibility, a non-null role configuration also requests the mount
+when the flag is false. The connection prerequisite still applies. Keep
+the flag true after preparation even when temporarily removing all roles.
+Disabling both inputs would propose mount removal, risking lease revocation
+and loss of connection configuration. Decommissioning requires separate
+explicit lifecycle approval and recovery planning. See
 `docs/preimplementation/vault-database-credentials.md`.
 
 Outputs: `kubernetes_auth_path`, `kv_mount_path`, `application_roles`,
-`database_roles`.
+`database_roles`, `database_mount_path` (path or null, no readiness guarantee).
 
 Limits: provider authentication needs a Vault token supplied outside the repository
 (blocker); Vault 1.15+ is BUSL-1.1 (Owner license decision); runtime behaviour is

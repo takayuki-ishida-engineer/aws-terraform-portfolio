@@ -13,28 +13,24 @@ password out of Terraform entirely:
 
 | Step | Owner | Holds a secret value |
 | --- | --- | --- |
-| Database mount, roles, creds policies (`vault_platform_config.database_secrets`) | Terraform (`vault-config` root) | No |
+| Database mount (`vault_platform_config.database_mount_enabled`) | Terraform (`vault-config` root) | No |
 | Dedicated database user for Vault | Database owner (SQL, outside Terraform) | Bootstrap password, short-lived |
 | Connection configuration | Operator (Vault CLI) | Bootstrap password, replaced at once |
 | Root credential rotation | Operator (`rotate-root`) | No (Vault-generated, never shown) |
+| Database roles and credential-read policies (`vault_platform_config.database_secrets`) | Terraform (`vault-config` root) | No |
 | Application credentials | Vault leases via VSO `VaultDynamicSecret` | Lease only, in the cluster |
 
 ## Order
 
-1. Apply the `vault-config` root with `database_secrets = null` (KV, Kubernetes auth).
-2. The database owner creates a dedicated PostgreSQL login for Vault (not the RDS
-   master user) with only the privilege to create and drop the application login
-   roles and grant the reviewed group roles. The master secret stays with RDS
-   (`manage_master_user_password`) and is never given to Vault or an application.
-3. From an approved operator workstation, the operator writes the connection: plugin
-   `postgresql-database-plugin`, a connection URL using `{{username}}`/`{{password}}`
-   templating with `sslmode=verify-full` and the RDS CA, `allowed_roles` limited to the
-   reviewed role names, and the bootstrap credentials entered interactively.
-4. The operator immediately runs `vault write -force database/rotate-root/<connection>`;
-   afterwards only Vault knows the Vault user's password. The bootstrap value is
-   discarded.
-5. Apply the `vault-config` root with `database_secrets` naming that connection.
-6. Applications read `database/creds/<role>` through Vault Secrets Operator.
+1. After separate Owner authorization, prepare the `vault-config` root with `vault_platform_config.database_mount_enabled = true` and `vault_platform_config.database_secrets = null`. Keep all other approved settings. Terraform owns the database mount at `database/`; the stage has no database roles or credential-read policies. A successful authorized mount operation and its non-secret `database_mount_path` output are prerequisites for the next stage; this document authorizes no operation.
+2. The database owner prepares a dedicated PostgreSQL login (not the RDS master login), granting only the privileges necessary for the reviewed application login roles and reviewed group roles. Bootstrap credential remains outside Terraform.
+3. Only after the mount is present, the operator registers the connection using `postgresql-database-plugin`, approved URL with `{{username}}` / `{{password}}` placeholders, `sslmode=verify-full`, approved RDS CA, exact `allowed_roles` and external bootstrap credential. The connection must be reachable and configured under the managed mount. Do not use a Terraform data source to read the connection secret.
+4. The operator rotates the bootstrap credential through Vault's documented `rotate-root` operation and discards the bootstrap value. Establish authorized connection readiness before the next stage; the mount output alone is not readiness evidence.
+5. Keep `database_mount_enabled = true` and supply the approved non-null `database_secrets` object with matching connection name and reviewed role statements. Terraform manages roles and scoped policies under the same mount. Never create a second mount or switch state ownership. No role or policy operation is authorized by this document.
+6. After separate verification and activation approval, applications obtain leases through the existing Vault Secrets Operator contract. Lease delivery, runtime rotation and revocation are not verified by this change.
+
+The RDS master secret stays with RDS (`manage_master_user_password`) and
+must never be given to Vault or an application.
 
 ## Recovery and limits
 
@@ -47,3 +43,8 @@ password out of Terraform entirely:
 - IAM database authentication (`infra/modules/workload_identity`) remains the default
   path with `secrets_management = aws_secrets_manager`; this runbook is the Vault
   alternative, not an addition.
+- Keep `database_mount_enabled = true` even when temporarily removing all
+  roles. Never disable both inputs just to change roles. Removing the mount
+  can revoke leases and delete connection configuration. Decommissioning
+  needs separate approval and recovery planning. M2a remains in force and
+  all steps are future candidates only.

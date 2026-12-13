@@ -66,7 +66,7 @@ locals {
   lower_environment = { stg = "dev", prod = "stg" }
   # The lower environment's local repository follows the same naming
   # (<project>-<env>-docker-local); promote reads it and writes its own.
-  lower_local_key = var.environment == "dev" ? null : replace(var.repository_keys.local, "-${var.environment}-", "-${local.lower_environment[var.environment]}-")
+  lower_local_key = var.environment == "dev" ? null : "${trimsuffix(var.name_prefix, "-${var.environment}")}-${local.lower_environment[var.environment]}-docker-local"
 
   permissions = merge(
     var.environment == "dev" ? {
@@ -79,7 +79,6 @@ locals {
       promote = {
         group = "${var.name_prefix}-ci-promote"
         targets = {
-          (local.lower_local_key)     = ["READ"]
           (var.repository_keys.local) = ["READ", "WRITE", "ANNOTATE"]
         }
       }
@@ -147,6 +146,24 @@ resource "platform_permission" "this" {
       groups = [{ name = platform_group.this[each.key].name, permissions = toset(flatten(values(each.value.targets))) }]
     }
     targets = [for key, _ in each.value.targets : { name = key, include_patterns = ["**"] }]
+  }
+}
+
+resource "platform_permission" "promote_source" {
+  count = var.environment == "dev" ? 0 : 1
+
+  name = "${var.name_prefix}-promote-source"
+  artifact = {
+    actions = {
+      groups = [{
+        name        = platform_group.this["promote"].name
+        permissions = ["READ"]
+      }]
+    }
+    targets = [{
+      name             = local.lower_local_key
+      include_patterns = ["**"]
+    }]
   }
 }
 

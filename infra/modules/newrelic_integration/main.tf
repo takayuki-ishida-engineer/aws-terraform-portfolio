@@ -54,6 +54,9 @@ resource "newrelic_cloud_aws_link_account" "this" {
   name                   = local.name_prefix
   arn                    = module.role.role_arn
   metric_collection_mode = "PULL"
+
+  # Account linking requires the AWS-side role and its permissions to be set up.
+  depends_on = [module.role]
 }
 
 resource "newrelic_cloud_aws_integrations" "this" {

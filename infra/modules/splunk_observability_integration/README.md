@@ -31,3 +31,12 @@ NOT_VERIFIED:
 - the MetricSet and Kubernetes metric names (`service.request.count`,
   `service.request.duration.ns.p90`, `k8s.container.restarts`, `k8s.job.failed_pods`)
   against the deployed collector version.
+
+## AWS connection ordering
+
+The external integration supplies the principal and external ID before role
+creation. The final AWS integration depends on the complete role module,
+including its read and explicit-deny policies. Terraform ordering alone
+cannot guarantee IAM propagation or vendor access. The vendor principal,
+realm session token and metric coverage require the approved vendor contract.
+Runtime access remains NOT_VERIFIED.

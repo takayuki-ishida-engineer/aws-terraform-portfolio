@@ -29,7 +29,8 @@ place approved non-secret overrides in this directory's untracked
 | `applications` | Required map | EXTERNAL INPUT | Each application requires `service_account` |
 | `token_ttl_seconds` | `3600` | Root default | Optional token lifetime in seconds |
 | `raft_snapshot` | `true` | Root default | Optional within the candidate. Snapshot activation remains blocked |
-| `database_secrets` | `null` | Root default | Optional. Requires an approved database contract |
+| `database_mount_enabled` | `false` | Root default | Set true only after separate approval and retain through role changes |
+| `database_secrets` | `null` | Root default | No database roles or credential-read policies. A supplied object also requests the mount and requires an approved connection |
 | `database_secrets.connection_name` | Required with database secrets | EXTERNAL INPUT | Approved connection |
 | `database_secrets.roles` | Required with database secrets | EXTERNAL INPUT | Map keyed by role name |
 | `roles[name].application` | Required | EXTERNAL INPUT | Application reference |
@@ -43,3 +44,11 @@ defaults apply only when the enclosing object is supplied. Vault initialization,
 secret engine setup, database credentials, snapshot activation and licensing
 remain unapproved. TLS verification stays enabled. See the
 [Vault module](../../../../modules/vault_platform_config/README.md).
+
+M2a keeps `vault_platform_config` null. The nested flag cannot bypass it.
+Future staging starts with the managed mount alone, followed by external
+connection registration and rotation, then managed roles and policies.
+Keep the flag true even while roles are absent to avoid mount removal.
+The candidate output `database_mount_path` provides metadata only. Establish
+connection readiness separately as described in the
+[database runbook](../../../../../docs/preimplementation/vault-database-credentials.md).

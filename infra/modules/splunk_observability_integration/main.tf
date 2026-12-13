@@ -62,6 +62,10 @@ resource "signalfx_aws_integration" "this" {
   enable_aws_usage           = false
   enable_check_large_volume  = true
 
+  # The vendor connection must depend on the complete role module, including
+  # read and explicit-deny policies, not only its role ARN.
+  depends_on = [module.role]
+
   dynamic "namespace_sync_rule" {
     for_each = sort(tolist(var.namespaces))
     content {

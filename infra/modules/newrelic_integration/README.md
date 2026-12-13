@@ -31,3 +31,11 @@ External inputs:
 NOT_VERIFIED:
 - the `K8sJobSample.failedPods` and `K8sContainerSample.restartCountDelta` attribute
   names against the deployed nri-bundle.
+
+## AWS connection ordering
+
+The PULL account link depends on the complete role module,
+including its read and explicit-deny policies. Terraform ordering alone
+cannot guarantee IAM propagation or vendor access. The vendor principal,
+API credentials and metric coverage require the approved vendor contract.
+Runtime access remains NOT_VERIFIED.

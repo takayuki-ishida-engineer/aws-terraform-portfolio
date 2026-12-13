@@ -1,6 +1,9 @@
 # Pre-implementation (local branch asset): Vault database secrets engine for
 # vault_dynamic_credentials = true (requires secrets_management = hashicorp_vault).
 #
+# Prepare the managed mount first. The operator must register and rotate the
+# connection before Terraform provisions roles and credential-read policies.
+#
 # Resolves the earlier blocker "database dynamic credentials need the database root
 # password in Terraform": Terraform manages only the mount, the roles and the read
 # policies. The connection (plugin postgresql-database-plugin, connection URL,
@@ -21,7 +24,7 @@ locals {
 }
 
 resource "vault_mount" "database" {
-  count       = var.database_secrets == null ? 0 : 1
+  count       = var.database_mount_enabled || var.database_secrets != null ? 1 : 0
   path        = "database"
   type        = "database"
   description = "Dynamic database credentials (${var.name_prefix})"

@@ -42,3 +42,18 @@ workflow candidates, and the EKS cluster issuer URL. The token-exchange endpoint
 response used by `cicd/github-actions/scripts/oidc.sh` and the refresher are
 NOT_VERIFIED against a live instance. The provider lock entry for `jfrog/platform` is a
 protected-file candidate.
+
+## Promotion permissions
+
+The prefix must end in the selected environment token (`-dev`, `-stg` or
+`-prod`). Repository keys must equal `<prefix>-docker-local` and
+`<prefix>-docker-mirror-local` respectively.
+
+STG and PROD use two permissions for the same promotion group.
+`platform_permission.promote_source[0]` grants only READ on the existing
+lower environment's local repository (DEV for STG, STG for PROD).
+`platform_permission.this["promote"]` grants READ, WRITE and ANNOTATE on
+the destination local repository alone. DEV has no promotion permissions.
+The lower repository must already exist. No adoption or migration is authorized.
+Other tenant roles and groups can affect access. Effective token and tenant
+permissions remain NOT_VERIFIED.

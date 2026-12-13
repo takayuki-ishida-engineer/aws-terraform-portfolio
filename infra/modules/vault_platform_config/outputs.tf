@@ -17,3 +17,8 @@ output "database_roles" {
   description = "Dynamic database credential paths per Vault role (VaultDynamicSecret spec.mount/path), or empty."
   value       = { for k, r in vault_database_secret_backend_role.app : k => { mount = r.backend, path = "creds/${k}", application = local.database_roles[k].application } }
 }
+
+output "database_mount_path" {
+  description = "Configured database secrets engine mount path, or null when absent. Does not establish connection readiness."
+  value       = length(vault_mount.database) == 0 ? null : vault_mount.database[0].path
+}

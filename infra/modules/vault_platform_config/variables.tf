@@ -28,8 +28,15 @@ variable "token_ttl_seconds" {
   }
 }
 
+variable "database_mount_enabled" {
+  description = "Prepare the database secrets engine mount before the operator registers its connection. Keep true through the separately authorized mount and role stages. A non-null database_secrets also requires the mount."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "database_secrets" {
-  description = "Optional database secrets engine: the operator-configured connection name and roles (key = Vault role name). null creates no mount."
+  description = "Optional database secrets engine: the operator-configured connection name and roles (key = Vault role name). null creates no roles or credential-read policies; the mount can be prepared independently with database_mount_enabled."
   type = object({
     connection_name = string
     roles = map(object({

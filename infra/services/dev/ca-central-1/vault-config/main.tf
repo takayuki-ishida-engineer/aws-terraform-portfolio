@@ -36,6 +36,7 @@ variable "vault_platform_config" {
   type = object({
     applications      = map(object({ service_account = string }))
     token_ttl_seconds = optional(number, 3600)
+    database_mount_enabled = optional(bool, false)
     database_secrets = optional(object({
       connection_name = string
       roles = map(object({
@@ -69,12 +70,13 @@ module "vault_platform_config" {
   name_prefix       = "${var.project}-${local.environment}"
   applications      = each.value.applications
   token_ttl_seconds = each.value.token_ttl_seconds
+  database_mount_enabled = each.value.database_mount_enabled
   database_secrets  = each.value.database_secrets
   raft_snapshot     = each.value.raft_snapshot ? { role_name = "${var.project}-raft-snapshot" } : null
 }
 
 output "vault_platform_config_candidate" {
-  value = { for k, m in module.vault_platform_config : k => { kubernetes_auth_path = m.kubernetes_auth_path, kv_mount_path = m.kv_mount_path, application_roles = m.application_roles, database_roles = m.database_roles } }
+  value = { for k, m in module.vault_platform_config : k => { kubernetes_auth_path = m.kubernetes_auth_path, kv_mount_path = m.kv_mount_path, application_roles = m.application_roles, database_roles = m.database_roles, database_mount_path = m.database_mount_path } }
 }
 
 # The environment token of this root directory; materialized STG/PROD copies set

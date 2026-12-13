@@ -16,6 +16,10 @@ variable "environment" {
     condition     = contains(["dev", "stg", "prod"], var.environment)
     error_message = "environment must be dev, stg or prod."
   }
+  validation {
+    condition     = endswith(var.name_prefix, "-${var.environment}")
+    error_message = "name_prefix must end with the selected environment token."
+  }
 }
 
 variable "github_repository" {
@@ -38,6 +42,13 @@ variable "repository_keys" {
   validation {
     condition     = alltrue([for k in [var.repository_keys.local, var.repository_keys.mirror] : can(regex("^[a-z][a-z0-9-]{1,62}$", k))])
     error_message = "repository keys must be lowercase Artifactory repository keys."
+  }
+  validation {
+    condition = (
+      var.repository_keys.local == "${var.name_prefix}-docker-local" &&
+      var.repository_keys.mirror == "${var.name_prefix}-docker-mirror-local"
+    )
+    error_message = "repository_keys must match the environment-specific local and mirror repository names."
   }
 }
 
