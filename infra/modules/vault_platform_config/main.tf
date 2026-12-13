@@ -61,3 +61,47 @@ resource "vault_kubernetes_auth_backend_role" "app" {
   token_max_ttl                    = var.token_ttl_seconds * 4
   depends_on                       = [vault_kubernetes_auth_backend_config.this]
 }
+
+locals {
+  vendor_reserved_namespaces = [
+    "default", "kube-system", "kube-public", "kube-node-lease",
+    "vault", "vault-secrets-operator-system", "flux-system"
+  ]
+  vendor_pairs = [for binding in var.vendor_credentials : try(jsonencode([binding.namespace, binding.service_account]), null)]
+  other_pairs = concat(
+    [for namespace, app in var.applications : jsonencode([namespace, app.service_account])],
+    var.raft_snapshot == null ? [] : [jsonencode([var.raft_snapshot.namespace, var.raft_snapshot.service_account])]
+  )
+  vendor_pairs_unique = length(distinct(local.vendor_pairs)) == length(local.vendor_pairs) && length(setintersection(toset(local.vendor_pairs), toset(local.other_pairs))) == 0
+}
+
+resource "vault_policy" "vendor_read" {
+  for_each = var.vendor_credentials
+  name     = "vendor-${each.key}-read"
+  policy   = <<-EOT
+    path "${vault_mount.kv.path}/data/vendors/${each.key}/credential" {
+      capabilities = ["read"]
+    }
+  EOT
+}
+
+resource "vault_kubernetes_auth_backend_role" "vendor" {
+  for_each                         = var.vendor_credentials
+  backend                          = vault_auth_backend.kubernetes.path
+  role_name                        = "vendor-${each.key}"
+  bound_service_account_names      = [each.value.service_account]
+  bound_service_account_namespaces = [each.value.namespace]
+  audience                         = "vault"
+  alias_name_source                = "serviceaccount_uid"
+  token_policies                   = [vault_policy.vendor_read[each.key].name]
+  token_ttl                        = var.token_ttl_seconds
+  token_max_ttl                    = var.token_ttl_seconds * 4
+  depends_on                       = [vault_kubernetes_auth_backend_config.this]
+
+  lifecycle {
+    precondition {
+      condition     = local.vendor_pairs_unique && try(!contains(local.vendor_reserved_namespaces, each.value.namespace), false)
+      error_message = "Vendor bindings require distinct ServiceAccounts outside reserved namespaces and application or snapshot bindings."
+    }
+  }
+}

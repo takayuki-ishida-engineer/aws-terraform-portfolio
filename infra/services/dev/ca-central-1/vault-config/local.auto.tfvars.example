@@ -15,6 +15,10 @@ vault_platform_config = null # SECURITY GATE: M2a
 #   applications = {
 #     "project-app" = { service_account = "project-application" }
 #   }
+#   # Dummy vendor shape only. Requires separate selection and approval.
+#   vendor_credentials = {
+#     "datadog-agent" = { namespace = "datadog", service_account = "project-datadog-agent-secret-sync" }
+#   }
 #   token_ttl_seconds = 3600
 #   raft_snapshot = true
 #   database_mount_enabled = false # Optional; true only for separately authorized mount preparation and later role stage.

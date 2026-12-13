@@ -35,6 +35,10 @@ variable "vault_platform_config" {
   description = "Vault configuration candidate: application namespaces, token TTL and optional database secrets engine."
   type = object({
     applications      = map(object({ service_account = string }))
+    vendor_credentials = optional(map(object({
+      namespace       = string
+      service_account = string
+    })), {})
     token_ttl_seconds = optional(number, 3600)
     database_mount_enabled = optional(bool, false)
     database_secrets = optional(object({
@@ -55,6 +59,28 @@ variable "vault_platform_config" {
     condition     = var.vault_platform_config == null
     error_message = "M2a draft only. vault_platform_config must remain null pending authorization."
   }
+  validation {
+    condition = var.vault_platform_config == null ? true : try(
+      alltrue([
+        for purpose, binding in var.vault_platform_config.vendor_credentials :
+        binding.namespace == {
+          datadog-agent        = "datadog"
+          datadog-relay        = "${var.project}-observability"
+          dynatrace            = "dynatrace"
+          newrelic             = "${var.project}-observability"
+          splunk-observability = "${var.project}-observability"
+          appdynamics-otis     = "${var.project}-observability"
+          pagerduty            = "monitoring"
+        }[purpose] &&
+        binding.service_account == "${var.project}-${purpose}-secret-sync" &&
+        can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", binding.service_account))
+      ]) &&
+      length(distinct([
+        for binding in var.vault_platform_config.vendor_credentials : jsonencode([binding.namespace, binding.service_account])
+      ])) == length(var.vault_platform_config.vendor_credentials), false
+    )
+    error_message = "Each vendor requires its approved DEV namespace and a unique project-purpose-secret-sync ServiceAccount binding."
+  }
 }
 
 provider "vault" {
@@ -69,6 +95,7 @@ module "vault_platform_config" {
 
   name_prefix       = "${var.project}-${local.environment}"
   applications      = each.value.applications
+  vendor_credentials = each.value.vendor_credentials
   token_ttl_seconds = each.value.token_ttl_seconds
   database_mount_enabled = each.value.database_mount_enabled
   database_secrets  = each.value.database_secrets
@@ -76,7 +103,7 @@ module "vault_platform_config" {
 }
 
 output "vault_platform_config_candidate" {
-  value = { for k, m in module.vault_platform_config : k => { kubernetes_auth_path = m.kubernetes_auth_path, kv_mount_path = m.kv_mount_path, application_roles = m.application_roles, database_roles = m.database_roles, database_mount_path = m.database_mount_path } }
+  value = { for k, m in module.vault_platform_config : k => { kubernetes_auth_path = m.kubernetes_auth_path, kv_mount_path = m.kv_mount_path, application_roles = m.application_roles, database_roles = m.database_roles, database_mount_path = m.database_mount_path, vendor_credential_bindings = m.vendor_credential_bindings } }
 }
 
 # The environment token of this root directory; materialized STG/PROD copies set

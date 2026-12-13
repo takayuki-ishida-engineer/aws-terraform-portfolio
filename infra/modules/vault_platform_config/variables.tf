@@ -75,3 +75,39 @@ variable "raft_snapshot" {
     error_message = "raft_snapshot.role_name must be <project>-raft-snapshot and the service account and namespace DNS-1123 names."
   }
 }
+
+variable "vendor_credentials" {
+  description = "Projected Kubernetes identities for dedicated vendor KV v2 reads. No credential values."
+  type = map(object({
+    namespace       = string
+    service_account = string
+  }))
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = alltrue([
+      for purpose in keys(var.vendor_credentials) :
+      contains([
+        "datadog-agent", "datadog-relay", "dynatrace", "newrelic", "splunk-observability",
+        "appdynamics-otis", "sumologic", "solarwinds", "pagerduty"
+      ], purpose) && !contains(["sumologic", "solarwinds"], purpose)
+    ])
+    error_message = "Each vendor purpose must be known and have approved placement. Sumo Logic and SolarWinds remain blocked."
+  }
+  validation {
+    condition = alltrue([
+      for binding in var.vendor_credentials : try(
+        can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", binding.namespace)) &&
+        can(regex("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", binding.service_account)) &&
+        binding.service_account != "default" &&
+        !contains(local.vendor_reserved_namespaces, binding.namespace), false
+      )
+    ])
+    error_message = "Vendor namespace and ServiceAccount must be DNS labels up to 63 characters. Reserved namespaces and default ServiceAccounts are forbidden."
+  }
+  validation {
+    condition     = length(var.vendor_credentials) == 0 ? true : local.vendor_pairs_unique
+    error_message = "Vendor namespace and ServiceAccount pairs must be unique and disjoint from applications and Raft snapshots."
+  }
+}

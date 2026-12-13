@@ -392,6 +392,6 @@
       "parameters": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json",
       "template": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.template.yaml"
     },
-    "hashicorp_vault": "A VaultStaticSecret (kubernetes/gitops/vault/app-secret-sync.template.yaml pattern) syncs the vendor credential from KV v2 into the named Kubernetes Secret."
+    "hashicorp_vault": "Selected Vault and eligible vendor only. Use kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json vault_delivery with kubernetes/gitops/alternatives/credential-delivery/vendor-vso-sync.template.yaml for vendor-<purpose> at kv/data/vendors/<purpose>/credential. Require verified VSO TLS, trusted binding and exclusive destination ownership. No CSI coexistence or takeover."
   }
 }

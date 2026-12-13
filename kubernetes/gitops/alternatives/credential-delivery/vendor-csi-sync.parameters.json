@@ -172,5 +172,52 @@
     "https://github.com/kubernetes-sigs/secrets-store-csi-driver/blob/v1.6.2/charts/secrets-store-csi-driver/values.yaml",
     "https://secrets-store-csi-driver.sigs.k8s.io/topics/sync-as-kubernetes-secret",
     "https://secrets-store-csi-driver.sigs.k8s.io/topics/secret-auto-rotation"
-  ]
+  ],
+  "vault_delivery": {
+    "backend": "hashicorp_vault",
+    "status": "SOURCE_CANDIDATE_INCOMPLETE",
+    "install": false,
+    "template": "kubernetes/gitops/alternatives/credential-delivery/vendor-vso-sync.template.yaml",
+    "auth_mount": "kubernetes",
+    "kv_mount": "kv",
+    "audience": "vault",
+    "path_pattern": "vendors/<purpose>/credential",
+    "name_pattern": "<project>-<purpose>-secret-sync",
+    "role_pattern": "vendor-<purpose>",
+    "policy_pattern": "vendor-<purpose>-read",
+    "refresh_after": "60s",
+    "connection_ref": "vault-secrets-operator-system/default",
+    "required_backend": "hashicorp_vault",
+    "projection": {
+      "source": "Reuse top-level entries by purpose for predicate, identity_purpose, namespace, destination and ordered keys. The top-level backend identifies CSI only.",
+      "selection": "Require trusted Vault selection and a satisfied existing predicate. Block unknown purposes, unresolved namespaces, missing evidence and any competing writer. No fallback to AWS.",
+      "sync_name": "Use name_pattern for ServiceAccount, VaultAuth and VaultStaticSecret in the resolved entry namespace. Same name and destination as CSI, mutually exclusive.",
+      "vault_vendor_role": "Require role_pattern and policy_pattern from the same trusted binding.",
+      "vault_vendor_path": "Require relative path_pattern on the bound KV v2 mount.",
+      "vault_vendor_include_items": "Generate only from entry.keys in order. Emit eight spaces then - '^<escaped-key>$' per line with RE2 literal escaping. No arbitrary YAML, raw output or additional fields."
+    },
+    "requirements": [
+      "Use one dedicated Vault server and auth/KV mounts per reviewed environment. Bind server identity, purpose, namespace, ServiceAccount, mounts, role, policy, audience, path and destination to the same scope.",
+      "External custody must verify a dedicated path with exactly the required string keys. Includes cannot prove completeness. Require exact Opaque destination keys and current-generation reconciliation evidence.",
+      "Verify the shared default connection name, namespace and private CA chain with TLS verification. Restrict all credential references to the sync namespace.",
+      "Require a separate operator identity, restricted object writers and scoped RBAC/admission for short-lived token requests with automount disabled. No persistent token Secret or unrestricted operator permissions. allowedNamespaces alone cannot ensure isolation.",
+      "Require exclusive ownership before rendering. Reject CSI, manual and other writers even with overwrite disabled. No adoption or automatic takeover.",
+      "Never record Secret contents, Vault tokens, payloads or HMACs in Git or evidence. HMAC is integrity metadata. Refresh timing cannot guarantee delivery.",
+      "Require owner-reviewed reload or restart and rotation adoption evidence for environment consumers. No automatic rollout or broad reloader.",
+      "Require separate approved retirement or migration, lease and revocation review and continuity planning before changing backend or removing destinations or roles. No automatic deletion."
+    ],
+    "source_evidence": [
+      "https://github.com/hashicorp/terraform-provider-vault/blob/v5.14.0/website/docs/r/kubernetes_auth_backend_role.html.md",
+      "https://developer.hashicorp.com/vault/docs/deploy/kubernetes/vso/api-reference",
+      "https://developer.hashicorp.com/vault/docs/deploy/kubernetes/vso/secret-transformation"
+    ],
+    "pin_blocker": "VSO 2.0.0 compatibility unverified. Current API docs are insufficient. Require fixed archive digest, CRD fields, transformation behavior, actual connection, token request and reconcile evidence before adoption.",
+    "dependencies": {
+      "B07B-4": "Separate dynamic database delivery",
+      "B07B-5/B09": "Trusted selection, shared rendering, namespace review and ownership preflight",
+      "B10": "Same-scope producer receipt and exact binding",
+      "B11": "Admission, security and supply chain",
+      "B12": "Test source"
+    }
+  }
 }

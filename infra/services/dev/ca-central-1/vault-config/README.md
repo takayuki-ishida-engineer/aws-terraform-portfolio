@@ -52,3 +52,33 @@ Keep the flag true even while roles are absent to avoid mount removal.
 The candidate output `database_mount_path` provides metadata only. Establish
 connection readiness separately as described in the
 [database runbook](../../../../../docs/preimplementation/vault-database-credentials.md).
+
+## Static vendor credentials (inactive candidate)
+
+`vendor_credentials` defaults to `{}`. Dummy shape only, without selecting a vendor:
+
+```hcl
+vendor_credentials = {
+  "datadog-agent" = { namespace = "datadog", service_account = "project-datadog-agent-secret-sync" }
+}
+```
+
+Each purpose binds one namespace and ServiceAccount at the Kubernetes auth
+mount `kubernetes` with audience `vault`. Role `vendor-<purpose>` receives
+`vendor-<purpose>-read` for read access to `kv/data/vendors/<purpose>/credential`
+only. Review Vault's standard default policy for token self-operations and
+exclude broader inherited entity, group or custom grants before use.
+`vendor_credential_bindings` exposes metadata only. It cannot establish selection,
+environment scope, or readiness.
+
+External custodians must maintain a dedicated KV v2 path per purpose and verify
+the exact catalog string keys without disclosing values. Require a separate VSO
+operator identity, reviewed private CA and TLS verification, scoped RBAC for
+short-lived ServiceAccount token requests and admission controls over references
+and writers. Refuse competing CSI or manual ownership. The pinned VSO chart,
+CRD and reconciliation behavior remain unverified.
+
+The nested map remains behind the M2a null gate. The DEV root fixes namespace
+and sync name for each supported purpose. Trusted selection and same-scope
+producer evidence must precede rendering. Backend changes require separate
+retirement and continuity approval.
