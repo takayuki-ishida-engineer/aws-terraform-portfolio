@@ -1,20 +1,5 @@
-# =============================================================================
-# Sumo Logic integration (pass 11): siem = sumo_logic_cloud_siem.
-#
-# AWS side: a role trusted by the Sumo Logic AWS account 926226587429 with the external
-# ID <deployment>:<accountId>, both from help.sumologic.com ("Grant access to an AWS
-# product", read 2026-12-12). It reads only the CloudTrail objects of this account,
-# with the documented S3 actions (GetObject, GetObjectVersion, ListBucketVersions,
-# ListBucket) and KMS decrypt through S3 for the encrypted trail.
-#
-# Sumo Logic side: a hosted collector, a CloudTrail source using AWSRoleBasedAuthentication
-# (no access key), a partition with the security retention, and log monitors for the
-# CloudTrail detections shared by every SIEM option. The in-cluster collection is
-# kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml. The provider reads
-# SUMOLOGIC_ACCESSID / SUMOLOGIC_ACCESSKEY from the operator environment. HTTP sources
-# are not created: their URL embeds a credential and would land in Terraform state.
-# =============================================================================
-
+# AWS trust and complementary CloudTrail polling handoff. External source
+# registration remains blocked pending ownership and state custody review.
 locals {
   name_prefix = "${var.project}-${var.environment}"
   category    = "${var.project}/${var.environment}/aws/cloudtrail"
@@ -27,7 +12,7 @@ module "role" {
   name_prefix = local.name_prefix
   purpose     = "sumologic"
   vendor = {
-    principal_arns = ["arn:aws:iam::926226587429:root"]
+    principal_arns = var.sumo.principal_arns
     external_id    = "${var.sumo.deployment}:${var.sumo.account_id}"
   }
   # The S3 actions are granted through s3_read on the trail bucket only; the action list
@@ -40,53 +25,6 @@ module "role" {
     region       = var.cloudtrail.region
   }
   tags = var.tags
-}
-
-resource "sumologic_collector" "this" {
-  name        = "${local.name_prefix}-collector"
-  description = "Hosted collector for ${local.name_prefix} (Terraform managed)"
-  category    = "${var.project}/${var.environment}"
-  timezone    = "Etc/UTC"
-  fields = {
-    project     = var.project
-    environment = var.environment
-  }
-}
-
-resource "sumologic_cloudtrail_source" "this" {
-  name          = "${local.name_prefix}-cloudtrail"
-  description   = "CloudTrail of ${local.name_prefix} (role-based access)"
-  category      = local.category
-  content_type  = "AwsCloudTrailBucket"
-  scan_interval = var.scan_interval_ms
-  paused        = false
-  collector_id  = sumologic_collector.this.id
-
-  # Cloud SIEM ingestion metadata for this CloudTrail source only.
-  # Activation remains blocked; see README for the computed URL state risk.
-  fields = {
-    _siemForward = "true"
-    _parser      = "/Parsers/System/AWS/CloudTrail"
-  }
-
-  authentication {
-    type     = "AWSRoleBasedAuthentication"
-    role_arn = module.role.role_arn
-  }
-
-  path {
-    type            = "S3BucketPathExpression"
-    bucket_name     = local.bucket_name
-    path_expression = "${var.cloudtrail.prefix}*"
-  }
-}
-
-resource "sumologic_partition" "security" {
-  name                          = replace("${local.name_prefix}_security", "-", "_")
-  routing_expression            = "_sourceCategory=${local.category}"
-  retention_period              = var.retention_days
-  is_compliant                  = false
-  is_included_in_default_search = true
 }
 
 locals {
@@ -106,55 +44,35 @@ locals {
   }
 }
 
-resource "sumologic_monitor" "this" {
-  for_each = local.monitors
+module "config" {
+  source = "../sumologic_config"
 
-  name             = each.value.name
-  description      = "CloudTrail detection (Terraform managed)"
-  type             = "MonitorsLibraryMonitor"
-  content_type     = "Monitor"
-  monitor_type     = "Logs"
-  is_disabled      = false
-  evaluation_delay = "5m"
-  query_time_type  = "searchableTime"
-  tags = {
-    project     = var.project
-    environment = var.environment
-  }
+  project           = var.project
+  environment       = var.environment
+  retention_days    = var.retention_days
+  notify_emails     = var.notify_emails
+  security_category = local.category
+  log_monitors      = local.monitors
+}
 
-  queries {
-    row_id = "A"
-    query  = each.value.query
+removed {
+  from = sumologic_cloudtrail_source.this
+  lifecycle {
+    destroy = false
   }
+}
 
-  trigger_conditions {
-    logs_static_condition {
-      critical {
-        time_range = "15m"
-        frequency  = "5m"
-        alert {
-          threshold      = 0
-          threshold_type = "GreaterThan"
-        }
-        resolution {
-          threshold      = 0
-          threshold_type = "LessThanOrEqual"
-        }
-      }
-    }
-  }
+moved {
+  from = sumologic_collector.this
+  to   = module.config.sumologic_collector.this
+}
 
-  dynamic "notifications" {
-    for_each = length(var.notify_emails) == 0 ? [] : [1]
-    content {
-      notification {
-        connection_type = "Email"
-        recipients      = var.notify_emails
-        subject         = "Monitor Alert: {{TriggerType}} on {{Name}}"
-        time_zone       = "UTC"
-        message_body    = "Triggered {{TriggerType}} Alert on {{Name}}: {{QueryURL}}"
-      }
-      run_for_trigger_types = ["Critical", "ResolvedCritical"]
-    }
-  }
+moved {
+  from = sumologic_partition.security
+  to   = module.config.sumologic_partition.security
+}
+
+moved {
+  from = sumologic_monitor.this
+  to   = module.config.sumologic_monitor.this
 }

@@ -59,6 +59,12 @@ variable "artifactory_oidc" {
     condition     = var.artifactory_oidc == null || var.artifactory_repositories != null
     error_message = "artifactory_oidc requires artifactory_repositories."
   }
+  validation {
+    condition = var.artifactory_oidc == null ? true : (
+      var.artifactory_oidc.cluster_oidc == null ? true : can(regex("^https://oidc\\.eks\\.ca-central-1\\.amazonaws\\.com/id/[A-F0-9]{32}$", var.artifactory_oidc.cluster_oidc.issuer_url))
+    )
+    error_message = "The cluster issuer must be an exact ca-central-1 EKS OIDC issuer."
+  }
 }
 
 provider "artifactory" {
@@ -94,7 +100,7 @@ module "jfrog_platform_oidc" {
     local  = module.artifactory_repositories["candidate"].repository_keys.local
     mirror = module.artifactory_repositories["candidate"].repository_keys.mirror
   }
-  cluster_oidc = each.value.cluster_oidc
+  cluster_oidc = each.value.cluster_oidc == null ? null : merge(each.value.cluster_oidc, { provider_suffix = "eks" })
 }
 
 output "artifactory_repositories_candidate" {

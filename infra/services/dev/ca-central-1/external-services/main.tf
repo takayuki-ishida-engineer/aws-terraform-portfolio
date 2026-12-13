@@ -169,9 +169,10 @@ variable "dynatrace" {
 }
 
 variable "sumologic" {
-  description = "Sumo Logic CloudTrail collection, partition and monitors (infra/modules/sumologic_integration)."
+  description = "Sumo Logic external CloudTrail source candidate, partition and monitors (infra/modules/sumologic_integration)."
   type = object({
-    account_id = string
+    account_id     = string
+    principal_arns = optional(set(string), [])
     cloudtrail = object({
       bucket_arn  = string
       prefix      = string
@@ -190,6 +191,15 @@ variable "sumologic" {
       false
     )
     error_message = "sumologic requires an explicit endpoints.sumologic_deployment matching the sumologic_integration module contract."
+  }
+  validation {
+    condition = var.sumologic == null ? true : try(
+      length(var.sumologic.principal_arns) > 0 && alltrue([
+        for arn in var.sumologic.principal_arns :
+        can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", arn))
+      ]), false
+    )
+    error_message = "Provide the documented Sumo Logic IAM account root or role ARNs for the deployment."
   }
 }
 
@@ -435,6 +445,7 @@ module "sumologic" {
   project     = var.project
   environment = local.environment
   sumo = {
+    principal_arns = each.value.principal_arns
     deployment = var.endpoints.sumologic_deployment
     account_id = each.value.account_id
   }
@@ -513,4 +524,9 @@ output "external_services_candidate" {
     { for k, m in module.grafana : "grafana" => { data_source_uid = m.data_source_uid, folder_uid = m.folder_uid, application_slo_dashboard_uid = m.application_slo_dashboard_uid } },
     { for k, m in module.solarwinds : "solarwinds" => { alerts = m.alert_ids } },
   )
+}
+
+output "sumologic_cloudtrail_source_candidate" {
+  description = "External provisioning inputs only. Empty while M2a keeps Sumo Logic unselected."
+  value       = { for k, m in module.sumologic : k => m.cloudtrail_source_candidate }
 }

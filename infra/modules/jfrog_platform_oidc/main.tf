@@ -119,8 +119,8 @@ resource "platform_oidc_configuration" "github" {
 resource "platform_oidc_configuration" "cluster" {
   count = var.cluster_oidc == null ? 0 : 1
 
-  name          = "${var.name_prefix}-eks"
-  description   = "EKS service account tokens of ${var.name_prefix}"
+  name          = "${var.name_prefix}-${var.cluster_oidc.provider_suffix}"
+  description   = "Kubernetes service account tokens of ${var.name_prefix}"
   issuer_url    = var.cluster_oidc.issuer_url
   token_issuer  = var.cluster_oidc.issuer_url
   provider_type = "generic"

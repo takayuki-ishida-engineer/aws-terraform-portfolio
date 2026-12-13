@@ -5,9 +5,9 @@ collection is `kubernetes/gitops/alternatives/siem/sumologic-values.template.yam
 
 | Resource | Purpose |
 | --- | --- |
-| `module.role` | `<project>-<env>-role-sumologic`. It trusts Sumo Logic account `926226587429` with external ID `<deployment>:<accountId>` (Sumo Logic documentation). It reads only the CloudTrail prefix and decrypts only through S3 |
+| `module.role` | `<project>-<env>-role-sumologic`. It trusts explicit vendor-approved `sumo.principal_arns` with external ID `<deployment>:<accountId>` (Sumo Logic documentation). It reads only the CloudTrail prefix and decrypts only through S3 |
 | `sumologic_collector` | Hosted collector `<project>-<env>-collector` (UTC) |
-| `sumologic_cloudtrail_source` | CloudTrail objects through `AWSRoleBasedAuthentication`. No access key. Includes source-level Cloud SIEM forwarding and system CloudTrail parser |
+| External polling candidate | CloudTrail objects through `AWSRoleBasedAuthentication`. No access key. Includes source-level Cloud SIEM forwarding and system CloudTrail parser |
 | `sumologic_partition` | `<project>_<env>_security`: 365-day retention |
 | `sumologic_monitor` × 3 | Root user activity, CloudTrail tampering, KMS key deletion. Critical above 0 over 15 min, checked every 5 min |
 
@@ -27,11 +27,11 @@ External inputs:
 
 NOT_VERIFIED:
 - the parse expressions against the CloudTrail JSON as ingested;
-- Cloud SIEM entitlement and tenant mapper. Native CSE rules remain unimplemented.
+- Cloud SIEM entitlement and tenant mapper. No AWS native CSE definitions are supplied.
 
 ## Cloud SIEM ingestion and activation boundary
 
-The CloudTrail source supplies `_siemForward = "true"` and
+The external CloudTrail candidate specifies `_siemForward = "true"` and
 `_parser = "/Parsers/System/AWS/CloudTrail"` as source fields. These configure
 forwarding to Cloud SIEM and the vendor's CloudTrail system parser. They do not
 create native Cloud SIEM Match Rules, guarantee records or signals, or authorize
@@ -50,3 +50,19 @@ non-secret. Do not create, refresh, import or apply the source until the URL's
 credential semantics and a compliant provisioning strategy are resolved. Never
 output or log it. Marking an output sensitive or omitting an output does not
 remove a provider-computed value from state.
+
+## Ownership and handoff
+
+[sumologic_config](../sumologic_config/README.md) owns the collector, partition
+and three raw log monitors via same-state moved declarations. The wrapper
+requires explicit vendor trust ARNs and deployment. Terraform no longer
+provisions the polling source. The non-destructive removal declaration has
+not been executed. Prior state, URL custody and migration require separate
+review and approval. Never read back, expose or log the URL.
+
+The [external API candidate](../../../cicd/sumologic/README.md) consumes
+`cloudtrail_source_candidate` only after separate authorization. No polling
+runs here. Successful approved provisioning and handoff are prerequisites
+for activation. B06/B10 must establish the primary Security Lake route and
+typed readiness. Never duplicate CloudTrail scope without approved routing
+and deduplication.

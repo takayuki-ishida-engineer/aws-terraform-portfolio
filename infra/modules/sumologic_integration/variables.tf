@@ -22,12 +22,22 @@ variable "sumo" {
   description = "Required Sumo Logic organization facts: deployment (lowercase, for example us2, ca) and account (organization) ID. Together they form the documented external ID <deployment>:<accountId> (help.sumologic.com, grant access to an AWS product)."
   type = object({
     deployment = string
-    account_id = string
+    account_id     = string
+    principal_arns = optional(set(string), [])
   })
   nullable = false
   validation {
     condition     = contains(["au", "ca", "ch", "de", "esc", "eu", "fed", "jp", "kr", "us1", "us2"], var.sumo.deployment) && can(regex("^[0-9A-Fa-f]{6,32}$", var.sumo.account_id))
     error_message = "sumo.deployment must be a documented deployment token and account_id the hexadecimal organization ID."
+  }
+  validation {
+    condition = try(
+      length(var.sumo.principal_arns) > 0 && alltrue([
+        for arn in var.sumo.principal_arns :
+        can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", arn))
+      ]), false
+    )
+    error_message = "Provide the documented Sumo Logic IAM account root or role ARNs for the deployment."
   }
 }
 

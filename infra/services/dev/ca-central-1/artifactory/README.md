@@ -34,3 +34,9 @@ OIDC requires the repository configuration. Both inputs must remain `null`
 until separately authorized. Nested defaults apply only within supplied objects.
 See the [repository module](../../../../modules/artifactory_repositories/README.md)
 and [OIDC module](../../../../modules/jfrog_platform_oidc/README.md).
+
+The AWS root accepts only the exact ca-central-1 EKS issuer format with a
+32-character uppercase hexadecimal ID. It passes the legacy `eks` suffix
+explicitly. Confirm the authorized cluster, issuer discovery, JWKS and
+exact claims before activation. The generic module's URL validation cannot
+authorize an arbitrary issuer here.

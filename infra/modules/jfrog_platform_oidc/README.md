@@ -24,8 +24,7 @@ digest). The GitHub mapping matches both the environment and the workflow file o
 fork or other workflow gets no token.
 
 Inputs: `name_prefix`, `environment`, `github_repository`, `repository_keys` (`local`,
-`mirror` from `artifactory_repositories`), optional `cluster_oidc` (EKS issuer URL of
-ca-central-1, audience, exact `system:serviceaccount:` subject of the refresher in
+`mirror` from `artifactory_repositories`), optional `cluster_oidc` (exact HTTPS issuer URL, audience, exact `system:serviceaccount:` subject of the refresher in
 `kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml`),
 optional `token_lifetimes`.
 
@@ -38,7 +37,7 @@ negative runs.
 
 External dependencies: an Artifactory instance with the OIDC feature, an admin access
 token in the operator environment (`JFROG_ACCESS_TOKEN`), the GitHub environments of the
-workflow candidates, and the EKS cluster issuer URL. The token-exchange endpoint and
+workflow candidates, and the approved cluster issuer URL. The token-exchange endpoint and
 response used by `cicd/github-actions/scripts/oidc.sh` and the refresher are
 NOT_VERIFIED against a live instance. The provider lock entry for `jfrog/platform` is a
 protected-file candidate.
@@ -57,3 +56,13 @@ the destination local repository alone. DEV has no promotion permissions.
 The lower repository must already exist. No adoption or migration is authorized.
 Other tenant roles and groups can affect access. Effective token and tenant
 permissions remain NOT_VERIFIED.
+
+## Cluster trust
+
+The generic issuer must use HTTPS and a dotted DNS name with optional
+unreserved path segments. Keep the issuer path and trailing slash exact.
+The optional `provider_suffix` defaults to `eks` solely to preserve legacy
+names. Future cloud callers must set a distinct non-secret suffix. The
+calling root must authorize the issuer and verify discovery, JWKS, audience
+and exact service account claims. Syntax alone grants no trust. No future
+issuer is assumed and no live exchange is authorized or verified.

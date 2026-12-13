@@ -43,3 +43,14 @@ provider update behavior, server compatibility and AMP plugin queries remain
 NOT_VERIFIED. Organization-wide notification policy and SNS routing are
 unchanged. Self-managed Helm deployment, AMP IAM and effective selection
 remain separate work.
+
+## Ownership
+
+The wrapper owns the AMP or in-cluster Prometheus data source and any SNS
+contact point and notification policy. The policy covers the organization.
+Confirm a single policy owner before activation to avoid competing routes.
+[The SLO module](../grafana_slo_config/README.md) owns the folder, dashboard
+and rule group. The wrapper preserves its inputs and forwards both folder
+and dashboard UIDs alongside the data source UID. The three moved blocks
+describe same-state address changes only. No migration is authorized.
+Use a dedicated telemetry scope for each project, environment and cluster.

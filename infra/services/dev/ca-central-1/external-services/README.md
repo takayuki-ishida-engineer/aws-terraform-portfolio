@@ -14,7 +14,7 @@ provider was contacted in pass 11.
 | `newrelic` | `newrelic_integration` | AWS link account (PULL), cloud integrations, alert policy, 4 NRQL conditions | `<project>-dev-role-newrelic` |
 | `splunk_observability` | `splunk_observability_integration` | AWS integration, 4 detectors | `<project>-dev-role-splunkobs` |
 | `dynatrace` | `dynatrace_integration` | AWS credentials, management zone, alerting profile | `<project>-dev-role-dynatrace` |
-| `sumologic` | `sumologic_integration` | collector, CloudTrail source, partition (365 d), 3 platform monitors, Cloud SIEM forwarding metadata on the CloudTrail source. Native CSE rules remain unimplemented | `<project>-dev-role-sumologic` |
+| `sumologic` | `sumologic_integration` | collector, partition (365 d), 3 platform monitors, external CloudTrail source candidate only. No native CSE content selected | `<project>-dev-role-sumologic` |
 | `splunk_platform` | `splunk_platform_config` | indexes (logs 90 d, security 365 d), search-only analyst role without inherited roles, optional saved searches. Other role assignments can broaden access. Native ES correlation searches remain unimplemented | none |
 | `elastic` | `elastic_stack_config` | ILM policy, optional explicit ILM template attachments (default empty), analyst role, optional detection rules | none |
 | `pagerduty` | `pagerduty_service` | escalation policy, service | none |
@@ -73,7 +73,14 @@ console and register them in Secrets Manager (approach A).
 
 ## Blockers
 
-**Sumo Logic activation is blocked.** Keeping secrets out of state is a
+**Sumo Logic activation is blocked.** M2a retains `sumologic = null`.
+The root requires explicit `endpoints.sumologic_deployment` and vendor
+principal ARNs. Terraform does not provision the polling source.
+`sumologic_cloudtrail_source_candidate` returns an empty map under M2a
+and otherwise supplies non-secret input only. Readiness, previous state
+custody and external ownership require separate approval.
+
+ Keeping secrets out of state is a
 requirement. The v3.5.1 polling source provider writes its computed SNS
 notification URL to state. Role-based authentication does not establish
 whether the URL contains credentials. Omitting or masking outputs cannot
@@ -120,7 +127,7 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 | `newrelic` | `null` | Root Override | Requires `account_id`, `app_name` and the region above. Optional `runbook_url = null` |
 | `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
 | `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
-| `sumologic` | `null` | Root Override | Requires `account_id` and `cloudtrail` with `bucket_arn`, `prefix` and `kms_key_arn`. Optional `notify_emails = []` |
+| `sumologic` | `null` | Root Override | Requires explicit deployment, approved `principal_arns`, `account_id` and `cloudtrail` with `bucket_arn`, `prefix` and `kms_key_arn`. Optional `notify_emails = []` |
 | `splunk_platform` | `null` | Root Override | All optional. `security_detections = false`, `alert_emails = []` |
 | `elastic` | `null` | Root Override | Optional `security_detections = false` and `ilm_attachment_template_names = []`. Leave attachments empty pending ownership and activation approval |
 | `elastic.ilm_attachment_template_names` | Empty set | Root default | Only approved existing external log templates dedicated to this project and environment. Confirm ownership, `@custom` reference and lifecycle compatibility before setting names. The output lists configured names only and cannot establish effective retention. See the [module README](../../../../modules/elastic_stack_config/README.md) |

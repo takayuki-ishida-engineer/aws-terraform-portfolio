@@ -1,0 +1,14 @@
+{
+  "schema": "sumologic-cloudtrail-source/v1",
+  "project": "project",
+  "environment": "dev",
+  "deployment": "ca",
+  "collector_id": null,
+  "name": "project-dev-cloudtrail",
+  "category": "project/dev/aws/cloudtrail",
+  "bucket_name": null,
+  "path_expression": null,
+  "role_arn": null,
+  "scan_interval_ms": 300000,
+  "owned_source_id": null
+}

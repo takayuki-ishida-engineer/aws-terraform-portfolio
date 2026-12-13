@@ -48,7 +48,10 @@ solarwinds           = null
 # newrelic: account_id, app_name; optional runbook_url.
 # splunk_observability: service_name; optional notifications.
 # dynatrace: dynatrace_principal_arns.
-# sumologic: account_id, cloudtrail { bucket_arn, prefix, kms_key_arn }; optional notify_emails.
+# sumologic: explicit endpoints.sumologic_deployment, approved principal_arns,
+# account_id, cloudtrail { bucket_arn, prefix, kms_key_arn }; optional notify_emails.
+# Terraform supplies only sumologic_cloudtrail_source_candidate for external
+# registration. This is not readiness evidence. Keep sumologic null under M2a.
 # splunk_platform: optional security_detections, alert_emails.
 # elastic: optional security_detections, ilm_attachment_template_names (default []).
 # ilm_attachment_template_names: only explicitly approved existing external

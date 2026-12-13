@@ -53,20 +53,25 @@ variable "repository_keys" {
 }
 
 variable "cluster_oidc" {
-  description = "Optional EKS cluster OIDC issuer for the in-cluster pull-secret refresher (kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml). null = no cluster identity (ECR pulls or no cluster yet)."
+  description = "Optional Kubernetes OIDC issuer. The eks provider_suffix default preserves legacy naming only. It grants no trust and selects no cloud. Future callers must supply their own non-secret suffix."
   type = object({
+    provider_suffix = optional(string, "eks")
     issuer_url = string
     audience   = string
     subject    = string
   })
   default = null
   validation {
-    condition = var.cluster_oidc == null || (
-      can(regex("^https://oidc\\.eks\\.ca-central-1\\.amazonaws\\.com/id/[A-F0-9]{32}$", var.cluster_oidc.issuer_url)) &&
+    condition = var.cluster_oidc == null ? true : try(
+      can(regex("^https://[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(/[A-Za-z0-9._~-]+)*/?$", var.cluster_oidc.issuer_url)) &&
+      !can(regex("^https://[0-9]+(\\.[0-9]+){3}(/|$)", var.cluster_oidc.issuer_url)) &&
+      !can(regex("/[.]+(/|$)", var.cluster_oidc.issuer_url)) &&
+      can(regex("^[a-z][a-z0-9-]{0,14}[a-z0-9]$", var.cluster_oidc.provider_suffix)) &&
       can(regex("^[a-z0-9][a-z0-9.-]{2,62}$", var.cluster_oidc.audience)) &&
-      can(regex("^system:serviceaccount:[a-z0-9-]{1,63}:[a-z0-9-]{1,63}$", var.cluster_oidc.subject))
+      can(regex("^system:serviceaccount:[a-z0-9-]{1,63}:[a-z0-9-]{1,63}$", var.cluster_oidc.subject)),
+      false
     )
-    error_message = "cluster_oidc needs the EKS issuer URL of ca-central-1, a DNS-like audience and an exact system:serviceaccount subject."
+    error_message = "cluster_oidc needs an exact HTTPS DNS issuer, a valid provider suffix, a DNS-like audience and an exact system:serviceaccount subject."
   }
 }
 
