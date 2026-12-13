@@ -1,39 +1,17 @@
-# Pre-implementation manifests (local branch asset, pass 8): backup and restore for the
-# ECK Elasticsearch cluster (eck/elastic.template.yaml). Elasticsearch snapshots to an
-# S3 repository plus a snapshot lifecycle management (SLM) policy are the recovery
-# mechanism; EBS snapshots of the data volumes (StorageClass backup tags) are only a
-# crash-consistent second layer and are not a supported way to restore Elasticsearch.
-#
-# Inputs (never invented): ${es_snapshot_bucket} (s3_artifact_bucket, purpose
-# snapshots, versioned, SSE-S3), ${es_snapshot_role_arn} (IAM role for the service account
-# below, S3 rights limited to the elasticsearch/ prefix; same policy shape as
-# backup_protection search_snapshot), ${snapshot_retention} (14d DEV/STG, 35d PROD,
-# backup-recovery.md section 3).
-#
-# Credentials: the S3 repository authenticates with the web identity token of the
-# service account (IRSA). Elastic documents mounting the token as
-# config/repository-s3/aws-web-identity-token-file for the built-in repository-s3
-# module; this is an adoption-review item for the chosen Stack version (NOT_VERIFIED
-# here). No static AWS keys are stored.
-#
-# Registration: the operator applies repository.json and slm-daily.json with
-# PUT _snapshot/s3 and PUT _slm/policy/daily (Kibana Dev Tools or the operator
-# workstation), as in backup-recovery.md runbook R7. An in-cluster setup Job is not
-# included in this pass (it would need the elastic user credential and a pinned client
-# image; adoption-review item).
+# Native Elasticsearch repository and daily SLM metadata. No registration or deletion.
+# All ES nodes mount the projected STS token under config/repository-s3.
+# Require a dedicated versioned snapshots bucket and restricted operator registration.
+# Review feature states and system indices before restore. EBS is not an ES restore.
+# This IRSA binding is separate from the OpenSearch manual snapshot role.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: "${project}-es-snapshot"
   namespace: elastic
   annotations:
-    eks.amazonaws.com/role-arn: "${es_snapshot_role_arn}"
+    eks.amazonaws.com/role-arn: '${es_snapshot_role_arn}'
+automountServiceAccountToken: false
 ---
-# Merge into the Elasticsearch nodeSet podTemplate (elastic.template.yaml) at adoption:
-#   spec.serviceAccountName: ${project}-es-snapshot
-#   volume aws-iam-token (projected serviceAccountToken, audience sts.amazonaws.com,
-#   expirationSeconds 86400) mounted read-only at
-#   /usr/share/elasticsearch/config/repository-s3 (file aws-web-identity-token-file)
 apiVersion: v1
 kind: ConfigMap
 metadata:

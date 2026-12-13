@@ -1,7 +1,7 @@
 {
   "status": "PREIMPLEMENTATION_CANDIDATE",
   "install": false,
-  "note": "Technology Selection ALT / AND / OPTIONAL implementations outside the AWS-managed defaults. Chart versions, archive sha256 values and values keys were checked against the vendors' published charts on 2026-12-11 (kubernetes/gitops/pins.preimplementation.json). The protected kubernetes lock files are not updated. Credentials are always Kubernetes Secrets referenced by name, never Git or Terraform values.",
+  "note": "Technology Selection ALT / AND / OPTIONAL implementations outside the AWS-managed defaults. Chart versions, archive sha256 values and values keys were checked against the vendors' published charts on 2026-12-11 (kubernetes/gitops/pins.preimplementation.json). The protected kubernetes lock files are not updated. Use file-only CSI where applicable. O-22 sync covers only approved vendor cases. Operator credentials stay external. Operator-generated credentials remain blocked pending custody review. No credential values in Git or Terraform.",
   "entries": [
     {
       "selection": "event_streaming = self_managed_kafka",
@@ -31,8 +31,9 @@
         "reference": "oci://docker.elastic.co/eck-charts/eck-operator",
         "version": "3.6.0",
         "oci_manifest_digest": "sha256:915db5855afc861080997065361df182969ebb9fd0478fa67e3875e3457b32ce",
-        "chart_layer_digest": null,
-        "verification": "MANIFEST_ONLY: the chart blob request returned HTTP 400, archive not verified"
+        "chart_layer_digest": "sha256:2497cb4a1bea637b86a50f3e2b5812766f4b84191ba04b5c2641397f7335ce04",
+        "verification": "RECORDED_DIGEST_MATCH_2026-12-12; not reverified in B07C-4; signatures and runtime unverified",
+        "upstream_image": "docker.elastic.co/eck/eck-operator:3.6.0@sha256:1090615b10ed356ec8094ef03fe6acb468be7ed2c7e9ce35e6776697ad7ed64f"
       },
       "manifests": [
         "eck/elastic.template.yaml",
@@ -40,14 +41,135 @@
       ],
       "evidence": [
         "https://github.com/elastic/cloud-on-k8s/releases (3.6.0)",
-        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s"
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s",
+        "kubernetes/gitops/pins.preimplementation.json",
+        "https://github.com/elastic/cloud-on-k8s/tree/v3.6.0",
+        "https://github.com/hashicorp/terraform-provider-aws/blob/v6.72.0/website/docs/r/eks_pod_identity_association.html.markdown",
+        "https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore/cloud-on-k8s",
+        "https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore/s3-repository",
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s/configuration-fleet",
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s/quickstart-fleet",
+        "https://www.elastic.co/docs/reference/integrations/amazon_security_lake",
+        "https://www.elastic.co/docs/reference/integrations/aws",
+        "https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html",
+        "https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html"
       ],
       "blockers": [
+        "B09_SELECTION_RENDER_PENDING",
+        "B10_TRUSTED_BINDINGS_PENDING",
+        "B11_OPERATOR_CRD_IMAGE_LICENSE_PENDING",
+        "B11_GENERATED_SECRET_CONTRACT_PENDING",
+        "B11_STORAGE_NETWORK_TLS_PENDING",
+        "B11_SNAPSHOT_IRSA_PENDING",
+        "B12_TEST_SOURCE_PENDING",
+        "B09_LOG_DELIVERY_PENDING",
+        "B09_AI_CONSUMER_PENDING",
+        "B09_FLEET_BOOTSTRAP_PENDING",
+        "B10_SUBSCRIBER_TRUST_PENDING",
+        "B11_FLEET_AGENT_SDK_ECS_PENDING",
+        "B11_EPR_PRIVATE_ROUTE_PENDING",
         "Elastic license tier (Basic vs Enterprise) decides security features such as SIEM detections",
         "the Elastic Stack version is an input checked against the ECK 3.6 support matrix",
-        "Elastic Cloud (SaaS) uses infra/modules/log_stream_forwarder instead of this in-cluster stack",
         "snapshot repository authentication (IRSA web identity token for repository-s3) is NOT_VERIFIED for the chosen Stack version; repository and SLM registration is an operator runbook step (pass 8)"
-      ]
+      ],
+      "status": "SOURCE_CANDIDATE_INCOMPLETE",
+      "install": false,
+      "selection_match": {
+        "mode": "any",
+        "predicates": [
+          {
+            "section": "or",
+            "key": "log_analytics",
+            "value": "elastic_stack"
+          },
+          {
+            "section": "or",
+            "key": "ai_search",
+            "value": "elasticsearch"
+          },
+          {
+            "section": "or",
+            "key": "siem",
+            "value": "elastic_security"
+          }
+        ]
+      },
+      "resolver": "eck/resolve_elastic.py",
+      "operator_values": "eck/operator-values.template.yaml",
+      "conditional_manifests": {
+        "elastic_security": [
+          "eck/fleet-server.template.yaml",
+          "eck/security-lake-agent.template.yaml"
+        ]
+      },
+      "placeholders": {
+        "project": "Catalog project from verified scope",
+        "environment": "Matching dev, stg or prod scope",
+        "elastic_stack_version": "One approved Stack release compatible with ECK 3.6.0, licensing and selected integrations",
+        "eck_operator_private_repository": "Private ECR repository without tag matching the approved upstream digest and platform manifest",
+        "es_private_image_ref": "Approved private ECR Elasticsearch repo:Stack-version@sha256:digest",
+        "kibana_private_image_ref": "Approved private ECR Kibana repo:Stack-version@sha256:digest",
+        "elastic_agent_private_image_ref": "Approved private ECR Agent repo:Stack-version@sha256:digest for both security deployments",
+        "elastic_storage_class": "Reviewed encrypted RWO CSI class from storage owner",
+        "elastic_storage_size": "Approved positive capacity from storage owner",
+        "es_snapshot_bucket": "Dedicated snapshots producer bucket matching snapshot_binding.bucket_name",
+        "es_snapshot_role_arn": "Exact snapshot_binding.role_arn for ES IRSA",
+        "snapshot_retention": "14d dev/stg or 35d prod",
+        "fleet_server_state_pvc": "Dedicated existing encrypted same-scope Fleet Server claim",
+        "security_lake_agent_state_pvc": "Distinct existing encrypted same-scope collector claim",
+        "fleet_server_policy_id": "Reviewed dedicated policy with only the pinned fleet_server integration"
+      },
+      "identity_producer": {
+        "source": "platform-addons.eck_workload_identity_candidate[candidate]",
+        "outputs": [
+          "snapshot_binding",
+          "security_lake_agent_binding",
+          "status"
+        ],
+        "status": "NOT_READY"
+      },
+      "configuration_owners": [
+        "external-services.elastic",
+        "infra/modules/elastic_stack_config",
+        "infra/modules/elastic_security_lake_fleet"
+      ],
+      "handoff": {
+        "B09": [
+          "Use existing selection and renderer only. Keep Kustomize false. One shared cluster per selected environment, no SaaS fallback or automatic deletion. Reject unresolved, stale or mixed-scope inputs, arbitrary YAML, URL fragments, paths, free-form names and credentials. Require typed schema-safe substitution.",
+          "Project logs_enabled and security_detections exactly. Supply ai_search only when selected with approved model and dimensions. Require isolated named readers and writers, no unselected objects.",
+          "After CRD ownership and ES/Kibana TLS readiness, bind existing external-services Fleet host and output IDs, dedicated server policy, private EPR packages and CA trust. Use only verified same-cluster HTTPS hosts for xpack.fleet.agents.elasticsearch.hosts and xpack.fleet.agents.fleet_server.hosts. No default output, TLS bypass or duplicate collector policy in xpack.fleet.agentPolicies.",
+          "Enroll Fleet Server before configuring the Batch 06 collector policy with subscriber metadata. Bind collector identity before enrollment, then check ingestion and exact ECS stream. Never require final ingestion to create the subscriber."
+        ],
+        "B10": [
+          "Require strict JSON V2 envelope, independent expected canonical digest, producer receipt, selection digest, scope, commit/tree, state generation, freshness and readiness. V1 metadata cannot attest V2. No raw state or competing binder.",
+          "Verify cluster issuer, role, ServiceAccount uniqueness across IRSA and associations, storage, encryption, namespace, images, TLS endpoints and CA, operator configuration and selected credential backend. Verify subscriber role, source, queue, ExternalId, Fleet policy/host/output IDs and destination stream from authoritative producers."
+        ],
+        "B11": [
+          "Single C3/Bootstrap operator and CRD writer. Verify signed private chart, hooks, init and operand images, EPR and Agent artifacts. Review generated Secrets and API key custody under O-22/NEW-01 before enrollment.",
+          "Require supported nonroot admission, RBAC, private DNS, TLS/mTLS, network policy, authenticated operator access, STS, S3, SQS, EKS Auth and registry access without public, NAT or node role fallback.",
+          "Review sysctl, placement, zone and shard awareness, PDB, CPU/memory, disk watermarks, capacity and HA, tiers, warm allocation and ILM. No default storage, emptyDir, privileged workaround, scale-down or deletion approval.",
+          "Verify Agent data mount merge, separate single-writer claims, minimal writable paths, filesystem protections, enrollment rotation and no implicit discovery privileges. Block extra privileges. Persistent state cannot ensure exactly-once delivery.",
+          "Verify projected token ownership, SDK refresh, webhook behavior, subscriber trust and role chaining, S3 multipart prefix and KMS context, native restore and retention controls. See infra/modules/eck_workload_identity/README.md.",
+          "Require amazon_security_lake 2.10.1 parser, OCSF to ECS mapping including account and region, exact logs-amazon_security_lake.event template and selected namespace stream. Review shared template effects, spaces, roles, ILM and data isolation. Escalate any required cluster split to Owner.",
+          "Security Lake is primary. No duplicate CloudTrail polling or Firehose. Complementary events must be disjoint. Private Firehose HTTP ingress remains unresolved. New ingress, buckets or writers need approval."
+        ],
+        "B12": [
+          "Pending test source for eight selection outcomes, malformed scope, isolation, exact IAM and prefix conditions, null gates, manifests, ownership and regressions. Runtime verification deferred."
+        ]
+      },
+      "source_blobs": {
+        "elastic.template.yaml": "e5c03d80b5cdff0b000174b519448fd584e4f268",
+        "operator-values.template.yaml": "2df644d18aeb72a8ff095a008bfdf6ccf6448c91",
+        "snapshot.template.yaml": "e654fcb3f7df15ac9ea07ce1f4026a849122f443",
+        "elastic_stack_config/main.tf": "3affe5a008f98417d60ba25ab1a5b9d55799e4a8",
+        "elastic_stack_config/variables.tf": "e17ab3c6309db354ae6ecce9891fca0d97857387",
+        "preimpl-identities.tf": "675af2cab7c8f54c3adf31f145ce53778a13b91b",
+        "pkg/apis/elasticsearch/v1/elasticsearch_types.go": "c40e483aea8c87088aecd558acba0f44987f03e7",
+        "pkg/apis/kibana/v1/kibana_types.go": "dcfcb8779cb9165bed022c9d52d981ef40797a6d",
+        "pkg/apis/agent/v1alpha1/agent_types.go": "f3b61b005f8ca8272e30a638c59508755327dfff",
+        "deploy/eck-operator/values.yaml": "36e54b19c308bca446c8eb1a3ffbe7296cf57b33",
+        "deploy/eck-operator/templates/_helpers.tpl": "dc3187c385c2de104fa6d99c1edbad154b5f16cb"
+      }
     },
     {
       "selection": "apm = datadog",

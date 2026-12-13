@@ -1,9 +1,5 @@
-# Pre-implementation manifests (local branch asset): log_analytics = elastic_stack
-# or ai_search = elasticsearch (ALT; Amazon OpenSearch stays the default for both).
-# ECK operator 3.6.0. Three zone-spread master+data nodes (shard allocation awareness is
-# not configured: it needs ECK downward node labels, left to the adoption review), TLS
-# from the operator's self-signed CA (default), Kibana in the same namespace.
-# Elasticsearch/Kibana versions must be supported by ECK 3.6 and are environment inputs.
+# One environment cluster for selected logs, Elastic Security or vector search.
+# Placement, isolation, Stack compatibility and private images require approval.
 apiVersion: elasticsearch.k8s.elastic.co/v1
 kind: Elasticsearch
 metadata:
@@ -11,6 +7,15 @@ metadata:
   namespace: elastic
 spec:
   version: "${elastic_stack_version}"
+  image: '${es_private_image_ref}'
+  http:
+    service:
+      spec:
+        type: ClusterIP
+    tls:
+      selfSignedCertificate:
+        disabled: false
+  volumeClaimDeletePolicy: DeleteOnScaledownOnly
   nodeSets:
     - name: default
       count: 3
@@ -18,6 +23,19 @@ spec:
         node.roles: ["master", "data", "ingest"]
       podTemplate:
         spec:
+          serviceAccountName: '${project}-es-snapshot'
+          automountServiceAccountToken: false
+          securityContext:
+            fsGroup: 1000
+          volumes:
+            - name: aws-iam-token
+              projected:
+                defaultMode: 0440
+                sources:
+                  - serviceAccountToken:
+                      audience: sts.amazonaws.com
+                      expirationSeconds: 86400
+                      path: aws-web-identity-token-file
           tolerations:
             - key: ${project}/application
               operator: Equal
@@ -32,6 +50,21 @@ spec:
                   elasticsearch.k8s.elastic.co/cluster-name: "${project}-es"
           containers:
             - name: elasticsearch
+              env:
+                - name: AWS_ROLE_ARN
+                  value: '${es_snapshot_role_arn}'
+                - name: AWS_WEB_IDENTITY_TOKEN_FILE
+                  value: /usr/share/elasticsearch/config/repository-s3/aws-web-identity-token-file
+                - name: AWS_REGION
+                  value: ca-central-1
+                - name: AWS_STS_REGIONAL_ENDPOINTS
+                  value: regional
+                - name: AWS_EC2_METADATA_DISABLED
+                  value: 'true'
+              volumeMounts:
+                - name: aws-iam-token
+                  mountPath: /usr/share/elasticsearch/config/repository-s3
+                  readOnly: true
               resources:
                 requests:
                   cpu: "1"
@@ -42,10 +75,11 @@ spec:
         - metadata:
             name: elasticsearch-data
           spec:
+            storageClassName: '${elastic_storage_class}'
             accessModes: ["ReadWriteOnce"]
             resources:
               requests:
-                storage: 100Gi
+                storage: '${elastic_storage_size}'
 ---
 apiVersion: kibana.k8s.elastic.co/v1
 kind: Kibana
@@ -54,6 +88,14 @@ metadata:
   namespace: elastic
 spec:
   version: "${elastic_stack_version}"
+  image: '${kibana_private_image_ref}'
+  http:
+    service:
+      spec:
+        type: ClusterIP
+    tls:
+      selfSignedCertificate:
+        disabled: false
   count: 2
   elasticsearchRef:
     name: "${project}-es"

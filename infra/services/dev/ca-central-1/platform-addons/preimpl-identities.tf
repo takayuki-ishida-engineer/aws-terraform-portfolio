@@ -221,3 +221,96 @@ output "vendor_secret_sync_identity_candidate" {
     }
   }
 }
+
+variable "eck_workload_identity" {
+  description = "ECK snapshot and selected Elastic Security collector identity metadata."
+  type = object({
+    selection_reference = object({
+      interface_version = number
+      environment       = string
+      or                = map(string)
+      and               = map(bool)
+      optional          = map(bool)
+      sha256            = string
+    })
+    snapshot = object({
+      oidc_provider_arn = string
+      bucket_arn        = string
+      encryption_mode   = string
+      kms_key_arn       = optional(string)
+    })
+    security_lake_agent = optional(object({
+      subscriber_role_arn = string
+      external_id         = string
+    }))
+  })
+  default = null
+  validation {
+    condition     = var.eck_workload_identity == null
+    error_message = "M2a draft only. eck_workload_identity must remain null pending authorization."
+  }
+  # V1 integrity only. B10 must independently bind the V2 producers.
+  validation {
+    condition = var.eck_workload_identity == null ? true : try(
+      var.eck_workload_identity.selection_reference.interface_version == 1 &&
+      var.eck_workload_identity.selection_reference.environment == var.scope.environment &&
+      var.eck_workload_identity.selection_reference.or != null &&
+      var.eck_workload_identity.selection_reference.and != null &&
+      var.eck_workload_identity.selection_reference.optional != null &&
+      contains(["unselected", "amazon_opensearch", "elastic_stack", "splunk"], var.eck_workload_identity.selection_reference.or["log_analytics"]) &&
+      contains(["unselected", "amazon_opensearch_service", "elasticsearch"], var.eck_workload_identity.selection_reference.or["ai_search"]) &&
+      contains(["unselected", "splunk_enterprise_security", "elastic_security", "sumo_logic_cloud_siem", "datadog_cloud_siem"], var.eck_workload_identity.selection_reference.or["siem"]) &&
+      can(regex("^[0-9a-f]{64}$", var.eck_workload_identity.selection_reference.sha256)) &&
+      var.eck_workload_identity.selection_reference.sha256 == sha256(jsonencode({
+        interface_version = var.eck_workload_identity.selection_reference.interface_version
+        environment       = var.eck_workload_identity.selection_reference.environment
+        or                = var.eck_workload_identity.selection_reference.or
+        and               = var.eck_workload_identity.selection_reference.and
+        optional          = var.eck_workload_identity.selection_reference.optional
+      })) &&
+      (var.eck_workload_identity.selection_reference.or["log_analytics"] == "elastic_stack" ||
+        var.eck_workload_identity.selection_reference.or["ai_search"] == "elasticsearch" ||
+        var.eck_workload_identity.selection_reference.or["siem"] == "elastic_security") &&
+      var.eck_workload_identity.snapshot != null &&
+      (var.eck_workload_identity.security_lake_agent != null) == (var.eck_workload_identity.selection_reference.or["siem"] == "elastic_security"), false
+    )
+    error_message = "Require intact same-environment ECK selection, snapshot metadata and a collector exactly for Elastic Security."
+  }
+  validation {
+    condition = var.eck_workload_identity == null ? true : try(alltrue([
+      for purpose in ["es-snapshot", "security-lake-agent"] :
+      !contains(keys(local.legacy_workloads), purpose) &&
+      !contains(concat(local.legacy_workload_pairs, var.vendor_secret_sync_identity == null ? [] : [
+        for vendor in keys(var.vendor_secret_sync_identity) :
+        jsonencode([local.vendor_sync_namespaces[vendor], "${var.scope.project}-${vendor}-secret-sync"])
+      ]), jsonencode(["elastic", "${var.scope.project}-${purpose}"]))
+    ]), false)
+    error_message = "Both ECK role purposes and ServiceAccount pairs must remain exclusive."
+  }
+}
+
+module "eck_workload_identity" {
+  source   = "../../../../modules/eck_workload_identity"
+  for_each = var.eck_workload_identity == null ? {} : { candidate = var.eck_workload_identity }
+
+  expected_scope = {
+    project     = var.scope.project
+    environment = var.scope.environment
+    partition   = var.scope.partition
+    account_id  = var.scope.account_id
+    region      = var.scope.region
+  }
+  cluster_name        = local.preimpl_cluster_name
+  snapshot            = each.value.snapshot
+  security_lake_agent = each.value.security_lake_agent
+}
+
+output "eck_workload_identity_candidate" {
+  value = {
+    for k, m in module.eck_workload_identity : k => {
+      snapshot_binding            = m.snapshot_binding
+      security_lake_agent_binding = m.security_lake_agent_binding
+      status                      = m.status
+    }
+  }
+}
