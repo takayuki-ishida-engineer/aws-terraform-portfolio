@@ -1,0 +1,13 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: '${kafka_user_name}'
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: '${project}-kafka'
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls: ${kafka_user_acls_json}

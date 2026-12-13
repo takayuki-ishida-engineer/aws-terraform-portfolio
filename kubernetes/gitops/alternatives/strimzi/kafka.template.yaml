@@ -3,6 +3,10 @@
 # (ZooKeeper support was removed in Strimzi 0.46), API kafka.strimzi.io/v1.
 # Three combined controller+broker nodes spread across zones on the Karpenter
 # application pool, TLS-only listener with mutual TLS client authentication.
+# Candidate only. One GitOps owner after CRD and operator readiness.
+# Require exact producer bindings, private routes, TLS hostname validation,
+# certificate custody and rotation, admission and generated NetworkPolicy review.
+# Client peers do not establish controller, broker or reconciler isolation.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaNodePool
 metadata:
@@ -20,7 +24,9 @@ spec:
     volumes:
       - id: 0
         type: persistent-claim
-        size: 100Gi
+        size: '${kafka_storage_size}'
+        class: '${kafka_storage_class}'
+        kraftMetadata: shared
         deleteClaim: false
   resources:
     requests:
@@ -37,6 +43,7 @@ spec:
           effect: NoSchedule
       topologySpreadConstraints:
         - maxSkew: 1
+          minDomains: 3
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: DoNotSchedule
           labelSelector:
@@ -52,7 +59,9 @@ metadata:
 spec:
   kafka:
     version: 4.3.2
-    metadataVersion: "4.3"
+    metadataVersion: "4.3-IV0"
+    image: '${kafka_broker_image}'
+    brokerRackInitImage: '${kafka_rack_init_image}'
     rack:
       topologyKey: topology.kubernetes.io/zone
     listeners:
@@ -60,6 +69,9 @@ spec:
         port: 9093
         type: internal
         tls: true
+        configuration:
+          useServiceDnsDomain: true
+        networkPolicyPeers: ${kafka_client_peers_json}
         authentication:
           type: tls
     authorization:
@@ -72,5 +84,7 @@ spec:
       min.insync.replicas: 2
       auto.create.topics.enable: false
   entityOperator:
-    topicOperator: {}
-    userOperator: {}
+    topicOperator:
+      image: '${kafka_topic_operator_image}'
+    userOperator:
+      image: '${kafka_user_operator_image}'

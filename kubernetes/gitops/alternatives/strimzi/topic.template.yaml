@@ -1,0 +1,15 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: '${kafka_topic_resource_name}'
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: '${project}-kafka'
+spec:
+  topicName: '${kafka_topic_name}'
+  partitions: ${kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+    cleanup.policy: '${kafka_topic_cleanup_policy}'
+    retention.ms: ${kafka_topic_retention_ms}

@@ -13,16 +13,221 @@
         "chart_layer_digest": "sha256:a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe"
       },
       "manifests": [
-        "strimzi/kafka.template.yaml"
+        "strimzi/kafka.template.yaml",
+        "strimzi/topic.template.yaml",
+        "strimzi/user.template.yaml",
+        "strimzi/connect.template.yaml",
+        "strimzi/connector.template.yaml"
       ],
       "evidence": [
         "https://github.com/strimzi/strimzi-kafka-operator/releases (1.3.1)",
         "https://strimzi.io/docs/operators/latest/deploying.html (kafka.strimzi.io/v1, KRaft only, Kafka 4.3.2)"
       ],
       "blockers": [
-        "Kafka client authentication and KafkaUser/KafkaTopic ownership are not designed",
+        "KAFKA_RC_PROVENANCE_PENDING",
+        "B08_ENCRYPTED_STORAGE_AZ_CAPACITY_PENDING",
+        "B09_SELECTION_ROUTE_PROJECTION_PENDING",
+        "B10_STREAM_REF_BACKEND_PENDING",
+        "B10_TRUSTED_HANDOFF_PENDING",
+        "B11_CRD_RBAC_PIN_NETWORK_PENDING",
+        "B11_KAFKA_MTLS_CUSTODY_PENDING",
+        "B11_CONNECT_PLUGIN_IDENTITY_PENDING",
+        "B11_FLINK_CONNECTIVITY_ARTIFACT_PENDING",
+        "B11_REPLAY_RECOVERY_PENDING",
+        "B12_TEST_SOURCE_PENDING",
+        "RUNTIME_UNVERIFIED",
+        "All paths inactive. Topic and user templates and projection exist. Actual names, ACLs, registration, credential delivery and authorization remain unverified.",
         "storage uses the encrypted gp3 class (kubernetes/platform-storage), tagged backup=standard for AWS Backup EBS snapshots (crash-consistent only); Kafka recovery is replication (RF 3, min ISR 2, rack awareness) plus replay from producers or an S3 sink, see docs/preimplementation/backup-recovery.md (pass 8)"
-      ]
+      ],
+      "operator_values": "strimzi/operator-values.template.yaml",
+      "projection": "strimzi/resolve_streaming.py",
+      "source_contract": {
+        "version": 1,
+        "status": "SOURCE_CANDIDATE_INCOMPLETE",
+        "install": false,
+        "selection_field": "technology_selection_reference.or.event_streaming",
+        "kafka_version": "4.3.2",
+        "metadata_version": "4.3-IV0",
+        "namespace": "kafka",
+        "cluster_name": "${project}-kafka",
+        "bootstrap_expected": "${project}-kafka-kafka-bootstrap.kafka.svc.cluster.local:9093",
+        "operator_image_digest": "sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926",
+        "operand_image_digests": null,
+        "rendered_manifest_sha256": null,
+        "plugin_contract": null,
+        "stream_ref_v1_compatible": false,
+        "route_contract": "approved existing route projection required",
+        "identity": "mTLS",
+        "topic_owner": "Strimzi Topic Operator",
+        "user_owner": "Strimzi User Operator",
+        "connector_owner": "Strimzi KafkaConnector CR",
+        "activation_permitted": false,
+        "required_inputs": {
+          "strimzi/kafka.template.yaml": [
+            "project",
+            "kafka_storage_size",
+            "kafka_storage_class",
+            "kafka_broker_image",
+            "kafka_rack_init_image",
+            "kafka_client_peers_json",
+            "kafka_topic_operator_image",
+            "kafka_user_operator_image"
+          ],
+          "strimzi/operator-values.template.yaml": [
+            "strimzi_private_registry",
+            "strimzi_private_repository"
+          ],
+          "strimzi/topic.template.yaml": [
+            "kafka_topic_resource_name",
+            "project",
+            "kafka_topic_name",
+            "kafka_topic_partitions",
+            "kafka_topic_cleanup_policy",
+            "kafka_topic_retention_ms"
+          ],
+          "strimzi/user.template.yaml": [
+            "kafka_user_name",
+            "project",
+            "kafka_user_acls_json"
+          ],
+          "strimzi/connect.template.yaml": [
+            "kafka_connect_name",
+            "kafka_connect_image",
+            "kafka_bootstrap_servers",
+            "kafka_connect_group_id",
+            "kafka_connect_config_topic",
+            "kafka_connect_status_topic",
+            "kafka_connect_offset_topic",
+            "project",
+            "kafka_connect_user_name"
+          ],
+          "strimzi/connector.template.yaml": [
+            "kafka_connector_name",
+            "kafka_connect_name",
+            "kafka_connector_class",
+            "kafka_connector_tasks_max",
+            "kafka_connector_config_json"
+          ]
+        },
+        "projection_inputs": {
+          "selection": [
+            "interface_version",
+            "environment",
+            "or",
+            "and",
+            "optional",
+            "sha256"
+          ],
+          "scope": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "route_contract": [
+            "scope",
+            "route_catalog_sha256",
+            "routes",
+            "topics",
+            "clients",
+            "client_peers",
+            "storage",
+            "images",
+            "connects"
+          ],
+          "routes": [
+            "id",
+            "topics",
+            "requires_connect",
+            "requires_flink",
+            "replay_source_ref"
+          ],
+          "topics": [
+            "partitions",
+            "retention_ms",
+            "cleanup_policy"
+          ],
+          "clients": [
+            "purpose",
+            "route_id",
+            "read_topics",
+            "write_topics",
+            "consumer_groups",
+            "transactional_ids"
+          ],
+          "client_peers": [
+            "namespace",
+            "workload_label"
+          ],
+          "storage": [
+            "storage_class",
+            "storage_size"
+          ],
+          "images": [
+            "operator_registry",
+            "operator_repository",
+            "broker",
+            "rack_init",
+            "topic_operator",
+            "user_operator"
+          ],
+          "connects": [
+            "image",
+            "status_partitions",
+            "offset_partitions",
+            "internal_retention_ms"
+          ]
+        },
+        "source_evidence": {
+          "references": [
+            "https://github.com/strimzi/strimzi-kafka-operator/tree/1.3.1",
+            "https://docs.aws.amazon.com/MSKC/latest/mskc/API_KafkaClusterClientAuthentication.html",
+            "https://strimzi.io/docs/operators/1.3.0/deploying",
+            "https://strimzi.io/docs/operators/0.49.0/full/deploying",
+            "https://dist.apache.org/repos/dist/dev/kafka/4.3.2-rc3/kafka_2.13-4.3.2.tgz"
+          ],
+          "tag_blobs": {
+            "kafka-versions.yaml": "040710ab507fbdf0f2254572b6dca59494b41e43",
+            "packaging/examples/kafka/kafka-persistent.yaml": "cd292ea23f1fa8a41877f93c7faf305ae28327e1",
+            "packaging/examples/topic/kafka-topic.yaml": "29b1c6a9cbd32e449a8272d03baa727b8f2cf374",
+            "packaging/examples/user/kafka-user.yaml": "b0e0d6ee1780b35e43de15e2388a745070aed379",
+            "packaging/examples/connect/kafka-connect.yaml": "b4636b695113ca5dfdd0e2bf751847a32869b009",
+            "packaging/helm-charts/helm3/strimzi-kafka-operator/values.yaml": "15378b018de66ee215efc749ee7f65985948f38f",
+            "packaging/helm-charts/helm3/strimzi-kafka-operator/templates/_helpers.tpl": "e67e89c0c896e03023766fee6919df382987b94b",
+            "api/src/main/java/io/strimzi/api/kafka/model/connect/KafkaConnectSpec.java": "7194d81b749701c3d45d3c00005ae6de8047ef4c",
+            "api/src/main/java/io/strimzi/api/kafka/model/connector/KafkaConnectorSpec.java": "9bf5971154030700dd9f8c86f5bdd617a687f096",
+            "api/src/main/java/io/strimzi/api/kafka/model/connector/AbstractConnectorSpec.java": "702791644bb6bc0e7f0a5b57919daf86388fef62",
+            "api/src/main/java/io/strimzi/api/kafka/model/kafka/listener/GenericKafkaListener.java": "e615cf6ab2bf69665e882078dfd6dc7c402c78de",
+            "api/src/main/java/io/strimzi/api/kafka/model/kafka/listener/GenericKafkaListenerConfiguration.java": "d860b70ef7f166bd2e4a8ff8cc8a3c086dd4d761",
+            "api/src/main/java/io/strimzi/api/kafka/model/user/acl/AclRule.java": "3af0cf9767bac4662bd97007c8ff6c1b2c45a59f",
+            "api/src/main/java/io/strimzi/api/kafka/model/common/authentication/KafkaClientAuthenticationTls.java": "98946041ce0e0684bccb8868c8e6144b619b4ed8",
+            "api/src/main/java/io/strimzi/api/kafka/model/common/CertAndKeySecretSource.java": "5c9b4e769a20ac556f2b9066e86103cdfe59925d",
+            "api/src/main/java/io/strimzi/api/kafka/model/common/CertSecretSource.java": "7038afdf9e1ea663ed7ad5815026e126106e8224",
+            "api/src/main/java/io/strimzi/api/kafka/model/kafka/KafkaClusterSpec.java": "f9c37f3e7ccba6c3fbb0c8fee92248e911f47ae1"
+          },
+          "inventory": "kubernetes/gitops/pins.preimplementation.json at afe6f5d3d1b57bba5a4c188f3109de6c6711e640. Prior OCI and operator digest observations only. No new verification. Adjacent documentation is explanatory. Fixed 1.3.1 API takes precedence."
+        },
+        "gates": {
+          "B08": "Require three eligible AZs in ca-central-1 and distinct nodes with encrypted RWO CSI Retain, WFFC, backup tags and KMS. Block two-zone placement for topology decision. Review quorum, AZ loss, maintenance, capacity and dual-role separation.",
+          "B09": [
+            "Only existing approved routes require streaming. No route creates nothing. MSK excludes Strimzi and uses IAM/SASL_SSL. Strimzi excludes MSK Cluster and MSK Connect. Preserve independent Flink and Firehose requirements. No fallback, mirroring, dual publish or invented sample-api client.",
+            "Use one GitOps owner after bootstrap readiness. Bind exact names and typed collections without arbitrary YAML. Reject unresolved placeholders, unrestricted peers, unapproved clients and schema gaps. Do not prune on deselection or adopt existing resources.",
+            "Require explicit schema, serialization, key semantics, producer acks=all and idempotence, offsets, replay authority, checkpoints and downstream deduplication. No exactly-once guarantee."
+          ],
+          "B10": "Retain stream-ref v1 and E013/E039/E040/E068/E069/E073/E089. Require approved backend-discriminated successor, independently verified generation, scope, route and selection digests, expiry, readiness, cluster UID, actual status.listeners, advertised brokers, SANs, CA fingerprint and origin, topics, schema versions, network and storage. No synthetic MSK ARN.",
+          "B11": [
+            "Kafka source references 4.3.2-rc3. Require formal release proof and signed private operator index mirror, all generated containers, init images, plugins, sidecars and webhooks. Version or digest changes require owner review.",
+            "Verify rendered CRDs, minDomains, storage class and operator images. Require exclusive bootstrap ownership, restricted RBAC, admission, operator API and DNS access, controlled broker/controller traffic and exact client namespace and pod labels. No public exposure.",
+            "Verify TLS hostname validation, principal mappings, CA, client key custody and rotation. No cross-namespace Secret copies or assumed O-22 exception. ACL wildcard host only for dynamic Pod IPs with exact mTLS identities, literal resources and restricted peers. Block extra Create, DescribeConfigs or idempotence permissions for separate review.",
+            "Bind actual generated Connect SA and dedicated AWS role to approved S3 prefix and KMS. Require private ECR, EKS Auth, Pod Identity, S3 and KMS routes, operator-only REST access and no static keys. Verify stopped behavior before adoption. No REST writer.",
+            "Require approved licensed plugin, dependency closure, converter and closed config allowlist with exact sink topics and bounded tasks. No arbitrary URLs, regex topics, secrets or security overrides. Review internal compaction, tombstones, offset lifecycle and sink replay. Source connectors require separate contracts.",
+            "Managed Flink needs DDL, hashed artifacts, connectors, private per-broker routes, compatible mTLS, schema and savepoints. Do not infer Firehose compatibility. Block unsupported delivery.",
+            "Review retention against outages and R6 recovery. Compaction does not guarantee deletion. Block missing replay or inadequate retention. No implicit topic, ACL, PVC or cluster deletion, partition reduction, offset reset, migration or cross-region copy."
+          ],
+          "B12": "Pending test source for backend and route matrix, input, scope, digest and handoff rejection, ACL collisions, credentials, network peers, pins, retention, stopped connectors, null gates, no fake ARN and fixture regressions."
+        }
+      }
     },
     {
       "selection": "log_analytics = elastic_stack; ai_search = elasticsearch; siem = elastic_security (collection side)",

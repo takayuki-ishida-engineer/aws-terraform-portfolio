@@ -1,0 +1,39 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnect
+metadata:
+  name: '${kafka_connect_name}'
+  namespace: kafka
+  annotations:
+    strimzi.io/use-connector-resources: 'true'
+spec:
+  version: 4.3.2
+  replicas: 1
+  image: '${kafka_connect_image}'
+  bootstrapServers: '${kafka_bootstrap_servers}'
+  groupId: '${kafka_connect_group_id}'
+  configStorageTopic: '${kafka_connect_config_topic}'
+  statusStorageTopic: '${kafka_connect_status_topic}'
+  offsetStorageTopic: '${kafka_connect_offset_topic}'
+  tls:
+    trustedCertificates:
+      - secretName: '${project}-kafka-cluster-ca-cert'
+        certificate: ca.crt
+  authentication:
+    type: tls
+    certificateAndKey:
+      secretName: '${kafka_connect_user_name}'
+      certificate: user.crt
+      key: user.key
+  config:
+    config.storage.replication.factor: 3
+    status.storage.replication.factor: 3
+    offset.storage.replication.factor: 3
+  template:
+    pod:
+      metadata:
+        labels:
+          portfolio.kafka/client: '${kafka_connect_name}'
+    serviceAccount:
+      metadata:
+        labels:
+          portfolio.kafka/client: '${kafka_connect_name}'
