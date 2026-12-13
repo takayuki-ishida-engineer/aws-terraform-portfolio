@@ -58,8 +58,18 @@ variable "service_account" {
   }
 }
 
+variable "identity_kind" {
+  type     = string
+  default  = "application"
+  nullable = false
+  validation {
+    condition     = contains(["application", "vendor_secret_sync"], var.identity_kind)
+    error_message = "Unsupported workload identity kind."
+  }
+}
+
 variable "secret_arns" {
-  description = "Same-account Secrets Manager secret ARNs the workload may read (application secrets only, never the database master secret)."
+  description = "Same-account Secrets Manager secret ARNs the workload may read (application or dedicated vendor secrets, never the database master secret)."
   type        = set(string)
   default     = []
   nullable    = false
@@ -70,6 +80,12 @@ variable "secret_arns" {
   validation {
     condition     = alltrue([for a in var.secret_arns : !can(regex(":secret:rds!", a))])
     error_message = "RDS-managed master user secrets (rds!...) must not be granted to an application."
+  }
+  validation {
+    condition = var.identity_kind != "vendor_secret_sync" ? true : alltrue([
+      for arn in var.secret_arns : can(regex(":secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$", arn))
+    ])
+    error_message = "Vendor sync requires a complete secret ARN including its generated suffix."
   }
 }
 
@@ -84,6 +100,21 @@ variable "secret_kms_key_arns" {
   }
 }
 
+variable "secret_kms_bindings" {
+  description = "Explicit secret ARN to customer-managed KMS key ARN map. Metadata only."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition = try(alltrue([
+      for secret, key in var.secret_kms_bindings :
+      contains(var.secret_arns, secret) &&
+      can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", key))
+    ]), false)
+    error_message = "Bind only permitted secret ARNs to full KMS key UUID ARNs in the same account and Region."
+  }
+}
+
 variable "database_iam_auth" {
   description = "Optional IAM database authentication: the DB instance or cluster resource ID (db-... or cluster-...) and the application's database users."
   type = object({
@@ -92,7 +123,7 @@ variable "database_iam_auth" {
   })
   default = null
   validation {
-    condition     = var.database_iam_auth == null || (can(regex("^(db|cluster)-[A-Z0-9]{10,40}$", var.database_iam_auth.resource_id)) && length(var.database_iam_auth.db_users) > 0 && alltrue([for u in var.database_iam_auth.db_users : can(regex("^[a-z_][a-z0-9_]{0,62}$", u)) && !contains(["postgres", "rdsadmin", "rds_superuser"], u)]))
+    condition     = var.database_iam_auth == null ? true : try(can(regex("^(db|cluster)-[A-Z0-9]{10,40}$", var.database_iam_auth.resource_id)) && length(var.database_iam_auth.db_users) > 0 && alltrue([for u in var.database_iam_auth.db_users : can(regex("^[a-z_][a-z0-9_]{0,62}$", u)) && !contains(["postgres", "rdsadmin", "rds_superuser"], u)]), false)
     error_message = "database_iam_auth needs a db-/cluster- resource ID and at least one non-administrative lowercase database user."
   }
 }

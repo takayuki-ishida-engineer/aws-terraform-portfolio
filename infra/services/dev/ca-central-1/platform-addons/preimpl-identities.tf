@@ -55,6 +55,7 @@ variable "workload_identity" {
     service_account     = string
     secret_arns         = optional(set(string), [])
     secret_kms_key_arns = optional(set(string), [])
+    secret_kms_bindings = optional(map(string), {})
     database_iam_auth = optional(object({
       resource_id = string
       db_users    = set(string)
@@ -64,6 +65,82 @@ variable "workload_identity" {
   validation {
     condition     = var.workload_identity == null
     error_message = "M2a draft only. workload_identity must remain null pending authorization."
+  }
+  validation {
+    condition = var.workload_identity == null ? true : try(length(distinct([
+      for app in var.workload_identity : jsonencode([app.namespace, app.service_account])
+    ])) == length(var.workload_identity), false)
+    error_message = "Each application must have a distinct namespace and ServiceAccount pair."
+  }
+}
+
+locals {
+  vendor_sync_contract = var.vendor_secret_sync_identity == null ? null : jsondecode(file("${path.module}/../../../../../kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json"))
+  vendor_sync_namespaces = local.vendor_sync_contract == null ? {} : {
+    for purpose, entry in local.vendor_sync_contract.entries :
+    purpose => entry.namespace == null ? null : replace(entry.namespace, "$${project}", var.scope.project)
+  }
+  vendor_sync_label_pattern = "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+  legacy_workloads          = var.workload_identity == null ? {} : var.workload_identity
+  legacy_workload_pairs     = [for app in local.legacy_workloads : jsonencode([app.namespace, app.service_account])]
+  legacy_workload_secrets   = flatten([for app in local.legacy_workloads : tolist(app.secret_arns)])
+}
+
+variable "vendor_secret_sync_identity" {
+  description = "M2a-only same-scope vendor CSI identity candidate; B09/B10 trusted projection required."
+  type = map(object({
+    secret_arn      = string
+    encryption_mode = string # aws_managed or customer_managed
+    kms_key_arn     = optional(string)
+  }))
+  default = null
+  validation {
+    condition     = var.vendor_secret_sync_identity == null
+    error_message = "M2a draft only. vendor_secret_sync_identity must remain null pending authorization."
+  }
+  validation {
+    condition = var.vendor_secret_sync_identity == null ? true : try(
+      length(var.vendor_secret_sync_identity) > 0 &&
+      local.vendor_sync_contract.schema_version == 1 &&
+      local.vendor_sync_contract.backend == "aws_secrets_manager" &&
+      local.vendor_sync_contract.install == false &&
+      local.vendor_sync_contract.status == "SOURCE_CANDIDATE_INCOMPLETE" &&
+      alltrue([
+        for purpose in keys(var.vendor_secret_sync_identity) :
+        local.vendor_sync_contract.entries[purpose].identity_purpose == purpose &&
+        can(regex("^[a-z][a-z0-9-]{1,30}[a-z0-9]$", "vendor-${purpose}")) &&
+        can(regex(local.vendor_sync_label_pattern, local.vendor_sync_namespaces[purpose])) &&
+        can(regex(local.vendor_sync_label_pattern, "${var.scope.project}-${purpose}-secret-sync"))
+      ]), false
+    )
+    error_message = "Supply at least one known AWS CSI purpose with a resolved namespace and valid sync name from the inactive v1 candidate contract."
+  }
+  validation {
+    condition = var.vendor_secret_sync_identity == null ? true : try(alltrue([
+      for entry in var.vendor_secret_sync_identity :
+      can(regex("^arn:${var.scope.partition}:secretsmanager:${var.scope.region}:${var.scope.account_id}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$", entry.secret_arn)) &&
+      !can(regex(":secret:rds!", entry.secret_arn)) &&
+      (entry.encryption_mode == "aws_managed" ? entry.kms_key_arn == null :
+        entry.encryption_mode == "customer_managed" &&
+        can(regex("^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", entry.kms_key_arn))
+      )
+    ]), false)
+    error_message = "Each vendor requires a full scoped non-master secret ARN and either aws_managed without a key or customer_managed with a scoped key ARN."
+  }
+  validation {
+    condition = var.vendor_secret_sync_identity == null ? true : try(
+      length(distinct([for entry in var.vendor_secret_sync_identity : entry.secret_arn])) == length(var.vendor_secret_sync_identity) &&
+      alltrue([
+        for purpose, entry in var.vendor_secret_sync_identity :
+        !contains(local.legacy_workload_secrets, entry.secret_arn) &&
+        !contains(keys(local.legacy_workloads), "vendor-${purpose}")
+      ]) &&
+      length(distinct(concat(local.legacy_workload_pairs, [
+        for purpose in keys(var.vendor_secret_sync_identity) :
+        jsonencode([local.vendor_sync_namespaces[purpose], "${var.scope.project}-${purpose}-secret-sync"])
+      ]))) == length(local.legacy_workload_pairs) + length(var.vendor_secret_sync_identity), false
+    )
+    error_message = "Vendor secrets, role tokens and namespace/ServiceAccount pairs must be unique and separate from application identities."
   }
 }
 
@@ -101,7 +178,25 @@ module "workload_identity" {
   service_account     = each.value.service_account
   secret_arns         = each.value.secret_arns
   secret_kms_key_arns = each.value.secret_kms_key_arns
+  secret_kms_bindings = each.value.secret_kms_bindings
   database_iam_auth   = each.value.database_iam_auth
+}
+
+module "vendor_secret_sync_identity" {
+  source   = "../../../../modules/workload_identity"
+  for_each = var.vendor_secret_sync_identity == null ? {} : var.vendor_secret_sync_identity
+
+  expected_scope      = local.preimpl_expected_scope
+  name_prefix         = local.preimpl_name_prefix
+  cluster_name        = local.preimpl_cluster_name
+  application         = "vendor-${each.key}"
+  namespace           = local.vendor_sync_namespaces[each.key]
+  service_account     = "${var.scope.project}-${each.key}-secret-sync"
+  identity_kind       = "vendor_secret_sync"
+  secret_arns         = toset([each.value.secret_arn])
+  secret_kms_key_arns = []
+  secret_kms_bindings = each.value.encryption_mode == "customer_managed" ? { (each.value.secret_arn) = each.value.kms_key_arn } : {}
+  database_iam_auth   = null
 }
 
 output "karpenter_controller_candidate" {
@@ -114,4 +209,15 @@ output "vault_aws_dependencies_candidate" {
 
 output "workload_identity_candidate" {
   value = { for k, m in module.workload_identity : k => { role_arn = m.role_arn, binding = m.binding } }
+}
+
+output "vendor_secret_sync_identity_candidate" {
+  value = {
+    for purpose, identity in module.vendor_secret_sync_identity : purpose => {
+      role_arn        = identity.role_arn
+      association_id  = identity.pod_identity_association_id
+      binding         = identity.binding
+      encryption_mode = var.vendor_secret_sync_identity[purpose].encryption_mode
+    }
+  }
 }
