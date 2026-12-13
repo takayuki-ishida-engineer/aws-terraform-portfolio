@@ -12,7 +12,20 @@ metadata:
 spec:
   apiUrl: "https://${dynatrace_environment_id}.live.dynatrace.com/api"
   tokens: dynakube-tokens
+  # dynakube-tokens requires apiToken and dataIngestToken. Tenant scopes,
+  # entitlements and actual injection still require approval and binding.
+  # These selectors scope application injection and metadata enrichment only.
+  # Node and cluster monitoring and manual instrumentation are separate.
+  # CF-46 and B09 must prevent additional ADOT injection for primary Dynatrace.
+  metadataEnrichment:
+    enabled: true
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: "${project}-app"
   oneAgent:
     cloudNativeFullStack:
+      namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: "${project}-app"
       tolerations:
         - operator: Exists

@@ -50,7 +50,7 @@
       ]
     },
     {
-      "selection": "apm = datadog; siem = datadog_cloud_siem",
+      "selection": "apm = datadog",
       "chart": {
         "name": "datadog-operator",
         "repository": "https://helm.datadoghq.com",
@@ -61,7 +61,7 @@
           "at": "2026-12-11",
           "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
         },
-        "image": "registry.datadoghq.com/operator:1.32.0 (index digest in pins.preimplementation.json; the chart checks tag compatibility, so the digest is enforced through the lock entry, not tag@digest)"
+        "image": "registry.datadoghq.com/operator:1.32.0@sha256:20e54617bbc599fadf08ded288829f854c999d4f996698c1246d00ecac59a879 (tag@digest in candidate operator values, protected locks unchanged)"
       },
       "manifests": [
         "apm/datadog-agent.template.yaml"
@@ -74,11 +74,18 @@
         ]
       },
       "evidence": [
-        "https://github.com/DataDog/datadog-operator/blob/main/docs/configuration.v2alpha1.md"
+        "https://github.com/DataDog/datadog-operator/blob/main/docs/configuration.v2alpha1.md",
+        "https://github.com/DataDog/datadog-operator/blob/v1.32.0/docs/configuration.v2alpha1.md"
       ],
       "blockers": [
         "Datadog site and account contract",
-        "existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED until the Owner selects apm = datadog"
+        "existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED until the Owner selects apm = datadog",
+        "Direct ADOT trace collector binding, secret delivery, effective selection, Agent image and admission compatibility, socket binding and runtime readiness remain blocked",
+        "Additional log collection requires a separately reviewed disjoint route"
+      ],
+      "resolved": [
+        "Candidate disables native APM, instrumentation, admission mutation, Agent OTLP and log collection. DogStatsD retains only the Unix socket without a host port.",
+        "datadog_cloud_siem alone uses the B06C ingestion candidate without this Agent or operator. APM and SIEM retain independent signal routes when combined."
       ]
     },
     {
@@ -95,15 +102,22 @@
       ],
       "secret_contract": {
         "name": "dynakube-tokens",
-        "keys": "operator token keys per the Dynatrace token documentation (not confirmed in this task)"
+        "keys": [
+          "apiToken",
+          "dataIngestToken"
+        ]
       },
       "evidence": [
         "https://github.com/Dynatrace/dynatrace-operator/releases (v1.11.1)",
-        "https://docs.dynatrace.com/docs/ingest-from/setup-on-k8s/reference/dynakube-parameters (v1beta6)"
+        "https://docs.dynatrace.com/docs/ingest-from/setup-on-k8s/reference/dynakube-parameters (v1beta6)",
+        "https://github.com/Dynatrace/dynatrace-operator/blob/v1.11.1/config/crd/bases/dynatrace.com_dynakubes.yaml"
       ],
       "blockers": [
-        "Dynatrace tenant and token keys",
-        "cloudNativeFullStack injects into all namespaces unless namespaceSelector is set"
+        "Tenant, actual token values, scopes and entitlements remain external",
+        "Effective rendering, ${project}-app namespace ownership and injection coordination with ADOT remain blocked pending CF-46 and B09"
+      ],
+      "resolved": [
+        "Candidate selectors limit OneAgent application injection and metadata enrichment to ${project}-app. Node and cluster monitoring remain separate. Runtime behavior is unverified."
       ]
     },
     {
