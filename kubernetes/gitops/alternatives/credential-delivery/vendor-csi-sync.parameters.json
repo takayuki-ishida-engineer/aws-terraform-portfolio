@@ -1,5 +1,15 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "contract_kind": "credential_delivery_projection",
+  "backends": {
+    "aws_secrets_manager": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.template.yaml",
+    "hashicorp_vault": "kubernetes/gitops/alternatives/credential-delivery/vendor-vso-sync.template.yaml"
+  },
+  "projection": {
+    "source": "kubernetes/gitops/alternatives/credential-delivery/resolve_delivery.py",
+    "authority": "Existing Technology Selection only. The top-level backend and template describe CSI compatibility only. Match selection_match against resolved inputs. Prose predicates are documentation only.",
+    "adoption": "B09/B10 must adapt verified V2 selection and handoff without overrides or assuming V1 digest equivalence. This candidate cannot authorize, render or activate delivery. Never materialize a blocked or partial plan."
+  },
   "status": "SOURCE_CANDIDATE_INCOMPLETE",
   "install": false,
   "backend": "aws_secrets_manager",
@@ -12,6 +22,12 @@
   },
   "entries": {
     "datadog-agent": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "datadog",
+        "route_requirement": null
+      },
       "predicate": "apm=datadog",
       "namespace": "datadog",
       "destination": "datadog-secret",
@@ -26,6 +42,12 @@
       ]
     },
     "datadog-relay": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "datadog",
+        "route_requirement": null
+      },
       "predicate": "apm=datadog",
       "namespace": "${project}-observability",
       "destination": "datadog-secret",
@@ -39,6 +61,12 @@
       ]
     },
     "dynatrace": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "dynatrace",
+        "route_requirement": null
+      },
       "predicate": "apm=dynatrace",
       "namespace": "dynatrace",
       "destination": "dynakube-tokens",
@@ -53,6 +81,12 @@
       ]
     },
     "newrelic": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "new_relic",
+        "route_requirement": null
+      },
       "predicate": "apm=new_relic",
       "namespace": "${project}-observability",
       "destination": "newrelic-license",
@@ -66,6 +100,12 @@
       ]
     },
     "splunk-observability": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "splunk_observability_cloud",
+        "route_requirement": null
+      },
       "predicate": "apm=splunk_observability_cloud",
       "namespace": "${project}-observability",
       "destination": "splunk-otel-collector",
@@ -79,6 +119,12 @@
       ]
     },
     "appdynamics-otis": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "splunk_appdynamics",
+        "route_requirement": "otis_direct"
+      },
       "predicate": "apm=splunk_appdynamics AND explicit otis_direct route AND dev before 2027-04-01T00:00:00Z",
       "namespace": "${project}-observability",
       "destination": "${project}-appdynamics-otel",
@@ -92,6 +138,12 @@
       ]
     },
     "sumologic": {
+      "selection_match": {
+        "section": "or",
+        "key": "siem",
+        "value": "sumo_logic_cloud_siem",
+        "route_requirement": "sumologic_collector"
+      },
       "predicate": "siem=sumo_logic_cloud_siem AND approved Kubernetes collector scope",
       "namespace": null,
       "destination": "sumo-api-secret",
@@ -106,6 +158,12 @@
       ]
     },
     "solarwinds": {
+      "selection_match": {
+        "section": "optional",
+        "key": "solarwinds_observability",
+        "value": true,
+        "route_requirement": "solarwinds_hybrid"
+      },
       "predicate": "solarwinds_observability=true AND approved hybrid scope",
       "namespace": null,
       "destination": "solarwinds-api-token",
@@ -119,6 +177,12 @@
       ]
     },
     "pagerduty": {
+      "selection_match": {
+        "section": "and",
+        "key": "pagerduty",
+        "value": true,
+        "route_requirement": "pagerduty_alertmanager"
+      },
       "predicate": "pagerduty=true AND approved Alertmanager delivery route",
       "namespace": "monitoring",
       "destination": "pagerduty-routing-key",

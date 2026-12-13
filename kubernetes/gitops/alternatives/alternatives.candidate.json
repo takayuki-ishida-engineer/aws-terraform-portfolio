@@ -386,6 +386,13 @@
     }
   ],
   "credential_delivery": {
+    "projection": {
+      "schema_version": 2,
+      "catalog": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json",
+      "source": "kubernetes/gitops/alternatives/credential-delivery/resolve_delivery.py",
+      "status": "SOURCE_CANDIDATE_INCOMPLETE",
+      "install": false
+    },
     "aws_secrets_manager": "Application mounts remain file-only. O-22 limits CSI sync to required vendor destinations with dedicated sources and identities. No competing manual writer or secret values in Git or Terraform. Installation remains disabled pending trusted binding.",
     "aws_vendor_sync": {
       "install": false,

@@ -5,6 +5,8 @@ metadata:
 spec:
   template:
     spec:
+      securityContext:
+        fsGroup: 65532
       containers:
         - name: app
           volumeMounts:
@@ -15,4 +17,5 @@ spec:
         - name: app-secrets
           secret:
             secretName: app-config
-            defaultMode: 0400
+            optional: false
+            defaultMode: 0440
