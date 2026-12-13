@@ -24,7 +24,7 @@ untracked once copied) and run `run.py <root> migrate-state`.
 | Private subnets | `private1` `10.40.1.0/24` (a), `private2` `10.40.2.0/24` (b) |
 | Public subnets | `public1` `10.40.10.0/24` (a), `public2` `10.40.11.0/24` (b) |
 | NAT | One NAT gateway in `ca-central-1a` (`public1`) serving the active AZ |
-| S3 gateway endpoint | Not enabled (`gateway_endpoints` omitted; Module Default). ECR image layers use presigned S3 URLs that the module's mandatory role-ARN endpoint policy would deny, so nodes reach S3 through the NAT gateway |
+| S3 gateway endpoint | Not enabled (`gateway_endpoints` omitted; Module Default). ECR image layers use presigned S3 URLs that the module's legacy mandatory role-ARN endpoint policy would deny, so nodes reach S3 through the NAT gateway |
 | Interface endpoints | `ec2`, `ecr.api`, `ecr.dkr`, `logs`, `sts` for EKS nodes (finding F16), `elasticloadbalancing` for the AWS Load Balancer Controller (finding F21) and `ssm`, `ssmmessages`, `ec2messages` for Session Manager on the developer access host (item 5): nine endpoints in `private1` (active AZ only), private DNS, AWS default endpoint policy, security group `<project>-dev-sg-vpce` allowing only TCP 443 from `10.40.0.0/16`; billed per endpoint-hour plus per GB |
 | Shared private route table | Not created in `per_az` routing (finding F8) |
 
@@ -47,7 +47,7 @@ OPEN and unimplemented.
 | public_subnets | Same object map, required nonempty | Keys `public1`, `public2`, ...; explicit NAT hosting public subnet allocation; automatic public IP assignment stays false |
 | active_workload_az | string, required | One configured private ca-central-1 AZ; real enabled AZ/quota support must be verified externally |
 | nat | object({public_subnet_key_by_nat_az=map(string), nat_az_by_private_az=map(string)}), required | Exactly one NAT in the active workload AZ and an explicit same-AZ route for it; every additional cross-AZ consumer is visible in the map |
-| gateway_endpoints | Child S3 map/object contract, default {} | Only actual reviewed S3 traffic, selected private AZ tables and explicit read-only endpoint policy; no enabled endpoint by default |
+| gateway_endpoints | Child S3 map/object contract, default {} | Only actual reviewed S3 traffic, selected private AZ tables and explicit legacy read-only or structured endpoint policy; no enabled endpoint by default |
 | interface_endpoints | object({services=set(string), subnet_keys=set(string)}), default null | Forwarded to the child, which allows only `ec2`, `ec2messages`, `ecr.api`, `ecr.dkr`, `elasticloadbalancing`, `logs`, `ssm`, `ssmmessages` and `sts`, existing private subnet keys and at most one subnet per AZ, in per_az routing only |
 | tags | map(string), default {} | Optional extra tags; must not set `project`, `env`, `service`, `managed` or `Name`, which provider `default_tags` and the child own |
 
@@ -65,7 +65,7 @@ and tags follow sections 4 and 5 of that document. Never put credentials or secr
 values in any tfvars file. Synthetic complete fixtures in
 [tests](tests/network.tftest.hcl) are mock-only, not approved deployment allocation.
 
-The optional S3 Gateway policy requires `Principal="*"` with mandatory
+The legacy S3 Gateway policy requires `Principal="*"` with mandatory
 `Condition.ArnEquals["aws:PrincipalArn"]` selecting literal approved IAM role ARNs
 in the expected account (one string or a nonempty list). The child rejects an
 unconditioned wildcard, Principal.AWS objects, empty conditions/roles, foreign or
@@ -117,7 +117,7 @@ before any future platform work, regardless of the single active DEV worker AZ.
 
 ## Candidate output interface
 
-The single network output is a non-secret object of actual resource-backed fields:
+The `network` output is a non-secret object of actual resource-backed fields:
 
 - interface_version=1, routing_mode=per_az and root scope
   (environment/partition/Region/account expectation; not authentication).
@@ -231,3 +231,56 @@ authorizing consumers. Replacement and deletion can disrupt traffic. No
 atomic cutover or failover is guaranteed. B09/B10 must reject null inspection
 or downgrade while protected routes are selected or consumers remain active.
 Source inputs cannot detect prior state or out-of-band drift.
+
+## Private S3 connectivity candidate (08A-2)
+
+Committed DEV still uses NAT for ECR-signed S3 layers. The commented examples
+in `local.auto.tfvars.example` illustrate the
+[child policy contract](../../../../modules/vpc/README.md#structured-s3-gateway-candidate-08a-2).
+They provide no allocations or usable identities. Never provision a role or
+bucket from fixture values. The existing root forwards the selected input
+unchanged to the VPC module, which owns validation and the existing gateway.
+
+1. Network Base can express ECR-only bootstrap with empty bindings and
+   `ecr_layer_download = true`. O-SEC-B08A2-01 confines unconditional
+   Principal access to GetObject on the ca-central-1 Starport layer bucket.
+   Both private DNS ECR API and DKR endpoints must cover every selected AZ.
+2. Storage and Identity producers supply actual role, owner, bucket, Region,
+   prefix and reviewed action subsets. Only structured bindings can request
+   scoped writes and only ECK can request deletion. B08B must establish bucket
+   ownership, TLS, encryption, bucket policy, IAM and KMS authorization.
+3. B09 projects required services and routes from existing Technology Selection.
+   B08A and B09/B10 must establish actual workload AZ/table coverage, private DNS,
+   SDK paths and Region, service availability, repository binding, node/Pod
+   HTTPS SG access to the actual S3 prefix list, interface policies, least
+   privilege SGs and subnet/three-AZ layout. Reject uncovered workloads and
+   unsafe removal of gateway or inspection inputs.
+4. B10 must reject duplicate keys and unknown fields before Terraform object
+   conversion can discard them. Bind scope, selection anchor, commit/tree,
+   generation, producer snapshots, route coverage and configured policy digest
+   through the existing catalog and trusted handoff to this same root and writer.
+   No alternate state, orchestrator or repeated-apply workaround is authorized.
+5. Deployment order, transition and rollback require separate approval after
+   security, operational and test gates. Endpoint creation can interrupt S3
+   connections and policy updates cannot guarantee uninterrupted access.
+
+`network_endpoint_connection_candidate` wraps scope and connection with
+activation disabled. It leaves `network` and `network_v2` unchanged and is
+unpublished. The configured digest is neither a V2 signature nor evidence of
+installed policy. Available state alone cannot establish readiness. The private
+AZ table map excludes the separate warehouse association. B08A/B12 must resolve
+inline/standalone reconciliation risk. DB isolation remains intact.
+
+O-23 and 08A-1 remain in force. Matching S3 prefix-list traffic avoids the
+firewall/NAT default. This AWS service path grants no SaaS bypass, public
+fallback or change to non-protected NAT routing. Assess AWS-managed delivery
+paths such as Firehose separately from VPC workloads. B11 requires signed,
+versioned, approved pre-mirrored private ECR artifacts including applicable
+foreign layers. Initial pull-through cache fetches may need external access.
+
+ECK snapshot compatibility remains blocked on bare-prefix and bucket-wide
+multipart listing behavior and existing IAM (B08B/B11). Kafka Connect plugins,
+Pod Identity, sink and Redshift UNLOAD overwrite needs and actual client routes
+remain open for B08D/E, B09 and B11. Same-account Security Lake reads leave
+cross-account subscribers to B08F/B11. Vault retains volume snapshots.
+Prior evidence is historical. B12 tests and live verification remain deferred.

@@ -122,7 +122,7 @@ The [V1 decision](../../../docs/vpc-extension-decision.md) remains design proven
 | --- | --- | --- |
 | private_routing | object({mode=optional(string,"legacy_shared"), nat=optional(object({public_subnet_key_by_nat_az=map(string), nat_az_by_private_az=map(string)}))}); default {} | Mode legacy_shared/per_az. null NAT means no EIP/NAT/default, including per-AZ isolated mode. Non-null maps must both be nonempty |
 | expected_scope | nullable object({partition=string, region=string, account_id=string}); default null | Required for per-AZ. Initial extension catalog is aws/ca-central-1; actual VPC ARN/ID must match. Legacy defaults gain no account/Region constraint |
-| gateway_endpoints | map(object({private_route_table_azs=set(string), policy_json=string})); default {} | Only explicitly requested s3 is implemented; nonempty existing private AZ selection and reviewed scoped read-only policy |
+| gateway_endpoints | map(object({private_route_table_azs=set(string), policy_json=optional(string), structured_policy=optional(object(...))})); default {} | Only explicitly requested s3 is implemented; nonempty existing private AZ selection and exactly one legacy read-only or structured policy |
 | interface_endpoints | object({services=set(string), subnet_keys=set(string)}); default null | per_az only; reviewed services ec2, ecr.api, ecr.dkr, elasticloadbalancing, logs, sts, ssm, ssmmessages, ec2messages; existing private subnet keys, at most one per AZ; private DNS; AWS default endpoint policy; VPC-CIDR-only HTTPS security group |
 
 NAT keys are real caller-supplied AZ names, not ordinal indexes. Every NAT AZ must
@@ -185,14 +185,14 @@ as the other services. The module only creates the endpoint: a plan or Terraform
 test is not proof that the controller's ELB API calls succeed, and the Emulator
 rehearsal does not exercise this endpoint.
 
-The S3 gateway endpoint is not used for ECR image layers: ECR serves them through
-presigned S3 URLs signed by ECR, which the mandatory `aws:PrincipalArn` role
+In the committed DEV configuration the S3 gateway endpoint is not used for ECR image layers: ECR serves them through
+presigned S3 URLs signed by ECR, which the legacy mandatory `aws:PrincipalArn` role
 condition below would deny. DEV nodes download layers through the NAT gateway
 with egress limited to the S3 managed prefix list (platform root).
 
 S3 Gateway Endpoint policy follows the [AWS gateway Principal contract](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html)
 and [S3 gateway guidance](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html).
-Every Allow statement requires `Principal = "*"` **and** exactly
+In legacy `policy_json` mode every Allow statement requires `Principal = "*"` **and** exactly
 `Condition.ArnEquals["aws:PrincipalArn"]`, containing one literal IAM role ARN or a
 nonempty list of explicitly approved role ARNs. Every role must match
 `expected_scope.account_id`; a list allows any of those approved roles, not every
@@ -200,7 +200,7 @@ role in the account. An unconditioned wildcard and the old `Principal.AWS` role
 object are rejected. Missing/null/empty conditions or role values, cross-account
 roles, STS session/user ARNs, extra operators/keys, ArnLike, negation, IfExists and
 set operators are outside the supported contract. AWS supports additional forms;
-this reviewed module deliberately accepts only this restrictive shape.
+legacy mode deliberately accepts only this restrictive shape.
 
 [AWS ARN operators](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html)
 permit * and ? even with ArnEquals, so the literal role ARN pattern explicitly
@@ -471,3 +471,81 @@ Source inputs cannot detect prior state or out-of-band drift.
 Dedicated database subnets and the DynamoDB gateway endpoint are separate modules
 (`vpc_database_tier`, `dynamodb_gateway_endpoint`) and are not part of this candidate.
 Open: real firewall CIDRs (Architecture 01 "CIDR TBD").
+
+## Structured S3 gateway candidate (08A-2)
+
+In `per_az`, select nonempty existing `private_route_table_azs` for
+`gateway_endpoints.s3` and supply exactly one policy. Legacy JSON passes through
+unchanged. Structured mode requires explicit aws/ca-central-1 scope and a
+`structured_policy` object with boolean `ecr_layer_download` and a map of
+0–32 bindings keyed by `^[a-z][a-z0-9-]{0,62}$`. Only ECR bootstrap can stand
+alone with empty bindings. No default grant or arbitrary extra statements exist.
+
+O-SEC-B08A2-01 allows only the true flag to emit an unconditional Principal
+`*` for `s3:GetObject` on
+`arn:aws:s3:::prod-ca-central-1-starport-layer-bucket/*` for ECR-signed
+downloads. Both private DNS interface services `ecr.api` and `ecr.dkr` must
+cover each selected AZ via the declared private subnets. False omits this
+statement and imposes no ECR dependency. Ordinary bindings exclude Starport.
+
+Each binding declares string fields `purpose`, literal IAM `role_arn`,
+general-purpose `bucket_arn` (3–63 lowercase letters, digits or hyphens,
+excluding reserved names), `bucket_owner_account`, `bucket_region` and
+`object_prefix`. Role and owner must match the expected 12-digit account
+and the bucket must be regional. Each ordinary statement restricts Principal
+`*` with exact ArnEquals aws:PrincipalArn and StringEquals s3:ResourceAccount.
+Use a relative prefix up to 200 ASCII characters matching
+`^([A-Za-z0-9][A-Za-z0-9._=-]*/)+$`. Roles cannot span purposes. Within one
+bucket prefixes must be disjoint except for separately approved distinct roles
+of one purpose sharing an identical prefix. Such roles share data access.
+
+Supply all three string sets explicitly with exact `s3:` action names.
+Optional metadata in `bucket_actions` permits only GetBucketLocation.
+Separate `list_actions` permits ListBucket and, where indicated, ListBucketVersions,
+with StringLike s3:prefix restricted to the slash-terminated prefix plus
+`*`. Bare prefixes are denied. Empty metadata/list sets omit those statements.
+Required `object_actions` target only the bucket ARN plus slash, prefix and
+`*`. The table gives maxima. Multipart means AbortMultipartUpload and
+ListMultipartUploadParts, each requiring PutObject alongside it.
+
+| Purpose | Version listing | Required object operations | Optional additions |
+|---|---|---|---|
+| application_data | yes | One or more of GetObject, GetObjectVersion, PutObject | Multipart |
+| eck_snapshot | yes | GetObject and PutObject under `elasticsearch/` | Explicit DeleteObject, multipart |
+| kafka_s3_sink | no | PutObject | Multipart |
+| redshift_unload | no | PutObject | Multipart |
+| redshift_copy | yes | GetObject or GetObjectVersion or both | None |
+| security_lake_read | yes | GetObject or GetObjectVersion or both | None |
+
+No ListBucketMultipartUploads, version deletion, cross-account binding or
+implicit cleanup. ECK remains blocked pending IAM and actual SDK list/multipart
+reconciliation. B08B/B11 must resolve any bare-prefix requests or wider grants
+with the owner. The compiler places ECR first, then each sorted binding's
+metadata, list and object statements with sorted actions. Generated policies
+over 20,480 characters are rejected without truncation.
+
+`endpoint_connection_candidate` exposes separate gateway and interface
+maps (empty when absent). Its SHA256 covers exact configured JSON only.
+It proves neither installation nor authenticity. Provider state can be unknown
+and even available endpoints need reachability evidence. Configured AZ tables
+exclude the warehouse standalone association. Inline versus standalone refresh
+drift remains open for B08A/B12. DB isolation remains unchanged. A table
+association affects the table's traffic and cannot isolate individual Pods.
+
+S3 prefix-list routes bypass the firewall/NAT default for matching AWS service
+traffic only. O-23 still blocks unapproved SaaS paths and public/NAT fallback.
+Review private DNS, SDK Region, workload placement, effective node/Pod HTTPS
+egress to the actual S3 prefix list and endpoint SGs before use. The endpoint
+filter cannot grant IAM, bucket or KMS permissions. See the
+[network root](../../services/dev/ca-central-1/network/README.md) for bootstrap,
+handoff and outstanding gates. Earlier test evidence is historical.
+
+### Deferred B12 cases
+
+Cover legacy acceptance/rejection, addresses, output shapes and 08A-1 routing,
+both/neither mode, ECR-only and disabled flags, missing services/AZ coverage,
+foreign accounts/Regions, invalid ARNs, empty/traversal/wildcard prefixes,
+role pairing and purpose reuse, overlap, unsupported operations including
+multipart bucket listing and non-ECK delete, separate prefix listing and
+object resources, optional metadata with valid object actions, deterministic
+order, size cap and candidate-only metadata. No results are asserted here.

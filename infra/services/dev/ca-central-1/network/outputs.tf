@@ -32,3 +32,12 @@ output "network_v2" {
     subnet_az_ids     = module.network.subnet_az_ids
   })
 }
+
+output "network_endpoint_connection_candidate" {
+  description = "Scoped endpoint candidate only. No publication, reachability assertion or activation approval."
+  value = {
+    scope                = module.context.scope
+    connection           = module.network.endpoint_connection_candidate
+    activation_permitted = false
+  }
+}

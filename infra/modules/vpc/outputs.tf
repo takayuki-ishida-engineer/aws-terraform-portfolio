@@ -79,3 +79,39 @@ output "subnet_az_ids" {
     public  = tomap({ for key, subnet in aws_subnet.public : key => subnet.availability_zone_id })
   }
 }
+
+output "endpoint_connection_candidate" {
+  description = "Unpublished connection candidate. Configured private AZ tables exclude standalone warehouse associations. The digest covers submitted JSON only."
+  value = {
+    interface_version = 1
+    vpc_id            = aws_vpc.this.id
+    gateway = {
+      for service, endpoint in aws_vpc_endpoint.gateway : service => {
+        endpoint_id    = endpoint.id
+        service_name   = endpoint.service_name
+        endpoint_type  = endpoint.vpc_endpoint_type
+        state          = endpoint.state
+        prefix_list_id = endpoint.prefix_list_id
+        configured_private_route_table_ids_by_az = {
+          for az in var.gateway_endpoints[service].private_route_table_azs : az => aws_route_table.private_by_az[az].id
+        }
+        policy_mode                  = var.gateway_endpoints[service].structured_policy == null ? "legacy" : "structured"
+        configured_policy_sha256     = sha256(local.s3_gateway_policy_json[service])
+        ecr_layer_download_requested = var.gateway_endpoints[service].structured_policy == null ? false : var.gateway_endpoints[service].structured_policy.ecr_layer_download
+        binding_ids                  = var.gateway_endpoints[service].structured_policy == null ? [] : sort(keys(var.gateway_endpoints[service].structured_policy.bindings))
+      }
+    }
+    interface = {
+      for service, endpoint in aws_vpc_endpoint.interface : service => {
+        endpoint_id         = endpoint.id
+        service_name        = endpoint.service_name
+        endpoint_type       = endpoint.vpc_endpoint_type
+        state               = endpoint.state
+        private_dns_enabled = endpoint.private_dns_enabled
+        subnet_ids          = sort(tolist(endpoint.subnet_ids))
+        security_group_ids  = sort(tolist(endpoint.security_group_ids))
+      }
+    }
+    activation_permitted = false
+  }
+}

@@ -17,3 +17,34 @@ aws_account_id = "111122223333" # the dedicated DEV workload account
 #   wh2 = { cidr_block = "10.40.31.0/24", availability_zone = "ca-central-1b" }
 #   # wh3 = { cidr_block = "10.40.32.0/24", availability_zone = "ca-central-1d" } # 3-AZ EVR only
 # }
+
+# ECR-only bootstrap candidate (NOT approved live allocation; do not activate)
+# gateway_endpoints = {
+#   s3 = {
+#     private_route_table_azs = ["ca-central-1a"]
+#     structured_policy = { ecr_layer_download = true, bindings = {} }
+#   }
+# }
+# Later independently reviewed bindings, replace all synthetic values via existing
+# trusted handoff; do not supply policy_json alongside structured_policy.
+# gateway_endpoints = {
+#   s3 = {
+#     private_route_table_azs = ["ca-central-1a"]
+#     structured_policy = {
+#       ecr_layer_download = true
+#       bindings = {
+#         example-snapshot = {
+#           purpose              = "eck_snapshot"
+#           role_arn             = "arn:aws:iam::000000000000:role/fixture-not-deployable"
+#           bucket_arn           = "arn:aws:s3:::fixture-not-deployable"
+#           bucket_owner_account = "000000000000"
+#           bucket_region        = "ca-central-1"
+#           object_prefix        = "elasticsearch/"
+#           bucket_actions       = ["s3:GetBucketLocation"]
+#           list_actions         = ["s3:ListBucket", "s3:ListBucketVersions"]
+#           object_actions       = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"]
+#         }
+#       }
+#     }
+#   }
+# }

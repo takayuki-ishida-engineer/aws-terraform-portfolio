@@ -127,10 +127,24 @@ variable "expected_scope" {
 }
 
 variable "gateway_endpoints" {
-  description = "Optional reviewed S3 Gateway Endpoint. Explicit private AZ tables and a scoped read-only role/bucket policy are required; no implicit full-access policy."
+  description = "Optional S3 gateway on selected private AZ tables. Supply either reviewed read-only policy_json or structured_policy from trusted producer inputs. The VPC module validates both modes."
   type = map(object({
     private_route_table_azs = set(string)
-    policy_json             = string
+    policy_json             = optional(string)
+    structured_policy = optional(object({
+      ecr_layer_download = bool
+      bindings = map(object({
+        purpose              = string
+        role_arn             = string
+        bucket_arn           = string
+        bucket_owner_account = string
+        bucket_region        = string
+        object_prefix        = string
+        bucket_actions       = set(string)
+        list_actions         = set(string)
+        object_actions       = set(string)
+      }))
+    }))
   }))
   default  = {}
   nullable = false
@@ -139,7 +153,7 @@ variable "gateway_endpoints" {
     error_message = "Only the use-justified S3 gateway service is implemented; select at least one explicit private AZ table."
   }
   validation {
-    condition = alltrue([for endpoint in var.gateway_endpoints : try(
+    condition = alltrue([for endpoint in var.gateway_endpoints : endpoint == null ? false : endpoint.policy_json != null ? try(
       jsondecode(endpoint.policy_json).Version == "2012-10-17" &&
       startswith(jsonencode(jsondecode(endpoint.policy_json).Statement), "[") &&
       length(setsubtract(toset(keys(jsondecode(endpoint.policy_json))), toset(["Version", "Statement"]))) == 0 &&
@@ -157,8 +171,83 @@ variable "gateway_endpoints" {
         length(try(tolist(statement.Resource), [statement.Resource])) > 0 &&
         alltrue([for resource in try(tolist(statement.Resource), [statement.Resource]) : can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9](/[^*?]*\\*?)?$", resource))]) &&
         alltrue([for action in try(tolist(statement.Action), [statement.Action]) : alltrue([for resource in try(tolist(statement.Resource), [statement.Resource]) : contains(["s3:ListBucket", "s3:GetBucketLocation"], action) ? !strcontains(resource, "/") : strcontains(resource, "/")])])
-    ]), false)])
+    ]), false) : true])
     error_message = "Endpoint policy must use 2012-10-17 Allow statements, Principal=*, mandatory ArnEquals aws:PrincipalArn literal IAM role conditions, scoped bucket/object ARNs and supported read-only actions; no missing/empty role condition, role/action/bucket wildcard, unsupported operator/key or mixed bucket/object scope."
+  }
+  validation {
+    condition = alltrue([for endpoint in var.gateway_endpoints : try(
+      (endpoint.policy_json != null) != (endpoint.structured_policy != null), false
+    )])
+    error_message = "Specify exactly one of policy_json and structured_policy for each gateway."
+  }
+
+  validation {
+    condition = alltrue([for endpoint in var.gateway_endpoints : try(
+      endpoint.structured_policy == null ? true : (
+        endpoint.structured_policy.ecr_layer_download != null &&
+        length(endpoint.structured_policy.bindings) <= 32 &&
+        (endpoint.structured_policy.ecr_layer_download || length(endpoint.structured_policy.bindings) > 0) &&
+        alltrue([for id, b in endpoint.structured_policy.bindings :
+          can(regex("^[a-z][a-z0-9-]{0,62}$", id)) &&
+          can(regex("^arn:aws:iam::[0-9]{12}:role/([A-Za-z0-9_+=,.@-]+/)*[A-Za-z0-9_+=,.@-]{1,64}$", b.role_arn)) &&
+          can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", b.bucket_arn)) &&
+          !can(regex("^arn:aws:s3:::(xn--|sthree-|amzn-s3-demo-|prod-.*-starport-layer-bucket$)|(-s3alias|--ol-s3|--x-s3|--table-s3|[.]mrap)$", b.bucket_arn)) &&
+          can(regex("^[0-9]{12}$", b.bucket_owner_account)) &&
+          b.bucket_region == "ca-central-1" &&
+          length(b.object_prefix) <= 200 &&
+          can(regex("^([A-Za-z0-9][A-Za-z0-9._=-]*/)+$", b.object_prefix)) &&
+          (b.purpose != "eck_snapshot" || b.object_prefix == "elasticsearch/")
+        ])
+      ), false
+    )])
+    error_message = "Structured S3 requires an explicit ECR flag and up to 32 named bindings with literal roles, regional general-purpose buckets and slash-terminated prefixes. Only ECR bootstrap permits zero bindings."
+  }
+
+  validation {
+    condition = alltrue([for endpoint in var.gateway_endpoints : try(
+      endpoint.structured_policy == null ? true : alltrue([
+        for id, b in endpoint.structured_policy.bindings : alltrue([
+          for other_id, other in endpoint.structured_policy.bindings :
+          (b.role_arn != other.role_arn || b.purpose == other.purpose) &&
+          (b.bucket_arn != other.bucket_arn ||
+            (b.purpose == other.purpose && b.role_arn != other.role_arn && b.object_prefix == other.object_prefix) ||
+            (!startswith(b.object_prefix, other.object_prefix) && !startswith(other.object_prefix, b.object_prefix))
+          ) if id != other_id
+        ])
+      ]), false
+    )])
+    error_message = "Roles cannot span purposes. Duplicate or overlapping bucket prefixes are forbidden except identical prefixes for distinct roles of one purpose."
+  }
+
+  validation {
+    condition = alltrue([for endpoint in var.gateway_endpoints : try(
+      endpoint.structured_policy == null ? true : alltrue([
+        for b in endpoint.structured_policy.bindings :
+        length(setsubtract(b.bucket_actions, ["s3:GetBucketLocation"])) == 0 &&
+        length(setsubtract(b.list_actions, ["s3:ListBucket", "s3:ListBucketVersions"])) == 0 &&
+        (!contains(b.list_actions, "s3:ListBucketVersions") || !contains(["kafka_s3_sink", "redshift_unload"], b.purpose)) &&
+        (contains(b.object_actions, "s3:PutObject") || length(setintersection(b.object_actions, ["s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"])) == 0) &&
+        (
+          (b.purpose == "application_data" &&
+            length(setsubtract(b.object_actions, ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"])) == 0 &&
+            length(setintersection(b.object_actions, ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"])) > 0
+          ) ||
+          (b.purpose == "eck_snapshot" &&
+            length(setsubtract(b.object_actions, ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"])) == 0 &&
+            contains(b.object_actions, "s3:GetObject") && contains(b.object_actions, "s3:PutObject")
+          ) ||
+          (contains(["kafka_s3_sink", "redshift_unload"], b.purpose) &&
+            length(setsubtract(b.object_actions, ["s3:PutObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"])) == 0 &&
+            contains(b.object_actions, "s3:PutObject")
+          ) ||
+          (contains(["redshift_copy", "security_lake_read"], b.purpose) &&
+            length(setsubtract(b.object_actions, ["s3:GetObject", "s3:GetObjectVersion"])) == 0 &&
+            length(b.object_actions) > 0
+          )
+        )
+      ]), false
+    )])
+    error_message = "Supply explicit action sets within the approved purpose limits, including required object operations. Multipart operations require PutObject and only ECK may request DeleteObject."
   }
 }
 

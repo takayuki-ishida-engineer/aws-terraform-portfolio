@@ -55,12 +55,39 @@ resource "aws_vpc" "this" {
       error_message = "Gateway endpoints may associate only explicitly selected existing private AZ tables."
     }
     precondition {
-      condition = alltrue([for endpoint in var.gateway_endpoints : try(alltrue([
+      condition = alltrue([for endpoint in var.gateway_endpoints : endpoint == null ? false : endpoint.policy_json != null ? try(alltrue([
         for statement in jsondecode(endpoint.policy_json).Statement : alltrue([
           for principal in try(tolist(statement.Condition.ArnEquals["aws:PrincipalArn"]), [statement.Condition.ArnEquals["aws:PrincipalArn"]]) : split(":", principal)[4] == var.expected_scope.account_id
         ])
-      ]), false)])
+      ]), false) : true])
       error_message = "Endpoint principal ARN conditions must belong to the explicit expected account; cross-account policy needs separate review."
+    }
+    precondition {
+      condition = alltrue([for endpoint in var.gateway_endpoints : try(
+        endpoint.structured_policy == null ? true : (
+          local.per_az && var.expected_scope.partition == "aws" &&
+          var.expected_scope.region == "ca-central-1" &&
+          can(regex("^[0-9]{12}$", var.expected_scope.account_id)) &&
+          alltrue([for b in endpoint.structured_policy.bindings :
+            split(":", b.role_arn)[4] == var.expected_scope.account_id &&
+            b.bucket_owner_account == var.expected_scope.account_id &&
+            b.bucket_region == var.expected_scope.region
+          ])
+        ), false
+      )])
+      error_message = "Structured gateways require per_az routing and explicit aws/ca-central-1 scope with matching role account, bucket owner and Region."
+    }
+    precondition {
+      condition = alltrue([for endpoint in var.gateway_endpoints : try(
+        endpoint.structured_policy == null ? true : endpoint.structured_policy.ecr_layer_download ? (
+          contains(var.interface_endpoints.services, "ecr.api") &&
+          contains(var.interface_endpoints.services, "ecr.dkr") &&
+          length(setsubtract(endpoint.private_route_table_azs, toset([
+            for key in var.interface_endpoints.subnet_keys : var.private_subnets[key].availability_zone
+          ]))) == 0
+        ) : true, false
+      )])
+      error_message = "ECR layer download requires both ECR API and DKR interface endpoints with private subnet coverage in every selected gateway AZ."
     }
     postcondition {
       condition     = !local.per_az || try(startswith(self.arn, "arn:${var.expected_scope.partition}:ec2:${var.expected_scope.region}:${var.expected_scope.account_id}:vpc/") && endswith(self.arn, "/${self.id}"), false)

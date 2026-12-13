@@ -152,10 +152,24 @@ variable "nat" {
 }
 
 variable "gateway_endpoints" {
-  description = "Optional S3 gateway configuration forwarded to the child, which exclusively validates its policy, scope and selected-table contract."
+  description = "Optional S3 gateway on selected private AZ tables. Supply either reviewed read-only policy_json or structured_policy from trusted producer inputs. The VPC module validates both modes."
   type = map(object({
     private_route_table_azs = set(string)
-    policy_json             = string
+    policy_json             = optional(string)
+    structured_policy = optional(object({
+      ecr_layer_download = bool
+      bindings = map(object({
+        purpose              = string
+        role_arn             = string
+        bucket_arn           = string
+        bucket_owner_account = string
+        bucket_region        = string
+        object_prefix        = string
+        bucket_actions       = set(string)
+        list_actions         = set(string)
+        object_actions       = set(string)
+      }))
+    }))
   }))
   default  = {}
   nullable = false
