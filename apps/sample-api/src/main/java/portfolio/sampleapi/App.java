@@ -36,7 +36,10 @@ public final class App {
 
   public static void main(String[] args) throws IOException {
     Config config = Config.fromEnvironment(System.getenv());
-    Optional<Database> database = config.database().map(Database::iamAuthenticated);
+    Optional<Database> database = config.database().map(settings -> switch (settings.authMode()) {
+      case IAM -> Database.iamAuthenticated(settings);
+      case VAULT_DYNAMIC -> Database.vaultDynamicAuthenticated(settings);
+    });
     App app = new App(config, database, Clock.systemUTC());
     app.start();
   }
@@ -100,7 +103,7 @@ public final class App {
           route = "root";
           status = 200;
           body = "{\"service\":\"sample-api\",\"database\":\""
-              + (database.isPresent() ? "iam-auth" : "none") + "\"}";
+              + database.map(Database::authLabel).orElse("none") + "\"}";
         }
         default -> {
           route = "other";

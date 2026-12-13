@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * Non-secret runtime configuration from environment variables. Secret material is only
- * ever read as a file under {@code /mnt/secrets} (CSI mount) and never logged.
+ * read from mounted files and never logged.
  */
 public record Config(
     int port,
@@ -24,14 +24,46 @@ public record Config(
 
     Optional<Database.Settings> database = Optional.empty();
     String host = env.get("DB_HOST");
-    if (host != null && !host.isBlank()) {
+    if (env.containsKey("DB_PASSWORD") || env.containsKey("PGPASSWORD")) {
+      throw new IllegalArgumentException("Database password environment variables are forbidden");
+    }
+    if (host == null || host.isBlank()) {
+      if (env.containsKey("DB_AUTH_MODE") || env.containsKey("DB_USER")
+          || env.containsKey("DB_CREDENTIAL_DIR")) {
+        throw new IllegalArgumentException("Database authentication requires DB_HOST");
+      }
+    } else {
+      String mode = env.getOrDefault("DB_AUTH_MODE", "iam");
+      Database.AuthMode authMode;
+      String user = null;
+      String region = null;
+      Path directory = null;
+      if ("iam".equals(mode)) {
+        authMode = Database.AuthMode.IAM;
+        if (env.containsKey("DB_CREDENTIAL_DIR")) {
+          throw new IllegalArgumentException("IAM does not accept a credential directory");
+        }
+        user = require(env, "DB_USER");
+        region = require(env, "AWS_REGION");
+      } else if ("vault_dynamic".equals(mode)) {
+        authMode = Database.AuthMode.VAULT_DYNAMIC;
+        if (env.containsKey("DB_USER")
+            || !Database.CREDENTIAL_DIR.toString().equals(env.get("DB_CREDENTIAL_DIR"))) {
+          throw new IllegalArgumentException("Invalid dynamic database configuration");
+        }
+        directory = Database.CREDENTIAL_DIR;
+      } else {
+        throw new IllegalArgumentException("Invalid DB_AUTH_MODE");
+      }
       database = Optional.of(new Database.Settings(
           host,
           parsePort(env.getOrDefault("DB_PORT", "5432")),
           require(env, "DB_NAME"),
-          require(env, "DB_USER"),
-          require(env, "AWS_REGION"),
-          Path.of(env.getOrDefault("DB_SSL_ROOT_CERT", "/opt/app/rds-ca/global-bundle.pem"))));
+          user,
+          region,
+          Path.of(env.getOrDefault("DB_SSL_ROOT_CERT", "/opt/app/rds-ca/global-bundle.pem")),
+          authMode,
+          directory));
     }
     return new Config(port, secretFile, secretRequired, database);
   }

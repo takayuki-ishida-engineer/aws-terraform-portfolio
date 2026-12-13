@@ -48,3 +48,69 @@ must never be given to Vault or an application.
   can revoke leases and delete connection configuration. Decommissioning
   needs separate approval and recovery planning. M2a remains in force and
   all steps are future candidates only.
+
+## Stage 6 delivery contract (B07B-4, inactive)
+
+The six stages above and the M2a gate still apply. O-29 remains unapproved.
+There are no default creation or revocation grants. A keyword guard cannot
+approve arbitrary SQL. Require external review of role SQL, the dedicated
+Vault database user, exact `allowed_roles`, connection readiness, TLS
+`verify-full` and the approved CA before delivery.
+
+### Selection and projection
+
+B09/B10 must require explicit database selection, database readiness,
+`secrets_management = hashicorp_vault` and `vault_dynamic_credentials = true`.
+Resolve `vault_database_credential_path` from exactly one trusted same-scope
+`database_roles` output with mount `database`, application `${project}-app`
+and relative path `creds/<approved-role>`. Reject missing, duplicate, foreign
+or conflicting bindings. Use the existing namespace's VaultAuth `app` and
+application role `${project}-app-app` bound to `${project}-application`
+with audience `vault`. Require the exact credential-read policy.
+
+The candidate `kubernetes/gitops/vault/app-database-sync.template.yaml`
+projects only username and password to the same-namespace Opaque Secret
+`app-db-credentials`. Require exclusive ownership, encryption at rest,
+restricted RBAC and admission, verified VSO TLS and short-lived authentication.
+Confirm actual key completeness and reconciliation. B07B-5/B11 must establish
+fixed VSO 2.0.0 CRD and behavior compatibility before adoption. The
+[current API](https://developer.hashicorp.com/vault/docs/deploy/kubernetes/vso/api-reference)
+and [transformation guide](https://developer.hashicorp.com/vault/docs/deploy/kubernetes/vso/secret-transformation)
+cannot establish pinned compatibility.
+
+The database auth projection remains blocked. Select exactly one of
+`database-vault` and `database-iam` for this consumer. Exclude IAM user
+configuration and any `rds-db:connect` grant for the dynamic consumer.
+No overlay enables this component here. Require the complete read-only
+Secret volume at `/mnt/db-credentials` without subPath, mode 0440 and
+fsGroup 65532. Confirm coherent AtomicWriter projection and actual readability
+as UID/GID 65532. Existing Vault app-config mode 0400 readability remains a
+separate blocker requiring a scoped correction.
+
+### Session and lease safety
+
+With `DB_AUTH_MODE=vault_dynamic`, each database readiness call reads both
+fields from one generation before consulting the 15-second cache. A generation
+swap permits one new snapshot attempt. Invalid input closes the session and
+fails readiness. A changed pair, clock reversal or expired session forces
+reconnection. Unchanged sessions are checked again after cache expiry.
+JDBC and Java strings cannot guarantee erasure.
+
+Ten minutes is only a connection age ceiling. Existing role TTLs can be
+as short as 300 seconds. Block activation until B10/B11 enforce independently
+verified VSO health, current lease freshness, maximum staleness and a shorter
+approved connection lifetime where necessary. File timestamps and successful
+queries cannot prove lease validity. Renewal at 67% need not rotate credentials.
+PostgreSQL sessions may survive expiry or revocation. Require coordinated
+rotation, revocation, projection delay and reconnect testing before activation.
+Neither immediate revocation nor uninterrupted service is guaranteed.
+
+### Controlled retirement
+
+`revoke: false` avoids automatic revocation on accidental resource deletion.
+Normal [lease expiry](https://developer.hashicorp.com/vault/docs/concepts/lease)
+still applies. Under separate authority, stop consumers, have the operator
+explicitly revoke the lease through the approved procedure, confirm revocation
+and removal of sessions and generated roles, then remove the VaultDynamicSecret
+and destination. Preserve the mount under the existing lifecycle contract.
+Never include lease IDs, credentials, tokens or fingerprints in evidence.
