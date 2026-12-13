@@ -109,9 +109,12 @@ real AWS/EKS deployment of any value here.
 
 ## F. Pins at adoption
 
-Cosign version and checksum (buildspec and workflow); Trivy and Checkov versions and
-`cicd/checkov/requirements.lock`; third-party GitHub Action commit SHAs
-(`REQUIRED_SHA_PIN`); k9s and PostgreSQL client in the developer image; sample-api
+Pass 11 status: the workflow candidates pin Cosign, Trivy, Checkov, Skopeo and the
+SonarQube scanner by official image digest (`cicd/tool-images.lock.json`) and use no
+third-party action (`REQUIRED_SHA_PIN` is gone); the dbt image has a hash-locked
+wheel-only lock (`images/dbt/requirements.lock`). Still open: the Cosign binary version
+and checksum in the CodeBuild deploy buildspec (release checksums are on
+github.com/sigstore, outside the pass 11 GitHub scope); k9s and PostgreSQL client in the developer image; sample-api
 runtime image digest (`gcr.io/distroless/java21-debian12:nonroot`, not readable from
 the gcr.io tag list in pass 8) and the RDS CA checksum (computed at adoption from
 `truststore.pki.rds.amazonaws.com/global/global-bundle.pem`, which AWS rotates, so the

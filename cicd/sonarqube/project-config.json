@@ -1,0 +1,25 @@
+{
+  "schema": "sonarqube-project-config/v1",
+  "comment": "Desired SonarQube state applied through the official Web API by configure_project.py (pass 11). No official or vendor-supported Terraform provider exists (registry: only community jdamata/sonarqube), so Terraform is not used. The project key, organization and host are environment inputs; the admin token is an operator environment value, never stored.",
+  "project": {
+    "key_template": "{project}-{application}",
+    "name_template": "{project} {application}",
+    "visibility": "private",
+    "main_branch": "main"
+  },
+  "applications": ["sample-api", "dbt", "platform-scripts"],
+  "new_code_period": {
+    "type": "PREVIOUS_VERSION",
+    "reason": "New code is measured against the last release tag, which matches the release-lock flow (each promotion carries a version)."
+  },
+  "quality_gate": {
+    "name_template": "{project}-gate",
+    "reason": "Conditions follow the built-in Sonar way gate on new code: no new issues, every new security hotspot reviewed, at least 80 percent coverage and at most 3 percent duplication on new code.",
+    "conditions": [
+      {"metric": "new_violations", "op": "GT", "error": "0"},
+      {"metric": "new_security_hotspots_reviewed", "op": "LT", "error": "100"},
+      {"metric": "new_coverage", "op": "LT", "error": "80"},
+      {"metric": "new_duplicated_lines_density", "op": "GT", "error": "3"}
+    ]
+  }
+}

@@ -14,6 +14,7 @@ or output.
 | `applications` | `{}` | Module Default / Root Override |
 | `token_ttl_seconds` | 3600 (max TTL ×4) | Module Default |
 | `database_secrets` | `null` (no database mount) | Module Default |
+| `raft_snapshot` (pass 11) | `null`. When set: a policy that can only `read` `sys/storage/raft/snapshot`, and Kubernetes role `<project>-raft-snapshot` bound to `vault/vault-raft-snapshot`, token TTL 600 s | Module Default / Module Fixed |
 | Database mount / role TTL | `database`; 3600 s default, 14400 s max (≤ 86400) | Module Fixed / Module Default |
 
 `database_secrets` (for `vault_dynamic_credentials = true`) creates the database

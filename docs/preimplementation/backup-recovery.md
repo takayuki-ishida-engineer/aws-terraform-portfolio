@@ -15,7 +15,7 @@ the new `backup_protection` input stays null (M2a).
 | Item | Classification |
 | --- | --- |
 | Same-Region, same-account backups of every stateful in-scope service | IN SCOPE (this document) |
-| Restore procedures (runbooks R1-R12) and restore testing automation | IN SCOPE |
+| Restore procedures (runbooks R1-R13) and restore testing automation | IN SCOPE |
 | Backup failure monitoring | IN SCOPE |
 | Cross-Region copies, cross-account vaults, multi-Region active/passive, DR orchestration | OUT_OF_SCOPE (AGENTS.md); `backup_protection` defines no copy action |
 | Logically air-gapped vault | OUT_OF_SCOPE for this pass (cross-account sharing model); input kept only in the Closed Draft `backup_plan` fixture |
@@ -46,7 +46,7 @@ the new `backup_protection` input stays null (M2a).
 | Continuous backup, State bucket (tier pitr) | none (versioning) | 14 days | 35 days | S3 point-in-time restore; 35 days is the AWS maximum |
 | Recovery point deletion deny | off (cleanup) | on | on | `protect_recovery_points` |
 | Vault Lock | none | none | governance recommended | Owner decision (APPROVAL_BLOCKED); compliance mode is irreversible |
-| Restore testing | none | recommended weekly (RDS, DynamoDB, EBS, S3) | recommended monthly (adds Redshift once its Serverless coverage is confirmed) | Cost of restored copies; input stays null. Allowed types (guide, 2026-12-12): Aurora, DocumentDB, DynamoDB, EBS, EC2, EFS, FSx, Neptune, RDS, Redshift, S3 |
+| Restore testing | none | recommended weekly (RDS, DynamoDB, EBS, S3) | recommended monthly (RDS, DynamoDB, EBS, S3); Redshift Serverless by runbook R13 (quarterly) | Cost of restored copies; input stays null. Allowed types (guide, 2026-12-12): Aurora, DocumentDB, DynamoDB, EBS, EC2, EFS, FSx, Neptune, RDS, S3. Redshift is excluded by validation (pass 11): Serverless coverage is not stated |
 | Audit Manager framework | optional | recommended | recommended | Needs AWS Config recording (security-baseline) |
 | RDS automated backup retention | 7 days (module fixed) | 7 days | 7 days (Aurora input) | Native PITR owner, see section 5 |
 | DynamoDB PITR | approved input | approved input | approved input | Closed Draft `approved_pitr_days` |
@@ -81,7 +81,7 @@ points dominates; restore testing adds temporary resource cost).
 | Application deployment | GitOps revert of the release lock; Helm history 10 (CodeBuild helm mode) | Git history; 10 releases | n/a | n/a | CodeBuild deploy role (View or Edit) | n/a | R11 | Previous digest still in the registry | Previous release / 15 min | none | IMPLEMENTED_CANDIDATE |
 | Secrets Manager secrets | Recovery window 30 days; values registered outside Terraform | 30 days after deletion | n/a | Secret CMK | Operators | Recovery window | R12: RestoreSecret within the window; otherwise re-register value from its system of record | KMS | 0 within window / 30 min | none | IMPLEMENTED_CANDIDATE |
 | HashiCorp Vault (ALT) | Native Raft snapshot CronJob (`kubernetes/gitops/vault/raft-snapshot.template.yaml`, 04:30 UTC) onto an encrypted gp3 PVC; AWS Backup daily EBS snapshot of that PVC (StorageClass tag `backup=standard`); Enterprise automated snapshots would replace the job | 7 days of files on the volume; recovery points per section 3 | 04:30 UTC job, 05:00 UTC AWS Backup | awskms seal CMK, EBS CMK, TLS with the vault-tls CA | Vault Kubernetes auth role with read on `sys/storage/raft/snapshot` only (projected token, audience `vault`) | KMS key `prevent_destroy`, PVC on a Retain class | R12: `vault operator raft snapshot restore` with a break-glass token | Seal key, Vault-side auth role and policy, NetworkPolicy to 8200 | 24 h / 2 h | Small | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (Vault-side role and policy; edition) |
-| Amazon Redshift Serverless (`redshift_serverless_warehouse`, pass 10) | Native automatic recovery points (service-managed) + AWS Backup daily of the namespace (tag `backup=standard`); manual snapshots for releases | Native: service default; AWS Backup per section 3 | 05:00 UTC | Namespace CMK, vault CMK | Backup role; namespace CMK key policy grant | Namespace under Terraform, final snapshot by operator | R13: restore the recovery point or snapshot to the namespace or a new namespace, then repoint the workgroup consumers | KMS, workgroup subnets | 24 h (AWS Backup) / 4 h | Snapshot storage | IMPLEMENTED_CANDIDATE (restore testing for Serverless NOT_VERIFIED) |
+| Amazon Redshift Serverless (`redshift_serverless_warehouse`, pass 10) | Native automatic recovery points (service-managed) + AWS Backup daily of the namespace (tag `backup=standard`); manual snapshots for releases | Native: service default; AWS Backup per section 3 | 05:00 UTC | Namespace CMK, vault CMK | Backup role; namespace CMK key policy grant | Namespace under Terraform, final snapshot by operator | R13: restore the recovery point or snapshot to the namespace or a new namespace, then repoint the workgroup consumers | KMS, workgroup subnets | 24 h (AWS Backup) / 4 h | Snapshot storage | IMPLEMENTED_CANDIDATE (excluded from restore testing; manual runbook R13) |
 | Private CA (PKI) | CA under Terraform with `prevent_destroy`; AWS Private CA keeps a deleted CA restorable for its permanent deletion period | AWS default period | n/a | AWS-managed CA keys | PKI admin | `prevent_destroy` | R12: RestoreCertificateAuthority; reissue leaf certificates through cert-manager | ACM PCA | 0 within period / 2 h | none | IMPLEMENTED_CANDIDATE |
 | KMS keys | Not backed up (cannot be exported); deletion window 30 days, rotation on | 30-day window | n/a | n/a | Key administrators | `prevent_destroy`, deletion window | R12: CancelKeyDeletion within the window. A deleted key makes its ciphertext and backups unrecoverable | none | 0 within window / 30 min | none | IMPLEMENTED_CANDIDATE |
 | Backup failure monitoring | EventBridge job state rule + vault notifications to `<p>-<env>-sns-backup`; delivery alarm; optional Audit Manager controls | n/a | n/a | Topic CMK | events/backup service principals | n/a | Alert triage (R0) | Topic subscriptions (observability) | n/a | Minimal | IMPLEMENTED_CANDIDATE |
@@ -159,11 +159,58 @@ is authorized now. Every step that writes to AWS needs the Owner's execution dec
 - **R11 Application rollback.** GitOps: revert the release lock commit to the previous
   digest (the previous digest is retained: immutable tags, no expiry). Helm mode:
   `helm rollback` to the previous revision (history 10).
-- **R13 Redshift Serverless.** Pick the native recovery point or the AWS Backup
-  recovery point; restore into a new namespace with the same CMK (or into the
-  emptied namespace); attach a workgroup in the warehouse tier subnets; verify row
-  counts and grants; repoint consumers. The admin password stays Redshift-managed
-  (`manage_admin_password`), never in Terraform.
+- **R13 Redshift Serverless (manual restore and rehearsal, pass 11).** AWS Backup
+  restore testing does not cover this warehouse: `backup_protection` refuses a
+  `Redshift` selection because the guide does not say Serverless namespaces are
+  included. This runbook is the restore path and the rehearsal. It is a future
+  operator procedure on an operator workstation. Nobody runs it in the current
+  portfolio (MASTER_POLICY §15).
+  1. *Declare and freeze.* Record the incident or the rehearsal ID. Suspend the dbt
+     CronJob through the release unit (`data-release` / `data-workloads` Flux
+     Kustomizations suspended, or the Argo CD application paused), so no model writes
+     during the restore.
+  2. *Choose the source.* List the native recovery points
+     (`aws redshift-serverless list-recovery-points --namespace-name <p>-<env>-redshift-ns`),
+     the manual snapshots (`list-snapshots`) and the AWS Backup recovery points of
+     the namespace ARN (`aws backup list-recovery-points-by-resource`). Take the newest
+     point before the fault, and record its ID and time (the RPO actually achieved).
+  3. *Target.*
+     - Rehearsal and any corruption case go to a **new** namespace and workgroup:
+       `<p>-<env>-redshift-ns-restore` / `-wg-restore`. Create them with the same module
+       (`redshift_serverless_warehouse`) in a reviewed change: same CMK, same warehouse
+       tier subnets and security group rules, the smallest base RPU and a usage limit.
+     - An in-place restore overwrites the live namespace. It needs an explicit Owner
+       decision for that incident and is never a rehearsal.
+  4. *Restore.*
+     - Native point:
+       `aws redshift-serverless restore-from-recovery-point --namespace-name <target-ns> --workgroup-name <target-wg> --recovery-point-id <id>`.
+     - Snapshot: `restore-from-snapshot ... --snapshot-name <name>`.
+     - AWS Backup point: `aws backup start-restore-job` with the backup service role
+       and the target namespace and workgroup in its restore metadata.
+     - Then wait until the namespace is `AVAILABLE`.
+  5. *Verify.*
+     - Row counts and checksums of the dbt models' source and mart tables, compared
+       with the dbt test results of the last good run.
+     - Grants of the dbt role and the consumer roles; `manage_admin_password`
+       stays on.
+     - The namespace KMS key is the expected CMK; no public access.
+     - Record the measured RTO.
+  6. *Cut over (incident only).* Point consumers to the new workgroup endpoint
+     through the release unit's reviewed `redshift_workgroup_endpoint` setting (dbt)
+     and the application settings. A renamed namespace is adopted by Terraform only
+     through a reviewed change, never by hand-editing State.
+  7. *Clean up.*
+     - Rehearsal: delete the restore workgroup and namespace by a reviewed Terraform
+       change, after confirming by exact name that they are the `-restore` resources.
+       No final snapshot unless the Owner asks for one.
+     - Incident: keep the old namespace until the Owner closes the incident.
+     - Resume the release unit.
+  8. *Record.* The rehearsal ID, the source point, RPO and RTO achieved, the checks
+     and their results, cleanup receipts and the cost of the restore resources.
+
+  Suggested cadence once Live work is in scope: quarterly for PROD, at each warehouse
+  schema change for STG, none for DEV. The admin password stays Redshift-managed
+  (`manage_admin_password`) and is never in Terraform.
 - **R12 Secrets, PKI, keys.** Secrets Manager: `restore-secret` within the window, else
   re-register from the system of record. Private CA: restore within the permanent
   deletion period, then reissue certificates. KMS: `cancel-key-deletion` and re-enable;
@@ -178,8 +225,8 @@ is authorized now. Every step that writes to AWS needs the Owner's execution dec
 | Vault Lock mode and retention bounds | APPROVAL_BLOCKED | Owner decision |
 | Restore testing schedule and selections | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | Cost acceptance |
 | ECK repository authentication | EXTERNAL_SPECIFICATION_REQUIRED | Stack version check of the IRSA token mount |
-| Vault (HashiCorp) snapshot job | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | Job template done (pass 10); Vault-side Kubernetes auth role and snapshot policy, edition decision |
-| Redshift Serverless restore testing coverage | NOT_VERIFIED | The guide lists "Redshift" without saying whether Serverless namespaces are included |
+| Vault (HashiCorp) snapshot job | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | Job template (pass 10); Vault-side role and read-only snapshot policy in `vault_platform_config.raft_snapshot` (pass 11); remaining: edition decision and the Vault address and CA at activation |
+| Redshift Serverless restore rehearsal | IMPLEMENTED_CANDIDATE (manual runbook R13); NOT_TESTED | Excluded from AWS Backup restore testing by `backup_protection` validation; rehearsal needs a future Live scope |
 | Backup role decrypt grants (data CMK for S3, namespace CMK for Redshift) | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED | KMS root key policy inputs |
 | Kafka replay contract per topic | EXTERNAL_SPECIFICATION_REQUIRED | Application owners |
 | Artifactory backup | EXTERNAL_SPECIFICATION_REQUIRED | Vendor contract |

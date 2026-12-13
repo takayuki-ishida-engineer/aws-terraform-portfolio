@@ -75,7 +75,13 @@ values and reference credentials only through named Kubernetes Secrets (Sumo Log
 in-cluster collection, so the Firehose URL-token path stays excluded).
 
 Output `root_bindings` maps each selected capability to the root inputs (M2a,
-null-only) and Kubernetes candidate paths that implement it. The AND and OPTIONAL
+null-only) and Kubernetes candidate paths that implement it. Pass 11 adds the
+vendor-side IaC: `external-services.<block>` entries point at the DEV
+`external-services` root (Datadog, New Relic, Splunk Observability Cloud, Dynatrace,
+Sumo Logic, Splunk Platform, Elastic, PagerDuty, Grafana, SolarWinds Observability),
+`artifactory.artifactory_oidc` at the JFrog OIDC module, `cicd/sonarqube/configure_project.py`
+at the SonarQube Web API configuration and `vault_platform_config.raft_snapshot` at the
+Vault snapshot role. The AND and OPTIONAL
 tools map too: `sonarqube` and `trivy` to the CI/CD candidates under `cicd/`,
 `solarwinds_observability` to the swo-k8s-collector values template (token read from
 the existing Secret `solarwinds-api-token`), and `bmc_helix` to `observability.event_integration_adapter`

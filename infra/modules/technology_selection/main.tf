@@ -141,37 +141,39 @@ locals {
 
   # Where each selected value is wired (pre-implementation, local branch). Root inputs
   # are M2a null-only variables; Kubernetes paths are candidates that install nothing.
+  # Pass 11: "external-services.<block>" is the vendor-side IaC (integrations, monitors,
+  # retention, roles) in infra/services/dev/ca-central-1/external-services.
   root_binding_catalog = {
     cloudwatch_application_signals = ["observability.cloudwatch_observability_addon"]
-    datadog                        = ["kubernetes/gitops/alternatives/apm/datadog-agent.template.yaml"]
-    dynatrace                      = ["kubernetes/gitops/alternatives/apm/dynakube.template.yaml"]
-    new_relic                      = ["kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml"]
-    splunk_observability_cloud     = ["kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml"]
+    datadog                        = ["kubernetes/gitops/alternatives/apm/datadog-agent.template.yaml", "external-services.datadog"]
+    dynatrace                      = ["kubernetes/gitops/alternatives/apm/dynakube.template.yaml", "external-services.dynatrace"]
+    new_relic                      = ["kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml", "external-services.newrelic"]
+    splunk_observability_cloud     = ["kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml", "external-services.splunk_observability"]
     splunk_appdynamics             = ["kubernetes/gitops/alternatives/apm/appdynamics-otig-export.template.yaml", "kubernetes/gitops/alternatives/apm/appdynamics-otis-export.template.yaml", "kubernetes/gitops/alternatives/apm/appdynamics.parameters.json", "kubernetes/addons/adot"]
     unselected                     = []
     amazon_opensearch              = ["observability.log_analytics_collection", "observability.log_stream_forwarder (destination opensearchserverless)"]
-    elastic_stack                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
-    splunk                         = ["observability.log_stream_forwarder"]
+    elastic_stack                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml", "external-services.elastic"]
+    splunk                         = ["observability.log_stream_forwarder", "external-services.splunk_platform"]
     eks_argocd_capability          = ["platform-addons.configuration.argocd_capability", "kubernetes/gitops/argocd"]
     flux_cd                        = ["kubernetes/gitops/flux"]
     amazon_ecr                     = ["registry.module.repositories", "registry.delivery (GitHub OIDC publish, private CodeBuild deploy)"]
-    jfrog_artifactory              = ["artifactory.artifactory_repositories"]
+    jfrog_artifactory              = ["artifactory.artifactory_repositories", "artifactory.artifactory_oidc (jfrog_platform_oidc)"]
     amazon_msk                     = ["data-streaming.configuration.msk_cluster"]
     self_managed_kafka             = ["kubernetes/gitops/alternatives/strimzi/kafka.template.yaml"]
     amazon_managed_prometheus      = ["observability.configuration.amp_workspace", "observability.amp_ingest_identity"]
     self_managed_prometheus        = ["kubernetes/addons/prometheus"]
-    self_managed_grafana           = ["kubernetes/addons/grafana"]
-    amazon_managed_grafana         = ["observability.managed_grafana"]
+    self_managed_grafana           = ["kubernetes/addons/grafana", "external-services.grafana (in_cluster)"]
+    amazon_managed_grafana         = ["observability.managed_grafana", "external-services.grafana (amp)"]
     aws_secrets_manager            = ["platform-addons.workload_identity", "kubernetes/addons/secrets-store-csi", "kubernetes/apps/sample-api/components/secrets-aws"]
-    hashicorp_vault                = ["platform-addons.vault_aws_dependencies", "vault-config.vault_platform_config", "kubernetes/gitops/vault", "kubernetes/apps/sample-api/components/secrets-vault"]
+    hashicorp_vault                = ["platform-addons.vault_aws_dependencies", "vault-config.vault_platform_config", "vault-config.vault_platform_config.raft_snapshot", "kubernetes/gitops/vault", "kubernetes/apps/sample-api/components/secrets-vault"]
     rds_postgresql                 = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
     aurora_postgresql              = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
     amazon_opensearch_service      = ["data-warehouse.ai_search_collection"]
-    elasticsearch                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml"]
-    splunk_enterprise_security     = ["observability.log_stream_forwarder"]
-    elastic_security               = ["observability.log_stream_forwarder"]
-    sumo_logic_cloud_siem          = ["kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml"]
-    datadog_cloud_siem             = ["observability.log_stream_forwarder"]
+    elasticsearch                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml", "external-services.elastic"]
+    splunk_enterprise_security     = ["observability.log_stream_forwarder", "external-services.splunk_platform (security_detections)"]
+    elastic_security               = ["observability.log_stream_forwarder", "external-services.elastic (security_detections)"]
+    sumo_logic_cloud_siem          = ["kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml", "external-services.sumologic"]
+    datadog_cloud_siem             = ["observability.log_stream_forwarder", "external-services.datadog (cloud_siem)"]
   }
 
   root_bindings = merge(
@@ -179,15 +181,15 @@ locals {
     {
       prometheus_collector = var.prometheus_collector ? ["kubernetes/addons/prometheus", "kubernetes/apps/sample-api/components/metrics"] : []
       opentelemetry_adot   = var.opentelemetry_adot ? ["kubernetes/addons/adot"] : []
-      pagerduty            = var.pagerduty ? ["kubernetes/gitops/alternatives/pagerduty/alertmanagerconfig.template.yaml"] : []
+      pagerduty            = var.pagerduty ? ["kubernetes/gitops/alternatives/pagerduty/alertmanagerconfig.template.yaml", "external-services.pagerduty"] : []
       # The sample application candidate is laid out as a Kustomize base, components
       # and overlays; adopting it as written needs kustomize = true.
       kustomize                 = var.kustomize ? ["kubernetes/apps/sample-api"] : []
       vault_dynamic_credentials = var.vault_dynamic_credentials ? ["vault-config.vault_platform_config.database_secrets"] : []
       # Pipeline tools are wired in the CI/CD candidates (cicd/, not Terraform roots).
-      sonarqube                = var.sonarqube ? ["cicd/sonarqube/sonar-project.properties", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
+      sonarqube                = var.sonarqube ? ["cicd/sonarqube/sonar-project.properties", "cicd/sonarqube/configure_project.py", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
       trivy                    = var.trivy ? ["cicd/trivy/trivy.yaml", "cicd/github-actions/image-supply-chain.workflow-candidate.yml"] : []
-      solarwinds_observability = var.solarwinds_observability ? ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"] : []
+      solarwinds_observability = var.solarwinds_observability ? ["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml", "external-services.solarwinds"] : []
       # BMC Helix (pass 7): vendor-neutral event integration adapter (SNS -> SQS ->
       # forwarder Lambda -> HTTPS endpoint with a Secrets Manager credential). The BMC
       # event API, its authentication and payload schema could not be confirmed from a

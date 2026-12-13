@@ -34,7 +34,7 @@ fixture) is unchanged.
 | `protect_recovery_points` | `true` | Module Default | Backup root sets `false` in DEV only |
 | `break_glass_principal_arns` | `[]` | Module Default | External input |
 | `vault_lock` | `null` | Module Default | Adoption approval required |
-| `restore_testing` | `null` | Module Default | Cost; STG recommendation in backup-recovery.md |
+| `restore_testing` | `null` | Module Default | Cost; STG recommendation in backup-recovery.md. Validation refuses the `Redshift` type (pass 11): Redshift Serverless coverage is not stated, so runbook R13 restores and rehearses it manually |
 | `audit_framework` | `null` | Module Default | Needs AWS Config recording |
 | `search_snapshot_repository` | `null` | Module Default | OpenSearch domain only |
 | `alarm_topic_arn` | `null` (own topic) | Module Default | |

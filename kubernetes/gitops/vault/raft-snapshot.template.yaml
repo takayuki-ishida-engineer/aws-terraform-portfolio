@@ -15,11 +15,12 @@
 # must still exist: a snapshot is unusable without it.
 #
 # Identity: Vault Kubernetes auth. The job's ServiceAccount gets a projected token with
-# audience "vault" and a 10-minute lifetime; the Vault role (configured in Vault, not
-# here) binds that ServiceAccount and namespace and grants only:
+# audience "vault" and a 10-minute lifetime; the Vault role (vault_platform_config
+# raft_snapshot) binds that ServiceAccount and namespace and grants only:
 #   path "sys/storage/raft/snapshot" { capabilities = ["read"] }
-# The Vault-side role, policy and the auth method configuration are adoption inputs
-# (EXTERNAL_SPECIFICATION_REQUIRED). No Vault token or secret value is stored here.
+# Pass 11: the Vault-side role and policy are implemented in
+# infra/modules/vault_platform_config (raft_snapshot, wired in the vault-config root).
+# No Vault token or secret value is stored here.
 # TLS: the job verifies the listener with the CA from the vault-tls Secret (cert-manager,
 # Private CA issuer); verification is never disabled.
 # Network: the vault namespace NetworkPolicy must allow this pod to reach vault-active

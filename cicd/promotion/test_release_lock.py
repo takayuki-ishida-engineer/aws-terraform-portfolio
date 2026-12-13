@@ -164,5 +164,65 @@ class RollbackAndPaths(unittest.TestCase):
                "kubernetes/apps/sample-api/releases/rendered/stg/notes.txt"]
         self.assertEqual(rl.check_paths("stg", bad), sorted(bad))
 
+class ReleaseUnits(unittest.TestCase):
+    """Pass 11 (written, not run): per-application locks (cicd/promotion/apps.json)."""
+
+    DBT = "data-workloads"
+    DBT_SETTINGS = {"project": "project", "environment": "dev", "aws_region": "ca-central-1",
+                    "vpc_cidr": "10.0.0.0/16", "redshift_workgroup_endpoint": "wg.example.invalid",
+                    "redshift_database": "warehouse", "dbt_schema": "analytics", "dbt_schedule": "30 3 * * *"}
+
+    def dbt_ref(self, environment, digest, account="000000000000"):
+        return "{}.dkr.ecr.ca-central-1.amazonaws.com/project-{}-ecr-dbt@{}".format(account, environment, digest)
+
+    def dbt_locks(self):
+        return {e: rl.empty(e, app=self.DBT) for e in rl.ENVIRONMENTS}
+
+    def test_committed_dbt_locks_are_valid(self):
+        lock_dir = Path(__file__).resolve().parents[2] / "kubernetes" / "apps" / "data-workloads" / "releases"
+        self.assertEqual(rl.validate(rl.load_locks(lock_dir), self.DBT), [])
+
+    def test_dbt_chain_and_purpose_isolation(self):
+        locks = self.dbt_locks()
+        locks["dev"] = rl.record(locks, "dev", self.dbt_ref("dev", D1),
+                                 {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW, app=self.DBT)
+        self.assertEqual(locks["dev"]["schema"], "data-workloads-release/v1")
+        locks["stg"] = rl.record(locks, "stg", self.dbt_ref("stg", D1, "111111111111"), now=NOW, app=self.DBT)
+        self.assertEqual(rl.validate(locks, self.DBT), [])
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(self.dbt_locks(), "dev", ref("dev", D1),
+                      {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW, app=self.DBT)
+        with self.assertRaises(rl.ReleaseError):
+            rl.record(empty_locks(), "dev", self.dbt_ref("dev", D1),
+                      {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW)
+
+    def test_dbt_substitutions_and_templates(self):
+        locks = self.dbt_locks()
+        lock = rl.record(locks, "dev", self.dbt_ref("dev", D1),
+                         {"git_commit": COMMIT, "signature_identity": IDENTITY}, NOW, app=self.DBT)
+        text = rl.substitutions(lock, self.DBT_SETTINGS, False)
+        self.assertIn('name: "project-data-substitutions"', text)
+        self.assertIn("dbt_image", text)
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitutions(lock, dict(self.DBT_SETTINGS, dbt_image="x"), False)
+        with self.assertRaises(rl.ReleaseError):
+            rl.substitutions(lock, dict(self.DBT_SETTINGS, environment="prod"), False)
+        app_dir = Path(__file__).resolve().parents[2] / "kubernetes" / "apps" / "data-workloads"
+        with tempfile.TemporaryDirectory() as out:
+            self.assertEqual(rl.render(app_dir, lock, self.DBT_SETTINGS, False, out), ["dbt-cronjob.yaml"])
+            self.assertNotIn("${dbt_image}", (Path(out) / "dbt-cronjob.yaml").read_text())
+        with tempfile.TemporaryDirectory() as out:
+            self.assertEqual(rl.generate(lock, self.DBT_SETTINGS, False, out), ["kustomization.yaml", "substitutions.yaml"])
+
+    def test_check_paths_per_app(self):
+        base = "kubernetes/apps/data-workloads/releases/"
+        ok = [base + "dev.json", base + "rendered/dev/dbt-cronjob.yaml", base + "generated/dev/substitutions.yaml"]
+        self.assertEqual(rl.check_paths("dev", ok, app=self.DBT), [])
+        bad = ["kubernetes/apps/sample-api/releases/dev.json", base + "generated/stg/substitutions.yaml"]
+        self.assertEqual(rl.check_paths("dev", bad, app=self.DBT), sorted(bad))
+        with self.assertRaises(rl.ReleaseError):
+            rl.check_paths("dev", ok, "kubernetes/apps/sample-api/releases", app=self.DBT)
+
+
 if __name__ == "__main__":
     unittest.main()

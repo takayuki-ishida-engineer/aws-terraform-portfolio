@@ -95,7 +95,8 @@ jobs:
       - name: SonarQube quality gate (pinned SonarScanner image)
         # SonarQube is not hosted in EKS (Technology Selection assumption): the SonarQube
         # Cloud or server URL and the analysis token secret are external dependencies.
-        # The quality gate and project are managed by infra/modules/sonarqube_project.
+        # The project and quality gate are applied by cicd/sonarqube/configure_project.py
+        # (official Web API; no official Terraform provider exists for SonarQube).
         if: ${{ vars.SONAR_HOST_URL != '' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

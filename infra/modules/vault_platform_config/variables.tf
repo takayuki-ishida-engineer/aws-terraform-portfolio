@@ -54,3 +54,17 @@ variable "database_secrets" {
     error_message = "Dynamic database roles must not grant SUPERUSER, CREATEROLE, CREATEDB or rds_superuser."
   }
 }
+
+variable "raft_snapshot" {
+  description = "Optional Vault side of the Raft snapshot CronJob (kubernetes/gitops/vault/raft-snapshot.template.yaml, pass 11): role_name must equal the job's VAULT_ROLE (<project>-raft-snapshot). The role binds only the job's ServiceAccount in the vault namespace and its policy can only read sys/storage/raft/snapshot. null creates nothing."
+  type = object({
+    role_name       = string
+    service_account = optional(string, "vault-raft-snapshot")
+    namespace       = optional(string, "vault")
+  })
+  default = null
+  validation {
+    condition     = var.raft_snapshot == null || (can(regex("^[a-z][a-z0-9-]{1,62}-raft-snapshot$", try(var.raft_snapshot.role_name, ""))) && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", try(var.raft_snapshot.service_account, ""))) && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", try(var.raft_snapshot.namespace, ""))))
+    error_message = "raft_snapshot.role_name must be <project>-raft-snapshot and the service account and namespace DNS-1123 names."
+  }
+}

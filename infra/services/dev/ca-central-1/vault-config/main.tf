@@ -46,6 +46,8 @@ variable "vault_platform_config" {
         max_ttl               = optional(number, 14400)
       }))
     }))
+    # Pass 11: Vault side of the Raft snapshot CronJob; role <project>-raft-snapshot.
+    raft_snapshot = optional(bool, true)
   })
   default = null
   validation {
@@ -68,6 +70,7 @@ module "vault_platform_config" {
   applications      = each.value.applications
   token_ttl_seconds = each.value.token_ttl_seconds
   database_secrets  = each.value.database_secrets
+  raft_snapshot     = each.value.raft_snapshot ? { role_name = "${var.project}-raft-snapshot" } : null
 }
 
 output "vault_platform_config_candidate" {

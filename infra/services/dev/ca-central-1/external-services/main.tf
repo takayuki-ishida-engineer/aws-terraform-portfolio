@@ -1,0 +1,421 @@
+# Pre-implementation DEV root for the external (SaaS) services of the Technology
+# Selection (pass 11). Each vendor is a separate optional block; every block is null in
+# the committed terraform.tfvars and refused by an M2a validation until it is separately
+# authorized, so this root creates nothing. Terraform configures only the providers that
+# a resource in the graph uses, so the unused vendor providers are never contacted.
+#
+# Credentials: every SaaS credential comes only from the operator environment variable
+# that the provider documents (named per provider below). None is a variable, a tfvars
+# value or an output. Resources that would store an ingest token, integration key or API
+# key in State are not managed here (README, "Secrets"). TLS verification stays on for
+# every provider; no insecure option is set to true.
+
+locals {
+  environment = "dev"
+  region      = "ca-central-1"
+}
+
+variable "project" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,14}[a-z0-9]$", var.project))
+    error_message = "project must be lowercase letters, digits or hyphens."
+  }
+}
+
+variable "aws_account_id" {
+  description = "Local value (untracked local.auto.tfvars): the DEV AWS account that the vendor monitoring roles are created in. The AWS provider refuses any other account."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.aws_account_id == null || can(regex("^[0-9]{12}$", var.aws_account_id))
+    error_message = "aws_account_id must be a 12-digit AWS account ID."
+  }
+}
+
+variable "endpoints" {
+  description = "Non-secret vendor endpoints (local values). Each is the documented API base of the tenant's site or region; https only where the provider takes a URL."
+  type = object({
+    datadog_api_url      = optional(string, "https://api.datadoghq.com/")
+    newrelic_region      = optional(string, "US")
+    signalfx_api_url     = optional(string)
+    dynatrace_env_url    = optional(string)
+    sumologic_deployment = optional(string)
+    splunk_management    = optional(string)
+    elasticsearch_url    = optional(string)
+    elastic_ca_file      = optional(string)
+    kibana_url           = optional(string)
+    grafana_url          = optional(string)
+  })
+  default  = {}
+  nullable = false
+  validation {
+    condition = alltrue([
+      for u in [var.endpoints.datadog_api_url, var.endpoints.signalfx_api_url, var.endpoints.dynatrace_env_url, var.endpoints.elasticsearch_url, var.endpoints.kibana_url, var.endpoints.grafana_url] :
+      u == null || can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$", u))
+    ]) && contains(["US", "EU"], var.endpoints.newrelic_region)
+    error_message = "Vendor endpoints must be https URLs without credentials; newrelic_region is US or EU."
+  }
+}
+
+# --- Optional vendor blocks (M2a: null until separately authorized) -----------------
+
+variable "datadog" {
+  description = "Datadog AWS integration, logs index, monitors and optional Cloud SIEM rules (infra/modules/datadog_integration)."
+  type = object({
+    datadog_principal_arns = set(string)
+    service_name           = string
+    notify                 = optional(list(string), [])
+    cspm                   = optional(bool, false)
+    cloud_siem             = optional(bool, false)
+  })
+  default = null
+  validation {
+    condition     = var.datadog == null
+    error_message = "M2a draft only. datadog must remain null pending authorization."
+  }
+}
+
+variable "newrelic" {
+  description = "New Relic AWS account link (pull mode), cloud integrations and NRQL alert conditions (infra/modules/newrelic_integration)."
+  type = object({
+    account_id  = string
+    app_name    = string
+    runbook_url = optional(string)
+  })
+  default = null
+  validation {
+    condition     = var.newrelic == null
+    error_message = "M2a draft only. newrelic must remain null pending authorization."
+  }
+}
+
+variable "splunk_observability" {
+  description = "Splunk Observability Cloud AWS integration and detectors (infra/modules/splunk_observability_integration)."
+  type = object({
+    service_name  = string
+    notifications = optional(list(string), [])
+  })
+  default = null
+  validation {
+    condition     = var.splunk_observability == null
+    error_message = "M2a draft only. splunk_observability must remain null pending authorization."
+  }
+}
+
+variable "dynatrace" {
+  description = "Dynatrace AWS credentials, management zone and alerting profile (infra/modules/dynatrace_integration)."
+  type = object({
+    dynatrace_principal_arns = set(string)
+  })
+  default = null
+  validation {
+    condition     = var.dynatrace == null
+    error_message = "M2a draft only. dynatrace must remain null pending authorization."
+  }
+}
+
+variable "sumologic" {
+  description = "Sumo Logic CloudTrail collection, partition and monitors (infra/modules/sumologic_integration)."
+  type = object({
+    account_id = string
+    cloudtrail = object({
+      bucket_arn  = string
+      prefix      = string
+      kms_key_arn = string
+    })
+    notify_emails = optional(list(string), [])
+  })
+  default = null
+  validation {
+    condition     = var.sumologic == null
+    error_message = "M2a draft only. sumologic must remain null pending authorization."
+  }
+}
+
+variable "splunk_platform" {
+  description = "Splunk Enterprise / Cloud Platform indexes, analyst role and optional saved-search detections (infra/modules/splunk_platform_config)."
+  type = object({
+    security_detections = optional(bool, false)
+    alert_emails        = optional(list(string), [])
+  })
+  default = null
+  validation {
+    condition     = var.splunk_platform == null
+    error_message = "M2a draft only. splunk_platform must remain null pending authorization."
+  }
+}
+
+variable "elastic" {
+  description = "Elastic Stack ILM policy, analyst role and optional detection rules (infra/modules/elastic_stack_config)."
+  type = object({
+    security_detections = optional(bool, false)
+  })
+  default = null
+  validation {
+    condition     = var.elastic == null
+    error_message = "M2a draft only. elastic must remain null pending authorization."
+  }
+}
+
+variable "pagerduty" {
+  description = "PagerDuty escalation policy and service (infra/modules/pagerduty_service). The Events API integration key is created outside Terraform."
+  type = object({
+    escalation = list(object({
+      delay_minutes = number
+      targets = list(object({
+        type = string
+        id   = string
+      }))
+    }))
+    team_id = optional(string)
+  })
+  default = null
+  validation {
+    condition     = var.pagerduty == null
+    error_message = "M2a draft only. pagerduty must remain null pending authorization."
+  }
+}
+
+variable "grafana" {
+  description = "Grafana data source, folder and alert rules (infra/modules/grafana_alerting)."
+  type = object({
+    metrics_source = object({
+      kind   = string
+      url    = string
+      region = optional(string)
+    })
+    sns_topic_arn = optional(string)
+  })
+  default = null
+  validation {
+    condition     = var.grafana == null
+    error_message = "M2a draft only. grafana must remain null pending authorization."
+  }
+}
+
+variable "solarwinds" {
+  description = "SolarWinds Observability alerts (infra/modules/solarwinds_observability_config)."
+  type = object({
+    notification_configuration_ids = optional(list(string), [])
+  })
+  default = null
+  validation {
+    condition     = var.solarwinds == null
+    error_message = "M2a draft only. solarwinds must remain null pending authorization."
+  }
+}
+
+# --- Providers ----------------------------------------------------------------------
+
+provider "aws" {
+  region              = local.region
+  allowed_account_ids = var.aws_account_id == null ? null : [var.aws_account_id]
+  default_tags {
+    tags = {
+      project = var.project
+      env     = local.environment
+      managed = "terraform"
+    }
+  }
+}
+
+# DD_API_KEY and DD_APP_KEY from the operator environment. api_url selects the
+# organization's Datadog site (for example https://api.datadoghq.com/ for US1).
+provider "datadog" {
+  api_url = var.endpoints.datadog_api_url
+}
+
+# NEW_RELIC_API_KEY (a User key) from the operator environment.
+provider "newrelic" {
+  account_id = var.newrelic == null ? null : var.newrelic.account_id
+  region     = var.endpoints.newrelic_region
+}
+
+# SFX_AUTH_TOKEN (an admin session or org token) from the operator environment.
+provider "signalfx" {
+  api_url = var.endpoints.signalfx_api_url
+}
+
+# DYNATRACE_API_TOKEN from the operator environment.
+provider "dynatrace" {
+  dt_env_url = var.endpoints.dynatrace_env_url
+}
+
+# SUMOLOGIC_ACCESSID and SUMOLOGIC_ACCESSKEY from the operator environment.
+provider "sumologic" {
+  environment = var.endpoints.sumologic_deployment
+}
+
+# SPLUNK_AUTH_TOKEN (or SPLUNK_USERNAME / SPLUNK_PASSWORD) from the operator
+# environment. The provider's insecure_skip_verify defaults to true, so it is set to
+# false here: the management port certificate is always verified.
+provider "splunk" {
+  url                  = var.endpoints.splunk_management
+  insecure_skip_verify = false
+}
+
+# ELASTICSEARCH_API_KEY from the operator environment; certificates are verified
+# (insecure = false) against the deployment's CA file when it is a private CA.
+provider "elasticstack" {
+  elasticsearch {
+    endpoints = var.endpoints.elasticsearch_url == null ? null : [var.endpoints.elasticsearch_url]
+    ca_file   = var.endpoints.elastic_ca_file
+    insecure  = false
+  }
+  kibana {
+    endpoints = var.endpoints.kibana_url == null ? null : [var.endpoints.kibana_url]
+    insecure  = false
+  }
+}
+
+# PAGERDUTY_TOKEN (a REST API key) from the operator environment.
+provider "pagerduty" {}
+
+# GRAFANA_AUTH (a service account token) from the operator environment.
+provider "grafana" {
+  url = var.endpoints.grafana_url
+}
+
+# The SWO API token is supplied from the operator environment. Its environment
+# variable name is EXTERNAL_SPECIFICATION_REQUIRED (the registry page read in pass 11
+# did not state one); it is never a variable of this root.
+provider "swo" {}
+
+# --- Vendor modules -------------------------------------------------------------------
+
+module "datadog" {
+  source   = "../../../../modules/datadog_integration"
+  for_each = var.datadog == null ? {} : { candidate = var.datadog }
+
+  project     = var.project
+  environment = local.environment
+  aws = {
+    account_id             = var.aws_account_id
+    regions                = [local.region]
+    datadog_principal_arns = each.value.datadog_principal_arns
+  }
+  service    = { name = each.value.service_name }
+  notify     = each.value.notify
+  cspm       = each.value.cspm
+  cloud_siem = each.value.cloud_siem
+}
+
+module "newrelic" {
+  source   = "../../../../modules/newrelic_integration"
+  for_each = var.newrelic == null ? {} : { candidate = var.newrelic }
+
+  project             = var.project
+  environment         = local.environment
+  newrelic_account_id = each.value.account_id
+  aws_regions         = [local.region]
+  service             = { app_name = each.value.app_name }
+  runbook_url         = each.value.runbook_url
+}
+
+module "splunk_observability" {
+  source   = "../../../../modules/splunk_observability_integration"
+  for_each = var.splunk_observability == null ? {} : { candidate = var.splunk_observability }
+
+  project       = var.project
+  environment   = local.environment
+  aws_regions   = [local.region]
+  service       = { name = each.value.service_name }
+  notifications = each.value.notifications
+}
+
+module "dynatrace" {
+  source   = "../../../../modules/dynatrace_integration"
+  for_each = var.dynatrace == null ? {} : { candidate = var.dynatrace }
+
+  project                  = var.project
+  environment              = local.environment
+  aws_account_id           = var.aws_account_id
+  dynatrace_principal_arns = each.value.dynatrace_principal_arns
+}
+
+module "sumologic" {
+  source   = "../../../../modules/sumologic_integration"
+  for_each = var.sumologic == null ? {} : { candidate = var.sumologic }
+
+  project     = var.project
+  environment = local.environment
+  sumo = {
+    deployment = var.endpoints.sumologic_deployment
+    account_id = each.value.account_id
+  }
+  cloudtrail = {
+    bucket_arn  = each.value.cloudtrail.bucket_arn
+    prefix      = each.value.cloudtrail.prefix
+    kms_key_arn = each.value.cloudtrail.kms_key_arn
+    region      = local.region
+  }
+  notify_emails = each.value.notify_emails
+}
+
+module "splunk_platform" {
+  source   = "../../../../modules/splunk_platform_config"
+  for_each = var.splunk_platform == null ? {} : { candidate = var.splunk_platform }
+
+  project             = var.project
+  environment         = local.environment
+  security_detections = each.value.security_detections
+  alert_emails        = each.value.alert_emails
+}
+
+module "elastic" {
+  source   = "../../../../modules/elastic_stack_config"
+  for_each = var.elastic == null ? {} : { candidate = var.elastic }
+
+  project             = var.project
+  environment         = local.environment
+  security_detections = each.value.security_detections
+}
+
+module "pagerduty" {
+  source   = "../../../../modules/pagerduty_service"
+  for_each = var.pagerduty == null ? {} : { candidate = var.pagerduty }
+
+  project     = var.project
+  environment = local.environment
+  escalation  = each.value.escalation
+  team_id     = each.value.team_id
+}
+
+module "grafana" {
+  source   = "../../../../modules/grafana_alerting"
+  for_each = var.grafana == null ? {} : { candidate = var.grafana }
+
+  project        = var.project
+  environment    = local.environment
+  metrics_source = each.value.metrics_source
+  sns_topic_arn  = each.value.sns_topic_arn
+}
+
+module "solarwinds" {
+  source   = "../../../../modules/solarwinds_observability_config"
+  for_each = var.solarwinds == null ? {} : { candidate = var.solarwinds }
+
+  project                        = var.project
+  environment                    = local.environment
+  notification_configuration_ids = each.value.notification_configuration_ids
+}
+
+# --- Outputs (identifiers only; no credential is ever an output) ---------------------
+
+output "external_services_candidate" {
+  description = "Created vendor objects per selected vendor (empty while every block is null)."
+  value = merge(
+    { for k, m in module.datadog : "datadog" => { role_arn = m.role_arn, logs_index = m.logs_index_name, monitors = m.monitor_ids } },
+    { for k, m in module.newrelic : "newrelic" => { role_arn = m.role_arn, linked_account_id = m.linked_account_id, alert_policy_id = m.alert_policy_id } },
+    { for k, m in module.splunk_observability : "splunk_observability" => { role_arn = m.role_arn, integration_id = m.integration_id, detectors = m.detector_ids } },
+    { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
+    { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },
+    { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
+    { for k, m in module.elastic : "elastic" => { ilm_policy = m.ilm_policy_name, analyst_role = m.analyst_role } },
+    { for k, m in module.pagerduty : "pagerduty" => { service_id = m.service_id, escalation_policy_id = m.escalation_policy_id } },
+    { for k, m in module.grafana : "grafana" => { data_source_uid = m.data_source_uid, folder_uid = m.folder_uid } },
+    { for k, m in module.solarwinds : "solarwinds" => { alerts = m.alert_ids } },
+  )
+}

@@ -128,3 +128,16 @@ run "rejects_unknown_restore_tier" {
   }
   expect_failures = [var.restore_testing]
 }
+
+# Pass 11: Redshift (Serverless in this portfolio) is excluded from restore testing;
+# runbook R13 in docs/preimplementation/backup-recovery.md covers it manually.
+run "rejects_redshift_restore_testing" {
+  command = plan
+  variables {
+    restore_testing = {
+      schedule   = "cron(0 9 ? * SAT *)"
+      selections = { redshift = { protected_resource_type = "Redshift", tier = "standard" } }
+    }
+  }
+  expect_failures = [var.restore_testing]
+}

@@ -117,7 +117,7 @@ run "tool_and_optional_bindings" {
     error_message = "SonarQube and Trivy must map to their CI/CD candidates."
   }
   assert {
-    condition     = tolist(output.root_bindings.solarwinds_observability) == tolist(["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"]) && tolist(output.root_bindings.bmc_helix) == tolist(["observability.event_integration_adapter", "ops/lambdas/event_forwarder"])
+    condition     = tolist(output.root_bindings.solarwinds_observability) == tolist(["kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml", "external-services.solarwinds"]) && tolist(output.root_bindings.bmc_helix) == tolist(["observability.event_integration_adapter", "ops/lambdas/event_forwarder"])
     error_message = "SolarWinds maps to its values template; BMC Helix maps to the vendor-neutral event adapter (pass 7)."
   }
 }

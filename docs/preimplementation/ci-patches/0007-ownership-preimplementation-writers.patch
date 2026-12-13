@@ -5,7 +5,7 @@ Branch paths added by the local branch had no writer in infra/catalog/ownership.
 existing owner of its area (PR-O observability, cost and alternatives; PR-S firewall,
 Vault, secrets and pins; PR-C platform, identity, registry, delivery, application,
 selection and GitOps; CI-INT cicd/; GOV docs/preimplementation/), fu null, and
-updates the pinned rule count (431 -> 490) and the writer catalog digest in
+updates the pinned rule count (431 -> 503) and the writer catalog digest in
 test_int00_contracts.py. Pass 6 regenerated it with 8 more rules (apps/sample-api,
 delivery_pipeline, instance_schedule_controller and the pass-5 modules vpc_database_tier,
 dynamodb_gateway_endpoint, eks_cluster_addons, eks_zonal_node_groups).
@@ -22,8 +22,14 @@ Argo CD AppProject (PR-C) and the dbt data workloads (PR-A, beside data/dbt).
 Pass 10 adds the REST private integration module (PR-C, beside the API roots), the
 Redshift Serverless warehouse module (PR-A, beside the data-warehouse root), and for
 RT-01 (beside kubernetes/tools and the existing per-image manifest rules) the add-on
-values resolver and the eight raw add-on image manifests (11 rules in this
-regeneration).
+values resolver and the eight raw add-on image manifests.
+Pass 11 adds the external-service IaC (the shared saas_integration_role and ten vendor
+modules plus the DEV external-services root, PR-O beside observability), the JFrog OIDC
+module (PR-C, beside artifactory_repositories), the dbt image build inputs (PR-A, beside
+data/dbt), the Flux tenancy parameters and renderer (PR-C, GitOps) and the CI/CD
+supply-chain inputs (tool image lock, mirror policy, SonarQube configuration, workflow
+helper scripts) for CI-INT, each only where no existing rule covers it
+(13 rules in this regeneration).
 Paths still without a writer after this patch: 17.
 directories.json (the 20 release-scope roots) is not changed: adding the
 pre-implementation roots is an Owner scope decision. Applying this needs the INT
@@ -32,10 +38,10 @@ writer's authorization (the catalog and the test are owned by INT).
 Apply from the repository root: git apply docs/preimplementation/ci-patches/0007-ownership-preimplementation-writers.patch
 
 diff --git a/infra/catalog/ownership.json b/infra/catalog/ownership.json
-index 6699e32..49cef78 100644
+index 6699e32..f0adcdd 100644
 --- a/infra/catalog/ownership.json
 +++ b/infra/catalog/ownership.json
-@@ -4548,6 +4548,655 @@
+@@ -4548,6 +4548,798 @@
          "path": "scripts/emulator-evidence/README.md",
          "status": "R3_OWNER_APPROVED_FOR_PLAN",
          "write_mode": "EXCLUSIVE_MAIN_ONLY"
@@ -688,11 +694,154 @@ index 6699e32..49cef78 100644
 +        "path": "kubernetes/image-manifests/policy-controller.index.json",
 +        "status": "CANDIDATE",
 +        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/saas_integration_role",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/datadog_integration",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/newrelic_integration",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/splunk_observability_integration",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/dynatrace_integration",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/sumologic_integration",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/splunk_platform_config",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/elastic_stack_config",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/pagerduty_service",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/grafana_alerting",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/modules/solarwinds_observability_config",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-O",
++        "path": "infra/services/dev/ca-central-1/external-services",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
++      },
++      {
++        "allow_delete": false,
++        "branch": "integration",
++        "fu": null,
++        "match": "DIRECTORY",
++        "note": "pre-implementation candidate (local branch claude/preimpl-option-c-20261211, pass 7/8/9/10/11); FU assignment and adoption pending Owner decision",
++        "owner": "PR-C",
++        "path": "infra/modules/jfrog_platform_oidc",
++        "status": "CANDIDATE",
++        "write_mode": "EXCLUSIVE"
        }
      ]
    },
 diff --git a/infra/modules/context/tests/test_int00_contracts.py b/infra/modules/context/tests/test_int00_contracts.py
-index dbb4608..4053a50 100644
+index dbb4608..dca73f7 100644
 --- a/infra/modules/context/tests/test_int00_contracts.py
 +++ b/infra/modules/context/tests/test_int00_contracts.py
 @@ -360,9 +360,9 @@ class INT00Contracts(unittest.TestCase):
@@ -700,10 +849,10 @@ index dbb4608..4053a50 100644
      def test_owner_single_writer(self):
          rules = self.data['ownership.json']['writer_catalog']['rules']
 -        self.assertEqual(len(rules), 431)
-+        self.assertEqual(len(rules), 490)
++        self.assertEqual(len(rules), 503)
          self.assertEqual(digest(self.data['ownership.json']['writer_catalog']),
 -                         'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')
-+                         'f7d1eae111d251b4336ab087d94b0564dfe49aa80fcc387cd7b6670ba14d50a9')
++                         '820d95fded69b3ea0a9b70eaa4b6dac2d02c332823752702d63602330d44aa85')
          self.assertEqual(len({(r['path'],r['match']) for r in rules}), len(rules))
          paths = ['infra/catalog/' + p for p in PATHS] + ['infra/modules/context/' + p for p in
                  ('main.tf','variables.tf','outputs.tf','tests/context.tftest.hcl','tests/test_int00_contracts.py')]

@@ -232,7 +232,7 @@ New `infra/modules/redshift_serverless_warehouse`, wired through
 | EBS / PVC | CSI VolumeSnapshots (snapshot controller, VolumeSnapshotClass) | Daily via StorageClass tags | IMPLEMENTED_CANDIDATE |
 | S3 | Versioning | `app-data`, `data-raw` tagged `standard` (pass 10); derived buckets versioning only | IMPLEMENTED_CANDIDATE |
 | DynamoDB | PITR | Daily, tag `standard` | IMPLEMENTED_CANDIDATE |
-| Redshift Serverless | Automatic recovery points | Namespace tag `standard` (pass 10) | IMPLEMENTED_CANDIDATE; restore testing coverage NOT_VERIFIED |
+| Redshift Serverless | Automatic recovery points | Namespace tag `standard` (pass 10) | IMPLEMENTED_CANDIDATE; restore testing coverage NOT_VERIFIED (pass 11 correction: excluded from restore testing, manual runbook R13) |
 | OpenSearch / Elastic | Automated + manual snapshots, ECK SLM | n/a (not supported) | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED |
 | MSK / Kafka | Replication, replay, S3 sink | n/a (no MSK backup) | EXTERNAL_SPECIFICATION_REQUIRED (replay contract) |
 | Vault | Raft snapshot CronJob (pass 10) | PVC daily via tags | IMPLEMENTED_EXTERNAL_INPUT_REQUIRED (Vault-side role) |
@@ -240,7 +240,9 @@ New `infra/modules/redshift_serverless_warehouse`, wired through
 | Terraform State | Versioning + noncurrent expiry | Continuous (S3 PITR) STG/PROD | IMPLEMENTED_CANDIDATE |
 
 - **Connections.** Tags → selection → plan → vault (CMK) with the backup IAM role;
-  restore testing then accepts Redshift as a type.
+  restore testing then accepts Redshift as a type. *Pass 11 correction:* `backup_protection`
+  now refuses the Redshift type, and Redshift Serverless uses the manual runbook R13
+  (see [pass 11](pass11-fulfillment.md)).
 - **Notifications.** EventBridge job-state rule and vault notifications go to the
   encrypted SNS topic, with a failure alarm.
 - **Candidate schedule.** Daily at 05:00 UTC; the Vault job runs at 04:30.
@@ -305,7 +307,7 @@ dependency. No R5 item is an open IMPLEMENTATION_GAP except those listed in sect
 | --- | --- |
 | VPC Link V2 stage client certificate presentation | VERIFICATION_DEFERRED (OPEN, fail closed) |
 | Redshift 2-AZ variant against provider 6.72 (documentation says 3 AZs) | VERIFICATION_DEFERRED |
-| Redshift Serverless coverage of restore testing type "Redshift" | VERIFICATION_DEFERRED |
+| Redshift Serverless coverage of restore testing type "Redshift" | VERIFICATION_DEFERRED (pass 11: no longer needed; type excluded, runbook R13) |
 | Istio install-cni archive digest (the GCS index refused anonymous listing) | EXTERNAL_DEPENDENCY |
 | Upstream publisher signer identities per add-on | EXTERNAL_DEPENDENCY |
 | Registry offline test, runtime evidence and mirror tests for the add-on lock entries | PROTECTED_INTEGRATION_WAIT |

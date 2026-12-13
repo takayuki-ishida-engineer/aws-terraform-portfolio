@@ -118,9 +118,12 @@ variable "restore_testing" {
     of resources tagged backup=<tier>. Restored copies exist for validation_window_hours
     and are then deleted by AWS Backup. They incur cost; null creates nothing.
     Allowed types follow the AWS Backup restore testing guide (checked 2026-12-12):
-    Aurora, DocumentDB, DynamoDB, EBS, EC2, EFS, FSx, Neptune, RDS, Redshift, S3.
-    Whether "Redshift" covers Redshift Serverless recovery points is not stated there
-    and stays NOT_VERIFIED; see docs/preimplementation/backup-recovery.md.
+    Aurora, DocumentDB, DynamoDB, EBS, EC2, EFS, FSx, Neptune, RDS, S3. "Redshift" is
+    deliberately left out (pass 11): the only Redshift in this portfolio is Redshift
+    Serverless, and the guide does not state that restore testing covers Serverless
+    namespaces. A selection that could pick its recovery points is refused here; the
+    warehouse is restored and rehearsed with the manual runbook R13 in
+    docs/preimplementation/backup-recovery.md.
   EOT
   type = object({
     schedule              = string
@@ -138,9 +141,9 @@ variable "restore_testing" {
     condition = var.restore_testing == null || (
       can(regex("^cron\\(.+\\)$", try(var.restore_testing.schedule, ""))) &&
       length(try(var.restore_testing.selections, {})) > 0 &&
-      alltrue([for k, s in try(var.restore_testing.selections, {}) : can(regex("^[a-z][a-z0-9]{1,15}$", k)) && contains(["Aurora", "DocumentDB", "DynamoDB", "EBS", "EC2", "EFS", "FSx", "Neptune", "RDS", "Redshift", "S3"], s.protected_resource_type) && contains(keys(var.plans), s.tier) && s.validation_window_hours >= 1 && s.validation_window_hours <= 168])
+      alltrue([for k, s in try(var.restore_testing.selections, {}) : can(regex("^[a-z][a-z0-9]{1,15}$", k)) && contains(["Aurora", "DocumentDB", "DynamoDB", "EBS", "EC2", "EFS", "FSx", "Neptune", "RDS", "S3"], s.protected_resource_type) && contains(keys(var.plans), s.tier) && s.validation_window_hours >= 1 && s.validation_window_hours <= 168])
     )
-    error_message = "restore_testing needs a cron() schedule and selections keyed by short lowercase names, each naming a supported resource type, a tier from plans and a validation window of 1-168 hours."
+    error_message = "restore_testing needs a cron() schedule and selections keyed by short lowercase names, each naming a supported resource type (Redshift excluded: Serverless uses runbook R13), a tier from plans and a validation window of 1-168 hours."
   }
 }
 

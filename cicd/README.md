@@ -50,13 +50,24 @@ Pass 7 additions (unverified):
   sessions and Rekor entries for every signature.
 - Registry choice: ECR is the default; with Artifactory the deploy project reads the
   signatures with the token from Secrets Manager (`delivery.artifactory`) and the
-  workflow pushes with JFrog OIDC (vendor action, `REQUIRED_SHA_PIN`), not a static
-  token. GitOps: Argo CD (EKS capability) or Flux; either one is the single writer.
+  workflow pushes with JFrog OIDC (pass 11: `github-actions/scripts/oidc.sh` exchanges
+  the GitHub OIDC token at the JFrog access API; the integration and identity mapping are
+  `infra/modules/jfrog_platform_oidc`, wired as `artifactory_oidc` in the DEV
+  `artifactory` root), not a static token. In-cluster pulls use the refreshed pull
+  secret (`kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml`) and
+  admission verifies Artifactory images with
+  `kubernetes/platform-bootstrap/security/clusterimagepolicy-artifactory.template.yaml`. GitOps: Argo CD (EKS capability) or Flux; either one is the single writer.
 
 Blockers before adoption:
-- `REQUIRED_SHA_PIN` (third-party actions) and `REQUIRED_VERSION_PIN` (Trivy, Checkov,
-  Cosign) must be filled from official releases with checksums;
-  `cicd/checkov/requirements.lock` (hash-locked) does not exist yet.
+- Pass 11 closed the workflow pins: third-party actions are replaced by
+  `github-actions/scripts` (only `actions/checkout` remains, at the repository pin), and
+  Cosign, Trivy, Checkov, Skopeo and the SonarQube scanner run from the digest-pinned
+  official images in `tool-images.lock.json` (Checkov therefore needs no separate
+  `requirements.lock`). Still open: the CodeBuild deploy buildspec downloads the Cosign
+  binary (`REQUIRED_VERSION_PIN` / `REQUIRED_CHECKSUM_PIN` in
+  `infra/modules/delivery_pipeline/buildspec-deploy.yml`); its release checksum file is
+  on github.com/sigstore, outside the GitHub scope of the pass 11 session, so it is not
+  filled (no checksum is invented).
 - The ECR publish step needs real AWS (GitHub OIDC role, ECR repository), which is
   outside the current scope (MASTER_POLICY §15). The OIDC role is a candidate in
   `delivery_pipeline` (registry root `delivery = null` by default) and is not created.
