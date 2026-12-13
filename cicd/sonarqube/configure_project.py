@@ -15,8 +15,8 @@ Usage:
 
 apply needs SONAR_HOST_URL (https only, certificate verification on) and SONAR_TOKEN
 (an administration token) in the environment. Both are operator inputs; the token is
-never printed, written or passed on the command line. Existing objects are read first
-and only missing or different settings are changed (idempotent). Nothing is deleted.
+never printed, written or passed on the command line. Use the canonical HTTPS origin because the client
+refuses redirects. Existing objects are read first. Nothing is deleted.
 """
 import argparse
 import json
@@ -66,6 +66,13 @@ def desired(cfg, project):
             "main_branch": cfg["project"]["main_branch"]}
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward an authenticated API request to a redirect target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class Client:
     def __init__(self, host, token, organization=None):
         if not re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]+)?/?", host):
@@ -74,6 +81,9 @@ class Client:
         self.token = token
         self.organization = organization
         self.ctx = ssl.create_default_context()  # certificate and hostname verification on
+        self.opener = urllib.request.build_opener(
+            _NoRedirect(), urllib.request.HTTPSHandler(context=self.ctx)
+        )
 
     def call(self, method, path, params):
         params = dict(params)
@@ -82,9 +92,14 @@ class Client:
         data = urllib.parse.urlencode(params)
         url = self.host + "/" + path + ("?" + data if method == "GET" else "")
         req = urllib.request.Request(url, data=None if method == "GET" else data.encode(), method=method)
-        req.add_header("Authorization", "Bearer " + self.token)
-        with urllib.request.urlopen(req, context=self.ctx, timeout=30) as resp:
-            body = resp.read()
+        req.add_unredirected_header("Authorization", "Bearer " + self.token)
+        try:
+            with self.opener.open(req, timeout=30) as resp:
+                body = resp.read()
+        except urllib.error.HTTPError as exc:
+            if 300 <= exc.code < 400:
+                raise ConfigError("SonarQube API redirect refused") from None
+            raise
         return json.loads(body) if body else {}
 
 

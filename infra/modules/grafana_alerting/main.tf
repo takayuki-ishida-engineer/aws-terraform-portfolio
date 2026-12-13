@@ -56,6 +56,48 @@ locals {
   }
 }
 
+locals {
+  slo_dashboard_panels = [
+    { title = "HTTP 5xx ratio", key = "error_ratio", unit = "percentunit", y = 0 },
+    { title = "HTTP p95 latency", key = "p95_latency", unit = "ms", y = 9 }
+  ]
+  slo_dashboard_datasource = {
+    type = grafana_data_source.metrics.type
+    uid  = grafana_data_source.metrics.uid
+  }
+}
+
+resource "grafana_dashboard" "application_slo" {
+  folder    = grafana_folder.this.uid
+  overwrite = false
+  config_json = jsonencode({
+    uid           = "slo-${substr(sha256("${local.name}/application-slo"), 0, 32)}"
+    title         = "${local.name} application SLO"
+    schemaVersion = 39
+    editable      = false
+    tags          = [var.project, var.environment, "managed:terraform", "application-slo"]
+    time          = { from = "now-6h", to = "now" }
+    panels = [for idx, panel in local.slo_dashboard_panels : {
+      id         = idx + 1
+      title      = panel.title
+      type       = "timeseries"
+      datasource = local.slo_dashboard_datasource
+      gridPos    = { h = 9, w = 24, x = 0, y = panel.y }
+      fieldConfig = {
+        defaults = { unit = panel.unit }
+        overrides = []
+      }
+      targets = [{
+        refId      = "A"
+        datasource = local.slo_dashboard_datasource
+        expr       = local.rules[panel.key].expr
+        range      = true
+        instant    = false
+      }]
+    }]
+  })
+}
+
 resource "grafana_rule_group" "this" {
   name             = "${local.name}-application"
   folder_uid       = grafana_folder.this.uid

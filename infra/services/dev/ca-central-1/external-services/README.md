@@ -10,7 +10,7 @@ provider was contacted in pass 11.
 
 | Block | Module | Vendor objects | AWS objects |
 | --- | --- | --- | --- |
-| `datadog` | `datadog_integration` | AWS account integration, logs index `<project>-dev-main`, 4 monitors, optional 3 Cloud SIEM rules | `<project>-dev-role-datadog` (+ read / deny policies) |
+| `datadog` | `datadog_integration` | AWS integration for APM or CSPM, 4 monitors for APM, independent general logs index and 3 optional Cloud SIEM rules | `<project>-dev-role-datadog` with read and deny policies for APM or CSPM only |
 | `newrelic` | `newrelic_integration` | AWS link account (PULL), cloud integrations, alert policy, 4 NRQL conditions | `<project>-dev-role-newrelic` |
 | `splunk_observability` | `splunk_observability_integration` | AWS integration, 4 detectors | `<project>-dev-role-splunkobs` |
 | `dynatrace` | `dynatrace_integration` | AWS credentials, management zone, alerting profile | `<project>-dev-role-dynatrace` |
@@ -18,7 +18,7 @@ provider was contacted in pass 11.
 | `splunk_platform` | `splunk_platform_config` | indexes (logs 90 d, security 365 d), analyst role, optional saved searches | none |
 | `elastic` | `elastic_stack_config` | ILM policy, analyst role, optional detection rules | none |
 | `pagerduty` | `pagerduty_service` | escalation policy, service | none |
-| `grafana` | `grafana_alerting` | data source, folder, rule group, optional SNS contact point | none |
+| `grafana` | `grafana_alerting` | data source, folder, Application SLO Dashboard, rule group, optional SNS contact point | none |
 | `solarwinds` | `solarwinds_observability_config` | `alerts` (Root Override, default `{}`), with metric names from the external tenant metric catalog | none |
 
 SonarQube (Web API, `cicd/sonarqube/configure_project.py`), Vault
@@ -48,7 +48,7 @@ internal defaults to unset inputs. M2a remains in force.
 
 | Candidate | Explicit non-secret input required when non-null (after separate authorization) |
 |---|---|
-| Datadog | `endpoints.datadog_api_url` |
+| Datadog | `endpoints.datadog_api_url` even for SIEM-only. APM requires `service_name`. APM or CSPM requires documented `datadog_principal_arns` |
 | New Relic | `endpoints.newrelic_region` (`US` / `EU`) |
 | Splunk Observability | `endpoints.signalfx_api_url` |
 | Dynatrace | `endpoints.dynatrace_env_url` |
@@ -108,7 +108,7 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 
 | Input | Effective value or default | Source | Replacement or constraint |
 | --- | --- | --- | --- |
-| `datadog` | `null` | Root Override | Requires `datadog_principal_arns`, `service_name` and the site URL above. Optional `notify = []`, `cspm = false`, `cloud_siem = false` |
+| `datadog` | `null` | Root Override | At least one capability required. Defaults are `apm_enabled = true`, `logs_index_enabled = true`, `cspm = false`, `cloud_siem = false`. Optional `notify = []`. Supply `service_name` for APM and site principals (`datadog_principal_arns`, default `[]`) for APM or CSPM |
 | `newrelic` | `null` | Root Override | Requires `account_id`, `app_name` and the region above. Optional `runbook_url = null` |
 | `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
 | `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
@@ -135,3 +135,10 @@ is the design reference. The installed schema remains unverified.
 The AWS integration role and tenant onboarding are unimplemented. They require
 the tenant wizard's official IAM policy, approved scope and continuous AWS
 Config recording owned by `security-baseline`.
+
+The Datadog defaults preserve compatibility. Selection and handoff remain
+unimplemented. M2a keeps the candidate null. SIEM-only candidates still
+need the site URL and separate log ingestion and security product setup.
+Candidate outputs allow null role and index values and empty monitor and
+SIEM rule maps. Grafana exposes `application_slo_dashboard_uid` alongside
+the data source and folder UIDs.

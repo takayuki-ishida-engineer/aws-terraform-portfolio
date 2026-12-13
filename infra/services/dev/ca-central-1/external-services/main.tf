@@ -72,11 +72,13 @@ variable "endpoints" {
 variable "datadog" {
   description = "Datadog AWS integration, logs index, monitors and optional Cloud SIEM rules (infra/modules/datadog_integration)."
   type = object({
-    datadog_principal_arns = set(string)
-    service_name           = string
+    datadog_principal_arns = optional(set(string), [])
+    service_name           = optional(string)
     notify                 = optional(list(string), [])
     cspm                   = optional(bool, false)
     cloud_siem             = optional(bool, false)
+    apm_enabled            = optional(bool, true)
+    logs_index_enabled     = optional(bool, true)
   })
   default = null
   validation {
@@ -86,6 +88,32 @@ variable "datadog" {
   validation {
     condition     = var.datadog == null ? true : var.endpoints.datadog_api_url != null
     error_message = "datadog requires an explicit endpoints.datadog_api_url."
+  }
+  validation {
+    condition = var.datadog == null ? true : (
+      var.datadog.apm_enabled || var.datadog.logs_index_enabled ||
+      var.datadog.cspm || var.datadog.cloud_siem
+    )
+    error_message = "datadog requires at least one requested capability."
+  }
+  validation {
+    condition = var.datadog == null ? true : (
+      !var.datadog.apm_enabled || try(
+        can(regex("^[a-z][a-z0-9-]{1,62}$", var.datadog.service_name)), false
+      )
+    )
+    error_message = "Datadog APM requires service_name."
+  }
+  validation {
+    condition = var.datadog == null ? true : (
+      !(var.datadog.apm_enabled || var.datadog.cspm) || try(
+        length(var.datadog.datadog_principal_arns) > 0 && alltrue([
+          for a in var.datadog.datadog_principal_arns :
+          can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", a))
+        ]), false
+      )
+    )
+    error_message = "Datadog AWS integration requires documented principal ARNs."
   }
 }
 
@@ -358,10 +386,12 @@ module "datadog" {
     regions                = [local.region]
     datadog_principal_arns = each.value.datadog_principal_arns
   }
-  service    = { name = each.value.service_name }
-  notify     = each.value.notify
-  cspm       = each.value.cspm
-  cloud_siem = each.value.cloud_siem
+  service            = each.value.service_name == null ? null : { name = each.value.service_name }
+  notify             = each.value.notify
+  cspm               = each.value.cspm
+  cloud_siem         = each.value.cloud_siem
+  apm_enabled        = each.value.apm_enabled
+  logs_index_enabled = each.value.logs_index_enabled
 }
 
 module "newrelic" {
@@ -470,7 +500,7 @@ module "solarwinds" {
 output "external_services_candidate" {
   description = "Created vendor objects per selected vendor (empty while every block is null)."
   value = merge(
-    { for k, m in module.datadog : "datadog" => { role_arn = m.role_arn, logs_index = m.logs_index_name, monitors = m.monitor_ids } },
+    { for k, m in module.datadog : "datadog" => { role_arn = m.role_arn, logs_index = m.logs_index_name, monitors = m.monitor_ids, siem_rule_ids = m.siem_rule_ids } },
     { for k, m in module.newrelic : "newrelic" => { role_arn = m.role_arn, linked_account_id = m.linked_account_id, alert_policy_id = m.alert_policy_id } },
     { for k, m in module.splunk_observability : "splunk_observability" => { role_arn = m.role_arn, integration_id = m.integration_id, detectors = m.detector_ids } },
     { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
@@ -478,7 +508,7 @@ output "external_services_candidate" {
     { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
     { for k, m in module.elastic : "elastic" => { ilm_policy = m.ilm_policy_name, analyst_role = m.analyst_role } },
     { for k, m in module.pagerduty : "pagerduty" => { service_id = m.service_id, escalation_policy_id = m.escalation_policy_id } },
-    { for k, m in module.grafana : "grafana" => { data_source_uid = m.data_source_uid, folder_uid = m.folder_uid } },
+    { for k, m in module.grafana : "grafana" => { data_source_uid = m.data_source_uid, folder_uid = m.folder_uid, application_slo_dashboard_uid = m.application_slo_dashboard_uid } },
     { for k, m in module.solarwinds : "solarwinds" => { alerts = m.alert_ids } },
   )
 }

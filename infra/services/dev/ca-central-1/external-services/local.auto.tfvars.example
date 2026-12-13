@@ -35,7 +35,16 @@ grafana              = null
 solarwinds           = null
 
 # Future inputs (not authorized; names/types follow main.tf):
-# datadog: datadog_principal_arns, service_name; optional notify, cspm, cloud_siem.
+# Future SIEM-only shape; M2a refuses this non-null block today.
+# datadog = {
+#   apm_enabled        = false
+#   logs_index_enabled = false
+#   cspm               = false
+#   cloud_siem         = true
+# }
+# APM or CSPM requires documented tenant principal ARNs; APM also requires
+# service_name. All non-null candidates require endpoints.datadog_api_url.
+# Cloud SIEM ingestion and product-specific setup are separate dependencies.
 # newrelic: account_id, app_name; optional runbook_url.
 # splunk_observability: service_name; optional notifications.
 # dynatrace: dynatrace_principal_arns.

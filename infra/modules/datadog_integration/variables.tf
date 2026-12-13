@@ -18,17 +18,44 @@ variable "environment" {
   }
 }
 
+variable "apm_enabled" {
+  description = "Manage the portfolio APM and Kubernetes monitors and AWS metrics integration. Existing default remains true; SIEM-only candidates set false."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "logs_index_enabled" {
+  description = "Manage the existing general-purpose environment logs index. Independent of Cloud SIEM detection and its product-specific security index."
+  type        = bool
+  default     = true
+  nullable    = false
+  validation {
+    condition     = var.apm_enabled || var.logs_index_enabled || var.cspm || var.cloud_siem
+    error_message = "At least one Datadog capability must be requested."
+  }
+}
+
 variable "aws" {
-  description = "Required AWS side. account_id and regions are this environment's; datadog_principal_arns is the Datadog AWS principal for the organization's Datadog site, as shown on the Datadog AWS manual-setup page for that site (it differs per site, so it is an input, never a default)."
+  description = "Required AWS side. account_id and regions are this environment's; APM or CSPM requires datadog_principal_arns for the Datadog AWS principal for the organization's Datadog site, as shown on the Datadog AWS manual-setup page for that site (it differs per site, so it is an input, never a default)."
   type = object({
     account_id             = string
     regions                = set(string)
-    datadog_principal_arns = set(string)
+    datadog_principal_arns = optional(set(string), [])
   })
   nullable = false
   validation {
     condition     = can(regex("^[0-9]{12}$", var.aws.account_id)) && length(var.aws.regions) >= 1 && alltrue([for r in var.aws.regions : can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]$", r))])
     error_message = "aws needs a 12-digit account ID and at least one region."
+  }
+  validation {
+    condition = !(var.apm_enabled || var.cspm) ? true : try(
+      length(var.aws.datadog_principal_arns) > 0 && alltrue([
+        for a in var.aws.datadog_principal_arns :
+        can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", a))
+      ]), false
+    )
+    error_message = "AWS integration requires documented Datadog IAM principal ARNs."
   }
 }
 
@@ -72,10 +99,15 @@ variable "service" {
     p95_latency_warn_s = optional(number, 0.5)
     p95_latency_crit_s = optional(number, 1)
   })
-  nullable = false
+  default = null
   validation {
-    condition     = can(regex("^[a-z][a-z0-9-]{1,62}$", var.service.name)) && var.service.error_ratio_warn < var.service.error_ratio_crit && var.service.p95_latency_warn_s < var.service.p95_latency_crit_s
-    error_message = "service needs a lowercase name and warning thresholds below critical thresholds."
+    condition = var.service == null ? !var.apm_enabled : try(
+      can(regex("^[a-z][a-z0-9-]{1,62}$", var.service.name)) &&
+      var.service.error_ratio_warn < var.service.error_ratio_crit &&
+      var.service.p95_latency_warn_s < var.service.p95_latency_crit_s,
+      false
+    )
+    error_message = "APM requires service; when supplied, service needs a lowercase name and warning thresholds below critical thresholds."
   }
 }
 

@@ -10,10 +10,43 @@ Datadog).
 | `module.role` (`saas_integration_role`) | `<project>-<env>-role-datadog`: role delegation with the Datadog-issued external ID |
 | `data.datadog_integration_aws_iam_permissions_standard` | The provider's own minimum action list for the role. No list is invented |
 | `datadog_integration_aws_external_id` | External ID issued by Datadog. It must be used within 48 hours of creation (provider documentation) |
-| `datadog_integration_aws_account` | Account, regions, metric namespaces, X-Ray traces and optional CSPM |
+| `datadog_integration_aws_account` | Account and regions for APM or CSPM. Metrics follow APM. The X-Ray service block is empty |
 | `datadog_logs_index` | `<project>-<env>-main`: Standard-tier retention, a daily cap with a warning, and debug sampling |
 | `datadog_monitor` × 4 | Error ratio and p95 latency of the APM service, a failed dbt Job, and container restarts |
 | `datadog_security_monitoring_rule` (optional) | CloudTrail detections: root activity, trail tampering, KMS key deletion |
+
+## Capability combinations
+
+| Scenario | apm_enabled | logs_index_enabled | cspm | cloud_siem | AWS role/account | Logs index | APM monitors | SIEM rules |
+|---|---:|---:|---:|---:|---|---|---|---|
+| Existing default | true | true | false | false | 1 | 1 | 4 | 0 |
+| APM without general index | true | false | false | false | 1 | 0 | 4 | 0 |
+| SIEM-only | false | false | false | true | 0 | 0 | 0 | 3 |
+| APM + SIEM | true | true | false | true | 1 | 1 | 4 | 3 |
+| CSPM-only | false | false | true | false | 1 | 0 | 0 | 0 |
+| Logs-only | false | true | false | false | 0 | 1 | 0 | 0 |
+| All disabled | false | false | false | false | refused | — | — | — |
+
+Counts apply to a requested module instance. The DEV root keeps the candidate
+null under M2a. The defaults for `apm_enabled` and `logs_index_enabled` are
+true for compatibility. Both `cspm` and `cloud_siem` default to false.
+Technology Selection does not yet supply these flags.
+
+APM requires `service`. A supplied service must have a lowercase name and
+warning thresholds below critical thresholds. APM or CSPM requires documented
+site principals in `aws.datadog_principal_arns` and creates the AWS integration,
+external ID and role using the standard IAM permission data source. CSPM adds
+SecurityAudit. CSPM alone leaves metrics, automute and alarm collection off.
+Account ID and regions remain required, including for SIEM query scope.
+
+Cloud SIEM rules detect events in ingested logs independently of the general
+logs index. Ingestion, dedicated security index, Security Filter and tenant
+product contract remain unresolved. The empty Lambda forwarder block does
+not configure ingestion.
+
+Without the respective capabilities, `role_arn` and `logs_index_name` are
+null and `monitor_ids` and `siem_rule_ids` are empty maps. Counted instances
+now use index `[0]`. Review ownership and existing state before activation.
 
 ## Effective configuration
 
@@ -31,7 +64,7 @@ Datadog).
 | SIEM evaluation / keep-alive / max signal | 5 min / 1 h / 24 h | Module Fixed | Bounded signal lifetime for a log detection |
 
 External inputs:
-- the Datadog principal for the organization's site;
+- the Datadog principals for the organization's site when using APM or CSPM;
 - API and application keys, set in the operator environment (`DD_API_KEY`, `DD_APP_KEY`)
   or through keyless AWS authentication of the provider;
 - `@handles` for notifications.

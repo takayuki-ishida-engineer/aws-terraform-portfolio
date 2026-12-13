@@ -7,6 +7,7 @@ workspace (`infra/modules/managed_grafana`).
 | --- | --- |
 | `grafana_data_source` | `<project>-<env>-metrics`: AMP through the AMP plugin with the workspace credentials (SigV4), or the in-cluster Prometheus |
 | `grafana_folder` | `<project>-<env>`, the home of dashboards and rules |
+| `grafana_dashboard.application_slo` | Application SLO Dashboard in the existing environment folder, using the existing metrics data source |
 | `grafana_rule_group` | 5xx ratio and p95 latency of `<project>-sample-api`, from Istio standard metrics |
 | `grafana_contact_point` / `grafana_notification_policy` (optional) | SNS on the encrypted alarm topic, using the workspace credentials |
 
@@ -26,3 +27,19 @@ External inputs:
   For `kind = amp`, `metrics_source.region` must match the Region in the workspace URL.
   Both values are non-secret inputs. This source-level input contract leaves the
   SigV4 connection NOT_VERIFIED.
+
+## Application SLO Dashboard
+
+The UID is `slo-` followed by the first 32 hexadecimal digits of SHA-256
+over `<project>-<environment>/application-slo`. The module exports it as
+`application_slo_dashboard_uid`. Both time series reuse the alert rules'
+PromQL. HTTP 5xx ratio uses `percentunit` for the raw 0–1 ratio. HTTP p95
+latency uses milliseconds. Missing data stays missing. These measurements
+alone cannot establish SLO compliance.
+
+The existing `dashboards/kubernetes-workloads.json` remains a separate asset.
+The dashboard uses legacy schema 39 and `overwrite = false`. Ownership,
+provider update behavior, server compatibility and AMP plugin queries remain
+NOT_VERIFIED. Organization-wide notification policy and SNS routing are
+unchanged. Self-managed Helm deployment, AMP IAM and effective selection
+remain separate work.
