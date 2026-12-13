@@ -53,14 +53,37 @@ variable "aws_regions" {
   }
 }
 
+variable "metric_stream" {
+  description = "AWS account and region, New Relic tenant region, approved metrics and delivery metadata."
+  type = object({
+    account_id                 = string
+    region                     = string
+    newrelic_region            = string
+    include_filters            = map(set(string))
+    backup_bucket_arn          = string
+    kms_key_arn                = string
+    license_secret_arn         = string
+    license_secret_kms_key_arn = optional(string)
+  })
+  nullable = false
+  validation {
+    condition = try(
+      var.aws_regions == toset([var.metric_stream.region]) &&
+      can(regex("^[a-z]{2}-[a-z]+-[0-9]$", var.metric_stream.region)) &&
+      contains(["US", "EU"], var.metric_stream.newrelic_region), false
+    )
+    error_message = "Select one matching AWS region for inventory and streaming and an explicit US or EU tenant."
+  }
+}
+
 variable "polling_interval_seconds" {
-  description = "API polling interval. 300 s balances freshness and AWS API cost for a portfolio-scale account (New Relic's documented polling intervals start at 60 s and lower values multiply CloudWatch calls)."
+  description = "Fixed VPC inventory interval in seconds."
   type        = number
-  default     = 300
+  default     = 900
   nullable    = false
   validation {
-    condition     = contains([60, 300, 900, 1800, 3600], var.polling_interval_seconds)
-    error_message = "polling_interval_seconds must be 60, 300, 900, 1800 or 3600."
+    condition     = var.polling_interval_seconds == 900
+    error_message = "VPC inventory polling requires 900 seconds."
   }
 }
 

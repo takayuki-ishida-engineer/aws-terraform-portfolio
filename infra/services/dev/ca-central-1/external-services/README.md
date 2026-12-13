@@ -11,7 +11,7 @@ provider was contacted in pass 11.
 | Block | Module | Vendor objects | AWS objects |
 | --- | --- | --- | --- |
 | `datadog` | `datadog_integration` | AWS integration for APM or CSPM, 4 monitors for APM, independent general logs index and 3 optional Cloud SIEM rules | `<project>-dev-role-datadog` with read and deny policies for APM or CSPM only |
-| `newrelic` | `newrelic_integration` | AWS link account (PULL), cloud integrations, alert policy, 4 NRQL conditions | `<project>-dev-role-newrelic` |
+| `newrelic` | `newrelic_integration` | Metric Streams PUSH, VPC-only PULL, alert policy, 4 NRQL conditions | `<project>-dev-role-newrelic` |
 | `splunk_observability` | `splunk_observability_integration` | AWS integration, 4 detectors | `<project>-dev-role-splunkobs` |
 | `dynatrace` | `dynatrace_integration` | AWS credentials, management zone, alerting profile | `<project>-dev-role-dynatrace` |
 | `sumologic` | `sumologic_integration` | collector, partition (365 d), 3 platform monitors, external CloudTrail source candidate only. No native CSE content selected | `<project>-dev-role-sumologic` |
@@ -124,7 +124,7 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 | Input | Effective value or default | Source | Replacement or constraint |
 | --- | --- | --- | --- |
 | `datadog` | `null` | Root Override | At least one capability required. Defaults are `apm_enabled = true`, `logs_index_enabled = true`, `cspm = false`, `cloud_siem = false`. Optional `notify = []`. Supply `service_name` for APM and site principals (`datadog_principal_arns`, default `[]`) for APM or CSPM |
-| `newrelic` | `null` | Root Override | Requires `account_id`, `app_name`, tenant-reviewed `principal_arns` and explicit `endpoints.newrelic_region` (`US` or `EU`). Optional `runbook_url = null` |
+| `newrelic` | `null` | Root Override | Requires `account_id`, `app_name`, tenant-reviewed `principal_arns`, `metric_stream` and explicit `endpoints.newrelic_region` (`US` or `EU`). Optional `runbook_url = null` |
 | `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
 | `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
 | `sumologic` | `null` | Root Override | Requires explicit deployment, approved `principal_arns`, `account_id` and `cloudtrail` with `bucket_arn`, `prefix` and `kms_key_arn`. Optional `notify_emails = []` |
@@ -186,5 +186,25 @@ return null scalars and empty collections.
 
 Review each required account root or role ARN against current vendor documentation
 for the tenant. There is no default principal. Confirm provider account identity
-against the selected account ID before activation. PULL remains interim pending
-O-24 primary Metric Streams and necessary complementary polling.
+against the selected account ID before activation. M2a requires newrelic to remain null.
+The root supplies aws_account_id and ca-central-1 separately from the
+New Relic account and US/EU tenant region. VPC inventory runs at 900 s
+with NAT and VPN disabled in the candidate. B09 owns selection and B10
+binds approved storage, key and secret references through common Handoff
+with the policy owners. No separate writer or activation is authorized.
+
+The required metric_stream object supplies include_filters (namespace to
+metric name set, empty set means entire namespace), backup_bucket_arn,
+transport kms_key_arn, license_secret_arn and optional license_secret_kms_key_arn
+(null for AWS-managed Secrets Manager encryption). Firehose retrieves the
+externally registered license at runtime. Namespace filters cover an AWS
+account and region across environments. Review scope and costs before creation.
+
+linked_account_id retains the PULL link. metric_stream_linked_account_id
+identifies the separate PUSH link. metric_stream_candidate reports AWS stream
+and role ARNs, namespaces and tenant region. Neither link proves ingestion.
+Review existing state and all account links before any apply. Most link changes
+and integration linked ID changes can cause replacement. Separately authorize
+stopping prior covered polling, cutover and downtime. Confirm the data path
+and prevent duplicate collection. No automatic switch, dual collection,
+adoption, import or migration is authorized.

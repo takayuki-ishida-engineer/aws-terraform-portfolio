@@ -48,6 +48,15 @@ solarwinds           = null
 # newrelic: account_id, app_name, nonempty tenant-reviewed principal_arns
 # (AWS root or role ARNs), explicit endpoints.newrelic_region (US or EU).
 # Confirm vendor scope and provider account identity. Optional runbook_url.
+# Required newrelic.metric_stream shape only (DUMMY / EXTERNAL INPUT)
+# metric_stream = {
+#   include_filters            = <approved namespace to metric name sets>
+#   backup_bucket_arn          = "<approved bucket ARN>"
+#   kms_key_arn                = "<transport key ARN>"
+#   license_secret_arn         = "<Secrets Manager ARN only>"
+#   license_secret_kms_key_arn = null # AWS-managed or supply approved secret CMK ARN
+# }
+# Root supplies AWS account and ca-central-1. Keep newrelic null under M2a.
 # splunk_observability: service_name; optional notifications.
 # dynatrace: dynatrace_principal_arns.
 # sumologic: explicit endpoints.sumologic_deployment, approved principal_arns,

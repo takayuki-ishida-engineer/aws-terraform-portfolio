@@ -6,8 +6,8 @@ This module holds New Relic's side of `apm = new_relic`. The in-cluster part is
 | Resource | Purpose |
 | --- | --- |
 | `module.role` | `<project>-<env>-role-newrelic`. It trusts only the supplied `newrelic_principal_arns`, with the New Relic account ID as external ID (New Relic documentation). It has a read-only action list instead of ReadOnlyAccess |
-| `newrelic_cloud_aws_link_account` | Linked account in `PULL` mode |
-| `newrelic_cloud_aws_integrations` | Polling of ALB, API Gateway, DynamoDB, Lambda, RDS, MSK and VPC (NAT gateways on, VPN off) |
+| `newrelic_cloud_aws_link_account` | Independent PULL and PUSH links sharing the read role |
+| `newrelic_cloud_aws_integrations` | VPC inventory only, NAT gateway and VPN collection disabled |
 | `newrelic_alert_policy` | One per environment, with incidents per condition |
 | `newrelic_nrql_alert_condition` × 4 | Error percentage, p95 duration, failed dbt Job pods, container restarts |
 
@@ -15,8 +15,8 @@ This module holds New Relic's side of `apm = new_relic`. The in-cluster part is
 
 | Setting | Value | Source | Reason |
 | --- | --- | --- | --- |
-| Collection mode | PULL | Module Fixed | Interim PULL candidate pending the O-24 Metric Streams implementation |
-| Polling interval | 300 s | Module Default | Freshness against AWS API cost |
+| Collection mode | Primary Metric Streams PUSH and VPC-only PULL | Module Fixed | O-24 |
+| polling_interval_seconds | 900 s (previously 300) | Module Fixed | 15-minute inventory interval |
 | Error % warning / critical | 2 / 5, 10 min, all points | Module Default | Portfolio SLO candidate |
 | p95 warning / critical | 0.5 s / 1 s | Module Default | Portfolio SLO candidate |
 | Aggregation | 60 s window, event flow, 120 s delay | Module Fixed | Recommended for APM event data with a steady flow |
@@ -34,7 +34,7 @@ NOT_VERIFIED:
 
 ## AWS connection ordering
 
-The PULL account link depends on the complete role module,
+Each account link depends on the complete role module,
 including its read and explicit-deny policies. Terraform ordering alone
 cannot guarantee IAM propagation or vendor access. The vendor principal,
 API credentials and metric coverage require the approved vendor contract.
@@ -42,9 +42,28 @@ Runtime access remains NOT_VERIFIED.
 
 ## AWS wrapper and delegated configuration
 
-The wrapper keeps AWS trust, role, linked account and polling integrations.
-O-24 approves Metric Streams as the primary path. Batch 06 still needs
-runtime authentication through Secrets Manager and non-overlapping polling.
+The required metric_stream object supplies include_filters (namespace to
+metric name set, empty set means entire namespace), backup_bucket_arn,
+transport kms_key_arn, license_secret_arn and optional license_secret_kms_key_arn
+(null for AWS-managed Secrets Manager encryption). Firehose retrieves the
+externally registered license at runtime. Namespace filters cover an AWS
+account and region across environments. Review scope and costs before creation.
+
+linked_account_id retains the PULL link. metric_stream_linked_account_id
+identifies the separate PUSH link. metric_stream_candidate reports AWS stream
+and role ARNs, namespaces and tenant region. Neither link proves ingestion.
+Review existing state and all account links before any apply. Most link changes
+and integration linked ID changes can cause replacement. Separately authorize
+stopping prior covered polling, cutover and downtime. Confirm the data path
+and prevent duplicate collection. No automatic switch, dual collection,
+adoption, import or migration is authorized.
+
+The [AWS adapter](../newrelic_metric_stream/README.md) receives the AWS
+metric_stream.account_id and region (the sole aws_regions entry), plus
+newrelic_region (US or EU). newrelic_account_id is the vendor account.
+Confirm both links, provider and alert account identity in B09/B11.
+The read list retains compatibility actions and adds Config and VPC
+metadata reads. B11 must review least privilege and compatibility.
 Provider account binding to the external ID remains unverified. The child
 can manage alerts independently of collection. Ingestion and metric scope
 remain unverified for B07/B09.
@@ -52,8 +71,7 @@ remain unverified for B07/B09.
 The required `newrelic_principal_arns` has no default. Supply at least one
 commercial AWS account root or role ARN. Check each principal against current
 vendor documentation for the selected tenant and integration scope. ARN syntax
-alone cannot establish trust. B06 must review link replacement and retain only
-necessary complementary polling. A single
+alone cannot establish trust. A single
 [`newrelic_config`](../newrelic_config/README.md) instance inherits the root's
 default vendor provider. The wrapper passes through `alert_policy_id`.
 AWS resource addresses and the root's M2a gate stay unchanged.

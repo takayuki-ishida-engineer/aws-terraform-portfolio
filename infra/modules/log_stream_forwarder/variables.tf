@@ -9,12 +9,12 @@ variable "name_prefix" {
 }
 
 variable "purpose" {
-  description = "Abbreviated purpose token: siem or logs."
+  description = "Abbreviated purpose token: siem, logs or nr-metrics."
   type        = string
   nullable    = false
   validation {
-    condition     = contains(["siem", "logs"], var.purpose)
-    error_message = "purpose must be siem or logs."
+    condition     = contains(["siem", "logs", "nr-metrics"], var.purpose)
+    error_message = "purpose must be siem, logs or nr-metrics."
   }
 }
 
@@ -32,7 +32,7 @@ variable "expected_scope" {
 }
 
 variable "destination" {
-  description = "Firehose destination type: splunk (Splunk Enterprise Security / Splunk log analytics), http_endpoint (Elastic, Datadog and other HTTP endpoint partners) or opensearchserverless (log_analytics = amazon_opensearch, a TIMESERIES collection)."
+  description = "Firehose destination type: splunk (Splunk Enterprise Security / Splunk log analytics), http_endpoint (New Relic metrics, Datadog and other HTTP endpoint partners) or opensearchserverless (log_analytics = amazon_opensearch, a TIMESERIES collection)."
   type        = string
   nullable    = false
   validation {
@@ -108,8 +108,21 @@ variable "destination_secret_arn" {
   type        = string
   default     = null
   validation {
-    condition     = var.destination_secret_arn == null || can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+$", var.destination_secret_arn))
+    condition     = var.destination_secret_arn == null || can(regex("^arn:aws:secretsmanager:${var.expected_scope.region}:${var.expected_scope.account_id}:secret:[A-Za-z0-9/_+=.@-]+$", var.destination_secret_arn))
     error_message = "destination_secret_arn must be a Secrets Manager secret ARN."
+  }
+}
+
+variable "destination_secret_kms_key_arn" {
+  description = "Optional same-scope secret CMK. Null uses AWS-managed encryption for metrics and the transport CMK for legacy secrets."
+  type        = string
+  default     = null
+  validation {
+    condition = var.destination_secret_kms_key_arn == null ? true : (
+      var.destination_secret_arn != null &&
+      can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.destination_secret_kms_key_arn))
+    )
+    error_message = "A secret CMK requires a destination secret and an in-scope key ARN."
   }
 }
 
@@ -128,7 +141,7 @@ variable "kms_key_arn" {
   type        = string
   nullable    = false
   validation {
-    condition     = can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$", var.kms_key_arn))
+    condition     = can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.kms_key_arn))
     error_message = "kms_key_arn must be a KMS key ARN."
   }
 }
@@ -169,6 +182,15 @@ variable "log_group_subscriptions" {
   validation {
     condition     = length(var.log_group_subscriptions) <= 50 && alltrue([for k in keys(var.log_group_subscriptions) : can(regex("^[a-z0-9-]{1,32}$", k))])
     error_message = "log_group_subscriptions keys must be short lowercase tokens (at most 50 entries)."
+  }
+  validation {
+    condition = try(
+      length(distinct([for s in var.log_group_subscriptions : s.log_group_name])) == length(var.log_group_subscriptions) &&
+      alltrue([for s in var.log_group_subscriptions :
+        trimspace(s.log_group_name) != "" && s.log_group_name != local.names.log_group
+      ]), false
+    )
+    error_message = "Source log groups must be nonblank, unique and distinct from the delivery log group."
   }
 }
 

@@ -118,12 +118,19 @@ variable "datadog" {
 }
 
 variable "newrelic" {
-  description = "New Relic AWS account link (pull mode), cloud integrations and NRQL alert conditions (infra/modules/newrelic_integration)."
+  description = "New Relic Metric Streams, complementary VPC inventory and NRQL alert conditions (infra/modules/newrelic_integration)."
   type = object({
     principal_arns = set(string)
     account_id  = string
     app_name    = string
     runbook_url = optional(string)
+    metric_stream = object({
+      include_filters            = map(set(string))
+      backup_bucket_arn          = string
+      kms_key_arn                = string
+      license_secret_arn         = string
+      license_secret_kms_key_arn = optional(string)
+    })
   })
   default = null
   validation {
@@ -430,6 +437,16 @@ module "newrelic" {
   environment         = local.environment
   newrelic_account_id = each.value.account_id
   newrelic_principal_arns = each.value.principal_arns
+  metric_stream = {
+    account_id      = var.aws_account_id
+    region          = local.region
+    newrelic_region = var.endpoints.newrelic_region
+    include_filters            = each.value.metric_stream.include_filters
+    backup_bucket_arn          = each.value.metric_stream.backup_bucket_arn
+    kms_key_arn                = each.value.metric_stream.kms_key_arn
+    license_secret_arn         = each.value.metric_stream.license_secret_arn
+    license_secret_kms_key_arn = each.value.metric_stream.license_secret_kms_key_arn
+  }
   aws_regions         = [local.region]
   service             = { app_name = each.value.app_name }
   runbook_url         = each.value.runbook_url
@@ -564,7 +581,13 @@ output "external_services_candidate" {
   description = "Created vendor objects per selected vendor (empty while every block is null)."
   value = merge(
     { for k, m in module.datadog : "datadog" => { role_arn = m.role_arn, logs_index = m.logs_index_name, monitors = m.monitor_ids, siem_rule_ids = m.siem_rule_ids } },
-    { for k, m in module.newrelic : "newrelic" => { role_arn = m.role_arn, linked_account_id = m.linked_account_id, alert_policy_id = m.alert_policy_id } },
+    { for k, m in module.newrelic : "newrelic" => {
+      role_arn                        = m.role_arn
+      linked_account_id               = m.linked_account_id
+      alert_policy_id                 = m.alert_policy_id
+      metric_stream_linked_account_id = m.metric_stream_linked_account_id
+      metric_stream_candidate         = m.metric_stream_candidate
+    } },
     { for k, m in module.splunk_observability : "splunk_observability" => { role_arn = m.role_arn, integration_id = m.integration_id, detectors = m.detector_ids } },
     { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
     { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },

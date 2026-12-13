@@ -3,7 +3,7 @@
 # selected external destination, with failed records backed up to S3.
 #
 #   destination = "splunk"        splunk_configuration (HEC), token from Secrets Manager
-#   destination = "http_endpoint" http_endpoint_configuration (Elastic, Datadog and other
+#   destination = "http_endpoint" http_endpoint_configuration (New Relic metrics, Datadog and other
 #                                 Firehose HTTP endpoint partners), key from Secrets Manager
 #   destination = "opensearchserverless"
 #                                 opensearchserverless_configuration with vpc_config to a
@@ -23,6 +23,11 @@
 # "Send CloudWatch Logs to Firehose" (subscription filter role trust/permissions).
 
 locals {
+  backup_prefix = var.purpose == "nr-metrics" ? "${var.name_prefix}/nr-metrics" : var.purpose
+  secret_key_arn = var.destination_secret_arn == null || local.to_aoss ? null : (
+    var.destination_secret_kms_key_arn != null ? var.destination_secret_kms_key_arn :
+    (var.purpose == "nr-metrics" ? null : var.kms_key_arn)
+  )
   stream_name = "${var.name_prefix}-firehose-${var.purpose}"
   names = {
     firehose_role   = "${var.name_prefix}-role-firehose-${var.purpose}"
@@ -84,8 +89,17 @@ resource "aws_iam_role_policy" "firehose" {
     {
       Sid      = "BackupBucket"
       Effect   = "Allow"
-      Action   = ["s3:AbortMultipartUpload", "s3:GetBucketLocation", "s3:GetObject", "s3:ListBucket", "s3:ListBucketMultipartUploads", "s3:PutObject"]
-      Resource = [var.backup_bucket_arn, "${var.backup_bucket_arn}/*"]
+      Action   = ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketMultipartUploads"]
+      Resource = var.backup_bucket_arn
+    },
+    {
+      Sid      = "BackupObjects"
+      Effect   = "Allow"
+      Action   = ["s3:AbortMultipartUpload", "s3:GetObject", "s3:PutObject"]
+      Resource = [
+        "${var.backup_bucket_arn}/${local.backup_prefix}/failed/*",
+        "${var.backup_bucket_arn}/${local.backup_prefix}/error/*",
+      ]
     },
     {
       Sid      = "DeliveryLogging"
@@ -99,10 +113,19 @@ resource "aws_iam_role_policy" "firehose" {
       Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
       Resource = var.kms_key_arn
       Condition = { StringEquals = { "kms:ViaService" = [
-        "s3.${local.region}.amazonaws.com", "secretsmanager.${local.region}.amazonaws.com", "firehose.${local.region}.amazonaws.com",
+        "s3.${local.region}.amazonaws.com", "firehose.${local.region}.amazonaws.com",
       ] } }
     },
-    ], var.destination_secret_arn == null ? [] : [{
+    ], local.secret_key_arn == null ? [] : [{
+      Sid      = "DecryptDestinationSecret"
+      Effect   = "Allow"
+      Action   = ["kms:Decrypt"]
+      Resource = local.secret_key_arn
+      Condition = { StringEquals = {
+        "kms:ViaService"                  = "secretsmanager.${local.region}.amazonaws.com"
+        "kms:EncryptionContext:SecretARN" = var.destination_secret_arn
+      } }
+    }], var.destination_secret_arn == null ? [] : [{
       Sid      = "ReadDestinationSecret"
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
@@ -156,8 +179,8 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
       s3_configuration {
         role_arn            = aws_iam_role.firehose.arn
         bucket_arn          = var.backup_bucket_arn
-        prefix              = "${var.purpose}/failed/"
-        error_output_prefix = "${var.purpose}/error/!{firehose:error-output-type}/"
+        prefix              = "${local.backup_prefix}/failed/"
+        error_output_prefix = "${local.backup_prefix}/error/!{firehose:error-output-type}/"
         compression_format  = "GZIP"
         kms_key_arn         = var.kms_key_arn
         cloudwatch_logging_options {
@@ -226,8 +249,8 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
       s3_configuration {
         role_arn            = aws_iam_role.firehose.arn
         bucket_arn          = var.backup_bucket_arn
-        prefix              = "${var.purpose}/failed/"
-        error_output_prefix = "${var.purpose}/error/!{firehose:error-output-type}/"
+        prefix              = "${local.backup_prefix}/failed/"
+        error_output_prefix = "${local.backup_prefix}/error/!{firehose:error-output-type}/"
         compression_format  = "GZIP"
         kms_key_arn         = var.kms_key_arn
         cloudwatch_logging_options {
@@ -285,8 +308,8 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
       s3_configuration {
         role_arn            = aws_iam_role.firehose.arn
         bucket_arn          = var.backup_bucket_arn
-        prefix              = "${var.purpose}/failed/"
-        error_output_prefix = "${var.purpose}/error/!{firehose:error-output-type}/"
+        prefix              = "${local.backup_prefix}/failed/"
+        error_output_prefix = "${local.backup_prefix}/error/!{firehose:error-output-type}/"
         compression_format  = "GZIP"
         kms_key_arn         = var.kms_key_arn
         cloudwatch_logging_options {
@@ -326,7 +349,25 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
 
   tags = merge(var.tags, { Name = local.stream_name, service = "firehose" })
 
+  depends_on = [aws_iam_role_policy.firehose]
+
   lifecycle {
+    precondition {
+      condition = var.purpose != "nr-metrics" ? true : try(
+        var.destination == "http_endpoint" && var.splunk == null && var.opensearch_serverless == null &&
+        var.http_endpoint != null && var.destination_secret_arn != null &&
+        !var.decompress_cloudwatch_logs && length(var.log_group_subscriptions) == 0 &&
+        length(var.http_endpoint.common_attributes) == 0 &&
+        var.http_endpoint.name == "${var.name_prefix}-newrelic-metrics" &&
+        contains([
+          "https://aws-api.newrelic.com/cloudwatch-metrics/v1",
+          "https://aws-api.eu01.nr-data.net/cloudwatch-metrics/v1",
+        ], var.http_endpoint.url) &&
+        var.retry_duration_seconds == 60 && var.http_endpoint.buffering_size_mib == 1 &&
+        var.http_endpoint.buffering_interval_seconds == 60, false
+      )
+      error_message = "nr-metrics requires dedicated New Relic HTTP delivery with a runtime secret, 1 MiB/60 s buffering, 60 s retry and no log processing, subscriptions or attributes."
+    }
     precondition {
       condition     = (var.destination == "splunk") == (var.splunk != null) && (var.destination == "http_endpoint") == (var.http_endpoint != null) && local.to_aoss == (var.opensearch_serverless != null)
       error_message = "Provide exactly the configuration object that matches destination (splunk, http_endpoint or opensearch_serverless)."
