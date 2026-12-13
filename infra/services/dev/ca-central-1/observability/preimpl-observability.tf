@@ -78,6 +78,46 @@ variable "amp_ingest_identity" {
   }
 }
 
+variable "amp_query_identity" {
+  description = "Self-managed Grafana query identity for the selected AMP workspace."
+  type = object({
+    selection_reference = object({
+      interface_version = number
+      environment       = string
+      or                = map(string)
+      and               = map(bool)
+      optional          = map(bool)
+      sha256            = string
+    })
+  })
+  default = null
+  validation {
+    condition     = var.amp_query_identity == null
+    error_message = "M2a draft only. amp_query_identity must remain null pending authorization."
+  }
+  # V1 checks integrity only. Scope and authority require the trusted V2 handoff.
+  validation {
+    condition = var.amp_query_identity == null ? true : try(
+      var.amp_query_identity.selection_reference.interface_version == 1 &&
+      var.amp_query_identity.selection_reference.environment == var.scope.environment &&
+      var.amp_query_identity.selection_reference.or != null &&
+      var.amp_query_identity.selection_reference.and != null &&
+      var.amp_query_identity.selection_reference.optional != null &&
+      var.amp_query_identity.selection_reference.or["visualization"] == "self_managed_grafana" &&
+      var.amp_query_identity.selection_reference.or["metrics_storage"] == "amazon_managed_prometheus" &&
+      can(regex("^[0-9a-f]{64}$", var.amp_query_identity.selection_reference.sha256)) &&
+      var.amp_query_identity.selection_reference.sha256 == sha256(jsonencode({
+        interface_version = var.amp_query_identity.selection_reference.interface_version
+        environment       = var.amp_query_identity.selection_reference.environment
+        or                = var.amp_query_identity.selection_reference.or
+        and               = var.amp_query_identity.selection_reference.and
+        optional          = var.amp_query_identity.selection_reference.optional
+      })), false
+    )
+    error_message = "AMP query requires an intact v1 selection for self-managed Grafana and AMP in the root environment."
+  }
+}
+
 variable "managed_grafana" {
   description = "Amazon Managed Grafana candidate: version, authentication, private VPC data-source access and the network access VPC endpoint."
   type = object({
@@ -166,6 +206,23 @@ module "amp_ingest_identity" {
   service_accounts = each.value.service_accounts
 }
 
+module "amp_query_identity" {
+  source   = "../../../../modules/amp_query_identity"
+  for_each = var.amp_query_identity == null ? {} : { candidate = var.amp_query_identity }
+
+  expected_scope = {
+    project     = var.scope.project
+    environment = var.scope.environment
+    partition   = var.scope.partition
+    region      = var.scope.region
+    account_id  = var.scope.account_id
+  }
+  cluster_name    = local.preimpl_cluster_name
+  workspace_arn   = local.preimpl_amp_arn
+  namespace       = "monitoring"
+  service_account = "${var.scope.project}-grafana"
+}
+
 module "managed_grafana" {
   source   = "../../../../modules/managed_grafana"
   for_each = var.managed_grafana == null ? {} : { candidate = var.managed_grafana }
@@ -204,6 +261,7 @@ output "observability_units_candidate" {
   value = {
     cloudwatch_observability_addon = { for k, m in module.cloudwatch_observability_addon : k => { addon_arn = m.addon_arn, instrumentation_annotations = m.instrumentation_annotations } }
     amp_ingest_identity            = { for k, m in module.amp_ingest_identity : k => { ingest_role_arn = m.ingest_role_arn, remote_write_url = m.remote_write_url } }
+    amp_query_identity             = { for k, m in module.amp_query_identity : k => { query_role_arn = m.query_role_arn, association_id = m.association_id, workspace_arn = m.workspace_arn, query_url = m.query_url, binding = m.binding } }
     managed_grafana                = { for k, m in module.managed_grafana : k => { workspace_id = m.workspace_id, workspace_endpoint = m.workspace_endpoint } }
     log_stream_forwarder           = { for k, m in module.log_stream_forwarder : k => { delivery_stream_arn = m.delivery_stream_arn } }
     log_analytics_collection       = { for k, m in module.log_analytics_collection : k => { collection_arn = m.collection_arn, collection_endpoint = m.collection_endpoint, vpc_endpoint_id = m.vpc_endpoint_id } }

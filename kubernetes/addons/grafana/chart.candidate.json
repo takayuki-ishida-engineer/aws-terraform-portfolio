@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "status": "SOURCE_CANDIDATE_INCOMPLETE",
+  "install": false,
+  "chart": {
+    "name": "grafana",
+    "version": "14.6.1",
+    "app_version": "13.3.2",
+    "source": "https://github.com/grafana-community/helm-charts/tree/grafana-14.6.1/charts/grafana",
+    "archive_sha256": null
+  },
+  "rendered_manifest_sha256": null,
+  "values": "kubernetes/addons/grafana/values.yaml",
+  "namespace": "monitoring",
+  "release_name": "${project}-grafana",
+  "service_account": "${project}-grafana",
+  "selection": {
+    "visualization": "self_managed_grafana"
+  },
+  "image": {
+    "upstream": "grafana/grafana",
+    "version": "13.3.2",
+    "digest": null,
+    "private_ecr_ref": null
+  },
+  "amp_plugin": {
+    "id": "grafana-amazonprometheus-datasource",
+    "version": null,
+    "sha256": null,
+    "required_when": "amazon_managed_prometheus"
+  },
+  "configuration_owner": "infra/modules/grafana_alerting",
+  "blockers": [
+    "CHART_PACKAGE_UNVERIFIED — Verify release repository or OCI transport, archive identity, digest, signature and cluster compatibility independently. Source blobs cannot authenticate a package.",
+    "B09_RENDER_PENDING — Bind approved monitoring placement, release and ServiceAccount. Use safe scalar substitution only. Reject unresolved placeholders and arbitrary snippets. Verify fixed schema, actual render, hashes, no public exposure, no generated Secret, no secretKeyRef and no competing provisioning.",
+    "PRIVATE_IMAGE_PENDING — Bind approved non-secret private ECR registry, repository, tag and digest for the selected artifact. Require image.sha as 64 lowercase hex digits without prefix, provenance, signature and private mirroring. No public or tag-only fallback.",
+    "AMP_PLUGIN_PENDING — For AMP require a vetted signed grafana-amazonprometheus-datasource version and digest baked into /opt/grafana-plugins. Verify fixed app compatibility including preinstall_disabled, AWS provider settings and plugin forwarding. No downloads, untrusted plugins or deprecated core SigV4 fallback. Local Prometheus may use a vetted base image.",
+    "ADMIN_FILES_PENDING — B09 requires exactly one approved read-only grafana-admin volume at /mnt/grafana-admin without subPath. Require only admin-user and admin-password readable by UID/GID 472 without world read. Fail on missing files. Verify file-provider expansion and startup redaction in the actual image.",
+    "ADMIN_IDENTITY_CONFLICT — AWS Secrets Manager file-only CSI/ASCP needs a dedicated source and scoped delivery identity. One Pod Identity association per tuple. Require a separate approved adapter or explicit one-SA combined policy decision. Vault requires approved equivalent files. No automatic O-22 sync exception, vendor reuse or Secret creation.",
+    "ADMIN_LIFECYCLE_PENDING — Bootstrap files do not rotate persistent admin credentials. Require separately authorized external rotation and service-account token custody. No tokens in Git, state, logs or evidence.",
+    "PVC_BINDING_PENDING — B08/B09/B10 must bind an approved existing encrypted ReadWriteOnce PVC, storage class, capacity, fsGroup support, AZ placement, reclaim policy and backup/restore. No new storage owner or emptyDir database fallback.",
+    "SQLITE_CAPACITY_PENDING — Single SQLite writer with Recreate downtime. No HA or production SLA decision. Approve resource sizing and verify nonroot read-only-root startup with writable tmp, log, data and search paths. No privileged chown.",
+    "B11_ACCESS_PENDING — Require admission, namespace and RBAC review, authenticated operator access, mesh and mTLS. ClusterIP alone grants no authorization. Require separate decisions for any ingress or new storage ownership.",
+    "B11_NETWORK_PENDING — Enforce namespace NetworkPolicy with ingress only from approved operators or authorized clients and egress restricted to DNS, the selected datasource and necessary Pod Identity Agent endpoints. No internet fallback. Chart policy alone is insufficient.",
+    "B09_SELECTION_PENDING — Use existing selection only. Local Prometheus requires its exact reviewed producer endpoint and no query role. AMP requires default plugin auth, scope defaultRegion and exact query_url. Separate B07C-2 ingestion. Managed Grafana excludes this release and role. B07C-3 must establish reachable authenticated routes or block.",
+    "CONFIGURATION_OWNER_PENDING — Keep embedded Grafana disabled and Kustomize false. No Helm or sidecar configuration writers. After Grafana readiness only grafana_alerting and grafana_slo_config own datasource, notifications, dashboards and rules. SNS permissions require separate authorization.",
+    "B10_HANDOFF_PENDING — Require trusted same-scope V2 producer receipts for workspace, cluster, identity, storage and datasource. Establish independent readiness in order from workspace to query association to release to configuration.",
+    "B11_IDENTITY_PENDING — Verify unique association across states, provider account, effective policies, Pod Identity Agent, session tags and node metadata isolation. No assumed admin or ingest permissions.",
+    "PRIOR_GATES_PENDING — Preserve B07B blockers including O-29, fixed VSO schema, trust, lease freshness and rotation. No new defaults or automatic sync.",
+    "RUNTIME_UNVERIFIED — B12 test source and separate runtime authorization remain pending. No verified installation, plugin behavior, readiness or F-IMP-02 closure."
+  ],
+  "source_evidence": [
+    "https://github.com/grafana-community/helm-charts/tree/grafana-14.6.1/charts/grafana",
+    "https://github.com/grafana/grafana/blob/v13.3.2/pkg/setting/setting.go",
+    "https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/",
+    "https://docs.aws.amazon.com/service-authorization/latest/reference/list_amp.html",
+    "https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-onboard-query-standalone-grafana.html",
+    "https://grafana.com/docs/plugins/grafana-amazonprometheus-datasource/latest/configure/",
+    "https://grafana.com/docs/plugins/grafana-amazonprometheus-datasource/latest/install/",
+    "https://grafana.com/docs/grafana/latest/datasources/prometheus/configure/aws-authentication/",
+    "https://github.com/hashicorp/terraform-provider-aws/blob/v6.72.0/website/docs/r/eks_pod_identity_association.html.markdown,",
+    "Chart.yaml blob cff1c7d4ce2c5a6f633af3b6a8ef654affdc4dfd",
+    "values.yaml blob 12263bc22f85bb7d58c5f3219d4c6deee66b73bf",
+    "templates/secret.yaml blob 8bc1453e30a655476550c7bcc212e747979801d8",
+    "templates/_pod.tpl blob d48c9ed89d74e5285102ce6cf0507955e2d91e77",
+    "pkg/setting/setting.go blob 587b227aa917c3963dcf3a8cfc0b06bf10fef288"
+  ]
+}

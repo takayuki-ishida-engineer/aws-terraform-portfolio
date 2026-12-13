@@ -1,0 +1,103 @@
+fullnameOverride: "${project}-grafana"
+namespaceOverride: monitoring
+replicas: 1
+deploymentStrategy:
+  type: Recreate
+rbac:
+  create: false
+serviceAccount:
+  create: true
+  name: "${project}-grafana"
+  automountServiceAccountToken: false
+automountServiceAccountToken: false
+image:
+  registry: "${grafana_private_ecr_registry}"
+  repository: "${grafana_private_ecr_repository}"
+  tag: "${grafana_image_tag}"
+  sha: "${grafana_image_sha256_hex}"
+  pullPolicy: IfNotPresent
+testFramework:
+  enabled: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+  annotations: {}
+ingress:
+  enabled: false
+route:
+  main:
+    enabled: false
+persistence:
+  enabled: true
+  type: pvc
+  existingClaim: "${grafana_existing_pvc}"
+  lookupVolumeName: false
+  accessModes: [ReadWriteOnce]
+initChownData:
+  enabled: false
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+admin:
+  existingSecret: ""
+env:
+  GF_SECURITY_ADMIN_USER: '$__file{/mnt/grafana-admin/admin-user}'
+  GF_SECURITY_ADMIN_PASSWORD: '$__file{/mnt/grafana-admin/admin-password}'
+  AWS_EC2_METADATA_DISABLED: "true"
+plugins: []
+datasources: {}
+dashboardProviders: {}
+dashboards: {}
+sidecar:
+  dashboards: {enabled: false}
+  datasources: {enabled: false}
+  alerts: {enabled: false}
+  notifiers: {enabled: false}
+  plugins: {enabled: false}
+  repositories: {enabled: false}
+imageRenderer:
+  enabled: false
+ldap:
+  enabled: false
+assertNoLeakedSecrets: true
+grafana.ini:
+  auth.anonymous:
+    enabled: false
+  users:
+    allow_sign_up: false
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+    check_for_plugin_updates: false
+  plugins:
+    preinstall_disabled: true
+    preinstall_auto_update: false
+  aws:
+    allowed_auth_providers: default
+    assume_role_enabled: false
+    forward_settings_to_plugins: grafana-amazonprometheus-datasource
+  unified_alerting:
+    enabled: true
+  log:
+    mode: console
+  paths:
+    plugins: /opt/grafana-plugins
+extraContainerVolumes: []
+extraVolumeMounts: []
