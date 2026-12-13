@@ -4,11 +4,11 @@ locals {
 
   # Accept only exact regional SQS identifiers. Never return an arbitrary endpoint.
   queue_names = {
-    for key, subscriber in aws_securitylake_subscriber.this : key => (
-      try(startswith(subscriber.subscriber_endpoint, local.queue_arn_prefix), false) ?
-      trimprefix(subscriber.subscriber_endpoint, local.queue_arn_prefix) :
-      (try(startswith(subscriber.subscriber_endpoint, local.queue_url_prefix), false) ?
-        trimprefix(subscriber.subscriber_endpoint, local.queue_url_prefix) : null)
+    for key, notification in aws_securitylake_subscriber_notification.this : key => (
+      try(startswith(notification.subscriber_endpoint, local.queue_arn_prefix), false) ?
+      trimprefix(notification.subscriber_endpoint, local.queue_arn_prefix) :
+      (try(startswith(notification.subscriber_endpoint, local.queue_url_prefix), false) ?
+        trimprefix(notification.subscriber_endpoint, local.queue_url_prefix) : null)
     )
   }
   queues = {
@@ -38,7 +38,10 @@ output "subscriber_candidate" {
   }
   depends_on = [aws_securitylake_subscriber_notification.this]
   precondition {
-    condition     = length(local.queues) == length(aws_securitylake_subscriber.this)
+    condition = (
+      toset(keys(local.queues)) == toset(keys(aws_securitylake_subscriber.this)) &&
+      toset(keys(aws_securitylake_subscriber_notification.this)) == toset(keys(aws_securitylake_subscriber.this))
+    )
     error_message = "Security Lake must return a non-secret SQS ARN or URL in the approved account and region."
   }
 }
