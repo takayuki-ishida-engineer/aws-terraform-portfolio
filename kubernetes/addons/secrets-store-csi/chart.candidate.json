@@ -1,7 +1,7 @@
 {
   "status": "PREIMPLEMENTATION_CANDIDATE",
   "install": false,
-  "selection": "secrets_management = aws_secrets_manager (application secret access through mounted files)",
+  "selection": "secrets_management = aws_secrets_manager (application files and scoped O-22 vendor sync)",
   "charts": [
     {
       "name": "secrets-store-csi-driver-provider-aws",
@@ -10,28 +10,49 @@
       "version": "3.2.0",
       "app_version": "3.2.0",
       "namespace": "kube-system",
-      "values_files": ["values.template.yaml"],
+      "values_files": [
+        "values.template.yaml"
+      ],
       "bundled_dependencies": [
-        {"name": "secrets-store-csi-driver", "version": "1.6.2", "condition": "secrets-store-csi-driver.install (default true)"}
+        {
+          "name": "secrets-store-csi-driver",
+          "version": "1.6.2",
+          "condition": "secrets-store-csi-driver.install (default true)"
+        }
       ],
       "chart_blob_sha256": "58a8fa3bf7c50bd5b073aebb2389aa390b050c7e86664753fe2058acbfc677aa",
-      "chart_blob_observed": {"at": "2026-12-11", "method": "anonymous HTTPS GET; sha256 matched the repository index digest"},
+      "chart_blob_observed": {
+        "at": "2026-12-11",
+        "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+      },
       "rendered_manifest_sha256": null,
       "evidence": [
         "https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_csi_driver.html",
-        "https://github.com/aws/secrets-store-csi-driver-provider-aws (chart 3.2.0 values: tokenRequests sts.amazonaws.com and pods.eks.amazonaws.com, syncSecret disabled by default)"
+        "https://github.com/aws/secrets-store-csi-driver-provider-aws (chart 3.2.0 values: tokenRequests sts.amazonaws.com and pods.eks.amazonaws.com, syncSecret disabled by default)",
+        "https://github.com/aws/secrets-store-csi-driver-provider-aws/blob/3.2.0/charts/secrets-store-csi-driver-provider-aws/values.yaml",
+        "https://github.com/aws/secrets-store-csi-driver-provider-aws/blob/3.2.0/README.md",
+        "https://github.com/kubernetes-sigs/secrets-store-csi-driver/blob/v1.6.2/charts/secrets-store-csi-driver/values.yaml",
+        "https://secrets-store-csi-driver.sigs.k8s.io/topics/sync-as-kubernetes-secret",
+        "https://secrets-store-csi-driver.sigs.k8s.io/topics/secret-auto-rotation"
       ]
     }
   ],
   "images": "kubernetes/gitops/pins.preimplementation.json (secrets-store-csi entries)",
   "design": [
     "One chart installs the driver and the AWS provider; the bundled driver already requests Pod Identity tokens (audience pods.eks.amazonaws.com).",
-    "Secrets are mounted as files only: syncSecret stays disabled, so no Kubernetes Secret object holds the value.",
-    "Rotation polling is enabled at one hour so rotated Secrets Manager values reach the mounted files without a Pod restart.",
+    "Application files remain mount-only. Install ASCP and driver once. Derive syncSecret.enabled only from required supported vendor destinations on the selected AWS backend.",
+    "Rotation polls at 3600s. Refresh depends on kubelet republish and driver rotation. Consumer restart or reload and adoption evidence remain required.",
     "Per-application read access comes from infra/modules/workload_identity (Pod Identity role scoped to the listed secret ARNs)."
   ],
   "blockers": [
     "kubernetes/dependencies.lock.json is bound to the runtime contract v5 evidence and stays unchanged; the pin is kept in kubernetes/gitops/pins.preimplementation.json for a later add-on lock with a vendored archive",
-    "rendered manifest hash needs the reviewed renderer and is not computed"
-  ]
+    "rendered manifest hash needs the reviewed renderer and is not computed",
+    "Cluster-wide sync RBAC cannot isolate namespaces. Require admission and namespace controls restricting SPC secretObjects to approved destinations.",
+    "Require trusted selection and scope binding, dedicated source and Pod Identity per purpose, exact KMS context and approved private ECR holder digest and restricted execution.",
+    "Require verified placement, isolation, mount lifecycle, initial synchronization, rotation and controlled consumer adoption."
+  ],
+  "vendor_sync": {
+    "parameters": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json",
+    "template": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.template.yaml"
+  }
 }

@@ -88,13 +88,16 @@
         "Effective delivery through the candidate direct ADOT relay, secret delivery, effective selection, Agent image and admission compatibility, socket binding and runtime readiness remain blocked",
         "Additional log collection requires a separately reviewed disjoint route",
         "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
-        "B07B/B09/B10 must bind namespace-specific secrets and tenant site. Verify fixed ADOT exporter compatibility, HTTP 202 handling, 15 MiB uncompressed payload limit, compute_stats behavior and O-23 otlp.<site> readiness."
+        "B07B/B09/B10 must bind namespace-specific secrets and tenant site. Verify fixed ADOT exporter compatibility, HTTP 202 handling, 15 MiB uncompressed payload limit, compute_stats behavior and O-23 otlp.<site> readiness.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "resolved": [
         "Candidate disables native APM, instrumentation, admission mutation, Agent OTLP and log collection. DogStatsD retains only the Unix socket without a host port.",
         "datadog_cloud_siem alone uses the B06C ingestion candidate without this Agent or operator. APM and SIEM retain independent signal routes when combined.",
         "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-datadog. Effective rendering and adoption remain pending.",
-        "Trace-only relay to https://otlp.${datadog_site} uses dd-api-key from namespace-local datadog-secret/api-key. compute_stats requests backend statistics from traces only. Agent APM, OTLP, automatic injection and log collection remain disabled. SIEM stays independent and the DogStatsD socket remains a candidate."
+        "Trace-only relay to https://otlp.${datadog_site} uses dd-api-key from namespace-local datadog-secret/api-key. compute_stats requests backend statistics from traces only. Agent APM, OTLP, automatic injection and log collection remain disabled. SIEM stays independent and the DogStatsD socket remains a candidate.",
+        "O-22 AWS CSI candidate datadog-agent requires apm=datadog. Destination datadog-secret in datadog with keys api-key, app-key.",
+        "O-22 AWS CSI candidate datadog-relay requires apm=datadog. Destination datadog-secret in ${project}-observability with keys api-key. Dedicated API-only source and identity separate from Agent and Operator. SIEM alone selects neither."
       ],
       "collector_secret_contract": {
         "namespace": "${project}-observability",
@@ -131,11 +134,13 @@
       "blockers": [
         "Tenant, actual token values, scopes and entitlements remain external",
         "Effective rendering, ${project}-app namespace ownership and injection coordination with ADOT remain blocked pending effective B09/B10 binding",
-        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "resolved": [
         "Candidate selectors limit OneAgent application injection and metadata enrichment to ${project}-app. Node and cluster monitoring remain separate. Runtime behavior is unverified.",
-        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Java injection is false for OneAgent. Effective rendering and adoption remain pending."
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Java injection is false for OneAgent. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate dynatrace requires apm=dynatrace. Destination dynakube-tokens in dynatrace with keys apiToken, dataIngestToken."
       ]
     },
     {
@@ -173,12 +178,14 @@
         "Confirm namespace ownership and selected backend Secret synchronization for the same tenant, provider region and Metric Streams account.",
         "Pin compatible ADOT, Collector and Java versions and confirm generated Service, Pod labels, port and DNS.",
         "Require approved NetworkPolicy, mesh, TLS and O-23 DNS/SNI firewall routing to the selected host and runtime acceptance.",
-        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "resolved": [
         "Candidate trace-only relay and Java Instrumentation using existing ADOT, OTLP/HTTP to New Relic HTTPS 443, api-key via newrelic-license/license-key; US/EU endpoint derived from existing provider region; infrastructure/event monitoring independent of CloudWatch Metric Streams; no SDK metric/log export or second operator.",
         "${project}-newrelic in ${project}-app targets ${project}-newrelic-export-collector in ${project}-observability on TCP 4318. Derive newrelic_otlp_endpoint from endpoints.newrelic_region in the same scope. US maps to https://otlp.nr-data.net and EU to https://otlp.eu01.nr-data.net with no default.",
-        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-newrelic. Effective rendering and adoption remain pending."
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-newrelic. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate newrelic requires apm=new_relic. Destination newrelic-license in ${project}-observability with keys license-key."
       ]
     },
     {
@@ -212,7 +219,8 @@
         "Require NetworkPolicy, mesh, TLS, DNS and O-23 firewall approval. No host port or cross-node fallback.",
         "Bind one named Instrumentation through shared selection, renderer and Handoff with compatible ADOT and Java versions, no competing injection and runtime acceptance.",
         "Reject invalid DNS labels and final Service names exceeding 63 characters before rendering. Do not truncate.",
-        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "secret_contract": {
         "name": "splunk-otel-collector",
@@ -225,7 +233,8 @@
         "Existing 0.166.0 agent/clusterReceiver own the Splunk APM route; explicit clusterName; deterministic <project>-splunk-otel-agent Service in <project>-observability, node-local OTLP/HTTP traces from the named ADOT Java Instrumentation; no gateway, second operator, caller token forwarding or Splunk Platform log/metric/trace delivery.",
         "Candidate uses same-scope ${cluster_name} without a new discovery IAM role. ${project}-splunk-observability targets the chart-owned local agent Service on TCP 4318.",
         "Candidate intent only. hostNetwork=false and null hostPort overrides for OTLP, OTLP HTTP, Zipkin and both Jaeger ports. Policies pair app=${project}-sample-api in ${project}-app with ${project}/telemetry-route=splunk-observability and component=otel-collector-agent in ${project}-observability.",
-        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-splunk-observability. Effective rendering and adoption remain pending."
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-splunk-observability. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate splunk-observability requires apm=splunk_observability_cloud. Destination splunk-otel-collector in ${project}-observability with keys splunk_observability_access_token."
       ]
     },
     {
@@ -245,7 +254,8 @@
         "Splunk OTel Collector 0.164.0 describes the vendor gateway base only. ADOT versions, CRDs, collector, exporter and Java compatibility remain unresolved.",
         "Require selected backend secret delivery, exact <project>-appdynamics injection for sample-api only, verified Service and labels, effective NetworkPolicy, mesh, TLS, admission and O-23 approval.",
         "Custom metric mapping remains open where required.",
-        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open."
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "status": "SOURCE_CANDIDATE_INCOMPLETE",
       "resolved": [
@@ -254,7 +264,8 @@
         "sampling DEV 100 %, STG/PROD 10 % (appdynamics.parameters.json)",
         "Both candidates accept sample-api traces only via OTLP/HTTP on TCP 4318. OTIS exports uncompressed HTTPS and OTIG exports gzip gRPC over verified TLS. SDK metric and log exports are disabled.",
         "Environment sampling percentage / collector replicas / queue size are DEV 100/2/2000, STG 10/2/2000 and PROD 10/3/5000. Effective binding remains pending.",
-        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-appdynamics with one exclusive route and no default. Effective rendering and adoption remain pending."
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-appdynamics with one exclusive route and no default. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate appdynamics-otis requires apm=splunk_appdynamics AND explicit otis_direct route AND dev before 2027-04-01T00:00:00Z. Destination ${project}-appdynamics-otel in ${project}-observability with keys x-api-key. OTIG credentials remain outside this mapping."
       ],
       "evidence": [
         "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/migration-overview",
@@ -283,7 +294,8 @@
       "blockers": [
         "Sumo Logic account, access ID/key and Cloud SIEM entitlement (external contract)",
         "sourcelessModeAck is an Owner acknowledgement before upgrades",
-        "the chart setup job calls the Sumo Logic API from the cluster; its egress must be in the Network Firewall allowlist"
+        "the chart setup job calls the Sumo Logic API from the cluster; its egress must be in the Network Firewall allowlist",
+        "Namespace unresolved. Block until approved release placement is established. AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "secret_contract": {
         "name": "sumo-api-secret",
@@ -294,7 +306,8 @@
         "values": "sumologic.envFromSecret"
       },
       "resolved": [
-        "secret in Terraform state: the Firehose URL-token path stays excluded; in-cluster collection reads the access key from a Kubernetes Secret"
+        "secret in Terraform state: the Firehose URL-token path stays excluded; in-cluster collection reads the access key from a Kubernetes Secret",
+        "O-22 AWS CSI candidate sumologic requires siem=sumo_logic_cloud_siem AND approved Kubernetes collector scope. Destination sumo-api-secret in a namespace pending placement approval with keys SUMOLOGIC_ACCESSID, SUMOLOGIC_ACCESSKEY."
       ]
     },
     {
@@ -315,10 +328,12 @@
       "blockers": [
         "OPTIONAL: only when hybrid, network or data-center scope exists; no such scope is defined",
         "external: SWO contract, OTEL ingestion endpoint of the contracted data center and the API token registered in the secrets backend",
-        "image digest of solarwinds/solarwinds-otel-collector:0.161.5 not observed (Docker Hub returned HTTP 429 on 2026-12-12)"
+        "image digest of solarwinds/solarwinds-otel-collector:0.161.5 not observed (Docker Hub returned HTTP 429 on 2026-12-12)",
+        "Namespace unresolved. Block until approved release placement is established. AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
       ],
       "resolved": [
-        "token Secret reference: with otel.api_token empty the chart creates no Secret and every collector reads the existing Secret solarwinds-api-token, key SOLARWINDS_API_TOKEN (templates/_helpers.tpl common.secret and README Mandatory configuration, pinned 5.3.1 archive, read 2026-12-12)"
+        "token Secret reference: with otel.api_token empty the chart creates no Secret and every collector reads the existing Secret solarwinds-api-token, key SOLARWINDS_API_TOKEN (templates/_helpers.tpl common.secret and README Mandatory configuration, pinned 5.3.1 archive, read 2026-12-12)",
+        "O-22 AWS CSI candidate solarwinds requires solarwinds_observability=true AND approved hybrid scope. Destination solarwinds-api-token in a namespace pending placement approval with keys SOLARWINDS_API_TOKEN."
       ]
     },
     {
@@ -353,7 +368,11 @@
       },
       "blockers": [
         "PagerDuty service and Events API v2 integration key are external",
-        "kube-prometheus-stack alertmanagerConfigSelector must match label alertmanagerConfig"
+        "kube-prometheus-stack alertmanagerConfigSelector must match label alertmanagerConfig",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "resolved": [
+        "O-22 AWS CSI candidate pagerduty requires pagerduty=true AND approved Alertmanager delivery route. Destination pagerduty-routing-key in monitoring with keys routing-key."
       ]
     },
     {
@@ -367,7 +386,12 @@
     }
   ],
   "credential_delivery": {
-    "aws_secrets_manager": "The operator registers the vendor credential in Secrets Manager (approach A) and creates the named Kubernetes Secret from it from an approved workstation; no controller or Terraform reads the value.",
+    "aws_secrets_manager": "Application mounts remain file-only. O-22 limits CSI sync to required vendor destinations with dedicated sources and identities. No competing manual writer or secret values in Git or Terraform. Installation remains disabled pending trusted binding.",
+    "aws_vendor_sync": {
+      "install": false,
+      "parameters": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json",
+      "template": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.template.yaml"
+    },
     "hashicorp_vault": "A VaultStaticSecret (kubernetes/gitops/vault/app-secret-sync.template.yaml pattern) syncs the vendor credential from KV v2 into the named Kubernetes Secret."
   }
 }

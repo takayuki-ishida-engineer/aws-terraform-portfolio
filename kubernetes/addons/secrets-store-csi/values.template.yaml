@@ -24,7 +24,10 @@ secrets-store-csi-driver:
     - audience: "sts.amazonaws.com"
     - audience: "pods.eks.amazonaws.com"
   syncSecret:
-    enabled: false
+    # The existing renderer must emit literal true only for AWS Secrets Manager
+    # with required, approved vendor destinations. Emit false for file-only use.
+    # No independent switch. Block unresolved, invalid, unsupported or conflicting input.
+    enabled: ${csi_vendor_sync_enabled}
   enableSecretRotation: true
   rotationPollInterval: 3600s
   linux:

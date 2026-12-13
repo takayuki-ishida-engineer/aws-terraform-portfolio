@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "status": "SOURCE_CANDIDATE_INCOMPLETE",
+  "install": false,
+  "backend": "aws_secrets_manager",
+  "template": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.template.yaml",
+  "image": {
+    "source_ref": "public.ecr.aws/sumologic/busybox:1.38.0",
+    "digest": "sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4",
+    "evidence": "kubernetes/gitops/pins.preimplementation.json",
+    "binding": "Require approved private ECR digest, provenance, license, architecture and nonroot sleep compatibility. No public fallback."
+  },
+  "entries": {
+    "datadog-agent": {
+      "predicate": "apm=datadog",
+      "namespace": "datadog",
+      "destination": "datadog-secret",
+      "keys": [
+        "api-key",
+        "app-key"
+      ],
+      "identity_purpose": "datadog-agent",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/datadog-agent.template.yaml"
+      ]
+    },
+    "datadog-relay": {
+      "predicate": "apm=datadog",
+      "namespace": "${project}-observability",
+      "destination": "datadog-secret",
+      "keys": [
+        "api-key"
+      ],
+      "identity_purpose": "datadog-relay",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/datadog-otel-export.template.yaml"
+      ]
+    },
+    "dynatrace": {
+      "predicate": "apm=dynatrace",
+      "namespace": "dynatrace",
+      "destination": "dynakube-tokens",
+      "keys": [
+        "apiToken",
+        "dataIngestToken"
+      ],
+      "identity_purpose": "dynatrace",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/dynakube.template.yaml"
+      ]
+    },
+    "newrelic": {
+      "predicate": "apm=new_relic",
+      "namespace": "${project}-observability",
+      "destination": "newrelic-license",
+      "keys": [
+        "license-key"
+      ],
+      "identity_purpose": "newrelic",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml"
+      ]
+    },
+    "splunk-observability": {
+      "predicate": "apm=splunk_observability_cloud",
+      "namespace": "${project}-observability",
+      "destination": "splunk-otel-collector",
+      "keys": [
+        "splunk_observability_access_token"
+      ],
+      "identity_purpose": "splunk-observability",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml"
+      ]
+    },
+    "appdynamics-otis": {
+      "predicate": "apm=splunk_appdynamics AND explicit otis_direct route AND dev before 2027-04-01T00:00:00Z",
+      "namespace": "${project}-observability",
+      "destination": "${project}-appdynamics-otel",
+      "keys": [
+        "x-api-key"
+      ],
+      "identity_purpose": "appdynamics-otis",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/appdynamics-otis-export.template.yaml"
+      ]
+    },
+    "sumologic": {
+      "predicate": "siem=sumo_logic_cloud_siem AND approved Kubernetes collector scope",
+      "namespace": null,
+      "destination": "sumo-api-secret",
+      "keys": [
+        "SUMOLOGIC_ACCESSID",
+        "SUMOLOGIC_ACCESSKEY"
+      ],
+      "identity_purpose": "sumologic",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml"
+      ]
+    },
+    "solarwinds": {
+      "predicate": "solarwinds_observability=true AND approved hybrid scope",
+      "namespace": null,
+      "destination": "solarwinds-api-token",
+      "keys": [
+        "SOLARWINDS_API_TOKEN"
+      ],
+      "identity_purpose": "solarwinds",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"
+      ]
+    },
+    "pagerduty": {
+      "predicate": "pagerduty=true AND approved Alertmanager delivery route",
+      "namespace": "monitoring",
+      "destination": "pagerduty-routing-key",
+      "keys": [
+        "routing-key"
+      ],
+      "identity_purpose": "pagerduty",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/pagerduty/alertmanagerconfig.template.yaml"
+      ]
+    }
+  },
+  "source_contract": {
+    "format": "Dedicated Secrets Manager JSON object per purpose with exactly the listed case-sensitive keys and string values. Runtime custody checks shape without logging values. Neither Terraform nor the renderer reads secret values.",
+    "partition": "aws",
+    "region": "ca-central-1",
+    "identity": "B07B-2 and B10 must bind a unique Pod Identity association for each dedicated namespace and ServiceAccount, scoped to one distinct producer ARN and its KMS encryption context.",
+    "arn": "Require a complete, trusted same-account, same-region and same-partition Secrets Manager ARN matching producer purpose and exact generated suffix. Reject wildcards, reuse and RDS-managed master credentials."
+  },
+  "rendering": {
+    "owner": "Existing B07B-5/B09 renderer with B10 trusted same-scope receipt and generation. Resolve selection, explicit routes and approved scopes upstream. Never glob-install or accept local switches.",
+    "csi_vendor_sync_enabled": "Literal true only for the AWS Secrets Manager backend with at least one supported required destination. False for valid file-only use. Refuse unresolved or conflicting input.",
+    "sync_name": "${project}-<purpose>-secret-sync",
+    "sync_namespace": "Exact approved entry namespace. Null blocks use pending independently established release placement.",
+    "sync_destination": "Exact entry destination",
+    "sync_secret_arn": "Validated dedicated producer ARN",
+    "aws_region": "ca-central-1",
+    "sync_image": "Approved private ECR image by digest",
+    "sync_jmespath_items": "Serialize fixed keys in listed order at 10 spaces. Use a YAML single-quoted JMESPath double-quoted identifier and sequential objectAlias key1, key2.",
+    "sync_secret_data_items": "Serialize at 8 spaces in the same order. Map objectName key1, key2 to each original destination key unchanged.",
+    "reject": [
+      "Unknown purpose or key, invalid or unresolved placeholder, arbitrary YAML or namespace, missing or inconsistent selection or receipt",
+      "Invalid DNS label or name longer than 63 characters, duplicate namespace and destination, existing conflicting writer or shared source ARN",
+      "Unapproved cluster-wide sync RBAC, arbitrary secretObjects or missing namespace, admission, SPC and destination restrictions"
+    ]
+  },
+  "boundaries": [
+    "Application mounts remain file-only without secretObjects. Datadog SIEM alone selects neither APM entry. The relay must never receive app-key.",
+    "AWS service credentials including Firehose and Security Lake stay outside this contract. Exclude OTIG, ECK generated credentials, JFrog pull and bootstrap credentials, BMC and database masters."
+  ],
+  "lifecycle": [
+    "Require reviewed node placement, capacity and registry access. Block incompatible sidecars, mesh requirements or additive traffic allowances. Pod isolation does not control provider or host traffic. Require separate least-privilege CSI and Pod Identity connectivity.",
+    "Before consumer deployment require approved non-secret evidence of mounted SPC and exact destination and key presence. Sleeping holders do not prove synchronization. Never retrieve or log contents for readiness.",
+    "Two holders and a disruption budget reduce risk. Losing all mounts can delete the synchronized Secret. Preserve holders and destinations until separately approved retirement. No automatic deletion, revocation or rollout.",
+    "Rotation depends on kubelet republish and driver refresh without an interval guarantee. Require controlled restart for environment consumers or documented reload and independent adoption evidence. No privileged reloader."
+  ],
+  "evidence": [
+    "https://github.com/aws/secrets-store-csi-driver-provider-aws/blob/3.2.0/charts/secrets-store-csi-driver-provider-aws/values.yaml",
+    "https://github.com/aws/secrets-store-csi-driver-provider-aws/blob/3.2.0/README.md",
+    "https://github.com/kubernetes-sigs/secrets-store-csi-driver/blob/v1.6.2/charts/secrets-store-csi-driver/values.yaml",
+    "https://secrets-store-csi-driver.sigs.k8s.io/topics/sync-as-kubernetes-secret",
+    "https://secrets-store-csi-driver.sigs.k8s.io/topics/secret-auto-rotation"
+  ]
+}
