@@ -39,7 +39,31 @@ variable "artifactory_repositories" {
   }
 }
 
+variable "artifactory_oidc" {
+  description = "Pass 11: short-lived OIDC access for the workflow candidates and the in-cluster pull-secret refresher (infra/modules/jfrog_platform_oidc). Requires artifactory_repositories."
+  type = object({
+    github_repository = string
+    cluster_oidc = optional(object({
+      issuer_url = string
+      audience   = string
+      subject    = string
+    }))
+  })
+  default = null
+  validation {
+    condition     = var.artifactory_oidc == null
+    error_message = "M2a draft only. artifactory_oidc must remain null pending authorization."
+  }
+}
+
 provider "artifactory" {
+  url = var.artifactory_url
+}
+
+# jfrog/platform (pass 11) manages OIDC integrations, identity mappings, groups and
+# permissions on the same instance. Like the artifactory provider it reads the access
+# token only from the operator environment (JFROG_ACCESS_TOKEN), never from tfvars.
+provider "platform" {
   url = var.artifactory_url
 }
 
@@ -54,8 +78,27 @@ module "artifactory_repositories" {
   xray_index            = each.value.xray_index
 }
 
+module "jfrog_platform_oidc" {
+  source   = "../../../../modules/jfrog_platform_oidc"
+  for_each = var.artifactory_oidc == null || var.artifactory_repositories == null ? {} : { candidate = var.artifactory_oidc }
+
+  name_prefix       = "${var.project}-${local.environment}"
+  environment       = local.environment
+  github_repository = each.value.github_repository
+  repository_keys = {
+    local  = module.artifactory_repositories["candidate"].repository_keys.local
+    mirror = module.artifactory_repositories["candidate"].repository_keys.mirror
+  }
+  cluster_oidc = each.value.cluster_oidc
+}
+
 output "artifactory_repositories_candidate" {
   value = { for k, m in module.artifactory_repositories : k => m.repository_keys }
+}
+
+output "artifactory_oidc_candidate" {
+  description = "Repository variables for the workflow candidates (JFROG_OIDC_PROVIDER, JFROG_OIDC_AUDIENCE) and the refresher provider name."
+  value       = { for k, m in module.jfrog_platform_oidc : k => { github = m.github_oidc, cluster_provider = m.cluster_oidc_provider, groups = m.groups } }
 }
 
 # The environment token of this root directory; materialized STG/PROD copies set

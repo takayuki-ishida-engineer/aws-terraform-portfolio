@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "description": "Digest lock for the tools the workflow candidates run (pass 11). Each workflow pulls image@digest only; a tag is documentation. Digests were read anonymously from the publisher's official registry on 2026-12-12: the manifest index was fetched by tag, its sha256 equals Docker-Content-Digest, and a fetch by that digest returned the same bytes (except where noted). No digest is inferred or copied from a third party.",
+  "selection_rules": [
+    "cosign stays on the v2 line: policy-controller v0.13.1 (kubernetes/images.lock.json add-on entry) verifies legacy .sig and .att objects; cosign v3 defaults to the new bundle format stored as OCI referrers. Move to v3 only together with a policy-controller release that reads the new format.",
+    "Third-party GitHub actions are not used: credentials come from the GitHub OIDC token through cicd/github-actions/scripts (AWS STS, JFrog OIDC, GitHub App JWT), so no action commit SHA has to be trusted besides actions/checkout (repository pin 3d3c42e5aac5ba805825da76410c181273ba90b1 from .github/workflows).",
+    "Images run on linux/amd64 (ubuntu-24.04 hosted runners)."
+  ],
+  "tools": {
+    "cosign": {
+      "image": "ghcr.io/sigstore/cosign/cosign",
+      "tag": "v2.6.6",
+      "digest": "sha256:c0a27beac000421ab241a3e6e5a26e2abf4a1b33b984303f32712903a120b9d5",
+      "use": "binary extracted from /ko-app/cosign into $RUNNER_TEMP/bin",
+      "reason": "Highest v2 release tag in the official registry (v3.1.6 exists; see selection_rules)."
+    },
+    "cosign_v3": {
+      "image": "ghcr.io/sigstore/cosign/cosign",
+      "tag": "v3.1.6",
+      "digest": "sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769",
+      "use": "image-mirror workflow only: verify upstream signatures published as sigstore bundle v0.3 referrers (Istio, Flux, Strimzi, Dynatrace, OpenTelemetry eBPF; cicd/mirror/mirror-policy.json signature_format bundle). Never used to sign.",
+      "reason": "Highest v3 release tag found in the official registry on 2026-12-12 (tags v3.0.2 to v3.1.6 present, v3.1.7 and v3.2.x absent); the index was fetched by tag and again by digest with identical bytes."
+    },
+    "trivy": {
+      "image": "ghcr.io/aquasecurity/trivy",
+      "tag": "0.77.0",
+      "digest": "sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+      "use": "binary extracted from /usr/local/bin/trivy",
+      "reason": "Highest release tag; the same index digest is published on docker.io/aquasec/trivy."
+    },
+    "checkov": {
+      "image": "docker.io/bridgecrew/checkov",
+      "tag": "3.4.14",
+      "digest": "sha256:3f1d4443b31f76a125764803a786f1370a0fe84627d531e8890b7b5d35f73511",
+      "use": "docker run --network none with the repository mounted read-only",
+      "reason": "Highest release tag; equals the latest PyPI release (3.4.14). The image replaces the earlier pip requirements lock: its dependency set is fixed by the digest."
+    },
+    "skopeo": {
+      "image": "quay.io/skopeo/stable",
+      "tag": "v1.25.1",
+      "digest": "sha256:c5902f010284019d678d13c2b2b191a001681667702d27b2a26cd0413457992d",
+      "use": "docker run with the registry auth file mounted read-only",
+      "reason": "Highest release tag of the upstream image (replaces the unpinned Ubuntu archive package)."
+    },
+    "sonar-scanner": {
+      "image": "docker.io/sonarsource/sonar-scanner-cli",
+      "tag": "12.5.0.4351_8.5.0",
+      "digest": "sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84",
+      "use": "docker run with the repository mounted",
+      "reason": "Highest full version tag (single-platform linux/amd64 manifest)."
+    }
+  },
+  "application_base_images": {
+    "sample-api-runtime": {
+      "image": "gcr.io/distroless/java21-debian12",
+      "tag": "nonroot",
+      "digest": "sha256:7e37784d94dccbf5ccb195c73b295f5ad00cd266512dfbac12eb9c3c28f8077d",
+      "consumer": "apps/sample-api/Dockerfile RUNTIME_IMAGE build argument (repository variable APP_RUNTIME_IMAGE)"
+    },
+    "dbt-base": {
+      "image": "docker.io/library/python",
+      "tag": "3.12.16-slim-bookworm",
+      "digest": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+      "consumer": "images/dbt/Dockerfile DBT_BASE_IMAGE build argument (images/dbt/build-contract.json)",
+      "note": "Docker-Content-Digest matched the body; the second fetch by digest was rate limited, so byte identity of that fetch was not observed."
+    }
+  },
+  "runner_components": "aws (AWS CLI), jq, openssl, curl and docker are components of the GitHub-hosted ubuntu-24.04 runner image, not pinned here."
+}

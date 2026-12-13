@@ -126,6 +126,13 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     namespaces = allowed_namespaces(project, project_name)
     if workload_namespace not in namespaces:
         raise ValueError("workload namespace is not in allowed_workload_namespaces")
+    # Pass 11: only release units of cicd/promotion/apps.json, each in its own namespace
+    # (sample-api -> <project>-app, data-workloads -> <project>-data).
+    apps = json.loads((ROOT / "cicd/promotion/apps.json").read_text(encoding="utf-8"))["apps"]
+    if app not in apps or apps[app]["release_dir"] != RELEASE_DIR.format(app=app):
+        raise ValueError("app is not a release unit of cicd/promotion/apps.json")
+    if workload_namespace != project_name + "-" + apps[app]["namespace_suffix"]:
+        raise ValueError("workload namespace does not belong to app " + app)
     rendered_root = RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
     if not source_path.startswith(rendered_root):
         raise ValueError("source path must be the release lock's pre-rendered tree " + rendered_root)

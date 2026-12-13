@@ -1,0 +1,74 @@
+# Pre-implementation manifest (local branch asset, pass 11). Owner: protected bootstrap.
+# Selected instead of clusterimagepolicy.template.yaml when the Technology Selection
+# artifact_registry is jfrog_artifactory: exactly one of the two files is rendered for
+# an environment, so the ECR and Artifactory policies never both apply and the
+# no-overlap rule of clusterimagepolicy.template.yaml still holds.
+#
+# Same authorities as the ECR policy (the signing workflow, identity and attestations do
+# not depend on the registry; cosign stores signatures and attestations as OCI artifacts
+# in the same Artifactory repository). Only the image globs and the signature pull
+# credentials differ:
+# - application images: <host>/<project>-<env>-docker-local/<purpose>
+#   (infra/modules/artifactory_repositories local repository);
+# - mirrored upstream images: <host>/<project>-<env>-docker-mirror-local/<purpose>
+#   (mirror repository, written only by the image-mirror workflow).
+# policy-controller reads signatures with signaturePullSecrets: the dockerconfigjson
+# Secret ${artifactory_pull_secret} in the policy-controller namespace, refreshed with a
+# short-lived JFrog OIDC token by registry-pull-credentials.template.yaml (no static
+# Artifactory token in the cluster).
+#
+# Inputs (environment values, never guessed):
+#   ${artifactory_host}      Artifactory Docker host (for example <name>.jfrog.io)
+#   ${github_repository}     <owner>/<repository> of the reviewed source repository
+#   ${artifactory_pull_secret}  name of the refreshed pull Secret
+---
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: "${project}-signed-application-images"
+spec:
+  images:
+    - glob: "${artifactory_host}/${project}-${environment}-docker-local/synthetic-app*"
+    - glob: "${artifactory_host}/${project}-${environment}-docker-local/dbt*"
+  mode: enforce
+  authorities:
+    - name: github-actions-image-workflow
+      source:
+        - signaturePullSecrets:
+            - name: "${artifactory_pull_secret}"
+      keyless:
+        url: https://fulcio.sigstore.dev
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-supply-chain\\.yml@refs/heads/main$"
+      ctlog:
+        url: https://rekor.sigstore.dev
+      attestations:
+        - name: sbom-cyclonedx
+          predicateType: https://cyclonedx.org/bom
+        - name: vulnerability-scan
+          predicateType: https://cosign.sigstore.dev/attestation/vuln/v1
+---
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: "${project}-mirrored-mesh-images"
+spec:
+  images:
+    - glob: "${artifactory_host}/${project}-${environment}-docker-mirror-local/istio-proxy*"
+  mode: enforce
+  authorities:
+    - name: github-actions-image-mirror
+      source:
+        - signaturePullSecrets:
+            - name: "${artifactory_pull_secret}"
+      keyless:
+        url: https://fulcio.sigstore.dev
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-mirror\\.yml@refs/heads/main$"
+      ctlog:
+        url: https://rekor.sigstore.dev
+      attestations:
+        - name: mirror-provenance
+          predicateType: "https://github.com/${github_repository}/cicd/attestations/image-mirror/v1"

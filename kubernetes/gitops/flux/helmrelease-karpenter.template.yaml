@@ -2,18 +2,27 @@
 # Karpenter controller from the OCIRepository source with the reviewed values files
 # (kubernetes/gitops/karpenter/values-controller.template.yaml rendered into the
 # ConfigMap below by the environment renderer).
+#
+# Pass 11 (multi-tenancy lockdown, values.template.yaml): --no-cross-namespace-refs
+# refuses a chartRef or valuesFrom in another namespace, so the HelmRelease lives in
+# flux-system next to its OCIRepository and the karpenter-values ConfigMap and installs
+# into kube-system through targetNamespace/storageNamespace. Karpenter is a
+# cluster-scoped platform add-on (CRDs, ClusterRoles, webhooks): it runs as the
+# helm-controller ServiceAccount (bootstrap owner), never as a workload reconciler.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: karpenter
-  namespace: kube-system
+  namespace: flux-system
 spec:
   interval: 30m
   releaseName: karpenter
+  targetNamespace: kube-system
+  storageNamespace: kube-system
+  serviceAccountName: helm-controller
   chartRef:
     kind: OCIRepository
     name: karpenter
-    namespace: flux-system
   install:
     crds: CreateReplace
   upgrade:

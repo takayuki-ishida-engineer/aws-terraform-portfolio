@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "description": "Approved-mirror policy for third-party images (R5: official signature or an Owner-approved mirror exception). Keyed by upstream repository. The image-mirror workflow candidate copies an image only when its entry has allowed=true and the upstream signature verifies exactly as written here; every other image is refused (fail closed). An entry with allowed=false changes only through a recorded Owner decision (owner_decision), never on this branch.",
+  "inventories": [
+    "kubernetes/images.lock.json",
+    "docs/preimplementation/ci-patches/0014-addon-image-lock.patch (candidate additions to kubernetes/images.lock.json)",
+    "kubernetes/gitops/pins.preimplementation.json"
+  ],
+  "verifiers": {
+    "legacy": {
+      "tool": "cosign",
+      "lock": "cicd/tool-images.lock.json tools.cosign (v2.6.6)",
+      "reads": "sha256-<digest>.sig tag"
+    },
+    "bundle": {
+      "tool": "cosign",
+      "lock": "cicd/tool-images.lock.json tools.cosign_v3 (v3.1.6)",
+      "flags": [
+        "--new-bundle-format"
+      ],
+      "reads": "sigstore bundle v0.3 referrers (OCI referrers API or the sha256-<digest> referrers tag)"
+    }
+  },
+  "evidence": "cicd/mirror/upstream-signatures.evidence.json",
+  "verification_status": "NOT_VERIFIED: entries are taken from anonymous registry reads (certificate SAN and issuer read, no cryptographic verification) and the publishers' documentation; cosign runs only in the mirror workflow, which is not adopted.",
+  "images": {
+    "docker.io/istio/pilot": {
+      "mode": "publisher_key",
+      "signature_format": "bundle",
+      "key_url": "https://istio.io/misc/istio-key-v2.pub",
+      "publisher_documentation": "https://istio.io/latest/docs/ops/best-practices/image-signing-validation/",
+      "extra_verify_flags": [],
+      "transparency_log_checked": true,
+      "allowed": true
+    },
+    "docker.io/istio/proxyv2": {
+      "mode": "publisher_key",
+      "signature_format": "bundle",
+      "key_url": "https://istio.io/misc/istio-key-v2.pub",
+      "publisher_documentation": "https://istio.io/latest/docs/ops/best-practices/image-signing-validation/",
+      "extra_verify_flags": [],
+      "transparency_log_checked": true,
+      "allowed": true
+    },
+    "docker.io/istio/install-cni": {
+      "mode": "publisher_key",
+      "signature_format": "bundle",
+      "key_url": "https://istio.io/misc/istio-key-v2.pub",
+      "publisher_documentation": "https://istio.io/latest/docs/ops/best-practices/image-signing-validation/",
+      "extra_verify_flags": [],
+      "transparency_log_checked": true,
+      "allowed": true
+    },
+    "public.ecr.aws/eks/aws-load-balancer-controller": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "quay.io/jetstack/cert-manager-controller": {
+      "mode": "publisher_key",
+      "signature_format": "legacy",
+      "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
+      "extra_verify_flags": [
+        "--signature-digest-algorithm",
+        "sha512",
+        "--insecure-ignore-tlog"
+      ],
+      "transparency_log_checked": false,
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "publisher_verification_skips_transparency_log_owner_decision_required"
+    },
+    "quay.io/jetstack/cert-manager-webhook": {
+      "mode": "publisher_key",
+      "signature_format": "legacy",
+      "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
+      "extra_verify_flags": [
+        "--signature-digest-algorithm",
+        "sha512",
+        "--insecure-ignore-tlog"
+      ],
+      "transparency_log_checked": false,
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "publisher_verification_skips_transparency_log_owner_decision_required"
+    },
+    "quay.io/jetstack/cert-manager-cainjector": {
+      "mode": "publisher_key",
+      "signature_format": "legacy",
+      "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
+      "extra_verify_flags": [
+        "--signature-digest-algorithm",
+        "sha512",
+        "--insecure-ignore-tlog"
+      ],
+      "transparency_log_checked": false,
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "publisher_verification_skips_transparency_log_owner_decision_required"
+    },
+    "quay.io/jetstack/cert-manager-acmesolver": {
+      "mode": "publisher_key",
+      "signature_format": "legacy",
+      "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
+      "extra_verify_flags": [
+        "--signature-digest-algorithm",
+        "sha512",
+        "--insecure-ignore-tlog"
+      ],
+      "transparency_log_checked": false,
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "publisher_verification_skips_transparency_log_owner_decision_required"
+    },
+    "quay.io/jetstack/cert-manager-approver-policy": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "https://github.com/cert-manager/approver-policy/.github/workflows/release.yaml@refs/tags/v0.29.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "ghcr.io/sigstore/policy-controller/policy-controller": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "https://github.com/sigstore/policy-controller/.github/workflows/release.yaml@refs/tags/v0.13.1",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "docker.io/hashicorp/vault": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "docker.io/hashicorp/vault-secrets-operator": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "registry.k8s.io/csi-secrets-store/driver": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "registry.k8s.io/csi-secrets-store/driver-crds": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "registry.k8s.io/sig-storage/csi-node-driver-registrar": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "registry.k8s.io/sig-storage/livenessprobe": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "registry.k8s.io/ingress-nginx/kube-webhook-certgen": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "registry.k8s.io/kube-state-metrics/kube-state-metrics": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "public.ecr.aws/aws-secrets-manager/secrets-store-csi-driver-provider-aws": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "registry.datadoghq.com/operator": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "quay.io/strimzi/operator": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/strimzi/strimzi-kafka-operator/.github/workflows/cve-rebuild.yml@refs/heads/release-1.3.x",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "docker.elastic.co/eck/eck-operator": {
+      "mode": "publisher_key_unconfirmed",
+      "allowed": false,
+      "owner_decision": null,
+      "note": "legacy cosign signature without certificate (key-based); Elastic's verification key was not confirmed in pass 11",
+      "refusal": "signature_present_but_publisher_key_not_confirmed_from_official_documentation"
+    },
+    "public.ecr.aws/dynatrace/dynatrace-operator": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/Dynatrace/dynatrace-operator/.github/workflows/release.yaml@refs/tags/v1.11.1",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "public.ecr.aws/karpenter/controller": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "https://github.com/aws/karpenter-provider-aws/.github/workflows/release.yaml@refs/tags/v1.15.4",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "ghcr.io/fluxcd/flux-cli": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/fluxcd/flux2/.github/workflows/release.yaml@refs/tags/v2.10.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "ghcr.io/fluxcd/source-controller": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/fluxcd/gha-workflows/.github/workflows/controller-release.yaml@refs/tags/v0.17.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "ghcr.io/fluxcd/kustomize-controller": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/fluxcd/gha-workflows/.github/workflows/controller-release.yaml@refs/tags/v0.17.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "ghcr.io/fluxcd/helm-controller": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/fluxcd/gha-workflows/.github/workflows/controller-release.yaml@refs/tags/v0.17.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "ghcr.io/fluxcd/notification-controller": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/fluxcd/gha-workflows/.github/workflows/controller-release.yaml@refs/tags/v0.17.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "docker.io/newrelic/infrastructure-bundle": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "docker.io/newrelic/k8s-events-forwarder": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "docker.io/newrelic/k8s-metadata-injection": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "docker.io/newrelic/nri-kube-events": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "docker.io/newrelic/nri-kubernetes": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "docker.io/solarwinds/solarwinds-otel-collector": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument": {
+      "mode": "keyless",
+      "signature_format": "bundle",
+      "certificate_identity": "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/.github/workflows/publish_dockerhub_main.yml@refs/tags/v0.9.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "public.ecr.aws/sumologic/busybox": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "public.ecr.aws/sumologic/kube-state-metrics": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "krel-trust@k8s-releng-prod.iam.gserviceaccount.com",
+      "certificate_oidc_issuer": "https://accounts.google.com",
+      "publisher_documentation": "https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/",
+      "allowed": true
+    },
+    "public.ecr.aws/sumologic/kubernetes-setup": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "public.ecr.aws/sumologic/node-exporter": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "public.ecr.aws/sumologic/opentelemetry-operator": {
+      "mode": "keyless",
+      "signature_format": "legacy",
+      "certificate_identity": "https://github.com/open-telemetry/opentelemetry-operator/.github/workflows/publish-images.yaml@refs/tags/v0.162.0",
+      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+      "publisher_documentation": null,
+      "allowed": true
+    },
+    "public.ecr.aws/sumologic/sumologic-otel-collector": {
+      "mode": "none_found",
+      "allowed": false,
+      "owner_decision": null,
+      "refusal": "no_publisher_signature_found_owner_approved_exception_required"
+    },
+    "quay.io/signalfx/splunk-otel-collector": {
+      "mode": "publisher_key_unconfirmed",
+      "allowed": false,
+      "owner_decision": null,
+      "note": "legacy cosign signature without certificate (key-based); Splunk's verification key was not confirmed in pass 11",
+      "refusal": "signature_present_but_publisher_key_not_confirmed_from_official_documentation"
+    },
+    "registry.access.redhat.com/ubi9/ubi": {
+      "mode": "publisher_key_unconfirmed",
+      "allowed": false,
+      "owner_decision": null,
+      "note": "legacy cosign signature without certificate (key-based); Red Hat's verification key was not confirmed in pass 11",
+      "refusal": "signature_present_but_publisher_key_not_confirmed_from_official_documentation"
+    }
+  }
+}

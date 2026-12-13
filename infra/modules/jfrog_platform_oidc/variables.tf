@@ -1,0 +1,77 @@
+variable "name_prefix" {
+  description = "Required <project>-<env> prefix of groups, permissions, OIDC providers and identity mappings."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,18}[a-z0-9]$", var.name_prefix))
+    error_message = "name_prefix must be 2-20 lowercase letters, digits or hyphens."
+  }
+}
+
+variable "environment" {
+  description = "Required environment token (dev, stg or prod). Builds and mirrors write only in their own environment; publishing (a new build) is DEV only."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = contains(["dev", "stg", "prod"], var.environment)
+    error_message = "environment must be dev, stg or prod."
+  }
+}
+
+variable "github_repository" {
+  description = "Required <owner>/<repository> whose workflows may exchange GitHub OIDC tokens. The owner is the JFrog GitHub OIDC organization."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}$", var.github_repository))
+    error_message = "github_repository must be <owner>/<repository>."
+  }
+}
+
+variable "repository_keys" {
+  description = "Required Artifactory repository keys of this environment (artifactory_repositories output repository_keys): local (application images), mirror (mirrored upstream images)."
+  type = object({
+    local  = string
+    mirror = string
+  })
+  nullable = false
+  validation {
+    condition     = alltrue([for k in [var.repository_keys.local, var.repository_keys.mirror] : can(regex("^[a-z][a-z0-9-]{1,62}$", k))])
+    error_message = "repository keys must be lowercase Artifactory repository keys."
+  }
+}
+
+variable "cluster_oidc" {
+  description = "Optional EKS cluster OIDC issuer for the in-cluster pull-secret refresher (kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml). null = no cluster identity (ECR pulls or no cluster yet)."
+  type = object({
+    issuer_url = string
+    audience   = string
+    subject    = string
+  })
+  default = null
+  validation {
+    condition = var.cluster_oidc == null || (
+      can(regex("^https://oidc\\.eks\\.ca-central-1\\.amazonaws\\.com/id/[A-F0-9]{32}$", var.cluster_oidc.issuer_url)) &&
+      can(regex("^[a-z0-9][a-z0-9.-]{2,62}$", var.cluster_oidc.audience)) &&
+      can(regex("^system:serviceaccount:[a-z0-9-]{1,63}:[a-z0-9-]{1,63}$", var.cluster_oidc.subject))
+    )
+    error_message = "cluster_oidc needs the EKS issuer URL of ca-central-1, a DNS-like audience and an exact system:serviceaccount subject."
+  }
+}
+
+variable "token_lifetimes" {
+  description = "Access-token lifetimes in seconds per identity. Publish and mirror jobs (build, scan, push, sign) must finish within one token; the read identities refresh."
+  type = object({
+    publish = optional(number, 3600)
+    mirror  = optional(number, 3600)
+    promote = optional(number, 1800)
+    read    = optional(number, 900)
+    cluster = optional(number, 3600)
+  })
+  default  = {}
+  nullable = false
+  validation {
+    condition     = alltrue([for v in values(var.token_lifetimes) : v >= 300 && v <= 3600 && floor(v) == v])
+    error_message = "token lifetimes must be whole seconds from 300 to 3600 (no long-lived tokens)."
+  }
+}

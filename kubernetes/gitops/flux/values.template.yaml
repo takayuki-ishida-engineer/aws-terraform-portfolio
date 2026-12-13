@@ -6,6 +6,20 @@
 # notification controllers are needed; image automation and reflection would write to
 # Git and are disabled. The CLI image runs the chart's pre-install check job.
 installCRDs: true
+# Pass 11: multi-tenancy lockdown, the C3 equivalent for Flux (chart 2.20.0 keys,
+# templates/kustomize-controller.yaml and helm-controller.yaml). enabled adds
+# --no-cross-namespace-refs=true and --default-service-account to both controllers:
+# a Kustomization or HelmRelease without spec.serviceAccountName impersonates
+# "flux-unprivileged", which does not exist and has no binding, so it can apply
+# nothing (fail closed). privileged stays true: the controllers keep the chart's
+# cluster-admin binding, used only by the platform Kustomizations that name
+# serviceAccountName: kustomize-controller (bootstrap owner). Workload Kustomizations
+# impersonate the per-namespace reconcilers from
+# scripts/platform-bootstrap/render_flux_tenancy.py.
+multitenancy:
+  enabled: true
+  defaultServiceAccount: flux-unprivileged
+  privileged: true
 cli:
   image: ghcr.io/fluxcd/flux-cli
   tag: "sha256:1a5178b1770052d6e88ab1c7c8434c5ac9bca8a8ab984dcaf6b9df31814ce9f2" # v2.10.0

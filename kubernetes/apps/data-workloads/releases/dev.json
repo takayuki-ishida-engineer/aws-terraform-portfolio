@@ -1,0 +1,11 @@
+{
+  "schema": "data-workloads-release/v1",
+  "status": "NOT_RELEASED",
+  "environment": "dev",
+  "registry": "ecr",
+  "purpose": "dbt",
+  "image": null,
+  "promoted_from": null,
+  "source": null,
+  "history": []
+}

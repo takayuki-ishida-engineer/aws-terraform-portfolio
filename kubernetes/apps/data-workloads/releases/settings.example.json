@@ -1,0 +1,10 @@
+{
+  "project": "project",
+  "environment": "dev",
+  "aws_region": "ca-central-1",
+  "vpc_cidr": "10.0.0.0/16",
+  "redshift_workgroup_endpoint": "project-dev-rss-wg.000000000000.ca-central-1.redshift-serverless.amazonaws.com",
+  "redshift_database": "warehouse",
+  "dbt_schema": "analytics",
+  "dbt_schedule": "30 3 * * *"
+}

@@ -16,6 +16,12 @@ metadata:
   name: ${project}-application
   namespace: ${project}-app
 automountServiceAccountToken: false
+# Pass 11 (artifact_registry selection): kubelet pull credentials. The Secret always
+# exists (kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml):
+# empty for ECR (nodes pull with their IAM role) and refreshed with a short-lived JFrog
+# OIDC token for Artifactory.
+imagePullSecrets:
+  - name: ${project}-registry-pull
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

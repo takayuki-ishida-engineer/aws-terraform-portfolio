@@ -1,38 +1,50 @@
-# Pre-implementation workflow CANDIDATE (pass 10, local branch asset). Not active: it
-# lives outside .github/workflows, never runs, and adopting it is a CI change (high-risk,
-# Full CI required, separate Owner decision). Nothing in this pass runs it, creates its
-# GitHub App, or opens a release pull request.
+# Pre-implementation workflow CANDIDATE (pass 10, pass 11; local branch asset). Not
+# active: it lives outside .github/workflows, never runs, and adopting it is a CI change
+# (high-risk, Full CI required, separate Owner decision). Nothing in this pass runs it,
+# creates its GitHub App, or opens a release pull request.
 #
-# The only writer of the environment release locks
-# (kubernetes/apps/sample-api/releases/<env>.json) and of the Argo CD pre-rendered tree
-# (releases/rendered/<env>/). Build and promotion jobs never write the repository.
+# The only writer of the environment release locks of every release unit in
+# cicd/promotion/apps.json (sample-api: kubernetes/apps/sample-api/releases,
+# data-workloads (dbt): kubernetes/apps/data-workloads/releases) and of their derived
+# trees: releases/rendered/<env>/ (Argo CD pre-rendered source) and
+# releases/generated/<env>/ (Flux substitutions ConfigMap, pass 11). Build and
+# promotion jobs never write the repository.
 #
 # Chain: image-supply-chain (DEV build, sign, attest) or its promote job (STG/PROD copy
 # of the same digest) -> this workflow records the digest (or rolls back to an approved
 # one) on a new branch and opens a pull request -> required CI, independent review,
 # Branch Protection and the Owner's approval -> squash merge -> Argo CD manual sync of
-# the reviewed commit (AppProject "workloads": no automated sync).
+# the reviewed commit (AppProject "workloads": no automated sync) or Flux reconciliation
+# of <project>-<app>-release and the workload Kustomization (impersonated reconcilers).
 #
 # Controls:
-# - main only; GitHub environment release-<env> with required reviewers;
-#   concurrency release-lock-<env> (one writer per environment, queued, never cancelled).
+# - main only; GitHub environment release-<env> with required reviewers; concurrency
+#   release-lock-<app>-<env> (one writer per application and environment, queued, never
+#   cancelled).
 # - The default GITHUB_TOKEN stays read-only. The branch push and the pull request use a
 #   GitHub App installation token limited to this repository with contents:write and
-#   pull-requests:write (a GITHUB_TOKEN pull request would not trigger the required CI).
-#   The App and its private key are external dependencies, not created here.
-# - File allowlist: release_lock.py check-paths refuses any staged path other than
-#   releases/<env>.json and releases/rendered/<env>/**.yaml.
+#   pull_requests:write (scripts/github-app-token.sh; a GITHUB_TOKEN pull request would
+#   not trigger the required CI). The App and its signing key are external
+#   dependencies, not created here.
+# - File allowlist: release_lock.py check-paths refuses any staged path other than the
+#   application's releases/<env>.json, releases/rendered/<env>/** and
+#   releases/generated/<env>/**.
 # - Rollback only to a digest already released in that environment (release_lock.py
 #   rollback); STG/PROD rollback targets must still be released in the lower environment.
-# - The digest's signature is verified with the admission identity before it is recorded.
+# - The digest's signature and both attestations are verified with the admission
+#   identity before anything is staged (ECR or Artifactory, read-only credentials).
 # - No direct main update, no merge, no auto-merge, no force push.
-#
-# REQUIRED_SHA_PIN / REQUIRED_VERSION_PIN mark pins that are filled at adoption.
+# - Pass 11: no third-party action; Cosign from cicd/tool-images.lock.json by digest.
 name: Release lock (candidate)
 
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: "Release unit (cicd/promotion/apps.json)"
+        required: true
+        type: choice
+        options: [sample-api, data-workloads]
       environment:
         description: "Environment whose release lock changes"
         required: true
@@ -44,7 +56,7 @@ on:
         type: choice
         options: [release, rollback]
       image_ref:
-        description: "release: digest reference in this environment's repository"
+        description: "release: digest reference in this environment's repository (ECR or Artifactory)"
         required: false
         default: ""
         type: string
@@ -63,14 +75,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-lock-${{ inputs.environment }}
+  group: release-lock-${{ inputs.app }}-${{ inputs.environment }}
   cancel-in-progress: false
 
 env:
-  COSIGN_VERSION: "REQUIRED_VERSION_PIN"
   SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-supply-chain.yml@refs/heads/main
   SIGNER_ISSUER: https://token.actions.githubusercontent.com
-  LOCK_DIR: kubernetes/apps/sample-api/releases
 
 jobs:
   write-release-lock:
@@ -86,33 +96,36 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Validate inputs
+      - name: Validate inputs and resolve the release unit
         env:
+          APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
           ACTION: ${{ inputs.action }}
           IMAGE_REF: ${{ inputs.image_ref }}
           DIGEST: ${{ inputs.digest }}
           GIT_COMMIT: ${{ inputs.git_commit }}
         run: |
+          lock_dir="$(jq -er --arg a "${APP}" '.apps[$a].release_dir' cicd/promotion/apps.json)"
+          app_dir="$(jq -er --arg a "${APP}" '.apps[$a].app_dir' cicd/promotion/apps.json)"
+          echo "LOCK_DIR=${lock_dir}" >> "${GITHUB_ENV}"
+          echo "APP_DIR=${app_dir}" >> "${GITHUB_ENV}"
           if [[ "${ACTION}" == "release" ]]; then
-            [[ "${IMAGE_REF}" =~ ^[0-9]{12}\.dkr\.ecr\.ca-central-1\.amazonaws\.com/[a-z0-9-]+-${TARGET_ENVIRONMENT}-ecr-[a-z0-9-]+@sha256:[0-9a-f]{64}$ ]] \
-              || { echo "image_ref must be a digest reference in the ${TARGET_ENVIRONMENT} repository"; exit 1; }
+            python3 -I - "${IMAGE_REF}" "${APP}" "${TARGET_ENVIRONMENT}" <<'PY'
+          import sys
+          sys.path.insert(0, "cicd/promotion")
+          import release_lock
+          ref, app, env = sys.argv[1:4]
+          registry, m = release_lock.parse_ref(ref)
+          if m["environment"] != env or m["purpose"] != release_lock.app_config(app)["image_purpose"]:
+              sys.exit("image_ref must be a digest reference of " + app + " in the " + env + " repository")
+          PY
             if [[ "${TARGET_ENVIRONMENT}" == "dev" ]]; then [[ "${GIT_COMMIT}" =~ ^[0-9a-f]{40}$ ]] || { echo "git_commit required"; exit 1; }; fi
           else
             [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "digest invalid"; exit 1; }
           fi
-      - name: Install Cosign (pinned, checksum verified)
-        uses: sigstore/cosign-installer@REQUIRED_SHA_PIN
-        with:
-          cosign-release: v${{ env.COSIGN_VERSION }}
-      - name: Configure AWS credentials (GitHub OIDC, read-only verify role)
-        uses: aws-actions/configure-aws-credentials@REQUIRED_SHA_PIN
-        with:
-          role-to-assume: ${{ vars.ECR_RELEASE_VERIFY_ROLE_ARN }}
-          aws-region: ca-central-1
-          role-session-name: release-lock-verify
       - name: Record or roll back (offline tool), validate the chain
         env:
+          APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
           ACTION: ${{ inputs.action }}
           IMAGE_REF: ${{ inputs.image_ref }}
@@ -120,71 +133,104 @@ jobs:
           GIT_COMMIT: ${{ inputs.git_commit }}
         run: |
           if [[ "${ACTION}" == "release" ]]; then
-            python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" record \
+            python3 -I cicd/promotion/release_lock.py --app "${APP}" record \
               --environment "${TARGET_ENVIRONMENT}" --image-ref "${IMAGE_REF}" \
               --git-commit "${GIT_COMMIT}" --signature-identity "${SIGNER_IDENTITY}" > /dev/null
           else
-            python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" rollback \
+            python3 -I cicd/promotion/release_lock.py --app "${APP}" rollback \
               --environment "${TARGET_ENVIRONMENT}" --digest "${DIGEST}" > /dev/null
           fi
-          python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" validate
+          python3 -I cicd/promotion/release_lock.py --app "${APP}" validate
+      - name: Install Cosign (image digest from cicd/tool-images.lock.json)
+        run: bash cicd/github-actions/scripts/tools.sh install cosign
+      - name: Read-only registry credentials (GitHub OIDC)
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          ECR_RELEASE_VERIFY_ROLE_ARN: ${{ vars.ECR_RELEASE_VERIFY_ROLE_ARN }}
+          ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
+          JFROG_OIDC_PROVIDER: ${{ vars.JFROG_OIDC_PROVIDER }}
+          JFROG_OIDC_AUDIENCE: ${{ vars.JFROG_OIDC_AUDIENCE }}
+        run: |
+          ref="$(jq -er .image.ref "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          registry="${ref%%/*}"
+          if [[ "$(jq -er .registry "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")" == "ecr" ]]; then
+            bash cicd/github-actions/scripts/oidc.sh aws "${ECR_RELEASE_VERIFY_ROLE_ARN}" release-lock-verify
+            echo "REGISTRY_KIND=ecr" >> "${GITHUB_ENV}"
+          else
+            [[ "${registry}" == "${ARTIFACTORY_HOST}" ]] || { echo "lock image is not on the configured Artifactory host"; exit 1; }
+            # Read identity mapping of the release-<env> environment (read on the
+            # environment's docker-local repository only; jfrog_platform_oidc).
+            bash cicd/github-actions/scripts/oidc.sh jfrog "https://${ARTIFACTORY_HOST}" "${JFROG_OIDC_PROVIDER}" "${JFROG_OIDC_AUDIENCE}"
+            echo "REGISTRY_KIND=artifactory" >> "${GITHUB_ENV}"
+          fi
+          echo "LOCK_REGISTRY=${registry}" >> "${GITHUB_ENV}"
       - name: Verify the released digest's signature and attestations
         env:
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          ref="$(jq -r .image.ref "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
-          registry="${ref%%/*}"
-          aws ecr get-login-password --region ca-central-1 | cosign login "${registry}" --username AWS --password-stdin
+          bash cicd/github-actions/scripts/oidc.sh registry-login "${REGISTRY_KIND}" "${LOCK_REGISTRY}"
+          ref="$(jq -er .image.ref "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          export DOCKER_CONFIG="${RUNNER_TEMP}/docker-config"
           cosign verify --certificate-identity "${SIGNER_IDENTITY}" --certificate-oidc-issuer "${SIGNER_ISSUER}" "${ref}" > /dev/null
           for type in cyclonedx vuln; do
             cosign verify-attestation --type "${type}" --certificate-identity "${SIGNER_IDENTITY}" \
               --certificate-oidc-issuer "${SIGNER_ISSUER}" "${ref}" > /dev/null
           done
-      - name: Pre-render the Argo CD tree from the lock
+          rm -rf "${RUNNER_TEMP}/registry-auth.json" "${RUNNER_TEMP}/docker-config"
+      - name: Render the Argo CD tree and generate the Flux tree from the lock
         env:
+          APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
-          # Reviewed non-secret settings (settings.example.json keys), per environment.
+          # Reviewed non-secret settings (settings_required of apps.json), per
+          # application and environment: repository variable RELEASE_SETTINGS_JSON of the
+          # release-<env> environment, an object keyed by application.
           RELEASE_SETTINGS_JSON: ${{ vars.RELEASE_SETTINGS_JSON }}
           RELEASE_DATABASE: ${{ vars.RELEASE_DATABASE }}
         run: |
-          settings="$(mktemp)"; printf '%s' "${RELEASE_SETTINGS_JSON}" > "${settings}"
-          rm -rf "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}"
-          database=(); [[ "${RELEASE_DATABASE}" == "true" ]] && database=(--database)
-          python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" render \
+          settings="$(mktemp)"
+          jq -e --arg a "${APP}" '.[$a]' <<<"${RELEASE_SETTINGS_JSON}" > "${settings}" || { echo "no settings for ${APP}"; exit 1; }
+          database=(); [[ "${APP}" == "sample-api" && "${RELEASE_DATABASE}" == "true" ]] && database=(--database)
+          rm -rf "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" "${LOCK_DIR}/generated/${TARGET_ENVIRONMENT}"
+          python3 -I cicd/promotion/release_lock.py --app "${APP}" render \
             --environment "${TARGET_ENVIRONMENT}" --settings "${settings}" "${database[@]}" \
             --out "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" > /dev/null
+          python3 -I cicd/promotion/release_lock.py --app "${APP}" generate \
+            --environment "${TARGET_ENVIRONMENT}" --settings "${settings}" "${database[@]}" \
+            --out "${LOCK_DIR}/generated/${TARGET_ENVIRONMENT}" > /dev/null
           rm -f "${settings}"
       - name: Stage exactly the allowed paths
         env:
+          APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          git add -- "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json" "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}"
+          git add -- "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json" "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" "${LOCK_DIR}/generated/${TARGET_ENVIRONMENT}"
           mapfile -t changed < <(git diff --cached --name-only)
-          python3 -I cicd/promotion/release_lock.py --lock-dir "${LOCK_DIR}" check-paths \
+          python3 -I cicd/promotion/release_lock.py --app "${APP}" check-paths \
             --environment "${TARGET_ENVIRONMENT}" "${changed[@]}"
           [[ -z "$(git status --porcelain --untracked-files=all | grep -v '^[AM] ')" ]] || { echo "unexpected working tree change"; exit 1; }
       - name: GitHub App token (this repository; contents and pull requests write)
-        id: app-token
-        uses: actions/create-github-app-token@REQUIRED_SHA_PIN
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write
-          permission-pull-requests: write
+        env:
+          RELEASE_APP_CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          RELEASE_APP_SIGNING_KEY: ${{ secrets.RELEASE_APP_SIGNING_KEY }}
+        run: bash cicd/github-actions/scripts/github-app-token.sh
       - name: Commit to a new release branch and open a pull request (never merge)
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
           ACTION: ${{ inputs.action }}
         run: |
-          digest="$(jq -r .image.digest "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
-          branch="release/${TARGET_ENVIRONMENT}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          digest="$(jq -er .image.digest "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          branch="release/${APP}/${TARGET_ENVIRONMENT}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git config user.name "release-lock[bot]"
           git config user.email "release-lock@users.noreply.github.com"
           git switch -c "${branch}"
-          git commit -m "release(${TARGET_ENVIRONMENT}): ${ACTION} ${digest}"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}:${branch}"
-          gh api "repos/${GITHUB_REPOSITORY}/pulls" -f base=main -f head="${branch}" \
-            -f title="release(${TARGET_ENVIRONMENT}): ${ACTION} ${digest}" \
-            -f body="Release lock change by ${GITHUB_WORKFLOW} run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}. Paths limited by release_lock.py check-paths. Merge only after required CI, independent review and Owner approval." > /dev/null
+          git commit -m "release(${APP}/${TARGET_ENVIRONMENT}): ${ACTION} ${digest}"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)" \
+            push "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${branch}:refs/heads/${branch}"
+          jq -n --arg head "${branch}" --arg title "release(${APP}/${TARGET_ENVIRONMENT}): ${ACTION} ${digest}" \
+            --arg body "Release lock change by ${GITHUB_WORKFLOW} run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}. Paths limited by release_lock.py check-paths. Merge only after required CI, independent review and Owner approval." \
+            '{base:"main", head:$head, title:$title, body:$body}' \
+          | curl --fail --silent --show-error --proto '=https' --tlsv1.2 -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" --data @- \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls" > /dev/null

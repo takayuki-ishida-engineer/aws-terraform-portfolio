@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "description": "Build contract for images/dbt/Dockerfile (pass 11). The Dockerfile is unchanged; this file supplies the inputs it leaves to the approved build contract. The image is built only by the image-supply-chain workflow candidate (image_purpose dbt).",
+  "base_image": {
+    "build_arg": "DBT_BASE_IMAGE",
+    "reference": "docker.io/library/python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "reason": "Official Python image, highest 3.12 slim-bookworm tag on 2026-12-12. dbt-redshift 1.11.2 requires Python >= 3.10; 3.12 has wheels for every locked package (binary-only resolution succeeded)."
+  },
+  "requirements": {
+    "input": "images/dbt/requirements.in",
+    "lock": "images/dbt/requirements.lock",
+    "generator": "uv 0.13.15: uv pip compile requirements.in --python-version 3.12 --python-platform x86_64-unknown-linux-gnu --generate-hashes --only-binary :all:",
+    "reason": "The Dockerfile installs with --require-hashes --no-index under RUN --network=none, so every package must be a published wheel whose hash is in the lock. A wheel built from an sdist in CI would not match the published hashes. Binary-only resolution selects dbt-core 1.12.0 and dbt-core-experimental-parser 2.0.0a4 (a pre-release pulled in by dbt-core 1.12.0); a resolution that allows sdists would select dbt-core 1.12.8. Re-generate when a later dbt-core publishes wheels for all its dependencies."
+  },
+  "wheelhouse": {
+    "path": "images/dbt/wheelhouse (build-time only, never committed)",
+    "command": "python3 -m pip --isolated download --require-hashes --only-binary=:all: --no-deps --dest /wheelhouse -r /lock/requirements.lock",
+    "runs_in": "the pinned DBT_BASE_IMAGE (docker run --rm, linux/amd64), so the downloader selects the wheels the installer accepts (same interpreter and platform tags)",
+    "script": "cicd/github-actions/scripts/build-image.sh data-workloads"
+  },
+  "project": {
+    "source": "data/dbt",
+    "copied_to": "images/dbt/project (build-time only, never committed)",
+    "excluded": ["data/dbt/m2a-artifact-contract.json", "target/", "logs/", "dbt_packages/", "profiles.yml"],
+    "reason": "The image carries models and dbt_project.yml only; connection settings come from the runtime (IAM auth to the Redshift private endpoint), never from a profiles file in the image."
+  },
+  "outputs": {
+    "repository": "<project>-dev-ecr-dbt (ECR) or <project>-dev-docker-local/dbt (Artifactory)",
+    "release_lock": "kubernetes/apps/data-workloads/releases/<env>.json"
+  }
+}

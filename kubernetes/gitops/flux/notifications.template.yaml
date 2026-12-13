@@ -38,6 +38,12 @@ spec:
       name: "${project}-app-release"
     - kind: Kustomization
       name: "${project}-app"
+    # Pass 11: dbt release and runtime, and every HelmRelease (now all in flux-system,
+    # including Karpenter, because of --no-cross-namespace-refs).
+    - kind: Kustomization
+      name: "${project}-data-release"
+    - kind: Kustomization
+      name: "${project}-data-workloads"
     - kind: HelmRelease
       name: "*"
 ---
@@ -55,5 +61,7 @@ spec:
   eventSources:
     - kind: Kustomization
       name: "${project}-app"
+    - kind: Kustomization
+      name: "${project}-data-workloads"
   inclusionList:
     - ".*Reconciliation finished.*"

@@ -11,9 +11,24 @@
 locals {
   keys = {
     local   = "${var.name_prefix}-docker-local"
+    mirror  = "${var.name_prefix}-docker-mirror-local"
     remote  = "${var.name_prefix}-docker-remote"
     virtual = "${var.name_prefix}-docker"
   }
+}
+
+# Pass 11: mirrored third-party images (image-mirror workflow candidate; written only by
+# the JFrog mirror identity of infra/modules/jfrog_platform_oidc). Kept apart from the
+# application repository so the admission policy globs never overlap
+# (kubernetes/platform-bootstrap/security/clusterimagepolicy-artifactory.template.yaml)
+# and application publishers cannot overwrite a mirrored image. Retention mirrors the
+# lock: each lock-pinned tag is one entry, so a small tag count per image is enough.
+resource "artifactory_local_docker_v2_repository" "mirror" {
+  key             = local.keys.mirror
+  description     = "Mirrored upstream images copied by digest (${var.name_prefix})"
+  tag_retention   = var.tag_retention
+  max_unique_tags = var.max_unique_tags
+  xray_index      = var.xray_index
 }
 
 resource "artifactory_local_docker_v2_repository" "images" {
@@ -35,6 +50,6 @@ resource "artifactory_remote_docker_repository" "upstream" {
 resource "artifactory_virtual_docker_repository" "resolve" {
   key                     = local.keys.virtual
   description             = "Local first, then the upstream cache"
-  repositories            = compact([artifactory_local_docker_v2_repository.images.key, try(artifactory_remote_docker_repository.upstream[0].key, "")])
+  repositories            = compact([artifactory_local_docker_v2_repository.images.key, artifactory_local_docker_v2_repository.mirror.key, try(artifactory_remote_docker_repository.upstream[0].key, "")])
   default_deployment_repo = artifactory_local_docker_v2_repository.images.key
 }

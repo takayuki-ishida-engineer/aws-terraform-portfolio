@@ -17,6 +17,11 @@ metadata:
   name: "${project}-dbt"
   namespace: "${project}-data"
 automountServiceAccountToken: false
+# Pass 11: pull credentials for the artifact_registry selection (empty Secret for ECR,
+# refreshed JFrog OIDC token for Artifactory); bootstrap-owned Secret
+# (kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml).
+imagePullSecrets:
+  - name: "${project}-registry-pull"
 ---
 # Non-secret connection profile. method: iam makes dbt-redshift request temporary
 # credentials for the Pod Identity role; the host is the workgroup endpoint reached
@@ -82,7 +87,9 @@ spec:
           containers:
             - name: dbt
               image: "${dbt_image}"
-              args: ["build", "--profiles-dir", "/etc/dbt", "--project-dir", "/app", "--fail-fast"]
+              # Pass 11: images/dbt/Dockerfile copies the project to /opt/warehouse (its
+              # WORKDIR); the pass 9 value /app did not exist in the image.
+              args: ["build", "--profiles-dir", "/etc/dbt", "--project-dir", "/opt/warehouse", "--fail-fast"]
               env:
                 - name: DBT_TARGET_PATH
                   value: /tmp/target

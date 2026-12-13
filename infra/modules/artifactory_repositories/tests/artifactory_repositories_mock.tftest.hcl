@@ -14,8 +14,12 @@ run "local_only" {
     error_message = "Without an upstream URL only the local repository is created."
   }
   assert {
-    condition     = tolist(artifactory_virtual_docker_repository.resolve.repositories) == tolist(["test-dev-docker-local"]) && artifactory_virtual_docker_repository.resolve.default_deployment_repo == "test-dev-docker-local"
-    error_message = "The virtual repository resolves and deploys to the local repository."
+    condition     = tolist(artifactory_virtual_docker_repository.resolve.repositories) == tolist(["test-dev-docker-local", "test-dev-docker-mirror-local"]) && artifactory_virtual_docker_repository.resolve.default_deployment_repo == "test-dev-docker-local"
+    error_message = "The virtual repository resolves the local and mirror repositories and deploys to the local repository."
+  }
+  assert {
+    condition     = artifactory_local_docker_v2_repository.mirror.key == "test-dev-docker-mirror-local" && output.repository_keys.mirror == "test-dev-docker-mirror-local"
+    error_message = "Pass 11: mirrored upstream images have their own local repository."
   }
   assert {
     condition     = output.repository_keys.remote == null && output.repository_keys.virtual == "test-dev-docker"
@@ -34,8 +38,8 @@ run "with_upstream_cache" {
     error_message = "The remote repository caches the upstream registry."
   }
   assert {
-    condition     = tolist(artifactory_virtual_docker_repository.resolve.repositories) == tolist(["test-dev-docker-local", "test-dev-docker-remote"])
-    error_message = "Local first, then the upstream cache."
+    condition     = tolist(artifactory_virtual_docker_repository.resolve.repositories) == tolist(["test-dev-docker-local", "test-dev-docker-mirror-local", "test-dev-docker-remote"])
+    error_message = "Local first, then the mirror, then the upstream cache."
   }
 }
 

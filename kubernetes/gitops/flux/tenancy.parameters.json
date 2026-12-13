@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "description": "Flux tenancy limits per workload namespace (pass 11, C3-equivalent restriction for gitops_engine = flux_cd). scripts/platform-bootstrap/render_flux_tenancy.py renders them together with the C3 contract kinds and namespaces. Values are environment-independent ceilings sized from the workload manifests; per-environment tuning is a later PR.",
+  "namespaces": {
+    "${project}-app": {
+      "reconciler": "${project}-app-reconciler",
+      "resource_quota": {
+        "requests.cpu": "6",
+        "requests.memory": "8Gi",
+        "limits.memory": "16Gi",
+        "pods": "20",
+        "services.loadbalancers": "0",
+        "services.nodeports": "0"
+      },
+      "reason": "sample-api requests 250m CPU / 256Mi per pod and scales to 12 replicas in PROD (overlays/prod maxReplicas); with 25% rolling surge (3 pods) and an Istio sidecar (about 100m / 128Mi) that is about 5.3 CPU and 5.6Gi, so 6 CPU / 8Gi leaves headroom without letting one release take a node group. Load balancers and node ports are 0: ingress is the shared gateway and VPC Link, never a per-app Service of type LoadBalancer."
+    },
+    "${project}-data": {
+      "reconciler": "${project}-data-reconciler",
+      "resource_quota": {
+        "requests.cpu": "1",
+        "requests.memory": "2Gi",
+        "limits.memory": "4Gi",
+        "pods": "4",
+        "count/cronjobs.batch": "2",
+        "services.loadbalancers": "0",
+        "services.nodeports": "0"
+      },
+      "reason": "One dbt CronJob (concurrencyPolicy Forbid) requests 250m / 512Mi with a 1Gi limit; the quota allows one running Job plus a manual re-run, and at most two CronJobs (build and a later test/snapshot job)."
+    }
+  },
+  "limit_range": {
+    "default": {"memory": "512Mi"},
+    "defaultRequest": {"cpu": "100m", "memory": "128Mi"},
+    "max": {"memory": "4Gi"},
+    "reason": "Containers without explicit resources (for example an injected sidecar) still get a request and a memory limit, so the quota above stays enforceable; 4Gi caps any single container below the smallest application node size."
+  },
+  "verbs": ["get", "list", "watch", "create", "update", "patch", "delete"],
+  "release_reconciler": "${project}-release-reconciler"
+}
