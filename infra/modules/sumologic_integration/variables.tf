@@ -41,8 +41,8 @@ variable "cloudtrail" {
   })
   nullable = false
   validation {
-    condition     = can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.cloudtrail.bucket_arn)) && can(regex("^([A-Za-z0-9!_.*'()-]+/)*$", var.cloudtrail.prefix)) && can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[a-f0-9-]{36}$", var.cloudtrail.kms_key_arn))
-    error_message = "cloudtrail needs a bucket ARN, a prefix ending in / and a KMS key ARN."
+    condition     = can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.cloudtrail.bucket_arn)) && can(regex("^([A-Za-z0-9!_.'()-]+/)+$", var.cloudtrail.prefix)) && can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[a-f0-9-]{36}$", var.cloudtrail.kms_key_arn))
+    error_message = "cloudtrail needs a bucket ARN, a nonempty wildcard-free prefix ending in / and a KMS key ARN."
   }
 }
 

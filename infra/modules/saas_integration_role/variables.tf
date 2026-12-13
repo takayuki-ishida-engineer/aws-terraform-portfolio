@@ -53,7 +53,7 @@ variable "s3_read" {
   description = "Optional S3 log sources the vendor collects from (for example the CloudTrail bucket for a Sumo Logic CloudTrail source). Object reads are allowed only on these buckets and prefixes, with KMS decrypt only through S3."
   type = object({
     bucket_arns  = set(string)
-    prefixes     = optional(set(string), ["*"])
+    prefixes     = set(string)
     kms_key_arns = optional(set(string), [])
     region       = string
   })
@@ -61,6 +61,14 @@ variable "s3_read" {
   validation {
     condition     = var.s3_read == null || (length(try(var.s3_read.bucket_arns, [])) >= 1 && alltrue([for b in try(var.s3_read.bucket_arns, []) : can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", b))]) && alltrue([for k in try(var.s3_read.kms_key_arns, []) : can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[a-f0-9-]{36}$", k))]))
     error_message = "s3_read needs bucket ARNs (no wildcards) and KMS key ARNs (not aliases)."
+  }
+  validation {
+    condition = var.s3_read == null ? true : try(
+      length(var.s3_read.prefixes) > 0 && alltrue([
+        for prefix in var.s3_read.prefixes : can(regex("^[^*?]+/\\*$", prefix))
+      ]), false
+    )
+    error_message = "s3_read requires explicit nonempty prefixes ending in /* with no other wildcards."
   }
 }
 

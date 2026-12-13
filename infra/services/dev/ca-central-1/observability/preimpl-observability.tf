@@ -98,6 +98,16 @@ variable "log_stream_forwarder" {
     condition     = var.log_stream_forwarder == null
     error_message = "M2a draft only. log_stream_forwarder must remain null pending authorization."
   }
+  validation {
+    condition = var.log_stream_forwarder == null ? true : alltrue([
+      for entry in values(var.log_stream_forwarder) : (
+        entry.destination == "opensearchserverless"
+        ? (entry.opensearch_serverless != null && var.log_analytics_collection != null)
+        : entry.opensearch_serverless == null
+      )
+    ])
+    error_message = "OpenSearch Serverless delivery requires opensearch_serverless settings and log_analytics_collection; other destinations must not set opensearch_serverless."
+  }
 }
 
 module "cloudwatch_observability_addon" {

@@ -1,8 +1,6 @@
-# Pre-implementation DEV root for the external (SaaS) services of the Technology
-# Selection (pass 11). Each vendor is a separate optional block; every block is null in
-# the committed terraform.tfvars and refused by an M2a validation until it is separately
-# authorized, so this root creates nothing. Terraform configures only the providers that
-# a resource in the graph uses, so the unused vendor providers are never contacted.
+# DEV vendor candidates (pass 11). Technology Selection outputs are not wired.
+# M2a keeps all vendor resources unselected. Provider initialization and
+# configuration behavior is NOT_VERIFIED.
 #
 # Credentials: every SaaS credential comes only from the operator environment variable
 # that the provider documents (named per provider below). None is a variable, a tfvars
@@ -25,11 +23,12 @@ variable "project" {
 }
 
 variable "aws_account_id" {
-  description = "Local value (untracked local.auto.tfvars): the DEV AWS account that the vendor monitoring roles are created in. The AWS provider refuses any other account."
+  description = "DUMMY / EXTERNAL INPUT: DEV account ID. Replace in untracked local.auto.tfvars only under separate authorization."
   type        = string
-  default     = null
+  default     = "000000000000"
+  nullable    = false
   validation {
-    condition     = var.aws_account_id == null || can(regex("^[0-9]{12}$", var.aws_account_id))
+    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
     error_message = "aws_account_id must be a 12-digit AWS account ID."
   }
 }
@@ -37,8 +36,8 @@ variable "aws_account_id" {
 variable "endpoints" {
   description = "Non-secret vendor endpoints (local values). Each is the documented API base of the tenant's site or region; https only where the provider takes a URL."
   type = object({
-    datadog_api_url      = optional(string, "https://api.datadoghq.com/")
-    newrelic_region      = optional(string, "US")
+    datadog_api_url      = optional(string)
+    newrelic_region      = optional(string)
     signalfx_api_url     = optional(string)
     dynatrace_env_url    = optional(string)
     sumologic_deployment = optional(string)
@@ -52,9 +51,9 @@ variable "endpoints" {
   nullable = false
   validation {
     condition = alltrue([
-      for u in [var.endpoints.datadog_api_url, var.endpoints.signalfx_api_url, var.endpoints.dynatrace_env_url, var.endpoints.elasticsearch_url, var.endpoints.kibana_url, var.endpoints.grafana_url] :
+      for u in [var.endpoints.datadog_api_url, var.endpoints.signalfx_api_url, var.endpoints.dynatrace_env_url, var.endpoints.splunk_management, var.endpoints.elasticsearch_url, var.endpoints.kibana_url, var.endpoints.grafana_url] :
       u == null || can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$", u))
-    ]) && contains(["US", "EU"], var.endpoints.newrelic_region)
+    ]) && (var.endpoints.newrelic_region == null ? true : contains(["US", "EU"], var.endpoints.newrelic_region))
     error_message = "Vendor endpoints must be https URLs without credentials; newrelic_region is US or EU."
   }
 }
@@ -75,6 +74,10 @@ variable "datadog" {
     condition     = var.datadog == null
     error_message = "M2a draft only. datadog must remain null pending authorization."
   }
+  validation {
+    condition     = var.datadog == null ? true : var.endpoints.datadog_api_url != null
+    error_message = "datadog requires an explicit endpoints.datadog_api_url."
+  }
 }
 
 variable "newrelic" {
@@ -88,6 +91,10 @@ variable "newrelic" {
   validation {
     condition     = var.newrelic == null
     error_message = "M2a draft only. newrelic must remain null pending authorization."
+  }
+  validation {
+    condition     = var.newrelic == null ? true : contains(["US", "EU"], coalesce(var.endpoints.newrelic_region, "UNSET"))
+    error_message = "newrelic requires an explicit endpoints.newrelic_region (US or EU)."
   }
 }
 
@@ -199,6 +206,15 @@ variable "solarwinds" {
   description = "SolarWinds Observability alerts (infra/modules/solarwinds_observability_config)."
   type = object({
     notification_configuration_ids = optional(list(string), [])
+    alerts = optional(map(object({
+      severity            = string
+      metric_name         = string
+      target_entity_types = list(string)
+      aggregation_type    = string
+      threshold           = string
+      duration            = string
+      trigger_delay_s     = optional(number, 300)
+    })), {})
   })
   default = null
   validation {
@@ -211,7 +227,7 @@ variable "solarwinds" {
 
 provider "aws" {
   region              = local.region
-  allowed_account_ids = var.aws_account_id == null ? null : [var.aws_account_id]
+  allowed_account_ids = [var.aws_account_id]
   default_tags {
     tags = {
       project = var.project
@@ -400,6 +416,7 @@ module "solarwinds" {
   project                        = var.project
   environment                    = local.environment
   notification_configuration_ids = each.value.notification_configuration_ids
+  alerts                         = each.value.alerts
 }
 
 # --- Outputs (identifiers only; no credential is ever an output) ---------------------

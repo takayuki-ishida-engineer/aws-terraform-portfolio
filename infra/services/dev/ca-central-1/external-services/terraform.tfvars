@@ -1,7 +1,8 @@
-# Committed non-secret DEV values. The AWS account ID and the tenant endpoints are local
-# values in the untracked local.auto.tfvars; every SaaS credential is only in the
-# operator environment (README, "Secrets").
-project = "project" # placeholder
+# Committed non-secret DEV values. Credentials belong only in the operator environment.
+# DUMMY / EXTERNAL INPUT: tenant endpoints are intentionally unset.
+# Supply non-secret endpoints in untracked local.auto.tfvars only after authorization.
+project        = "project"      # DUMMY / EXTERNAL INPUT: replace in untracked local.auto.tfvars
+aws_account_id = "000000000000" # DUMMY / EXTERNAL INPUT: replace in untracked local.auto.tfvars
 
 # Disabled until separately approved (M2a).
 datadog              = null

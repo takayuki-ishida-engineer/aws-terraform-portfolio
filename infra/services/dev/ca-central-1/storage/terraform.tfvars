@@ -1,7 +1,8 @@
 # Committed non-secret DEV values. Real values (account ID, key and role ARNs) belong
 # only in the untracked local.auto.tfvars.
-project        = "project"      # placeholder
-aws_account_id = "123456789012" # placeholder
+project        = "project"      # DUMMY / EXTERNAL INPUT: replace in untracked local.auto.tfvars
+aws_account_id = "123456789012" # DUMMY / EXTERNAL INPUT: replace in untracked local.auto.tfvars
+# Replace <account> and <id> in the examples below with the account and key IDs.
 
 # Disabled until separately approved. Example shape (put real ARNs locally):
 # s3_inventory = {

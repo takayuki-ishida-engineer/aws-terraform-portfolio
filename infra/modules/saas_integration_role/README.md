@@ -24,3 +24,25 @@ It creates no access keys, so no credential ever reaches Terraform state.
 
 Vendor principals and external IDs are external inputs: the documented vendor account or
 role, and the external ID that the vendor issues. The module invents neither.
+
+## S3 and KMS scope
+
+Without `s3_read`, the role explicitly denies all `GetObject` and
+`GetObjectVersion` requests. With it, each named bucket uses every required
+prefix pattern (for example `AWSLogs/000000000000/CloudTrail/*`). The set must
+be nonempty and only the final star is allowed as a wildcard. Object reads
+outside those paths are explicitly denied. Sumo supplies a wildcard-free
+CloudTrail path ending in a slash and appends the star.
+
+With S3 collection enabled, the module moves exact `s3:GetBucketLocation`
+out of the generic grant and scopes it to the named buckets. The dedicated
+list grant requires a matching `s3:prefix` for both objects and versions.
+Other policies can still grant broader listing. Vendor listing behavior
+remains unverified.
+
+Without named keys the role denies all `kms:Decrypt` requests. With keys it
+denies decrypt outside that set and requires regional S3 via `kms:ViaService`
+on those keys, including an explicit denial of direct decrypt. Encryption
+context restrictions await bucket key and usage decisions. Vendor action
+sets, principal selection and permissions boundaries remain outside this
+change. These controls provide no general assurance of vendor security.

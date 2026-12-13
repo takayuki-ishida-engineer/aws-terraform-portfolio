@@ -16,6 +16,7 @@ variable "project" {
 variable "artifactory_url" {
   description = "Base URL of the existing Artifactory instance (https only)."
   type        = string
+  # DUMMY / EXTERNAL INPUT: replace in untracked local.auto.tfvars; no live instance is configured
   default     = "https://artifactory.invalid"
   nullable    = false
   validation {

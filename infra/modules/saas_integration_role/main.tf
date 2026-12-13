@@ -17,7 +17,9 @@
 # =============================================================================
 
 locals {
-  role_name = "${var.name_prefix}-role-${var.purpose}"
+  generic_actions = sort([for action in var.read_actions : action if var.s3_read == null || action != "s3:GetBucketLocation"])
+  has_log_keys    = try(length(var.s3_read.kms_key_arns) > 0, false)
+  role_name       = "${var.name_prefix}-role-${var.purpose}"
 }
 
 data "aws_iam_policy_document" "trust" {
@@ -37,18 +39,35 @@ data "aws_iam_policy_document" "trust" {
 }
 
 data "aws_iam_policy_document" "read" {
-  statement {
-    sid       = "VendorDocumentedReadOnly"
-    actions   = sort(tolist(var.read_actions))
-    resources = ["*"]
+  dynamic "statement" {
+    for_each = length(local.generic_actions) == 0 ? [] : [local.generic_actions]
+    content {
+      sid       = "VendorDocumentedReadOnly"
+      actions   = statement.value
+      resources = ["*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.s3_read == null ? [] : [var.s3_read]
+    content {
+      sid       = "LogBucketLocation"
+      actions   = ["s3:GetBucketLocation"]
+      resources = sort(tolist(statement.value.bucket_arns))
+    }
   }
 
   dynamic "statement" {
     for_each = var.s3_read == null ? [] : [var.s3_read]
     content {
       sid       = "LogBucketList"
-      actions   = ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketVersions"]
+      actions   = ["s3:ListBucket", "s3:ListBucketVersions"]
       resources = sort(tolist(statement.value.bucket_arns))
+      condition {
+        test     = "StringLike"
+        variable = "s3:prefix"
+        values   = sort(tolist(statement.value.prefixes))
+      }
     }
   }
 
@@ -62,7 +81,7 @@ data "aws_iam_policy_document" "read" {
   }
 
   dynamic "statement" {
-    for_each = var.s3_read == null || length(try(var.s3_read.kms_key_arns, [])) == 0 ? [] : [var.s3_read]
+    for_each = local.has_log_keys ? [var.s3_read] : []
     content {
       sid       = "LogObjectDecryptViaS3"
       actions   = ["kms:Decrypt"]
@@ -89,17 +108,60 @@ data "aws_iam_policy_document" "deny" {
     ]
     resources = ["*"]
   }
-  statement {
-    sid           = "DenyObjectReadsOutsideNamedLogBuckets"
-    effect        = "Deny"
-    actions       = ["s3:GetObject", "s3:GetObjectVersion"]
-    not_resources = var.s3_read == null ? ["arn:aws:s3:::${local.role_name}-no-bucket/none"] : sort(flatten([for b in var.s3_read.bucket_arns : [for p in var.s3_read.prefixes : "${b}/${p}"]]))
+
+  dynamic "statement" {
+    for_each = var.s3_read == null ? [true] : []
+    content {
+      sid       = "DenyObjectReadsOutsideNamedLogBuckets"
+      effect    = "Deny"
+      actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+      resources = ["*"]
+    }
   }
-  statement {
-    sid           = "DenyDecryptOutsideNamedKeys"
-    effect        = "Deny"
-    actions       = ["kms:Decrypt"]
-    not_resources = var.s3_read == null || length(try(var.s3_read.kms_key_arns, [])) == 0 ? ["arn:aws:kms:*:000000000000:key/00000000-0000-0000-0000-000000000000"] : sort(tolist(var.s3_read.kms_key_arns))
+
+  dynamic "statement" {
+    for_each = var.s3_read == null ? [] : [var.s3_read]
+    content {
+      sid           = "DenyObjectReadsOutsideNamedLogBuckets"
+      effect        = "Deny"
+      actions       = ["s3:GetObject", "s3:GetObjectVersion"]
+      not_resources = sort(flatten([for b in statement.value.bucket_arns : [for p in statement.value.prefixes : "${b}/${p}"]]))
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.has_log_keys ? [] : [true]
+    content {
+      sid       = "DenyDecryptOutsideNamedKeys"
+      effect    = "Deny"
+      actions   = ["kms:Decrypt"]
+      resources = ["*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.has_log_keys ? [var.s3_read] : []
+    content {
+      sid           = "DenyDecryptOutsideNamedKeys"
+      effect        = "Deny"
+      actions       = ["kms:Decrypt"]
+      not_resources = sort(tolist(statement.value.kms_key_arns))
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.has_log_keys ? [var.s3_read] : []
+    content {
+      sid       = "DenyDecryptOutsideS3Service"
+      effect    = "Deny"
+      actions   = ["kms:Decrypt"]
+      resources = sort(tolist(statement.value.kms_key_arns))
+      condition {
+        test     = "StringNotEquals"
+        variable = "kms:ViaService"
+        values   = ["s3.${statement.value.region}.amazonaws.com"]
+      }
+    }
   }
 }
 

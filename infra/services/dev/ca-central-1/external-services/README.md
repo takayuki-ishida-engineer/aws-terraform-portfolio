@@ -1,7 +1,7 @@
 # DEV external-services root (pre-implementation asset, pass 11)
 
-Wires the SaaS options of the Technology Selection (`infra/modules/technology_selection`)
-to their vendor modules. Every vendor block is `null` in the committed
+Each candidate vendor block connects to its own module. Technology Selection
+outputs do not control these blocks. Every vendor block is `null` in the committed
 `terraform.tfvars` and refused by an M2a validation, so this root creates nothing until a
 separate Owner authorization. Local backend (DEV rule). Not run: no plan, no test and no
 provider was contacted in pass 11.
@@ -19,7 +19,7 @@ provider was contacted in pass 11.
 | `elastic` | `elastic_stack_config` | ILM policy, analyst role, optional detection rules | none |
 | `pagerduty` | `pagerduty_service` | escalation policy, service | none |
 | `grafana` | `grafana_alerting` | data source, folder, rule group, optional SNS contact point | none |
-| `solarwinds` | `solarwinds_observability_config` | metric alerts (empty by default) | none |
+| `solarwinds` | `solarwinds_observability_config` | `alerts` (Root Override, default `{}`), with metric names from the external tenant metric catalog | none |
 
 SonarQube (Web API, `cicd/sonarqube/configure_project.py`), Vault
 (`vault-config` root) and Artifactory (`artifactory` root) are configured elsewhere.
@@ -32,13 +32,18 @@ AppDynamics and BMC Helix have no Terraform path here (see
 | --- | --- | --- |
 | `environment`, `region` | Root Override (locals) | `dev`, `ca-central-1` |
 | vendor blocks | Root Override (`terraform.tfvars`) | `null` (M2a) |
-| `aws_account_id` | Root Override (local value, untracked `local.auto.tfvars`) | none committed; the AWS provider allows only that account |
-| `endpoints.datadog_api_url` | Root default | `https://api.datadoghq.com/` (US1; set per site) |
-| `endpoints.newrelic_region` | Root default | `US` |
-| other endpoints | Root Override (local values) | none committed; https only |
+| `aws_account_id` | Root Override (`terraform.tfvars`) | DUMMY `000000000000`, the sole allowed AWS account. Replace only in untracked `local.auto.tfvars` under separate authorization |
+| `endpoints.datadog_api_url` | Root default | `null`. Datadog requires an explicit HTTPS URL |
+| `endpoints.newrelic_region` | Root default | `null`. New Relic requires explicit `US` or `EU` |
+| `endpoints.splunk_management` | Root default | `null`. HTTPS required when supplied |
+| other endpoints | Root Override (local values) | none committed. URL inputs require HTTPS |
 | `splunk` `insecure_skip_verify` | Module Fixed in this root | `false` (the provider default is `true`) |
 | `elasticstack` `insecure` | Module Fixed in this root | `false` |
 | thresholds, retention, intervals | Module Default | see each module README |
+
+The account restriction applies to the AWS provider only. Provider initialization
+and configuration for unselected vendors are NOT_VERIFIED. Providers may apply
+internal defaults to unset inputs. M2a remains in force.
 
 ## Secrets
 
