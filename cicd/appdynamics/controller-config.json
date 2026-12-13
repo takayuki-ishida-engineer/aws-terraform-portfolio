@@ -1,0 +1,16 @@
+{
+  "schema": "appdynamics-controller-config/v1",
+  "selection": "splunk_appdynamics",
+  "project": "project",
+  "environment": "dev",
+  "application_id": null,
+  "application_name": null,
+  "notification_action_name": null,
+  "rules": {
+    "error-ratio": {"metric_path": null, "unit": "percent", "critical_threshold": 5},
+    "p95-latency": {"metric_path": null, "unit": "ms", "critical_threshold": 1000}
+  },
+  "evaluation_minutes": 10,
+  "wait_after_violation_minutes": 5,
+  "owned_ids": {"error-ratio": null, "p95-latency": null, "policy": null}
+}

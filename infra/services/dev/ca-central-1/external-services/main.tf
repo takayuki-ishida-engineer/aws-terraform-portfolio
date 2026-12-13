@@ -46,6 +46,7 @@ variable "endpoints" {
     elastic_ca_file      = optional(string)
     kibana_url           = optional(string)
     grafana_url          = optional(string)
+    solarwinds_base_url  = optional(string)
   })
   default  = {}
   nullable = false
@@ -55,6 +56,14 @@ variable "endpoints" {
       u == null || can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$", u))
     ]) && (var.endpoints.newrelic_region == null ? true : contains(["US", "EU"], var.endpoints.newrelic_region))
     error_message = "Vendor endpoints must be https URLs without credentials; newrelic_region is US or EU."
+  }
+  validation {
+    condition = var.endpoints.solarwinds_base_url == null ? true : contains([
+      "https://api.na-01.cloud.solarwinds.com/v1/tfproxy",
+      "https://api.na-02.cloud.solarwinds.com/v1/tfproxy",
+      "https://api.eu-01.cloud.solarwinds.com/v1/tfproxy"
+    ], var.endpoints.solarwinds_base_url)
+    error_message = "solarwinds_base_url must be an explicit documented SWO SaaS datacenter tfproxy URL."
   }
 }
 
@@ -251,6 +260,10 @@ variable "solarwinds" {
     condition     = var.solarwinds == null
     error_message = "M2a draft only. solarwinds must remain null pending authorization."
   }
+  validation {
+    condition     = var.solarwinds == null ? true : var.endpoints.solarwinds_base_url != null
+    error_message = "solarwinds requires an explicit endpoints.solarwinds_base_url."
+  }
 }
 
 # --- Providers ----------------------------------------------------------------------
@@ -324,10 +337,13 @@ provider "grafana" {
   url = var.endpoints.grafana_url
 }
 
-# The SWO API token is supplied from the operator environment. Its environment
-# variable name is EXTERNAL_SPECIFICATION_REQUIRED (the registry page read in pass 11
-# did not state one); it is never a variable of this root.
-provider "swo" {}
+# SWO_API_TOKEN is supplied only in the operator environment (Full Access token).
+# SWO_BASE_URL is supported by the provider, but an authorized non-null candidate
+# requires an explicit non-secret root endpoint. Unselected-provider behavior is NOT_VERIFIED.
+provider "swo" {
+  base_url   = var.endpoints.solarwinds_base_url
+  debug_mode = false
+}
 
 # --- Vendor modules -------------------------------------------------------------------
 

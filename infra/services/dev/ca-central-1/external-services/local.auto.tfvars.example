@@ -19,6 +19,8 @@ endpoints = {
   # elastic_ca_file     = "<local-ca-file>" # Elastic: approved CA file where required for trust
   # kibana_url          = "https://kibana.example.invalid" # Required for Elastic when security_detections = true
   # grafana_url         = "https://grafana.example.invalid" # Required for Grafana
+  # solarwinds_base_url = "https://api.na-01.cloud.solarwinds.com/v1/tfproxy" # DOCUMENTED EXAMPLE ONLY: choose the tenant datacenter under separate authorization
+  # SWO_API_TOKEN belongs only in the operator environment.
 }
 # SECURITY GATE: all candidate blocks must remain null (M2a).
 datadog              = null

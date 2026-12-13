@@ -23,8 +23,9 @@ provider was contacted in pass 11.
 
 SonarQube (Web API, `cicd/sonarqube/configure_project.py`), Vault
 (`vault-config` root) and Artifactory (`artifactory` root) are configured elsewhere.
-AppDynamics and BMC Helix have no Terraform path here (see
-`docs/preimplementation/pass11-fulfillment.md`).
+The AppDynamics Controller configuration lives in `cicd/appdynamics/` and its
+telemetry templates live in Kubernetes GitOps. The observability event adapter
+handles BMC Helix and PagerDuty event delivery. All three paths are NOT_ACTIVATED.
 
 ## Effective values
 
@@ -55,6 +56,7 @@ internal defaults to unset inputs. M2a remains in force.
 | Splunk Platform | `endpoints.splunk_management` |
 | Elastic | `endpoints.elasticsearch_url`; `endpoints.kibana_url` when `security_detections = true`; approved CA file where required for trust |
 | Grafana | `endpoints.grafana_url` |
+| SolarWinds | `endpoints.solarwinds_base_url` (documented SaaS datacenter tfproxy URL) |
 
 All candidates remain null and activation-blocked. These input requirements do not imply provider configuration or runtime verification. Credentials remain outside Terraform inputs and state.
 
@@ -63,8 +65,7 @@ All candidates remain null and activation-blocked. These input requirements do n
 Credentials come only from the operator environment: `DD_API_KEY` / `DD_APP_KEY`,
 `NEW_RELIC_API_KEY`, `SFX_AUTH_TOKEN`, `DYNATRACE_API_TOKEN`, `SUMOLOGIC_ACCESSID` /
 `SUMOLOGIC_ACCESSKEY`, `SPLUNK_AUTH_TOKEN`, `ELASTICSEARCH_API_KEY`, `PAGERDUTY_TOKEN`,
-`GRAFANA_AUTH`, and the SolarWinds Observability API token (its variable name is
-EXTERNAL_SPECIFICATION_REQUIRED). Objects whose creation returns a secret into State are
+`GRAFANA_AUTH`, and `SWO_API_TOKEN` (SolarWinds Full Access token). Objects whose creation returns a secret into State are
 not managed: the PagerDuty Events API integration key, Splunk HEC tokens, Sumo Logic
 HTTP source URLs, Grafana service account tokens, SolarWinds API tokens, Datadog API /
 application keys and the New Relic license key. Operators create them in the vendor
@@ -99,6 +100,7 @@ Never commit real environment values or secrets.
 | `endpoints.elastic_ca_file` | `null` | Root default | Local CA file path |
 | `endpoints.kibana_url` | `null` | Root default | HTTPS Kibana URL |
 | `endpoints.grafana_url` | `null` | Root default | HTTPS Grafana URL |
+| `endpoints.solarwinds_base_url` | `null` | Root default | Required for SolarWinds. Choose the documented `na-01`, `na-02` or `eu-01` HTTPS endpoint at `/v1/tfproxy` |
 
 M2a requires all ten vendor blocks to remain `null`. Required fields below
 apply only inside a future authorized block. Optional field values shown
@@ -121,3 +123,15 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 See each listed vendor module's README under `infra/modules/` for module
 settings. Provider internal defaults, configuration of unselected providers,
 tenant metrics and schema compatibility remain NOT_VERIFIED.
+
+## SolarWinds provider
+
+The root sets `base_url` from the explicit endpoint and fixes `debug_mode = false`.
+The documented `SWO_BASE_URL` fallback cannot satisfy the candidate input
+requirement. Fallback and unselected provider behavior remain NOT_VERIFIED.
+The [v0.2.18 provider documentation](https://github.com/solarwinds/terraform-provider-swo/blob/v0.2.18/docs/index.md)
+is the design reference. The installed schema remains unverified.
+
+The AWS integration role and tenant onboarding are unimplemented. They require
+the tenant wizard's official IAM policy, approved scope and continuous AWS
+Config recording owned by `security-baseline`.
