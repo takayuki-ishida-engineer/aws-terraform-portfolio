@@ -21,6 +21,13 @@ locals {
     config      = "config.amazonaws.com"
     access_logs = "logging.s3.amazonaws.com"
   }
+  failure_routes = {
+    for purpose in try(var.buckets["delivery-failures"].failure_delivery_purposes, toset([])) : purpose => {
+      role_arn   = "arn:aws:iam::${local.account_id}:role/${var.name_prefix}-role-firehose-${purpose}"
+      prefix     = purpose == "nr-metrics" ? "${var.name_prefix}/nr-metrics" : purpose
+      bucket_arn = local.arns["delivery-failures"]
+    }
+  }
   locked = { for k, b in var.buckets : k => b if b.object_lock != null }
 }
 
@@ -357,6 +364,47 @@ data "aws_iam_policy_document" "this" {
       principals {
         type        = "AWS"
         identifiers = sort(tolist(each.value.writers))
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.key == "delivery-failures" ? local.failure_routes : {}
+    content {
+      sid       = "B08B2FailureBucket${index(["logs", "siem", "nr-metrics"], statement.key)}"
+      effect    = "Allow"
+      actions   = ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketMultipartUploads"]
+      resources = [statement.value.bucket_arn]
+      principals {
+        type        = "AWS"
+        identifiers = ["arn:aws:iam::${local.account_id}:root"]
+      }
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:PrincipalArn"
+        values   = [statement.value.role_arn]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.key == "delivery-failures" ? local.failure_routes : {}
+    content {
+      sid       = "B08B2FailureObjects${index(["logs", "siem", "nr-metrics"], statement.key)}"
+      effect    = "Allow"
+      actions   = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"]
+      resources = [
+        "${statement.value.bucket_arn}/${statement.value.prefix}/failed/*",
+        "${statement.value.bucket_arn}/${statement.value.prefix}/error/*",
+      ]
+      principals {
+        type        = "AWS"
+        identifiers = ["arn:aws:iam::${local.account_id}:root"]
+      }
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:PrincipalArn"
+        values   = [statement.value.role_arn]
       }
     }
   }

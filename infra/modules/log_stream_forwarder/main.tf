@@ -108,13 +108,44 @@ resource "aws_iam_role_policy" "firehose" {
       Resource = ["${aws_cloudwatch_log_group.firehose.arn}:log-stream:*"]
     },
     {
-      Sid      = "UseKmsKey"
+      Sid      = "FailureStorageEncryption"
       Effect   = "Allow"
       Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
       Resource = var.kms_key_arn
-      Condition = { StringEquals = { "kms:ViaService" = [
-        "s3.${local.region}.amazonaws.com", "firehose.${local.region}.amazonaws.com",
-      ] } }
+      Condition = {
+        StringEquals = { "kms:ViaService" = "s3.${local.region}.amazonaws.com" }
+        StringLike = {
+          "kms:EncryptionContext:aws:s3:arn" = [
+            var.backup_bucket_arn,
+            "${var.backup_bucket_arn}/${local.backup_prefix}/failed/*",
+            "${var.backup_bucket_arn}/${local.backup_prefix}/error/*",
+          ]
+        }
+      }
+    },
+    {
+      Sid       = "FirehoseStreamEncryption"
+      Effect    = "Allow"
+      Action    = ["kms:Decrypt", "kms:GenerateDataKey"]
+      Resource  = var.kms_key_arn
+      Condition = { StringEquals = { "kms:ViaService" = "firehose.${local.region}.amazonaws.com" } }
+    },
+    {
+      Sid      = "DeliveryLogEncryption"
+      Effect   = "Allow"
+      Action   = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*"]
+      Resource = var.kms_key_arn
+      Condition = {
+        StringEquals = { "kms:ViaService" = "logs.${local.region}.amazonaws.com" }
+        ArnEquals    = { "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${local.region}:${local.account}:log-group:${local.names.log_group}" }
+      }
+    },
+    {
+      Sid       = "DescribeDeliveryLogKey"
+      Effect    = "Allow"
+      Action    = ["kms:DescribeKey"]
+      Resource  = var.kms_key_arn
+      Condition = { StringEquals = { "kms:ViaService" = "logs.${local.region}.amazonaws.com" } }
     },
     ], local.secret_key_arn == null ? [] : [{
       Sid      = "DecryptDestinationSecret"
@@ -353,6 +384,10 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
 
   lifecycle {
     precondition {
+      condition     = var.backup_bucket_arn == "arn:aws:s3:::${var.name_prefix}-s3-delivery-failures"
+      error_message = "Firehose requires the dedicated delivery-failures bucket for this scope."
+    }
+    precondition {
       condition = var.purpose != "nr-metrics" ? true : try(
         var.destination == "http_endpoint" && var.splunk == null && var.opensearch_serverless == null &&
         var.http_endpoint != null && var.destination_secret_arn != null &&
@@ -402,6 +437,12 @@ resource "aws_iam_role_policy" "logs" {
     Effect   = "Allow"
     Action   = ["firehose:PutRecord", "firehose:PutRecordBatch"]
     Resource = local.stream_arn
+  }, {
+    Sid       = "FirehoseStreamEncryption"
+    Effect    = "Allow"
+    Action    = ["kms:GenerateDataKey", "kms:Decrypt"]
+    Resource  = var.kms_key_arn
+    Condition = { StringEquals = { "kms:ViaService" = "firehose.${local.region}.amazonaws.com" } }
   }] })
 }
 

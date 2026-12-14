@@ -10,10 +10,21 @@ s3_inventory   = null # SECURITY GATE: separate authorization required
 
 # Future authorized inventory (illustrative structure only):
 # s3_inventory = {
-#   kms_key_arns = {
-#     data     = "<data-key-arn>"
-#     audit    = "<audit-key-arn>"
-#     artifact = "<artifact-key-arn>"
+#   key_ref = {
+#     keys = {
+#       logs = { key_arn = "<logs-key-arn>", alias_name = "alias/<project>-dev-kms-logs" }
+#       data = { key_arn = "<data-key-arn>", alias_name = "alias/<project>-dev-kms-data" }
+#       ops = { key_arn = "<ops-key-arn>", alias_name = "alias/<project>-dev-kms-ops" }
+#       security = { key_arn = "<security-key-arn>", alias_name = "alias/<project>-dev-kms-security" }
+#       backup = { key_arn = "<backup-key-arn>", alias_name = "alias/<project>-dev-kms-backup" }
+#       eks-secrets = { key_arn = "<eks-secrets-key-arn>", alias_name = "alias/<project>-dev-kms-eks-secrets" }
+#     }
+#   }
+#   # Optional. Omit unless selected and retention is approved.
+#   failure_delivery = {
+#     purposes        = ["nr-metrics"]
+#     expiration_days = <approved-expiration-days>
+#     noncurrent_days = <approved-noncurrent-days>
 #   }
 #   trail_arns         = []
 #   config_source_arns = []

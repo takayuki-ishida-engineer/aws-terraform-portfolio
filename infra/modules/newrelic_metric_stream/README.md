@@ -29,3 +29,25 @@ kms_key_arn for stream, logs and backup, service grants and secret key policy.
 
 Outputs identify both streams and roles, sorted metric_namespaces and
 newrelic_region. They do not establish delivery, identity or readiness.
+
+## Failure storage and key binding (08B-2)
+
+Module Fixed destination `arn:aws:s3:::<name_prefix>-s3-delivery-failures`
+requires the same logs-domain CMK for Firehose SSE, failed objects and the
+delivery log group. B09/B10 must independently bind the selected purpose,
+approved retention, actual bucket ownership, Region, key identity and
+matching IAM and key policies. Name equality alone cannot authorize use.
+
+Producer encryption grants cover only Decrypt and GenerateDataKey via
+regional Firehose. The delivery role separately uses S3 with bucket ARN
+context for Bucket Keys or the failed/error object paths. S3 policies
+enforce prefixes when KMS sees only the bucket. Logs crypto requires the
+exact delivery group context and regional Logs service. DescribeKey has
+no group context. Neither role receives provisioning CreateGrant here.
+Separate operator permissions, secret registration and key access, role
+identity controls, log context compatibility and actual delivery remain
+blocked pending approval and evidence.
+
+O-24 requires the nr-metrics binding under `<name_prefix>/nr-metrics/`.
+The metric-stream role receives no S3 or delivery log key access. Tenant
+routing, duplicate prevention and license controls remain mandatory.

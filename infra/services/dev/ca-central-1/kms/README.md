@@ -13,3 +13,41 @@ This root composes `kms_key`. Its input and output contracts are in [main.tf.jso
 Terraform supplies the default project, environment and managed tags. Child modules supply resource-specific Name and service tags on supported resources.
 
 The root remains an offline candidate. Provider lock adoption, real scope binding and any use requiring the operator workflow remain subject to Q3 and the original gates.
+
+## Storage delivery policy composition (08B-2)
+
+The root still requires null configuration (M2a). The child accepts only
+synthetic account 000000000000 for non-null fixtures. Module Default
+`aws_managed` creates no keys. Customer-managed mode requires the external
+base policies for exactly logs, data, ops, security, backup and eks-secrets.
+The existing key resource remains the sole policy writer.
+
+Optional `configuration.kms_key.storage_delivery` defaults to null.
+Its string sets `trail_arns`, `config_source_arns` and `failure_purposes`
+default to empty. The object requires customer-managed mode. Only the logs
+policy gains statements, and only for configured sources. Empty selections
+preserve the supplied policy strings. Composition preserves base entries
+and requires a 2012-10-17 statement array with no reserved B08B2 Sids.
+The base policy and recovery access still require independent custody review.
+
+CloudTrail key generation binds the exact home trail and its multi-region
+trail context. Describe and Bucket Key decrypt require the same source ARN.
+Restricted decrypt compatibility remains open. Config binds the account
+and regional service pattern. B08F must reconcile the channel, recorder
+role, trail, audit readers and organization scope (O-09).
+
+For logs, siem and nr-metrics, deterministic names allow key policy creation
+before roles exist. Account delegation requires exact role ARN conditions
+and matching IAM. Control reuse of role names. S3 Bucket Keys use the
+delivery-failures bucket ARN, so object prefix enforcement remains in S3.
+Producer and delivery stream grants require regional Firehose. Regional
+CloudWatch Logs crypto binds the exact delivery group. The delivery role
+also needs Logs ViaService with a separate context-free DescribeKey.
+No operator CreateGrant or secret access is supplied.
+
+Approved scope and selection precede policy composition, key-ref, storage
+inventory and policy, storage-ref, then roles and streams. B09/B10 must
+reconcile the same approved sources, purposes, aliases, key mode, retention
+and producer lineage across these steps. No reverse role dependency or
+State read is required. B11 provisioning grants, log context compatibility
+and effective permissions remain unresolved. Activation stays blocked.

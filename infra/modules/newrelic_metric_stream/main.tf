@@ -53,6 +53,12 @@ resource "aws_iam_role_policy" "metric_stream" {
       Effect   = "Allow"
       Action   = ["firehose:PutRecord", "firehose:PutRecordBatch"]
       Resource = module.delivery.delivery_stream_arn
+    }, {
+      Sid       = "FirehoseStreamEncryption"
+      Effect    = "Allow"
+      Action    = ["kms:GenerateDataKey", "kms:Decrypt"]
+      Resource  = var.kms_key_arn
+      Condition = { StringEquals = { "kms:ViaService" = "firehose.${var.expected_scope.region}.amazonaws.com" } }
     }]
   })
 }

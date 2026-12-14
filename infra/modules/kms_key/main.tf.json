@@ -13,20 +13,53 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}) })",
+      "type": "object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}), storage_delivery = optional(object({ trail_arns = optional(set(string), []), config_source_arns = optional(set(string), []), failure_purposes = optional(set(string), []) })) })",
       "default": null,
-      "validation": {
-        "condition": "${var.configuration == null ? true : (var.scope.account_id == \"000000000000\" && ((var.configuration.kms_mode == \"aws_managed\" && length(var.configuration.policies_by_domain) == 0) || (var.configuration.kms_mode == \"customer_managed\" && toset(keys(var.configuration.policies_by_domain)) == toset([\"logs\", \"data\", \"ops\", \"security\", \"backup\", \"eks-secrets\"]) && alltrue([for policy in values(var.configuration.policies_by_domain) : can(jsondecode(policy))]))))}",
-        "error_message": "Draft inputs require synthetic scope and a supported KMS mode. CMK mode requires policies for exactly the six key domains."
-      }
+      "validation": [
+        {
+          "condition": "${var.configuration == null ? true : (var.scope.account_id == \"000000000000\" && ((var.configuration.kms_mode == \"aws_managed\" && length(var.configuration.policies_by_domain) == 0) || (var.configuration.kms_mode == \"customer_managed\" && toset(keys(var.configuration.policies_by_domain)) == toset([\"logs\", \"data\", \"ops\", \"security\", \"backup\", \"eks-secrets\"]) && alltrue([for policy in values(var.configuration.policies_by_domain) : can(jsondecode(policy))]))))}",
+          "error_message": "Draft inputs require synthetic scope and a supported KMS mode. CMK mode requires policies for exactly the six key domains."
+        },
+        {
+          "condition": "${local.storage_delivery == null ? true : try(var.configuration.kms_mode == \"customer_managed\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && contains([\"dev\",\"stg\",\"prod\"], var.scope.environment) && can(regex(\"^[a-z][a-z0-9-]{0,14}[a-z0-9]$\", var.scope.project)) && alltrue([for arn in local.storage_delivery.trail_arns : can(regex(format(\"^arn:aws:cloudtrail:%s:%s:trail/[A-Za-z0-9._-]+$\", var.scope.region, var.scope.account_id), arn))]) && alltrue([for arn in local.storage_delivery.config_source_arns : arn == format(\"arn:aws:config:%s:%s:*\", var.scope.region, var.scope.account_id)]) && length(setsubtract(local.storage_delivery.failure_purposes, [\"logs\",\"siem\",\"nr-metrics\"])) == 0, false)}",
+          "error_message": "Storage delivery requires synthetic customer-managed AWS scope, same-scope trail and Config sources and supported failure purposes."
+        },
+        {
+          "condition": "${length(local.storage_delivery_statements) == 0 ? true : try(local.storage_logs_policy.Version == \"2012-10-17\" && startswith(jsonencode(local.storage_logs_policy.Statement), \"[\") && alltrue([for entry in local.storage_logs_policy.Statement : can(keys(entry)) && !startswith(try(entry.Sid, \"\"), \"B08B2\")]), false)}",
+          "error_message": "Delivery requires a 2012-10-17 logs policy with an array of statement objects and no reserved B08B2 Sid."
+        }
+      ]
     }
+  },
+  "locals": {
+    "storage_delivery": "${var.configuration == null ? null : var.configuration.storage_delivery}",
+    "storage_logs_policy": "${try(jsondecode(var.configuration.policies_by_domain[\"logs\"]), null)}",
+    "storage_prefix": "${var.scope.project}-${var.scope.environment}",
+    "storage_bucket": "arn:aws:s3:::${local.storage_prefix}-s3-delivery-failures",
+    "storage_account_root": "arn:aws:iam::${var.scope.account_id}:root",
+    "storage_services": "${{for service in [\"s3\",\"firehose\",\"logs\"] : service => format(\"%s.%s.amazonaws.com\", service, var.scope.region)}}",
+    "storage_trails": "${local.storage_delivery == null ? [] : sort(tolist(local.storage_delivery.trail_arns))}",
+    "storage_config_sources": "${local.storage_delivery == null ? [] : sort(tolist(local.storage_delivery.config_source_arns))}",
+    "storage_purposes": "${local.storage_delivery == null ? [] : sort(tolist(local.storage_delivery.failure_purposes))}",
+    "storage_routes": "${[for purpose in local.storage_purposes : { delivery_role = format(\"arn:aws:iam::%s:role/%s-role-firehose-%s\", var.scope.account_id, local.storage_prefix, purpose), caller_role = format(\"arn:aws:iam::%s:role/%s-role-%s\", var.scope.account_id, local.storage_prefix, purpose == \"nr-metrics\" ? \"nr-metric-stream\" : \"cwl-${purpose}\"), path = format(\"%s/%s\", local.storage_bucket, purpose == \"nr-metrics\" ? \"${local.storage_prefix}/nr-metrics\" : purpose), group = format(\"arn:aws:logs:%s:%s:log-group:/aws/kinesisfirehose/%s-firehose-%s\", var.scope.region, var.scope.account_id, local.storage_prefix, purpose) }]}",
+    "storage_trail_generate": "${[for i, arn in local.storage_trails : { Sid = \"B08B2TrailGenerate${i}\", Effect = \"Allow\", Principal = { Service = \"cloudtrail.amazonaws.com\" }, Action = [\"kms:GenerateDataKey*\"], Resource = \"*\", Condition = { StringEquals = { \"aws:SourceArn\" = arn }, StringLike = { \"kms:EncryptionContext:aws:cloudtrail:arn\" = format(\"arn:aws:cloudtrail:*:%s:trail/%s\", var.scope.account_id, split(\"/\", arn)[1]) } } }]}",
+    "storage_trail_describe": "${[for i, arn in local.storage_trails : { Sid = \"B08B2TrailDescribe${i}\", Effect = \"Allow\", Principal = { Service = \"cloudtrail.amazonaws.com\" }, Action = [\"kms:DescribeKey\"], Resource = \"*\", Condition = { StringEquals = { \"aws:SourceArn\" = arn } } }]}",
+    "storage_trail_decrypt": "${[for i, arn in local.storage_trails : { Sid = \"B08B2TrailDecrypt${i}\", Effect = \"Allow\", Principal = { Service = \"cloudtrail.amazonaws.com\" }, Action = [\"kms:Decrypt\"], Resource = \"*\", Condition = { StringEquals = { \"aws:SourceArn\" = arn } } }]}",
+    "storage_config": "${[for arn in local.storage_config_sources : { Sid = \"B08B2Config\", Effect = \"Allow\", Principal = { Service = \"config.amazonaws.com\" }, Action = [\"kms:Decrypt\",\"kms:GenerateDataKey\"], Resource = \"*\", Condition = { StringEquals = { \"aws:SourceAccount\" = var.scope.account_id }, ArnLike = { \"aws:SourceArn\" = arn } } }]}",
+    "storage_failure_s3": "${[for i, route in local.storage_routes : { Sid = \"B08B2FailureS3${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:Decrypt\",\"kms:GenerateDataKey\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.delivery_role }, StringEquals = { \"kms:ViaService\" = local.storage_services.s3 }, StringLike = { \"kms:EncryptionContext:aws:s3:arn\" = [local.storage_bucket, \"${route.path}/failed/*\", \"${route.path}/error/*\"] } } }]}",
+    "storage_failure_stream": "${[for i, route in local.storage_routes : { Sid = \"B08B2Stream${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:Decrypt\",\"kms:GenerateDataKey\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.delivery_role }, StringEquals = { \"kms:ViaService\" = local.storage_services.firehose } } }]}",
+    "storage_failure_caller": "${[for i, route in local.storage_routes : { Sid = \"B08B2Caller${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:Decrypt\",\"kms:GenerateDataKey\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.caller_role }, StringEquals = { \"kms:ViaService\" = local.storage_services.firehose } } }]}",
+    "storage_failure_group": "${[for i, route in local.storage_routes : { Sid = \"B08B2Group${i}\", Effect = \"Allow\", Principal = { Service = local.storage_services.logs }, Action = [\"kms:Encrypt\",\"kms:Decrypt\",\"kms:ReEncrypt*\",\"kms:GenerateDataKey*\",\"kms:Describe*\"], Resource = \"*\", Condition = { ArnEquals = { \"kms:EncryptionContext:aws:logs:arn\" = route.group } } }]}",
+    "storage_failure_logging": "${[for i, route in local.storage_routes : { Sid = \"B08B2LogCrypto${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:Encrypt\",\"kms:Decrypt\",\"kms:ReEncrypt*\",\"kms:GenerateDataKey*\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.delivery_role, \"kms:EncryptionContext:aws:logs:arn\" = route.group }, StringEquals = { \"kms:ViaService\" = local.storage_services.logs } } }]}",
+    "storage_failure_describe": "${[for i, route in local.storage_routes : { Sid = \"B08B2LogDescribe${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:DescribeKey\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.delivery_role }, StringEquals = { \"kms:ViaService\" = local.storage_services.logs } } }]}",
+    "storage_delivery_statements": "${concat(local.storage_trail_generate, local.storage_trail_describe, local.storage_trail_decrypt, local.storage_config, local.storage_failure_s3, local.storage_failure_stream, local.storage_failure_caller, local.storage_failure_group, local.storage_failure_logging, local.storage_failure_describe)}"
   },
   "resource": {
     "aws_kms_key": {
       "domain": {
         "for_each": "${var.configuration == null ? {} : (var.configuration.kms_mode == \"customer_managed\" ? var.configuration.policies_by_domain : {})}",
         "description": "${format(\"Portfolio %s\", each.key)}",
-        "policy": "${each.value}",
+        "policy": "${each.key == \"logs\" && length(local.storage_delivery_statements) > 0 ? jsonencode(merge(jsondecode(each.value), { Statement = concat(jsondecode(each.value).Statement, local.storage_delivery_statements) })) : each.value}",
         "enable_key_rotation": true,
         "deletion_window_in_days": 30,
         "customer_master_key_spec": "SYMMETRIC_DEFAULT",

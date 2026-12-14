@@ -8,7 +8,7 @@
       }
     },
     "configuration": {
-      "type": "object({ kms_key = optional(object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}) })) })",
+      "type": "object({ kms_key = optional(object({ kms_mode = optional(string, \"aws_managed\"), policies_by_domain = optional(map(string), {}), storage_delivery = optional(object({ trail_arns = optional(set(string), []), config_source_arns = optional(set(string), []), failure_purposes = optional(set(string), []) })) })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",

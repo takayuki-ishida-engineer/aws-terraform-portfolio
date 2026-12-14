@@ -19,3 +19,15 @@ output "required_kms_key_policy_statements" {
     condition   = { "aws:SourceAccount" = local.account_id }
   } if b.encryption == "kms" && contains(["cloudtrail", "config"], w.service) && length(w.source_arns) > 0]])
 }
+
+output "failure_delivery_bindings" {
+  description = "Selected failure routes only. Role names are desired identities pending independent binding."
+  value = {
+    for purpose, route in local.failure_routes : purpose => {
+      bucket_arn  = aws_s3_bucket.this["delivery-failures"].arn
+      kms_key_arn = var.buckets["delivery-failures"].kms_key_arn
+      prefix      = route.prefix
+      role_arn    = route.role_arn
+    }
+  }
+}

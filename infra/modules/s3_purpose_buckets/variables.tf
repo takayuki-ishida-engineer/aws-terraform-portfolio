@@ -45,6 +45,7 @@ variable "buckets" {
     (AWSBackupServiceRolePolicyForS3Backup) and needs a grant in the bucket key policy.
   EOT
   type = map(object({
+    failure_delivery_purposes = optional(set(string), [])
     encryption         = optional(string, "kms")
     kms_key_arn        = optional(string)
     versioning         = optional(bool, true)
@@ -158,5 +159,17 @@ variable "buckets" {
       )
     ]), false)
     error_message = "An access_logs marker is only valid for an actual dedicated SSE-S3 target in this inventory."
+  }
+  validation {
+    condition = try(alltrue([for purpose, b in var.buckets :
+      purpose == "delivery-failures" ? (
+        length(b.failure_delivery_purposes) > 0 &&
+        length(setsubtract(b.failure_delivery_purposes, ["logs", "siem", "nr-metrics"])) == 0 &&
+        b.encryption == "kms" && b.versioning && b.access_log_purpose == "access-logs" &&
+        length(b.readers) == 0 && length(b.writers) == 0 && length(b.service_writers) == 0 &&
+        b.object_lock == null && b.backup_tier == null && !b.eventbridge
+      ) : length(b.failure_delivery_purposes) == 0
+    ]), false)
+    error_message = "Only delivery-failures accepts selected Firehose purposes. Require KMS, versioning and access-logs without generic grants, Object Lock, backup tier or EventBridge."
   }
 }

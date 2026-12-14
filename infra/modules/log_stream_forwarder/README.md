@@ -37,7 +37,7 @@ Secrets Manager approach A: secret metadata comes from the `secrets_manager` mod
 the HEC token or vendor key is registered outside Terraform as the vendor-documented
 JSON (for example `{"api_key": "..."}` for Datadog) before the stream is used.
 
-External dependencies (not available in this repository): a destination contract and
+External activation dependencies: a destination contract and
 URL, a registered secret value, a backup bucket with a policy that admits the Firehose
 role, and a KMS key policy that admits Firehose, S3 and CloudWatch
 Logs for this account. The Terraform principal needs `kms:CreateGrant` for stream SSE.
@@ -75,3 +75,24 @@ approved bucket, trusted ownership and region evidence and compatible bucket
 and key policies. S3 ARN syntax cannot establish ownership. Firehose access
 and IAM propagation remain NOT_VERIFIED. Subscription checks cover this
 stream only. B06B/B09 must resolve overlap across streams.
+
+## Failure storage and key binding (08B-2)
+
+Module Fixed destination `arn:aws:s3:::<name_prefix>-s3-delivery-failures`
+requires the same logs-domain CMK for Firehose SSE, failed objects and the
+delivery log group. B09/B10 must independently bind the selected purpose,
+approved retention, actual bucket ownership, Region, key identity and
+matching IAM and key policies. Name equality alone cannot authorize use.
+
+Producer encryption grants cover only Decrypt and GenerateDataKey via
+regional Firehose. The delivery role separately uses S3 with bucket ARN
+context for Bucket Keys or the failed/error object paths. S3 policies
+enforce prefixes when KMS sees only the bucket. Logs crypto requires the
+exact delivery group context and regional Logs service. DescribeKey has
+no group context. Neither role receives provisioning CreateGrant here.
+Separate operator permissions, secret registration and key access, role
+identity controls, log context compatibility and actual delivery remain
+blocked pending approval and evidence.
+
+The CloudWatch Logs caller policy exists only with subscriptions. No
+subscription role is created for direct nr-metrics delivery.

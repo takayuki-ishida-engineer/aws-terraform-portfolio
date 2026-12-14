@@ -95,3 +95,24 @@ or up to 256 characters of slash-separated nonempty components matching
   policies, ownership controls and encryption.
 - Cross-Region replication and disaster recovery orchestration are out of scope.
   Recovery uses AWS Backup selections on `backup=<tier>` tags (`backup_protection`).
+
+## Failed delivery (08B-2)
+
+Module Default `failure_delivery_purposes` is empty. Only delivery-failures
+requires a nonempty subset of logs, siem and nr-metrics. Require versioning,
+KMS and the access-logs target. Generic readers, writers, service writers,
+Object Lock, backup tier and EventBridge are excluded.
+
+Module Fixed grants delegate through the owning account only when
+aws:PrincipalArn equals `<name_prefix>-role-firehose-<purpose>` as a full
+same-account role ARN. Matching IAM is required. Bucket location and list
+operations have bucket scope. GetObject, PutObject and AbortMultipartUpload
+cover only failed/ and error/ beneath logs/, siem/ or
+`<name_prefix>/nr-metrics/`. No deletion or replay grant is added.
+Bucket Key context identifies the bucket, leaving prefix controls to S3.
+Other same-account identity policies require independent review.
+
+`failure_delivery_bindings` returns actual bucket ARN, input CMK ARN,
+prefix and desired role ARN by enabled purpose, otherwise an empty map.
+B09/B10 must bind the logs key and reconcile role identity and selection.
+Provisioning grants and effective permissions remain blocked for B11.

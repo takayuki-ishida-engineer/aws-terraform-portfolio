@@ -30,18 +30,25 @@ variable "aws_account_id" {
 variable "s3_inventory" {
   description = <<-EOT
     null creates nothing. Set only in untracked local.auto.tfvars after approval.
-    kms_key_arns: explicit CMKs for data, audit and artifact pending trusted domain mapping.
+    key_ref: six explicit domain CMKs from an independently bound key-ref payload.
+    failure_delivery: optional selected routes and explicit retention for failed records.
     trail_arns / config_source_arns: empty lists grant no audit delivery.
     access: optional same-account role ARNs that read or write each purpose
     (for example the Firehose delivery role writes data-raw, the EMR job role reads
     data-raw and writes data-processed, the API truststore updater writes mtls-truststore).
   EOT
   type = object({
-    kms_key_arns = object({
-      data     = string
-      audit    = string
-      artifact = string
+    key_ref = object({
+      keys = map(object({
+        key_arn    = string
+        alias_name = string
+      }))
     })
+    failure_delivery = optional(object({
+      purposes        = set(string)
+      expiration_days = number
+      noncurrent_days = number
+    }))
     trail_arns         = optional(list(string), [])
     config_source_arns = optional(list(string), [])
     access = optional(map(object({
@@ -58,6 +65,30 @@ variable "s3_inventory" {
   validation {
     condition = var.s3_inventory == null ? true : try(length(var.s3_inventory.access["audit"].writers) == 0, true)
     error_message = "Audit writers are service-bound; named audit writer roles are not supported."
+  }
+  validation {
+    condition = var.s3_inventory == null ? true : try(
+      toset(keys(var.s3_inventory.key_ref.keys)) == toset(local.kms_domains) &&
+      length(distinct([for key in var.s3_inventory.key_ref.keys : key.key_arn])) == 6 &&
+      alltrue([for domain, key in var.s3_inventory.key_ref.keys :
+        can(regex("^arn:aws:kms:ca-central-1:${var.aws_account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", key.key_arn)) &&
+        key.alias_name == "alias/${local.name_prefix}-kms-${domain}"
+      ]), false
+    )
+    error_message = "Supply exactly six distinct same-scope CMK UUID ARNs with their canonical project, environment and domain aliases."
+  }
+  validation {
+    condition = var.s3_inventory == null ? true : try(
+      var.s3_inventory.failure_delivery == null ? true : (
+        length(var.s3_inventory.failure_delivery.purposes) > 0 &&
+        length(setsubtract(var.s3_inventory.failure_delivery.purposes, ["logs", "siem", "nr-metrics"])) == 0 &&
+        var.s3_inventory.failure_delivery.noncurrent_days > 0 &&
+        var.s3_inventory.failure_delivery.noncurrent_days <= var.s3_inventory.failure_delivery.expiration_days &&
+        floor(var.s3_inventory.failure_delivery.noncurrent_days) == var.s3_inventory.failure_delivery.noncurrent_days &&
+        floor(var.s3_inventory.failure_delivery.expiration_days) == var.s3_inventory.failure_delivery.expiration_days
+      ), false
+    )
+    error_message = "Select logs, siem or nr-metrics and positive whole retention days with noncurrent days no greater than expiration."
   }
 }
 
@@ -82,9 +113,21 @@ locals {
   # Built unconditionally (try() for the null case) so no conditional has to unify an
   # empty object with the bucket objects; the module call is what is gated on null.
   access = try(var.s3_inventory.access, {})
-  kms    = try(var.s3_inventory.kms_key_arns, { data = null, audit = null, artifact = null })
+  kms_domains = ["logs", "data", "ops", "security", "backup", "eks-secrets"]
+  kms = {
+    for domain in local.kms_domains : domain => var.s3_inventory == null ? null : var.s3_inventory.key_ref.keys[domain].key_arn
+  }
+  failure_delivery = var.s3_inventory == null ? null : var.s3_inventory.failure_delivery
+  kms_domain_by_purpose = merge({
+    audit           = "logs"
+    app-data        = "data"
+    data-raw        = "data"
+    data-processed  = "data"
+    data-artifacts  = "data"
+    mtls-truststore = "security"
+  }, local.failure_delivery == null ? {} : { delivery-failures = "logs" })
 
-  buckets = {
+  existing_buckets = {
     access-logs = {
       encryption      = "s3"
       versioning      = false
@@ -92,7 +135,7 @@ locals {
       service_writers = [{ service = "access_logs" }]
     }
     audit = {
-      kms_key_arn        = local.kms.audit
+      kms_key_arn        = local.kms.logs
       access_log_purpose = "access-logs"
       object_lock        = local.m.audit_lock
       lifecycle = {
@@ -120,7 +163,7 @@ locals {
     # Versioned truststore object for API Gateway mutual TLS (REST API custom domain).
     # API Gateway reads the object by S3 URI and version; keep versions for rollback.
     mtls-truststore = {
-      kms_key_arn        = local.kms.artifact
+      kms_key_arn        = local.kms.security
       access_log_purpose = "access-logs"
       lifecycle          = { noncurrent_days = 90 }
       readers            = try(local.access["mtls-truststore"].readers, [])
@@ -147,13 +190,26 @@ locals {
     }
     # Flink application JARs and EMR Serverless Spark entry points (versioned artifacts).
     data-artifacts = {
-      kms_key_arn        = local.kms.artifact
+      kms_key_arn        = local.kms.data
       access_log_purpose = "access-logs"
       lifecycle          = { noncurrent_days = 90 }
       readers            = try(local.access["data-artifacts"].readers, [])
       writers            = try(local.access["data-artifacts"].writers, [])
     }
   }
+  buckets = merge(local.existing_buckets, local.failure_delivery == null ? {} : {
+    delivery-failures = {
+      encryption                = "kms"
+      kms_key_arn               = local.kms.logs
+      versioning                = true
+      access_log_purpose        = "access-logs"
+      failure_delivery_purposes = local.failure_delivery.purposes
+      lifecycle = {
+        expiration_days  = local.failure_delivery.expiration_days
+        noncurrent_days = local.failure_delivery.noncurrent_days
+      }
+    }
+  })
 }
 
 provider "aws" {
@@ -181,6 +237,7 @@ output "s3_inventory" {
   description = "Bucket name and ARN per purpose, plus the consumer bindings that other roots take as inputs."
   value = { for k, m in module.s3_purpose_buckets : k => {
     buckets                            = m.buckets
+    failure_delivery_bindings          = m.failure_delivery_bindings
     required_kms_key_policy_statements = m.required_kms_key_policy_statements
     # Consumer bindings (hand-off inputs for other roots; none is read through remote State):
     consumer_bindings = {
@@ -210,6 +267,8 @@ output "storage_reference_candidate" {
       account_id  = var.aws_account_id
       region      = "ca-central-1"
     }
+    failure_delivery_bindings = try(module.s3_purpose_buckets["inventory"].failure_delivery_bindings, {})
+    kms_domain_by_purpose     = var.s3_inventory == null ? {} : local.kms_domain_by_purpose
     buckets = try({ for purpose, bucket in module.s3_purpose_buckets["inventory"].buckets : purpose => {
       bucket_name = bucket.name
       bucket_arn  = bucket.arn
