@@ -62,8 +62,10 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-  for_each = var.buckets
-  bucket   = aws_s3_bucket.this[each.key].id
+  for_each                 = var.buckets
+  bucket                   = aws_s3_bucket.this[each.key].id
+  blocked_encryption_types = ["SSE-C"]
+
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm     = each.value.encryption == "kms" ? "aws:kms" : "AES256"
@@ -146,6 +148,8 @@ resource "aws_s3_bucket_logging" "this" {
   bucket        = aws_s3_bucket.this[each.key].id
   target_bucket = aws_s3_bucket.this[each.value.access_log_purpose].id
   target_prefix = "${each.key}/"
+
+  depends_on = [aws_s3_bucket_policy.this, aws_s3_bucket_ownership_controls.this, aws_s3_bucket_server_side_encryption_configuration.this]
 }
 
 resource "aws_s3_bucket_notification" "this" {
@@ -189,8 +193,7 @@ data "aws_iam_policy_document" "this" {
     }
   }
 
-  # A writer that names a KMS key must name this bucket's key; omitted headers fall back
-  # to the default encryption above.
+  # Absent headers use the bucket default. Reject explicit overrides and partial KMS headers.
   dynamic "statement" {
     for_each = each.value.encryption == "kms" ? [1] : []
     content {
@@ -203,9 +206,129 @@ data "aws_iam_policy_document" "this" {
         identifiers = ["*"]
       }
       condition {
-        test     = "StringNotEqualsIfExists"
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values   = ["false"]
+      }
+      condition {
+        test     = "StringNotEquals"
         variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
         values   = [each.value.kms_key_arn]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.value.encryption == "kms" ? [1] : []
+    content {
+      sid       = "DenyExplicitNonKms"
+      effect    = "Deny"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption"
+        values   = ["false"]
+      }
+      condition {
+        test     = "StringNotEquals"
+        variable = "s3:x-amz-server-side-encryption"
+        values   = ["aws:kms"]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.value.encryption == "kms" ? [1] : []
+    content {
+      sid       = "DenyKmsWithoutKey"
+      effect    = "Deny"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "s3:x-amz-server-side-encryption"
+        values   = ["aws:kms"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values   = ["true"]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.value.encryption == "kms" ? [1] : []
+    content {
+      sid       = "DenyKeyWithoutAlgorithm"
+      effect    = "Deny"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values   = ["false"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption"
+        values   = ["true"]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.value.encryption == "s3" ? [1] : []
+    content {
+      sid       = "DenyExplicitNonS3"
+      effect    = "Deny"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption"
+        values   = ["false"]
+      }
+      condition {
+        test     = "StringNotEquals"
+        variable = "s3:x-amz-server-side-encryption"
+        values   = ["AES256"]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.value.encryption == "s3" ? [1] : []
+    content {
+      sid       = "DenyKmsHeaderOnS3"
+      effect    = "Deny"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values   = ["false"]
       }
     }
   }
@@ -238,15 +361,13 @@ data "aws_iam_policy_document" "this" {
     }
   }
 
-  # Service delivery (CloudTrail, Config, server access logging). AWS documents these
-  # bucket policy statements; aws:SourceAccount (and aws:SourceArn when given) prevents
-  # the confused-deputy case.
+  # Empty audit source lists grant nothing. Access log sources come from the inventory.
   dynamic "statement" {
-    for_each = { for i, w in each.value.service_writers : "${w.service}-${i}" => w if w.service != "access_logs" }
+    for_each = { for i, w in each.value.service_writers : tostring(i) => w if contains(["cloudtrail", "config"], w.service) && length(w.source_arns) > 0 }
     content {
-      sid       = "AllowAclCheck${replace(title(replace(statement.key, "/[-_]/", " ")), " ", "")}"
+      sid       = "AllowAclCheck${statement.key}"
       effect    = "Allow"
-      actions   = ["s3:GetBucketAcl", "s3:ListBucket"]
+      actions   = statement.value.service == "config" ? ["s3:GetBucketAcl", "s3:ListBucket"] : ["s3:GetBucketAcl"]
       resources = [local.arns[each.key]]
       principals {
         type        = "Service"
@@ -257,24 +378,21 @@ data "aws_iam_policy_document" "this" {
         variable = "aws:SourceAccount"
         values   = [local.account_id]
       }
-      dynamic "condition" {
-        for_each = length(statement.value.source_arns) == 0 ? [] : [1]
-        content {
-          test     = "ArnLike"
-          variable = "aws:SourceArn"
-          values   = statement.value.source_arns
-        }
+      condition {
+        test     = statement.value.service == "config" ? "ArnLike" : "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = statement.value.source_arns
       }
     }
   }
 
   dynamic "statement" {
-    for_each = { for i, w in each.value.service_writers : "${w.service}-${i}" => w }
+    for_each = { for i, w in each.value.service_writers : tostring(i) => w if contains(["cloudtrail", "config"], w.service) && length(w.source_arns) > 0 }
     content {
-      sid       = "AllowDelivery${replace(title(replace(statement.key, "/[-_]/", " ")), " ", "")}"
+      sid       = "AllowDelivery${statement.key}"
       effect    = "Allow"
       actions   = ["s3:PutObject"]
-      resources = ["${local.arns[each.key]}/${statement.value.prefix}${statement.value.prefix == "" ? "" : "/"}${statement.value.service == "access_logs" ? "*" : "AWSLogs/${local.account_id}/*"}"]
+      resources = ["${local.arns[each.key]}/${statement.value.prefix == "" ? "" : "${statement.value.prefix}/"}AWSLogs/${local.account_id}/${statement.value.service == "config" ? "Config/*" : "*"}"]
       principals {
         type        = "Service"
         identifiers = [local.service_principal[statement.value.service]]
@@ -284,13 +402,39 @@ data "aws_iam_policy_document" "this" {
         variable = "aws:SourceAccount"
         values   = [local.account_id]
       }
-      dynamic "condition" {
-        for_each = length(statement.value.source_arns) == 0 ? [] : [1]
-        content {
-          test     = "ArnLike"
-          variable = "aws:SourceArn"
-          values   = statement.value.source_arns
-        }
+      condition {
+        test     = "StringEquals"
+        variable = "s3:x-amz-acl"
+        values   = ["bucket-owner-full-control"]
+      }
+      condition {
+        test     = statement.value.service == "config" ? "ArnLike" : "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = statement.value.source_arns
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = { for source, b in var.buckets : source => b if b.access_log_purpose == each.key }
+    content {
+      sid       = "AllowAccessLogs${index(sort(keys(var.buckets)), statement.key)}"
+      effect    = "Allow"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/${statement.key}/*"]
+      principals {
+        type        = "Service"
+        identifiers = [local.service_principal.access_logs]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [local.account_id]
+      }
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = [local.arns[statement.key]]
       }
     }
   }
@@ -301,5 +445,5 @@ resource "aws_s3_bucket_policy" "this" {
   bucket   = aws_s3_bucket.this[each.key].id
   policy   = data.aws_iam_policy_document.this[each.key].json
 
-  depends_on = [aws_s3_bucket_public_access_block.this]
+  depends_on = [aws_s3_bucket_public_access_block.this, aws_s3_bucket_server_side_encryption_configuration.this]
 }

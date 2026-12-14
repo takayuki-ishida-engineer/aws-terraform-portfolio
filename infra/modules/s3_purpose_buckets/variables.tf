@@ -33,11 +33,11 @@ variable "buckets" {
     (docs.aws.amazon.com/AmazonS3/latest/userguide/enable-server-access-logging.html).
 
     service_writers: AWS service principals that deliver objects (cloudtrail, config,
-    access_logs). Each statement is limited to this account with aws:SourceAccount and,
-    where given, aws:SourceArn.
+    access_logs). Each grant requires aws:SourceAccount and aws:SourceArn. Empty audit
+    source lists disable delivery. Access log sources and prefixes come from this map.
 
     readers / writers: IAM role ARNs granted object read or write through the bucket policy
-    in addition to their identity policies (both must allow). Same account only.
+    within this account. Review identity policies and KMS permissions separately.
 
     backup_tier: optional AWS Backup tier tag (backup=<tier>) selected by the backup
     root's backup_protection plans. AWS Backup for S3 requires versioning, so a tier
@@ -114,5 +114,49 @@ variable "buckets" {
   validation {
     condition     = alltrue([for k, b in var.buckets : !b.versioning || try(b.lifecycle.noncurrent_days >= 1, true)])
     error_message = "lifecycle.noncurrent_days must be at least 1 day."
+  }
+  validation {
+    condition = try(alltrue(flatten([
+      for k, b in var.buckets : [for w in b.service_writers :
+        w.service == "cloudtrail" ? (
+          alltrue([for arn in w.source_arns : can(regex("^arn:aws:cloudtrail:${var.expected_scope.region}:${var.expected_scope.account_id}:trail/[A-Za-z0-9._-]+$", arn))])
+        ) : w.service == "config" ? (
+          alltrue([for arn in w.source_arns : arn == "arn:aws:config:${var.expected_scope.region}:${var.expected_scope.account_id}:*"])
+        ) : w.service == "access_logs" ? (
+          length(w.source_arns) == 0 && w.prefix == ""
+        ) : false
+      ]
+    ])), false)
+    error_message = "CloudTrail requires exact same-scope trail ARNs; Config requires the same-region/account service SourceArn pattern; access logs derive their source and prefix from this inventory."
+  }
+  validation {
+    condition = try(alltrue(flatten([
+      for k, b in var.buckets : [for w in b.service_writers :
+        length(w.source_arns) == length(distinct(w.source_arns)) &&
+        (w.prefix == "" || (can(regex("^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$", w.prefix)) && length(w.prefix) <= 256))
+      ]
+    ])), false)
+    error_message = "Service writer source ARNs must be unique; a nonempty prefix must have safe nonempty slash-separated components and no leading or trailing slash."
+  }
+  validation {
+    condition = try(alltrue([
+      for k, b in var.buckets : b.access_log_purpose == null ? true : (
+        var.buckets[b.access_log_purpose].encryption == "s3" &&
+        var.buckets[b.access_log_purpose].object_lock == null &&
+        var.buckets[b.access_log_purpose].access_log_purpose == null &&
+        length([for w in var.buckets[b.access_log_purpose].service_writers : w if w.service == "access_logs"]) == 1
+      )
+    ]), false)
+    error_message = "Access log target must be a separate SSE-S3 bucket without Object Lock or its own log target, with exactly one access_logs marker."
+  }
+  validation {
+    condition = try(alltrue([
+      for k, b in var.buckets : length([for w in b.service_writers : w if w.service == "access_logs"]) == 0 ? true : (
+        b.encryption == "s3" && b.object_lock == null && b.access_log_purpose == null &&
+        length(b.service_writers) == 1 &&
+        length([for source, sb in var.buckets : source if sb.access_log_purpose == k]) > 0
+      )
+    ]), false)
+    error_message = "An access_logs marker is only valid for an actual dedicated SSE-S3 target in this inventory."
   }
 }

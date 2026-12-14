@@ -30,8 +30,8 @@ variable "aws_account_id" {
 variable "s3_inventory" {
   description = <<-EOT
     null creates nothing. Set only in untracked local.auto.tfvars after approval.
-    kms_key_arns: CMK per key purpose from the kms root (data, audit, artifact).
-    trail_arns / config_role_scope: source ARNs that may deliver audit logs.
+    kms_key_arns: explicit CMKs for data, audit and artifact pending trusted domain mapping.
+    trail_arns / config_source_arns: empty lists grant no audit delivery.
     access: optional same-account role ARNs that read or write each purpose
     (for example the Firehose delivery role writes data-raw, the EMR job role reads
     data-raw and writes data-processed, the API truststore updater writes mtls-truststore).
@@ -54,6 +54,10 @@ variable "s3_inventory" {
   validation {
     condition     = var.s3_inventory == null || alltrue([for k, _ in try(var.s3_inventory.access, {}) : contains(["app-data", "mtls-truststore", "audit", "data-raw", "data-processed", "data-artifacts"], k)])
     error_message = "access keys must be bucket purposes defined by this root."
+  }
+  validation {
+    condition = var.s3_inventory == null ? true : try(length(var.s3_inventory.access["audit"].writers) == 0, true)
+    error_message = "Audit writers are service-bound; named audit writer roles are not supported."
   }
 }
 
@@ -85,7 +89,7 @@ locals {
       encryption      = "s3"
       versioning      = false
       lifecycle       = { expiration_days = local.m.audit_days }
-      service_writers = [{ service = "access_logs", source_arns = ["arn:aws:s3:::${local.name_prefix}-s3-*"] }]
+      service_writers = [{ service = "access_logs" }]
     }
     audit = {
       kms_key_arn        = local.kms.audit
@@ -189,7 +193,26 @@ output "s3_inventory" {
       "data-processing.emr.output_bucket_arn"                 = m.buckets["data-processed"].arn
       "data-catalog.glue.raw_location"                        = "s3://${m.buckets["data-raw"].name}/"
       "data-catalog.glue.processed_location"                  = "s3://${m.buckets["data-processed"].name}/"
-      "backup.backup_protection.standard_resource_arns"       = [m.buckets["app-data"].arn, m.buckets["data-processed"].arn]
+      "backup.backup_protection.standard_resource_arns"       = [for purpose in sort(keys(m.buckets)) : m.buckets[purpose].arn if try(local.buckets[purpose].backup_tier == "standard", false)]
     }
   } }
+}
+
+output "storage_reference_candidate" {
+  description = "Unpublished storage-ref candidate; never a readiness receipt or handoff authorization."
+  value = {
+    schema_version = 1
+    status         = "BLOCKED"
+    scope = {
+      project     = var.project
+      environment = local.environment
+      partition   = "aws"
+      account_id  = var.aws_account_id
+      region      = "ca-central-1"
+    }
+    buckets = try({ for purpose, bucket in module.s3_purpose_buckets["inventory"].buckets : purpose => {
+      bucket_name = bucket.name
+      bucket_arn  = bucket.arn
+    } }, {})
+  }
 }

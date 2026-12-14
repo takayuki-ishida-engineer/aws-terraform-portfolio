@@ -10,12 +10,12 @@ output "buckets" {
 }
 
 output "required_kms_key_policy_statements" {
-  description = "Key policy grants the KMS root must add before a service writes to an SSE-KMS bucket (CloudTrail encrypts log files itself; Config and the named roles need GenerateDataKey). Returned as data; this module never edits a key policy."
+  description = "Incomplete legacy KMS policy requirements for configured service writers; not a deployable key policy or permission. Source-specific key-policy conditions, named-role grants and encryption context must be resolved by the KMS owner before activation."
   value = flatten([for k, b in var.buckets : [for w in b.service_writers : {
     bucket      = k
     kms_key_arn = b.kms_key_arn
     principal   = local.service_principal[w.service]
     actions     = ["kms:GenerateDataKey*", "kms:DescribeKey"]
     condition   = { "aws:SourceAccount" = local.account_id }
-  } if b.encryption == "kms" && w.service != "access_logs"]])
+  } if b.encryption == "kms" && contains(["cloudtrail", "config"], w.service) && length(w.source_arns) > 0]])
 }
