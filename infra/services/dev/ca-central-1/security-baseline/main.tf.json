@@ -40,7 +40,8 @@
     "composition": {
       "source": "../../../../stacks/security",
       "scope": "${module.context.scope}",
-      "configuration": "${var.configuration}"
+      "configuration": "${var.configuration}",
+      "prepared_configuration": "${local.at_prepared}"
     }
   },
   "output": {

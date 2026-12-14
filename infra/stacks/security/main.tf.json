@@ -19,18 +19,34 @@
         "condition": "${var.configuration == null}",
         "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({audit_logging=optional(object({ cloudtrail=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,expected_trail_arn=string})) config=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,recorder_role_arn=string,include_global_resource_types=bool,source_arn=string,object_lock_default_retention=bool})) })), threat_detection=optional(object({ service_modes=map(string),analyzer_name=optional(string),approved_standard_arns=set(string), guardduty_eks_audit_logs=optional(bool), macie_scan=optional(object({name=string,bucket_name=string,bucket_arn=string,sampling_percentage=number})) }))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && (var.prepared_configuration.audit_logging != null || var.prepared_configuration.threat_detection != null), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped service bindings and explicit create choices."
+        }
+      ]
     }
   },
   "module": {
     "audit_logging": {
       "source": "../../modules/audit_logging",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.audit_logging, null)}"
+      "configuration": "${try(var.configuration.audit_logging, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.audit_logging,null)}"
     },
     "threat_detection": {
       "source": "../../modules/threat_detection",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.threat_detection, null)}"
+      "configuration": "${try(var.configuration.threat_detection, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.threat_detection,null)}"
     },
     "security_lake": {
       "source": "../../modules/security_lake",
@@ -56,6 +72,12 @@
         "security_lake": "${module.security_lake}",
         "private_ca": "${module.private_ca}",
         "certificate_automation": "${module.certificate_automation}"
+      }
+    },
+    "audit_threat_resources_candidate": {
+      "value": {
+        "audit_logging": "${module.audit_logging.audit_resources_candidate}",
+        "threat_detection": "${module.threat_detection.threat_resources_candidate}"
       }
     }
   }

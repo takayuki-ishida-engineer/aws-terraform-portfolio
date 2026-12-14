@@ -19,18 +19,32 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (toset(keys(var.configuration.service_modes)) == toset([\"securityhub_cspm\", \"securityhub_unified\", \"guardduty\", \"inspector\", \"access_analyzer\", \"macie\"]) && alltrue([for mode in values(var.configuration.service_modes) : contains([\"create\", \"existing\", \"disabled\"], mode)]) && alltrue([for service, mode in var.configuration.service_modes : (mode == \"existing\" ? lookup(var.configuration.existing_refs, service, \"\") == \"fixture-existing-${service}\" : !contains(keys(var.configuration.existing_refs), service))]) && length(setsubtract(keys(var.configuration.existing_refs), keys(var.configuration.service_modes))) == 0 && (var.configuration.securityhub_unified == null || var.configuration.securityhub_unified == (lookup(var.configuration.service_modes, \"securityhub_unified\", \"disabled\") == \"create\")) && var.configuration.analyzer_name == \"fixture-dev-access-analyzer\" && length(var.configuration.approved_standard_arns) == 0 && var.configuration.macie_enabled == (lookup(var.configuration.service_modes, \"macie\", \"disabled\") == \"create\")))}",
         "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({ service_modes=map(string),analyzer_name=optional(string),approved_standard_arns=set(string), guardduty_eks_audit_logs=optional(bool), macie_scan=optional(object({name=string,bucket_name=string,bucket_arn=string,sampling_percentage=number})) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && toset(keys(local.service_modes)) == toset([\"securityhub_cspm\",\"securityhub_unified\",\"guardduty\",\"inspector\",\"access_analyzer\",\"macie\"]) && alltrue([for mode in local.service_modes : contains([\"create\",\"existing\",\"disabled\"],mode)]) && (local.service_modes.access_analyzer == \"create\" ? (var.prepared_configuration.analyzer_name == \"${var.scope.project}-${var.scope.environment}-access-analyzer\" && can(regex(\"^[A-Za-z0-9_-]{1,248}$\",var.prepared_configuration.analyzer_name))) : var.prepared_configuration.analyzer_name == null) && (local.service_modes.securityhub_cspm == \"create\" ? (length(var.prepared_configuration.approved_standard_arns) >= 1 && length(var.prepared_configuration.approved_standard_arns) <= 32 && alltrue([for arn in var.prepared_configuration.approved_standard_arns : can(regex(\"^arn:aws:securityhub:(${var.scope.region}::standards|::ruleset)/[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}/v/[0-9]+([.][0-9]+){1,3}$\", arn))])) : length(var.prepared_configuration.approved_standard_arns) == 0) && ((local.service_modes.guardduty == \"create\") == (var.prepared_configuration.guardduty_eks_audit_logs != null)) && (var.prepared_configuration.macie_scan == null ? true : (local.service_modes.macie == \"create\" && var.prepared_configuration.macie_scan.name == \"${var.scope.project}-${var.scope.environment}-macie-app-data\" && can(regex(\"^[a-z0-9-]{1,100}$\",var.prepared_configuration.macie_scan.name)) && var.prepared_configuration.macie_scan.sampling_percentage >= 1 && var.prepared_configuration.macie_scan.sampling_percentage <= 100 && floor(var.prepared_configuration.macie_scan.sampling_percentage) == var.prepared_configuration.macie_scan.sampling_percentage)) && (local.at_scan == null ? true : (can(regex(\"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$\", local.at_scan.bucket_name)) && !strcontains(local.at_scan.bucket_name,\"..\") && !can(regex(\"^[0-9]+([.][0-9]+){3}$\", local.at_scan.bucket_name)) && local.at_scan.bucket_arn == \"arn:aws:s3:::${local.at_scan.bucket_name}\")), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped service bindings and explicit create choices."
+        }
+      ]
     }
   },
   "resource": {
     "aws_securityhub_account": {
       "this": {
-        "for_each": "${local.service_modes.securityhub_cspm == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.securityhub_cspm == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "enable_default_standards": false
       }
     },
     "aws_securityhub_standards_subscription": {
       "selected": {
-        "for_each": "${local.service_modes.securityhub_cspm == \"create\" ? var.configuration.approved_standard_arns : toset([])}",
+        "for_each": "${local.service_modes.securityhub_cspm == \"create\" ? local.at_threat_effective.approved_standard_arns : toset([])}",
         "standards_arn": "${each.key}",
         "depends_on": [
           "aws_securityhub_account.this"
@@ -39,7 +53,7 @@
     },
     "aws_guardduty_detector": {
       "this": {
-        "for_each": "${local.service_modes.guardduty == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.guardduty == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "enable": true,
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"guardduty\", \"guardduty-detector\")}",
@@ -49,7 +63,7 @@
     },
     "aws_inspector2_enabler": {
       "this": {
-        "for_each": "${local.service_modes.inspector == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.inspector == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "account_ids": "${[var.scope.account_id]}",
         "resource_types": [
           "EC2",
@@ -59,7 +73,7 @@
     },
     "aws_accessanalyzer_analyzer": {
       "this": {
-        "for_each": "${local.service_modes.access_analyzer == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.access_analyzer == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "analyzer_name": "${each.value.analyzer_name}",
         "type": "ACCOUNT",
         "tags": {
@@ -68,7 +82,7 @@
         }
       },
       "unused": {
-        "for_each": "${local.service_modes.access_analyzer == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.access_analyzer == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "analyzer_name": "${\"${each.value.analyzer_name}-unused\"}",
         "type": "ACCOUNT_UNUSED_ACCESS",
         "tags": {
@@ -79,16 +93,45 @@
     },
     "aws_macie2_account": {
       "strict": {
-        "for_each": "${local.service_modes.macie == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.macie == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "status": "ENABLED"
       }
     },
     "aws_securityhub_account_v2": {
       "unified": {
-        "for_each": "${local.service_modes.securityhub_unified == \"create\" ? { candidate = var.configuration } : {}}",
+        "for_each": "${local.service_modes.securityhub_unified == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"securityhub\", \"securityhub-account-v2-unified\")}",
           "service": "securityhub"
+        }
+      }
+    },
+    "aws_guardduty_detector_feature": {
+      "eks_audit": {
+        "for_each": "${try(var.prepared_configuration.service_modes.guardduty == \"create\" && var.prepared_configuration.guardduty_eks_audit_logs != null,false) ? {candidate=var.prepared_configuration.guardduty_eks_audit_logs} : {}}",
+        "detector_id": "${aws_guardduty_detector.this[\"candidate\"].id}",
+        "name": "EKS_AUDIT_LOGS",
+        "status": "${each.value ? \"ENABLED\" : \"DISABLED\"}"
+      }
+    },
+    "aws_macie2_classification_job": {
+      "app_data": {
+        "for_each": "${local.at_scan != null && local.service_modes.macie == \"create\" ? {candidate=local.at_scan} : {}}",
+        "name": "${each.value.name}",
+        "job_type": "ONE_TIME",
+        "sampling_percentage": "${each.value.sampling_percentage}",
+        "s3_job_definition": {
+          "bucket_definitions": {
+            "account_id": "${var.scope.account_id}",
+            "buckets": "${[each.value.bucket_name]}"
+          }
+        },
+        "depends_on": [
+          "aws_macie2_account.strict"
+        ],
+        "tags": {
+          "Name": "${each.value.name}",
+          "service": "macie"
         }
       }
     }
@@ -96,9 +139,14 @@
   "output": {
     "guardduty_detector_id": {
       "value": "${try(aws_guardduty_detector.this[\"candidate\"].id, null)}"
+    },
+    "threat_resources_candidate": {
+      "value": "${var.prepared_configuration == null ? null : { status=\"BLOCKED\",activation_permitted=false,service_modes=local.service_modes, guardduty_detector_id=try(aws_guardduty_detector.this[\"candidate\"].id,null), guardduty_eks_audit_logs=try(aws_guardduty_detector_feature.eks_audit[\"candidate\"].status,null), standard_subscription_arns={for arn, sub in aws_securityhub_standards_subscription.selected : arn => sub.arn}, securityhub_unified_arn=try(aws_securityhub_account_v2.unified[\"candidate\"].arn,null), analyzer_name=try(aws_accessanalyzer_analyzer.this[\"candidate\"].analyzer_name,null), unused_analyzer_name=try(aws_accessanalyzer_analyzer.unused[\"candidate\"].analyzer_name,null), inspector_resource_types=try(aws_inspector2_enabler.this[\"candidate\"].resource_types,null), macie_job_arn=try(aws_macie2_classification_job.app_data[\"candidate\"].arn,null) }}"
     }
   },
   "locals": {
-    "service_modes": "${merge({ securityhub_cspm = \"disabled\", securityhub_unified = \"disabled\", guardduty = \"disabled\", inspector = \"disabled\", access_analyzer = \"disabled\", macie = \"disabled\" }, try(var.configuration.service_modes, {}))}"
+    "service_modes": "${var.prepared_configuration != null ? var.prepared_configuration.service_modes : merge({ securityhub_cspm = \"disabled\", securityhub_unified = \"disabled\", guardduty = \"disabled\", inspector = \"disabled\", access_analyzer = \"disabled\", macie = \"disabled\" }, try(var.configuration.service_modes, {}))}",
+    "at_threat_effective": "${{analyzer_name = var.prepared_configuration == null ? try(var.configuration.analyzer_name,null) : var.prepared_configuration.analyzer_name, approved_standard_arns = var.prepared_configuration == null ? try(var.configuration.approved_standard_arns,toset([])) : var.prepared_configuration.approved_standard_arns}}",
+    "at_scan": "${try(var.prepared_configuration.macie_scan,null)}"
   }
 }

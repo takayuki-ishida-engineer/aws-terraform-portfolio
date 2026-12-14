@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-audit-trail\" && var.configuration.bucket_name == \"fixture-dev-audit\" && var.configuration.bucket_kms_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.recorder_role_arn == \"\" && var.configuration.config_channel_bucket == \"\")}",
         "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({ cloudtrail=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,expected_trail_arn=string})) config=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,recorder_role_arn=string,include_global_resource_types=bool,source_arn=string,object_lock_default_retention=bool})) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && (local.at_trail != null || local.at_config != null) && (local.at_trail == null ? true : (local.at_trail.name == \"${var.scope.project}-${var.scope.environment}-audit-trail\" && local.at_trail.expected_trail_arn == \"arn:aws:cloudtrail:${var.scope.region}:${var.scope.account_id}:trail/${var.scope.project}-${var.scope.environment}-audit-trail\" && can(regex(\"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$\", local.at_trail.bucket_name)) && !strcontains(local.at_trail.bucket_name,\"..\") && !can(regex(\"^[0-9]+([.][0-9]+){3}$\", local.at_trail.bucket_name)) && local.at_trail.bucket_arn == \"arn:aws:s3:::${local.at_trail.bucket_name}\" && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", local.at_trail.key_arn)))) && (local.at_config == null ? true : (var.scope.environment == \"dev\" && local.at_config.name == \"${var.scope.project}-${var.scope.environment}-config\" && local.at_config.source_arn == \"arn:aws:config:${var.scope.region}:${var.scope.account_id}:*\" && local.at_config.object_lock_default_retention == false && local.at_config.include_global_resource_types != null && can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", local.at_config.recorder_role_arn)) && (!strcontains(local.at_config.recorder_role_arn,\":role/aws-service-role/\") || local.at_config.recorder_role_arn == \"arn:aws:iam::${var.scope.account_id}:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig\") && can(regex(\"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$\", local.at_config.bucket_name)) && !strcontains(local.at_config.bucket_name,\"..\") && !can(regex(\"^[0-9]+([.][0-9]+){3}$\", local.at_config.bucket_name)) && local.at_config.bucket_arn == \"arn:aws:s3:::${local.at_config.bucket_name}\" && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", local.at_config.key_arn)))) && (local.at_trail == null || local.at_config == null ? true : local.at_trail.key_arn == local.at_config.key_arn && local.at_trail.bucket_arn == local.at_config.bucket_arn), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped service bindings and explicit create choices."
+        }
+      ]
     }
   },
   "resource": {
     "aws_cloudtrail": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.at_trail_instances}",
         "name": "${each.value.name}",
         "s3_bucket_name": "${each.value.bucket_name}",
         "kms_key_id": "${each.value.bucket_kms_arn}",
@@ -34,33 +48,66 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"trail\", \"cloudtrail\")}",
           "service": "trail"
+        },
+        "is_organization_trail": false,
+        "include_global_service_events": true,
+        "dynamic": {
+          "event_selector": {
+            "for_each": "${each.value.prepared ? [1] : []}",
+            "content": {
+              "read_write_type": "All",
+              "include_management_events": true
+            }
+          }
+        },
+        "lifecycle": {
+          "precondition": {
+            "condition": "${each.value.prepared ? (each.value.name == \"${var.scope.project}-${var.scope.environment}-audit-trail\" && local.at_trail.expected_trail_arn == \"arn:aws:cloudtrail:${var.scope.region}:${var.scope.account_id}:trail/${each.value.name}\") : true}",
+            "error_message": "The prepared account trail must match the declared scoped source ARN."
+          }
         }
       }
     },
     "aws_config_configuration_recorder": {
       "this": {
-        "for_each": "${{}}",
+        "for_each": "${local.at_config_instances}",
         "name": "${each.value.name}",
         "role_arn": "${each.value.recorder_role_arn}",
         "recording_group": {
           "all_supported": true,
-          "include_global_resource_types": false
+          "include_global_resource_types": "${each.value.include_global_resource_types}"
+        },
+        "recording_mode": {
+          "recording_frequency": "CONTINUOUS"
+        },
+        "lifecycle": {
+          "precondition": {
+            "condition": "${try(can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", local.at_config.recorder_role_arn)) && (!strcontains(local.at_config.recorder_role_arn,\":role/aws-service-role/\") || local.at_config.recorder_role_arn == \"arn:aws:iam::${var.scope.account_id}:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig\"),false)}",
+            "error_message": "Require an exact in-account Config recorder role."
+          }
         }
       }
     },
     "aws_config_delivery_channel": {
       "this": {
-        "for_each": "${{}}",
+        "for_each": "${local.at_config_instances}",
         "name": "${each.value.name}",
-        "s3_bucket_name": "${each.value.config_channel_bucket}",
+        "s3_bucket_name": "${each.value.bucket_name}",
         "depends_on": [
           "aws_config_configuration_recorder.this"
-        ]
+        ],
+        "s3_kms_key_arn": "${each.value.key_arn}",
+        "lifecycle": {
+          "precondition": {
+            "condition": "${try(each.value.object_lock_default_retention == false && can(regex(\"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$\", each.value.bucket_name)) && !strcontains(each.value.bucket_name,\"..\") && !can(regex(\"^[0-9]+([.][0-9]+){3}$\", each.value.bucket_name)) && each.value.bucket_arn == \"arn:aws:s3:::${each.value.bucket_name}\" && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", each.value.key_arn)),false)}",
+            "error_message": "Config requires a compatible destination without Object Lock default retention and a scoped logs key."
+          }
+        }
       }
     },
     "aws_config_configuration_recorder_status": {
       "this": {
-        "for_each": "${{}}",
+        "for_each": "${local.at_config_instances}",
         "name": "${aws_config_configuration_recorder.this[each.key].name}",
         "is_enabled": false,
         "depends_on": [
@@ -72,9 +119,24 @@
   "output": {
     "recorder_name": {
       "value": "${try(aws_config_configuration_recorder.this[\"candidate\"].name, null)}"
+    },
+    "audit_resources_candidate": {
+      "value": {
+        "cloudtrail": "${local.at_trail == null ? null : {trail_arn=aws_cloudtrail.this[\"candidate\"].arn,name=aws_cloudtrail.this[\"candidate\"].name,bucket_arn=local.at_trail.bucket_arn,key_arn=local.at_trail.key_arn,logging_enabled=aws_cloudtrail.this[\"candidate\"].enable_logging,is_organization_trail=aws_cloudtrail.this[\"candidate\"].is_organization_trail}}",
+        "config": "${local.at_config == null ? null : {recorder_name=aws_config_configuration_recorder.this[\"candidate\"].name,delivery_channel_name=aws_config_delivery_channel.this[\"candidate\"].name,recorder_role_arn=aws_config_configuration_recorder.this[\"candidate\"].role_arn,bucket_arn=local.at_config.bucket_arn,key_arn=local.at_config.key_arn,recording_enabled=aws_config_configuration_recorder_status.this[\"candidate\"].is_enabled,source_arn=local.at_config.source_arn}}",
+        "activation_permitted": false
+      },
+      "precondition": {
+        "condition": "${local.at_trail == null ? true : try(aws_cloudtrail.this[\"candidate\"].arn == local.at_trail.expected_trail_arn,false)}",
+        "error_message": "The account trail ARN must match the expected delivery source."
+      }
     }
   },
   "locals": {
-    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-audit-trail\" && var.configuration.bucket_name == \"fixture-dev-audit\" && var.configuration.bucket_kms_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.recorder_role_arn == \"\" && var.configuration.config_channel_bucket == \"\") ? var.configuration : null)}"
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"fixture-dev-audit-trail\" && var.configuration.bucket_name == \"fixture-dev-audit\" && var.configuration.bucket_kms_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.recorder_role_arn == \"\" && var.configuration.config_channel_bucket == \"\") ? var.configuration : null)}",
+    "at_trail": "${try(var.prepared_configuration.cloudtrail,null)}",
+    "at_config": "${try(var.prepared_configuration.config,null)}",
+    "at_config_instances": "${local.at_config == null ? {} : {candidate=local.at_config}}",
+    "at_trail_instances": "${var.prepared_configuration == null ? (local.fixture_configuration == null ? {} : {candidate={name=local.fixture_configuration.name,bucket_name=local.fixture_configuration.bucket_name,bucket_kms_arn=local.fixture_configuration.bucket_kms_arn,prepared=false}}) : (local.at_trail == null ? {} : {candidate={name=local.at_trail.name,bucket_name=local.at_trail.bucket_name,bucket_kms_arn=local.at_trail.key_arn,prepared=true}})}"
   }
 }

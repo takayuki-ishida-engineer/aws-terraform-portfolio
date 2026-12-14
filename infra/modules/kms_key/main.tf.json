@@ -90,6 +90,16 @@
     },
     "key_ref": {
       "value": "${length(aws_kms_key.domain) == 0 ? null : { keys = { for domain, key in aws_kms_key.domain : domain => { key_arn = key.arn, alias_name = aws_kms_alias.domain[domain].name } } }}"
+    },
+    "audit_delivery_key_candidate": {
+      "description": "Configured audit sources and logs key identity only. No policy readback or authorization.",
+      "value": {
+        "schema_version": 1,
+        "status": "BLOCKED",
+        "scope": "${var.scope}",
+        "activation_permitted": false,
+        "logs": "${try(var.configuration.kms_mode == \"customer_managed\" && contains(keys(var.configuration.policies_by_domain), \"logs\"), false) ? { key_arn = aws_kms_key.domain[\"logs\"].arn, alias_name = aws_kms_alias.domain[\"logs\"].name, trail_arns = local.storage_trails, config_source_arns = local.storage_config_sources } : null}"
+      }
     }
   }
 }

@@ -275,3 +275,30 @@ output "storage_reference_candidate" {
     } }, {})
   }
 }
+
+output "audit_delivery_reference_candidate" {
+  description = "Bucket identity and configured audit delivery sources. Live retention and policy readback remain pending."
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    scope = {
+      project     = var.project
+      environment = local.environment
+      partition   = "aws"
+      account_id  = var.aws_account_id
+      region      = "ca-central-1"
+    }
+    audit = var.s3_inventory == null ? null : {
+      bucket_name                   = module.s3_purpose_buckets["inventory"].buckets["audit"].name
+      bucket_arn                    = module.s3_purpose_buckets["inventory"].buckets["audit"].arn
+      encryption                    = module.s3_purpose_buckets["inventory"].buckets["audit"].encryption
+      kms_key_arn                   = module.s3_purpose_buckets["inventory"].buckets["audit"].kms_key_arn
+      object_lock                   = module.s3_purpose_buckets["inventory"].buckets["audit"].object_lock
+      trail_arns                    = sort(tolist(toset(var.s3_inventory.trail_arns)))
+      config_source_arns            = sort(tolist(toset(var.s3_inventory.config_source_arns)))
+      s3_key_prefix                 = ""
+      config_destination_compatible = module.s3_purpose_buckets["inventory"].buckets["audit"].object_lock == null
+    }
+  }
+}

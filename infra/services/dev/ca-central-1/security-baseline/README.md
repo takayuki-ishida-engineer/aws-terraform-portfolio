@@ -51,3 +51,43 @@ service permissions, SQS access, vendor reader and normalization remain open.
 O-02／O-13-B06B-01 covers only the four protected CF-37 files and expires on
 successful push or starting baseline mismatch. It grants no permanent writer
 change, organization management, activation, migration, deletion or execution.
+
+## Audit and native detection source contracts
+
+The audit_threat_design, security stack and prepared child inputs remain
+null-only. The nine service modes have no effective default. Only create
+requests supply resource settings. Existing mode carries opaque references
+and independently pinned evidence digests for offline review, without
+adoption or mutation. Disabled mode supplies neither. Security Lake remains
+separately owned. B09 must resolve effective modes and CMK selection. B10
+must establish provenance and independently read back effective policies.
+
+CloudTrail uses a deterministic account trail ARN in both storage and logs
+key source lists. The prepared trail covers read and write management events
+with global events and log file validation. Logging stays false. It cannot
+satisfy Security Lake CLOUD_TRAIL_MGMT, which requires a verified organization
+trail. Config uses the scoped service source, the same logs key, an empty S3
+prefix and an explicit global resource choice. Recording stays false. Neither
+setting authorizes stopping existing services. Only DEV without default
+Object Lock retention can prepare the current Config destination. Locked
+destinations report CONFIG_DESTINATION_OBJECT_LOCK_DEFAULT_RETENTION_UNSUPPORTED.
+STG and PROD need a separate protected destination decision.
+
+The identity owner must supply the recorder role. A customer role needs
+reviewed recording permissions, Config service trust with scoped SourceAccount
+and SourceArn, exact PassRole, bucket ACL and list access, ACL-constrained
+writes under AWSLogs/<account>/Config/ and logs key Decrypt and GenerateDataKey.
+The service-linked role needs independent confirmation. Boundary metadata
+does not establish applicability to that role. No new IAM grants are made.
+
+CSPM requires Config coverage and explicit standards. Unified Security Hub
+uses a separate API. GuardDuty EKS audit logs require an explicit feature
+choice independent of control-plane log delivery. Inspector targets EC2 and
+ECR. Access Analyzer retains account and unused-access analyzers. Findings
+integration, SH_FINDINGS readiness and actual coverage remain unverified.
+
+Macie account mode and automatic discovery settings require separate review.
+Creating the optional ONE_TIME job can immediately scan the entire app-data
+bucket at the supplied sampling percentage. Data-owner consent, cost review
+and execution approval are mandatory before creation. No scan, delivery,
+operational adoption or native integration is authorized by these candidates.

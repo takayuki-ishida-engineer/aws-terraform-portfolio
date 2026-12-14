@@ -126,3 +126,14 @@ Legacy KMS metadata remains incomplete. B08F/B08G/B11 must resolve audit
 delivery, named role and truststore access, backup grants, restore evidence,
 secret permissions and provisioning. No migration or re-encryption is
 authorized. Existing State and key changes need separate approval.
+
+## Audit delivery candidate
+
+`audit_delivery_reference_candidate` combines the audit bucket identity with
+configured encryption, retention and source lists. Empty lists grant no
+delivery. The legacy Config inventory pointer cannot establish readiness.
+Config delivery does not support Object Lock default retention. STG retains
+30 days and PROD 365 days in GOVERNANCE mode. Both require a separate
+destination decision with equivalent protection. Only DEV without default
+retention is a candidate. No bucket or policy is added. Actual bucket settings,
+service permissions and the empty-prefix policy require independent readback.

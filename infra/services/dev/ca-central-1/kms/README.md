@@ -51,3 +51,11 @@ reconcile the same approved sources, purposes, aliases, key mode, retention
 and producer lineage across these steps. No reverse role dependency or
 State read is required. B11 provisioning grants, log context compatibility
 and effective permissions remain unresolved. Activation stays blocked.
+
+## Audit delivery metadata
+
+`candidate_resources.kms_key.audit_delivery_key_candidate` exposes the actual
+logs key ARN and alias when present and the configured B08B2 CloudTrail and
+Config source lists. These lists do not establish effective permissions or
+policy readback. The existing six domains, policies and AWS-managed default
+are unchanged. B09 must reconcile the CMK-only audit path before activation.
