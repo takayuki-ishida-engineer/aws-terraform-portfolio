@@ -23,29 +23,48 @@
     "flink_artifact": {
       "type": "object({ artifact_bucket_arn = string, artifact_key = string, artifact_version = string })",
       "default": null
+    },
+    "prepared_configuration": {
+      "type": "object({ msk_cluster = optional(object({name=string,kafka_version=string,broker_count=number,instance_type=string,subnet_ids=list(string),security_group_ids=list(string),key_arn=optional(string),firehose_private=bool})), schema_registry = optional(object({registry_name=string,schemas=map(object({data_format=string,compatibility=string,definition=string,definition_sha256=string,topics=set(string)}))})), msk_connect = optional(object({name=string,artifact_bucket_arn=string,artifact_key=string,artifact_version=string,mcu_count=number,worker_count=number,approved_connect_version=string,execution_role_arn=string,subnets=list(string),security_groups=list(string),connector_configuration=map(string)})), flink_application = optional(object({name=string,runtime=string,role_arn=string,artifact_bucket_arn=string,artifact_key=string,artifact_version=string,subnet_ids=list(string),security_group_ids=list(string),topics=set(string),sink_bucket_arn=string,sink_prefix=string,key_arn=optional(string)})), firehose_stream = optional(object({name=string,bucket_arn=string,role_arn=string,key_arn=optional(string),source_role_arn=string,topic_name=string,prefix=string,error_prefix=string})) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && (var.prepared_configuration.msk_cluster != null || (var.prepared_configuration.schema_registry != null && var.prepared_configuration.msk_connect == null && var.prepared_configuration.flink_application == null && var.prepared_configuration.firehose_stream == null)) && (var.prepared_configuration.msk_cluster == null ? true : var.prepared_configuration.msk_cluster.firehose_private == (var.prepared_configuration.firehose_stream != null)), false)}",
+          "error_message": "Require exclusive, scoped and complete prepared configuration with reviewed inputs."
+        }
+      ]
     }
   },
   "module": {
     "msk_cluster": {
       "source": "../../modules/msk_cluster",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.msk_cluster, null)}"
+      "configuration": "${try(var.configuration.msk_cluster, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.msk_cluster, null)}",
+      "schema_configuration": "${try(var.prepared_configuration.schema_registry, null)}"
     },
     "msk_connect": {
       "source": "../../modules/msk_connect",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.msk_connect, null)}"
+      "configuration": "${try(var.configuration.msk_connect, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.msk_connect, null) == null ? null : merge(var.prepared_configuration.msk_connect, { bootstrap_servers = module.msk_cluster.bootstrap_servers_iam })}"
     },
     "flink_application": {
       "source": "../../modules/flink_application",
       "scope": "${var.scope}",
       "configuration": "${try(var.configuration.flink_application, null)}",
-      "flink_artifact": "${var.flink_artifact}"
+      "flink_artifact": "${var.flink_artifact}",
+      "prepared_configuration": "${try(var.prepared_configuration.flink_application, null) == null ? null : merge(var.prepared_configuration.flink_application, { bootstrap_servers = module.msk_cluster.bootstrap_servers_iam })}"
     },
     "firehose_stream": {
       "source": "../../modules/firehose_stream",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.firehose_stream, null)}"
+      "configuration": "${try(var.configuration.firehose_stream, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.firehose_stream, null) == null ? null : merge(var.prepared_configuration.firehose_stream, { msk_cluster_arn = module.msk_cluster.cluster_arn, private_connectivity = module.msk_cluster.firehose_private_connectivity, cluster_policy_bound = module.msk_cluster.firehose_cluster_policy_bound })}"
     }
   },
   "output": {
@@ -55,6 +74,15 @@
         "msk_connect": "${module.msk_connect}",
         "flink_application": "${module.flink_application}",
         "firehose_stream": "${module.firehose_stream}"
+      }
+    },
+    "streaming_resource_candidate": {
+      "value": {
+        "msk_connection": "${module.msk_cluster.msk_connection_candidate}",
+        "schema": "${module.msk_cluster.schema_reference_candidate}",
+        "connect": "${module.msk_connect.connect_delivery_candidate}",
+        "flink": "${module.flink_application.flink_delivery_candidate}",
+        "firehose": "${module.firehose_stream.firehose_delivery_candidate}"
       }
     }
   }

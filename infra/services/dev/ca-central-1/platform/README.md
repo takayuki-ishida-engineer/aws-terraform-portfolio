@@ -333,3 +333,14 @@ or tenant isolation. Namespace NetworkPolicy and mesh outbound controls must
 restrict private destinations. Clients must verify the writer hostname and
 regional RDS CA with verify-full. Pod reachability, DB roles and tenant checks
 remain pending independent qualification.
+
+## Streaming egress candidate
+
+Separately from database egress, the null-only `streaming_egress_reference`
+narrows the streaming boundary to the selected application path. B10 phase
+order is platform base → streaming boundary → platform streaming-egress.
+Only `aws_vpc_security_group_egress_rule.streaming_msk["candidate"]` would
+allow TCP 9098 from the actual custom EKS node SG to the scoped broker SG.
+Data streaming owns ingress. Platform base has no dependency on that rule.
+Null adds no instances. Historical counts retain their original scope.
+Workload NetworkPolicy, IAM authentication and reachability remain unverified.

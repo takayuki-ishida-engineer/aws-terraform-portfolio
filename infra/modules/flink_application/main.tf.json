@@ -23,12 +23,26 @@
     "flink_artifact": {
       "type": "object({ artifact_bucket_arn = string, artifact_key = string, artifact_version = string })",
       "default": null
+    },
+    "prepared_configuration": {
+      "type": "object({name=string,runtime=string,role_arn=string,artifact_bucket_arn=string,artifact_key=string,artifact_version=string,subnet_ids=list(string),security_group_ids=list(string),bootstrap_servers=string,topics=set(string),sink_bucket_arn=string,sink_prefix=string,key_arn=optional(string)})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && can(regex(\"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\", var.prepared_configuration.name)) && can(regex(\"^arn:${var.scope.partition}:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", var.prepared_configuration.artifact_bucket_arn)) && can(regex(\"^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]jar$\", var.prepared_configuration.artifact_key)) && can(regex(\"^[A-Za-z0-9._~+/-]+$\", var.prepared_configuration.artifact_version)) && var.prepared_configuration.artifact_version != \"null\" && length(var.prepared_configuration.artifact_version) <= 1024 && alltrue([for host in split(\",\", var.prepared_configuration.bootstrap_servers) : can(regex(\"^b-[0-9]+[.][a-z0-9.-]+[.]kafka[.]${var.scope.region}[.]amazonaws[.]com:9098$\", host)) && !strcontains(host, \"-public\") && !strcontains(host, \"..\")]) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.role_arn)) && length(var.prepared_configuration.subnet_ids) > 0 && length(distinct(var.prepared_configuration.subnet_ids)) == length(var.prepared_configuration.subnet_ids) && alltrue([for id in var.prepared_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && length(var.prepared_configuration.security_group_ids) > 0 && length(distinct(var.prepared_configuration.security_group_ids)) == length(var.prepared_configuration.security_group_ids) && alltrue([for id in var.prepared_configuration.security_group_ids : can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && can(regex(\"^FLINK-[0-9]+_[0-9]+$\", var.prepared_configuration.runtime)) && can(regex(\"^arn:${var.scope.partition}:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", var.prepared_configuration.sink_bucket_arn)) && (can(regex(\"^[a-z0-9/_=-]{1,200}/$\", var.prepared_configuration.sink_prefix)) && !startswith(var.prepared_configuration.sink_prefix, \"/\") && !strcontains(var.prepared_configuration.sink_prefix, \"//\")) && length(var.prepared_configuration.topics) > 0 && alltrue([for topic in var.prepared_configuration.topics : can(regex(\"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$\", topic))]) && (var.prepared_configuration.key_arn == null || can(regex(\"^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", var.prepared_configuration.key_arn))) && var.prepared_configuration.artifact_bucket_arn == var.flink_artifact.artifact_bucket_arn && var.prepared_configuration.artifact_key == var.flink_artifact.artifact_key && var.prepared_configuration.artifact_version == var.flink_artifact.artifact_version, false)}",
+          "error_message": "Require exclusive, scoped and complete prepared configuration with reviewed inputs."
+        }
+      ]
     }
   },
   "resource": {
     "aws_kinesisanalyticsv2_application": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.delivery_candidates}",
         "name": "${each.value.name}",
         "runtime_environment": "${each.value.runtime}",
         "service_execution_role": "${each.value.role_arn}",
@@ -50,6 +64,22 @@
           },
           "application_snapshot_configuration": {
             "snapshots_enabled": true
+          },
+          "dynamic": {
+            "vpc_configuration": {
+              "for_each": "${var.prepared_configuration != null ? [1] : []}",
+              "content": {
+                "subnet_ids": "${var.prepared_configuration.subnet_ids}",
+                "security_group_ids": "${var.prepared_configuration.security_group_ids}"
+              }
+            },
+            "application_encryption_configuration": {
+              "for_each": "${try(var.prepared_configuration.key_arn, null) != null ? [1] : []}",
+              "content": {
+                "key_type": "CUSTOMER_MANAGED_KEY",
+                "key_id": "${var.prepared_configuration.key_arn}"
+              }
+            }
           }
         },
         "tags": {
@@ -61,13 +91,20 @@
             "condition": "${var.flink_artifact == null ? true : each.value.artifact_bucket_arn == var.flink_artifact.artifact_bucket_arn && each.value.artifact_key == var.flink_artifact.artifact_key && each.value.artifact_version == var.flink_artifact.artifact_version}",
             "error_message": "The Flink versioned S3 object must match the admitted artifact."
           }
-        }
+        },
+        "start_application": "${var.prepared_configuration == null ? null : false}"
       }
     }
   },
   "output": {
     "application_arn": {
       "value": "${try(aws_kinesisanalyticsv2_application.this[\"candidate\"].arn, null)}"
+    },
+    "flink_delivery_candidate": {
+      "value": "${length(aws_kinesisanalyticsv2_application.this) == 0 ? null : { application_arn = aws_kinesisanalyticsv2_application.this[\"candidate\"].arn, activation = \"BLOCKED\", delivery = var.prepared_configuration == null ? null : { bootstrap_servers = var.prepared_configuration.bootstrap_servers, topics = var.prepared_configuration.topics, sink_bucket_arn = var.prepared_configuration.sink_bucket_arn, sink_prefix = var.prepared_configuration.sink_prefix, role_arn = var.prepared_configuration.role_arn } }}"
     }
+  },
+  "locals": {
+    "delivery_candidates": "${var.prepared_configuration == null && var.configuration == null ? {} : { candidate = merge(var.configuration, var.prepared_configuration) }}"
   }
 }

@@ -41,7 +41,8 @@
       "source": "../../../../stacks/data-streaming",
       "scope": "${module.context.scope}",
       "configuration": "${var.configuration}",
-      "flink_artifact": "${var.flink_artifact == null ? null : { artifact_bucket_arn = local.flink_manifest.bucket_arn, artifact_key = local.flink_manifest.key, artifact_version = local.flink_manifest.version_id }}"
+      "flink_artifact": "${var.flink_artifact == null || !local.flink_manifest_valid ? null : { artifact_bucket_arn = local.flink_manifest.bucket_arn, artifact_key = local.flink_manifest.key, artifact_version = local.flink_manifest.version_id }}",
+      "prepared_configuration": "${local.streaming_prepared_configuration}"
     }
   },
   "output": {
@@ -123,6 +124,20 @@
     },
     "candidate_resources": {
       "value": "${module.composition.candidate_resources}"
+    },
+    "streaming_connection_candidate": {
+      "description": "Blocked source metadata only. No receipt, READY status, authorization or schema v1 expansion.",
+      "value": {
+        "schema_version": 1,
+        "status": "BLOCKED",
+        "scope": "${var.scope}",
+        "backend": "${var.streaming_design == null ? null : \"amazon_msk\"}",
+        "route_catalog_sha256": "${try(var.streaming_design.route_catalog_sha256, local.schema_manifest.route_catalog_sha256, null)}",
+        "topics": "${try(sort(tolist(var.streaming_design.topics)), [])}",
+        "route_ids": "${try(sort(tolist(var.streaming_design.route_ids)), [])}",
+        "resources": "${module.composition.streaming_resource_candidate}",
+        "activation_permitted": false
+      }
     }
   },
   "moved": [

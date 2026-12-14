@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-connect\" && var.configuration.artifact_bucket_arn == \"arn:aws:s3:::fixture-artefacts-do-not-use\" && var.configuration.artifact_key == \"fixture/connect-not-deployable.zip\" && var.configuration.artifact_version == \"fixture-not-an-s3-version\" && var.configuration.mcu_count == 1 && var.configuration.worker_count == 1 && var.configuration.plugin_revision == 1 && var.configuration.approved_connect_version == \"3.7.x\" && var.configuration.execution_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-connect\" && var.configuration.bootstrap_servers == \"broker.fixture.invalid:9098\" && toset(var.configuration.subnets) == toset([\"subnet-00000000000000001\", \"subnet-00000000000000002\"]) && toset(var.configuration.security_groups) == toset([\"sg-00000000000000001\"]) && tomap(var.configuration.connector_configuration) == tomap({\"connector.class\": \"fixture.NotDeployable\", \"tasks.max\": \"1\"})))}",
         "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({name=string,artifact_bucket_arn=string,artifact_key=string,artifact_version=string,mcu_count=number,worker_count=number,approved_connect_version=string,execution_role_arn=string,bootstrap_servers=string,subnets=list(string),security_groups=list(string),connector_configuration=map(string)})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && can(regex(\"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\", var.prepared_configuration.name)) && can(regex(\"^arn:${var.scope.partition}:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", var.prepared_configuration.artifact_bucket_arn)) && can(regex(\"^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]zip$\", var.prepared_configuration.artifact_key)) && can(regex(\"^[A-Za-z0-9._~+/-]+$\", var.prepared_configuration.artifact_version)) && var.prepared_configuration.artifact_version != \"null\" && length(var.prepared_configuration.artifact_version) <= 1024 && alltrue([for host in split(\",\", var.prepared_configuration.bootstrap_servers) : can(regex(\"^b-[0-9]+[.][a-z0-9.-]+[.]kafka[.]${var.scope.region}[.]amazonaws[.]com:9098$\", host)) && !strcontains(host, \"-public\") && !strcontains(host, \"..\")]) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.execution_role_arn)) && length(var.prepared_configuration.subnets) > 0 && length(distinct(var.prepared_configuration.subnets)) == length(var.prepared_configuration.subnets) && alltrue([for id in var.prepared_configuration.subnets : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && length(var.prepared_configuration.security_groups) > 0 && length(distinct(var.prepared_configuration.security_groups)) == length(var.prepared_configuration.security_groups) && alltrue([for id in var.prepared_configuration.security_groups : can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && var.prepared_configuration.mcu_count > 0 && floor(var.prepared_configuration.mcu_count) == var.prepared_configuration.mcu_count && var.prepared_configuration.worker_count > 0 && floor(var.prepared_configuration.worker_count) == var.prepared_configuration.worker_count && can(regex(\"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$\", var.prepared_configuration.approved_connect_version)) && length(var.prepared_configuration.connector_configuration) > 0 && can(regex(\"^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z_][A-Za-z0-9_]*)+$\", var.prepared_configuration.connector_configuration[\"connector.class\"])) && alltrue([for k, v in var.prepared_configuration.connector_configuration : can(regex(\"^[a-zA-Z0-9._-]+$\", k)) && !can(regex(\"(?i)(password|passwd|secret|credential|token|bearer|jaas|sasl|ssl|tls|access[._-]?key|private[._-]?key|security[.]protocol|bootstrap[.]servers|override|authentication|api[._-]?key)\", k)) && !can(regex(\"(?i)([a-z][a-z0-9+.-]*:|password|passwd|bearer|jaas|secret|credential|access[._-]?key|AKIA|ASIA|BEGIN PRIVATE|[$][{]|[[:cntrl:]])\", v))]), false)}",
+          "error_message": "Require exclusive, scoped and complete prepared configuration with reviewed inputs."
+        }
+      ]
     }
   },
   "resource": {
     "aws_mskconnect_custom_plugin": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.delivery_candidates}",
         "name": "${each.value.name}",
         "content_type": "ZIP",
         "location": {
@@ -42,7 +56,7 @@
     },
     "aws_mskconnect_connector": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${local.delivery_candidates}",
         "name": "${each.value.name}",
         "kafkaconnect_version": "${each.value.approved_connect_version}",
         "service_execution_role_arn": "${each.value.execution_role_arn}",
@@ -71,7 +85,7 @@
         "plugin": {
           "custom_plugin": {
             "arn": "${aws_mskconnect_custom_plugin.this[each.key].arn}",
-            "revision": "${each.value.plugin_revision}"
+            "revision": "${var.prepared_configuration == null ? each.value.plugin_revision : aws_mskconnect_custom_plugin.this[each.key].latest_revision}"
           }
         },
         "tags": {
@@ -87,6 +101,12 @@
     },
     "connector_arn": {
       "value": "${try(aws_mskconnect_connector.this[\"candidate\"].arn, null)}"
+    },
+    "connect_delivery_candidate": {
+      "value": "${length(aws_mskconnect_connector.this) == 0 ? null : { connector_arn = aws_mskconnect_connector.this[\"candidate\"].arn, plugin_arn = aws_mskconnect_custom_plugin.this[\"candidate\"].arn, plugin_revision = var.prepared_configuration == null ? var.configuration.plugin_revision : aws_mskconnect_custom_plugin.this[\"candidate\"].latest_revision, activation = \"BLOCKED\" }}"
     }
+  },
+  "locals": {
+    "delivery_candidates": "${var.prepared_configuration == null && var.configuration == null ? {} : { candidate = merge(var.configuration, var.prepared_configuration) }}"
   }
 }

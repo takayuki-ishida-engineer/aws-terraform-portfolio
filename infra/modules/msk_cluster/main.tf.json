@@ -19,19 +19,64 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0)}",
         "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({name=string,kafka_version=string,broker_count=number,instance_type=string,subnet_ids=list(string),security_group_ids=list(string),key_arn=optional(string),firehose_private=bool})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && (can(regex(\"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\", var.prepared_configuration.name))) && (can(regex(\"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$\", var.prepared_configuration.kafka_version))) && (can(regex(\"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$\", var.prepared_configuration.instance_type))) && (var.prepared_configuration.broker_count > 0 && floor(var.prepared_configuration.broker_count) == var.prepared_configuration.broker_count) && (length(var.prepared_configuration.subnet_ids) > 0 && length(distinct(var.prepared_configuration.subnet_ids)) == length(var.prepared_configuration.subnet_ids) && alltrue([for id in var.prepared_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))])) && (length(var.prepared_configuration.subnet_ids) >= 2) && (var.prepared_configuration.broker_count % length(var.prepared_configuration.subnet_ids) == 0) && (length(var.prepared_configuration.security_group_ids) > 0 && length(distinct(var.prepared_configuration.security_group_ids)) == length(var.prepared_configuration.security_group_ids) && alltrue([for id in var.prepared_configuration.security_group_ids : can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", id))])) && (var.prepared_configuration.firehose_private != null) && (var.prepared_configuration.key_arn == null || can(regex(\"^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", var.prepared_configuration.key_arn))), false)}",
+          "error_message": "Require exclusive, scoped and complete prepared_configuration with reviewed inputs."
+        }
+      ]
+    },
+    "schema_configuration": {
+      "type": "object({registry_name=string,schemas=map(object({data_format=string,compatibility=string,definition=string,definition_sha256=string,topics=set(string)}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.schema_configuration == null}",
+          "error_message": "M2a draft only. schema_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.schema_configuration == null ? true : try(var.configuration == null && can(regex(\"^[A-Za-z0-9_-]{1,255}$\", var.schema_configuration.registry_name)) && length(var.schema_configuration.schemas) > 0 && alltrue([for name, s in var.schema_configuration.schemas : can(regex(\"^[A-Za-z0-9_-]{1,255}$\", name)) && contains([\"AVRO\", \"JSON\", \"PROTOBUF\"], s.data_format) && contains([\"BACKWARD\", \"BACKWARD_ALL\", \"FORWARD\", \"FORWARD_ALL\", \"FULL\", \"FULL_ALL\"], s.compatibility) && trimspace(s.definition) != \"\" && (length(base64encode(s.definition)) * 3 / 4 - length(regexall(\"=\", base64encode(s.definition)))) <= 170000 && sha256(s.definition) == s.definition_sha256 && (s.data_format == \"PROTOBUF\" || can(jsondecode(s.definition))) && length(s.topics) > 0 && alltrue([for t in s.topics : can(regex(\"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$\", t))])]), false)}",
+          "error_message": "Require exclusive, scoped and complete schema_configuration with reviewed inputs."
+        }
+      ]
     }
   },
   "resource": {
     "aws_msk_cluster": {
       "this": {
-        "for_each": "${{}}",
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
         "cluster_name": "${each.value.name}",
         "kafka_version": "${each.value.kafka_version}",
         "number_of_broker_nodes": "${each.value.broker_count}",
         "broker_node_group_info": {
           "instance_type": "${each.value.instance_type}",
           "client_subnets": "${each.value.subnet_ids}",
-          "security_groups": "${each.value.security_group_ids}"
+          "security_groups": "${each.value.security_group_ids}",
+          "connectivity_info": {
+            "public_access": {
+              "type": "DISABLED"
+            },
+            "dynamic": {
+              "vpc_connectivity": {
+                "for_each": "${each.value.firehose_private ? [1] : []}",
+                "content": {
+                  "client_authentication": {
+                    "sasl": {
+                      "iam": true
+                    }
+                  }
+                }
+              }
+            }
+          }
         },
         "client_authentication": {
           "sasl": {
@@ -53,12 +98,29 @@
     },
     "aws_glue_registry": {
       "streaming": {
-        "for_each": "${try(local.fixture_configuration.schemas_registry_name, null) == null ? {} : { candidate = local.fixture_configuration.schemas_registry_name }}",
+        "for_each": "${local.registry_name == null ? {} : { candidate = local.registry_name }}",
         "registry_name": "${each.value}",
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-registry-streaming\")}",
           "service": "glue"
         }
+      }
+    },
+    "aws_msk_cluster_policy": {
+      "firehose_private": {
+        "for_each": "${try(var.prepared_configuration.firehose_private, false) ? { candidate = true } : {}}",
+        "cluster_arn": "${aws_msk_cluster.this[\"candidate\"].arn}",
+        "policy": "${jsonencode({ Version = \"2012-10-17\", Statement = [{ Effect = \"Allow\", Principal = { Service = \"firehose.amazonaws.com\" }, Action = \"kafka:CreateVpcConnection\", Resource = aws_msk_cluster.this[\"candidate\"].arn }] })}"
+      }
+    },
+    "aws_glue_schema": {
+      "streaming": {
+        "for_each": "${var.schema_configuration == null ? {} : var.schema_configuration.schemas}",
+        "registry_arn": "${aws_glue_registry.streaming[\"candidate\"].arn}",
+        "schema_name": "${each.key}",
+        "data_format": "${each.value.data_format}",
+        "compatibility": "${each.value.compatibility}",
+        "schema_definition": "${each.value.definition}"
       }
     }
   },
@@ -68,9 +130,27 @@
     },
     "schemas_registry_arn": {
       "value": "${try(aws_glue_registry.streaming[\"candidate\"].arn, null)}"
+    },
+    "bootstrap_servers_iam": {
+      "value": "${try(aws_msk_cluster.this[\"candidate\"].bootstrap_brokers_sasl_iam, null)}"
+    },
+    "firehose_private_connectivity": {
+      "value": "${local.private_selected}"
+    },
+    "firehose_cluster_policy_bound": {
+      "value": "${local.policy_bound}"
+    },
+    "msk_connection_candidate": {
+      "value": "${length(aws_msk_cluster.this) == 0 ? null : { cluster_arn = aws_msk_cluster.this[\"candidate\"].arn, bootstrap_servers_iam = aws_msk_cluster.this[\"candidate\"].bootstrap_brokers_sasl_iam, firehose_private_connectivity = local.private_selected, firehose_cluster_policy_bound = local.policy_bound }}"
+    },
+    "schema_reference_candidate": {
+      "value": "${length(aws_glue_registry.streaming) == 0 ? null : { registry_arn = aws_glue_registry.streaming[\"candidate\"].arn, schemas = { for name, s in aws_glue_schema.streaming : name => { schema_arn = s.arn, latest_schema_version = s.latest_schema_version, definition_sha256 = var.schema_configuration.schemas[name].definition_sha256, topics = var.schema_configuration.schemas[name].topics, data_format = s.data_format, compatibility = s.compatibility } } }}"
     }
   },
   "locals": {
-    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0) ? var.configuration : null)}"
+    "fixture_configuration": "${var.configuration == null ? null : ((var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.name == \"\" && var.configuration.kafka_version == \"\" && var.configuration.broker_count == 0 && var.configuration.instance_type == \"\" && var.configuration.key_arn == \"\" && var.configuration.schemas_registry_name == \"fixture-dev-schema-registry\" && length(var.configuration.subnet_ids) == 0 && length(var.configuration.security_group_ids) == 0) ? var.configuration : null)}",
+    "registry_name": "${var.configuration == null ? try(var.schema_configuration.registry_name, null) : try(local.fixture_configuration.schemas_registry_name, null)}",
+    "private_selected": "${try(var.prepared_configuration.firehose_private, false)}",
+    "policy_bound": "${try(length(aws_msk_cluster_policy.firehose_private[\"candidate\"].id) > 0, false)}"
   }
 }

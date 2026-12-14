@@ -19,23 +19,58 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-firehose\" && var.configuration.bucket_arn == \"arn:aws:s3:::fixture-data-sink\" && var.configuration.role_arn == \"arn:aws:iam::000000000000:role/fixture-owned\" && var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\")}",
         "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({name=string,bucket_arn=string,role_arn=string,key_arn=optional(string),source_role_arn=string,msk_cluster_arn=string,topic_name=string,prefix=string,error_prefix=string,private_connectivity=bool,cluster_policy_bound=bool})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && can(regex(\"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\", var.prepared_configuration.name)) && can(regex(\"^arn:${var.scope.partition}:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", var.prepared_configuration.bucket_arn)) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.role_arn)) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.source_role_arn)) && var.prepared_configuration.role_arn != var.prepared_configuration.source_role_arn && can(regex(\"^arn:${var.scope.partition}:kafka:${var.scope.region}:${var.scope.account_id}:cluster/[A-Za-z0-9-]{1,64}/[a-f0-9-]+$\", var.prepared_configuration.msk_cluster_arn)) && can(regex(\"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$\", var.prepared_configuration.topic_name)) && (can(regex(\"^[a-z0-9/_=-]{1,200}/$\", var.prepared_configuration.prefix)) && !startswith(var.prepared_configuration.prefix, \"/\") && !strcontains(var.prepared_configuration.prefix, \"//\")) && (can(regex(\"^[a-z0-9/_=-]{1,200}/$\", var.prepared_configuration.error_prefix)) && !startswith(var.prepared_configuration.error_prefix, \"/\") && !strcontains(var.prepared_configuration.error_prefix, \"//\")) && !startswith(var.prepared_configuration.prefix, var.prepared_configuration.error_prefix) && !startswith(var.prepared_configuration.error_prefix, var.prepared_configuration.prefix) && (var.prepared_configuration.key_arn == null || can(regex(\"^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", var.prepared_configuration.key_arn))) && var.prepared_configuration.private_connectivity && var.prepared_configuration.cluster_policy_bound, false)}",
+          "error_message": "Require exclusive, scoped and complete prepared configuration with reviewed inputs."
+        }
+      ]
     }
   },
   "resource": {
     "aws_kinesis_firehose_delivery_stream": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.delivery_candidates}",
         "name": "${each.value.name}",
         "destination": "extended_s3",
         "extended_s3_configuration": {
           "bucket_arn": "${each.value.bucket_arn}",
           "role_arn": "${each.value.role_arn}",
           "kms_key_arn": "${each.value.key_arn}",
-          "compression_format": "GZIP"
+          "compression_format": "GZIP",
+          "prefix": "${try(var.prepared_configuration.prefix, null)}",
+          "error_output_prefix": "${var.prepared_configuration == null ? null : format(\"%s!{firehose:error-output-type}/\", each.value.error_prefix)}"
         },
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"firehose\", \"kinesis-firehose-delivery-stream\")}",
           "service": "firehose"
+        },
+        "dynamic": {
+          "msk_source_configuration": {
+            "for_each": "${var.prepared_configuration != null ? [1] : []}",
+            "content": {
+              "msk_cluster_arn": "${each.value.msk_cluster_arn}",
+              "topic_name": "${each.value.topic_name}",
+              "authentication_configuration": {
+                "connectivity": "PRIVATE",
+                "role_arn": "${each.value.source_role_arn}"
+              }
+            }
+          }
+        },
+        "lifecycle": {
+          "precondition": {
+            "condition": "${var.prepared_configuration == null ? true : try(each.value.private_connectivity && each.value.cluster_policy_bound && each.value.msk_cluster_arn != null && each.value.source_role_arn != null, false)}",
+            "error_message": "Require private MSK connectivity, cluster policy and source role."
+          }
         }
       }
     }
@@ -43,10 +78,14 @@
   "output": {
     "stream_arn": {
       "value": "${try(aws_kinesis_firehose_delivery_stream.this[\"candidate\"].arn, null)}"
+    },
+    "firehose_delivery_candidate": {
+      "value": "${length(aws_kinesis_firehose_delivery_stream.this) == 0 ? null : { stream_arn = aws_kinesis_firehose_delivery_stream.this[\"candidate\"].arn, activation = \"BLOCKED\", delivery = var.prepared_configuration == null ? null : { msk_cluster_arn = var.prepared_configuration.msk_cluster_arn, source_role_arn = var.prepared_configuration.source_role_arn, topic_name = var.prepared_configuration.topic_name, bucket_arn = var.prepared_configuration.bucket_arn, role_arn = var.prepared_configuration.role_arn, prefix = var.prepared_configuration.prefix, error_prefix = var.prepared_configuration.error_prefix } }}"
     }
   },
   "locals": {
     "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-firehose\" && var.configuration.bucket_arn == \"arn:aws:s3:::fixture-data-sink\" && var.configuration.role_arn == \"arn:aws:iam::000000000000:role/fixture-owned\" && var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\")}",
-    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}",
+    "delivery_candidates": "${var.prepared_configuration == null && local.fixture_configuration == null ? {} : { candidate = merge(local.fixture_configuration, var.prepared_configuration) }}"
   }
 }
