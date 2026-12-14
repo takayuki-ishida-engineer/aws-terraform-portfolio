@@ -52,7 +52,7 @@ import selection_contract as sc
 import promote  # noqa: E402
 
 APPS_FILE = Path(__file__).resolve().parent / "apps.json"
-APPS = json.loads(APPS_FILE.read_text())["apps"]
+APPS = sc.applications()
 DEFAULT_APP = "sample-api"
 SCHEMA = APPS[DEFAULT_APP]["schema"]
 ENVIRONMENTS = ("dev", "stg", "prod")
@@ -473,12 +473,31 @@ def resolve_apm_candidate(selection, *, project, environment, gitops, appdynamic
     }
 
 
-def require_apm_materialization(selection, *, project, environment, gitops, appdynamics_route=None, as_of_utc=None):
+def require_apm_materialization(selection, *, project, environment, gitops, appdynamics_route=None, as_of_utc=None,
+                                reference=None, expected_scope=None, lock=None, settings=None, database=False,
+                                route_context=None, route_contract=None, artifactory_host=None,
+                                observation=None, now=None, _chain=None):
     """B09/B10 must bind source, scope, generation, release and readiness before returning a projection."""
     if selection is None:
         raise ReleaseError("apm_selection_required")
     resolve_apm_candidate(selection, project=project, environment=environment, gitops=gitops,
                           appdynamics_route=appdynamics_route, as_of_utc=as_of_utc)
+    if reference is not None:
+        full = sc.validate_selection_reference(reference, expected_scope=expected_scope)
+        sc.check(sc.digest(full["selection"]) == sc.digest(selection)
+                 and project == expected_scope["project"] and environment == expected_scope["environment"]
+                 and gitops == selection["or"]["gitops"] and lock is not None and app_of(lock) == DEFAULT_APP
+                 and settings is not None, "APM_RELEASE_REQUIRED")
+        route = dict(route_context or {})
+        for key, value in (("appdynamics_route", appdynamics_route), ("as_of_utc", as_of_utc)):
+            sc.check(route.get(key, value) == value, "APM_ROUTE_MISMATCH")
+            route[key] = value
+        inputs = _release_inputs(lock, settings, database, reference=reference, expected_scope=expected_scope,
+                                 artifactory_host=artifactory_host, route_context=route,
+                                 route_contract=route_contract, chain=_chain)
+        sc.require_trusted_selection(reference, expected_scope=expected_scope, operation="apm-render",
+                                     app=DEFAULT_APP, purpose=app_config(DEFAULT_APP)["image_purpose"],
+                                     operation_inputs=inputs, observation=observation, now=now)
     # A new generator cannot prevent Flux from reconciling a stale release ConfigMap.
     raise ReleaseError("apm_trusted_handoff_not_implemented")
 
@@ -575,14 +594,98 @@ def scoped_lock(lock, app, reference, expected_scope, artifactory_host):
         sc.check(item["ref"].endswith("@" + item["digest"]), "DIGEST_MISMATCH")
 
 
-def mapping(lock, settings, database, *, reference=None, expected_scope=None, artifactory_host=None,
-            route_context=None):
+def _read_chain(app):
+    directory = ROOT / app_config(app)["release_dir"]
+    locks, hashes = {}, {}
+    for env in ENVIRONMENTS:
+        locks[env], hashes[env] = sc.read_json(directory / (env + ".json"))
+    sc.check(not validate(locks, app), "INVALID_RELEASE_CHAIN")
+    return locks, hashes
+
+
+def _inventory(directory):
+    directory = sc.safe_path(directory)
+    if not directory.exists():
+        return None
+    sc.check(directory.is_dir(), "RELEASE_DIRECTORY")
+    files, pending = {}, [directory]
+    while pending:
+        for path in pending.pop().iterdir():
+            sc.safe_path(path)
+            if path.is_dir():
+                pending.append(path)
+                continue
+            name = path.relative_to(directory).as_posix()
+            sc.check(name not in files and len(files) < 512, "RELEASE_INVENTORY")
+            files[name] = sc.sha(sc.read_bytes(path, 1024 * 1024))
+            sc.check(len(sc._canonical(files)) <= sc.MAX_JSON, "RELEASE_INVENTORY_SIZE")
+    return files
+
+
+def _inventories(app, reference, scope, database):
+    sc.validate_selection_reference(reference, expected_scope=scope)
+    directory = ROOT / app_config(app)["release_dir"]
+    trees = [_inventory(directory / kind / scope["environment"]) for kind in ("rendered", "generated")]
+    sc.check(sum(len(tree or {}) for tree in trees) <= 512
+             and len(sc._canonical(trees)) <= sc.MAX_JSON, "RELEASE_INVENTORY_SIZE")
+    check_transition(app, reference, scope, database)
+    return tuple(None if tree is None else sc.digest(tree) for tree in trees)
+
+
+def _release_inputs(lock, settings, database, *, reference, expected_scope, artifactory_host=None,
+                    proposed=None, chain=None, route_context=None, route_contract=None):
+    """Bind actual file bytes separately from the parsed and proposed objects."""
+    app, env = app_of(lock), expected_scope["environment"]
+    locks, hashes = _read_chain(app) if chain is None else chain
+    sc.check(sc.digest(lock) == sc.digest(locks[env]) and not validate(locks, app), "LOCK_GENERATION")
+    scoped_lock(lock, app, reference, expected_scope, artifactory_host)
+    target = proposed if proposed is not None else lock
+    scoped_lock(target, app, reference, expected_scope, artifactory_host)
+    sc.check(target["status"] == "RELEASED" and not validate({**locks, env: target}, app), "RELEASE_REQUIRED")
+    if settings is not None:
+        settings_for(env, settings, database, app, reference=reference, expected_scope=expected_scope)
+    else:
+        sc.check(proposed is not None, "SETTINGS_REQUIRED")
+    sc.check(route_context is None or type(route_context) is dict, "ROUTE_CONTEXT")
+    sc.check(route_contract is None or type(route_contract) is dict, "ROUTE_CONTRACT")
+    if proposed is None or route_context is not None or route_contract is not None:
+        projection = project_application(app, reference=reference, expected_scope=expected_scope,
+                                         database=database, settings=settings, route_context=route_context,
+                                         route_contract=route_contract)
+        sc.check(not any(b.endswith("_BLOCKED_CONTEXT") or b == "STREAMING_ROUTE_REQUIRED"
+                         for b in projection["blockers"]), "ROUTE_UNRESOLVED")
+    rendered, generated = _inventories(app, reference, expected_scope, database)
+    source = target.get("source")
+    sc.check(env == "dev" or source is None, "PROMOTED_SOURCE")
+    image = target["image"]
+    common = sc.common_inputs(reference, expected_scope, app_config(app)["image_purpose"], artifactory_host)
+
+    def optional(value):
+        return None if value is None else sc.digest(value)
+
+    return dict(**common, image_ref=image["ref"], artifact_digest=image["ref"].rsplit("@", 1)[1],
+                lock_raw_sha256=hashes[env], lock_object_sha256=sc.digest(lock),
+                proposed_lock_object_sha256=optional(proposed), chain_sha256=sc.digest(hashes),
+                rendered_inventory_sha256=rendered, generated_inventory_sha256=generated, database=database,
+                settings_sha256=optional(settings), route_context_sha256=optional(route_context),
+                route_contract_sha256=optional(route_contract),
+                build_source_commit=source["git_commit"] if env == "dev" else None,
+                signature_identity=source["signature_identity"] if env == "dev" else None)
+
+
+def mapping(lock, settings, database, **context):
+    return _mapping("release-render", lock, settings, database, **context)
+
+
+def _mapping(operation, lock, settings, database, *, reference=None, expected_scope=None, artifactory_host=None,
+             route_context=None, route_contract=None, observation=None, now=None, _chain=None,
+             apm_observation=None):
+    sc.check(operation in ("release-render", "release-generate", "release-substitutions"), "RENDER_OPERATION")
     selection = sc.validate_selection_reference(reference, expected_scope=expected_scope)["selection"]
     gitops = selection["or"]["gitops"]
     appdynamics_route = (route_context or {}).get("appdynamics_route")
     as_of_utc = (route_context or {}).get("as_of_utc")
     scoped_lock(lock, app_of(lock), reference, expected_scope, artifactory_host)
-    sc.require_trusted_selection(reference, expected_scope=expected_scope)
     sc.check(selection["and"]["trivy"], "SECURITY_SCAN_REQUIRED")
     if gitops == "flux_cd" or app_of(lock) == DEFAULT_APP:
         sc.check(selection["and"]["kustomize"], "KUSTOMIZE_REQUIRED")
@@ -590,6 +693,12 @@ def mapping(lock, settings, database, *, reference=None, expected_scope=None, ar
         raise ReleaseError("not_released")
     app = app_of(lock)
     reviewed = settings_for(lock["environment"], settings, database, app, reference=reference, expected_scope=expected_scope)
+    inputs = _release_inputs(lock, settings, database, reference=reference, expected_scope=expected_scope,
+                             artifactory_host=artifactory_host, route_context=route_context,
+                             route_contract=route_contract, chain=_chain)
+    sc.require_trusted_selection(reference, expected_scope=expected_scope, operation=operation, app=app,
+                                 purpose=app_config(app)["image_purpose"], operation_inputs=inputs,
+                                 observation=observation, now=now)
     if app == DEFAULT_APP:
         reserved = {
             "apm", "route", "trace_route", "java_injection", "instrumentation_owner",
@@ -603,6 +712,9 @@ def mapping(lock, settings, database, *, reference=None, expected_scope=None, ar
         projection = require_apm_materialization(
             selection, project=reviewed["project"], environment=lock["environment"], gitops=gitops,
             appdynamics_route=appdynamics_route, as_of_utc=as_of_utc,
+            reference=reference, expected_scope=expected_scope, lock=lock, settings=settings,
+            database=database, route_context=route_context, route_contract=route_contract,
+            artifactory_host=artifactory_host, observation=apm_observation, now=now, _chain=_chain,
         )
     values = dict(reviewed)
     if app == DEFAULT_APP:
@@ -616,7 +728,11 @@ def configmap_name(lock, values):
 
 
 def substitutions(lock, settings, database, **context):
-    values = mapping(lock, settings, database, **context)
+    return _substitutions("release-substitutions", lock, settings, database, **context)
+
+
+def _substitutions(operation, lock, settings, database, **context):
+    values = _mapping(operation, lock, settings, database, **context)
     sc.check(context["reference"]["selection"]["or"]["gitops"] == "flux_cd", "FLUX_REQUIRED")
     lines = ["# Generated by cicd/promotion/release_lock.py from releases/{}.json; do not edit.".format(lock["environment"]),
              "apiVersion: v1", "kind: ConfigMap", "metadata:",
@@ -640,7 +756,8 @@ def substitute(text, values):
 
 
 def overlay_components(app_dir, environment):
-    text = (Path(app_dir) / "overlays" / environment / "kustomization.yaml").read_text()
+    text = sc.read_bytes(Path(app_dir) / "overlays" / environment / "kustomization.yaml",
+                         1024 * 1024).decode("utf-8")
     return re.findall(r"^\s*-\s*\.\./\.\./(components/[a-z0-9-]+)\s*$", text, re.M)
 
 
@@ -651,7 +768,7 @@ def generate(lock, settings, database, out_dir, **context):
     Kustomization applies exactly one ConfigMap in flux-system. It is regenerated in the
     same release pull request as the lock and the Argo CD rendered tree.
     """
-    text = substitutions(lock, settings, database, **context)
+    text = _substitutions("release-generate", lock, settings, database, **context)
     require_output(lock, out_dir, "generated")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -664,14 +781,20 @@ def generate(lock, settings, database, out_dir, **context):
 
 def require_output(lock, out_dir, kind):
     allowed = ROOT / app_config(app_of(lock))["release_dir"] / kind / lock["environment"]
-    sc.check(Path(out_dir).resolve() == allowed, "OUTPUT_PATH_REFUSED")
+    sc.check(sc.safe_path(out_dir) == allowed, "OUTPUT_PATH_REFUSED")
 
 
-def render_templates(app_dir, values, out_dir, *, reference=None, expected_scope=None):
-    sc.require_trusted_selection(reference, expected_scope=expected_scope)
+def render_templates(app_dir, values, out_dir, *, reference=None, expected_scope=None, lock=None,
+                     settings=None, database=False, **context):
+    sc.check(lock is not None and app_of(lock) == "data-workloads" and settings is not None, "TEMPLATE_CONTEXT")
+    reviewed = settings_for(expected_scope["environment"], settings, database, "data-workloads",
+                            reference=reference, expected_scope=expected_scope)
+    expected = {**reviewed, app_config("data-workloads")["image_setting"]: lock["image"]["ref"]}
+    sc.check(sc.digest(values) == sc.digest(expected), "TEMPLATE_VALUES")
+    mapping(lock, settings, database, reference=reference, expected_scope=expected_scope, **context)
     config = app_config("data-workloads")
-    sc.check(Path(app_dir).resolve() == ROOT / config["app_dir"] and
-             Path(out_dir).resolve() == ROOT / config["release_dir"] / "rendered" / expected_scope["environment"],
+    sc.check(sc.safe_path(app_dir) == ROOT / config["app_dir"] and
+             sc.safe_path(out_dir) == ROOT / config["release_dir"] / "rendered" / expected_scope["environment"],
              "DATA_PATH_REFUSED")
     path = Path(app_dir) / "dbt-cronjob.template.yaml"
     target = Path(out_dir) / "dbt-cronjob.yaml"
@@ -691,6 +814,8 @@ def check_transition(app, reference, expected_scope, database):
     v = reference["selection"]
     flux = v["or"]["gitops"] == "flux_cd"
     parts = component_paths(app, v, database)
+    sc.safe_path(rendered)
+    sc.safe_path(generated)
     if rendered.exists() or generated.exists():
         sc.check(rendered.is_dir() and generated.exists() == flux, "GITOPS_TRANSITION_REQUIRED")
         if flux:
@@ -701,7 +826,7 @@ def check_transition(app, reference, expected_scope, database):
             sc.check(overlay_components(rendered, env) == parts, "COMPONENT_TRANSITION_REQUIRED")
             source = ROOT / config["app_dir"]
             expected = {str(path.relative_to(source)) for part in ("base", *parts, "overlays/" + env)
-                        for path in (source / part).rglob("*") if path.is_file() and path.suffix in (".yaml", ".yml")}
+                        for path in sc.safe_path(source / part).rglob("*") if sc.safe_path(path).is_file() and path.suffix in (".yaml", ".yml")}
         sc.check({str(p.relative_to(rendered)) for p in rendered.rglob("*") if p.is_file()} == expected,
                  "STALE_RENDERED_TREE")
 
@@ -713,9 +838,9 @@ def render(app_dir, lock, settings, database, out_dir, **context):
     require_output(lock, out_dir, "rendered")
     check_transition(app, reference, scope, database)
     app_dir, out_dir = Path(app_dir), Path(out_dir)
-    sc.check(app_dir.resolve() == ROOT / app_config(app)["app_dir"], "APP_PATH_REFUSED")
+    sc.check(sc.safe_path(app_dir) == ROOT / app_config(app)["app_dir"], "APP_PATH_REFUSED")
     if app_config(app)["render"] == "templates":
-        return render_templates(app_dir, values, out_dir, reference=reference, expected_scope=scope)
+        return render_templates(app_dir, values, out_dir, lock=lock, settings=settings, database=database, **context)
     components = component_paths(app, reference["selection"], database)
     written = []
     for part in ("base", *components, "overlays/" + env):
@@ -801,17 +926,18 @@ def main(argv=None):
             print(json.dumps({"errors": errors}, indent=2))
             return 1 if errors else 0
         reference, scope = sc.inputs(args)
-        sc.check(directory.resolve() == ROOT / config["release_dir"], "LOCK_PATH_REFUSED")
-        settings = json.loads(Path(args.settings).read_text()) if args.settings else None
-        route = json.loads(Path(args.route_context).read_text()) if args.route_context else None
-        contract = json.loads(Path(args.route_contract).read_text()) if args.route_contract else None
+        sc.check(sc.safe_path(directory) == ROOT / config["release_dir"], "LOCK_PATH_REFUSED")
+        settings = sc.read_json(args.settings)[0] if args.settings else None
+        route = sc.read_json(args.route_context)[0] if args.route_context else None
+        contract = sc.read_json(args.route_contract)[0] if args.route_contract else None
         context = dict(reference=reference, expected_scope=scope, artifactory_host=args.artifactory_host)
         projection = project_application(app, reference=reference, expected_scope=scope, settings=settings,
                                          database=args.database, route_context=route, route_contract=contract)
         if command == "project":
             print(json.dumps(projection, sort_keys=True))
             return 0
-        locks = load_locks(directory)
+        chain = _read_chain(app)
+        locks, _ = chain
         if command in ("candidate", "record", "rollback"):
             new = candidate_change(locks, getattr(args, "action", command), app=app, database=args.database,
                                    image_ref=getattr(args, "image_ref", None), digest=getattr(args, "digest", None),
@@ -822,12 +948,15 @@ def main(argv=None):
                 print(json.dumps(dict(projection, ref=new["image"]["ref"], digest=new["image"]["digest"]),
                                  sort_keys=True))
                 return 0
-            sc.require_trusted_selection(reference, expected_scope=scope)
+            inputs = _release_inputs(locks[args.environment], settings, args.database, proposed=new, chain=chain,
+                                     route_context=route, route_contract=contract, **context)
+            sc.require_trusted_selection(reference, expected_scope=scope, operation="release-" + command,
+                                         app=app, purpose=config["image_purpose"], operation_inputs=inputs)
             sc.check(projection["activation_permitted"], "RELEASE_BLOCKED")
             (directory / (args.environment + ".json")).write_text(json.dumps(new, indent=2) + "\n")
             return 0
         lock = locks[args.environment]
-        context["route_context"] = route
+        context.update(route_context=route, route_contract=contract, _chain=chain)
         if command == "substitutions":
             sys.stdout.write(substitutions(lock, settings, args.database, **context))
         elif command == "generate":

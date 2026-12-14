@@ -114,6 +114,8 @@ jobs:
           DIGEST: ${{ inputs.digest }}
           GIT_COMMIT: ${{ inputs.git_commit }}
         run: |
+          set -euo pipefail
+          purpose="$(jq -er --arg a "$APP" '.apps[$a].image_purpose' cicd/promotion/apps.json)"
           lock_dir="$(jq -er --arg a "${APP}" '.apps[$a].release_dir' cicd/promotion/apps.json)"
           app_dir="$(jq -er --arg a "${APP}" '.apps[$a].app_dir' cicd/promotion/apps.json)"
           echo "LOCK_DIR=${lock_dir}" >> "${GITHUB_ENV}"
@@ -123,14 +125,16 @@ jobs:
           database=()
           if [[ "$APP" == sample-api && "$RELEASE_DATABASE" == true ]]; then database=(--database); fi
           case "$ACTION" in
-            release) change=(--action record --image-ref "$IMAGE_REF" --git-commit "$GIT_COMMIT" --signature-identity "$SIGNER_IDENTITY") ;;
-            rollback) change=(--action rollback --digest "$DIGEST") ;;
+            release) operation=release-record; change=(--action record --image-ref "$IMAGE_REF" --git-commit "$GIT_COMMIT" --signature-identity "$SIGNER_IDENTITY") ;;
+            rollback) operation=release-rollback; change=(--action rollback --digest "$DIGEST") ;;
             *) exit 1 ;;
           esac
           candidate="$(python3 -I cicd/promotion/release_lock.py --app "$APP" candidate "${scope[@]}" \
             --artifactory-host "$ARTIFACTORY_HOST" "${change[@]}" "${database[@]}")"
           jq -e '.trivy and (.kustomize or (.app == "data-workloads" and .gitops == "eks_argocd_capability"))' <<<"$candidate" >/dev/null
-          python3 -I cicd/promotion/selection_contract.py require "${scope[@]}"
+          python3 -I cicd/promotion/selection_contract.py require "${scope[@]}" \
+            --operation "$operation" --app "$APP" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST" \
+            --registry "$(jq -er .registry <<<"$candidate")" --gitops "$(jq -er .gitops <<<"$candidate")"
           echo "CANDIDATE_REF=$(jq -er .ref <<<"$candidate")" >> "$GITHUB_ENV"
           echo "REGISTRY_KIND=$(jq -er .registry <<<"$candidate")" >> "$GITHUB_ENV"
           echo "GITOPS=$(jq -er .gitops <<<"$candidate")" >> "$GITHUB_ENV"

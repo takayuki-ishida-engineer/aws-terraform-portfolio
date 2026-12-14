@@ -110,7 +110,7 @@ jobs:
           result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
           jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
           [[ "$SCOPE_ENV" == dev ]]
-          "${contract[@]}" require "${scope[@]}"
+          "${contract[@]}" require "${scope[@]}" --operation image-static --app "$SELECTED_APP" --purpose "$purpose" --registry "$ASSERT_REGISTRY" --artifactory-host "$ARTIFACTORY_HOST"
           echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
           echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
       - name: Checkov (Terraform, Kubernetes, Helm; pinned image, no network)
@@ -166,7 +166,7 @@ jobs:
           result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
           jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
           [[ "$SCOPE_ENV" == dev ]]
-          "${contract[@]}" require "${scope[@]}"
+          "${contract[@]}" require "${scope[@]}" --operation image-build --app "$SELECTED_APP" --purpose "$purpose" --registry "$ASSERT_REGISTRY" --artifactory-host "$ARTIFACTORY_HOST"
           echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
           echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
       - name: Validate inputs and repository variables
@@ -306,7 +306,7 @@ jobs:
           result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
           jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
           [[ "$SCOPE_ENV" == dev ]]
-          "${contract[@]}" require "${scope[@]}"
+          "${contract[@]}" require "${scope[@]}" --operation image-deploy --app "$SELECTED_APP" --purpose "$purpose" --registry "$ASSERT_REGISTRY" --artifactory-host "$ARTIFACTORY_HOST"
           echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
           echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
       - name: Refuse direct Helm
@@ -369,8 +369,8 @@ jobs:
             --target-selection-env SCOPED_SELECTION --target-project "$SCOPE_PROJECT" --target-environment "$SCOPE_ENV" --target-account-id "$SCOPE_ACCOUNT" --target-region "$SCOPE_REGION" --target-partition "$SCOPE_PARTITION" \
             --artifactory-host "$ARTIFACTORY_HOST" --signature-identity "$SIGNER_IDENTITY" >/dev/null
           denied=0
-          "${contract[@]}" require "${source_scope[@]}" || denied=1
-          "${contract[@]}" require "${scope[@]}" || denied=1
+          "${contract[@]}" require "${source_scope[@]}" --operation promotion-source --app "$SELECTED_APP" --purpose "$purpose" --registry "$ASSERT_REGISTRY" --artifactory-host "$ARTIFACTORY_HOST" || denied=1
+          "${contract[@]}" require "${scope[@]}" --operation promotion-target --app "$SELECTED_APP" --purpose "$purpose" --registry "$ASSERT_REGISTRY" --artifactory-host "$ARTIFACTORY_HOST" || denied=1
           [[ "$denied" == 0 ]]
           echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
           echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"

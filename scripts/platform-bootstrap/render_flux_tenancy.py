@@ -56,23 +56,26 @@ def rules_for(kinds, verbs):
             for group, resources in sorted(groups.items())]
 
 
-def render(*, project_name, contract=None, parameters=None, reference=None, expected_scope=None):
+def render(*, project_name, contract=None, parameters=None, reference=None, expected_scope=None,
+           observation=None, now=None):
     projection = sc.project_selection(reference, expected_scope=expected_scope)
     sc.check(project_name == expected_scope["project"] and projection["gitops"] == "flux_cd",
              "FLUX_SCOPE_REQUIRED")
-    sc.require_trusted_selection(reference, expected_scope=expected_scope)
     sc.check(projection["kustomize"], "KUSTOMIZE_REQUIRED")
     if not workloads["dns_label"](project_name or ""):
         raise ValueError("project_name must be a DNS label")
-    inventory, project, _, candidate = workloads["load_contract"](contract)
+    inventory, project, _, candidate, c3 = workloads["load_contract"](contract, _identity=True)
     namespaces = workloads["allowed_namespaces"](project, project_name)
-    params = json.loads(Path(parameters or PARAMETERS).read_text(encoding="utf-8"))
+    params, parameters_sha = sc.read_json(parameters or PARAMETERS)
     configured = {k.replace("${project}", project_name): v for k, v in params["namespaces"].items()}
     if sorted(configured) != sorted(namespaces):
         raise ValueError("tenancy parameters must cover exactly the allowed workload namespaces")
     verbs = params["verbs"]
     if set(verbs) - {"get", "list", "watch", "create", "update", "patch", "delete"}:
         raise ValueError("only object verbs are allowed (no escalate, bind, impersonate or *)")
+    inputs = dict(**c3, project=project_name, gitops=projection["gitops"], parameters_sha256=parameters_sha)
+    sc.require_trusted_selection(reference, expected_scope=expected_scope, operation="flux-tenancy",
+                                 app=None, purpose=None, operation_inputs=inputs, observation=observation, now=now)
     status = "CANDIDATE" if candidate else project.get("status", "BLOCKED")
     labels = {"app.kubernetes.io/part-of": project_name, "platform.c3/contract-status": status.lower(),
               "platform.c3/gitops-engine": "flux"}
@@ -130,5 +133,5 @@ if __name__ == "__main__":
         args = parser.parse_args()
         reference, scope = sc.inputs(args, "expected")
         print(json.dumps(render(reference=reference, expected_scope=scope, project_name=args.project_name, contract=args.contract, parameters=args.parameters), indent=2))
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
         parser.error(str(error))

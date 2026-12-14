@@ -22,7 +22,6 @@ Nothing here registers, syncs or contacts a cluster.
 """
 
 import sys
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -57,13 +56,16 @@ def https_location(value):
         return False
 
 
-def load_contract(contract_path=None):
+def load_contract(contract_path=None, *, _identity=False):
     """Return (inventory, project contract, boundary, candidate flag) after the guard checks."""
-    inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+    inventory, inventory_sha = sc.read_json(INVENTORY)
+    sc.check(inventory["workloads_contract"] == "kubernetes/gitops/projects/m2a-workloads.json"
+             and inventory["bootstrap_boundary"] == "kubernetes/platform-bootstrap/policies/m2a-bootstrap-boundary.json",
+             "C3_PATHS")
     committed = ROOT / inventory["workloads_contract"]
     path = committed if contract_path is None else Path(contract_path)
-    project = json.loads(path.read_text(encoding="utf-8"))
-    boundary = json.loads((ROOT / inventory["bootstrap_boundary"]).read_text(encoding="utf-8"))
+    project, contract_sha = sc.read_json(path)
+    boundary, boundary_sha = sc.read_json(ROOT / inventory["bootstrap_boundary"])
     guard = boundary["guard"]
     if (
         inventory["schema"] != "platform-bootstrap-inventory-v1"
@@ -86,7 +88,11 @@ def load_contract(contract_path=None):
         or any(k["kind"] in {"Namespace", "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "Secret", "PeerAuthentication", "ResourceQuota", "LimitRange"} for k in kinds)
     ):
         raise ValueError("workload kinds must be exact, unique, namespace-scoped and outside the bootstrap-owned set")
-    return inventory, project, boundary, path != committed
+    result = inventory, project, boundary, path != committed
+    if _identity:
+        return (*result, dict(inventory_sha256=inventory_sha, contract_sha256=contract_sha,
+                              boundary_sha256=boundary_sha))
+    return result
 
 
 def allowed_namespaces(project, project_name):
@@ -99,25 +105,29 @@ def allowed_namespaces(project, project_name):
     return namespaces
 
 
-def release_lock(app, environment, project_name, namespace):
+def release_lock(app, environment, project_name, namespace, *, _identity=False):
     """Return (lock path, lock sha256, digest) of a RELEASED environment lock."""
-    lock_path = RELEASE_DIR.format(app=app) + "/" + environment + ".json"
-    raw = (ROOT / lock_path).read_bytes()
-    lock = json.loads(raw)
+    apps = sc.applications()
+    sc.check(app in apps and environment in ENVIRONMENTS, "LOCK_PATH")
+    lock_path = apps[app]["release_dir"] + "/" + environment + ".json"
+    lock, raw_sha = sc.read_json(ROOT / lock_path)
     if lock.get("status") != "RELEASED" or not lock.get("image") or lock.get("environment") != environment:
         raise ValueError("release lock " + lock_path + " is not RELEASED; record a release first (release-lock workflow)")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", lock["image"].get("digest", "")) or ("-" + environment + "-") not in lock["image"].get("ref", ""):
         raise ValueError("release lock image is not an environment digest reference")
-    return lock_path, hashlib.sha256(raw).hexdigest(), lock["image"]["digest"]
+    result = lock_path, raw_sha, lock["image"]["digest"]
+    return (*result, lock) if _identity else result
 
 
 def render(*, name, argo_namespace, workload_namespace, server, repository, revision, source_path,
            project_name=None, environment=None, app=None, contract=None,
-           reference=None, expected_scope=None, artifactory_host=None, appdynamics_route=None, as_of_utc=None):
+           reference=None, expected_scope=None, artifactory_host=None, appdynamics_route=None, as_of_utc=None,
+           observation=None, now=None, database=False, settings=None, route_context=None, route_contract=None,
+           apm_observation=None):
     projected = sc.project_selection(reference, expected_scope=expected_scope)
     sc.check(projected["gitops"] == "eks_argocd_capability" and project_name == expected_scope["project"]
              and environment == expected_scope["environment"], "ARGO_SCOPE_REQUIRED")
-    inventory, project, _, candidate = load_contract(contract)
+    inventory, project, _, candidate, c3 = load_contract(contract, _identity=True)
     if not all(dns_label(value) for value in (name, argo_namespace, workload_namespace)) or workload_namespace in {"default", argo_namespace} or workload_namespace.startswith("kube-"):
         raise ValueError("An exact, dedicated workload namespace and valid resource names are required")
     if not all(https_location(value) for value in (repository, server)):
@@ -134,7 +144,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
         raise ValueError("workload namespace is not in allowed_workload_namespaces")
     # Pass 11: only release units of cicd/promotion/apps.json, each in its own namespace
     # (sample-api -> <project>-app, data-workloads -> <project>-data).
-    apps = json.loads((ROOT / "cicd/promotion/apps.json").read_text(encoding="utf-8"))["apps"]
+    apps = sc.applications()
     if app not in apps or apps[app]["release_dir"] != RELEASE_DIR.format(app=app):
         raise ValueError("app is not a release unit of cicd/promotion/apps.json")
     if workload_namespace != project_name + "-" + apps[app]["namespace_suffix"]:
@@ -142,24 +152,34 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     rendered_root = RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
     if source_path != rendered_root.rstrip("/") + ("/overlays/" + environment if app == "sample-api" else ""):
         raise ValueError("source path must be the release lock's pre-rendered tree " + rendered_root)
-    lock_path, lock_sha256, digest = release_lock(app, environment, project_name, workload_namespace)
-
-    raw = (ROOT / lock_path).read_bytes()
-    lock = json.loads(raw)
-    sc.check(hashlib.sha256(raw).hexdigest() == lock_sha256 and lock["schema"] == apps[app]["schema"]
+    lock_path, lock_sha256, digest, lock = release_lock(app, environment, project_name, workload_namespace,
+                                                       _identity=True)
+    sc.check(lock["schema"] == apps[app]["schema"]
              and lock["purpose"] == apps[app]["image_purpose"] and lock["registry"] == projected["registry"]
              and lock["image"]["ref"].endswith("@" + digest), "LOCK_MISMATCH")
     sc.assert_application_reference(lock["image"]["ref"], reference=reference, expected_scope=expected_scope,
                                     purpose=apps[app]["image_purpose"], artifactory_host=artifactory_host)
-    sc.require_trusted_selection(reference, expected_scope=expected_scope)
+    release = runpy.run_path(str(sc.safe_path(ROOT / "cicd/promotion/release_lock.py")))
+    release["scoped_lock"](lock, app, reference, expected_scope, artifactory_host)
+    rendered, _ = release["_inventories"](app, reference, expected_scope, database)
+    sc.check(rendered is not None, "RENDERED_RELEASE_REQUIRED")
+    purpose = apps[app]["image_purpose"]
+    inputs = dict(**sc.common_inputs(reference, expected_scope, purpose, artifactory_host), **c3,
+                  image_ref=lock["image"]["ref"], lock_raw_sha256=lock_sha256,
+                  lock_object_sha256=sc.digest(lock), revision=revision, source_path=source_path,
+                  repository_url=repository, cluster_url=server, workload_namespace=workload_namespace,
+                  argo_namespace=argo_namespace, application_name=name, rendered_inventory_sha256=rendered)
+    sc.require_trusted_selection(reference, expected_scope=expected_scope, operation="argo-render",
+                                 app=app, purpose=purpose, operation_inputs=inputs, observation=observation, now=now)
     sc.check(projected["trivy"], "SECURITY_SCAN_REQUIRED")
     if app == "sample-api":
-        require_apm_materialization = runpy.run_path(
-            str(ROOT / "cicd/promotion/release_lock.py")
-        )["require_apm_materialization"]
+        require_apm_materialization = release["require_apm_materialization"]
         require_apm_materialization(
             reference["selection"], project=project_name, environment=environment, gitops="eks_argocd_capability",
-            appdynamics_route=appdynamics_route, as_of_utc=as_of_utc,
+            appdynamics_route=appdynamics_route, as_of_utc=as_of_utc, reference=reference,
+            expected_scope=expected_scope, lock=lock, settings=settings, database=database,
+            route_context=route_context, route_contract=route_contract, artifactory_host=artifactory_host,
+            observation=apm_observation, now=now,
         )
 
     project_ref = inventory["workloads_project"]
@@ -219,9 +239,9 @@ def kinds_of(inventory):
     return [{"group": k["group"], "kind": k["kind"]} for k in inventory["workload_resource_kinds"]]
 
 
-def render_bootstrap(*, psa_version, **workload):
+def render_bootstrap(*, psa_version, observation=None, now=None, **workload):
     """Keep the protected Bootstrap writer separate from the workload sync writer."""
-    resources = render(**workload)["items"]
+    resources = render(observation=observation, now=now, **workload)["items"]
     namespace_source = ROOT / "kubernetes/platform-bootstrap/namespaces/render_namespace.py"
     namespace = runpy.run_path(str(namespace_source))["render"](
         workload["workload_namespace"], psa_version
@@ -249,5 +269,5 @@ if __name__ == "__main__":
         psa_version = options.pop("psa_version")
         output = render(**options) if psa_version is None else render_bootstrap(psa_version=psa_version, **options)
         print(json.dumps(output, indent=2))
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
         parser.error(str(error))

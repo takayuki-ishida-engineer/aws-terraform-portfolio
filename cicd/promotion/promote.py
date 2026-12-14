@@ -135,12 +135,47 @@ def plan_scoped(source_ref, *, source_reference, source_scope, target_reference,
                 blockers=sorted(set(source["blockers"] + target["blockers"] + ["B11_REGISTRY_AUTH_PENDING"])))
 
 
-def execute(source_ref, run=subprocess.run, **context):
+def _requests(source_ref, context, source_observation, target_observation, now):
     result = plan_scoped(source_ref, **context)
-    denied = []
-    for side in ("source", "target"):
+    purpose = result["purpose"]
+    app, = [name for name, row in sc.applications().items() if row["image_purpose"] == purpose]
+    src, dst = context["source_scope"], context["target_scope"]
+    sc.check(all(src[key] == dst[key] for key in ("project", "region", "partition")), "PROMOTION_SCOPE")
+    shared = dict(source_scope=src, target_scope=dst, source_ref=result["source"], target_ref=result["target"],
+                  artifact_digest=result["digest"], signature_identity=context["signature_identity"],
+                  issuer="https://token.actions.githubusercontent.com", plan_sha256=sc.digest(result["steps"]))
+    requests = []
+    for side, observation in (("source", source_observation), ("target", target_observation)):
+        reference, scope = context[side + "_reference"], context[side + "_scope"]
+        common = sc.common_inputs(reference, scope, purpose, context.get("artifactory_host"))
+        requests.append(dict(reference=reference, expected_scope=scope, operation="promotion-" + side,
+                             app=app, purpose=purpose, operation_inputs={**common, **shared},
+                             observation=observation, now=now))
+    return result, requests
+
+
+def inspect_promotion(source_ref, *, source_observation=None, target_observation=None, now=None, **context):
+    """Compare each role independently without returning the commands or granting execution."""
+    _, requests = _requests(source_ref, context, source_observation, target_observation, now)
+    comparisons = []
+    for request in requests:
         try:
-            sc.require_trusted_selection(context[side + "_reference"], expected_scope=context[side + "_scope"])
+            comparisons.append(sc.inspect_operation(**request))
+        except ValueError:
+            comparisons.append(None)
+    if not all(row and row["status"] == "SELECTION_BOUND_OFFLINE" and row["activation_permitted"] is False
+               for row in comparisons):
+        return dict(status="BLOCKED", activation_permitted=False)
+    return dict(status="SELECTION_BOUND_OFFLINE", activation_permitted=False,
+                source=comparisons[0], target=comparisons[1])
+
+
+def execute(source_ref, run=subprocess.run, *, source_observation=None, target_observation=None, now=None, **context):
+    result, requests = _requests(source_ref, context, source_observation, target_observation, now)
+    denied = []
+    for request in requests:
+        try:
+            sc.require_trusted_selection(**request)
         except ValueError as error:
             denied.append(error)
     if denied:
