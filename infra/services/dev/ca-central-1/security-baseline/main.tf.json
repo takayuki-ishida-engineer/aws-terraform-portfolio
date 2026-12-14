@@ -41,7 +41,8 @@
       "source": "../../../../stacks/security",
       "scope": "${module.context.scope}",
       "configuration": "${var.configuration}",
-      "prepared_configuration": "${local.at_prepared}"
+      "prepared_configuration": "${local.at_prepared}",
+      "pki_prepared_configuration": "${var.pki_design == null ? null : { private_ca = local.pki_prepared_ca, certificate_automation = local.pki_prepared_parameter }}"
     }
   },
   "output": {

@@ -33,6 +33,20 @@
           "error_message": "Require exclusive prepared configuration with complete scoped service bindings and explicit create choices."
         }
       ]
+    },
+    "pki_prepared_configuration": {
+      "type": "object({ private_ca = object({ root = object({ organization = string, common_name = string, validity_days = number }), subordinate = object({ organization = string, common_name = string, validity_days = number }) }), certificate_automation = object({ certificate_parameter_name = string }) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.pki_prepared_configuration == null}",
+          "error_message": "PKI activation is blocked pending Q3 approval. Leave this input null."
+        },
+        {
+          "condition": "${var.pki_prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\", \"stg\", \"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\", var.scope.project)) && alltrue([for subject in [var.pki_prepared_configuration.private_ca.root, var.pki_prepared_configuration.private_ca.subordinate] : ( subject.organization == trimspace(subject.organization) && can(regex(\"^[ -~]{1,64}$\", subject.organization)) && can(regex(\"^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$\", subject.common_name)) && subject.validity_days > 0 && floor(subject.validity_days) == subject.validity_days )]) && lower(var.pki_prepared_configuration.private_ca.root.common_name) != lower(var.pki_prepared_configuration.private_ca.subordinate.common_name) && var.pki_prepared_configuration.private_ca.root.validity_days <= 3650 && var.pki_prepared_configuration.private_ca.subordinate.validity_days <= var.pki_prepared_configuration.private_ca.root.validity_days - 1 && var.pki_prepared_configuration.certificate_automation.certificate_parameter_name == format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped PKI inputs and valid subject, lifetime or parameter constraints."
+        }
+      ]
     }
   },
   "module": {
@@ -56,12 +70,14 @@
     "private_ca": {
       "source": "../../modules/private_ca",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.private_ca, null)}"
+      "configuration": "${try(var.configuration.private_ca, null)}",
+      "prepared_configuration": "${try(var.pki_prepared_configuration.private_ca, null)}"
     },
     "certificate_automation": {
       "source": "../../modules/certificate_automation",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.certificate_automation, null)}"
+      "configuration": "${try(var.configuration.certificate_automation, null)}",
+      "prepared_configuration": "${try(var.pki_prepared_configuration.certificate_automation, null)}"
     }
   },
   "output": {
@@ -78,6 +94,12 @@
       "value": {
         "audit_logging": "${module.audit_logging.audit_resources_candidate}",
         "threat_detection": "${module.threat_detection.threat_resources_candidate}"
+      }
+    },
+    "pki_resources_candidate": {
+      "value": {
+        "hierarchy": "${module.private_ca.pki_hierarchy_candidate}",
+        "parameter": "${module.certificate_automation.certificate_parameter_candidate}"
       }
     }
   }

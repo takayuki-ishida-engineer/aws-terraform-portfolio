@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.organization == \"Fixture\" && var.configuration.common_name == \"ca.example.invalid\")}",
         "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({ root = object({ organization = string, common_name = string, validity_days = number }), subordinate = object({ organization = string, common_name = string, validity_days = number }) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "PKI activation is blocked pending Q3 approval. Leave this input null."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\", \"stg\", \"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\", var.scope.project)) && alltrue([for subject in [var.prepared_configuration.root, var.prepared_configuration.subordinate] : ( subject.organization == trimspace(subject.organization) && can(regex(\"^[ -~]{1,64}$\", subject.organization)) && can(regex(\"^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$\", subject.common_name)) && subject.validity_days > 0 && floor(subject.validity_days) == subject.validity_days )]) && lower(var.prepared_configuration.root.common_name) != lower(var.prepared_configuration.subordinate.common_name) && var.prepared_configuration.root.validity_days <= 3650 && var.prepared_configuration.subordinate.validity_days <= var.prepared_configuration.root.validity_days - 1, false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped PKI inputs and valid subject, lifetime or parameter constraints."
+        }
+      ]
     }
   },
   "resource": {
     "aws_acmpca_certificate_authority": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${var.prepared_configuration != null ? { candidate = { organization = var.prepared_configuration.subordinate.organization, common_name = var.prepared_configuration.subordinate.common_name } } : (local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration })}",
         "type": "SUBORDINATE",
         "certificate_authority_configuration": {
           "key_algorithm": "RSA_2048",
@@ -38,15 +52,100 @@
           "prevent_destroy": true
         },
         "tags": {
-          "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"pca\", \"acmpca-certificate-authority\")}",
+          "Name": "${var.prepared_configuration == null ? format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"pca\", \"acmpca-certificate-authority\") : format(\"%s-%s-pca-subordinate\", var.scope.project, var.scope.environment)}",
           "service": "pca"
+        },
+        "usage_mode": "${var.prepared_configuration == null ? null : \"GENERAL_PURPOSE\"}",
+        "permanent_deletion_time_in_days": 30
+      },
+      "root": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "type": "ROOT",
+        "certificate_authority_configuration": {
+          "key_algorithm": "RSA_2048",
+          "signing_algorithm": "SHA256WITHRSA",
+          "subject": {
+            "organization": "${each.value.root.organization}",
+            "common_name": "${each.value.root.common_name}"
+          }
+        },
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-pca-root\", var.scope.project, var.scope.environment)}",
+          "service": "pca"
+        },
+        "usage_mode": "GENERAL_PURPOSE",
+        "permanent_deletion_time_in_days": 30
+      }
+    },
+    "aws_acmpca_certificate": {
+      "root": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "certificate_authority_arn": "${aws_acmpca_certificate_authority.root[each.key].arn}",
+        "certificate_signing_request": "${aws_acmpca_certificate_authority.root[each.key].certificate_signing_request}",
+        "signing_algorithm": "SHA256WITHRSA",
+        "template_arn": "arn:aws:acm-pca:::template/RootCACertificate/V1",
+        "validity": {
+          "type": "DAYS",
+          "value": "${each.value.root.validity_days}"
+        },
+        "lifecycle": {
+          "prevent_destroy": true
         }
+      },
+      "subordinate": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "certificate_authority_arn": "${aws_acmpca_certificate_authority.root[each.key].arn}",
+        "certificate_signing_request": "${aws_acmpca_certificate_authority.this[each.key].certificate_signing_request}",
+        "signing_algorithm": "SHA256WITHRSA",
+        "template_arn": "arn:aws:acm-pca:::template/SubordinateCACertificate_PathLen0/V1",
+        "validity": {
+          "type": "DAYS",
+          "value": "${each.value.subordinate.validity_days}"
+        },
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "depends_on": [
+          "aws_acmpca_certificate_authority_certificate.root"
+        ]
+      }
+    },
+    "aws_acmpca_certificate_authority_certificate": {
+      "root": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "certificate_authority_arn": "${aws_acmpca_certificate_authority.root[each.key].arn}",
+        "certificate": "${aws_acmpca_certificate.root[each.key].certificate}",
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      },
+      "subordinate": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "certificate_authority_arn": "${aws_acmpca_certificate_authority.this[each.key].arn}",
+        "certificate": "${aws_acmpca_certificate.subordinate[each.key].certificate}",
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "certificate_chain": "${aws_acmpca_certificate.subordinate[each.key].certificate_chain}",
+        "depends_on": [
+          "aws_acmpca_certificate_authority_certificate.root"
+        ]
       }
     }
   },
   "output": {
     "issuer_arn": {
       "value": "${try(aws_acmpca_certificate_authority.this[\"candidate\"].arn, null)}"
+    },
+    "pki_hierarchy_candidate": {
+      "value": "${var.prepared_configuration == null ? null : { purpose = \"workload\", root_ca_arn = aws_acmpca_certificate_authority.root[\"candidate\"].arn, root_certificate_arn = aws_acmpca_certificate.root[\"candidate\"].arn, root_certificate_sha256 = sha256(aws_acmpca_certificate.root[\"candidate\"].certificate), root_validity_days = var.prepared_configuration.root.validity_days, root_template = \"RootCACertificate/V1\", subordinate_ca_arn = aws_acmpca_certificate_authority.this[\"candidate\"].arn, subordinate_certificate_arn = aws_acmpca_certificate.subordinate[\"candidate\"].arn, subordinate_certificate_sha256 = sha256(aws_acmpca_certificate.subordinate[\"candidate\"].certificate), subordinate_validity_days = var.prepared_configuration.subordinate.validity_days, subordinate_template = \"SubordinateCACertificate_PathLen0/V1\", subordinate_chain_sha256 = sha256(aws_acmpca_certificate.subordinate[\"candidate\"].certificate_chain), activation_permitted = false, status = \"BLOCKED\" }}",
+      "depends_on": [
+        "aws_acmpca_certificate_authority_certificate.root",
+        "aws_acmpca_certificate_authority_certificate.subordinate"
+      ]
     }
   },
   "locals": {

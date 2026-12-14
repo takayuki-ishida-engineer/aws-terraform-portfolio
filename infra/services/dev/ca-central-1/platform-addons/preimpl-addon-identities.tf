@@ -29,6 +29,39 @@ variable "dbt_warehouse_reference" {
   }
 }
 
+variable "workload_pki_reference" {
+  description = "Offline workload hierarchy projection. B10 must authenticate its source independently."
+  type = object({
+    schema_version       = number
+    status               = string
+    scope                = object({ project = string, environment = string, partition = string, account_id = string, region = string })
+    activation_permitted = bool
+    purpose              = string
+    pki_ref              = object({ root_ca_arn = string, subordinate_ca_arn = string, certificate_parameter_name = string })
+  })
+  default = null
+
+  validation {
+    condition = var.workload_pki_reference == null ? true : try(
+      var.workload_pki_reference.schema_version == 1 &&
+      var.workload_pki_reference.status == "BLOCKED" &&
+      var.workload_pki_reference.activation_permitted == false &&
+      var.workload_pki_reference.purpose == "workload" &&
+      var.workload_pki_reference.scope == var.scope &&
+      var.scope.partition == "aws" && var.scope.region == "ca-central-1" &&
+      can(regex("^[0-9]{12}$", var.scope.account_id)) &&
+      (var.workload_pki_reference.pki_ref == null ? true : (
+        var.workload_pki_reference.pki_ref.root_ca_arn != var.workload_pki_reference.pki_ref.subordinate_ca_arn &&
+        alltrue([for ca in [var.workload_pki_reference.pki_ref.root_ca_arn, var.workload_pki_reference.pki_ref.subordinate_ca_arn] :
+          can(regex("^arn:aws:acm-pca:${var.scope.region}:${var.scope.account_id}:certificate-authority/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", ca))
+        ]) &&
+        var.workload_pki_reference.pki_ref.certificate_parameter_name == format("/%s/%s/%s/pki/backend-client-certificate-arn", var.scope.project, var.scope.environment, var.scope.region)
+      )), false
+    )
+    error_message = "Require blocked workload metadata in this scope with distinct scoped CA ARNs and the exact backend parameter path when populated."
+  }
+}
+
 variable "platform_addon_identities" {
   description = "Private CA ARN (private_ca output), the ECR repository names under the image policies (application repositories and, since pass 10, the mirrored <project>-<env>-ecr-istio-proxy repository: clusterimagepolicy.template.yaml), and the Redshift Serverless workgroup ARN for dbt. Environment inputs; never invented."
   type = object({
@@ -47,6 +80,17 @@ variable "platform_addon_identities" {
   }
 
   validation {
+    condition = try(var.platform_addon_identities.privateca_ca_arn, null) == null ? true : try(
+      var.platform_addon_identities.privateca_ca_arn == var.workload_pki_reference.pki_ref.subordinate_ca_arn &&
+      var.platform_addon_identities.privateca_ca_arn != var.workload_pki_reference.pki_ref.root_ca_arn &&
+      var.compute_reference.scope == var.scope &&
+      var.compute_reference.cluster_name == local.preimpl_cluster_name &&
+      var.eks_cluster_addons != null, false
+    )
+    error_message = "The issuer requires the workload subordinate CA, matching compute cluster and Pod Identity agent configuration."
+  }
+
+  validation {
     condition     = var.platform_addon_identities == null
     error_message = "M2a draft only. platform_addon_identities must remain null pending authorization."
   }
@@ -58,8 +102,8 @@ module "platform_addon_identities" {
 
   expected_scope    = local.preimpl_expected_scope
   name_prefix       = local.preimpl_name_prefix
-  cluster_name      = each.value.dbt_workgroup_arn == null ? local.preimpl_cluster_name : try(var.compute_reference.cluster_name, null)
-  privateca_issuer  = each.value.privateca_ca_arn == null ? null : { ca_arn = each.value.privateca_ca_arn }
+  cluster_name      = each.value.privateca_ca_arn == null && each.value.dbt_workgroup_arn == null ? local.preimpl_cluster_name : try(var.compute_reference.cluster_name, null)
+  privateca_issuer  = each.value.privateca_ca_arn == null ? null : { ca_arn = try(var.workload_pki_reference.pki_ref.subordinate_ca_arn, null) }
   policy_controller = length(each.value.signed_repository_names) == 0 ? null : { repository_names = each.value.signed_repository_names }
 
   # Namespace and ServiceAccount follow kubernetes/apps/data-workloads/ (<project>-data, <project>-dbt).
@@ -68,4 +112,20 @@ module "platform_addon_identities" {
 
 output "platform_addon_identities_candidate" {
   value = { for k, m in module.platform_addon_identities : k => { role_arns = m.role_arns, bindings = m.bindings } }
+}
+
+output "workload_pki_issuer_candidate" {
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    scope                = var.scope
+    activation_permitted = false
+    issuer = try(var.platform_addon_identities.privateca_ca_arn, null) == null ? null : {
+      ca_arn       = try(var.workload_pki_reference.pki_ref.subordinate_ca_arn, null)
+      cluster_name = try(var.compute_reference.cluster_name, null)
+      role_arn     = try(module.platform_addon_identities["candidate"].role_arns["privateca-issuer"], null)
+      binding      = try(module.platform_addon_identities["candidate"].bindings["privateca-issuer"], null)
+      template     = "EndEntityCertificate/V1"
+    }
+  }
 }

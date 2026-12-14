@@ -91,3 +91,15 @@ Creating the optional ONE_TIME job can immediately scan the entire app-data
 bucket at the supplied sampling percentage. Data-owner consent, cost review
 and execution approval are mandatory before creation. No scan, delivery,
 operational adoption or native integration is authorized by these candidates.
+
+## Batch 08F-2 — Workload PKI and backend certificate metadata
+
+Q3 remains closed at the root, stack and children. Prepared inputs default to null and reject activation. Operator inputs only cross-check names, lifetimes and the scoped path. The separate synthetic fixtures retain one unsigned subordinate and one SSM placeholder respectively.
+
+Under future approved CA administration in the same account and ca-central-1, private_ca would self-sign and install the root from its native CSR, then sign the existing subordinate's CSR with SubordinateCACertificate_PathLen0/V1 and install its certificate and chain. Only the subordinate serves workload issuance. Platform workloads cannot sign CAs. Native resources retain public certificates. Candidate certificate references expose ARNs and public PEM digests without exporting private keys, CSRs or PEM. Installation dependencies and matching hashes cannot establish trust or ACTIVE status.
+
+Destruction is guarded. Replacement, migration, renewal and deletion require separate approval. Input day bounds establish no operating period. Actual root expiry must accommodate the subordinate and renewal overlap. CRL/OCSP selection, accessibility and policy remain open. No cost or live availability has been verified. B10 must authenticate and publish the installed hierarchy before platform binding and eventual issuance. Both legacy pki-ref and certificate-ref remain BLOCKED with null values.
+
+Terraform only initializes the String at `/<project>/<env>/<region>/pki/backend-client-certificate-arn` to `UNINITIALIZED`, protects it from destruction and ignores value updates. The certificate workflow alone owns future updates. No live rotation writer is provided here. Owner approval and runtime readback of value and version remain pending. The ACM candidate ARN stays null and no leaf is issued.
+
+CloudFront to API Gateway requires an independent dedicated origin-client CA, verified certificate and CA digests, versioned truststore, revocation, transport and Cognito evidence. Neither workload CA belongs in that truststore. The SSM path concerns only backend client metadata. API Gateway Stage compatibility and backend TLS through NLB to Istio remain open under O-10. Istio owns mesh mTLS and edge/API own viewer and regional ACM certificates. Routes remain blocked without independent trust evidence.
