@@ -293,7 +293,10 @@
               "observability:splunk-destination-bound",
               "observability:log-failure-bound",
               "external-services:metrics-failure-bound",
-              "observability:pagerduty-destination-bound"
+              "observability:pagerduty-destination-bound",
+              "observability:egress-bound",
+              "vault-config:configured",
+              "platform-addons:vault-bound"
             ]
           },
           "root": {
@@ -432,7 +435,9 @@
           "audit-delivery-ref",
           "audit-ref",
           "security-lake-ref",
-          "vendor-destination-ref"
+          "vendor-destination-ref",
+          "egress-allowlist-ref",
+          "hashicorp-vault-ref"
         ]
       },
       "interface_version": {
@@ -520,7 +525,10 @@
               "observability:splunk-destination-bound",
               "observability:log-failure-bound",
               "external-services:metrics-failure-bound",
-              "observability:pagerduty-destination-bound"
+              "observability:pagerduty-destination-bound",
+              "observability:egress-bound",
+              "vault-config:configured",
+              "platform-addons:vault-bound"
             ]
           },
           "root": {
@@ -2779,6 +2787,443 @@
           ]
         }
       ]
+    },
+    "egress-allowlist-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "selection_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "vpc_id": {
+          "type": "string",
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "protected_private_azs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "protected_private_subnets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "subnet_id": {
+                "type": "string",
+                "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"
+              },
+              "cidr_block": {
+                "type": "string",
+                "maxLength": 18
+              },
+              "availability_zone": {
+                "type": "string",
+                "pattern": "^ca-central-1[a-z]$"
+              }
+            },
+            "required": [
+              "subnet_id",
+              "cidr_block",
+              "availability_zone"
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 64
+        },
+        "firewall_subnet_ids_by_az": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"
+          },
+          "minProperties": 1,
+          "maxProperties": 6
+        },
+        "direct_nat_azs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "minItems": 0,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "routes": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "selection_id": {
+                "type": "string",
+                "enum": [
+                  "or.apm=datadog",
+                  "or.apm=dynatrace",
+                  "or.apm=new_relic",
+                  "or.apm=splunk_observability_cloud",
+                  "or.apm=splunk_appdynamics",
+                  "or.log_analytics=splunk",
+                  "or.siem=splunk_enterprise_security",
+                  "or.siem=sumo_logic_cloud_siem",
+                  "or.siem=datadog_cloud_siem",
+                  "or.artifact_registry=jfrog_artifactory",
+                  "and.pagerduty=true",
+                  "optional.solarwinds_observability=true",
+                  "optional.bmc_helix=true"
+                ]
+              },
+              "domains": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$",
+                  "maxLength": 254
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "evidence_ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$"
+                    },
+                    "suffix_approved": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "evidence_ref",
+                    "suffix_approved"
+                  ]
+                },
+                "minProperties": 1,
+                "maxProperties": 128
+              }
+            },
+            "required": [
+              "selection_id",
+              "domains"
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 128
+        },
+        "allowed_domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$",
+            "maxLength": 254
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "reviewed_suffixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$",
+            "maxLength": 254
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "rule_group_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:stateful-rulegroup/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "firewall_policy_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:firewall-policy/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "firewall_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:firewall/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "attached_policy_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:firewall-policy/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "endpoint_ids_by_az": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^vpce-([0-9a-f]{8}|[0-9a-f]{17})$"
+          },
+          "minProperties": 1,
+          "maxProperties": 6
+        },
+        "rule_order": {
+          "type": "string",
+          "const": "STRICT_ORDER"
+        },
+        "target_types": {
+          "type": "array",
+          "const": [
+            "TLS_SNI"
+          ]
+        },
+        "stateful_default_actions": {
+          "type": "array",
+          "const": [
+            "aws:drop_established",
+            "aws:alert_established"
+          ]
+        },
+        "stream_exception_policy": {
+          "type": "string",
+          "enum": [
+            "DROP",
+            "REJECT"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "activation_permitted",
+        "scope",
+        "selection_sha256",
+        "vpc_id",
+        "protected_private_azs",
+        "protected_private_subnets",
+        "firewall_subnet_ids_by_az",
+        "direct_nat_azs",
+        "routes",
+        "allowed_domains",
+        "reviewed_suffixes",
+        "rule_group_arn",
+        "firewall_policy_arn",
+        "firewall_arn",
+        "attached_policy_arn",
+        "endpoint_ids_by_az",
+        "rule_order",
+        "target_types",
+        "stateful_default_actions",
+        "stream_exception_policy"
+      ]
+    },
+    "hashicorp-vault-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "selection_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "vault_address": {
+          "type": "string",
+          "const": "https://vault.vault.svc.cluster.local:8200"
+        },
+        "kubernetes_auth_path": {
+          "type": "string",
+          "const": "kubernetes"
+        },
+        "kv_mount_path": {
+          "type": "string",
+          "const": "kv"
+        },
+        "application_roles": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([-a-z0-9]{0,65}[a-z0-9])?$"
+          },
+          "minProperties": 1,
+          "maxProperties": 64
+        },
+        "database_mount_path": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "const": "database"
+            }
+          ]
+        },
+        "database_roles": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,62}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mount": {
+                "type": "string",
+                "const": "database"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^creds/[a-z][a-z0-9-]{1,62}$"
+              },
+              "application": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+              }
+            },
+            "required": [
+              "mount",
+              "path",
+              "application"
+            ]
+          },
+          "minProperties": 0,
+          "maxProperties": 64
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "activation_permitted",
+        "scope",
+        "selection_sha256",
+        "vault_address",
+        "kubernetes_auth_path",
+        "kv_mount_path",
+        "application_roles",
+        "database_mount_path",
+        "database_roles"
+      ]
     }
   },
   "interface_trusted_context_schema": {
@@ -3759,6 +4204,20 @@
       "schema": "interface-envelope-v2 + interface-payloads.vendor-destination-ref",
       "status": "SPECIFIED_SOURCE_CANDIDATE",
       "producer_output": "vendor_destination_reference_candidate"
+    },
+    {
+      "interface_id": "egress-allowlist-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.egress-allowlist-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "egress_allowlist_reference_candidate"
+    },
+    {
+      "interface_id": "hashicorp-vault-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.hashicorp-vault-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "hashicorp_vault_reference_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -4700,6 +5159,20 @@
       "requires_approval": true
     },
     "vendor-destination-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "egress-allowlist-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "hashicorp-vault-ref": {
       "allowed_evidence_classes": [
         "OFFLINE"
       ],

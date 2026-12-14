@@ -2305,6 +2305,52 @@
       "required_when": null,
       "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
       "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:egress-bound",
+      "edge_id": "E118",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04",
+        "B-09"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04",
+        "B09"
+      ],
+      "graph": "deploy",
+      "interface_id": "egress-allowlist-ref",
+      "on_missing": "BLOCK",
+      "producer": "network-protection:firewall",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:vault-bound",
+      "edge_id": "E119",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "V-02"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "V02"
+      ],
+      "graph": "deploy",
+      "interface_id": "hashicorp-vault-ref",
+      "on_missing": "BLOCK",
+      "producer": "vault-config:configured",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
     }
   ],
   "predicates": {

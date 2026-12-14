@@ -314,3 +314,30 @@ output "saas_egress_candidate" {
   description = "Blocked local O-23 intent only. No publication, attachment or readiness evidence."
   value       = local.saas_egress_candidate
 }
+
+output "egress_allowlist_reference_candidate" {
+  value = local.saas_egress_candidate == null ? null : {
+    schema_version            = 1
+    status                    = "BLOCKED"
+    activation_permitted      = false
+    scope                     = var.scope
+    selection_sha256          = local.saas_egress_selection.sha256
+    vpc_id                    = local.saas_egress_base.vpc_id
+    protected_private_azs     = sort(local.saas_egress_base.protected_private_azs)
+    protected_private_subnets = local.saas_egress_private
+    firewall_subnet_ids_by_az = local.saas_egress_firewall
+    direct_nat_azs            = sort(local.saas_egress_base.direct_nat_azs)
+    routes                    = local.saas_egress_routes
+    allowed_domains           = sort(tolist(local.saas_egress_domains))
+    reviewed_suffixes         = sort(tolist(local.saas_egress_reviewed_suffixes))
+    rule_group_arn            = local.saas_egress_candidate.rule_group_arn
+    firewall_policy_arn       = local.saas_egress_candidate.firewall_policy_arn
+    firewall_arn              = module.network_firewall.firewall_arn
+    attached_policy_arn       = module.network_firewall.firewall_policy_arn
+    endpoint_ids_by_az        = module.network_firewall.endpoint_ids_by_az
+    rule_order                = local.saas_egress_candidate.rule_order
+    target_types              = local.saas_egress_candidate.target_types
+    stateful_default_actions  = local.saas_egress_candidate.stateful_default_actions
+    stream_exception_policy   = local.saas_egress_candidate.stream_exception_policy
+  }
+}

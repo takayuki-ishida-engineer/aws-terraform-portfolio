@@ -115,3 +115,28 @@ output "vault_platform_config_candidate" {
 locals {
   environment = "dev"
 }
+
+output "hashicorp_vault_reference_candidate" {
+  value = (
+    local.selection_bound && local.selection_functions.app_secrets_vault &&
+    var.selection_account_id != null && contains(keys(module.vault_platform_config), "candidate")
+  ) ? {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    scope = {
+      project     = var.project
+      environment = local.environment
+      partition   = "aws"
+      account_id  = var.selection_account_id
+      region      = "ca-central-1"
+    }
+    selection_sha256     = local.selection_v1.sha256
+    vault_address        = var.vault_address
+    kubernetes_auth_path = module.vault_platform_config["candidate"].kubernetes_auth_path
+    kv_mount_path        = module.vault_platform_config["candidate"].kv_mount_path
+    application_roles    = module.vault_platform_config["candidate"].application_roles
+    database_mount_path  = module.vault_platform_config["candidate"].database_mount_path
+    database_roles       = module.vault_platform_config["candidate"].database_roles
+  } : null
+}

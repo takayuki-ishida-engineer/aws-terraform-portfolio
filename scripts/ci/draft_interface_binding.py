@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache, wraps
 import importlib.util
 import hashlib
+import ipaddress
 import json
 from pathlib import Path
 import re
@@ -108,8 +109,18 @@ DELIVERY_EDGES = {
              _VENDOR_OUTPUT, "event_integration_adapter.pagerduty.destination"),
 }
 _DELIVERY_KEYS = {"E114": "splunk_logs", "E115": "logs", "E116": "nr-metrics", "E117": "pagerduty_events"}
+EGRESS_VAULT_EDGES = {
+    "E118": ("egress-allowlist-ref", "network-protection:firewall", "observability:egress-bound",
+             "egress_allowlist_reference_candidate", "event_integration_adapter.pagerduty"),
+    "E119": ("hashicorp-vault-ref", "vault-config:configured", "platform-addons:vault-bound",
+             "hashicorp_vault_reference_candidate", "vault-app-vso-template-contract"),
+}
+_EGRESS_CHAIN = ("network:base", "network-protection:firewall", "network-protection:ready",
+                 "network:protected-routes", "network:ready", "observability:egress-bound")
+_VAULT_CHAIN = ("platform:base", "platform-addons:prerequisites", "vault-config:configured",
+                "platform-addons:vault-bound")
 GENERATION_EDGES = (SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
-                    | frozenset(DELIVERY_EDGES))
+                    | frozenset(DELIVERY_EDGES) | frozenset(EGRESS_VAULT_EDGES))
 _STORAGE_PHASES = frozenset(row[2] for row in STORAGE_EDGES.values())
 _STORAGE_PAIR = frozenset(("E107", "E108"))
 _STORAGE_SELECTION = {"E107": "E105", "E108": "E105", "E110": "E094", "E111": "E095"}
@@ -120,7 +131,7 @@ OUTPUT = "selection_reference_candidate"
 
 def _generation(edge_id):
     require(type(edge_id) is str and re.fullmatch(r"E[0-9]{3}", edge_id)
-            and "E001" <= edge_id <= "E117", "unknown-edge")
+            and "E001" <= edge_id <= "E119", "unknown-edge")
     return edge_id in GENERATION_EDGES
 
 
@@ -191,9 +202,9 @@ def _anchored(context_bytes, context_digest):
     require(digest({k: v for k, v in context.items() if k != "context_sha256"}) == context["context_sha256"],
             "context-self-digest")
     edges, versions, roots = compiled[:3]
-    require(len(documents[1]["phase_edges"]) == 117 and set(edges) == {f"E{i:03}" for i in range(1, 118)}
+    require(len(documents[1]["phase_edges"]) == 119 and set(edges) == {f"E{i:03}" for i in range(1, 120)}
             and len(documents[1]["predicates"]) == 66 and len(roots) == len(documents[2]["roots"]) == 26
-            and len(versions) == len(documents[0]["interfaces"]) == 39 and versions["selection-ref"] == 1,
+            and len(versions) == len(documents[0]["interfaces"]) == 41 and versions["selection-ref"] == 1,
             "catalog-inventory")
     for key, (name, producer, consumer, output, _) in SECURITY_EDGES.items():
         descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
@@ -206,6 +217,20 @@ def _anchored(context_bytes, context_digest):
                 readiness="VERIFIED_FOR_EXECUTION_CLASS", scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
                 teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"),
                 "security-edge-contract")
+    for key, (name, producer, consumer, output, _) in EGRESS_VAULT_EDGES.items():
+        descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
+        require(type(versions[name]) is int and descriptor == dict(
+            interface_id=name, version=1, schema="interface-envelope-v2 + interface-payloads." + name,
+            status="SPECIFIED_SOURCE_CANDIDATE", producer_output=output)
+            and {eid for eid, row in edges.items() if row["interface_id"] == name} == {key},
+            "egress-vault-interface")
+        gates = ["V-01", "B-05", "B-04", "B-09"] if key == "E118" else ["V-01", "B-05", "V-02"]
+        require(edges[key] == dict(edge_id=key, interface_id=name, producer=producer, consumer=consumer,
+                graph="deploy", required_when=None, evidence_gate_ids=gates,
+                evidence_gate_ids_rc01=[gate.replace("-", "") for gate in gates], on_missing="BLOCK",
+                readiness="VERIFIED_FOR_EXECUTION_CLASS", scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+                teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"),
+                "egress-vault-edge")
     vendor = "vendor-destination-ref"
     descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == vendor)
     require(type(versions[vendor]) is int and descriptor == dict(
@@ -312,8 +337,18 @@ def _selection_edge(edge_id, envelope, *, consumer_phase, expected_scope, contex
 
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
               context_digest, predicate_value=None, now, producer_snapshot_bytes=None, profile_observation=None,
-              security_observation=None, delivery_observation=None):
+              security_observation=None, delivery_observation=None, egress_vault_observation=None):
     generation = _generation(edge_id)
+    if edge_id in EGRESS_VAULT_EDGES:
+        require(security_observation is None and delivery_observation is None, "unexpected-observation")
+        result = _egress_vault_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
+                                    context_bytes=context_bytes, context_digest=context_digest, now=now,
+                                    producer_snapshot_bytes=producer_snapshot_bytes, predicate_value=predicate_value,
+                                    profile_observation=profile_observation, egress_vault_observation=egress_vault_observation)
+        if edge_id == "E118" and result["status"] == "READY_OFFLINE":
+            return _profile_blocked("egress-vendor-group-required")
+        return result
+    require(egress_vault_observation is None, "unexpected-egress-vault-observation")
     if edge_id in DELIVERY_EDGES:
         require(security_observation is None, "unexpected-security-observation")
         result = _delivery_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
@@ -353,7 +388,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
           predicate_value, now, compiled, generation_context=None, snapshot=None):
     edges, versions, roots, check_envelope, check_context, payloads = compiled
     upgraded = generation_context is not None
-    require(edge_id not in DELIVERY_EDGES and edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
+    require(edge_id not in EGRESS_VAULT_EDGES and edge_id not in DELIVERY_EDGES and edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
     if not upgraded and isinstance(envelope, dict):
         state = envelope.get("state_identity")
         require(not {"source_tree", "selection_payload_sha256"}.intersection(envelope)
@@ -452,7 +487,8 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
 
 
 def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now,
-              producer_snapshots=None, profile_observation=None, security_observations=None, delivery_observations=None):
+              producer_snapshots=None, profile_observation=None, security_observations=None, delivery_observations=None,
+              egress_vault_observations=None):
     """Resolve the entire requested phase set against a single inventory."""
     require(type(root) is str and isinstance(phases, (list, tuple)) and all(type(p) is str for p in phases)
             and len(phases) == len(set(phases)) > 0, "invalid-root-selection")
@@ -465,8 +501,13 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     observations = {} if delivery_observations is None else delivery_observations
     require(type(observations) is dict and set(observations) <= delivery
             and (delivery or delivery_observations is None), "unexpected-delivery-observation")
-    require(profile_observation is None or storage or requested or delivery, "unexpected-profile-observation")
-    selected = delivery or "external-services:configured" in phases or requested or any(row[1] in phases for row in SECURITY_EDGES.values()) or storage or "storage:base" in phases or any(
+    inbound = {eid for eid, row in EGRESS_VAULT_EDGES.items() if row[2] in phases}
+    reviews = {} if egress_vault_observations is None else egress_vault_observations
+    require(type(reviews) is dict and set(reviews) <= inbound and (inbound or egress_vault_observations is None),
+            "unexpected-egress-vault-observation")
+    require(profile_observation is None or storage or requested or delivery or inbound, "unexpected-profile-observation")
+    anchored_phase = inbound or any(row[1] in phases for row in EGRESS_VAULT_EDGES.values())
+    selected = anchored_phase or delivery or "external-services:configured" in phases or requested or any(row[1] in phases for row in SECURITY_EDGES.values()) or storage or "storage:base" in phases or any(
         p.endswith(":selection-bound") or p == PRODUCER["phase"] for p in phases)
     authenticated = None
     if selected:
@@ -490,7 +531,13 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     for edge, row in incoming.items():
         params = dict(consumer_phase=row["consumer"], expected_scope=scope, context_bytes=context_bytes,
                       context_digest=context_digest, predicate_value=predicates.get(row["required_when"]), now=now)
-        if edge in DELIVERY_EDGES:
+        if edge in EGRESS_VAULT_EDGES:
+            require(authenticated is not None, "egress-vault-catalog-required")
+            results[edge] = _egress_vault_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
+                                               producer_snapshot_bytes=snapshots.get(edge),
+                                               profile_observation=profile_observation,
+                                               egress_vault_observation=reviews.get(edge))
+        elif edge in DELIVERY_EDGES:
             require(authenticated is not None, "delivery-catalog-required")
             results[edge] = _delivery_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
                                            producer_snapshot_bytes=snapshots.get(edge),
@@ -513,6 +560,8 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
                                             producer_snapshot_bytes=snapshots.get(edge))
         else:
             results[edge] = _bind(edge, envelopes.get(edge), **params, compiled=compiled)
+    if inbound:
+        _egress_vault_group(results, inbound, envelopes, observations, reviews)
     if delivery:
         _delivery_group(results, delivery, envelopes)
     if storage:
@@ -521,6 +570,10 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
         for edge in requested:
             if results[edge]["status"] == "READY_OFFLINE":
                 results[edge] = _profile_blocked("security-group-incomplete")
+    if inbound and any(row["status"] not in ("READY_OFFLINE", "NOT_SELECTED") for row in results.values()):
+        for edge in inbound:
+            if results[edge]["status"] == "READY_OFFLINE":
+                results[edge] = _profile_blocked("egress-vault-group-incomplete")
     return results
 
 
@@ -530,6 +583,12 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
+    if edge_id in EGRESS_VAULT_EDGES:
+        require(set(binding_context) <= {"consumer_phase", "expected_scope", "context_bytes", "context_digest",
+                                         "predicate_value", "now", "profile_observation", "egress_vault_observation"},
+                "unexpected-egress-vault-argument")
+        return bind_edge(edge_id, envelope, producer_snapshot_bytes=outputs, **binding_context)
+    require(binding_context.get("egress_vault_observation") is None, "unexpected-egress-vault-observation")
     if edge_id in DELIVERY_EDGES:
         require(set(binding_context) <= {"consumer_phase", "expected_scope", "context_bytes", "context_digest",
                                          "predicate_value", "now", "profile_observation", "delivery_observation"},
@@ -906,6 +965,22 @@ def _profile_inventory(profile, edges, roots, edge_id):
                 and (root != "observability" or not {"observability:base", "observability:signals"}.intersection(before))
                 and (eid != "E114" or DELIVERY_EDGES["E115"][2] in before), "delivery-consumer-order")
 
+    def ordered(chain):
+        indices = [phases.index(p) for p in chain if p in phases]
+        require(indices == sorted(indices), "egress-vault-phase-order")
+
+    if "observability:egress-bound" in phases:
+        ordered(_EGRESS_CHAIN)
+        ordered(("network-protection:selection-bound", "network-protection:firewall"))
+        ordered(("external-services:configured", "observability:pagerduty-destination-bound",
+                 "observability:egress-bound"))
+        for later in ("observability:base", "observability:signals"):
+            ordered(("observability:selection-bound", "observability:egress-bound", later))
+    if "vault-config:configured" in phases or "platform-addons:vault-bound" in phases:
+        ordered(_VAULT_CHAIN + ("platform-addons:workloads",))
+        ordered(("vault-config:selection-bound", "vault-config:configured"))
+        ordered(("platform-addons:selection-bound", "platform-addons:vault-bound"))
+
 
 def _legacy_projection(profile, selection, bridge):
     derived = {}
@@ -1080,7 +1155,7 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
     path = CATALOG_PATHS[1]
     dependencies = _profile_catalog(path, context["catalog_anchors"][path])
     rows, predicates = dependencies["phase_edges"], dependencies["predicates"]
-    require(len(rows) == 117 and set(edges) == {f"E{i:03}" for i in range(1, 118)}
+    require(len(rows) == 119 and set(edges) == {f"E{i:03}" for i in range(1, 120)}
             and digest({row["edge_id"]: row for row in rows}) == digest(edges)
             and type(predicates) is dict and len(predicates) == 66, "profile-dependencies")
     override = capabilities["selection_bridge"]["selected_predicate_overrides"]["managed_argo"]
@@ -1100,6 +1175,13 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
         results[name] = dict(status=status, reasons=reasons, gates=_profile_gates(row["gates"]))
 
     phases = set(profile["selected_phases"])
+    pagerduty = selection["and"]["pagerduty"] is True
+    vault = selection["or"]["secrets_management"] == "hashicorp_vault"
+    if (pagerduty and phases.intersection({"observability:base", "observability:signals"})
+            and "observability:egress-bound" not in phases):
+        blockers.add("O23_EGRESS_BINDING_PENDING")
+    if vault and "platform-addons:workloads" in phases and "platform-addons:vault-bound" not in phases:
+        blockers.add("VAULT_APP_BINDING_PENDING")
     missing_pair = (selection["or"]["log_analytics"] == "splunk"
                     and DELIVERY_EDGES["E115"][2] in phases and DELIVERY_EDGES["E114"][2] not in phases)
     disposition = {}
@@ -1114,6 +1196,15 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
             blockers.add("DELIVERY_SELECTION_MISMATCH")
         elif edge["consumer"] not in phases:
             status = "INACTIVE_CONSUMER"
+        elif eid in EGRESS_VAULT_EDGES and (
+                (eid == "E118" and (not pagerduty or profile["flags"]["security.network_firewall"] is not True))
+                or (eid == "E119" and not vault)):
+            condition = "BLOCKED"
+            status = "BLOCKED_PREDICATE"
+            if (eid == "E118" and not pagerduty) or (eid == "E119" and not vault):
+                blockers.add("EGRESS_VAULT_SELECTION_MISMATCH")
+            if eid == "E118" and profile["flags"]["security.network_firewall"] is not True:
+                blockers.add("O23_FIREWALL_REQUIRED")
         elif eid in DELIVERY_EDGES and not _delivery_selected(eid, selection):
             condition = "BLOCKED"
             status = "BLOCKED_PREDICATE"
@@ -2035,3 +2126,429 @@ def _delivery_group(results, requested, envelopes):
         for eid in requested:
             if results[eid]["status"] == "READY_OFFLINE":
                 results[eid] = _profile_blocked("delivery-group-incomplete")
+
+
+def _egress_vault_profile(eid, observation, scope, context_bytes, context_digest, now, selected):
+    _security_profile_input(observation, "E100" if eid == "E118" else "E102")
+    profile = bind_selection_profile(expected_scope=scope, context_bytes=context_bytes, context_digest=context_digest,
+                                     now=now, **observation)
+    if profile["status"] == "BLOCKED":
+        return None, None
+    require(profile["status"] == "PROFILE_BOUND_OFFLINE" and profile["activation_permitted"] is False
+            and profile["selection_payload_sha256"] == selected, "egress-vault-profile")
+    raw = _strict(observation["profile_bytes"], 131072)
+    reference = _strict(observation["producer_snapshot_bytes"], 131072)[OUTPUT]
+    _selection_validator()(reference, expected_scope=scope)
+    require(digest(reference) == selected and digest(raw) == profile["profile_sha256"], "egress-vault-generation")
+    selection = reference["selection"]
+    if eid == "E118":
+        phases = set(_EGRESS_CHAIN) | {"network-protection:selection-bound", "observability:selection-bound",
+                                      "external-services:configured", "observability:pagerduty-destination-bound"}
+        enabled = selection["and"]["pagerduty"] is True and raw["flags"]["security.network_firewall"] is True
+        sibling = "E117"
+    else:
+        phases = set(_VAULT_CHAIN) | {"vault-config:selection-bound", "platform-addons:selection-bound"}
+        enabled = selection["or"]["secrets_management"] == "hashicorp_vault"
+        sibling = "E055"
+    root = EGRESS_VAULT_EDGES[eid][1].split(":")[0]
+    if not (enabled and phases <= set(profile["selected_phases"])
+            and {p.split(":")[0] for p in phases} <= set(profile["roots_selected"])
+            and raw["backend_modes"][root] == "LOCAL"
+            and all(profile["edges"][key]["status"] == "REQUIRED_SELECTED"
+                    and profile["edges"][key]["predicate_status"] == "TRUE" for key in (eid, sibling))):
+        return None, None
+    return profile, selection
+
+
+def _egress_vault_origin(data, scope, context, root):
+    commit, tree = data["source_commit"], data["source_tree"]
+    require(all(re.fullmatch("[0-9a-f]{40}", v) for v in (commit, tree))
+            and commit in context["reviewed_commits"] and context["reviewed_commit_trees"].get(commit) == tree,
+            "egress-vault-source")
+    state = data["state_identity"]
+    require(set(state) == {"root", "backend_kind", "state_key", "lineage", "serial", "scope", "backend_identity"}
+            and state["root"] == root and state["backend_kind"] == "LOCAL"
+            and state["state_key"] == "terraform.tfstate" and state["scope"] == scope
+            and re.fullmatch(_UUID, state["lineage"]) and type(state["serial"]) is int and state["serial"] >= 0,
+            "egress-vault-state")
+    slot = state["backend_identity"]
+    require(len(slot) <= 512 and re.fullmatch(
+        r"local:(?:/[a-zA-Z0-9._-]+)*/infra/services/dev/ca-central-1/" + root + r"/terraform\.tfstate", slot)
+        and not {".", ".."}.intersection(slot.split("/"))
+        and digest(context["state_registry"][root]) == digest(state), "egress-vault-backend")
+
+
+def _o23_domains(data, selection, context, observation, now):
+    payload = data["payload"]
+    selected = {"or." + key + "=" + value for key, value in selection["or"].items() if type(value) is str}
+    selected.update(group + "." + key + "=true" for group in ("and", "optional")
+                    for key, value in selection[group].items() if value is True)
+    envelope = _strict(observation["envelope_bytes"], 4_000_000)
+    refs = _storage_refs(data) | {observation["profile_approval_ref"], *observation["profile_evidence_refs"],
+                                  envelope["approval_ref"], *envelope["evidence_refs"]}
+    domains, suffixes, routes = set(), set(), []
+    complete = True
+    for route_id, route in payload["routes"].items():
+        selector = route["selection_id"]
+        require(selector in selected, "egress-route-selection")
+        if selector == "and.pagerduty=true":
+            routes.append(route_id)
+            require(set(route["domains"]) == {"events.pagerduty.com"}, "egress-pagerduty-domain")
+        for domain, review in route["domains"].items():
+            ref = review["evidence_ref"]
+            suffix = domain.startswith(".")
+            require(domain not in domains and ref not in refs and review["suffix_approved"] is suffix
+                    and re.fullmatch(r"[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}", domain),
+                    "egress-domain")
+            domains.add(domain)
+            refs.add(ref)
+            if suffix:
+                suffixes.add(domain)
+            record = context["evidence_catalog"].get(ref)
+            if record is None:
+                complete = False
+                continue
+            subject = dict(kind="o23-domain-review-v1", scope=payload["scope"],
+                           selection_payload_sha256=data["selection_payload_sha256"], route_id=route_id,
+                           selection_id=selector, domain=domain, suffix_approved=suffix)
+            require(record["class"] == "OFFLINE" and record["status"] == "VERIFIED"
+                    and record["scope"] == payload["scope"] and instant(record["expires_at"]) > now
+                    and digest(record["subject"]) == digest(subject), "egress-domain-review")
+            _delivery_hash(record["sha256"])
+    require(sorted(domains) == payload["allowed_domains"] and sorted(suffixes) == payload["reviewed_suffixes"],
+            "egress-domain-inventory")
+    return routes[0] if complete and len(routes) == 1 else None
+
+
+def _o23_network(payload):
+    scope = payload["scope"]
+    arn = "arn:aws:network-firewall:ca-central-1:" + scope["account_id"] + ":"
+    prefix = scope["project"] + "-dev-nfw-"
+    require(payload["rule_group_arn"] == arn + "stateful-rulegroup/" + prefix + "egress-allowlist"
+            and payload["firewall_policy_arn"] == payload["attached_policy_arn"] == arn + "firewall-policy/" + prefix + "policy-egress"
+            and re.fullmatch(arn + "firewall/[A-Za-z0-9_-]{1,128}", payload["firewall_arn"]), "egress-attachment")
+    azs = set(payload["protected_private_azs"])
+    direct = set(payload["direct_nat_azs"])
+    firewalls, endpoints = payload["firewall_subnet_ids_by_az"], payload["endpoint_ids_by_az"]
+    require(sorted(azs) == payload["protected_private_azs"] and sorted(direct) == payload["direct_nat_azs"]
+            and azs.isdisjoint(direct) and azs <= firewalls.keys()
+            and len(set(firewalls.values())) == len(firewalls)
+            and len(set(endpoints.values())) == len(endpoints), "egress-zones")
+    private, networks = {}, []
+    for item in payload["protected_private_subnets"].values():
+        subnet = item["subnet_id"]
+        network = ipaddress.IPv4Network(item["cidr_block"], strict=True)
+        require(str(network) == item["cidr_block"] and 16 <= network.prefixlen <= 28
+                and not any(network.overlaps(other) for other in networks)
+                and subnet not in private and subnet not in firewalls.values(), "egress-private-network")
+        private[subnet] = item
+        networks.append(network)
+    require({v["availability_zone"] for v in private.values()} == azs, "egress-private-zones")
+    return private if set(endpoints) == azs else None
+
+
+def _o23_paths(paths, private, payload):
+    require(type(paths) is dict and paths.keys() <= private.keys(), "egress-route-inventory")
+    by_zone = {}
+    for subnet, path in paths.items():
+        az = private[subnet]["availability_zone"]
+        endpoint = payload["endpoint_ids_by_az"][az]
+        observed = {}
+        for field, prefix in (("private_route_table_id", "rtb"), ("firewall_route_table_id", "rtb"),
+                              ("nat_route_table_id", "rtb"), ("nat_subnet_id", "subnet"),
+                              ("nat_gateway_id", "nat"), ("nat_ipv4_default_target", "igw")):
+            observed[field] = path[field]
+            require(re.fullmatch(prefix + "-([0-9a-f]{8}|[0-9a-f]{17})", path[field]), "egress-route-id")
+        require(len({v for k, v in observed.items() if k.endswith("route_table_id")}) == 3
+                and observed["nat_subnet_id"] not in private
+                and observed["nat_subnet_id"] not in payload["firewall_subnet_ids_by_az"].values(), "egress-route-tables")
+        placement = tuple(observed[k] for k in ("nat_gateway_id", "nat_subnet_id", "firewall_route_table_id",
+                                                "nat_route_table_id"))
+        require(by_zone.setdefault(az, placement) == placement
+                and all(all(a != b for a, b in zip(placement, other)) for zone, other in by_zone.items() if zone != az),
+                "egress-nat-placement")
+        expected = dict(observed, availability_zone=az, private_ipv4_default_target=endpoint,
+                        firewall_ipv4_default_target=observed["nat_gateway_id"],
+                        nat_return_cidr=private[subnet]["cidr_block"], nat_return_target=endpoint,
+                        ipv6_default_route=None, alternate_egress_targets=[])
+        require(digest(path) == digest(expected), "egress-route-path")
+    return paths.keys() == private.keys()
+
+
+def _o23_input(data, selection, context, observation, now, fields, details, identity, hashes):
+    payload = data["payload"]
+    private = _o23_network(payload)
+    route = _o23_domains(data, selection, context, observation, now)
+    if not private or route is None:
+        return None
+    subnets = fields["subnet_ids"]
+    require(type(subnets) is list and 1 <= len(subnets) <= 64 and sorted(set(subnets)) == subnets
+            and set(subnets) <= private.keys(), "egress-adapter-placement")
+    projection = dict(vpc_id=payload["vpc_id"], subnet_ids=subnets, allowed_hosts=["events.pagerduty.com"],
+                      delivery_mode="pagerduty_v2")
+    require(digest(fields) == digest(dict(projection, endpoint_url="https://events.pagerduty.com/v2/enqueue")),
+            "egress-adapter")
+    paths = details.get("route_paths_by_private_subnet")
+    if paths is None or not _o23_paths(paths, private, payload):
+        return None
+    inventory = digest({k: payload[k] for k in ("routes", "allowed_domains", "reviewed_suffixes")})
+    expected = {k: payload[k] for k in (
+        "vpc_id", "firewall_arn", "attached_policy_arn", "rule_group_arn", "rule_order", "target_types",
+        "allowed_domains", "reviewed_suffixes", "stateful_default_actions", "stream_exception_policy",
+        "endpoint_ids_by_az", "firewall_subnet_ids_by_az", "protected_private_subnets")}
+    expected.update(home_net_cidrs=sorted(v["cidr_block"] for v in private.values()),
+                    stateless_default_actions=["aws:forward_to_sfe"], stateless_fragment_default_actions=["aws:forward_to_sfe"],
+                    rule_group_references=[dict(arn=payload["rule_group_arn"], priority=10)], firewall_status="READY",
+                    endpoint_status_by_az={az: "READY" for az in payload["endpoint_ids_by_az"]},
+                    route_paths_by_private_subnet=paths, domain_inventory_sha256=inventory)
+    require(digest(details) == digest(expected), "egress-readback")
+    identity.update(pagerduty_route_id=route, allowed_domains_sha256=digest(payload["allowed_domains"]),
+                    domain_inventory_sha256=inventory, route_paths_sha256=digest(paths))
+    hashes.extend((inventory, identity["route_paths_sha256"]))
+    return projection
+
+
+def _vault_application(payload, selection, fields, details, identity, hashes):
+    project = payload["scope"]["project"]
+    namespace, account = project + "-app", project + "-application"
+    roles, databases = payload["application_roles"], payload["database_roles"]
+    reserved = {"default", "kube-system", "kube-public", "kube-node-lease", "vault",
+                "vault-secrets-operator-system", "flux-system"}
+    require(reserved.isdisjoint(roles) and all(
+        re.fullmatch("[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?", ns) and role == ns + "-app"
+        for ns, role in roles.items()), "vault-application-roles")
+    for key, item in databases.items():
+        require(re.fullmatch("[a-z][a-z0-9-]{1,62}", key) and not key.endswith("-")
+                and item["path"] == "creds/" + key and item["mount"] == "database"
+                and item["application"] in roles, "vault-database-role")
+    if namespace not in roles:
+        return None
+    dynamic = selection["optional"]["vault_dynamic_credentials"]
+    mount = payload["database_mount_path"]
+    if not dynamic:
+        require(mount is None and not databases, "vault-static-only")
+    elif mount != "database" or not any(item["application"] == namespace for item in databases.values()):
+        return None
+
+    role = roles[namespace]
+    address = payload["vault_address"]
+    kv_path = "apps/" + namespace + "/config"
+    path = connection_hash = dynamic_input = database = None
+    if dynamic:
+        if fields.get("dynamic_secret") is None or details.get("database") is None:
+            return None
+        path = fields["dynamic_secret"]["path"]
+        require(re.fullmatch("creds/[a-z][a-z0-9-]{1,62}", path), "vault-role-path")
+        key = path.split("/")[1]
+        require(databases.get(key) == dict(mount=mount, path=path, application=namespace), "vault-role-binding")
+        dynamic_input = dict(name="app-db-credentials", namespace=namespace, vault_auth_ref="app",
+                             mount=mount, path=path, renewal_percent=67, revoke=False,
+                             destination_name="app-db-credentials", create=True, overwrite=False,
+                             type="Opaque", exclude_raw=True, includes=["^username$", "^password$"])
+        db = details["database"]
+        if any(db.get(k) is None for k in ("connection_binding_sha256", "connection_name",
+                                            "connection_registered", "bootstrap_rotated", "role_bound")):
+            return None
+        connection_hash = _delivery_hash(db["connection_binding_sha256"])
+        require(re.fullmatch("[a-z][a-z0-9-]{1,62}", db["connection_name"]), "vault-connection")
+        database = dict(mount=mount, role=key, path=path, application=namespace, connection_name=db["connection_name"],
+                        connection_registered=True, bootstrap_rotated=True, role_bound=True,
+                        read_policy_path="database/" + path, read_capabilities=["read"],
+                        connection_binding_sha256=connection_hash)
+        hashes.append(connection_hash)
+    connection = dict(address=address, ca_cert_secret="vault-ca", skip_tls_verify=False)
+    auth = dict(name="app", namespace=namespace, method="kubernetes", mount=payload["kubernetes_auth_path"],
+                role=role, service_account=account, audiences=["vault"])
+    static = dict(name="app-config", namespace=namespace, vault_auth_ref="app", mount=payload["kv_mount_path"],
+                  type="kv-v2", path=kv_path, refresh_after="60s", destination_name="app-config", create=True)
+    require(digest(fields) == digest(dict(connection=connection, auth=auth, static_secret=static,
+                                          dynamic_secret=dynamic_input)), "vault-template-contract")
+    if any(details.get(k) is None for k in ("ca_bundle_sha256", "ca_secret_ref", "cluster_binding_sha256",
+                                            "server_initialized", "server_unsealed", "server_tls_verified",
+                                            "application_role")):
+        return None
+    ca = _delivery_hash(details["ca_bundle_sha256"])
+    cluster = _delivery_hash(details["cluster_binding_sha256"])
+    reference = dict(namespace="vault-secrets-operator-system", name="vault-ca", key="ca.crt", ca_bundle_sha256=ca)
+    application = dict(namespace=namespace, service_account=account, role=role, audience="vault",
+                       policy_name=namespace + "-app-read", read_path="kv/data/apps/" + namespace + "/*",
+                       metadata_path="kv/metadata/apps/" + namespace + "/*", read_capabilities=["read"],
+                       metadata_capabilities=["read", "list"])
+    expected = dict(address=address, ca_bundle_sha256=ca, ca_secret_ref=reference, server_initialized=True,
+                    server_unsealed=True, server_tls_verified=True, cluster_binding_sha256=cluster,
+                    auth_mount="kubernetes", kv_mount="kv", kv_version=2, application_role=application, database=database)
+    require(digest(details) == digest(expected), "vault-runtime-readback")
+    identity.update(ca_bundle_sha256=ca, ca_secret_ref_sha256=digest(reference), cluster_binding_sha256=cluster,
+                    database_connection_binding_sha256=connection_hash)
+    hashes.extend((ca, cluster))
+    return dict(vault_address=address, ca_secret_ref=reference, kubernetes_auth_path=payload["kubernetes_auth_path"],
+                kv_mount_path=payload["kv_mount_path"], application_role=role, application_namespace=namespace,
+                service_account=account, kv_path=kv_path, database_mount_path=mount, database_role_path=path)
+
+
+def _egress_vault_comparison(eid, data, snapshot, profile, selection, observation, documents, context, now):
+    name, _, _, _, input_name = EGRESS_VAULT_EDGES[eid]
+    scope = data["payload"]["scope"]
+    incoming = _lake_document(documents, "consumer_input")
+    observed = _lake_document(documents, "destination_readback")
+    require(type(incoming) is dict and type(incoming["fields"]) is dict
+            and type(observed) is dict and type(observed["details"]) is dict, "egress-vault-documents")
+    fields, details = incoming["fields"], observed["details"]
+    origin = {k: data[k] for k in ("source_commit", "source_tree", "state_identity", "payload_sha256")}
+    require(digest(incoming) == digest(dict(scope=scope, input_name=input_name, fields=fields,
+            consumer_commit=profile["consumer_commit"], consumer_tree=profile["consumer_tree"]))
+            and digest(observed) == digest(dict(scope=scope, details=details, **origin)), "egress-vault-generation")
+    hashes = [documents["consumer_input_raw_sha256"], documents["destination_readback_raw_sha256"]]
+    # The input digest covers only the named observed subset, never whole tfvars.
+    identity = dict(origin, selection_payload_sha256=data["selection_payload_sha256"],
+                    snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(), input_name=input_name,
+                    input_sha256=digest(incoming), consumer_input_raw_sha256=hashes[0],
+                    destination_readback_raw_sha256=hashes[1])
+    identity.update({k: profile[k] for k in ("profile_binding_sha256", "consumer_commit", "consumer_tree")})
+    if eid == "E118":
+        projection = _o23_input(data, selection, context, observation, now, fields, details, identity, hashes)
+    else:
+        projection = _vault_application(data["payload"], selection, fields, details, identity, hashes)
+    if projection is None:
+        return _profile_blocked("egress-vault-readback-missing")
+    require(len(set(hashes)) == len(hashes), "egress-vault-observation-reuse")
+    subject = dict(kind="egress-vault-input-offline-v1", edge_id=eid, interface_id=name, interface_version=1,
+                   producer=data["producer"], consumer=data["consumer"], scope=scope, **identity)
+    if not _storage_records(data, observation, context, subject, now):
+        return _profile_blocked("egress-vault-record-missing")
+    evidence = [context["evidence_catalog"][ref]["sha256"] for ref in data["evidence_refs"]]
+    require(len(set(evidence)) == len(evidence), "egress-vault-evidence-reuse")
+    if not set(hashes) <= set(evidence):
+        return _profile_blocked("egress-vault-evidence-incomplete")
+    return deepcopy(dict(status="READY_OFFLINE", activation_permitted=False, edge=eid,
+                         payload=data["payload"], input_projection=projection, **identity))
+
+
+def _candidate_strings(value):
+    # Reject non-ASCII and control characters, including final newlines in anchored patterns.
+    if type(value) is dict:
+        for key, item in value.items():
+            _candidate_strings(key)
+            _candidate_strings(item)
+    elif type(value) is list:
+        for item in value:
+            _candidate_strings(item)
+    elif type(value) is str:
+        require(re.fullmatch("[ -~]+", value), "egress-vault-string")
+
+
+@_boundary
+def _egress_vault_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, context_digest,
+                       predicate_value, now, producer_snapshot_bytes, profile_observation, egress_vault_observation,
+                       authenticated=None):
+    name, producer, phase, output, _ = EGRESS_VAULT_EDGES[edge_id]
+    require(consumer_phase == phase and predicate_value is None, "egress-vault-request")
+    missing = _profile_blocked("egress-vault-observation-missing")
+    documents = egress_vault_observation
+    if any(item is None for item in (context_bytes, context_digest, envelope, producer_snapshot_bytes,
+                                     profile_observation, documents, now)):
+        return missing
+    keys = {"consumer_input_bytes", "consumer_input_raw_sha256",
+            "destination_readback_bytes", "destination_readback_raw_sha256"}
+    require(type(documents) is dict and set(documents) <= keys
+            and type(profile_observation) is dict and set(profile_observation) <= _PROFILE_INPUTS,
+            "egress-vault-observation")
+    if (any(documents.get(k) is None for k in keys)
+            or any(profile_observation.get(k) is None for k in _PROFILE_INPUTS)):
+        return missing
+    compiled, context = authenticated or _anchored(context_bytes, context_digest)
+    snapshot = _strict(producer_snapshot_bytes, 131072)
+    require(type(snapshot) is dict and set(snapshot) <= {output}, "egress-vault-snapshot")
+    candidate = snapshot.get(output)
+    if candidate is None or candidate == {}:
+        return missing
+    require(type(candidate) is dict, "egress-vault-output")
+    if edge_id == "E118":
+        if any(k in candidate and candidate[k] is None for k in (
+                "firewall_arn", "attached_policy_arn", "firewall_policy_arn", "rule_group_arn", "endpoint_ids_by_az")):
+            return missing
+        endpoints = candidate["endpoint_ids_by_az"]
+        require(type(endpoints) is dict, "egress-endpoints")
+        if not endpoints or None in endpoints.values():
+            return missing
+    else:
+        require(type(candidate["vault_address"]) is str, "vault-address")
+        if candidate["vault_address"] != "https://vault.vault.svc.cluster.local:8200":
+            return _profile_blocked("egress-vault-scope-unregistered")
+        for key in ("application_roles", "database_roles"):
+            roles = candidate[key]
+            if roles is None:
+                return missing
+            require(type(roles) is dict, "vault-role-map")
+            if None in roles.values() or (key == "application_roles" and not roles):
+                return missing
+    data = _strict(envelope, 4_000_000)
+    require(type(data) is dict, "egress-vault-envelope")
+    if data.get("state_identity") is None:
+        return _profile_blocked("egress-vault-state-missing")
+    if any(data.get(k) is None for k in ("readiness", "approval_ref", "evidence_refs")) or data["evidence_refs"] == []:
+        return missing
+    compiled[3](data)
+    root = producer.split(":")[0]
+    scope, payload = expected_scope, data["payload"]
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2
+            and type(data["interface_version"]) is int and data["interface_version"] == 1
+            and data["interface_id"] == name and data["evidence_class"] == "OFFLINE"
+            and data["producer"] == {"root": root, "phase": producer}
+            and data["consumer"] == {"root": phase.split(":")[0], "phase": phase}
+            and type(scope) is dict and scope == data["deployment_scope"] == data["resource_scope"] == payload["scope"]
+            and scope["partition"] == "aws" and scope["region"] == "ca-central-1"
+            and scope["account_id"] != "000000000000", "egress-vault-envelope-identity")
+    require(candidate == payload and digest(candidate) == digest(payload) == data["payload_sha256"]
+            and type(payload["schema_version"]) is int and payload["schema_version"] == 1
+            and payload["status"] == "BLOCKED" and payload["activation_permitted"] is False
+            and same_scope_arns(payload, scope), "egress-vault-candidate")
+    _candidate_strings(payload)
+    compiled[5][name](payload)
+    if scope["environment"] != "dev":
+        return _profile_blocked("egress-vault-scope-unregistered")
+    require(isinstance(now, datetime) and now.utcoffset() is not None, "egress-vault-clock")
+    retrieved = instant(context["retrieved_at"])
+    require(retrieved <= instant(context["now"]) <= now and now - retrieved <= timedelta(minutes=30)
+            and instant(data["issued_at"]) <= now < instant(data["expires_at"]), "egress-vault-freshness")
+    if root not in context["state_registry"]:
+        return _profile_blocked("egress-vault-state-missing")
+    _egress_vault_origin(data, scope, context, root)
+    selected = _delivery_hash(data["selection_payload_sha256"])
+    anchor = context.get("selection_anchors", {}).get(digest(scope))
+    if anchor is None:
+        return missing
+    require(selected == anchor["payload_sha256"], "egress-vault-selection-anchor")
+    profile, selection = _egress_vault_profile(edge_id, profile_observation, scope, context_bytes, context_digest,
+                                              now, selected)
+    if profile is None:
+        return _profile_blocked("egress-vault-profile-incomplete")
+    require(payload["selection_sha256"] == selection["sha256"], "egress-vault-selection-v1")
+    if (data["readiness"] != {"state": "READY", "open_gates": []}
+            or any(context["gate_status"].get(g) != "CLOSED" for g in compiled[0][edge_id]["evidence_gate_ids"])):
+        return _profile_blocked("egress-vault-readiness")
+    return _egress_vault_comparison(edge_id, data, producer_snapshot_bytes, profile, selection,
+                                    profile_observation, documents, context, now)
+
+
+@_boundary
+def _egress_vault_group(results, inbound, envelopes, observations, reviews):
+    if "E118" not in inbound:
+        return
+    pair = ("E117", "E118")
+    if any(results.get(eid, {}).get("status") != "READY_OFFLINE" for eid in pair):
+        for eid in pair:
+            if eid in results and results[eid]["status"] == "READY_OFFLINE":
+                results[eid] = _profile_blocked("egress-vendor-group-required")
+        return
+    vendor, egress = (results[eid] for eid in pair)
+    require(vendor["payload"]["scope"] == egress["payload"]["scope"]
+            and all(vendor[key] == egress[key] for key in ("profile_binding_sha256", "selection_payload_sha256",
+                                                           "consumer_commit", "consumer_tree")),
+            "egress-vendor-generation")
+    destination, adapter = (_lake_document(doc, "consumer_input")["fields"]
+                            for doc in (observations["E117"], reviews["E118"]))
+    require(all(destination[key] == adapter[key] for key in ("delivery_mode", "endpoint_url", "allowed_hosts")),
+            "egress-vendor-destination")
+    left, right = (_storage_refs(_strict(envelopes[eid], 4_000_000)) for eid in pair)
+    require(left.isdisjoint(right), "egress-vendor-reference-reuse")

@@ -2620,7 +2620,10 @@
             "observability:splunk-destination-bound",
             "observability:log-failure-bound",
             "external-services:metrics-failure-bound",
-            "observability:pagerduty-destination-bound"
+            "observability:pagerduty-destination-bound",
+            "observability:egress-bound",
+            "vault-config:configured",
+            "platform-addons:vault-bound"
           ]
         },
         "type": "array",
