@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
         "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
       }
+    },
+    "prepared_search_configuration": {
+      "type": "object({name=string,engine_version=string,instance_type=string,instance_count=number, volume_size=number,subnet_ids=list(string),security_group_ids=list(string),key_arn=string, master_role_arn=string,application_role_arn=string,emr_writer_role_arn=optional(string), application_index_names=set(string),emr_index_names=set(string)})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_search_configuration == null}",
+          "error_message": "M2a draft only. prepared_search_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_search_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && var.scope.region == \"ca-central-1\" && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && var.prepared_search_configuration.name == \"${var.scope.project}-${var.scope.environment}-data-search\" && can(regex(\"^[a-z][a-z0-9-]{2,27}$\",var.prepared_search_configuration.name)) && can(regex(\"^OpenSearch_[0-9]+[.][0-9]+$\", var.prepared_search_configuration.engine_version)) && can(regex(\"^[a-z0-9][a-z0-9.-]*[.]search$\", var.prepared_search_configuration.instance_type)) && var.prepared_search_configuration.volume_size >= 1 && var.prepared_search_configuration.volume_size <= 16384 && floor(var.prepared_search_configuration.volume_size) == var.prepared_search_configuration.volume_size && var.prepared_search_configuration.instance_count >= 1 && var.prepared_search_configuration.instance_count <= 80 && floor(var.prepared_search_configuration.instance_count) == var.prepared_search_configuration.instance_count && length(var.prepared_search_configuration.subnet_ids) >= 1 && length(var.prepared_search_configuration.subnet_ids) <= 2 && var.prepared_search_configuration.instance_count % length(var.prepared_search_configuration.subnet_ids) == 0 && length(var.prepared_search_configuration.application_index_names) >= 1 && length(var.prepared_search_configuration.application_index_names) <= 64 && alltrue([for idx in var.prepared_search_configuration.application_index_names : can(regex(\"^[a-z0-9][a-z0-9_-]{0,62}$\", idx))]) && length(setsubtract(var.prepared_search_configuration.emr_index_names, var.prepared_search_configuration.application_index_names)) == 0 && (var.prepared_search_configuration.emr_writer_role_arn == null ? length(var.prepared_search_configuration.emr_index_names) == 0 : length(var.prepared_search_configuration.emr_index_names) > 0) && length(distinct(var.prepared_search_configuration.subnet_ids)) == length(var.prepared_search_configuration.subnet_ids) && alltrue([for id in var.prepared_search_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\",id))]) && length(var.prepared_search_configuration.security_group_ids) == 1 && can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", var.prepared_search_configuration.security_group_ids[0])) && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\",var.prepared_search_configuration.key_arn)) && length(distinct(local.search_roles)) == length(local.search_roles) && alltrue([for arn in local.search_roles : can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\",arn))]), false)}",
+          "error_message": "Require an exclusive private A4 domain, scoped CMK, distinct roles, balanced subnet placement and literal index grants."
+        }
+      ]
     }
   },
   "resource": {
     "aws_opensearch_domain": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.search_candidates}",
         "domain_name": "${each.value.name}",
         "engine_version": "${each.value.engine_version}",
         "vpc_options": {
@@ -32,7 +46,17 @@
           "security_group_ids": "${each.value.security_group_ids}"
         },
         "cluster_config": {
-          "instance_type": "${each.value.instance_type}"
+          "instance_type": "${each.value.instance_type}",
+          "instance_count": "${each.value.instance_count}",
+          "zone_awareness_enabled": "${var.prepared_search_configuration == null ? false : length(each.value.subnet_ids) > 1}",
+          "dynamic": {
+            "zone_awareness_config": {
+              "for_each": "${var.prepared_search_configuration == null ? [] : (length(each.value.subnet_ids) > 1 ? [length(each.value.subnet_ids)] : [])}",
+              "content": {
+                "availability_zone_count": "${zone_awareness_config.value}"
+              }
+            }
+          }
         },
         "ebs_options": {
           "ebs_enabled": true,
@@ -46,7 +70,8 @@
           "enabled": true
         },
         "domain_endpoint_options": {
-          "enforce_https": true
+          "enforce_https": true,
+          "tls_security_policy": "Policy-Min-TLS-1-2-2019-07"
         },
         "advanced_security_options": {
           "enabled": true,
@@ -66,9 +91,17 @@
   "output": {
     "domain_arn": {
       "value": "${try(aws_opensearch_domain.this[\"candidate\"].arn, null)}"
+    },
+    "data_search_reference_candidate": {
+      "value": "${var.prepared_search_configuration == null ? null : { domain_arn=aws_opensearch_domain.this[\"candidate\"].arn, domain_name=aws_opensearch_domain.this[\"candidate\"].domain_name, endpoint=aws_opensearch_domain.this[\"candidate\"].endpoint, security_group_id=var.prepared_search_configuration.security_group_ids[0], master_role_arn=var.prepared_search_configuration.master_role_arn, application_role_arn=var.prepared_search_configuration.application_role_arn, emr_writer_role_arn=var.prepared_search_configuration.emr_writer_role_arn, application_index_names=var.prepared_search_configuration.application_index_names, emr_index_names=var.prepared_search_configuration.emr_index_names, required_identity_statements={for g in local.search_grants : g.role => {Effect=\"Allow\",Action=g.actions,Resource=[for path in g.paths : format(\"%s%s\",aws_opensearch_domain.this[\"candidate\"].arn,path)]}} }}"
     }
   },
   "locals": {
-    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
+    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}",
+    "search_roles": "${var.prepared_search_configuration == null ? [] : concat([var.prepared_search_configuration.master_role_arn, var.prepared_search_configuration.application_role_arn], var.prepared_search_configuration.emr_writer_role_arn == null ? [] : [var.prepared_search_configuration.emr_writer_role_arn])}",
+    "search_domain_arn": "${var.prepared_search_configuration == null ? null : \"arn:${var.scope.partition}:es:${var.scope.region}:${var.scope.account_id}:domain/${var.prepared_search_configuration.name}\"}",
+    "search_grants": "${var.prepared_search_configuration == null ? [] : concat([{role = var.prepared_search_configuration.master_role_arn, actions = [\"es:ESHttpGet\",\"es:ESHttpHead\",\"es:ESHttpPost\",\"es:ESHttpPut\",\"es:ESHttpPatch\",\"es:ESHttpDelete\"], paths = [\"/*\"]}, {role = var.prepared_search_configuration.application_role_arn, actions = [\"es:ESHttpGet\",\"es:ESHttpHead\",\"es:ESHttpPost\"], paths = flatten([for i in sort(tolist(var.prepared_search_configuration.application_index_names)) : [\"/${i}\", \"/${i}/*\"]])}], var.prepared_search_configuration.emr_writer_role_arn == null ? [] : [{role = var.prepared_search_configuration.emr_writer_role_arn, actions = [\"es:ESHttpGet\",\"es:ESHttpHead\",\"es:ESHttpPost\",\"es:ESHttpPut\"], paths = flatten([for i in sort(tolist(var.prepared_search_configuration.emr_index_names)) : [\"/${i}\", \"/${i}/*\"]])}])}",
+    "search_policy_json": "${var.prepared_search_configuration == null ? null : jsonencode({Version=\"2012-10-17\", Statement=[for g in local.search_grants : {Effect=\"Allow\",Principal={AWS=g.role},Action=g.actions,Resource=[for path in g.paths : format(\"%s%s\",local.search_domain_arn,path)]}]})}",
+    "search_candidates": "${merge(local.fixture_configuration == null ? {} : {candidate=merge(local.fixture_configuration,{instance_count=1})}, var.prepared_search_configuration == null ? {} : {candidate=merge(var.prepared_search_configuration,{access_policy_json=local.search_policy_json})})}"
   }
 }

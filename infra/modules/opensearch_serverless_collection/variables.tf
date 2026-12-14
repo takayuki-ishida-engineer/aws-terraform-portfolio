@@ -110,3 +110,23 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "vector_index_names" {
+  description = "Literal vector indexes. Null preserves the legacy collection-wide index scope."
+  type        = set(string)
+  default     = null
+
+  validation {
+    condition = var.vector_index_names == null ? true : try(
+      var.purpose == "vector" && length(var.vector_index_names) >= 1 && length(var.vector_index_names) <= 64 &&
+      alltrue([for name in var.vector_index_names : can(regex("^[a-z0-9][a-z0-9_-]{0,62}$", name))]), false)
+    error_message = "Only vector collections accept a selection of 1 to 64 literal lowercase index names."
+  }
+
+  validation {
+    condition = var.vector_index_names == null ? true : try(
+      length(var.writer_principal_arns) > 0 && length(var.reader_principal_arns) > 0 &&
+      length(setintersection(var.writer_principal_arns, var.reader_principal_arns)) == 0, false)
+    error_message = "Scoped vector access requires separate nonempty writer and reader role sets."
+  }
+}

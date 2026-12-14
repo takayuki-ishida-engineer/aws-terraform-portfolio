@@ -83,3 +83,36 @@ permissions and client credentials. No direct MWAA or EMR SQL path is granted.
 
 No release, quota, schema semantics, connectivity or runtime outcome has been
 verified for these candidates. A4 search and AI remain separate B08E-2 work.
+
+## Independent data and AI search candidates
+
+A4 data search (B267–268) retains the exact legacy fixture. The prepared
+domain has separate null gates at root, stack and child. It uses the warehouse
+network, compute, key and identity projections. Private AZ placement and
+static IPv4 reserves cannot prove live capacity, blue/green headroom or
+engine, EBS and instance compatibility. No sizing or release is approved.
+
+EKS reaches the proposed domain through a node SG pair on TCP 443. Only a
+selected Spark writer with the matching execution role gets the separate EMR
+pair. Platform owns node egress after the warehouse boundary phase. Existing
+HTTPS permissions can overlap. TLS, DNS, mesh and workload policy need
+independent qualification.
+
+The master role is separate from the application and optional EMR roles.
+HTTP grants address literal workload index paths. POST can write. FGAC
+mappings and matching identity policies are still required. Global bulk,
+metadata and multi-search paths need separate connector review. Candidate
+statements do not attach permissions or prove indexing or query access.
+
+AI search (B269–271) defaults to unselected independently of A4. The private
+VECTORSEARCH candidate uses its own endpoint SG and separate reviewed reader
+and writer roles, literal indexes and no dashboards. It shares no A4 policy,
+role or index. B09 must select at most one AI backend, with the existing
+Elasticsearch alternative separate. The RAG client, model, dimensions,
+mappings, chunking and ingestion remain undefined.
+
+Both prepared AWS paths require the projected data CMK. DEV's AWS-managed
+default is unchanged and cannot silently activate either path. Q3, O-06,
+effective key mode, service-linked roles, grants, B10 provenance, runtime
+access, costs, migration and recovery remain open. These blocked outputs
+are unpublished metadata with no operational verification.

@@ -47,8 +47,11 @@
         "aws_vpc_security_group_egress_rule.warehouse_processing_s3",
         "aws_vpc_security_group_egress_rule.warehouse_processing_endpoint",
         "aws_vpc_security_group_ingress_rule.mwaa_self",
-        "aws_vpc_security_group_egress_rule.mwaa_self"
-      ]
+        "aws_vpc_security_group_egress_rule.mwaa_self",
+        "aws_vpc_security_group_ingress_rule.data_search_https",
+        "aws_vpc_security_group_egress_rule.emr_data_search"
+      ],
+      "prepared_search_configuration": "${local.search_prepared}"
     }
   },
   "output": {

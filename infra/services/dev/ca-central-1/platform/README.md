@@ -353,3 +353,13 @@ the null-only `warehouse_egress_reference`. Only
 5439 from the actual custom node SG to the approved Redshift SG. Warehouse owns
 ingress. Clients must verify the Redshift CA and hostname. The blocked
 `warehouse_egress_candidate` grants no access and changes no historical results.
+
+## Search egress candidate
+
+Platform base precedes the data-warehouse boundaries and the separate Platform
+search egress phase. The null-only `search_egress_reference` selects TCP 443
+from the actual custom node SG to each approved A4 domain or vector endpoint SG.
+The warehouse root owns any EMR rule. Existing node HTTPS rules can overlap
+these pairs, so the pairs cannot establish exclusive egress. B09/B10 selection
+and handoff, TLS, mesh and Kubernetes NetworkPolicy checks remain pending.
+The blocked output adds no rule at null and leaves historical counts unchanged.

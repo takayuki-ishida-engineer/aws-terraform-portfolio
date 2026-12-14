@@ -28,13 +28,16 @@ locals {
   collection_type = var.purpose == "logs" ? "TIMESERIES" : "VECTORSEARCH"
   collection_ref  = "collection/${local.name}"
   index_ref       = "index/${local.name}/*"
+  data_index_refs = var.vector_index_names == null ? tolist([local.index_ref]) : tolist([
+    for index in sort(tolist(var.vector_index_names)) : "index/${local.name}/${index}"
+  ])
 
   access_statements = concat(
     length(var.writer_principal_arns) == 0 ? [] : [{
       Description = "Writers: create and update indexes, write documents"
       Rules = [
         { ResourceType = "collection", Resource = [local.collection_ref], Permission = ["aoss:DescribeCollectionItems", "aoss:CreateCollectionItems", "aoss:UpdateCollectionItems"] },
-        { ResourceType = "index", Resource = [local.index_ref], Permission = ["aoss:CreateIndex", "aoss:UpdateIndex", "aoss:DescribeIndex", "aoss:ReadDocument", "aoss:WriteDocument"] },
+        { ResourceType = "index", Resource = local.data_index_refs, Permission = ["aoss:CreateIndex", "aoss:UpdateIndex", "aoss:DescribeIndex", "aoss:ReadDocument", "aoss:WriteDocument"] },
       ]
       Principal = sort(tolist(var.writer_principal_arns))
     }],
@@ -42,7 +45,7 @@ locals {
       Description = "Readers: describe and read only"
       Rules = [
         { ResourceType = "collection", Resource = [local.collection_ref], Permission = ["aoss:DescribeCollectionItems"] },
-        { ResourceType = "index", Resource = [local.index_ref], Permission = ["aoss:DescribeIndex", "aoss:ReadDocument"] },
+        { ResourceType = "index", Resource = local.data_index_refs, Permission = ["aoss:DescribeIndex", "aoss:ReadDocument"] },
       ]
       Principal = sort(tolist(var.reader_principal_arns))
     }],

@@ -28,3 +28,26 @@ output "required_identity_statement" {
     Resource = aws_opensearchserverless_collection.this.arn
   }
 }
+
+output "data_access_boundary_candidate" {
+  value = {
+    purpose                            = var.purpose
+    collection_name                    = aws_opensearchserverless_collection.this.name
+    collection_arn                     = aws_opensearchserverless_collection.this.arn
+    collection_endpoint                = aws_opensearchserverless_collection.this.collection_endpoint
+    vpc_endpoint_id                    = aws_opensearchserverless_vpc_endpoint.this.id
+    endpoint_security_group_id         = aws_security_group.endpoint.id
+    approved_source_security_group_ids = var.network.approved_source_security_group_ids
+    writer_principal_arns              = sort(tolist(var.writer_principal_arns))
+    reader_principal_arns              = sort(tolist(var.reader_principal_arns))
+    index_resources                    = local.data_index_refs
+    dashboards_access                  = var.dashboards_access
+    required_identity_statement = {
+      Sid      = "OpenSearchServerless${title(var.purpose)}"
+      Effect   = "Allow"
+      Action   = ["aoss:APIAccessAll"]
+      Resource = aws_opensearchserverless_collection.this.arn
+    }
+    activation_permitted = false
+  }
+}

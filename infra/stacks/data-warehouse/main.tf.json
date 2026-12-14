@@ -37,6 +37,20 @@
           "error_message": "Require a complete scoped prepared configuration independent of the legacy fixture."
         }
       ]
+    },
+    "prepared_search_configuration": {
+      "type": "object({name=string,engine_version=string,instance_type=string,instance_count=number, volume_size=number,subnet_ids=list(string),security_group_ids=list(string),key_arn=string, master_role_arn=string,application_role_arn=string,emr_writer_role_arn=optional(string), application_index_names=set(string),emr_index_names=set(string)})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_search_configuration == null}",
+          "error_message": "M2a draft only. prepared_search_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_search_configuration == null || try(var.configuration.opensearch, null) == null}",
+          "error_message": "Legacy and prepared OpenSearch configurations are mutually exclusive."
+        }
+      ]
     }
   },
   "module": {
@@ -73,7 +87,8 @@
     "opensearch": {
       "source": "../../modules/opensearch",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.opensearch, null)}"
+      "configuration": "${try(var.configuration.opensearch, null)}",
+      "prepared_search_configuration": "${var.prepared_search_configuration}"
     }
   },
   "output": {
@@ -97,6 +112,9 @@
         "emr": "${module.emr_serverless.emr_application_candidate}",
         "mwaa": "${module.mwaa_environment.mwaa_reference_candidate}"
       }
+    },
+    "data_search_resources_candidate": {
+      "value": "${module.opensearch.data_search_reference_candidate}"
     }
   }
 }

@@ -34,3 +34,15 @@ and 5 negative runs. Examples: `examples/{dev,stg,prod}.tfvars.example`.
 Not verified: the minimum OCU charge and the Firehose VPC delivery path at run time;
 index mappings and the RAG embedding pipeline are application concerns and are not
 created here.
+
+## Scoped vector access
+
+The AI root supplies 1–64 literal names through `vector_index_names` and
+requires distinct reader and writer roles. Index rules address those names
+only. The IAM owner must separately allow aoss:APIAccessAll on the actual
+collection ARN. The boundary output confers no permissions or readiness.
+
+Null retains collection-wide legacy index access for direct callers. Logs
+continue to use TIMESERIES, the existing retention policy and optional private
+dashboards. Vector collections receive no retention policy. The AI root
+disables dashboards and uses a dedicated private endpoint.
