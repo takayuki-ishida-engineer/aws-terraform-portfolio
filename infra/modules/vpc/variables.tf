@@ -252,19 +252,124 @@ variable "gateway_endpoints" {
 }
 
 variable "interface_endpoints" {
-  description = "Optional AWS service interface endpoints with private DNS (per_az only), placed in the selected private subnets (one per AZ) and reachable on TCP 443 from the VPC CIDR only, through a module-owned security group. Endpoint policies stay the AWS default; IAM still authorizes every call."
+  description = "Optional per-AZ private DNS endpoints with shared HTTPS ingress (legacy VPC or scoped private subnets) and optional service-specific role bindings validated by the VPC module."
   type = object({
-    services    = set(string)
-    subnet_keys = set(string)
+    services                   = set(string)
+    subnet_keys                = set(string)
+    ingress_mode               = optional(string, "legacy")
+    source_private_subnet_keys = optional(set(string), [])
+    policy_bindings = optional(map(map(object({
+      purpose       = string
+      role_arn      = string
+      resource_arns = set(string)
+      actions       = set(string)
+    }))), {})
   })
   default = null
 
   validation {
-    condition = var.interface_endpoints == null || try(
+    condition = var.interface_endpoints == null ? true : try(
       length(var.interface_endpoints.services) > 0 && length(var.interface_endpoints.subnet_keys) > 0 &&
-      length(setsubtract(var.interface_endpoints.services, ["ec2", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "sts", "ssm", "ssmmessages", "ec2messages", "eks", "eks-auth", "monitoring", "xray", "acm-pca", "sqs", "secretsmanager", "kms", "aps-workspaces", "grafana-workspace", "kinesis-firehose", "redshift-serverless"])) == 0,
+      length(setsubtract(var.interface_endpoints.services, ["ec2", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "sts", "ssm", "ssmmessages", "ec2messages", "eks", "eks-auth", "monitoring", "xray", "acm-pca", "sqs", "secretsmanager", "kms", "aps-workspaces", "grafana-workspace", "kinesis-firehose", "redshift-serverless", "grafana", "oidc-eks"])) == 0,
       false
     )
-    error_message = "interface_endpoints needs at least one subnet key and at least one reviewed service: ec2, ecr.api, ecr.dkr, elasticloadbalancing, logs, sts, ssm, ssmmessages, ec2messages, or the Architecture 01 candidates eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose, redshift-serverless (pass 9: IAM credentials for the EKS dbt runtime)."
+    error_message = "interface_endpoints needs at least one subnet key and at least one reviewed service: ec2, ecr.api, ecr.dkr, elasticloadbalancing, logs, sts, ssm, ssmmessages, ec2messages, or the Architecture 01 candidates eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose, grafana, oidc-eks, redshift-serverless (pass 9: IAM credentials for the EKS dbt runtime)."
+  }
+
+  validation {
+    condition = var.interface_endpoints == null ? true : try(
+      alltrue([for key in var.interface_endpoints.subnet_keys : trimspace(key) != ""]) &&
+      alltrue([for key in var.interface_endpoints.source_private_subnet_keys : trimspace(key) != ""]) &&
+      (var.interface_endpoints.ingress_mode == "legacy" ? length(var.interface_endpoints.source_private_subnet_keys) == 0 :
+        var.interface_endpoints.ingress_mode == "scoped" && length(var.interface_endpoints.source_private_subnet_keys) > 0
+      ), false
+    )
+    error_message = "Legacy ingress takes no source keys. Scoped ingress requires explicit nonblank private subnet keys."
+  }
+
+  validation {
+    condition = var.interface_endpoints == null ? true : try(
+      alltrue([for service, bindings in var.interface_endpoints.policy_bindings :
+        contains(var.interface_endpoints.services, service) &&
+        contains(["ecr.api", "ecr.dkr", "aps-workspaces", "secretsmanager"], service) &&
+        length(bindings) >= 1 && length(bindings) <= 32 &&
+        alltrue([for id, b in bindings :
+          can(regex("^[a-z][a-z0-9-]{0,62}$", id)) &&
+          can(regex("^arn:aws:iam::[0-9]{12}:role/([A-Za-z0-9_+=,.@-]+/)*[A-Za-z0-9_+=,.@-]{1,64}$", b.role_arn)) &&
+          length(b.resource_arns) >= 1 && length(b.resource_arns) <= 32 &&
+          length(b.actions) > 0 && alltrue([for action in b.actions : action != null]) &&
+          alltrue([for arn in b.resource_arns : arn != null])
+        ])
+      ]), false
+    )
+    error_message = "Only selected ECR API/DKR, AMP data and Secrets Manager services accept policies. Supply 1-32 named literal-role bindings with actions and 1-32 exact resources each."
+  }
+
+  validation {
+    condition = var.interface_endpoints == null ? true : try(
+      lookup(var.interface_endpoints.policy_bindings, "ecr.api", null) == lookup(var.interface_endpoints.policy_bindings, "ecr.dkr", null) &&
+      alltrue([for service, bindings in var.interface_endpoints.policy_bindings :
+        alltrue([for b in bindings :
+          b.purpose == "ecr_pull" &&
+          length(setsubtract(["ecr:GetAuthorizationToken", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"], b.actions)) == 0 &&
+          length(setsubtract(b.actions, ["ecr:GetAuthorizationToken", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"])) == 0 &&
+          alltrue([for arn in b.resource_arns :
+            can(regex("^arn:aws:ecr:ca-central-1:[0-9]{12}:repository/([a-z0-9]+([._-][a-z0-9]+)*/)*[a-z0-9]+([._-][a-z0-9]+)*$", arn)) &&
+            length(split(":repository/", arn)[1]) >= 2 && length(split(":repository/", arn)[1]) <= 256
+          ])
+        ]) if contains(["ecr.api", "ecr.dkr"], service)
+      ]), false
+    )
+    error_message = "ECR API and DKR require identical ecr_pull bindings with exact regional repositories, token, image and download actions and optional layer availability checks."
+  }
+
+  validation {
+    condition = var.interface_endpoints == null ? true : try(
+      alltrue([for service, bindings in var.interface_endpoints.policy_bindings :
+        contains(var.interface_endpoints.services, "sts") &&
+        length(distinct(flatten([for b in bindings : tolist(b.resource_arns)]))) == 1 &&
+        alltrue([for b in bindings :
+          length(b.resource_arns) == 1 &&
+          alltrue([for arn in b.resource_arns : can(regex("^arn:aws:aps:ca-central-1:[0-9]{12}:workspace/ws-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", arn))]) &&
+          alltrue([for other in bindings : b.role_arn != other.role_arn || b.purpose == other.purpose]) &&
+          (b.purpose == "amp_ingest" ? b.actions == toset(["aps:RemoteWrite"]) :
+            contains(["amp_query", "amp_managed_query"], b.purpose) &&
+            length(setsubtract(b.actions, ["aps:QueryMetrics", "aps:GetSeries", "aps:GetLabels", "aps:GetMetricMetadata"])) == 0
+          )
+        ]) if service == "aps-workspaces"
+      ]), false
+    )
+    error_message = "AMP requires regional STS, one common workspace and distinct roles for RemoteWrite, query and managed query."
+  }
+
+  validation {
+    condition = var.interface_endpoints == null ? true : try(
+      alltrue([for service, bindings in var.interface_endpoints.policy_bindings :
+        alltrue([for b in bindings :
+          b.purpose == "secret_read" &&
+          length(setsubtract(b.actions, ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"])) == 0 &&
+          alltrue([for arn in b.resource_arns :
+            can(regex("^arn:aws:secretsmanager:ca-central-1:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$", arn))
+          ])
+        ]) if service == "secretsmanager"
+      ]), false
+    )
+    error_message = "Secrets Manager accepts only secret_read bindings with full regional Secret ARNs and GetSecretValue or DescribeSecret."
+  }
+}
+
+variable "warehouse_s3_route_table_id" {
+  description = "Optional same-root warehouse route table output for the existing S3 gateway; not an operator override."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.warehouse_s3_route_table_id == null ? true : can(regex("^rtb-([0-9a-f]{8}|[0-9a-f]{17})$", var.warehouse_s3_route_table_id))
+    error_message = "Warehouse route table must be null or a literal route table ID."
+  }
+
+  validation {
+    condition     = var.warehouse_s3_route_table_id == null ? true : var.private_routing.mode == "per_az" && contains(keys(var.gateway_endpoints), "s3")
+    error_message = "A warehouse route table requires the S3 gateway in per_az mode."
   }
 }

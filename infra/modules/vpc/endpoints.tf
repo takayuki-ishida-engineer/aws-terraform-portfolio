@@ -67,12 +67,23 @@ resource "aws_vpc_endpoint" "gateway" {
   vpc_endpoint_type = "Gateway"
   service_name      = "com.amazonaws.${try(var.expected_scope.region, "")}.s3"
   policy            = local.s3_gateway_policy_json[each.key]
-  # Inline ownership here covers the selected private AZ tables only.
-  route_table_ids = [for az in sort(tolist(each.value.private_route_table_azs)) : aws_route_table.private_by_az[az].id if contains(local.private_azs, az)]
+  # The gateway owns the complete configured association set.
+  route_table_ids = toset(concat(
+    [for az in sort(tolist(each.value.private_route_table_azs)) : aws_route_table.private_by_az[az].id if contains(local.private_azs, az)],
+    var.warehouse_s3_route_table_id == null ? [] : [var.warehouse_s3_route_table_id]
+  ))
   # Every endpoint gets a purpose once more than one endpoint exists (section 4).
   tags = merge(var.tags, { Name = local.endpoint_count > 1 ? "${var.name_prefix}-vpce-${each.key}" : "${var.name_prefix}-vpce", service = "vpce" })
 
   lifecycle {
+    precondition {
+      condition = var.warehouse_s3_route_table_id == null ? true : !contains(concat(
+        [for table in aws_route_table.private_by_az : table.id],
+        [for table in aws_route_table.public : table.id],
+        [for table in aws_route_table.firewall_by_az : table.id]
+      ), var.warehouse_s3_route_table_id)
+      error_message = "The warehouse must supply its own route table distinct from private, public and firewall tables."
+    }
     precondition {
       condition = each.value.structured_policy == null ? true : try(
         length(local.s3_gateway_statements[each.key]) > 0 &&
@@ -87,11 +98,40 @@ resource "aws_vpc_endpoint" "gateway" {
 locals {
   interface_services = local.per_az && var.interface_endpoints != null ? var.interface_endpoints.services : toset([])
   endpoint_count     = length(var.gateway_endpoints) + length(local.interface_services)
+  interface_policy_bindings = var.interface_endpoints == null ? {} : var.interface_endpoints.policy_bindings
+  interface_source_cidrs = length(local.interface_services) > 0 && try(var.interface_endpoints.ingress_mode == "scoped", false) ? {
+    for key in var.interface_endpoints.source_private_subnet_keys : key => var.private_subnets[key].cidr_block
+    if contains(keys(var.private_subnets), key)
+  } : {}
+
+  # Map iteration orders binding IDs lexically. Only token issuance is unscoped by resource.
+  interface_policy_statements = {
+    for service, bindings in local.interface_policy_bindings : service => flatten([
+      for id, binding in bindings : concat(
+        contains(["ecr.api", "ecr.dkr"], service) && contains(binding.actions, "ecr:GetAuthorizationToken") ? [jsonencode({
+          Effect    = "Allow"
+          Principal = { AWS = binding.role_arn }
+          Action    = ["ecr:GetAuthorizationToken"]
+          Resource  = "*"
+        })] : [],
+        [jsonencode({
+          Effect    = "Allow"
+          Principal = { AWS = binding.role_arn }
+          Action    = sort(tolist(setsubtract(binding.actions, ["ecr:GetAuthorizationToken"])))
+          Resource  = sort(tolist(binding.resource_arns))
+        })]
+      )
+    ])
+  }
+  interface_policy_json = {
+    for service, statements in local.interface_policy_statements :
+    service => "{\"Version\":\"2012-10-17\",\"Statement\":[${join(",", statements)}]}"
+  }
 }
 
 # Interface endpoints let private workloads (for example EKS nodes) reach AWS
-# APIs without leaving the VPC (finding F16). Only HTTPS from the VPC CIDR is
-# allowed in; the group has no egress rules.
+# APIs without leaving the VPC (finding F16). HTTPS sources follow the ingress mode.
+# Retain the original group description to avoid replacement.
 resource "aws_security_group" "endpoints" {
   count = length(local.interface_services) > 0 ? 1 : 0
 
@@ -102,7 +142,7 @@ resource "aws_security_group" "endpoints" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "endpoints_https" {
-  count = length(local.interface_services) > 0 ? 1 : 0
+  count = length(local.interface_services) > 0 && try(var.interface_endpoints.ingress_mode == "legacy", false) ? 1 : 0
 
   security_group_id = aws_security_group.endpoints[0].id
   cidr_ipv4         = var.vpc_cidr
@@ -110,6 +150,17 @@ resource "aws_vpc_security_group_ingress_rule" "endpoints_https" {
   from_port         = 443
   to_port           = 443
   tags              = merge(var.tags, { Name = "${var.name_prefix}-sg-vpce-in-vpc-https", service = "sg" })
+}
+
+resource "aws_vpc_security_group_ingress_rule" "endpoints_https_scoped" {
+  for_each = local.interface_source_cidrs
+
+  security_group_id = aws_security_group.endpoints[0].id
+  cidr_ipv4         = each.value
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  tags              = merge(var.tags, { Name = "${var.name_prefix}-sg-vpce-in-${each.key}-https", service = "sg" })
 }
 
 resource "aws_vpc_endpoint" "interface" {
@@ -121,5 +172,17 @@ resource "aws_vpc_endpoint" "interface" {
   subnet_ids          = [for key in sort(tolist(var.interface_endpoints.subnet_keys)) : aws_subnet.private[key].id]
   security_group_ids  = [aws_security_group.endpoints[0].id]
   private_dns_enabled = true
+  policy              = contains(keys(local.interface_policy_json), each.key) ? local.interface_policy_json[each.key] : null
   tags                = merge(var.tags, { Name = "${var.name_prefix}-vpce-${replace(each.key, ".", "-")}", service = "vpce" })
+
+  lifecycle {
+    precondition {
+      condition = contains(keys(local.interface_policy_json), each.key) ? (
+        length(local.interface_policy_statements[each.key]) > 0 &&
+        length(local.interface_policy_json[each.key]) > 0 &&
+        length(local.interface_policy_json[each.key]) <= 20480
+      ) : true
+      error_message = "Configured interface policies must contain statements and fit within 20,480 characters."
+    }
+  }
 }

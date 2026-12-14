@@ -89,6 +89,33 @@ resource "aws_vpc" "this" {
       )])
       error_message = "ECR layer download requires both ECR API and DKR interface endpoints with private subnet coverage in every selected gateway AZ."
     }
+    precondition {
+      condition = var.interface_endpoints == null ? true : try(
+        var.interface_endpoints.ingress_mode != "scoped" ? true : (
+          length(setsubtract(var.interface_endpoints.source_private_subnet_keys, keys(var.private_subnets))) == 0 &&
+          length(distinct([for key in var.interface_endpoints.source_private_subnet_keys : var.private_subnets[key].cidr_block])) == length(var.interface_endpoints.source_private_subnet_keys)
+        ), false
+      )
+      error_message = "Scoped HTTPS sources must identify existing private subnets with distinct CIDRs."
+    }
+    precondition {
+      condition = var.interface_endpoints == null ? true : try(
+        var.interface_endpoints.ingress_mode == "legacy" && length(var.interface_endpoints.policy_bindings) == 0 ? true : (
+          local.per_az && var.expected_scope.partition == "aws" && var.expected_scope.region == "ca-central-1" &&
+          can(regex("^[0-9]{12}$", var.expected_scope.account_id)) &&
+          alltrue([for bindings in var.interface_endpoints.policy_bindings : alltrue([
+            for b in bindings :
+            startswith(b.role_arn, "arn:${var.expected_scope.partition}:iam::${var.expected_scope.account_id}:role/") &&
+            alltrue([for arn in b.resource_arns :
+              split(":", arn)[1] == var.expected_scope.partition &&
+              split(":", arn)[3] == var.expected_scope.region &&
+              split(":", arn)[4] == var.expected_scope.account_id
+            ])
+          ])])
+        ), false
+      )
+      error_message = "Scoped ingress and interface policies require per_az aws/ca-central-1 scope with same-account roles and regional resources."
+    }
     postcondition {
       condition     = !local.per_az || try(startswith(self.arn, "arn:${var.expected_scope.partition}:ec2:${var.expected_scope.region}:${var.expected_scope.account_id}:vpc/") && endswith(self.arn, "/${self.id}"), false)
       error_message = "Actual VPC ARN/ID must match expected account, Region and partition; caller metadata is not authentication."

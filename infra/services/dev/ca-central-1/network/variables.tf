@@ -176,10 +176,18 @@ variable "gateway_endpoints" {
 }
 
 variable "interface_endpoints" {
-  description = "Optional AWS service interface endpoints (services and private subnet keys) forwarded to the child, which validates the reviewed service list, subnets and the VPC-only HTTPS security group. DEV uses them so private EKS nodes reach ECR, STS, EC2 and CloudWatch Logs (finding F16) and give the AWS Load Balancer Controller a private path to Elastic Load Balancing (finding F21)."
+  description = "Optional per-AZ private DNS endpoints with shared HTTPS ingress (legacy VPC or scoped private subnets) and optional service-specific role bindings validated by the VPC module."
   type = object({
-    services    = set(string)
-    subnet_keys = set(string)
+    services                   = set(string)
+    subnet_keys                = set(string)
+    ingress_mode               = optional(string, "legacy")
+    source_private_subnet_keys = optional(set(string), [])
+    policy_bindings = optional(map(map(object({
+      purpose       = string
+      role_arn      = string
+      resource_arns = set(string)
+      actions       = set(string)
+    }))), {})
   })
   default = null
 }

@@ -64,7 +64,7 @@ VPC-sized maps, not a general IP address management system.
 | --- | --- |
 | Root Override | The calling root supplies required naming/CIDR/private subnet inputs and may supply public subnets and caller tags |
 | Module Default | `public_subnets = {}`, `tags = {}`, `private_routing = {mode="legacy_shared", nat=null}`, `expected_scope = null`, `gateway_endpoints = {}`, `interface_endpoints = null` |
-| Module Fixed | DNS support/hostnames enabled; generated IPv6 disabled; subnet public IPv4 and IPv6 assignment disabled; in legacy mode one shared private table without configured routes; interface endpoints with private DNS, the AWS default endpoint policy and a security group allowing only TCP 443 from the VPC CIDR (no egress rules); module-owned `Name` and `service` tags |
+| Module Fixed | DNS support/hostnames enabled; generated IPv6 disabled; subnet public IPv4 and IPv6 assignment disabled; in legacy mode one shared private table without configured routes; interface endpoints with private DNS, optional scoped policies and a shared HTTPS group with legacy or scoped sources (no egress rules); module-owned `Name` and `service` tags |
 
 Public subnets select only the public/IGW path. The structured `private_routing`
 selector and explicit endpoint map select genuine optional extensions; public
@@ -86,7 +86,7 @@ is the last letter of the Availability Zone and `service` is the type token.
 | NAT gateway / its EIP | `<prefix>-<az>-nat` / `<prefix>-<az>-eip-nat` | `nat` / `eip` |
 | S3 gateway endpoint | `<prefix>-vpce`, or `<prefix>-vpce-<key>` when more than one endpoint (gateway or interface) exists | `vpce` |
 | Interface endpoint | `<prefix>-vpce-<service with dots as hyphens>`, for example `project-dev-vpce-ecr-api` | `vpce` |
-| Interface endpoint security group / its HTTPS rule | `<prefix>-sg-vpce` / `<prefix>-sg-vpce-in-vpc-https` | `sg` |
+| Interface endpoint security group / its HTTPS rule | `<prefix>-sg-vpce` / `<prefix>-sg-vpce-in-vpc-https` or `<prefix>-sg-vpce-in-<key>-https` | `sg` |
 
 Associations and routes have no tag support. Provider default tags (`project`,
 `env`, `managed`) belong to the root; the module defines no provider. Callers must
@@ -123,7 +123,7 @@ The [V1 decision](../../../docs/vpc-extension-decision.md) remains design proven
 | private_routing | object({mode=optional(string,"legacy_shared"), nat=optional(object({public_subnet_key_by_nat_az=map(string), nat_az_by_private_az=map(string)}))}); default {} | Mode legacy_shared/per_az. null NAT means no EIP/NAT/default, including per-AZ isolated mode. Non-null maps must both be nonempty |
 | expected_scope | nullable object({partition=string, region=string, account_id=string}); default null | Required for per-AZ. Initial extension catalog is aws/ca-central-1; actual VPC ARN/ID must match. Legacy defaults gain no account/Region constraint |
 | gateway_endpoints | map(object({private_route_table_azs=set(string), policy_json=optional(string), structured_policy=optional(object(...))})); default {} | Only explicitly requested s3 is implemented; nonempty existing private AZ selection and exactly one legacy read-only or structured policy |
-| interface_endpoints | object({services=set(string), subnet_keys=set(string)}); default null | per_az only; reviewed services ec2, ecr.api, ecr.dkr, elasticloadbalancing, logs, sts, ssm, ssmmessages, ec2messages; existing private subnet keys, at most one per AZ; private DNS; AWS default endpoint policy; VPC-CIDR-only HTTPS security group |
+| interface_endpoints | Optional object with services, subnet_keys, ingress_mode, source_private_subnet_keys and policy_bindings, default null | See Interface access and policy inputs below for the per_az contract |
 
 NAT keys are real caller-supplied AZ names, not ordinal indexes. Every NAT AZ must
 have an actual private AZ and a distinct same-AZ public subnet key. A private AZ
@@ -147,7 +147,7 @@ STG/PROD approval. EKS cluster-subnet requirements are not implemented by this r
 | aws_eip.nat[AZ] | Module-owned VPC-domain EIP per requested zonal NAT; release after NAT deletion |
 | aws_nat_gateway.this[AZ] | Fixed zonal/public; actual EIP allocation and selected public subnet references; explicit IGW/public table/association readiness |
 | aws_route.private_nat[private AZ] | Only explicitly mapped non-protected AZ defaults, actual NAT ID through nat_gateway_id; never gateway_id or invented IDs |
-| aws_vpc_endpoint.gateway["s3"] | Explicit actual AZ-table association list and service/policy; no standalone endpoint association or service-prefix route owner |
+| aws_vpc_endpoint.gateway["s3"] | Explicit private AZ and optional warehouse table association set and service/policy; no standalone endpoint association or service-prefix route owner |
 
 There are thirteen resource declaration templates after extension (eight retained,
 five new), not thirteen fixed instances. Legacy private-only with n private
@@ -160,28 +160,23 @@ Legacy private route=[] and public inline IGW default remain their sole route
 owners. New tables omit inline route management and use standalone NAT defaults.
 AWS owns implicit local and endpoint service-prefix routes; the endpoint owns its
 inline route_table_ids only. Pinned 6.72.0 filters AWS-managed gateway routes from
-route-table state. Optional interface endpoints own one security group with one
-HTTPS ingress rule from the VPC CIDR; there are no NACL or Kubernetes
+route-table state. Optional interface endpoints own one security group with legacy VPC
+or scoped private subnet HTTPS ingress; there are no NACL or Kubernetes
 NetworkPolicy rules. Routing alone does not enforce isolation.
 Omitted inline routes also do not audit arbitrary out-of-band route drift.
 
 ### Interface endpoints (finding F16)
 
-`interface_endpoints = { services, subnet_keys }` (default `null`, per_az only)
-creates one `aws_vpc_endpoint.interface[<service>]` per reviewed service (`ec2`,
-`ecr.api`, `ecr.dkr`, `elasticloadbalancing`, `logs`, `sts`, `ssm`, `ssmmessages`,
-`ec2messages`) in the selected private subnets, with private DNS so AWS SDKs reach the endpoint without
-configuration changes. Validation rejects other services and empty lists; a
-precondition rejects unknown subnet keys, more than one subnet per Availability
-Zone and legacy routing. The endpoint policy is the AWS default (IAM still
-authorizes every call): a principal condition would break STS web-identity calls
-for IRSA. Each endpoint is billed per hour per Availability Zone plus per GB, so
+Each reviewed service creates one `aws_vpc_endpoint.interface[<service>]`
+with private DNS in selected private subnets. Legacy routing, empty lists,
+unknown subnet keys and multiple endpoint subnets in one AZ are rejected.
+The committed DEV service set uses default policies. Each endpoint is billed per hour per Availability Zone plus per GB, so
 DEV places them in the active workload AZ only.
 
 `elasticloadbalancing` (finding F21) is the Elastic Load Balancing API endpoint
 for the AWS Load Balancer Controller, whose pods run on nodes with egress limited
 to the VPC CIDR. It reuses the same security group, private DNS and default policy
-as the other services. The module only creates the endpoint: a plan or Terraform
+as the other committed DEV services. The module only creates the endpoint: a plan or Terraform
 test is not proof that the controller's ELB API calls succeed, and the Emulator
 rehearsal does not exercise this endpoint.
 
@@ -431,7 +426,7 @@ routing change is authorized.
 | Input | Category | Default | Effect |
 | --- | --- | --- | --- |
 | `inspection` | Module Default | `null` | Requires a firewall subnet and same-AZ NAT per protected AZ. Direct NAT is excluded from the first phase. |
-| `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`, `aps-workspaces`, `grafana-workspace`, `kinesis-firehose` and (pass 9) `redshift-serverless` for temporary Redshift Serverless IAM credentials from the EKS dbt runtime. `eks-auth` is required for EKS Pod Identity on private nodes. Each endpoint adds one ENI per selected AZ and hourly cost. |
+| `interface_endpoints.services` | Module Default (allowlist) | existing nine services | Adds the Architecture 01 candidates `eks`, `eks-auth`, `monitoring`, `xray`, `acm-pca`, `sqs`, `secretsmanager`, `kms`, `aps-workspaces`, `grafana-workspace`, `kinesis-firehose` and (pass 9) `redshift-serverless` for temporary Redshift Serverless IAM credentials from the EKS dbt runtime. `eks-auth` is required for EKS Pod Identity on private nodes. 08A-3 adds optional `grafana` and `oidc-eks`. Each endpoint adds one ENI per selected AZ and hourly cost. |
 
 Outputs: `firewall_subnet_ids_by_az`, `inspection_active_azs`.
 The additive `inspection_routing_candidate` reports configured subnet metadata,
@@ -528,8 +523,7 @@ over 20,480 characters are rejected without truncation.
 maps (empty when absent). Its SHA256 covers exact configured JSON only.
 It proves neither installation nor authenticity. Provider state can be unknown
 and even available endpoints need reachability evidence. Configured AZ tables
-exclude the warehouse standalone association. Inline versus standalone refresh
-drift remains open for B08A/B12. DB isolation remains unchanged. A table
+exclude the optional warehouse table shown separately under 08A-3. DB isolation remains unchanged. A table
 association affects the table's traffic and cannot isolate individual Pods.
 
 S3 prefix-list routes bypass the firewall/NAT default for matching AWS service
@@ -549,3 +543,97 @@ role pairing and purpose reuse, overlap, unsupported operations including
 multipart bucket listing and non-ECK delete, separate prefix listing and
 object resources, optional metadata with valid object actions, deterministic
 order, size cap and candidate-only metadata. No results are asserted here.
+
+## Private connectivity candidate (08A-3)
+
+### Interface access and policy inputs
+
+`interface_endpoints` defaults to null. In per_az mode, supply nonempty
+`services` and `subnet_keys` sets with at most one private endpoint subnet
+per AZ. The allowed services are ec2, ecr.api, ecr.dkr, elasticloadbalancing,
+logs, sts, ssm, ssmmessages, ec2messages, eks, eks-auth, monitoring, xray,
+acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace,
+kinesis-firehose, redshift-serverless and the two new opt-ins grafana and
+oidc-eks. Regional and AZ availability still need evidence.
+
+The two-field form keeps `ingress_mode = "legacy"`, empty
+`source_private_subnet_keys` and empty `policy_bindings`. The shared SG
+retains its original description and has no egress rules. Legacy uses
+`aws_vpc_security_group_ingress_rule.endpoints_https[0]` for VPC TCP/443.
+With `ingress_mode = "scoped"`, that instance is omitted and
+`aws_vpc_security_group_ingress_rule.endpoints_https_scoped[key]` permits
+TCP/443 from each selected private subnet's distinct CIDR. At least one
+source is required. Every source can reach every selected endpoint subject
+to other controls. Sources need not host endpoint ENIs. Review cross-AZ
+availability and cost. Switching rules can interrupt access. B10/B11 must
+include actual consumers such as nodes, Grafana ENIs and operators.
+Developer and public subnet clients may lose access without an exception.
+
+Only the selected services below accept `policy_bindings[service][id]`.
+Use 1–32 bindings per configured service with stable IDs matching
+`^[a-z][a-z0-9-]{0,62}$`. Each declares a string `purpose`, literal IAM
+`role_arn`, 1–32 exact `resource_arns` and nonempty `actions` as string sets.
+Use trusted producer metadata in the same aws/ca-central-1 account. Missing
+service entries use provider defaults on creation. Empty configured maps
+are rejected. Removing a policy does not guarantee rollback. B10/B11 must
+require exact bindings and independently establish effective policy.
+
+| Service | Purpose and resources | Actions |
+|---|---|---|
+| ecr.api and ecr.dkr | Identical ecr_pull maps for exact repository ARNs | ecr:GetAuthorizationToken alone on *, ecr:BatchGetImage and ecr:GetDownloadUrlForLayer on repositories, optional ecr:BatchCheckLayerAvailability |
+| aps-workspaces | amp_ingest on one workspace | aps:RemoteWrite only |
+| aps-workspaces | amp_query or amp_managed_query on the same workspace | Requested subset of aps:QueryMetrics, aps:GetSeries, aps:GetLabels, aps:GetMetricMetadata |
+| secretsmanager | secret_read on full Secret ARNs including the six-character suffix | secretsmanager:GetSecretValue and/or secretsmanager:DescribeSecret |
+
+Each statement uses the exact role principal. Policies are capped at 20,480
+characters. Keep all three AMP purposes on distinct roles. B09/B10 must
+bind selected identities and complete query permissions to the same workspace.
+B11 must establish API and credential compatibility. Pull-only grants can
+block build, mirror push and administration. Secret ARNs are input metadata
+only. Candidate outputs expose binding IDs, policy mode and configured
+digest without ARNs or policy bodies. Neither endpoint state nor the digest
+establishes readiness. B08A-4 covers ENI capacity and AZ evidence.
+
+### Private DNS and service dependencies
+
+Review regional service DNS names, VPC DNS support and hostnames, Route 53
+Resolver, CoreDNS, NetworkPolicy, SG TCP/443 and resolver UDP/TCP 53.
+B08F/B09/B10/B11 require approved DNS policy and actual resolver and
+endpoint evidence including CNAME chains. DNS Firewall remains a Closed
+Draft. No public DNS, public endpoint, NAT fallback or custom zone is added.
+O-23 fail-closed SaaS routing remains independent of AWS private paths.
+
+Regional STS supports IRSA and AMP signing and is required for AMP bindings.
+Keep its default policy for unsigned web identity exchange. Anonymous
+oidc-eks discovery/JWKS cannot replace STS. EKS Pod Identity requires
+eks-auth and IAM controls. The eks API cannot replace the private Kubernetes
+API. ECR pulls still need the 08A-2 Starport path and node S3 prefix-list
+egress. First pull-through-cache downloads and Windows foreign layers
+require separate supply-chain evidence.
+
+aps-workspaces covers the data plane only. The aps management path for
+DescribeWorkspace remains open. grafana-workspace uses SGs, workspace
+network access controls, Grafana authentication and role association without
+a custom endpoint policy. The separate grafana management API uses the
+service default. Restrictive management, SQS and KMS policies and
+service-specific SGs remain open.
+
+### Warehouse S3 association ownership
+
+The base VPC ID and CIDR feed the warehouse tier. Its route table feeds
+`warehouse_s3_route_table_id` only when both warehouse and S3 are selected.
+The input defaults to null and must come from a reviewed same-VPC producer.
+The existing `aws_vpc_endpoint.gateway["s3"].route_table_ids` owns the
+selected private AZ tables plus that optional table inline. No endpoint
+output feeds the warehouse module. Neither isolated tier gains a default
+route or standalone association. The database stays isolated.
+
+The private AZ map stays separate from the configured warehouse ID.
+Compare the full configured and provider-observed table lists in a later
+authorized phase. Routing alone grants no COPY/UNLOAD access. B09/B10 must
+bind redshift_copy or redshift_unload as needed, with compatible reviewed
+legacy access limited to reads. Removing a previous standalone instance
+may detach the live association despite inline intent. Activation requires
+State inventory, an Owner-approved non-destructive transfer and rollback
+evidence. No transfer or graph verification has occurred. Earlier fixture
+counts and tests are historical. B12 covers graph and ownership cases.

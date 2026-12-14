@@ -24,6 +24,7 @@ module "network" {
     account_id = var.aws_account_id
   }
   gateway_endpoints   = var.gateway_endpoints
+  warehouse_s3_route_table_id = var.warehouse_tier != null && contains(keys(var.gateway_endpoints), "s3") ? module.vpc_warehouse_tier["this"].route_table_id : null
   interface_endpoints = var.interface_endpoints
   # Candidate inspection tier (inspection.tf); null creates nothing.
   inspection = var.inspection

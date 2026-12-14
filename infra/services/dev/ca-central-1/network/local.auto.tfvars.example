@@ -48,3 +48,60 @@ aws_account_id = "111122223333" # the dedicated DEV workload account
 #     }
 #   }
 # }
+
+# Illustrative scoped Interface Endpoint candidate only.
+# NOT reviewed producer evidence or authorization to deploy.
+# Replace synthetic identities through the existing trusted handoff.
+# Pull-only policies may block mirror push/build roles, administrative
+# operations and developer-access clients. No automatic exceptions.
+#
+# interface_endpoints = {
+#   services = [
+#     "ec2",
+#     "ecr.api",
+#     "ecr.dkr",
+#     "elasticloadbalancing",
+#     "logs",
+#     "sts",
+#     "ssm",
+#     "ssmmessages",
+#     "ec2messages",
+#   ]
+#
+#   subnet_keys                = ["private1"]
+#   ingress_mode               = "scoped"
+#   source_private_subnet_keys = ["private1"]
+#
+#   policy_bindings = {
+#     "ecr.api" = {
+#       example-node-pull = {
+#         purpose  = "ecr_pull"
+#         role_arn = "arn:aws:iam::111122223333:role/example-dev-role-node"
+#         resource_arns = [
+#           "arn:aws:ecr:ca-central-1:111122223333:repository/example-app",
+#         ]
+#         actions = [
+#           "ecr:GetAuthorizationToken",
+#           "ecr:BatchCheckLayerAvailability",
+#           "ecr:BatchGetImage",
+#           "ecr:GetDownloadUrlForLayer",
+#         ]
+#       }
+#     }
+#     "ecr.dkr" = {
+#       example-node-pull = {
+#         purpose  = "ecr_pull"
+#         role_arn = "arn:aws:iam::111122223333:role/example-dev-role-node"
+#         resource_arns = [
+#           "arn:aws:ecr:ca-central-1:111122223333:repository/example-app",
+#         ]
+#         actions = [
+#           "ecr:GetAuthorizationToken",
+#           "ecr:BatchCheckLayerAvailability",
+#           "ecr:BatchGetImage",
+#           "ecr:GetDownloadUrlForLayer",
+#         ]
+#       }
+#     }
+#   }
+# }

@@ -74,7 +74,6 @@ locals {
     var.inspection == null ? [] : [for s in values(var.inspection.firewall_subnets) : s.cidr_block],
   )
   database_tier_cidrs = var.database_tier == null ? [] : [for s in values(var.database_tier) : s.cidr_block]
-  s3_gateway_endpoint = try(module.network.endpoint_ids.gateway["s3"], null)
 
   dynamodb_route_table_ids = var.dynamodb_gateway_endpoint == null ? [] : [
     for az, id in module.network.private_route_table_ids_by_az : id
@@ -105,7 +104,8 @@ module "vpc_warehouse_tier" {
   vpc_cidr             = module.network.vpc_cidr
   database_subnets     = each.value
   reserved_cidrs       = concat(local.vpc_reserved_cidrs, local.database_tier_cidrs)
-  gateway_endpoint_ids = local.s3_gateway_endpoint == null ? [] : [local.s3_gateway_endpoint]
+  # The VPC gateway owns all S3 associations inline.
+  gateway_endpoint_ids = []
 }
 
 module "dynamodb_gateway_endpoint" {
@@ -133,5 +133,18 @@ output "network_data_tier" {
     warehouse_route_table_id = try(module.vpc_warehouse_tier["this"].route_table_id, null)
     dynamodb_endpoint_id    = try(module.dynamodb_gateway_endpoint["this"].endpoint_id, null)
     dynamodb_prefix_list_id = try(module.dynamodb_gateway_endpoint["this"].prefix_list_id, null)
+  }
+}
+
+output "warehouse_s3_association_candidate" {
+  value = {
+    interface_version        = 1
+    scope                    = module.context.scope
+    vpc_id                   = module.network.vpc_id
+    warehouse_route_table_id = try(module.vpc_warehouse_tier["this"].route_table_id, null)
+    s3_endpoint_id           = try(module.network.endpoint_ids.gateway["s3"], null)
+    association_requested    = (var.warehouse_tier != null && contains(keys(var.gateway_endpoints), "s3"))
+    association_owner        = "network.module.network.aws_vpc_endpoint.gateway[\"s3\"].route_table_ids"
+    activation_permitted     = false
   }
 }

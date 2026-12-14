@@ -19,10 +19,23 @@ offline mock tests only.
 | Subnets | two or more AZs | Required input, validated | RDS / Aurora DB subnet group requirement; Multi-AZ failover |
 | CIDRs | canonical, inside `vpc_cidr`, distinct | Required input, validated | Real CIDRs stay in untracked `local.auto.tfvars` |
 | Routes | none (implicit local route only) | Module Fixed | No IGW, NAT or firewall egress from the database tier |
-| Gateway endpoint routes | `gateway_endpoint_ids`, default none | Module Default | Pass 10: the warehouse tier gets the S3 gateway endpoint route for Redshift enhanced VPC routing; prefix-list routes only, still no default route |
+| Gateway endpoint routes | `gateway_endpoint_ids`, default none | Module Default | Generic standalone associations only for endpoints without inline ownership. DEV warehouse S3 is managed by the VPC gateway inline. |
 | CIDR overlap | `reserved_cidrs`, default none | Module Default, validated | Pass 10: the root passes the VPC's other subnet CIDRs (and the database tier for the warehouse tier); any IPv4 overlap is refused |
 | `purpose` | `database` | Module Default | Name token of the route table; `warehouse` for the Redshift tier |
 | Public IP mapping | off | Module Fixed | |
 | Network ACL | default | Module Fixed | Security groups (`database_access`) restrict the port; a stateless NACL needs real traffic review (production check) |
 
 Cost: subnets and route tables have no charge.
+
+## Gateway association ownership (08A-3)
+
+The generic `aws_vpc_endpoint_route_table_association.this` remains available
+to callers whose endpoints have no inline association owner. Never combine
+standalone associations with inline route_table_ids on the same endpoint,
+even for different tables. The DEV network root leaves gateway_endpoint_ids
+empty for both isolated tiers (database default and explicit warehouse empty
+set). Only when both warehouse and S3 are selected does the VPC gateway
+include the warehouse route table inline. Neither tier has a default route.
+Existing standalone State may cause a real detachment during transfer.
+Migration remains unresolved pending inventory, Owner approval and rollback
+evidence. Other callers are unchanged.
