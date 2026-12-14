@@ -26,6 +26,7 @@ Run from the operator's workstation before any real AWS operation
 The script never reads, prints or writes a credential or secret value.
 """
 import argparse
+import importlib.util
 import base64
 import json
 import os
@@ -244,8 +245,48 @@ def terraform_environment(root, env=None, *, offline_copy=False):
     return result
 
 
+SELECTION_CONSUMERS = frozenset(("network", "platform", "registry"))
+
+
+def _workflow_module(name):
+    """Load a fixed sibling from source, including when the caller is __main__."""
+    require(name in ("handoff", "run"), "workflow_module")
+    directory = REPOSITORY / "scripts/local-workflow"
+    path = directory / (name + ".py")
+    require(path.resolve(strict=True) == path and path.is_file(), "workflow_path")
+    for dependency in ("preflight", "handoff", name):
+        if dependency in sys.modules:
+            require(Path(sys.modules[dependency].__file__).absolute() == directory / (dependency + ".py"),
+                    "workflow_shadow")
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    original = sys.path[:]
+    sys.modules[name] = module
+    try:
+        exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    finally:
+        sys.path[:] = original
+    return module
+
+
+def require_legacy_selection_absent(root_name, root, env=None, *, offline_copy=False):
+    if root_name not in SELECTION_CONSUMERS:
+        return
+    terraform_environment(root, env, offline_copy=offline_copy)
+    try:
+        _workflow_module("handoff").scan_legacy_selection(Path(root))
+    except Exception:
+        raise Rejected("legacy_selection_not_authorized") from None
+
+
 def pre_init_backend(root_name, root):
     """Refuse unapproved backend files before init, not after provider execution."""
+    require_legacy_selection_absent(root_name, root)
     root = Path(root)
     for name in (BACKEND_OVERRIDE, BACKEND_CONFIG, ".terraform", "terraform.tfstate"):
         require(not (root / name).is_symlink(), "unsafe_backend_path:" + name)
@@ -495,6 +536,8 @@ def accounts_in(texts):
 def value_findings(root_name, values):
     """Placeholder, example and account-consistency findings for effective values."""
     findings = []
+    if root_name in SELECTION_CONSUMERS and values.get("technology_selection_reference") is not None:
+        findings.append("legacy_selection_not_authorized")
     account = values.get("aws_account_id")
     if values.get("project") in PLACEHOLDER_PROJECTS:
         findings.append("placeholder:project")
@@ -614,6 +657,7 @@ def preflight(root_name, terraform="terraform", aws="aws", live=False, services=
     """Check one root; ``root`` overrides its directory (used by the CI copy check)."""
     default = root_directory(root_name, services)
     root = default if root is None else Path(root)
+    require_legacy_selection_absent(root_name, root, env, offline_copy=not (live or workstation_console))
     findings = local_file_findings(root_name, root)
     if live and not findings:
         refusal = automation_refusal(os.environ if env is None else env)
@@ -637,6 +681,7 @@ def migration_findings(root_name, root, aws="aws", env=None):
     """
     environment = os.environ if env is None else env
     root = Path(root)
+    require_legacy_selection_absent(root_name, root, env)
     findings = local_file_findings(root_name, root)
     project, account = local_value(root, "project"), local_value(root, "aws_account_id")
     if project is None or account is None:

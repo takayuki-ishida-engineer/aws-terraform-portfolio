@@ -95,15 +95,27 @@ def guarded_plan_operation(root):
         fd = os.open(marker, flags, 0o600)
     except FileExistsError:
         raise preflight.Rejected("operation_in_progress") from None
+    owned = os.fstat(fd)
     old_umask = os.umask(0o077)
     try:
         with os.fdopen(fd, "w", encoding="ascii") as stream:
             stream.write(uuid.uuid4().hex + "\n")
         preflight.require(not plan.exists() and not plan.is_symlink(), "existing_plan_or_operation")
-        yield
+        def check_marker():
+            current = marker.lstat()
+            preflight.require(os.path.samestat(owned, current) and current.st_nlink == 1
+                              and not plan.exists() and not plan.is_symlink(), "operation_changed")
+            for path in (marker, plan):
+                preflight.require(not preflight.git_state_findings(root, path, "plan"), "plan_not_ignored")
+
+        yield check_marker
     finally:
         os.umask(old_umask)
-        marker.unlink(missing_ok=True)
+        try:
+            if os.path.samestat(owned, marker.lstat()):
+                marker.unlink()
+        except FileNotFoundError:
+            pass
 
 
 @contextmanager
@@ -438,6 +450,7 @@ def apply_authorized_plan(root_name, root, action, plan, terraform, aws, env, co
         current = preflight.current_state(root, terraform, env, backend)
         preflight.require(current == (observed["state_presence"], observed["state_lineage"], observed["state_serial"]),
                           "state_changed_before_dispatch")
+        preflight.require_legacy_selection_absent(root_name, root, env)
         preflight.require(datetime.now(timezone.utc) < observed["approval_expires_at"],
                           "approval_expired_before_dispatch")
         terraform_step(terraform, root, ["apply", "-input=false", f"/proc/self/fd/{fd}"], env, pass_fds=(fd,))
@@ -532,6 +545,7 @@ def run(root_name, command, terraform="terraform", aws="aws", services=preflight
 
 
 def run_guarded(root_name, root, command, terraform, aws, services, environment, confirm, out, backend, directory):
+    preflight.require_legacy_selection_absent(root_name, root, environment)
     if command == "migrate-state":
         return migrate_state(root_name, root, terraform, aws, environment, out, backend)
     if command == "publish-artifact":

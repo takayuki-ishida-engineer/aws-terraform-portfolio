@@ -10,6 +10,13 @@ and no AWS API is called beyond what ``terraform output`` needs for the network
 root's backend.
 """
 import argparse
+import copy
+import hashlib
+import importlib.util
+import math
+import stat
+from contextlib import ExitStack
+from functools import lru_cache
 import json
 import os
 import re
@@ -117,37 +124,567 @@ def assignment_span(text, key):
     return start, tokens[value - 1][3]
 
 
-def write_assignment(path, key, value):
-    """Replace or append `key = <value>` in a tfvars file; JSON is a valid HCL expression."""
-    rendered = key + " = " + json.dumps(value, indent=2, sort_keys=True)
-    if path.is_symlink() or (path.exists() and not path.is_file()):
-        raise preflight.PreflightError("unsafe_assignment_path")
-    raw = path.read_bytes() if path.is_file() else None
+REFERENCE = "technology_selection_reference"
+LOCAL = preflight.LOCAL_FILE
+REPO = preflight.REPOSITORY
+PRODUCER = "technology-selection"
+# Edge order also determines the order of approved targets.
+SELECTION = {
+    "artifactory": ("E093", "selection_account_id"),
+    "data-streaming": ("E094", "scope"),
+    "data-warehouse": ("E095", "scope"),
+    "database": ("E096", "scope"),
+    "external-services": ("E097", "aws_account_id"),
+    "network-protection": ("E098", "scope"),
+    "network": ("E099", "aws_account_id"),
+    "observability": ("E100", "scope"),
+    "ops-automation": ("E101", "scope"),
+    "platform-addons": ("E102", "scope"),
+    "platform": ("E103", "aws_account_id"),
+    "registry": ("E104", "aws_account_id"),
+    "security-baseline": ("E105", "scope"),
+    "vault-config": ("E106", "selection_account_id"),
+}
+SCOPE = {"project", "environment", "partition", "account_id", "region"}
+LIMIT = 4 * 1024 * 1024
+require = preflight.require
+
+
+def _sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _strict(raw, *, selection=True):
+    def unique(pairs):
+        obj = dict(pairs)
+        require(len(obj) == len(pairs), "duplicate_key")
+        return obj
+
+    def invalid(_):
+        raise preflight.Rejected("invalid_number")
+
+    def finite(value):
+        number = float(value)
+        require(math.isfinite(number), "invalid_number")
+        return number
+
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid,
+                      parse_float=invalid if selection else finite)
+
+
+def _assignments(text):
+    """Index simple top-level tfvars attributes without evaluating expressions."""
+    items, stack, line = {}, [], []
+    require("\x00" not in text, "input_encoding")
+    for entry in hcl_tokens(text + "\n"):
+        kind, token, start, end = entry
+        if kind == "line" and not stack:
+            if line:
+                key = line[0][1]
+                require(len(line) >= 3 and line[0][0] == "name" and line[1][1] == "="
+                        and key not in items, "ambiguous_input")
+                items[key] = text[line[2][2]:line[-1][3]]
+                line = []
+            continue
+        if kind in ("quoted", "heredoc"):
+            literal = text[start:end]
+            require("$" + "{" not in literal and "%{" not in literal, "input_template")
+        if token in PAIRS:
+            stack.append(PAIRS[token])
+        elif token in PAIRS.values():
+            require(stack and stack.pop() == token, "input_brackets")
+        elif not stack and token == "=":
+            require(len(line) == 1, "input_assignment")
+        line.append(entry)
+    require(not stack and not line, "incomplete_input")
+    return items
+
+
+def _literal(token):
+    require(re.fullmatch(r'"[a-z0-9_-]+"', token), "input_literal")
+    return token[1:-1]
+
+
+def _scope_object(value):
+    tokens = [t for _, t, _, _ in hcl_tokens(value)]
+    require(tokens[0] == "{" and tokens[-1] == "}", "scope_object")
+    fields = {}
+    i = 1
+    while i < len(tokens) - 1:
+        if tokens[i] == "\n":
+            i += 1
+            continue
+        key, sep, literal = tokens[i:i + 3]
+        if sep == ":":
+            key = _literal(key)
+        else:
+            require(sep == "=", "scope_separator")
+        require(key in SCOPE and key not in fields, "scope_key")
+        fields[key] = _literal(literal)
+        i += 3
+        require(tokens[i] in (",", "\n", "}"), "scope_separator")
+        if tokens[i] == ",":
+            i += 1
+    require(set(fields) == SCOPE, "scope_fields")
+    return fields
+
+
+def _scope(name, items):
+    mode = SELECTION[name][1]
+    if mode == "scope":
+        return _scope_object(items["scope"])
+    return dict(project=_literal(items["project"]), account_id=_literal(items[mode]),
+                environment="dev", partition="aws", region=preflight.REGION)
+
+
+def _reference(text, items):
+    span = assignment_span(text, REFERENCE)
+    require((span is not None) == (REFERENCE in items), "selection_span")
+    value = items.get(REFERENCE, "null")
+    if value == "null":
+        return None
+    require("\\" not in value, "selection_escape")
+    parsed = _strict(value.encode())
+    require(type(parsed) is dict, "selection_object")
+    return parsed
+
+
+def stage_assignment(raw, key, value, *, selection=False):
+    """Construct one replacement without normalizing any surrounding bytes."""
     text = raw.decode("utf-8") if raw is not None else ""
+    if selection:
+        require(raw is not None and key == REFERENCE and type(value) is dict, "selection_assignment")
+        _reference(text, _assignments(text))
+    else:
+        require(key != REFERENCE, "selection_writer_required")
     newline = "\r\n" if "\r\n" in text else "\n"
-    rendered = rendered.replace("\n", newline)
+    rendered = key + " = " + json.dumps(value, indent=2, sort_keys=True, allow_nan=False).replace("\n", newline)
     span = assignment_span(text, key)
     if span:
         text = text[:span[0]] + rendered + text[span[1]:]
     else:
-        text = text.rstrip("\r\n") + (2 * newline if text.strip() else "") + rendered + newline
-    # Atomic replacement of the existing legacy tfvars; never add a competing auto.tfvars file.
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
-                                     prefix=".handoff-", suffix=".tfvars", delete=False) as stream:
-        pending = Path(stream.name)
-        try:
-            stream.write(text)
-            stream.flush()
-            os.fsync(stream.fileno())
-        except BaseException:
-            pending.unlink(missing_ok=True)
-            raise
+        if text and not text.endswith("\n"):
+            text += newline
+        text += rendered + newline
+    staged = text.encode()
+    if selection:
+        require(len(staged) <= LIMIT and preflight.canonical(_reference(text, _assignments(text)))
+                == preflight.canonical(value), "selection_roundtrip")
+    return staged
+
+
+def _directory(path):
+    path = path.absolute()
+    require(".." not in path.parts, "unsafe_directory")
+    for part in (*reversed(path.parents), path):
+        info = part.lstat()
+        require(stat.S_ISDIR(info.st_mode), "unsafe_directory")
+    return info.st_dev, info.st_ino
+
+
+def _identity(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+            info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _read(path, *, writable=False, strict=False, limit=LIMIT):
+    parent = _directory(path.parent)
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and (limit is None or info.st_size <= limit), "unsafe_input")
+    if writable:
+        require(info.st_uid == os.getuid() and not info.st_mode & 0o7000, "assignment_owner")
+    if strict:
+        require(info.st_nlink == 1 and stat.S_IMODE(info.st_mode) in (0o400, 0o600)
+                and info.st_mode & stat.S_IWUSR and os.access(path, os.W_OK), "selection_permissions")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        require(_identity(os.fstat(stream.fileno())) == _identity(info), "input_changed")
+        data = stream.read() if limit is None else stream.read(limit + 1)
+        require(len(data) == info.st_size and _identity(os.fstat(stream.fileno())) == _identity(info)
+                and _identity(path.lstat()) == _identity(info) and _directory(path.parent) == parent,
+                "input_changed")
+    return data, (parent, _identity(info))
+
+
+def _preimage(path, strict=False):
+    parent = _directory(path.parent)
     try:
-        if path.is_symlink() or (path.read_bytes() if path.is_file() else None) != raw:
-            raise preflight.PreflightError("assignment_changed_before_replace")
-        os.replace(pending, path)
+        path.lstat()
+    except FileNotFoundError:
+        require(not strict, "missing_selection_file")
+        return None, (parent, None)
+    return _read(path, writable=True, strict=strict, limit=LIMIT if strict else None)
+
+
+class _Ambiguous(preflight.PreflightError):
+    pass
+
+
+def _replace_assignment(path, expected_raw, staged_raw, *, strict_selection=False, identity):
+    """Cooperative preimage CAS. A failed durability barrier cannot be rolled back."""
+    expected = (expected_raw, identity)
+    require(_preimage(path, strict_selection) == expected, "assignment_changed_before_replace")
+    with ExitStack() as cleanup:
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        cleanup.callback(os.close, directory)
+        parent = os.fstat(directory)
+        require((parent.st_dev, parent.st_ino) == identity[0], "assignment_directory_changed")
+        with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".handoff-",
+                                         suffix=".tmp", delete=False) as stream:
+            pending = Path(stream.name).name
+            temporary = os.fstat(stream.fileno())
+            def discard():
+                try:
+                    if os.path.samestat(temporary, os.stat(pending, dir_fd=directory, follow_symlinks=False)):
+                        os.unlink(pending, dir_fd=directory)
+                except FileNotFoundError:
+                    pass
+            cleanup.callback(discard)
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(staged_raw)
+            stream.flush()
+            if identity[1] is not None:
+                os.fchmod(stream.fileno(), stat.S_IMODE(identity[1][2]))
+            os.fsync(stream.fileno())
+            written = os.fstat(stream.fileno())
+        require(_identity(os.stat(pending, dir_fd=directory, follow_symlinks=False)) == _identity(written)
+                and _preimage(path, strict_selection) == expected, "assignment_changed_before_replace")
+        os.replace(pending, path.name, src_dir_fd=directory, dst_dir_fd=directory)
+        try:
+            os.fsync(directory)
+            data, current = _preimage(path, strict_selection)
+            require(data == staged_raw and current[1][:5] == _identity(written)[:5], "assignment_readback")
+            return current
+        except Exception:
+            raise _Ambiguous("assignment_result_ambiguous") from None
+
+
+def write_assignment(path, key, value):
+    raw, identity = _preimage(path)
+    _replace_assignment(path, raw, stage_assignment(raw, key, value), identity=identity)
+
+
+def _loaded(root):
+    return sorted(p.name for p in root.iterdir() if p.name in ("terraform.tfvars", "terraform.tfvars.json")
+                  or p.name.endswith((".auto.tfvars", ".auto.tfvars.json")))
+
+
+def _inputs(root, *, selected=False):
+    parent = _directory(root)
+    names = _loaded(root)
+    if selected:
+        require({"terraform.tfvars", LOCAL} <= set(names) <= {"terraform.tfvars", "features.auto.tfvars", LOCAL},
+                "selection_input_inventory")
+    files, identities, total = {}, {}, 0
+    for name in names:
+        local = selected and name == LOCAL
+        raw, identity = _read(root / name, writable=local, strict=local, limit=min(LIMIT, 4 * LIMIT - total))
+        total += len(raw)
+        files[name], identities[name] = raw, identity
+    require(_directory(root) == parent and names == _loaded(root)
+            and all(_identity((root / n).lstat()) == identities[n][1] for n in names), "input_race")
+    return files, identities
+
+
+def scan_legacy_selection(root):
+    """Even a lower-precedence non-null assignment blocks the legacy route."""
+    seen = False
+    for name, raw in _inputs(root)[0].items():
+        if name.endswith(".json"):
+            items = _strict(raw, selection=False)
+            require(type(items) is dict and items.get(REFERENCE) is None, "legacy_selection_not_authorized")
+        else:
+            text = raw.decode("utf-8-sig")
+            items = _assignments(text)
+            require(_reference(text, items) is None, "legacy_selection_not_authorized")
+        if REFERENCE in items:
+            require(not seen, "legacy_selection_not_authorized")
+            seen = True
+
+
+def _operations(stack, roots):
+    guard = preflight._workflow_module("run").guarded_plan_operation
+    checks = []
+    for name in sorted(roots):
+        root = roots[name]
+        parent = _directory(root)
+        checks.append((root, parent, stack.enter_context(guard(root))))
+
+    def check():
+        for root, parent, marker in checks:
+            require(_directory(root) == parent, "operation_directory_changed")
+            marker()
+    return check
+
+
+def _source_module(name, path):
+    require(path.resolve(strict=True) == path and path.is_file(), "module_path")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+    return module
+
+
+@lru_cache(maxsize=1)
+def _binder():
+    """Use the reviewed binder, its sibling catalog and its own vendor integrity check."""
+    ci = REPO / "scripts/ci"
+    vendor = REPO / "kubernetes/vendor/fastjsonschema"
+    _directory(vendor / "fastjsonschema")
+    lock = REPO / "kubernetes/dependencies.lock.json"
+    require(lock.resolve(strict=True) == lock, "vendor_lock")
+    pins = _strict(lock.read_bytes(), selection=False)["fastjsonschema"]["files"]
+    for relative in pins:
+        path = vendor / relative
+        require(path.is_relative_to(vendor) and path.resolve(strict=True) == path, "vendor_path")
+    original = sys.path[:]
+    prior = sys.modules.get("integration_catalog")
+    try:
+        for name, module in tuple(sys.modules.items()):
+            if name == "fastjsonschema" or name.startswith("fastjsonschema."):
+                path = Path(module.__file__)
+                require(path.relative_to(vendor).as_posix() in pins and path.resolve() == path, "vendor_shadow")
+        sys.modules["integration_catalog"] = _source_module("integration_catalog", ci / "integration_catalog.py")
+        binder = _source_module("_handoff_binding", ci / "draft_interface_binding.py")
+        require(Path(binder.fastjsonschema.__file__) == vendor / "fastjsonschema/__init__.py", "vendor_shadow")
+        return binder
     finally:
-        pending.unlink(missing_ok=True)
+        sys.path[:] = original
+        if prior is None:
+            sys.modules.pop("integration_catalog", None)
+        else:
+            sys.modules["integration_catalog"] = prior
+
+
+def _offline_environment():
+    # The future host must start with a minimal environment. Inspect names first.
+    allowed = (preflight._TF_HOST_ENV - {"HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"}
+               | {"AWS_REGION", "AWS_DEFAULT_REGION", "AWS_EC2_METADATA_DISABLED", "TF_INPUT", "TF_IN_AUTOMATION"})
+    require(all(key in allowed for key in os.environ), "selection_environment")
+    return preflight.terraform_environment(REPO)
+
+
+def _roots(names):
+    catalog = preflight.check_catalog(preflight.load_root_catalog(), preflight.ROOT_CATALOG_CANONICAL_SHA256)
+    result = {}
+    for name in (*names, PRODUCER):
+        path = REPO / catalog[name]["dev_path"]
+        require(path == preflight.SERVICES / name, "selection_directory")
+        _directory(path)
+        require(preflight.git_work_tree(path) == REPO, "selection_worktree")
+        result[name] = path
+    return result
+
+
+def _request(root_ids, expected_scope):
+    require(type(root_ids) in (tuple, list, set, frozenset) and 0 < len(root_ids) <= len(SELECTION)
+            and all(type(n) is str and n in SELECTION for n in root_ids)
+            and len(set(root_ids)) == len(root_ids), "selection_targets")
+    require(type(expected_scope) is dict and set(expected_scope) == SCOPE
+            and all(type(v) is str for v in expected_scope.values())
+            and expected_scope["environment"] == "dev" and expected_scope["partition"] == "aws"
+            and expected_scope["region"] == preflight.REGION
+            and re.fullmatch("[0-9]{12}", expected_scope["account_id"])
+            and re.fullmatch("[a-z]([a-z0-9-]{0,8}[a-z0-9])?", expected_scope["project"])
+            and not re.search("aws|amazon|cognito", expected_scope["project"]), "selection_scope")
+    return tuple(n for n in SELECTION if n in root_ids), dict(expected_scope)
+
+
+def _inventory(files):
+    return preflight.canonical({name: _sha(raw) for name, raw in files.items()})
+
+
+def _target(name, root, scope, observed, commit, validator):
+    require(type(observed) is dict and set(observed) == {
+        "scope", "local_sha256", "input_inventory_sha256", "effective_reference"}, "target_observation")
+    require(not preflight.git_state_findings(root, root / LOCAL, "local"), "local_visibility")
+    files, identities = _inputs(root, selected=True)
+    for filename, raw in files.items():
+        if filename == LOCAL:
+            continue
+        relative = (root / filename).relative_to(REPO).as_posix()
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", relative],
+                                 cwd=REPO, capture_output=True)
+        source = subprocess.run(["git", "cat-file", "blob", commit + ":" + relative],
+                                cwd=REPO, capture_output=True)
+        require(tracked.returncode == source.returncode == 0 and source.stdout == raw, "baseline_changed")
+        baseline = _assignments(raw.decode("utf-8"))
+        require(REFERENCE not in baseline, "baseline_reference")
+        if filename == "features.auto.tfvars":
+            require(not (baseline.keys() & (SCOPE | {"scope", "selection_account_id", "aws_account_id"})),
+                    "feature_scope")
+    text = files[LOCAL].decode("utf-8")
+    items = _assignments(text)
+    require(_scope(name, items) == scope == observed["scope"] and observed["local_sha256"] == _sha(files[LOCAL])
+            and observed["input_inventory_sha256"] == _inventory(files), "target_inputs")
+    previous = _reference(text, items)
+    if previous is not None:
+        validator(previous, expected_scope=scope)
+        validator(observed["effective_reference"], expected_scope=scope)
+    require(preflight.canonical(previous) == preflight.canonical(observed["effective_reference"]),
+            "effective_reference")
+    return files, identities
+
+
+def _observe(names, scope, read_observation):
+    env = _offline_environment()
+    observation = read_observation(names)
+    require(type(observation) is dict and set(observation) == {
+        "context_bytes", "context_digest", "now", "envelopes", "producer_snapshot_bytes",
+        "consumer_commit", "consumer_tree", "target_inputs"}, "observation_fields")
+    snapshot = observation["producer_snapshot_bytes"]
+    envelopes = observation["envelopes"]
+    inputs = observation["target_inputs"]
+    now = observation["now"]
+    require(type(snapshot) is bytes and len(snapshot) <= 131072
+            and type(envelopes) is dict and set(envelopes) == {SELECTION[n][0] for n in names}
+            and type(inputs) is dict and set(inputs) == set(names), "observation_inventory")
+    commit, tree = preflight.git_identity(REPO, env)
+    require((commit, tree) == (observation["consumer_commit"], observation["consumer_tree"]), "source_changed")
+    roots = _roots(names)
+    binder = _binder()
+    context = observation["context_bytes"]
+    generation = payload = None
+    for name in names:
+        edge = SELECTION[name][0]
+        results = binder.bind_root(name, [name + ":selection-bound"], scope, {edge: envelopes[edge]}, {},
+                                   context_bytes=context, context_digest=observation["context_digest"],
+                                   now=now, producer_snapshots={edge: snapshot})
+        require(set(results) == {edge}, "binding_inventory")
+        result = results[edge]
+        require(result["status"] == "READY_OFFLINE" and result["activation_permitted"] is False
+                and result["edge"] == edge and result["payload"]["scope"] == scope
+                and binder.digest(result["payload"]) == result["payload_sha256"], "binding_blocked")
+        current = {k: result[k] for k in ("source_commit", "source_tree", "state_identity", "payload_sha256")}
+        if generation is None:
+            generation, payload = current, result["payload"]
+        require(binder.digest(current) == binder.digest(generation) and result["payload"] == payload,
+                "generation_changed")
+    authenticated = _strict(context)
+    require(commit in authenticated["reviewed_commits"] and authenticated["reviewed_commit_trees"][commit] == tree,
+            "consumer_not_reviewed")
+    validator = binder._selection_validator()
+    targets = {name: _target(name, roots[name], scope, inputs[name], commit, validator) for name in names}
+    require(preflight.git_identity(REPO, _offline_environment()) == (commit, tree), "source_changed")
+    invariant = dict(scope=scope, consumer_commit=commit, consumer_tree=tree,
+                     producer=dict(root=PRODUCER, phase=PRODUCER + ":resolved"), **generation)
+    return invariant, payload, targets, now
+
+
+def _ids(names):
+    return [{"root": n, "edge_id": SELECTION[n][0]} for n in names]
+
+
+class _Plan:
+    """Ephemeral private bytes. Only the summary is suitable for display."""
+    __slots__ = ("_invariant", "_targets", "_proposed", "_now")
+
+    def __init__(self, invariant, targets, proposed, now):
+        self._invariant, self._targets, self._proposed, self._now = invariant, targets, proposed, now
+
+    @property
+    def summary(self):
+        return dict(status="STAGED_OFFLINE", targets=_ids(self._targets), activation_permitted=False)
+
+    def __reduce__(self):
+        raise TypeError("private_selection_plan")
+
+    def subject(self, operation_id):
+        targets = []
+        for name, (files, _) in self._targets.items():
+            targets.append(dict(root=name, edge_id=SELECTION[name][0], input=REFERENCE,
+                                preimage_sha256=_sha(files[LOCAL]), postimage_sha256=_sha(self._proposed[name]),
+                                input_inventory_sha256=_inventory(files)))
+        return dict(purpose="selection-handoff-offline", operation_id=operation_id, targets=targets,
+                    **self._invariant)
+
+
+def prepare_selection_handoff(*, root_ids, expected_scope, read_observation):
+    """Reviewed OFFLINE host only. No user-selected callback, CLI, receipt or activation.
+
+    read_observation(ordered_root_tuple) must independently acquire the clock, raw
+    context and digest, envelopes, producer snapshot, reviewed consumer commit/tree
+    and effective target inputs. Inventory is canonical SHA-256 of basename to raw
+    SHA-256. The host must rule out alternate variable sources and restrict dummy
+    inputs to separately approved isolated fixtures. Never persist the returned plan.
+    """
+    try:
+        names, scope = _request(root_ids, expected_scope)
+        invariant, payload, targets, now = _observe(names, scope, read_observation)
+        proposed = {n: stage_assignment(files[LOCAL], REFERENCE, payload, selection=True)
+                    for n, (files, _) in targets.items()}
+        return _Plan(invariant, targets, proposed, now)
+    except Exception:
+        raise preflight.Rejected("selection_preparation_blocked") from None
+
+
+def _consume(subject, consume_authorization):
+    raw, digest, confirmation = consume_authorization(copy.deepcopy(subject))
+    require(type(raw) is bytes and len(raw) <= 262144 and _sha(raw) == digest, "authorization_digest")
+    record = _strict(raw)
+    require(type(record) is dict and set(record) == {"approval_id", "status", "subject", "issued_at", "expires_at"}
+            and record["status"] == "APPROVED" and re.fullmatch("AP-[A-Z0-9-]{3,60}", record["approval_id"])
+            and preflight.canonical(record["subject"]) == preflight.canonical(subject), "authorization_subject")
+    require(type(confirmation) is dict and confirmation == dict(approval_id=record["approval_id"],
+            operation_id=subject["operation_id"], authorization_sha256=digest, status="CONSUMED_ONCE"),
+            "authorization_consumption")
+    issued, expires = (preflight.timestamp(record[k]) for k in ("issued_at", "expires_at"))
+    require(1 <= (expires - issued).total_seconds() <= 900, "authorization_ttl")
+    return issued, expires
+
+
+def _corroborate(plan, names, scope, observer, check, window):
+    check()
+    invariant, _, targets, now = _observe(names, scope, observer)
+    require(preflight.canonical(invariant) == preflight.canonical(plan._invariant)
+            and targets == plan._targets and window[0] <= now < window[1] and now >= plan._now,
+            "selection_observation_changed")
+    plan._now = now
+    check()
+
+
+def materialize_selection_handoff(*, root_ids, expected_scope, read_observation, consume_authorization,
+                                  operation_id):
+    """Trusted in-process host only, with fresh observations as for prepare.
+
+    The host supplies a unique operation ID. consume_authorization(subject) must
+    atomically consume a current Owner approval exactly once and return raw bytes,
+    independent raw SHA-256 and a bound CONSUMED_ONCE confirmation. Only the host
+    can guarantee provenance and replay protection. No retry after ambiguity:
+    reconcile, rebind and obtain new approval. This never authorizes operations.
+    """
+    completed, pending = [], None
+    try:
+        names, scope = _request(root_ids, expected_scope)
+        require(type(operation_id) is str and 0 < len(operation_id.encode()) <= 256
+                and operation_id.isprintable() and operation_id.strip() and callable(read_observation)
+                and callable(consume_authorization), "selection_operation")
+        _offline_environment()
+        roots = _roots(names)
+        with ExitStack() as stack:
+            check = _operations(stack, roots)
+            plan = prepare_selection_handoff(root_ids=names, expected_scope=scope,
+                                             read_observation=read_observation)
+            check()
+            window = _consume(plan.subject(operation_id), consume_authorization)
+            for name in names:
+                files, identities = plan._targets[name]
+                proposed = plan._proposed[name]
+                if proposed == files[LOCAL]:
+                    continue
+                _corroborate(plan, names, scope, read_observation, check, window)
+                pending = name
+                identities[LOCAL] = _replace_assignment(roots[name] / LOCAL, files[LOCAL], proposed,
+                                                       strict_selection=True, identity=identities[LOCAL])
+                files[LOCAL] = proposed
+                completed.append(name)
+                pending = None
+            _corroborate(plan, names, scope, read_observation, check, window)
+        return dict(status="MATERIALIZED_OFFLINE", targets=_ids(names), activation_permitted=False)
+    except (Exception, KeyboardInterrupt, SystemExit):
+        if completed or pending:
+            return dict(status="BLOCKED_PARTIAL", completed=_ids(completed),
+                        ambiguous=_ids([pending] if pending else []), activation_permitted=False)
+        raise preflight.Rejected("selection_materialization_blocked") from None
 
 
 def verify_network_versions(v1, v2, binding, expected_binding_digest, observed_state_identity,
@@ -228,8 +765,29 @@ def handoff_network(terraform="terraform", services=preflight.SERVICES, env=None
     if refusal:
         out("Refused (" + refusal + "): hand-off runs only on the operator's workstation.")
         return 1
-    source = preflight.root_directory("network", services)
-    network = terraform_output(terraform, source, "network", preflight.terraform_environment(source, environment))
+    try:
+        roots = {name: preflight.root_directory(name, services) for name in ("network", *TARGETS)}
+        with ExitStack() as stack:
+            check = _operations(stack, roots)
+
+            def admit():
+                check()
+                for name in ("network", "platform"):
+                    preflight.require_legacy_selection_absent(name, roots[name], environment)
+
+            admit()
+            return _network_locked(terraform, roots, environment, out, admit)
+    except _Ambiguous:
+        raise preflight.Rejected("assignment_result_ambiguous") from None
+    except Exception:
+        raise preflight.Rejected("network_handoff_blocked") from None
+
+
+def _network_locked(terraform, roots, environment, out, admit):
+    source = roots["network"]
+    env = preflight.terraform_environment(source, environment)
+    identity = preflight.git_identity(source, env)
+    network = terraform_output(terraform, source, "network", env)
     scope = network.get("scope")
     if (type(network.get("interface_version")) is not int or network["interface_version"] != 1 or
             not isinstance(scope, dict) or set(scope) != {"account_id", "environment", "partition", "region"} or
@@ -240,9 +798,12 @@ def handoff_network(terraform="terraform", services=preflight.SERVICES, env=None
         return 1
     account = scope["account_id"]
     # Check every target before writing any, so a refusal leaves all files unchanged.
+    prepared = {}
     for name in TARGETS:
-        root = preflight.root_directory(name, services)
+        root = roots[name]
         local = root / preflight.LOCAL_FILE
+        raw, identity_before = _preimage(local)
+        prepared[name] = raw, identity_before, stage_assignment(raw, "network_reference", network)
         findings = preflight.local_file_findings(name, root) if local.is_file() else ["local_tfvars_missing"]
         findings = [f for f in findings if not f.startswith("local_value_missing:")]
         if findings:
@@ -251,16 +812,14 @@ def handoff_network(terraform="terraform", services=preflight.SERVICES, env=None
         if preflight.local_value(root, "aws_account_id") != account:
             out("Refused for " + name + ": the network output belongs to another account than aws_account_id")
             return 1
-    # Detect duplicate legacy assignments in both targets before writing either.
     for name in TARGETS:
-        local = preflight.root_directory(name, services) / preflight.LOCAL_FILE
-        if local.is_symlink():
-            raise preflight.PreflightError("unsafe_assignment_path")
-        assignment_span(local.read_text(encoding="utf-8"), "network_reference")
-    for name in TARGETS:
-        local = preflight.root_directory(name, services) / preflight.LOCAL_FILE
-        write_assignment(local, "network_reference", network)
-        out("Wrote network_reference to " + str(local))
+        local = roots[name] / LOCAL
+        raw, identity_before, staged = prepared[name]
+        admit()
+        require(preflight.git_identity(source, env) == identity, "network_source_changed")
+        require(not preflight.git_state_findings(roots[name], local, "local"), "network_local_visibility")
+        _replace_assignment(local, raw, staged, identity=identity_before)
+        out("Wrote network_reference for " + name)
     return 0
 
 
@@ -272,7 +831,8 @@ def main(argv=None):
     try:
         return handoff_network(args.terraform)
     except (preflight.PreflightError, json.JSONDecodeError, OSError) as error:
-        print("Stopped: " + str(error), file=sys.stderr)
+        code = str(error) if isinstance(error, preflight.PreflightError) else "network_handoff_failed"
+        print("Stopped: " + code, file=sys.stderr)
         return 2
 
 
