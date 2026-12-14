@@ -19,6 +19,20 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-quality\" && var.configuration.ruleset == \"Rules = [RowCount > 0]\" && var.configuration.database_name == \"fixture_db\" && var.configuration.table_name == \"fixture_table\")}",
         "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
+    },
+    "prepared_configuration": {
+      "type": "map(object({name=string,ruleset=string,ruleset_sha256=string,database_name=string,table_name=string,catalog_id=string,evaluation_role_arn=string}))",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && length(var.prepared_configuration) > 0 && length(var.prepared_configuration) <= 100 && length(distinct([for q in var.prepared_configuration: q.name])) == length(var.prepared_configuration) && alltrue([for q in var.prepared_configuration : can(regex(\"^[A-Za-z0-9_-]{1,255}$\", q.name)) && trimspace(q.ruleset) != \"\" && length(q.ruleset) <= 65536 && !strcontains(q.ruleset, jsondecode(\"\\\"\\\\u0000\\\"\")) && sha256(q.ruleset) == q.ruleset_sha256 && q.catalog_id == var.scope.account_id && can(regex(\"^[a-z][a-z0-9_]{0,62}$\", q.database_name)) && can(regex(\"^[a-z][a-z0-9_]{0,62}$\", q.table_name)) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", q.evaluation_role_arn))]), false)}",
+          "error_message": "Require a complete scoped prepared configuration independent of the legacy fixture."
+        }
+      ]
     }
   },
   "resource": {
@@ -36,12 +50,29 @@
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"glue\", \"glue-data-quality-ruleset\")}",
           "service": "glue"
         }
+      },
+      "prepared": {
+        "for_each": "${var.prepared_configuration == null ? {} : var.prepared_configuration}",
+        "name": "${each.value.name}",
+        "ruleset": "${each.value.ruleset}",
+        "target_table": {
+          "database_name": "${each.value.database_name}",
+          "table_name": "${each.value.table_name}",
+          "catalog_id": "${each.value.catalog_id}"
+        },
+        "tags": {
+          "Name": "${format(\"%s-%s-glue-%s\",var.scope.project,var.scope.environment,each.value.name)}",
+          "service": "glue"
+        }
       }
     }
   },
   "output": {
     "ruleset_arn": {
       "value": "${try(aws_glue_data_quality_ruleset.this[\"candidate\"].arn, null)}"
+    },
+    "quality_reference_candidate": {
+      "value": "${{for k, r in aws_glue_data_quality_ruleset.prepared : k => { ruleset_arn=r.arn, database_name=r.target_table[0].database_name, table_name=r.target_table[0].table_name, catalog_id=r.target_table[0].catalog_id, evaluation_role_arn=var.prepared_configuration[k].evaluation_role_arn }}}"
     }
   },
   "locals": {

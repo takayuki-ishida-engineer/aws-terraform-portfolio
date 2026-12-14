@@ -41,7 +41,14 @@
       "source": "../../../../stacks/data-warehouse",
       "scope": "${module.context.scope}",
       "configuration": "${var.configuration}",
-      "delivery": "${try(var.operator_inputs.mwaa_delivery, null)}"
+      "delivery": "${try(var.operator_inputs.mwaa_delivery, null)}",
+      "prepared_configuration": "${local.warehouse_prepared}",
+      "depends_on": [
+        "aws_vpc_security_group_egress_rule.warehouse_processing_s3",
+        "aws_vpc_security_group_egress_rule.warehouse_processing_endpoint",
+        "aws_vpc_security_group_ingress_rule.mwaa_self",
+        "aws_vpc_security_group_egress_rule.mwaa_self"
+      ]
     }
   },
   "output": {
@@ -133,8 +140,8 @@
             "value": null
           },
           "warehouse-ref": {
-            "status": "PRODUCER_WIRED",
-            "value": "${module.composition.candidate_resources.redshift_serverless.warehouse_ref}",
+            "status": "${try(var.configuration.redshift_serverless,null) == null ? \"BLOCKED\" : \"PRODUCER_WIRED\"}",
+            "value": "${var.redshift_warehouse != null ? module.redshift_warehouse[\"candidate\"].warehouse_ref : (try(var.configuration.redshift_serverless,null) == null ? null : module.composition.candidate_resources.redshift_serverless.warehouse_ref)}",
             "authority": "Requires independent edge-binding validation."
           },
           "mwaa-ref": {

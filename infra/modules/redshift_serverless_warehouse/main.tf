@@ -138,13 +138,27 @@ data "aws_iam_policy_document" "trust" {
 data "aws_iam_policy_document" "data_access" {
   statement {
     sid       = "ListReadBuckets"
-    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    actions   = length(var.data_access.read_prefixes) == 0 ? ["s3:ListBucket", "s3:GetBucketLocation"] : ["s3:GetBucketLocation"]
     resources = local.read_buckets
   }
+  dynamic "statement" {
+    for_each = var.data_access.read_prefixes
+    content {
+      actions   = ["s3:ListBucket"]
+      resources = [statement.key]
+      condition {
+        test     = "StringLike"
+        variable = "s3:prefix"
+        values   = flatten([for p in sort(tolist(statement.value)) : [trimsuffix(p, "/"), "${p}*"]])
+      }
+    }
+  }
   statement {
-    sid       = "ReadObjects"
-    actions   = ["s3:GetObject"]
-    resources = [for b in local.read_buckets : "${b}/*"]
+    sid     = "ReadObjects"
+    actions = ["s3:GetObject"]
+    resources = length(var.data_access.read_prefixes) == 0 ? [for b in local.read_buckets : "${b}/*"] : flatten([
+      for b, prefixes in var.data_access.read_prefixes : [for p in sort(tolist(prefixes)) : "${b}/${p}*"]
+    ])
   }
   dynamic "statement" {
     for_each = length(local.write_buckets) == 0 ? [] : [1]
@@ -169,6 +183,7 @@ data "aws_iam_policy_document" "data_access" {
 resource "aws_iam_role" "this" {
   name                 = "${var.name_prefix}-role-redshift"
   description          = "Redshift Serverless namespace default role (COPY/UNLOAD on named buckets)"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy   = data.aws_iam_policy_document.trust.json
   max_session_duration = 3600
   tags                 = merge(var.tags, { Name = "${var.name_prefix}-role-redshift", service = "role" })

@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (var.configuration.name == \"fixture-dev-emr\" && var.configuration.approved_release_label == \"emr-fixture-unavailable\" && toset(var.configuration.subnet_ids) == toset([\"subnet-00000000000000001\", \"subnet-00000000000000002\"]) && toset(var.configuration.security_group_ids) == toset([\"sg-00000000000000001\"])))}",
         "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({name=string,approved_release_label=string,subnet_ids=list(string),security_group_ids=list(string),cpu_vcpu=number,memory_gb=number,disk_gb=number,idle_timeout_minutes=number,execution_role_arn=string})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && length(var.prepared_configuration.subnet_ids) > 0 && length(distinct(var.prepared_configuration.subnet_ids)) == length(var.prepared_configuration.subnet_ids) && alltrue([for id in var.prepared_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && length(var.prepared_configuration.security_group_ids) == 1 && can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", var.prepared_configuration.security_group_ids[0])) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.execution_role_arn)) && can(regex(\"^[A-Za-z0-9_-]{1,64}$\", var.prepared_configuration.name)) && can(regex(\"^emr-[0-9][A-Za-z0-9._-]{0,60}$\", var.prepared_configuration.approved_release_label)) && var.prepared_configuration.cpu_vcpu > 0 && floor(var.prepared_configuration.cpu_vcpu) == var.prepared_configuration.cpu_vcpu && var.prepared_configuration.memory_gb > 0 && floor(var.prepared_configuration.memory_gb) == var.prepared_configuration.memory_gb && var.prepared_configuration.disk_gb > 0 && floor(var.prepared_configuration.disk_gb) == var.prepared_configuration.disk_gb && var.prepared_configuration.idle_timeout_minutes > 0 && floor(var.prepared_configuration.idle_timeout_minutes) == var.prepared_configuration.idle_timeout_minutes && var.prepared_configuration.idle_timeout_minutes <= 1440, false)}",
+          "error_message": "Require a complete scoped prepared configuration independent of the legacy fixture."
+        }
+      ]
     }
   },
   "resource": {
     "aws_emrserverless_application": {
       "this": {
-        "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
+        "for_each": "${var.prepared_configuration == null && var.configuration == null ? {} : {candidate = merge(var.configuration, var.prepared_configuration)}}",
         "name": "${each.value.name}",
         "release_label": "${each.value.approved_release_label}",
         "type": "SPARK",
@@ -38,6 +52,23 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"emrserverless\", \"emrserverless-application\")}",
           "service": "emrserverless"
+        },
+        "dynamic": {
+          "auto_stop_configuration": {
+            "for_each": "${var.prepared_configuration == null ? [] : [1]}",
+            "content": {
+              "enabled": true,
+              "idle_timeout_minutes": "${var.prepared_configuration.idle_timeout_minutes}"
+            }
+          },
+          "maximum_capacity": {
+            "for_each": "${var.prepared_configuration == null ? [] : [1]}",
+            "content": {
+              "cpu": "${format(\"%d vCPU\", var.prepared_configuration.cpu_vcpu)}",
+              "memory": "${format(\"%d GB\", var.prepared_configuration.memory_gb)}",
+              "disk": "${format(\"%d GB\", var.prepared_configuration.disk_gb)}"
+            }
+          }
         }
       }
     }
@@ -45,6 +76,9 @@
   "output": {
     "application_arn": {
       "value": "${try(aws_emrserverless_application.this[\"candidate\"].arn, null)}"
+    },
+    "emr_application_candidate": {
+      "value": "${var.prepared_configuration == null ? null : {application_arn=aws_emrserverless_application.this[\"candidate\"].arn, application_id=aws_emrserverless_application.this[\"candidate\"].id, execution_role_arn=var.prepared_configuration.execution_role_arn, release_label=var.prepared_configuration.approved_release_label, auto_start=false}}"
     }
   }
 }

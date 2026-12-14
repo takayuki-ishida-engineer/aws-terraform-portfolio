@@ -24,7 +24,7 @@ variable "redshift_warehouse" {
   description = "Redshift Serverless warehouse candidate (redshift_serverless_warehouse)."
   type = object({
     vpc_id = string
-    # network root output network_data_tier.warehouse_subnet_ids / _az_ids, plus CIDRs.
+    # Equality assertions against network_subnet_capacity_candidate.
     subnets                           = map(object({ id = string, cidr_block = string, az_id = string }))
     supported_az_ids                  = set(string)
     allowed_source_security_group_ids = map(string)
@@ -32,6 +32,9 @@ variable "redshift_warehouse" {
     endpoint_security_group_id        = optional(string)
     namespace_kms_key_arn             = string
     admin_secret_kms_key_arn          = string
+    read_prefixes                     = map(set(string))
+    sink                              = optional(object({ purpose = string, prefix = string }))
+    write_prefix                      = optional(string, "unload/")
     read_bucket_arns                  = set(string)
     write_bucket_arns                 = optional(set(string), [])
     bucket_kms_key_arns               = set(string)
@@ -39,6 +42,47 @@ variable "redshift_warehouse" {
     enhanced_vpc_routing = optional(bool)
   })
   default = null
+  validation {
+    condition = var.redshift_warehouse == null ? true : try(
+      try(var.configuration.redshift_serverless, null) == null &&
+      var.redshift_warehouse.vpc_id == local.wh_vpc &&
+      var.warehouse_compute_reference.vpc_id == local.wh_vpc &&
+      var.redshift_warehouse.allowed_source_security_group_ids == local.wh_sources &&
+      var.redshift_warehouse.subnets == local.wh_subnets &&
+      length(local.wh_records) >= (local.wh_evr ? 3 : 2) &&
+      length(distinct([for r in local.wh_records : r.availability_zone_id])) == length(local.wh_records) &&
+      alltrue([for r in local.wh_records :
+        contains(var.redshift_warehouse.supported_az_ids, r.availability_zone_id) &&
+        r.planning_status == "within_static_ceiling" &&
+        r.planned_remaining_ipv4 >= r.required_free_ipv4 && r.required_free_ipv4 >= local.wh_min_free &&
+        (local.wh_evr ? r.route_table_id == local.wh_s3.configured_warehouse_route_table_id && contains(local.wh_s3.configured_route_table_ids,r.route_table_id) : true)
+      ]) &&
+      (local.wh_evr || var.redshift_warehouse.s3_prefix_list_id != null ? var.redshift_warehouse.s3_prefix_list_id == local.wh_s3.prefix_list_id : true) &&
+      (var.redshift_warehouse.endpoint_security_group_id == null ? true : local.wh_endpoint_sg == var.redshift_warehouse.endpoint_security_group_id), false)
+    error_message = "Require exclusive Redshift selection, scoped warehouse subnets, supported AZs, reviewed free IP budgets and matching routing and SQL sources."
+  }
+
+  validation {
+    condition = var.redshift_warehouse == null ? true : try(
+      var.warehouse_identity_ref.permission_boundary_arn != null &&
+      var.redshift_warehouse.namespace_kms_key_arn == var.warehouse_key_ref.keys["data"].key_arn &&
+      var.redshift_warehouse.admin_secret_kms_key_arn == var.warehouse_key_ref.keys["security"].key_arn &&
+      var.redshift_warehouse.bucket_kms_key_arns == toset([local.wh_data_key]) &&
+      length(local.wh_reads) > 0 && local.wh_reads == var.redshift_warehouse.read_bucket_arns &&
+      local.wh_writes == var.redshift_warehouse.write_bucket_arns &&
+      toset(keys(var.redshift_warehouse.read_prefixes)) == local.wh_reads &&
+      can(regex("^[a-z0-9][a-z0-9/_-]{0,198}/$",var.redshift_warehouse.write_prefix)) &&
+      !strcontains(var.redshift_warehouse.write_prefix,"//") &&
+      alltrue([for b, ps in var.redshift_warehouse.read_prefixes :
+        length(ps) > 0 && alltrue([for p in ps :
+          can(regex("^[a-z0-9][a-z0-9/_=-]{0,198}/$",p)) && !strcontains(p,"//") &&
+          (!contains(local.wh_writes,b) || (!startswith(p,var.redshift_warehouse.write_prefix) && !startswith(var.redshift_warehouse.write_prefix,p)))
+        ])
+      ]) &&
+      (var.redshift_warehouse.sink == null ? true : contains(var.redshift_warehouse.read_prefixes[local.wh_sink_bucket],var.redshift_warehouse.sink.prefix)), false)
+    error_message = "Require the identity boundary, data and security keys, exact scoped COPY prefixes and disjoint UNLOAD paths."
+  }
+
   validation {
     condition     = var.redshift_warehouse == null
     error_message = "M2a draft only. redshift_warehouse must remain null pending authorization."
@@ -61,6 +105,24 @@ locals {
     prod = { base_rpu = 16, max_rpu = 128, rpu_hours = 3000, breach = "emit-metric", max_query = 3600, evr = true, backup_tier = "standard" }
   }
   redshift_settings = local.redshift_matrix[var.scope.environment]
+  wh_evr = coalesce(try(var.redshift_warehouse.enhanced_vpc_routing, null), local.redshift_settings.evr)
+  wh_rpu = local.redshift_settings.base_rpu
+  wh_min_free = !local.wh_evr ? 3 : (
+    local.wh_rpu <= 8 ? 9 : local.wh_rpu <= 32 ? 13 : local.wh_rpu <= 64 ? 21 :
+    local.wh_rpu <= 128 ? 37 : local.wh_rpu <= 256 ? 69 : local.wh_rpu <= 512 ? 133 : 261
+  )
+  wh_records = try({ for r in var.warehouse_network_reference.subnets : r.subnet_key => r
+    if r.tier == "warehouse" && contains(keys(var.redshift_warehouse.subnets), r.subnet_key)
+  }, {})
+  wh_subnets = tomap({ for k,r in local.wh_records : k => { id = r.subnet_id, cidr_block = r.cidr_block, az_id = r.availability_zone_id } })
+  wh_sources = try(tomap({ "eks-node" = var.warehouse_compute_reference.node_security_group_id }), null)
+  wh_endpoint_sg = try(one(distinct([for e in local.wh_interfaces : one(e.security_group_ids)
+    if e.private_dns_enabled && length(e.security_group_ids) == 1 && contains(e.security_group_ids,var.redshift_warehouse.endpoint_security_group_id)
+  ])), null)
+  wh_reads  = toset([for b in local.wh_data : b.bucket_arn if try(contains(var.redshift_warehouse.read_bucket_arns,b.bucket_arn),false)])
+  wh_writes = toset([for b in local.wh_data : b.bucket_arn if try(contains(var.redshift_warehouse.write_bucket_arns,b.bucket_arn),false)])
+  wh_sink_bucket = try(local.wh_data[var.redshift_warehouse.sink.purpose].bucket_arn, null)
+  wh_module = try(module.redshift_warehouse["candidate"], null)
 }
 
 check "redshift_single_activation_path" {
@@ -77,24 +139,27 @@ module "redshift_warehouse" {
   expected_scope = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix    = "${var.scope.project}-${var.scope.environment}"
   network = {
-    vpc_id                            = each.value.vpc_id
-    subnets                           = each.value.subnets
+    vpc_id                            = local.wh_vpc
+    subnets                           = local.wh_subnets
     supported_az_ids                  = each.value.supported_az_ids
-    allowed_source_security_group_ids = each.value.allowed_source_security_group_ids
-    s3_prefix_list_id                 = each.value.s3_prefix_list_id
-    endpoint_security_group_id        = each.value.endpoint_security_group_id
+    allowed_source_security_group_ids = local.wh_sources
+    s3_prefix_list_id                 = each.value.s3_prefix_list_id == null ? null : try(local.wh_s3.prefix_list_id,null)
+    endpoint_security_group_id        = local.wh_endpoint_sg
   }
   enhanced_vpc_routing = each.value.enhanced_vpc_routing == null ? local.redshift_settings.evr : each.value.enhanced_vpc_routing
   capacity             = { base_rpu = local.redshift_settings.base_rpu, max_rpu = local.redshift_settings.max_rpu }
   usage_limit          = { rpu_hours = local.redshift_settings.rpu_hours, period = "monthly", breach_action = local.redshift_settings.breach }
   encryption = {
-    namespace_kms_key_arn    = each.value.namespace_kms_key_arn
-    admin_secret_kms_key_arn = each.value.admin_secret_kms_key_arn
+    namespace_kms_key_arn    = local.wh_data_key
+    admin_secret_kms_key_arn = try(var.warehouse_key_ref.keys["security"].key_arn,null)
   }
+  permissions_boundary_arn = try(var.warehouse_identity_ref.permission_boundary_arn, null)
   data_access = {
-    read_bucket_arns  = each.value.read_bucket_arns
-    write_bucket_arns = each.value.write_bucket_arns
-    kms_key_arns      = each.value.bucket_kms_key_arns
+    read_prefixes = each.value.read_prefixes
+    write_prefix  = each.value.write_prefix
+    read_bucket_arns  = local.wh_reads
+    write_bucket_arns = local.wh_writes
+    kms_key_arns      = toset([local.wh_data_key])
   }
   max_query_execution_seconds = local.redshift_settings.max_query
   backup_tier                 = local.redshift_settings.backup_tier
@@ -102,10 +167,44 @@ module "redshift_warehouse" {
 
 output "redshift_warehouse_candidate" {
   value = { for k, m in module.redshift_warehouse : k => {
+    warehouse_ref           = m.warehouse_ref
+    data_access_contract    = m.data_access_contract
     namespace               = m.namespace
     workgroup               = m.workgroup
     topology                = m.topology
     security_exception      = m.security_exception
     bucket_policy_principal = m.bucket_policy_principal
   } }
+}
+
+output "warehouse_boundary_reference_candidate" {
+  value = var.redshift_warehouse == null ? null : {
+    schema_version                     = 1
+    status                             = "BLOCKED"
+    scope                              = var.scope
+    vpc_id                             = local.wh_vpc
+    security_group_id                  = local.wh_module.workgroup.security_group_id
+    approved_source_security_group_ids = local.wh_sources
+    warehouse_ref                      = local.wh_module.warehouse_ref
+    endpoint_address                   = local.wh_module.workgroup.endpoint_address
+    port                               = 5439
+    client_tls_contract                = { port = 5439, server_tls_required = true, client_sslmode = "verify-full", ca_source = "AWS Redshift CA bundle" }
+    enhanced_vpc_routing               = local.wh_module.topology.enhanced_vpc_routing
+    security_exception                 = local.wh_module.security_exception
+    activation_permitted               = false
+  }
+}
+
+output "warehouse_data_sink_candidate" {
+  value = local.wh_sink_bucket == null || try(local.wh_module.namespace.default_iam_role_arn,null) == null ? null : {
+    scope                = var.scope
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    value = {
+      bucket_arn    = local.wh_sink_bucket
+      prefix        = var.redshift_warehouse.sink.prefix
+      copy_role_arn = local.wh_module.namespace.default_iam_role_arn
+    }
+  }
 }

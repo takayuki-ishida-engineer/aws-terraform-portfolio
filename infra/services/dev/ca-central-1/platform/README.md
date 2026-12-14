@@ -344,3 +344,12 @@ allow TCP 9098 from the actual custom EKS node SG to the scoped broker SG.
 Data streaming owns ingress. Platform base has no dependency on that rule.
 Null adds no instances. Historical counts retain their original scope.
 Workload NetworkPolicy, IAM authentication and reachability remain unverified.
+
+## Warehouse SQL egress
+
+Platform base precedes the warehouse boundary. A later platform phase consumes
+the null-only `warehouse_egress_reference`. Only
+`aws_vpc_security_group_egress_rule.warehouse["candidate"]` would allow TCP
+5439 from the actual custom node SG to the approved Redshift SG. Warehouse owns
+ingress. Clients must verify the Redshift CA and hostname. The blocked
+`warehouse_egress_candidate` grants no access and changes no historical results.

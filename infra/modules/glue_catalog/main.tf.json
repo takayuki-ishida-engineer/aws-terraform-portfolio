@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && can(regex(\"^s3://[a-z0-9][a-z0-9.-]+/[a-z0-9/_-]+/$\", var.configuration.location_uri)))}",
         "error_message": "Only scoped offline fixture input is admitted. Operational selection remains closed."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({database_name=string,location_uri=string,tables=map(object({location_uri=string,columns=list(object({name=string,type=string})),partition_keys=list(object({name=string,type=string})),definition_sha256=string}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && can(regex(\"^[a-z][a-z0-9_]{0,62}$\", var.prepared_configuration.database_name)) && can(regex(\"^s3://[a-z0-9][a-z0-9-]{1,61}[a-z0-9]/[a-z0-9][a-z0-9/_=-]{0,198}/$\", var.prepared_configuration.location_uri)) && !strcontains(trimprefix(var.prepared_configuration.location_uri, \"s3://\"), \"//\") && length(var.prepared_configuration.tables) > 0 && length(var.prepared_configuration.tables) <= 100 && alltrue([for name, t in var.prepared_configuration.tables : can(regex(\"^[a-z][a-z0-9_]{0,62}$\", name)) && length(t.columns) > 0 && length(t.columns) <= 1000 && length(t.partition_keys) <= 100 && length(distinct([for c in concat(t.columns, t.partition_keys) : c.name])) == length(t.columns) + length(t.partition_keys) && alltrue([for c in concat(t.columns, t.partition_keys) : can(regex(\"^[a-z][a-z0-9_]{0,62}$\", c.name))]) && alltrue([for c in t.columns : contains([\"string\",\"boolean\",\"tinyint\",\"smallint\",\"int\",\"bigint\",\"float\",\"double\",\"date\",\"timestamp\",\"binary\"], c.type) || try(can(regex(\"^decimal[(]([1-9]|[12][0-9]|3[0-8]),(0|[1-9][0-9]?)[)]$\", c.type)) && tonumber(split(\",\", trimsuffix(trimprefix(c.type,\"decimal(\"),\")\"))[1]) <= tonumber(split(\",\", trimsuffix(trimprefix(c.type,\"decimal(\"),\")\"))[0]), false)]) && alltrue([for c in t.partition_keys : contains([\"string\",\"boolean\",\"tinyint\",\"smallint\",\"int\",\"bigint\",\"float\",\"double\",\"date\",\"timestamp\"], c.type)]) && can(regex(\"^s3://[a-z0-9][a-z0-9-]{1,61}[a-z0-9]/[a-z0-9][a-z0-9/_=-]{0,198}/$\", t.location_uri)) && !strcontains(trimprefix(t.location_uri, \"s3://\"), \"//\") && can(regex(\"^[0-9a-f]{64}$\", t.definition_sha256)) && alltrue([for other, u in var.prepared_configuration.tables : name == other || !startswith(t.location_uri,u.location_uri)])]), false)}",
+          "error_message": "Require a complete scoped prepared configuration independent of the legacy fixture."
+        }
+      ]
     }
   },
   "resource": {
     "aws_glue_catalog_database": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${var.prepared_configuration == null ? (local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }) : { candidate = {database_name = var.prepared_configuration.database_name, location_uri = var.prepared_configuration.location_uri} }}",
         "name": "${each.value.database_name}",
         "location_uri": "${each.value.location_uri}",
         "catalog_id": "${var.scope.account_id}",
@@ -33,11 +47,53 @@
           "service": "glue"
         }
       }
+    },
+    "aws_glue_catalog_table": {
+      "prepared": {
+        "for_each": "${var.prepared_configuration == null ? {} : var.prepared_configuration.tables}",
+        "name": "${each.key}",
+        "database_name": "${aws_glue_catalog_database.this[\"candidate\"].name}",
+        "catalog_id": "${var.scope.account_id}",
+        "table_type": "EXTERNAL_TABLE",
+        "parameters": {
+          "EXTERNAL": "TRUE",
+          "classification": "parquet"
+        },
+        "storage_descriptor": {
+          "location": "${each.value.location_uri}",
+          "input_format": "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
+          "output_format": "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat",
+          "ser_de_info": {
+            "serialization_library": "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+          },
+          "dynamic": {
+            "columns": {
+              "for_each": "${each.value.columns}",
+              "content": {
+                "name": "${columns.value.name}",
+                "type": "${columns.value.type}"
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "partition_keys": {
+            "for_each": "${each.value.partition_keys}",
+            "content": {
+              "name": "${partition_keys.value.name}",
+              "type": "${partition_keys.value.type}"
+            }
+          }
+        }
+      }
     }
   },
   "output": {
     "database_arn": {
       "value": "${try(aws_glue_catalog_database.this[\"candidate\"].arn, null)}"
+    },
+    "catalog_reference_candidate": {
+      "value": "${var.prepared_configuration == null ? null : { database_name = aws_glue_catalog_database.this[\"candidate\"].name, database_arn = aws_glue_catalog_database.this[\"candidate\"].arn, catalog_id = var.scope.account_id, tables = {for name, t in aws_glue_catalog_table.prepared : name => {name=t.name, arn=t.arn, location_uri=var.prepared_configuration.tables[name].location_uri, definition_sha256=var.prepared_configuration.tables[name].definition_sha256}} }}"
     }
   },
   "locals": {

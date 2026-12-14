@@ -51,3 +51,22 @@ output "bucket_policy_principal" {
   description = "Principal the data buckets (s3_purpose_buckets readers/writers) must name."
   value       = aws_iam_role.this.arn
 }
+
+output "data_access_contract" {
+  value = {
+    role_arn                 = aws_iam_role.this.arn
+    read_prefixes            = var.data_access.read_prefixes
+    write_bucket_arns        = var.data_access.write_bucket_arns
+    write_prefix             = var.data_access.write_prefix
+    kms_key_arns             = var.data_access.kms_key_arns
+    permissions_boundary_arn = var.permissions_boundary_arn
+  }
+}
+
+output "warehouse_ref" {
+  value = {
+    namespace_arn  = aws_redshiftserverless_namespace.this.arn
+    workgroup_arn  = aws_redshiftserverless_workgroup.this.arn
+    workgroup_name = aws_redshiftserverless_workgroup.this.workgroup_name
+  }
+}

@@ -38,6 +38,20 @@ variable "network" {
     endpoint_security_group_id        = optional(string)
   })
   validation {
+    condition = try(
+      can(regex("^vpc-([0-9a-f]{8}|[0-9a-f]{17})$", var.network.vpc_id)) &&
+      length(var.network.subnets) >= 2 &&
+      length(distinct([for s in var.network.subnets : s.id])) == length(var.network.subnets) &&
+      length(distinct([for s in var.network.subnets : s.az_id])) == length(var.network.subnets) &&
+      alltrue([for az in var.network.supported_az_ids : can(regex("^[a-z]{3,5}[0-9]+-az[1-9][0-9]*$", az))]) &&
+      alltrue([for s in var.network.subnets : cidrsubnet(s.cidr_block, 0, 0) == s.cidr_block && can(regex("/(1[6-9]|2[0-8])$", s.cidr_block))]) &&
+      length(distinct(values(var.network.allowed_source_security_group_ids))) == length(var.network.allowed_source_security_group_ids) &&
+      alltrue([for id in var.network.allowed_source_security_group_ids : can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))]) &&
+      (var.network.endpoint_security_group_id == null || can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", var.network.endpoint_security_group_id))) &&
+      (var.network.s3_prefix_list_id == null || can(regex("^pl-([0-9a-f]{8}|[0-9a-f]{17})$", var.network.s3_prefix_list_id))), false)
+    error_message = "Require valid VPC, dedicated subnets in distinct supported AZs and distinct SQL source SGs."
+  }
+  validation {
     condition     = alltrue([for s in values(var.network.subnets) : can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", s.id)) && contains(var.network.supported_az_ids, s.az_id) && can(cidrnetmask(s.cidr_block))]) && length(var.network.allowed_source_security_group_ids) >= 1
     error_message = "Warehouse subnets must be in supported AZ IDs; at least one approved SQL client security group is required."
   }
@@ -87,7 +101,7 @@ variable "encryption" {
     admin_secret_kms_key_arn = string
   })
   validation {
-    condition     = alltrue([for k in values(var.encryption) : can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$", k))])
+    condition = var.encryption.namespace_kms_key_arn != var.encryption.admin_secret_kms_key_arn && alltrue([for k in values(var.encryption) : can(regex("^arn:${var.expected_scope.partition}:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", k))])
     error_message = "Both encryption keys must be KMS key ARNs (no aliases, no AWS owned keys)."
   }
 }
@@ -95,11 +109,26 @@ variable "encryption" {
 variable "data_access" {
   description = "S3 access of the namespace default IAM role (COPY reads, UNLOAD writes) and the bucket KMS keys. The bucket policies (s3_purpose_buckets readers / writers) must name the same role."
   type = object({
+    read_prefixes     = optional(map(set(string)), {})
     read_bucket_arns  = set(string)
     write_bucket_arns = optional(set(string), [])
     write_prefix      = optional(string, "unload/")
     kms_key_arns      = set(string)
   })
+  validation {
+    condition = try(
+      length(var.data_access.kms_key_arns) > 0 &&
+      alltrue([for k in var.data_access.kms_key_arns : can(regex("^arn:${var.expected_scope.partition}:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", k))]) &&
+      length(var.data_access.write_prefix) <= 200 && !strcontains(var.data_access.write_prefix, "//") &&
+      (length(var.data_access.read_prefixes) == 0 || toset(keys(var.data_access.read_prefixes)) == var.data_access.read_bucket_arns) &&
+      alltrue([for b, prefixes in var.data_access.read_prefixes :
+        length(prefixes) > 0 && length(prefixes) <= 100 && alltrue([for p in prefixes :
+          can(regex("^[a-z0-9][a-z0-9/_=-]{0,198}/$", p)) && !strcontains(p, "//") &&
+          (!contains(var.data_access.write_bucket_arns, b) || (!startswith(p, var.data_access.write_prefix) && !startswith(var.data_access.write_prefix, p)))
+        ])
+      ]), false)
+    error_message = "Require scoped CMKs and exact, nonempty read prefixes separate from UNLOAD."
+  }
   validation {
     condition     = length(var.data_access.read_bucket_arns) >= 1 && alltrue([for b in setunion(var.data_access.read_bucket_arns, var.data_access.write_bucket_arns) : can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", b))]) && can(regex("^[a-z0-9][a-z0-9/_-]*/$", var.data_access.write_prefix))
     error_message = "data_access needs bucket ARNs (no object wildcards) and a write prefix ending in /."
@@ -150,4 +179,13 @@ variable "tags" {
   description = "Additional tags. project, env and managed come from the root provider default_tags."
   type        = map(string)
   default     = {}
+}
+
+variable "permissions_boundary_arn" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.permissions_boundary_arn == null || can(regex("^arn:${var.expected_scope.partition}:iam::${var.expected_scope.account_id}:policy/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,128}$", var.permissions_boundary_arn))
+    error_message = "Require an IAM permissions boundary policy ARN in this account."
+  }
 }
