@@ -2221,6 +2221,90 @@
       "required_when": null,
       "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
       "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:splunk-destination-bound",
+      "edge_id": "E114",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-09"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B09"
+      ],
+      "graph": "deploy",
+      "interface_id": "vendor-destination-ref",
+      "on_missing": "BLOCK",
+      "producer": "external-services:configured",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:log-failure-bound",
+      "edge_id": "E115",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "storage-ref",
+      "on_missing": "BLOCK",
+      "producer": "storage:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "external-services:metrics-failure-bound",
+      "edge_id": "E116",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "storage-ref",
+      "on_missing": "BLOCK",
+      "producer": "storage:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:pagerduty-destination-bound",
+      "edge_id": "E117",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-09"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B09"
+      ],
+      "graph": "deploy",
+      "interface_id": "vendor-destination-ref",
+      "on_missing": "BLOCK",
+      "producer": "external-services:configured",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
     }
   ],
   "predicates": {

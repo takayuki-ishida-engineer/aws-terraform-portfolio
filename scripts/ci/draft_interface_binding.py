@@ -96,7 +96,20 @@ SECURITY_EDGES = {
     "E113": ("security-lake-ref", "security-baseline:lake-ready", "external-services:lake-bound",
              "security_lake_reference_candidate", "elastic.security_lake"),
 }
-GENERATION_EDGES = SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
+_VENDOR_OUTPUT = "vendor_destination_reference_candidate"
+DELIVERY_EDGES = {
+    "E114": ("vendor-destination-ref", "external-services:configured", "observability:splunk-destination-bound",
+             _VENDOR_OUTPUT, "log_stream_forwarder.logs"),
+    "E115": ("storage-ref", "storage:base", "observability:log-failure-bound",
+             "storage_reference_candidate", "log_stream_forwarder.logs"),
+    "E116": ("storage-ref", "storage:base", "external-services:metrics-failure-bound",
+             "storage_reference_candidate", "newrelic.metric_stream"),
+    "E117": ("vendor-destination-ref", "external-services:configured", "observability:pagerduty-destination-bound",
+             _VENDOR_OUTPUT, "event_integration_adapter.pagerduty.destination"),
+}
+_DELIVERY_KEYS = {"E114": "splunk_logs", "E115": "logs", "E116": "nr-metrics", "E117": "pagerduty_events"}
+GENERATION_EDGES = (SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
+                    | frozenset(DELIVERY_EDGES))
 _STORAGE_PHASES = frozenset(row[2] for row in STORAGE_EDGES.values())
 _STORAGE_PAIR = frozenset(("E107", "E108"))
 _STORAGE_SELECTION = {"E107": "E105", "E108": "E105", "E110": "E094", "E111": "E095"}
@@ -107,7 +120,7 @@ OUTPUT = "selection_reference_candidate"
 
 def _generation(edge_id):
     require(type(edge_id) is str and re.fullmatch(r"E[0-9]{3}", edge_id)
-            and "E001" <= edge_id <= "E113", "unknown-edge")
+            and "E001" <= edge_id <= "E117", "unknown-edge")
     return edge_id in GENERATION_EDGES
 
 
@@ -178,9 +191,9 @@ def _anchored(context_bytes, context_digest):
     require(digest({k: v for k, v in context.items() if k != "context_sha256"}) == context["context_sha256"],
             "context-self-digest")
     edges, versions, roots = compiled[:3]
-    require(len(documents[1]["phase_edges"]) == 113 and set(edges) == {f"E{i:03}" for i in range(1, 114)}
+    require(len(documents[1]["phase_edges"]) == 117 and set(edges) == {f"E{i:03}" for i in range(1, 118)}
             and len(documents[1]["predicates"]) == 66 and len(roots) == len(documents[2]["roots"]) == 26
-            and len(versions) == len(documents[0]["interfaces"]) == 38 and versions["selection-ref"] == 1,
+            and len(versions) == len(documents[0]["interfaces"]) == 39 and versions["selection-ref"] == 1,
             "catalog-inventory")
     for key, (name, producer, consumer, output, _) in SECURITY_EDGES.items():
         descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
@@ -193,13 +206,29 @@ def _anchored(context_bytes, context_digest):
                 readiness="VERIFIED_FOR_EXECUTION_CLASS", scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
                 teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"),
                 "security-edge-contract")
+    vendor = "vendor-destination-ref"
+    descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == vendor)
+    require(type(versions[vendor]) is int and descriptor == dict(
+        interface_id=vendor, version=1, schema="interface-envelope-v2 + interface-payloads.vendor-destination-ref",
+        status="SPECIFIED_SOURCE_CANDIDATE", producer_output=_VENDOR_OUTPUT)
+        and {eid for eid, row in edges.items() if row["interface_id"] == vendor} == {"E114", "E117"},
+        "delivery-interface-inventory")
+    for key, (name, producer, consumer, _, _) in DELIVERY_EDGES.items():
+        gates = ["V-01", "B-05"] + (["B-09"] if name == vendor else [])
+        require(edges[key] == dict(edge_id=key, interface_id=name, producer=producer, consumer=consumer,
+                graph="deploy", required_when=None, evidence_gate_ids=gates,
+                evidence_gate_ids_rc01=[gate.replace("-", "") for gate in gates], on_missing="BLOCK",
+                readiness="VERIFIED_FOR_EXECUTION_CLASS", scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+                teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"),
+                "delivery-edge-contract")
+    storage_sources = {**STORAGE_EDGES, **DELIVERY_EDGES}
     for name in ("storage-ref", "audit-delivery-ref"):
-        expected = {key for key, row in STORAGE_EDGES.items() if row[0] == name}
+        expected = {key for key, row in storage_sources.items() if row[0] == name}
         require(type(versions[name]) is int and versions[name] == 1
                 and {key for key, edge in edges.items() if edge["interface_id"] == name} == expected,
                 "storage-interface-inventory")
         descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
-        require(all(descriptor["producer_output"] == STORAGE_EDGES[key][3] for key in expected),
+        require(all(descriptor["producer_output"] == storage_sources[key][3] for key in expected),
                 "storage-output-contract")
     for key, (name, producer, consumer, _, _) in STORAGE_EDGES.items():
         require(edges[key] == dict(edge_id=key, interface_id=name, producer=producer, consumer=consumer,
@@ -283,8 +312,18 @@ def _selection_edge(edge_id, envelope, *, consumer_phase, expected_scope, contex
 
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
               context_digest, predicate_value=None, now, producer_snapshot_bytes=None, profile_observation=None,
-              security_observation=None):
+              security_observation=None, delivery_observation=None):
     generation = _generation(edge_id)
+    if edge_id in DELIVERY_EDGES:
+        require(security_observation is None, "unexpected-security-observation")
+        result = _delivery_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
+                                context_bytes=context_bytes, context_digest=context_digest, now=now,
+                                producer_snapshot_bytes=producer_snapshot_bytes, predicate_value=predicate_value,
+                                profile_observation=profile_observation, delivery_observation=delivery_observation)
+        if result.pop("_destination", None) == "splunk":
+            return _profile_blocked("delivery-group-required")
+        return result
+    require(delivery_observation is None, "unexpected-delivery-observation")
     if edge_id in SECURITY_EDGES:
         return _security_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
                               context_bytes=context_bytes, context_digest=context_digest, now=now,
@@ -314,7 +353,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
           predicate_value, now, compiled, generation_context=None, snapshot=None):
     edges, versions, roots, check_envelope, check_context, payloads = compiled
     upgraded = generation_context is not None
-    require(edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
+    require(edge_id not in DELIVERY_EDGES and edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
     if not upgraded and isinstance(envelope, dict):
         state = envelope.get("state_identity")
         require(not {"source_tree", "selection_payload_sha256"}.intersection(envelope)
@@ -413,7 +452,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
 
 
 def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now,
-              producer_snapshots=None, profile_observation=None, security_observations=None):
+              producer_snapshots=None, profile_observation=None, security_observations=None, delivery_observations=None):
     """Resolve the entire requested phase set against a single inventory."""
     require(type(root) is str and isinstance(phases, (list, tuple)) and all(type(p) is str for p in phases)
             and len(phases) == len(set(phases)) > 0, "invalid-root-selection")
@@ -422,8 +461,12 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     security = {} if security_observations is None else security_observations
     require(type(security) is dict and set(security) <= requested and (requested or security_observations is None),
             "unexpected-security-observation")
-    require(profile_observation is None or storage or requested, "unexpected-profile-observation")
-    selected = requested or any(row[1] in phases for row in SECURITY_EDGES.values()) or storage or "storage:base" in phases or any(
+    delivery = {eid for eid, row in DELIVERY_EDGES.items() if row[2] in phases}
+    observations = {} if delivery_observations is None else delivery_observations
+    require(type(observations) is dict and set(observations) <= delivery
+            and (delivery or delivery_observations is None), "unexpected-delivery-observation")
+    require(profile_observation is None or storage or requested or delivery, "unexpected-profile-observation")
+    selected = delivery or "external-services:configured" in phases or requested or any(row[1] in phases for row in SECURITY_EDGES.values()) or storage or "storage:base" in phases or any(
         p.endswith(":selection-bound") or p == PRODUCER["phase"] for p in phases)
     authenticated = None
     if selected:
@@ -447,7 +490,13 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     for edge, row in incoming.items():
         params = dict(consumer_phase=row["consumer"], expected_scope=scope, context_bytes=context_bytes,
                       context_digest=context_digest, predicate_value=predicates.get(row["required_when"]), now=now)
-        if edge in SECURITY_EDGES:
+        if edge in DELIVERY_EDGES:
+            require(authenticated is not None, "delivery-catalog-required")
+            results[edge] = _delivery_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
+                                           producer_snapshot_bytes=snapshots.get(edge),
+                                           profile_observation=profile_observation,
+                                           delivery_observation=observations.get(edge))
+        elif edge in SECURITY_EDGES:
             require(authenticated is not None, "security-catalog-required")
             results[edge] = _security_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
                                            producer_snapshot_bytes=snapshots.get(edge),
@@ -464,6 +513,8 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
                                             producer_snapshot_bytes=snapshots.get(edge))
         else:
             results[edge] = _bind(edge, envelopes.get(edge), **params, compiled=compiled)
+    if delivery:
+        _delivery_group(results, delivery, envelopes)
     if storage:
         _storage_group(results, envelopes)
     if requested and any(row["status"] not in ("READY_OFFLINE", "NOT_SELECTED") for row in results.values()):
@@ -479,9 +530,15 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
+    if edge_id in DELIVERY_EDGES:
+        require(set(binding_context) <= {"consumer_phase", "expected_scope", "context_bytes", "context_digest",
+                                         "predicate_value", "now", "profile_observation", "delivery_observation"},
+                "unexpected-delivery-argument")
+    else:
+        require(binding_context.get("delivery_observation") is None, "unexpected-delivery-observation")
     if edge_id not in SECURITY_EDGES:
         require(binding_context.get("security_observation") is None, "unexpected-security-observation")
-    if edge_id not in STORAGE_EDGES and edge_id not in SECURITY_EDGES:
+    if edge_id not in STORAGE_EDGES and edge_id not in SECURITY_EDGES and edge_id not in DELIVERY_EDGES:
         require(binding_context.get("profile_observation") is None, "unexpected-profile-observation")
     if _generation(edge_id):
         require("producer_snapshot_bytes" not in binding_context, "unexpected-snapshot")
@@ -834,6 +891,20 @@ def _profile_inventory(profile, edges, roots, edge_id):
             before = phases[:phases.index(consumer)]
             require("external-services:selection-bound" in before and (producer not in phases or producer in before),
                     "security-consumer-order")
+    configured = "external-services:configured"
+    if configured in phases:
+        before = phases[:phases.index(configured)]
+        require("external-services:selection-bound" in before and all(
+            p not in phases or p in before for p in ("external-services:audit-bound",
+            "external-services:lake-bound", "external-services:metrics-failure-bound")), "delivery-producer-order")
+    for eid, (_, producer, consumer, _, _) in DELIVERY_EDGES.items():
+        if consumer not in phases:
+            continue
+        before = phases[:phases.index(consumer)]
+        root = consumer.split(":")[0]
+        require(root + ":selection-bound" in before and (producer not in phases or producer in before)
+                and (root != "observability" or not {"observability:base", "observability:signals"}.intersection(before))
+                and (eid != "E114" or DELIVERY_EDGES["E115"][2] in before), "delivery-consumer-order")
 
 
 def _legacy_projection(profile, selection, bridge):
@@ -993,12 +1064,23 @@ def _profile_gates(gates):
     return list(gates)
 
 
+def _delivery_selected(eid, selection):
+    logs = selection["or"]["log_analytics"]
+    if eid == "E114":
+        return logs == "splunk"
+    if eid == "E115":
+        return logs in ("splunk", "amazon_opensearch")
+    if eid == "E116":
+        return selection["or"]["apm"] == "new_relic"
+    return eid == "E117" and selection["and"]["pagerduty"] is True
+
+
 def _dispositions(profile, selection, compiled, context, capabilities, catalog, blockers):
     edges, _, roots = compiled[:3]
     path = CATALOG_PATHS[1]
     dependencies = _profile_catalog(path, context["catalog_anchors"][path])
     rows, predicates = dependencies["phase_edges"], dependencies["predicates"]
-    require(len(rows) == 113 and set(edges) == {f"E{i:03}" for i in range(1, 114)}
+    require(len(rows) == 117 and set(edges) == {f"E{i:03}" for i in range(1, 118)}
             and digest({row["edge_id"]: row for row in rows}) == digest(edges)
             and type(predicates) is dict and len(predicates) == 66, "profile-dependencies")
     override = capabilities["selection_bridge"]["selected_predicate_overrides"]["managed_argo"]
@@ -1018,14 +1100,24 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
         results[name] = dict(status=status, reasons=reasons, gates=_profile_gates(row["gates"]))
 
     phases = set(profile["selected_phases"])
+    missing_pair = (selection["or"]["log_analytics"] == "splunk"
+                    and DELIVERY_EDGES["E115"][2] in phases and DELIVERY_EDGES["E114"][2] not in phases)
     disposition = {}
     for eid, edge in sorted(edges.items()):
         name = edge["required_when"]
         require(name is None or name in results, "unknown-profile-predicate")
         condition = "TRUE" if name is None else results[name]["status"]
         gates = _profile_gates(edge["evidence_gate_ids"])
-        if edge["consumer"] not in phases:
+        if missing_pair and eid in ("E114", "E115"):
+            condition = "BLOCKED"
+            status = "BLOCKED_PREDICATE"
+            blockers.add("DELIVERY_SELECTION_MISMATCH")
+        elif edge["consumer"] not in phases:
             status = "INACTIVE_CONSUMER"
+        elif eid in DELIVERY_EDGES and not _delivery_selected(eid, selection):
+            condition = "BLOCKED"
+            status = "BLOCKED_PREDICATE"
+            blockers.add("DELIVERY_SELECTION_MISMATCH")
         elif condition == "FALSE":
             status = "NOT_SELECTED"
         elif condition == "BLOCKED":
@@ -1647,3 +1739,299 @@ def _security_edge(edge_id, envelope, *, consumer_phase, expected_scope, context
         return _profile_blocked("security-readiness")
     return _lake_comparison(data, producer_snapshot_bytes, profile, profile_observation, security_observation,
                             context, now)
+
+
+def _vendor_origin(data, scope, context):
+    commit, tree = data["source_commit"], data["source_tree"]
+    require(all(type(v) is str and re.fullmatch("[0-9a-f]{40}", v) for v in (commit, tree))
+            and commit in context["reviewed_commits"] and context["reviewed_commit_trees"].get(commit) == tree,
+            "vendor-source")
+    state = data["state_identity"]
+    require(set(state) == {"root", "backend_kind", "state_key", "lineage", "serial", "scope", "backend_identity"}
+            and state["root"] == "external-services" and state["backend_kind"] == "LOCAL"
+            and state["state_key"] == "terraform.tfstate" and state["scope"] == scope
+            and re.fullmatch(_UUID, state["lineage"] or "")
+            and type(state["serial"]) is int and state["serial"] >= 0, "vendor-state")
+    slot = state["backend_identity"]
+    require(len(slot) <= 512 and re.fullmatch(
+        r"local:(?:/[a-zA-Z0-9._-]+)*/infra/services/dev/ca-central-1/external-services/terraform\.tfstate", slot)
+        and not {".", ".."}.intersection(slot.split("/")), "vendor-backend")
+    require(digest(context["state_registry"].get("external-services")) == digest(state), "vendor-state-registry")
+
+
+def _delivery_profile(eid, observation, scope, context_bytes, context_digest, now, selection_hash):
+    _security_profile_input(observation, "E097" if eid == "E116" else "E100")
+    profile = bind_selection_profile(expected_scope=scope, context_bytes=context_bytes, context_digest=context_digest,
+                                     now=now, **observation)
+    if profile["status"] == "BLOCKED":
+        return None, None
+    require(profile["status"] == "PROFILE_BOUND_OFFLINE" and profile["activation_permitted"] is False
+            and profile["selection_payload_sha256"] == selection_hash, "delivery-profile")
+    _, producer, consumer, _, _ = DELIVERY_EDGES[eid]
+    row = profile["edges"][eid]
+    if not ({producer.split(":")[0], consumer.split(":")[0]} <= set(profile["roots_selected"])
+            and {producer, consumer} <= set(profile["selected_phases"])
+            and row["status"] == "REQUIRED_SELECTED" and row["predicate_status"] == "TRUE"):
+        return None, None
+    reference = _strict(observation["producer_snapshot_bytes"], 131072)[OUTPUT]
+    _selection_validator()(reference, expected_scope=scope)
+    require(digest(reference) == selection_hash, "delivery-selection-generation")
+    selection = reference["selection"]
+    if not _delivery_selected(eid, selection):
+        return None, None
+    return profile, selection
+
+
+def _credential_reference(arn, account):
+    prefix = "arn:aws:secretsmanager:ca-central-1:" + account + ":secret:"
+    require(type(arn) is str and arn.startswith(prefix)
+            and re.fullmatch(r"[A-Za-z0-9/_+=.@-]{1,256}", arn[len(prefix):])
+            and not {".", ".."}.intersection(arn[len(prefix):].split("/")), "delivery-credential-reference")
+
+
+def _hec_origin(value):
+    match = re.fullmatch(r"https://([a-z0-9.-]{3,253})(?::([0-9]{1,5}))?/?", value)
+    require(match is not None, "delivery-origin")
+    host, port = match.groups()
+    labels = host.split(".")
+    require(len(labels) >= 2 and labels[-1] != "localhost"
+            and not re.fullmatch(r"(?:[0-9]+|0x[0-9a-f]+)", labels[-1])
+            and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels)
+            and (port is None or 1 <= int(port) <= 65535), "delivery-origin")
+
+
+def _delivery_hash(value):
+    require(type(value) is str and re.fullmatch("[0-9a-f]{64}", value), "delivery-hash")
+    return value
+
+
+def _vendor_input(eid, payload, fields, details, identity):
+    scope = payload["scope"]
+    account = scope["account_id"]
+    tenant = _delivery_hash(details["tenant_identity_sha256"])
+    identity["tenant_identity_sha256"] = tenant
+    expected = {key: payload[key] for key in ("vendor", "function", "destination_kind")}
+    expected["tenant_identity_sha256"] = tenant
+    if eid == "E114":
+        require(set(fields) == {"destination", "splunk.hec_endpoint", "splunk.hec_endpoint_type",
+                "splunk.hec_acknowledgment_timeout", "destination_secret_arn", "backup_bucket_arn", "kms_key_arn"},
+                "delivery-log-fields")
+        timeout = fields["splunk.hec_acknowledgment_timeout"]
+        require(fields["destination"] == "splunk" and type(timeout) is int and 180 <= timeout <= 600
+                and fields["splunk.hec_endpoint_type"] in ("Raw", "Event")
+                and fields["backup_bucket_arn"] == "arn:aws:s3:::" + scope["project"] + "-dev-s3-delivery-failures",
+                "delivery-log-input")
+        _storage_key(fields["kms_key_arn"], account)
+        _hec_origin(fields["splunk.hec_endpoint"])
+        _credential_reference(fields["destination_secret_arn"], account)
+        index = payload["destination_id"]
+        expected.update(index_name=index, allowed_indexes=[index], default_index=index,
+                        hec_endpoint=fields["splunk.hec_endpoint"], hec_endpoint_type=fields["splunk.hec_endpoint_type"],
+                        index_acknowledgment_enabled=True, credential_secret_arn=fields["destination_secret_arn"])
+        projection = dict(destination="splunk", index_name=index)
+    else:
+        endpoint = "https://events.pagerduty.com/v2/enqueue"
+        require(set(fields) == {"delivery_mode", "endpoint_url", "allowed_hosts", "auth_header_name",
+                                "secret_arn", "mapping_json"}
+                and fields["delivery_mode"] == "pagerduty_v2" and fields["endpoint_url"] == endpoint
+                and fields["allowed_hosts"] == ["events.pagerduty.com"] and fields["auth_header_name"] == "Authorization"
+                and type(fields["mapping_json"]) is str and _strict(fields["mapping_json"].encode("utf-8"), 64) == {},
+                "delivery-event-input")
+        _credential_reference(fields["secret_arn"], account)
+        projection = dict(delivery_mode="pagerduty_v2", service_id=payload["destination_id"],
+                          escalation_policy_id=payload["escalation_policy_id"])
+        expected.update(service_id=projection["service_id"], escalation_policy_id=projection["escalation_policy_id"],
+                        integration_kind="events_v2", endpoint_url=endpoint, credential_secret_arn=fields["secret_arn"])
+    require(digest(details) == digest(expected), "delivery-vendor-readback")
+    return dict(input_projection=projection)
+
+
+def _failure_input(eid, payload, selection, fields, details, identity, hashes):
+    purpose = _DELIVERY_KEYS[eid]
+    route = payload["failure_delivery_bindings"][purpose]
+    account = payload["scope"]["account_id"]
+    projection = dict(backup_bucket_arn=route["bucket_arn"], kms_key_arn=route["kms_key_arn"])
+    if eid == "E115":
+        destination = "splunk" if selection["or"]["log_analytics"] == "splunk" else "opensearchserverless"
+        expected = dict(projection, destination=destination)
+    else:
+        region = fields["endpoints.newrelic_region"]
+        require(region in ("US", "EU"), "delivery-metrics-region")
+        expected = {**projection, "endpoints.newrelic_region": region}
+    require(digest(fields) == digest(expected), "delivery-failure-input")
+    bucket_hash = _delivery_hash(details["bucket_policy_sha256"])
+    kms_hash = _delivery_hash(details["kms_policy_sha256"])
+    hashes.extend((bucket_hash, kms_hash))
+    base = route["bucket_arn"] + "/" + route["prefix"]
+    grant = dict(purpose=purpose, bucket_owner_account_id=account, bucket_arn=route["bucket_arn"],
+                 encryption="kms", kms_key_arn=route["kms_key_arn"], versioning_enabled=True,
+                 prefix=route["prefix"], authorized_role_arn=route["role_arn"],
+                 principal_account_arn=f"arn:aws:iam::{account}:root", principal_condition="ArnEquals:aws:PrincipalArn",
+                 bucket_actions=["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketMultipartUploads"],
+                 object_actions=["s3:AbortMultipartUpload", "s3:GetObject", "s3:PutObject"],
+                 object_resources=[base + "/error/*", base + "/failed/*"],
+                 bucket_policy_sha256=bucket_hash, kms_policy_sha256=kms_hash)
+    require(digest(details) == digest(grant), "delivery-failure-readback")
+    identity["failure_purpose"] = purpose
+    return dict(input_projection=projection,
+                failure_route=dict(purpose=purpose, prefix=route["prefix"], role_arn=route["role_arn"]))
+
+
+def _delivery_comparison(eid, data, snapshot, profile, selection, observation, documents, context, now):
+    name, _, _, _, input_name = DELIVERY_EDGES[eid]
+    scope = data["payload"]["scope"]
+    incoming = _lake_document(documents, "consumer_input")
+    observed = _lake_document(documents, "destination_readback")
+    require(type(incoming) is dict and type(incoming["fields"]) is dict
+            and type(observed) is dict and type(observed["details"]) is dict, "delivery-documents")
+    fields, details = incoming["fields"], observed["details"]
+    origin = {k: data[k] for k in ("source_commit", "source_tree", "state_identity", "payload_sha256")}
+    require(digest(incoming) == digest(dict(scope=scope, input_name=input_name, fields=fields,
+            consumer_commit=profile["consumer_commit"], consumer_tree=profile["consumer_tree"]))
+            and digest(observed) == digest(dict(scope=scope, details=details, **origin)), "delivery-generation")
+    hashes = [documents["consumer_input_raw_sha256"], documents["destination_readback_raw_sha256"]]
+    # The input digest covers only the named observed subset, never whole tfvars.
+    identity = dict(origin, selection_payload_sha256=data["selection_payload_sha256"],
+                    snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(), input_name=input_name,
+                    input_sha256=digest(incoming), consumer_input_raw_sha256=hashes[0],
+                    destination_readback_raw_sha256=hashes[1])
+    identity.update({k: profile[k] for k in ("profile_binding_sha256", "consumer_commit", "consumer_tree")})
+    if name == "storage-ref":
+        result = _failure_input(eid, data["payload"], selection, fields, details, identity, hashes)
+    else:
+        result = _vendor_input(eid, data["payload"], fields, details, identity)
+    if eid in ("E114", "E115"):
+        identity["failure_input_sha256"] = digest({key: fields[key] for key in (
+            "destination", "backup_bucket_arn", "kms_key_arn")})
+        result["_destination"] = fields["destination"]
+    require(len(set(hashes)) == len(hashes), "delivery-observation-reuse")
+    subject = dict(kind="vendor-delivery-input-offline-v1", edge_id=eid, interface_id=name, interface_version=1,
+                   producer=data["producer"], consumer=data["consumer"], scope=scope, **identity)
+    if not _storage_records(data, observation, context, subject, now):
+        return _profile_blocked("delivery-record-missing")
+    evidence = [context["evidence_catalog"][ref]["sha256"] for ref in data["evidence_refs"]]
+    require(len(set(evidence)) == len(evidence), "delivery-evidence-reuse")
+    if not set(hashes) <= set(evidence):
+        return _profile_blocked("delivery-evidence-incomplete")
+    return deepcopy(dict(status="READY_OFFLINE", activation_permitted=False, edge=eid,
+                         payload=data["payload"], **result, **identity))
+
+
+@_boundary
+def _delivery_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, context_digest,
+                   predicate_value, now, producer_snapshot_bytes, profile_observation, delivery_observation,
+                   authenticated=None):
+    name, producer, phase, output, _ = DELIVERY_EDGES[edge_id]
+    require(consumer_phase == phase and predicate_value is None, "delivery-request")
+    missing = _profile_blocked("delivery-observation-missing")
+    if any(item is None for item in (context_bytes, context_digest, envelope, producer_snapshot_bytes,
+                                     profile_observation, delivery_observation, now)):
+        return missing
+    require(isinstance(now, datetime), "delivery-clock")
+    if now.utcoffset() is None:
+        return missing
+    keys = {"consumer_input_bytes", "consumer_input_raw_sha256",
+            "destination_readback_bytes", "destination_readback_raw_sha256"}
+    require(type(delivery_observation) is dict and set(delivery_observation) <= keys
+            and type(profile_observation) is dict and set(profile_observation) <= _PROFILE_INPUTS,
+            "delivery-observation-shape")
+    if (any(delivery_observation.get(k) is None for k in keys)
+            or any(profile_observation.get(k) is None for k in _PROFILE_INPUTS)):
+        return missing
+    compiled, context = authenticated or _anchored(context_bytes, context_digest)
+    snapshot = _strict(producer_snapshot_bytes, 131072)
+    require(type(snapshot) is dict and set(snapshot) <= {output}, "delivery-snapshot")
+    candidate = snapshot.get(output)
+    if candidate is None or candidate == {}:
+        return missing
+    key = _DELIVERY_KEYS[edge_id]
+    require(type(candidate) is dict, "delivery-output")
+    if name == "storage-ref":
+        if candidate.get("buckets") == {}:
+            return missing
+    else:
+        require(set(candidate) == {key}, "delivery-output-lane")
+        candidate = candidate[key]
+        if candidate is None or candidate == {}:
+            return missing
+    data = _strict(envelope, 4_000_000)
+    require(type(data) is dict, "delivery-envelope")
+    if any(data.get(k) is None for k in ("readiness", "approval_ref", "evidence_refs", "state_identity")):
+        return missing
+    if data["evidence_refs"] == []:
+        return missing
+    compiled[3](data)
+    scope = expected_scope
+    root = producer.split(":")[0]
+    payload = data["payload"]
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2
+            and type(data["interface_version"]) is int and data["interface_version"] == 1
+            and data["interface_id"] == name and data["evidence_class"] == "OFFLINE"
+            and data["producer"] == {"root": root, "phase": producer}
+            and data["consumer"] == {"root": phase.split(":")[0], "phase": phase}
+            and type(scope) is dict and set(scope) == {"project", "environment", "partition", "account_id", "region"}
+            and scope == data["deployment_scope"] == data["resource_scope"] == payload["scope"]
+            and scope["partition"] == "aws" and scope["region"] == "ca-central-1"
+            and scope["account_id"] != "000000000000", "delivery-envelope-identity")
+    require(digest(candidate) == digest(payload) == data["payload_sha256"]
+            and same_scope_arns(payload, scope), "delivery-payload-identity")
+    if name == "storage-ref":
+        _storage_projection(name, payload, scope, compiled[5])
+        if key not in payload["failure_delivery_bindings"]:
+            return _profile_blocked("delivery-route-missing")
+    else:
+        compiled[5][name](payload)
+        require(type(payload["schema_version"]) is int and payload["activation_permitted"] is False
+                and payload["status"] == "BLOCKED", "delivery-candidate")
+        if edge_id == "E114":
+            index = (scope["project"] + "_" + scope["environment"]).replace("-", "_") + "_logs"
+            require(payload["vendor"] == "splunk" and payload["destination_id"] == index
+                    and re.fullmatch("[a-z][a-z0-9_]{0,63}", index), "delivery-index")
+        else:
+            require(payload["vendor"] == "pagerduty" and all(re.fullmatch("[A-Za-z0-9_-]{1,64}", payload[k])
+                    for k in ("destination_id", "escalation_policy_id")), "delivery-service")
+    if scope["environment"] != "dev":
+        return _profile_blocked("delivery-scope-unregistered")
+    retrieved = instant(context["retrieved_at"])
+    require(retrieved <= instant(context["now"]) <= now and now - retrieved <= timedelta(minutes=30)
+            and instant(data["issued_at"]) <= now < instant(data["expires_at"]), "delivery-freshness")
+    if root not in context["state_registry"] or digest(scope) not in context.get("selection_anchors", {}):
+        return missing
+    if name == "storage-ref":
+        _storage_origin(data, scope, context)
+    else:
+        _vendor_origin(data, scope, context)
+    selected = _delivery_hash(data["selection_payload_sha256"])
+    require(selected == context["selection_anchors"][digest(scope)]["payload_sha256"], "delivery-selection-anchor")
+    profile, selection = _delivery_profile(edge_id, profile_observation, scope, context_bytes, context_digest,
+                                           now, selected)
+    if profile is None:
+        return _profile_blocked("delivery-selection-mismatch")
+    if (data["readiness"] != {"state": "READY", "open_gates": []}
+            or any(context["gate_status"].get(g) != "CLOSED" for g in compiled[0][edge_id]["evidence_gate_ids"])):
+        return _profile_blocked("delivery-readiness")
+    return _delivery_comparison(edge_id, data, producer_snapshot_bytes, profile, selection,
+                                profile_observation, delivery_observation, context, now)
+
+
+@_boundary
+def _delivery_group(results, requested, envelopes):
+    destinations = {eid: results[eid].pop("_destination", None) for eid in requested}
+    pair = {"E114", "E115"}
+    if "E114" in requested or destinations.get("E115") == "splunk":
+        require(destinations.get("E115") != "opensearchserverless", "delivery-group-destination")
+        if not pair <= requested or any(results[e]["status"] != "READY_OFFLINE" for e in pair):
+            for eid in pair & requested:
+                if results[eid]["status"] == "READY_OFFLINE":
+                    results[eid] = _profile_blocked("delivery-group-required")
+        else:
+            logs, failure = results["E114"], results["E115"]
+            require(logs["payload"]["scope"] == failure["payload"]["scope"]
+                    and all(logs[k] == failure[k] for k in ("profile_binding_sha256", "selection_payload_sha256",
+                            "consumer_commit", "consumer_tree", "failure_input_sha256")), "delivery-group-generation")
+            first, second = (_storage_refs(_strict(envelopes[e], 4_000_000)) for e in ("E114", "E115"))
+            require(first.isdisjoint(second), "delivery-group-reference-reuse")
+    if any(row["status"] not in ("READY_OFFLINE", "NOT_SELECTED") for row in results.values()):
+        for eid in requested:
+            if results[eid]["status"] == "READY_OFFLINE":
+                results[eid] = _profile_blocked("delivery-group-incomplete")

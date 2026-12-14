@@ -2615,7 +2615,12 @@
             "security-baseline:audit-ready",
             "external-services:audit-bound",
             "security-baseline:lake-ready",
-            "external-services:lake-bound"
+            "external-services:lake-bound",
+            "external-services:configured",
+            "observability:splunk-destination-bound",
+            "observability:log-failure-bound",
+            "external-services:metrics-failure-bound",
+            "observability:pagerduty-destination-bound"
           ]
         },
         "type": "array",

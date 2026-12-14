@@ -868,3 +868,47 @@ output "sumologic_cloudtrail_source_candidate" {
   description = "External provisioning inputs only. Empty while M2a keeps Sumo Logic unselected."
   value       = { for k, m in module.sumologic : k => m.cloudtrail_source_candidate }
 }
+
+locals {
+  vendor_destination_common = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    scope = {
+      project     = var.project
+      environment = local.environment
+      partition   = "aws"
+      account_id  = var.aws_account_id
+      region      = local.region
+    }
+  }
+  vendor_logs_instance = local.selection_bound && local.selection_functions.logs_splunk && contains(keys(module.splunk_platform), "candidate") ? module.splunk_platform["candidate"].index_names : null
+  vendor_events_instance = local.selection_bound && local.selection_functions.pagerduty && contains(keys(module.pagerduty), "candidate") ? {
+    service_id           = module.pagerduty["candidate"].service_id
+    escalation_policy_id = module.pagerduty["candidate"].escalation_policy_id
+  } : null
+}
+
+output "vendor_destination_reference_candidate" {
+  value = {
+    splunk_logs = local.vendor_logs_instance == null ? null : (
+      contains(keys(local.vendor_logs_instance), "logs") ? merge(local.vendor_destination_common, {
+        vendor           = "splunk"
+        function         = "logs"
+        destination_kind = "splunk_hec"
+        data_contract    = "splunk-hec-logs/v1"
+        destination_id   = local.vendor_logs_instance["logs"]
+      }) : null
+    )
+    pagerduty_events = local.vendor_events_instance == null ? null : (
+      local.vendor_events_instance.service_id != null && local.vendor_events_instance.escalation_policy_id != null ? merge(local.vendor_destination_common, {
+        vendor               = "pagerduty"
+        function             = "events"
+        destination_kind     = "pagerduty_events_v2"
+        data_contract        = "pagerduty-events/v2"
+        destination_id       = local.vendor_events_instance.service_id
+        escalation_policy_id = local.vendor_events_instance.escalation_policy_id
+      }) : null
+    )
+  }
+}

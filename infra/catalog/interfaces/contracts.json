@@ -288,7 +288,12 @@
               "security-baseline:audit-ready",
               "external-services:audit-bound",
               "security-baseline:lake-ready",
-              "external-services:lake-bound"
+              "external-services:lake-bound",
+              "external-services:configured",
+              "observability:splunk-destination-bound",
+              "observability:log-failure-bound",
+              "external-services:metrics-failure-bound",
+              "observability:pagerduty-destination-bound"
             ]
           },
           "root": {
@@ -426,7 +431,8 @@
           "storage-ref",
           "audit-delivery-ref",
           "audit-ref",
-          "security-lake-ref"
+          "security-lake-ref",
+          "vendor-destination-ref"
         ]
       },
       "interface_version": {
@@ -509,7 +515,12 @@
               "security-baseline:audit-ready",
               "external-services:audit-bound",
               "security-baseline:lake-ready",
-              "external-services:lake-bound"
+              "external-services:lake-bound",
+              "external-services:configured",
+              "observability:splunk-destination-bound",
+              "observability:log-failure-bound",
+              "external-services:metrics-failure-bound",
+              "observability:pagerduty-destination-bound"
             ]
           },
           "root": {
@@ -2585,6 +2596,189 @@
         "scope",
         "lake"
       ]
+    },
+    "vendor-destination-ref": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "type": "integer",
+              "const": 1
+            },
+            "status": {
+              "type": "string",
+              "const": "BLOCKED"
+            },
+            "activation_permitted": {
+              "type": "boolean",
+              "const": false
+            },
+            "scope": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "pattern": "^[0-9]{12}$",
+                  "type": "string"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "stg",
+                    "prod"
+                  ]
+                },
+                "partition": {
+                  "const": "aws"
+                },
+                "project": {
+                  "not": {
+                    "pattern": "aws|amazon|cognito"
+                  },
+                  "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "const": "ca-central-1"
+                }
+              },
+              "required": [
+                "project",
+                "environment",
+                "partition",
+                "account_id",
+                "region"
+              ],
+              "type": "object"
+            },
+            "vendor": {
+              "type": "string",
+              "const": "splunk"
+            },
+            "function": {
+              "type": "string",
+              "const": "logs"
+            },
+            "destination_kind": {
+              "type": "string",
+              "const": "splunk_hec"
+            },
+            "data_contract": {
+              "type": "string",
+              "const": "splunk-hec-logs/v1"
+            },
+            "destination_id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+            }
+          },
+          "required": [
+            "schema_version",
+            "status",
+            "activation_permitted",
+            "scope",
+            "vendor",
+            "function",
+            "destination_kind",
+            "data_contract",
+            "destination_id"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "type": "integer",
+              "const": 1
+            },
+            "status": {
+              "type": "string",
+              "const": "BLOCKED"
+            },
+            "activation_permitted": {
+              "type": "boolean",
+              "const": false
+            },
+            "scope": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "pattern": "^[0-9]{12}$",
+                  "type": "string"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "stg",
+                    "prod"
+                  ]
+                },
+                "partition": {
+                  "const": "aws"
+                },
+                "project": {
+                  "not": {
+                    "pattern": "aws|amazon|cognito"
+                  },
+                  "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "const": "ca-central-1"
+                }
+              },
+              "required": [
+                "project",
+                "environment",
+                "partition",
+                "account_id",
+                "region"
+              ],
+              "type": "object"
+            },
+            "vendor": {
+              "type": "string",
+              "const": "pagerduty"
+            },
+            "function": {
+              "type": "string",
+              "const": "events"
+            },
+            "destination_kind": {
+              "type": "string",
+              "const": "pagerduty_events_v2"
+            },
+            "data_contract": {
+              "type": "string",
+              "const": "pagerduty-events/v2"
+            },
+            "destination_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "escalation_policy_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": [
+            "schema_version",
+            "status",
+            "activation_permitted",
+            "scope",
+            "vendor",
+            "function",
+            "destination_kind",
+            "data_contract",
+            "destination_id",
+            "escalation_policy_id"
+          ]
+        }
+      ]
     }
   },
   "interface_trusted_context_schema": {
@@ -3558,6 +3752,13 @@
       "schema": "interface-envelope-v2 + interface-payloads.security-lake-ref",
       "status": "SPECIFIED_SOURCE_CANDIDATE",
       "producer_output": "security_lake_reference_candidate"
+    },
+    {
+      "interface_id": "vendor-destination-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.vendor-destination-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "vendor_destination_reference_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -4492,6 +4693,13 @@
       "requires_approval": true
     },
     "security-lake-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "vendor-destination-ref": {
       "allowed_evidence_classes": [
         "OFFLINE"
       ],
