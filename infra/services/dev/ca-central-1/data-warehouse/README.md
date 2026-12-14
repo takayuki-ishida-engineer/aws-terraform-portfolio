@@ -116,3 +116,9 @@ default is unchanged and cannot silently activate either path. Q3, O-06,
 effective key mode, service-linked roles, grants, B10 provenance, runtime
 access, costs, migration and recovery remain open. These blocked outputs
 are unpublished metadata with no operational verification.
+
+## Scoped selection candidate (B09B)
+
+AI vector search follows the AI selection alone. Amazon OpenSearch Serverless and Elastic use distinct paths. Log analytics selects neither path. A4 data domains use an independent explicit assertion. Absent context leaves A4 independent, false rejects a request and true without a candidate needs input. No model, RAG workload or domain migration is inferred.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

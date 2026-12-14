@@ -54,7 +54,7 @@ variable "ecr_repository_arns" {
   description = "ECR repositories the publish role may push to (registry root outputs). Pull-only actions are added for verification by CodeBuild."
   type        = list(string)
   validation {
-    condition     = length(var.ecr_repository_arns) > 0 && alltrue([for a in var.ecr_repository_arns : can(regex("^arn:aws:ecr:[a-z]{2}(-[a-z]+)+-[0-9]:[0-9]{12}:repository/[a-z0-9][a-z0-9._/-]*$", a)) && split(":", a)[4] == var.expected_scope.account_id])
+    condition     = (length(var.ecr_repository_arns) > 0 || var.application_registry == "jfrog_artifactory") && alltrue([for a in var.ecr_repository_arns : can(regex("^arn:aws:ecr:[a-z]{2}(-[a-z]+)+-[0-9]:[0-9]{12}:repository/[a-z0-9][a-z0-9._/-]*$", a)) && split(":", a)[4] == var.expected_scope.account_id])
     error_message = "ecr_repository_arns must be ECR repository ARNs in the expected account (no wildcard)."
   }
 }
@@ -159,4 +159,33 @@ variable "tags" {
   description = "Extra non-secret tags; module-owned Name and service tags win."
   type        = map(string)
   default     = {}
+}
+
+variable "app_release_purposes" {
+  type = set(string)
+  default = []
+  nullable = false
+}
+
+variable "application_registry" {
+  type = string
+  default = null
+  validation {
+    condition = var.application_registry == null ? length(var.app_release_purposes) == 0 : try(
+      var.expected_scope.partition == "aws" && var.expected_scope.region == "ca-central-1" &&
+      endswith(var.name_prefix, "-${var.expected_scope.environment}") &&
+      length(var.app_release_purposes) > 0 && length(setsubtract(var.app_release_purposes, ["synthetic-app","dbt"])) == 0 &&
+      var.eks.mode == "gitops" && !var.network.allow_internet_https &&
+      (var.application_registry == "amazon_ecr" ? (
+        var.artifactory == null && length(var.ecr_repository_arns) == length(var.app_release_purposes) &&
+        toset(var.ecr_repository_arns) == toset([for p in var.app_release_purposes :
+          "arn:aws:ecr:${var.expected_scope.region}:${var.expected_scope.account_id}:repository/${var.name_prefix}-ecr-${p}"])
+      ) : (
+        var.application_registry == "jfrog_artifactory" && length(var.ecr_repository_arns) == 0 &&
+        var.artifactory.repository_prefix == "${var.name_prefix}-docker-local/" &&
+        var.promotion == null && var.release_verify_subjects == null
+      )), false
+    )
+    error_message = "Require scoped GitOps delivery with exact exclusive application repositories and no public HTTPS."
+  }
 }

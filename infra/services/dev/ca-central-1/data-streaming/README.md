@@ -53,3 +53,9 @@ corroborate provenance and digests, actual topics, application-owned route
 catalogs, schema compatibility and phase receipts. Stream-ref v1 stays MSK-only.
 Both legacy producer payloads remain null and BLOCKED. No runtime verification
 or provider qualification has been performed for these additions.
+
+## Scoped selection candidate (B09B)
+
+Managed MSK inputs and managed egress require amazon_msk. Self-managed Kafka needs an explicit Strimzi route and topic contract. Do not duplicate delivery across backends. Flink and Firehose may serve independent sources. Downstream self-managed delivery remains BLOCKED_CONTEXT pending private endpoint, mTLS, artifact and transport binding in B10/B11. Existing null drafts and independent fixture inputs retain their boundaries.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

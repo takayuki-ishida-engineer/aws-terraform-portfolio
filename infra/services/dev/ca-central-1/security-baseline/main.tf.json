@@ -10,10 +10,16 @@
     "configuration": {
       "type": "object({ audit_logging = optional(object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })), threat_detection = optional(object({ analyzer_name = string, approved_standard_arns = set(string), macie_enabled = optional(bool, false), securityhub_unified = optional(bool, true) })), security_lake = optional(object({ key_arn = optional(string), registration_role_arn = optional(string), retention_days = optional(number), mode = optional(string), org_trail_arn = optional(string), existing_ref = optional(string), native_source_names = optional(set(string), []), subscriber = optional(object({ vendor = string, subscriber_account_id = string, external_id = string, source_names = set(string) })) })), private_ca = optional(object({ organization = string, common_name = string })), certificate_automation = optional(object({ domain_name = string })) })",
       "default": null,
-      "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
-      }
+      "validation": [
+        {
+          "condition": "${var.configuration == null}",
+          "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        },
+        {
+          "condition": "${try(var.configuration.security_lake.subscriber,null) == null ? true : try(local.selection_bound && ((local.selection_functions.siem_elastic && var.configuration.security_lake.subscriber.vendor == \"elastic_security\") || (local.selection_functions.siem_splunk && var.configuration.security_lake.subscriber.vendor == \"splunk_enterprise_security\")),false)}",
+          "error_message": "Require compatible scoped settings for subscriber."
+        }
+      ]
     }
   },
   "provider": {

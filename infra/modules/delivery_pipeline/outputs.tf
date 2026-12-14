@@ -1,6 +1,6 @@
 output "github_publish_role_arn" {
   description = "Role for the GitHub workflow variable ECR_PUBLISH_ROLE_ARN (cicd/github-actions)."
-  value       = aws_iam_role.publish.arn
+  value       = var.application_registry == "jfrog_artifactory" ? null : aws_iam_role.publish.arn
 }
 
 output "oidc_provider_arn" {
@@ -26,4 +26,8 @@ output "eks_access" {
 output "security_group_id" {
   description = "Security group of the CodeBuild ENIs (no inbound). Allow it on the EKS cluster security group for 443 when the cluster restricts API sources by group."
   value       = aws_security_group.this.id
+}
+
+output "github_codebuild_readback_role_arn" {
+  value = var.application_registry == "jfrog_artifactory" ? aws_iam_role.publish.arn : null
 }

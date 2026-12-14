@@ -21,7 +21,7 @@ Everything comes from the C3 contract files:
 Nothing here registers, syncs or contacts a cluster.
 """
 
-import argparse
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -30,6 +30,8 @@ import runpy
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "cicd/promotion"))
+import selection_contract as sc
 INVENTORY = ROOT / "kubernetes/platform-bootstrap/inventory.json"
 ENVIRONMENTS = ("dev", "stg", "prod")
 RELEASE_DIR = "kubernetes/apps/{app}/releases"
@@ -111,7 +113,10 @@ def release_lock(app, environment, project_name, namespace):
 
 def render(*, name, argo_namespace, workload_namespace, server, repository, revision, source_path,
            project_name=None, environment=None, app=None, contract=None,
-           selection=None, appdynamics_route=None, as_of_utc=None):
+           reference=None, expected_scope=None, artifactory_host=None, appdynamics_route=None, as_of_utc=None):
+    projected = sc.project_selection(reference, expected_scope=expected_scope)
+    sc.check(projected["gitops"] == "eks_argocd_capability" and project_name == expected_scope["project"]
+             and environment == expected_scope["environment"], "ARGO_SCOPE_REQUIRED")
     inventory, project, _, candidate = load_contract(contract)
     if not all(dns_label(value) for value in (name, argo_namespace, workload_namespace)) or workload_namespace in {"default", argo_namespace} or workload_namespace.startswith("kube-"):
         raise ValueError("An exact, dedicated workload namespace and valid resource names are required")
@@ -135,16 +140,25 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     if workload_namespace != project_name + "-" + apps[app]["namespace_suffix"]:
         raise ValueError("workload namespace does not belong to app " + app)
     rendered_root = RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
-    if not source_path.startswith(rendered_root):
+    if source_path != rendered_root.rstrip("/") + ("/overlays/" + environment if app == "sample-api" else ""):
         raise ValueError("source path must be the release lock's pre-rendered tree " + rendered_root)
     lock_path, lock_sha256, digest = release_lock(app, environment, project_name, workload_namespace)
 
+    raw = (ROOT / lock_path).read_bytes()
+    lock = json.loads(raw)
+    sc.check(hashlib.sha256(raw).hexdigest() == lock_sha256 and lock["schema"] == apps[app]["schema"]
+             and lock["purpose"] == apps[app]["image_purpose"] and lock["registry"] == projected["registry"]
+             and lock["image"]["ref"].endswith("@" + digest), "LOCK_MISMATCH")
+    sc.assert_application_reference(lock["image"]["ref"], reference=reference, expected_scope=expected_scope,
+                                    purpose=apps[app]["image_purpose"], artifactory_host=artifactory_host)
+    sc.require_trusted_selection(reference, expected_scope=expected_scope)
+    sc.check(projected["trivy"], "SECURITY_SCAN_REQUIRED")
     if app == "sample-api":
         require_apm_materialization = runpy.run_path(
             str(ROOT / "cicd/promotion/release_lock.py")
         )["require_apm_materialization"]
         require_apm_materialization(
-            selection, project=project_name, environment=environment, gitops="eks_argocd_capability",
+            reference["selection"], project=project_name, environment=environment, gitops="eks_argocd_capability",
             appdynamics_route=appdynamics_route, as_of_utc=as_of_utc,
         )
 
@@ -219,16 +233,21 @@ def render_bootstrap(*, psa_version, **workload):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = sc.Parser(allow_abbrev=False, description=__doc__.splitlines()[0])
     for option in ("name", "argo-namespace", "workload-namespace", "server", "repository", "revision", "source-path",
                    "project-name", "environment", "app"):
         parser.add_argument("--" + option, required=True)
+    sc.add_inputs(parser, "expected")
     parser.add_argument("--contract", help="reviewed candidate contract file (while the committed one is BLOCKED)")
     parser.add_argument("--psa-version", help="emit separate Bootstrap and workload manifests")
+    parser.add_argument("--artifactory-host")
     try:
-        options = vars(parser.parse_args())
+        args = parser.parse_args()
+        reference, scope = sc.inputs(args, "expected")
+        options = {k: v for k, v in vars(args).items() if not k.startswith("expected_")}
+        options.update(reference=reference, expected_scope=scope)
         psa_version = options.pop("psa_version")
         output = render(**options) if psa_version is None else render_bootstrap(psa_version=psa_version, **options)
         print(json.dumps(output, indent=2))
-    except ValueError as error:
+    except (ValueError, OSError) as error:
         parser.error(str(error))

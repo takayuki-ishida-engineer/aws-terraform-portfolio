@@ -89,3 +89,9 @@ remain null. Status stays BLOCKED with explicit blockers and activation false.
    paths, ports, QUIC/UDP, TLS certificates, ECH, SNI manipulation and threat
    order. Client-provided SNI cannot prove destination identity. Actual
    cutover, rollback and workload activation need separate authorization.
+
+## Scoped selection candidate (B09B)
+
+Route eligibility uses the complete matching selection and the existing route IDs, source, purpose and domain restrictions. A selected vendor still requires separate approval of its TLS_SNI rules and inspection policy. O23_FIREWALL_READBACK_PENDING remains until effective enforcement is established. No substitute allowlist or NAT fallback is authorized.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

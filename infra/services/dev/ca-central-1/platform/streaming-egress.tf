@@ -32,6 +32,10 @@ variable "streaming_egress_reference" {
       var.streaming_egress_reference.application_node_security_group_id != var.streaming_egress_reference.broker_security_group_id, false)
     error_message = "Require the scoped MSK application boundary and distinct node and broker SGs in the platform VPC."
   }
+  validation {
+    condition = var.streaming_egress_reference == null ? true : try(local.selection_bound && (local.selection_functions.stream_msk), false)
+    error_message = "Require compatible scoped settings for streaming_egress_reference."
+  }
 }
 
 resource "aws_vpc_security_group_egress_rule" "streaming_msk" {

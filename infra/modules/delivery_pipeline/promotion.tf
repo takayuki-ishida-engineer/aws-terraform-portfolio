@@ -18,11 +18,12 @@ variable "promotion" {
   EOT
   type = object({
     source_repository_arns = list(string)
+    source_account_id = optional(string)
     subjects               = list(string)
   })
   default = null
   validation {
-    condition = var.promotion == null || (
+    condition = var.promotion == null ? true : (
       contains(["stg", "prod"], var.expected_scope.environment) &&
       length(var.promotion.source_repository_arns) > 0 &&
       alltrue([for a in var.promotion.source_repository_arns :
@@ -31,6 +32,16 @@ variable "promotion" {
       alltrue([for s in var.promotion.subjects : can(regex("^repo:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:environment:[A-Za-z0-9_.-]+$", s)) && !strcontains(s, "*")])
     )
     error_message = "promotion is for stg (sources: -dev-ecr- repositories) or prod (sources: -stg-ecr- repositories) only, with exact GitHub environment subjects."
+  }
+  validation {
+    condition = var.promotion == null || var.application_registry == null ? true : try(
+      var.application_registry == "amazon_ecr" && can(regex("^[0-9]{12}$",var.promotion.source_account_id)) &&
+      var.promotion.source_account_id != var.expected_scope.account_id &&
+      length(var.promotion.source_repository_arns) == length(var.app_release_purposes) &&
+      toset(var.promotion.source_repository_arns) == toset([for p in var.app_release_purposes :
+        "arn:aws:ecr:${var.expected_scope.region}:${var.promotion.source_account_id}:repository/${trimsuffix(var.name_prefix,"-${var.expected_scope.environment}")}-${local.lower_environment}-ecr-${p}"]),false
+    )
+    error_message = "Require an independent lower account and matching scoped ECR purposes."
   }
 }
 
@@ -130,7 +141,7 @@ resource "aws_iam_role_policy" "promote" {
       {
         Sid      = "StartThisDeployProjectOnly"
         Effect   = "Allow"
-        Action   = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"]
+        Action   = var.application_registry == null ? ["codebuild:StartBuild", "codebuild:BatchGetBuilds"] : ["codebuild:BatchGetBuilds"]
         Resource = [local.project_arn]
       },
     ]

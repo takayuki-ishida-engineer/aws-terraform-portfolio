@@ -58,6 +58,10 @@ variable "ai_search_collection" {
     condition     = var.ai_search_collection == null
     error_message = "M2a draft only. ai_search_collection must remain null pending authorization."
   }
+  validation {
+    condition = var.ai_search_collection == null ? true : try(local.selection_bound && (local.selection_functions.ai_aoss), false)
+    error_message = "Require compatible scoped settings for ai_search_collection."
+  }
 }
 
 locals {

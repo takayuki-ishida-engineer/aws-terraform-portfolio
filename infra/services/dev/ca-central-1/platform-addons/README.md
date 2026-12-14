@@ -42,3 +42,13 @@ Supplemental pools require an explicit release and integer sizes. EKS owns each 
 The optional workload_pki_reference projects BLOCKED security-baseline metadata for the same scope. A null payload cannot bind an issuer. Only the actual subordinate CA ARN may bind AWSPCAClusterIssuer, with a matching compute cluster and configured add-ons. The root stays with CA administration. Dedicated origin-client trust and Istio mesh mTLS remain separate.
 
 M2a remains closed. B10 must authenticate the hierarchy handoff. B10/B11 must independently confirm the cluster, Pod Identity agent, cert-manager/aws-privateca-issuer service account, role and association. The existing issuance grant is restricted to EndEntityCertificate/V1. B11 must check the pinned controller's usage-specific template against that grant and obtain a least-privilege decision for any mismatch. Neither a matching ARN nor a role binding establishes issuance readiness.
+
+## Scoped selection candidate (B09B)
+
+EKS Argo CD requires eks_argocd_capability. Flux owns its own candidate path. Karpenter, native agents and independent AWS service identities retain their existing boundaries. Vault excludes application AWS secret and KMS grants. Database IAM requires the selected db- or cluster- identity and excludes dynamic Vault credentials. ECK shares one cluster across selected logs, SIEM and AI purposes with separate permissions. The Security Lake agent belongs only to Elastic SIEM.
+
+B12 fixtures for both release units must supply independent scope and full selection. Legacy renderer calls cannot emit manifests. Exercise Argo and suspended Flux paths, missing Kustomize, secret exclusivity, explicit DB context and the retained APM gate. B10 owns trusted generation and any approved transition.
+
+The v2 credential catalog fixes placements and keys for one backend. Datadog agent/relay, Dynatrace, New Relic and Splunk Observability follow their respective APM choices. SIEM alone grants no APM credentials. AppDynamics OTIS requires reviewed direct DEV context with explicit UTC time before 2027-04-01T00:00:00Z. OTIG excludes OTIS sync. PagerDuty needs explicit Alertmanager context and pending route ownership. Sumo and SolarWinds have unresolved placements and cannot receive credentials.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

@@ -184,10 +184,14 @@ variable "saas_egress_contract" {
     )
     error_message = "O-23 requires the exact projected TLS_SNI domains and HOME_NET, scoped keys and a strict established drop/alert policy without managed groups."
   }
+  validation {
+    condition = var.saas_egress_contract == null ? true : try(local.selection_bound && (jsonencode(var.saas_egress_contract.selection_reference) == jsonencode(local.selection_v1)), false)
+    error_message = "Require compatible scoped settings for saas_egress_contract."
+  }
 }
 
 locals {
-  saas_egress_selection = var.saas_egress_contract == null ? null : var.saas_egress_contract.selection_reference
+  saas_egress_selection = var.saas_egress_contract == null ? null : local.selection_v1
   saas_egress_base      = var.saas_egress_contract == null ? null : var.saas_egress_contract.network_base
   saas_egress_routes    = var.saas_egress_contract == null ? {} : var.saas_egress_contract.routes
 

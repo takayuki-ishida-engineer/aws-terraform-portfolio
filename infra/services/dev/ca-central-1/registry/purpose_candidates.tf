@@ -16,12 +16,20 @@ variable "new_purposes" {
     condition     = length(var.new_purposes) == 0
     error_message = "New repository purposes require the A6 registration and artifact qualification."
   }
+  validation {
+    condition = length(setintersection(var.new_purposes,local.app_purposes)) == 0 ? true : try(local.selection_bound && local.selection_functions.registry_ecr_app,false)
+    error_message = "Require compatible scoped settings for new_purposes."
+  }
 }
 
 variable "reviewed_image_manifest" {
   description = "Independently reviewed image identity and provenance for the reserved purposes."
   type        = object({ manifest_json = string, manifest_sha256 = string })
   default     = null
+  validation {
+    condition = var.reviewed_image_manifest == null ? true : try(length(setintersection(toset(keys(jsondecode(var.reviewed_image_manifest.manifest_json).images)),local.app_purposes)) == 0 ? true : local.selection_bound && local.selection_functions.registry_ecr_app,false)
+    error_message = "Require compatible scoped settings for reviewed_image_manifest."
+  }
 }
 
 locals {

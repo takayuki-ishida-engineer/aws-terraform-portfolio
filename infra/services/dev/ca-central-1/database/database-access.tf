@@ -125,6 +125,10 @@ variable "database_access" {
     condition     = var.database_access == null
     error_message = "M2a draft only. database_access must remain null pending authorization."
   }
+  validation {
+    condition = var.database_access == null ? true : try(local.selection_bound && (var.database_access.engine == local.selection_v1.or["relational_database"]), false)
+    error_message = "Require compatible scoped settings for database_access."
+  }
 }
 
 module "database_access" {
@@ -167,6 +171,7 @@ locals {
     local.db_request.aurora.backup_retention_days >= 1 && local.db_request.aurora.backup_retention_days <= 35, false)
 
   database_configuration_candidate = local.db_request == null ? null : merge(local.db_request, {
+    engine = local.selection_legacy.database_engine
     subnet_group         = try(module.database_access["candidate"].db_subnet_group_name, null)
     security_group_ids   = try([module.database_access["candidate"].security_group_id], null)
     parameter_group_name = try(module.database_access["candidate"].parameter_group_name, null)

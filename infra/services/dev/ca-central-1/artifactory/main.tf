@@ -38,6 +38,10 @@ variable "artifactory_repositories" {
     condition     = var.artifactory_repositories == null
     error_message = "M2a draft only. artifactory_repositories must remain null pending authorization."
   }
+  validation {
+    condition = var.artifactory_repositories == null ? true : try(local.selection_bound && (local.selection_functions.registry_artifactory_app), false)
+    error_message = "Require compatible scoped settings for artifactory_repositories."
+  }
 }
 
 variable "artifactory_oidc" {
@@ -64,6 +68,10 @@ variable "artifactory_oidc" {
       var.artifactory_oidc.cluster_oidc == null ? true : can(regex("^https://oidc\\.eks\\.ca-central-1\\.amazonaws\\.com/id/[A-F0-9]{32}$", var.artifactory_oidc.cluster_oidc.issuer_url))
     )
     error_message = "The cluster issuer must be an exact ca-central-1 EKS OIDC issuer."
+  }
+  validation {
+    condition = var.artifactory_oidc == null ? true : try(local.selection_bound && (local.selection_functions.registry_artifactory_app && var.artifactory_repositories != null), false)
+    error_message = "Require compatible scoped settings for artifactory_oidc."
   }
 }
 

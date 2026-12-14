@@ -17,7 +17,7 @@
 #   against allowlists first (no ${{ }} expansion inside run scripts).
 # - The Trivy vulnerability report is attested next to the CycloneDX SBOM; the job
 #   verifies its own signature and both attestations with the exact identity.
-# - Concurrency per environment, application and registry; runs queue, never cancel.
+# - Concurrency per environment and application; runs queue, never cancel.
 #
 # Pass 11:
 # - No third-party action and no REQUIRED_SHA_PIN / REQUIRED_VERSION_PIN left. The only
@@ -28,7 +28,7 @@
 # - Applications come from cicd/promotion/apps.json: sample-api (purpose synthetic-app,
 #   context apps/sample-api) and data-workloads (purpose dbt, context images/dbt with
 #   data/dbt copied as project/ and hash-locked wheels; scripts/build-image.sh).
-# - registry input: ecr (default) or artifactory (Technology Selection
+# - registry input: ecr (assertion) or artifactory (Technology Selection
 #   artifact_registry). Artifactory references are
 #   <host>/<project>-<env>-docker-local/<purpose>@sha256:...; push, sign, attest, verify
 #   and promotion work the same way as ECR (cosign stores signatures as OCI artifacts in
@@ -49,7 +49,6 @@ on:
       registry:
         description: "Artifact registry (Technology Selection artifact_registry)"
         required: true
-        default: ecr
         type: choice
         options:
           - ecr
@@ -74,7 +73,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: image-supply-chain-${{ vars.ENVIRONMENT }}-${{ inputs.app }}-${{ inputs.registry }}
+  group: image-supply-chain-${{ inputs.promote_to || vars.ENVIRONMENT }}-${{ inputs.app }}
   cancel-in-progress: false
 
 env:
@@ -85,11 +84,35 @@ jobs:
   static-analysis:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      SCOPED_SELECTION: ${{ vars.TECHNOLOGY_SELECTION_REFERENCE }}
+      SCOPE_PROJECT: ${{ vars.PROJECT }}
+      SCOPE_ENV: ${{ vars.ENVIRONMENT }}
+      SCOPE_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      SCOPE_REGION: ${{ vars.AWS_REGION }}
+      SCOPE_PARTITION: ${{ vars.AWS_PARTITION }}
+      ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
+      SELECTED_APP: ${{ inputs.app }}
+      ASSERT_REGISTRY: ${{ inputs.registry }}
+      REQUEST_TARGET: ${{ inputs.promote_to }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Project scoped application and require future handoff
+        id: selection
+        run: |
+          set -euo pipefail
+          purpose="$(jq -er --arg a "$SELECTED_APP" '.apps[$a].image_purpose' cicd/promotion/apps.json)"
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION")
+          contract=(python3 -I cicd/promotion/selection_contract.py)
+          result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
+          jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
+          [[ "$SCOPE_ENV" == dev ]]
+          "${contract[@]}" require "${scope[@]}"
+          echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
+          echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
       - name: Checkov (Terraform, Kubernetes, Helm; pinned image, no network)
         run: bash cicd/github-actions/scripts/tools.sh run checkov --config-file cicd/checkov/config.yaml
       - name: SonarQube quality gate (pinned SonarScanner image)
@@ -97,11 +120,12 @@ jobs:
         # Cloud or server URL and the analysis token secret are external dependencies.
         # The project and quality gate are applied by cicd/sonarqube/configure_project.py
         # (official Web API; no official Terraform provider exists for SonarQube).
-        if: ${{ vars.SONAR_HOST_URL != '' }}
+        if: ${{ steps.selection.outputs.sonar == 'true' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
         run: |
+          [[ -n "$SONAR_TOKEN" ]] || exit 1
           [[ "${SONAR_HOST_URL}" =~ ^https://[a-z0-9.-]+(:[0-9]+)?/?$ ]] || { echo "SONAR_HOST_URL invalid"; exit 1; }
           bash cicd/github-actions/scripts/tools.sh run sonar-scanner -Dproject.settings=cicd/sonarqube/sonar-project.properties
 
@@ -117,14 +141,37 @@ jobs:
       id-token: write
     outputs:
       image_ref: ${{ steps.push.outputs.ref }}
+    env:
+      SCOPED_SELECTION: ${{ vars.TECHNOLOGY_SELECTION_REFERENCE }}
+      SCOPE_PROJECT: ${{ vars.PROJECT }}
+      SCOPE_ENV: ${{ vars.ENVIRONMENT }}
+      SCOPE_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      SCOPE_REGION: ${{ vars.AWS_REGION }}
+      SCOPE_PARTITION: ${{ vars.AWS_PARTITION }}
+      ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
+      SELECTED_APP: ${{ inputs.app }}
+      ASSERT_REGISTRY: ${{ inputs.registry }}
+      REQUEST_TARGET: ${{ inputs.promote_to }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
+      - name: Project scoped application and require future handoff
+        id: selection
+        run: |
+          set -euo pipefail
+          purpose="$(jq -er --arg a "$SELECTED_APP" '.apps[$a].image_purpose' cicd/promotion/apps.json)"
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION")
+          contract=(python3 -I cicd/promotion/selection_contract.py)
+          result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
+          jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
+          [[ "$SCOPE_ENV" == dev ]]
+          "${contract[@]}" require "${scope[@]}"
+          echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
+          echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
       - name: Validate inputs and repository variables
         env:
           APP: ${{ inputs.app }}
-          REGISTRY_KIND: ${{ inputs.registry }}
           PROJECT: ${{ vars.PROJECT }}
           ENVIRONMENT: ${{ vars.ENVIRONMENT }}
           AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -143,7 +190,6 @@ jobs:
         run: bash cicd/github-actions/scripts/tools.sh install cosign trivy
       - name: Registry credentials (GitHub OIDC; no static keys or tokens)
         env:
-          REGISTRY_KIND: ${{ inputs.registry }}
           ECR_PUBLISH_ROLE_ARN: ${{ vars.ECR_PUBLISH_ROLE_ARN }}
           JFROG_URL: https://${{ vars.ARTIFACTORY_HOST }}
           JFROG_OIDC_PROVIDER: ${{ vars.JFROG_OIDC_PROVIDER }}
@@ -156,7 +202,6 @@ jobs:
           fi
       - name: Registry login (one auth file for docker, cosign and skopeo)
         env:
-          REGISTRY_KIND: ${{ inputs.registry }}
           AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
           ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
         run: |
@@ -177,7 +222,6 @@ jobs:
         id: push
         env:
           APP: ${{ inputs.app }}
-          REGISTRY_KIND: ${{ inputs.registry }}
           PROJECT: ${{ vars.PROJECT }}
           ENVIRONMENT: ${{ vars.ENVIRONMENT }}
           AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -192,7 +236,7 @@ jobs:
           docker tag "candidate:${GITHUB_SHA}" "${repo}:${GITHUB_SHA}"
           docker push "${repo}:${GITHUB_SHA}"
           ref="$(docker inspect --format '{{index .RepoDigests 0}}' "${repo}:${GITHUB_SHA}")"
-          [[ "${ref}" =~ ^${repo}@sha256:[0-9a-f]{64}$ ]] || { echo "pushed reference is not a digest of ${repo}"; exit 1; }
+          [[ "${ref}" =~ ^"${repo}"@sha256:[0-9a-f]{64}$ ]] || { echo "pushed reference is not a digest of ${repo}"; exit 1; }
           # The same reference form is what promote.py and release_lock.py accept.
           python3 -I -c 'import sys; sys.path.insert(0, "cicd/promotion"); import release_lock as r; r.parse_ref(sys.argv[1])' "${ref}"
           echo "ref=${ref}" >> "${GITHUB_OUTPUT}"
@@ -224,15 +268,11 @@ jobs:
             echo "\`${IMAGE_REF}\`"
           } >> "${GITHUB_STEP_SUMMARY}"
       - name: Remove credentials
-        if: ${{ always() }}
+        if: ${{ always() && steps.selection.outcome == 'success' }}
         run: rm -rf "${RUNNER_TEMP}/registry-auth.json" "${RUNNER_TEMP}/docker-config"
 
   deploy:
-    # Starts the VPC-attached CodeBuild project with the image digest (helm mode). The
-    # publish role may only StartBuild/BatchGetBuilds on that one project; cluster
-    # credentials stay inside CodeBuild (EKS access entry scoped to the allowed
-    # namespaces). With Argo CD or Flux selected (gitops_engine), deployment goes through
-    # the release lock instead and this job stays off.
+    # Private verification remains independently gated. Direct Helm is unavailable.
     needs: build-scan-sign
     if: ${{ inputs.deploy }}
     runs-on: ubuntu-24.04
@@ -241,37 +281,36 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      SCOPED_SELECTION: ${{ vars.TECHNOLOGY_SELECTION_REFERENCE }}
+      SCOPE_PROJECT: ${{ vars.PROJECT }}
+      SCOPE_ENV: ${{ vars.ENVIRONMENT }}
+      SCOPE_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      SCOPE_REGION: ${{ vars.AWS_REGION }}
+      SCOPE_PARTITION: ${{ vars.AWS_PARTITION }}
+      ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
+      SELECTED_APP: ${{ inputs.app }}
+      ASSERT_REGISTRY: ${{ inputs.registry }}
+      REQUEST_TARGET: ${{ inputs.promote_to }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
-      - name: AWS credentials (GitHub OIDC)
-        env:
-          ECR_PUBLISH_ROLE_ARN: ${{ vars.ECR_PUBLISH_ROLE_ARN }}
-        run: bash cicd/github-actions/scripts/oidc.sh aws "${ECR_PUBLISH_ROLE_ARN}" image-deploy
-      - name: Start verify/deploy build and wait
-        env:
-          IMAGE_REF: ${{ needs.build-scan-sign.outputs.image_ref }}
-          APP: ${{ inputs.app }}
-          PROJECT: ${{ vars.PROJECT }}
-          PROJECT_NAME: ${{ vars.DEPLOY_PROJECT_NAME }}
+      - name: Project scoped application and require future handoff
+        id: selection
         run: |
-          suffix="$(jq -er --arg a "${APP}" '.apps[$a].namespace_suffix' cicd/promotion/apps.json)"
-          build_id="$(aws codebuild start-build --project-name "${PROJECT_NAME}" \
-            --environment-variables-override \
-              "name=IMAGE_REF,value=${IMAGE_REF},type=PLAINTEXT" \
-              "name=RELEASE_NAMESPACE,value=${PROJECT}-${suffix},type=PLAINTEXT" \
-            --query build.id --output text)"
-          for _ in $(seq 1 100); do
-            status="$(aws codebuild batch-get-builds --ids "${build_id}" --query 'builds[0].buildStatus' --output text)"
-            case "${status}" in
-              SUCCEEDED) exit 0 ;;
-              IN_PROGRESS) sleep 15 ;;
-              *) echo "deploy build ${build_id} ended ${status}"; exit 1 ;;
-            esac
-          done
-          echo "deploy build ${build_id} did not finish in time"
-          exit 1
+          set -euo pipefail
+          purpose="$(jq -er --arg a "$SELECTED_APP" '.apps[$a].image_purpose' cicd/promotion/apps.json)"
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION")
+          contract=(python3 -I cicd/promotion/selection_contract.py)
+          result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
+          jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
+          [[ "$SCOPE_ENV" == dev ]]
+          "${contract[@]}" require "${scope[@]}"
+          echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
+          echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
+      - name: Refuse direct Helm
+        run: exit 1
 
   # Promotion (separate dispatch). Images are built once in DEV; STG and PROD receive
   # the same digest, signature and attestations by copy (cicd/promotion/promote.py).
@@ -288,32 +327,57 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      SCOPED_SELECTION: ${{ vars.TECHNOLOGY_SELECTION_REFERENCE }}
+      SCOPE_PROJECT: ${{ vars.PROJECT }}
+      SCOPE_ENV: ${{ vars.ENVIRONMENT }}
+      SCOPE_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      SCOPE_REGION: ${{ vars.AWS_REGION }}
+      SCOPE_PARTITION: ${{ vars.AWS_PARTITION }}
+      ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
+      SELECTED_APP: ${{ inputs.app }}
+      ASSERT_REGISTRY: ${{ inputs.registry }}
+      REQUEST_TARGET: ${{ inputs.promote_to }}
+      SOURCE_REF: ${{ inputs.promote_from_ref }}
+      SOURCE_SELECTION: ${{ vars.PROMOTE_SOURCE_SELECTION_REFERENCE }}
+      SOURCE_PROJECT: ${{ vars.PROMOTE_SOURCE_PROJECT }}
+      SOURCE_ENV: ${{ vars.PROMOTE_SOURCE_ENVIRONMENT }}
+      SOURCE_ACCOUNT: ${{ vars.PROMOTE_SOURCE_ACCOUNT_ID }}
+      SOURCE_PARTITION: ${{ vars.PROMOTE_SOURCE_PARTITION }}
+      SOURCE_REGION: ${{ vars.PROMOTE_SOURCE_REGION }}
+      SOURCE_HOST: ${{ vars.PROMOTE_SOURCE_REGISTRY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
-      - name: Validate inputs
-        env:
-          SOURCE_REF: ${{ inputs.promote_from_ref }}
-          APP: ${{ inputs.app }}
-          REGISTRY_KIND: ${{ inputs.registry }}
+      - name: Project scoped application and require future handoff
+        id: selection
         run: |
-          python3 -I - "${SOURCE_REF}" "${APP}" "${REGISTRY_KIND}" <<'PY'
-          import json, sys
-          sys.path.insert(0, "cicd/promotion")
-          import release_lock
-          ref, app, kind = sys.argv[1:4]
-          registry, m = release_lock.parse_ref(ref)
-          if registry != kind:
-              sys.exit("promote_from_ref is not a " + kind + " reference")
-          if m["purpose"] != release_lock.app_config(app)["image_purpose"]:
-              sys.exit("promote_from_ref is not an image of " + app)
-          PY
+          set -euo pipefail
+          purpose="$(jq -er --arg a "$SELECTED_APP" '.apps[$a].image_purpose' cicd/promotion/apps.json)"
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION")
+          contract=(python3 -I cicd/promotion/selection_contract.py)
+          result="$("${contract[@]}" project "${scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
+          jq -e '.trivy' <<<"$result" >/dev/null || { echo SECURITY_SCAN_REQUIRED; exit 1; }
+          [[ "$REQUEST_TARGET" == "$SCOPE_ENV" ]]
+          source_scope=(--selection-env SOURCE_SELECTION --project "$SOURCE_PROJECT" --environment "$SOURCE_ENV" --account-id "$SOURCE_ACCOUNT" --region "$SOURCE_REGION" --partition "$SOURCE_PARTITION")
+          previous="$("${contract[@]}" project "${source_scope[@]}" --registry "$ASSERT_REGISTRY" --purpose "$purpose" --artifactory-host "$ARTIFACTORY_HOST")"
+          jq -e '.trivy' <<<"$previous" >/dev/null
+          [[ "$SOURCE_HOST" == "${SOURCE_REF%%/*}" ]]
+          python3 -I cicd/promotion/promote.py --source-ref "$SOURCE_REF" --purpose "$purpose" \
+            --source-selection-env SOURCE_SELECTION --source-project "$SOURCE_PROJECT" --source-environment "$SOURCE_ENV" --source-account-id "$SOURCE_ACCOUNT" --source-region "$SOURCE_REGION" --source-partition "$SOURCE_PARTITION" \
+            --target-selection-env SCOPED_SELECTION --target-project "$SCOPE_PROJECT" --target-environment "$SCOPE_ENV" --target-account-id "$SCOPE_ACCOUNT" --target-region "$SCOPE_REGION" --target-partition "$SCOPE_PARTITION" \
+            --artifactory-host "$ARTIFACTORY_HOST" --signature-identity "$SIGNER_IDENTITY" >/dev/null
+          denied=0
+          "${contract[@]}" require "${source_scope[@]}" || denied=1
+          "${contract[@]}" require "${scope[@]}" || denied=1
+          [[ "$denied" == 0 ]]
+          echo "REGISTRY_KIND=$(jq -er .registry <<<"$result")" >> "$GITHUB_ENV"
+          echo "sonar=$(jq -r .sonarqube <<<"$result")" >> "$GITHUB_OUTPUT"
       - name: Install Cosign (image digest from cicd/tool-images.lock.json)
         run: bash cicd/github-actions/scripts/tools.sh install cosign
       - name: Credentials and registry login (source and target)
         env:
-          REGISTRY_KIND: ${{ inputs.registry }}
           ECR_PROMOTE_ROLE_ARN: ${{ vars.ECR_PROMOTE_ROLE_ARN }}
           SOURCE_REGISTRY: ${{ vars.PROMOTE_SOURCE_REGISTRY }}
           AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -328,7 +392,6 @@ jobs:
           fi
       - name: Registry login (source and target in one auth file)
         env:
-          REGISTRY_KIND: ${{ inputs.registry }}
           SOURCE_REGISTRY: ${{ vars.PROMOTE_SOURCE_REGISTRY }}
           AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
           ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
@@ -349,17 +412,16 @@ jobs:
           TARGET_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
           PROJECT: ${{ vars.PROJECT }}
         run: |
-          python3 -I cicd/promotion/promote.py --execute \
-            --source-ref "${SOURCE_REF}" \
-            --target-environment "${TARGET_ENVIRONMENT}" \
-            --target-account-id "${TARGET_ACCOUNT_ID}" \
-            --project "${PROJECT}" \
-            --signature-identity "${SIGNER_IDENTITY}" > promotion.json
+          purpose="$(jq -er --arg a "$SELECTED_APP" '.apps[$a].image_purpose' cicd/promotion/apps.json)"
+          python3 -I cicd/promotion/promote.py --source-ref "$SOURCE_REF" --purpose "$purpose" \
+            --source-selection-env SOURCE_SELECTION --source-project "$SOURCE_PROJECT" --source-environment "$SOURCE_ENV" --source-account-id "$SOURCE_ACCOUNT" --source-region "$SOURCE_REGION" --source-partition "$SOURCE_PARTITION" \
+            --target-selection-env SCOPED_SELECTION --target-project "$SCOPE_PROJECT" --target-environment "$SCOPE_ENV" --target-account-id "$SCOPE_ACCOUNT" --target-region "$SCOPE_REGION" --target-partition "$SCOPE_PARTITION" \
+            --artifactory-host "$ARTIFACTORY_HOST" --signature-identity "$SIGNER_IDENTITY" --execute > promotion.json
           echo "ref=$(jq -er .target promotion.json)" >> "${GITHUB_OUTPUT}"
           {
             echo "### Promoted image (input for the release-lock workflow)"
             echo "\`$(jq -er .target promotion.json)\`"
           } >> "${GITHUB_STEP_SUMMARY}"
       - name: Remove credentials
-        if: ${{ always() }}
+        if: ${{ always() && steps.selection.outcome == 'success' }}
         run: rm -rf "${RUNNER_TEMP}/registry-auth.json" "${RUNNER_TEMP}/docker-config"

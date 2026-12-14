@@ -25,12 +25,14 @@ platform owner, never by a tenant reconciler) and no workload items. Nothing is 
 or contacted here.
 """
 
-import argparse
+import sys
 import json
 from pathlib import Path
 import runpy
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "cicd/promotion"))
+import selection_contract as sc
 PARAMETERS = ROOT / "kubernetes/gitops/flux/tenancy.parameters.json"
 FLUX_NAMESPACE = "flux-system"
 
@@ -54,7 +56,12 @@ def rules_for(kinds, verbs):
             for group, resources in sorted(groups.items())]
 
 
-def render(*, project_name, contract=None, parameters=None):
+def render(*, project_name, contract=None, parameters=None, reference=None, expected_scope=None):
+    projection = sc.project_selection(reference, expected_scope=expected_scope)
+    sc.check(project_name == expected_scope["project"] and projection["gitops"] == "flux_cd",
+             "FLUX_SCOPE_REQUIRED")
+    sc.require_trusted_selection(reference, expected_scope=expected_scope)
+    sc.check(projection["kustomize"], "KUSTOMIZE_REQUIRED")
     if not workloads["dns_label"](project_name or ""):
         raise ValueError("project_name must be a DNS label")
     inventory, project, _, candidate = workloads["load_contract"](contract)
@@ -114,12 +121,14 @@ def render(*, project_name, contract=None, parameters=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = sc.Parser(allow_abbrev=False, description=__doc__.splitlines()[0])
     parser.add_argument("--project-name", required=True)
+    sc.add_inputs(parser, "expected")
     parser.add_argument("--contract", help="reviewed candidate contract file (while the committed one is BLOCKED)")
     parser.add_argument("--parameters", help="tenancy parameters (default kubernetes/gitops/flux/tenancy.parameters.json)")
     try:
         args = parser.parse_args()
-        print(json.dumps(render(project_name=args.project_name, contract=args.contract, parameters=args.parameters), indent=2))
-    except ValueError as error:
+        reference, scope = sc.inputs(args, "expected")
+        print(json.dumps(render(reference=reference, expected_scope=scope, project_name=args.project_name, contract=args.contract, parameters=args.parameters), indent=2))
+    except (ValueError, OSError) as error:
         parser.error(str(error))

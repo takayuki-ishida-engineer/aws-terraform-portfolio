@@ -67,3 +67,13 @@ controller; choose one mode per environment.
   until then.
 
 Mock test (not run): `tests/delivery_pipeline_mock.tftest.hcl`.
+
+## Scoped selection candidate (B09B)
+
+A null application_registry preserves standalone legacy fixtures. Scoped amazon_ecr and jfrog_artifactory require explicit app_release_purposes (synthetic-app or dbt), exact repositories, private networking and GitOps. ECR promotion needs the independent lower account and exact source repositories. Artifactory excludes application ECR authorization, publishing, promotion and release verification roles. Its existing role exposes only github_codebuild_readback_role_arn for bounded build and log reads. Mirror and service artifacts remain independent.
+
+Scoped roles cannot StartBuild. Caller checks cannot prevent buildspec, image or environment overrides. B11 owns override-safe invocation, authentication, effective permissions and outstanding pins. Private verification remains gated. Direct Helm is refused.
+
+B12 fixtures should distinguish legacy pure plans from guarded execution, supply both promotion scopes and check both attestations, incompatible history and registry changes. Both release units need full scope even for dbt. Argo consumes the selected rendered tree. Suspended Flux additionally consumes the substitutions ConfigMap. B10 owns trusted receipt, generation and old-tree transitions. No writer or workflow activation is authorized.
+
+The calling root retains the M2a null gate. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

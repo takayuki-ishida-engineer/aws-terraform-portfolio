@@ -363,3 +363,9 @@ The warehouse root owns any EMR rule. Existing node HTTPS rules can overlap
 these pairs, so the pairs cannot establish exclusive egress. B09/B10 selection
 and handoff, TLS, mesh and Kubernetes NetworkPolicy checks remain pending.
 The blocked output adds no rule at null and leaves historical counts unchanged.
+
+## Scoped selection candidate (B09B)
+
+Compare database egress with the selected engine and managed streaming with amazon_msk. Only ai-vector requires the AI OpenSearch Serverless choice. The a4-data and warehouse paths stay independent. Expected scope comes from platform configuration. These constraints activate no route, public endpoint or NAT fallback.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

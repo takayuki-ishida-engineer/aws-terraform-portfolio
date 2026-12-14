@@ -40,7 +40,7 @@ image purpose, directories, settings and substitutions ConfigMap come from
 cicd/promotion/apps.json. Locks of different applications never validate against each
 other, and a lock whose schema or purpose belongs to another application is refused.
 """
-import argparse
+import runpy
 import datetime
 import json
 import re
@@ -48,6 +48,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import selection_contract as sc
 import promote  # noqa: E402
 
 APPS_FILE = Path(__file__).resolve().parent / "apps.json"
@@ -280,11 +281,26 @@ def check_paths(environment, paths, lock_dir=None, app=DEFAULT_APP):
     return sorted(refused)
 
 
-def settings_for(environment, settings, database, app=DEFAULT_APP):
+def settings_for(environment, settings, database, app=DEFAULT_APP, *, reference=None, expected_scope=None):
     config = app_config(app)
     if database and not config["settings_database"]:
         raise ReleaseError("database_flag_not_supported_for_app")
     required = tuple(config["settings_required"]) + (tuple(config["settings_database"]) if database else ())
+    if reference is not None or expected_scope is not None:
+        v = sc.validate_selection_reference(reference, expected_scope=expected_scope)["selection"]
+        sc.check(type(database) is bool and environment == expected_scope["environment"]
+                 and settings.get("project") == expected_scope["project"], "SETTINGS_SCOPE")
+        required = set(required)
+        if app == DEFAULT_APP:
+            if v["or"]["secrets_management"] == "hashicorp_vault":
+                required.remove("app_secret_arn")
+            if not v["and"]["prometheus_collector"]:
+                required -= {"prometheus_release", "prometheus_namespace"}
+            if database and v["optional"]["vault_dynamic_credentials"]:
+                required.remove("db_user")
+        else:
+            sc.check(settings.get("aws_region") == expected_scope["region"], "SETTINGS_REGION")
+        sc.check(set(settings) <= required | {"environment"}, "UNSELECTED_SETTINGS")
     missing = [k for k in required if not settings.get(k)]
     if missing:
         raise ReleaseError("settings_missing:" + ",".join(missing))
@@ -467,11 +483,113 @@ def require_apm_materialization(selection, *, project, environment, gitops, appd
     raise ReleaseError("apm_trusted_handoff_not_implemented")
 
 
-def mapping(lock, settings, database, *, selection=None, gitops=None, appdynamics_route=None, as_of_utc=None):
+def component_paths(app, v, database):
+    sc.check(type(database) is bool and (not database or app == DEFAULT_APP), "DATABASE_CONTEXT")
+    if app != DEFAULT_APP:
+        return []
+    parts = ["secrets-aws" if v["or"]["secrets_management"] == "aws_secrets_manager" else "secrets-vault"]
+    if v["and"]["prometheus_collector"]:
+        parts.append("metrics")
+    parts.append("tracing")
+    if database:
+        parts.append("database-vault" if v["optional"]["vault_dynamic_credentials"] else "database-iam")
+    return ["components/" + part for part in parts]
+
+
+def project_application(app, *, reference, expected_scope, database=False, settings=None,
+                        route_context=None, route_contract=None):
+    config = app_config(app)
+    result = sc.project_selection(reference, expected_scope=expected_scope)
+    blockers = set(result["blockers"])
+    v = reference["selection"]
+    choices = v["or"]
+    env = expected_scope["environment"]
+    context = {} if route_context is None else route_context
+    sc.check(type(context) is dict, "ROUTE_CONTEXT")
+    components = component_paths(app, v, database)
+    tree = config["release_dir"] + "/rendered/" + env
+    result.update(app=app, purpose=config["image_purpose"], components=components,
+                  path=tree + ("/overlays/" + env if app == DEFAULT_APP else ""),
+                  substitutions_path=config["release_dir"] + "/generated/" + env
+                  if result["gitops"] == "flux_cd" else None,
+                  sources=["base", *components, "overlays/" + env] if app == DEFAULT_APP
+                  else ["dbt-cronjob.template.yaml"])
+    if settings is None:
+        blockers.add("SETTINGS_REQUIRED")
+    else:
+        try:
+            settings_for(env, settings, database, app, reference=reference, expected_scope=expected_scope)
+        except ReleaseError as error:
+            if not str(error).startswith("settings_missing:"):
+                raise
+            blockers.add("SETTINGS_REQUIRED")
+    if app == DEFAULT_APP and not result["kustomize"]:
+        blockers.update(("KUSTOMIZE_REQUIRED", "O05_PENDING"))
+    if choices["apm"] not in ("cloudwatch_application_signals", "datadog"):
+        blockers.add("LEGACY_PROFILE_UNSUPPORTED")
+    if choices["apm"] != "cloudwatch_application_signals" or choices["siem"] != "unselected":
+        blockers.add("O23_ROUTE_CONTEXT_REQUIRED")
+    base = ROOT / "kubernetes/gitops/alternatives"
+    delivery = base / "credential-delivery"
+    resolvers = {
+        "delivery": lambda: runpy.run_path(str(delivery / "resolve_delivery.py"))["resolve_delivery"](
+            selection=v, scope=expected_scope, route_context=context,
+            catalog=json.loads((delivery / "vendor-csi-sync.parameters.json").read_text())),
+        "elastic": lambda: runpy.run_path(str(base / "eck/resolve_elastic.py"))["resolve_elastic"](
+            selection=v, scope=expected_scope),
+    }
+    if app == DEFAULT_APP:
+        resolvers["apm"] = lambda: resolve_apm_candidate(
+            v, project=expected_scope["project"], environment=env, gitops=result["gitops"],
+            appdynamics_route=context.get("appdynamics_route"), as_of_utc=context.get("as_of_utc"))
+    if route_contract is not None:
+        resolvers["streaming"] = lambda: runpy.run_path(
+            str(base / "strimzi/resolve_streaming.py"))["resolve_streaming"](
+                selection=v, scope=expected_scope, route_contract=route_contract)
+    elif choices["event_streaming"] == "self_managed_kafka":
+        blockers.add("STREAMING_ROUTE_REQUIRED")
+        result["streaming"] = {"status": "BLOCKED_CONTEXT"}
+    for name, resolve in resolvers.items():
+        try:
+            result[name] = resolve()
+            blockers.update(result[name]["blockers"])
+        except (ValueError, OSError, KeyError, TypeError):
+            result[name] = {"status": "BLOCKED_CONTEXT"}
+            blockers.add(name.upper() + "_BLOCKED_CONTEXT")
+    result["blockers"] = sorted(blockers)
+    return result
+
+
+def scoped_lock(lock, app, reference, expected_scope, artifactory_host):
+    env = expected_scope["environment"]
+    registry = sc.project_selection(reference, expected_scope=expected_scope)["registry"]
+    sc.check(not validate_one(lock, env, app), "INVALID_LOCK")
+    entries = list(lock["history"])
+    if lock["image"]:
+        entries.append(lock["image"])
+    if entries:
+        sc.check(lock["registry"] == registry and lock["image"], "REGISTRY_TRANSITION_REQUIRED")
+    for item in entries:
+        sc.assert_application_reference(item["ref"], reference=reference, expected_scope=expected_scope,
+                                        purpose=app_config(app)["image_purpose"], artifactory_host=artifactory_host)
+        sc.check(item["ref"].endswith("@" + item["digest"]), "DIGEST_MISMATCH")
+
+
+def mapping(lock, settings, database, *, reference=None, expected_scope=None, artifactory_host=None,
+            route_context=None):
+    selection = sc.validate_selection_reference(reference, expected_scope=expected_scope)["selection"]
+    gitops = selection["or"]["gitops"]
+    appdynamics_route = (route_context or {}).get("appdynamics_route")
+    as_of_utc = (route_context or {}).get("as_of_utc")
+    scoped_lock(lock, app_of(lock), reference, expected_scope, artifactory_host)
+    sc.require_trusted_selection(reference, expected_scope=expected_scope)
+    sc.check(selection["and"]["trivy"], "SECURITY_SCAN_REQUIRED")
+    if gitops == "flux_cd" or app_of(lock) == DEFAULT_APP:
+        sc.check(selection["and"]["kustomize"], "KUSTOMIZE_REQUIRED")
     if not lock.get("image"):
         raise ReleaseError("not_released")
     app = app_of(lock)
-    reviewed = settings_for(lock["environment"], settings, database, app)
+    reviewed = settings_for(lock["environment"], settings, database, app, reference=reference, expected_scope=expected_scope)
     if app == DEFAULT_APP:
         reserved = {
             "apm", "route", "trace_route", "java_injection", "instrumentation_owner",
@@ -497,8 +615,9 @@ def configmap_name(lock, values):
     return app_config(app_of(lock))["substitutions_configmap"].replace("${project}", values["project"])
 
 
-def substitutions(lock, settings, database):
-    values = mapping(lock, settings, database)
+def substitutions(lock, settings, database, **context):
+    values = mapping(lock, settings, database, **context)
+    sc.check(context["reference"]["selection"]["or"]["gitops"] == "flux_cd", "FLUX_REQUIRED")
     lines = ["# Generated by cicd/promotion/release_lock.py from releases/{}.json; do not edit.".format(lock["environment"]),
              "apiVersion: v1", "kind: ConfigMap", "metadata:",
              '  name: "{}"'.format(configmap_name(lock, values)), "  namespace: flux-system",
@@ -525,14 +644,15 @@ def overlay_components(app_dir, environment):
     return re.findall(r"^\s*-\s*\.\./\.\./(components/[a-z0-9-]+)\s*$", text, re.M)
 
 
-def generate(lock, settings, database, out_dir):
+def generate(lock, settings, database, out_dir, **context):
     """Write the Flux release tree <release_dir>/generated/<env>/ (pass 11).
 
     kustomization.yaml lists only substitutions.yaml, so the "<project>-<app>-release"
     Kustomization applies exactly one ConfigMap in flux-system. It is regenerated in the
     same release pull request as the lock and the Argo CD rendered tree.
     """
-    text = substitutions(lock, settings, database)
+    text = substitutions(lock, settings, database, **context)
+    require_output(lock, out_dir, "generated")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "substitutions.yaml").write_text(text)
@@ -542,35 +662,74 @@ def generate(lock, settings, database, out_dir):
     return ["kustomization.yaml", "substitutions.yaml"]
 
 
-def render_templates(app_dir, values, out_dir):
-    """Data workloads (pass 11): every *.template.yaml of the app directory, substituted."""
-    written = []
-    for path in sorted(Path(app_dir).glob("*.template.yaml")):
-        target = Path(out_dir) / path.name.replace(".template.yaml", ".yaml")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(substitute(path.read_text(), values))
-        written.append(target.name)
-    if not written:
-        raise ReleaseError("no_templates")
-    return written
+def require_output(lock, out_dir, kind):
+    allowed = ROOT / app_config(app_of(lock))["release_dir"] / kind / lock["environment"]
+    sc.check(Path(out_dir).resolve() == allowed, "OUTPUT_PATH_REFUSED")
 
 
-def render(app_dir, lock, settings, database, out_dir):
-    """Write base, the overlay's components and overlays/<env> with every ${key} substituted."""
-    values = mapping(lock, settings, database)
-    if app_config(app_of(lock))["render"] == "templates":
-        return render_templates(app_dir, values, out_dir)
+def render_templates(app_dir, values, out_dir, *, reference=None, expected_scope=None):
+    sc.require_trusted_selection(reference, expected_scope=expected_scope)
+    config = app_config("data-workloads")
+    sc.check(Path(app_dir).resolve() == ROOT / config["app_dir"] and
+             Path(out_dir).resolve() == ROOT / config["release_dir"] / "rendered" / expected_scope["environment"],
+             "DATA_PATH_REFUSED")
+    path = Path(app_dir) / "dbt-cronjob.template.yaml"
+    target = Path(out_dir) / "dbt-cronjob.yaml"
+    content = substitute(path.read_text(), values)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content)
+    (target.parent / "kustomization.yaml").write_text(
+        "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - dbt-cronjob.yaml\n")
+    return [target.name, "kustomization.yaml"]
+
+
+def check_transition(app, reference, expected_scope, database):
+    env = expected_scope["environment"]
+    config = app_config(app)
+    root = ROOT / config["release_dir"]
+    rendered, generated = root / "rendered" / env, root / "generated" / env
+    v = reference["selection"]
+    flux = v["or"]["gitops"] == "flux_cd"
+    parts = component_paths(app, v, database)
+    if rendered.exists() or generated.exists():
+        sc.check(rendered.is_dir() and generated.exists() == flux, "GITOPS_TRANSITION_REQUIRED")
+        if flux:
+            sc.check({p.name for p in generated.iterdir()} == {"kustomization.yaml", "substitutions.yaml"},
+                     "STALE_SUBSTITUTIONS")
+        expected = {"dbt-cronjob.yaml", "kustomization.yaml"}
+        if app == DEFAULT_APP:
+            sc.check(overlay_components(rendered, env) == parts, "COMPONENT_TRANSITION_REQUIRED")
+            source = ROOT / config["app_dir"]
+            expected = {str(path.relative_to(source)) for part in ("base", *parts, "overlays/" + env)
+                        for path in (source / part).rglob("*") if path.is_file() and path.suffix in (".yaml", ".yml")}
+        sc.check({str(p.relative_to(rendered)) for p in rendered.rglob("*") if p.is_file()} == expected,
+                 "STALE_RENDERED_TREE")
+
+
+def render(app_dir, lock, settings, database, out_dir, **context):
+    values = mapping(lock, settings, database, **context)
+    app, env = app_of(lock), lock["environment"]
+    reference, scope = context["reference"], context["expected_scope"]
+    require_output(lock, out_dir, "rendered")
+    check_transition(app, reference, scope, database)
     app_dir, out_dir = Path(app_dir), Path(out_dir)
-    components = overlay_components(app_dir, lock["environment"])
-    if database != ("components/database-iam" in components):
-        raise ReleaseError("database_flag_does_not_match_overlay")
+    sc.check(app_dir.resolve() == ROOT / app_config(app)["app_dir"], "APP_PATH_REFUSED")
+    if app_config(app)["render"] == "templates":
+        return render_templates(app_dir, values, out_dir, reference=reference, expected_scope=scope)
+    components = component_paths(app, reference["selection"], database)
     written = []
-    for part in ("base", *components, "overlays/" + lock["environment"]):
+    for part in ("base", *components, "overlays/" + env):
+        sc.check((app_dir / part).is_dir(), "MISSING_COMPONENT")
         for path in sorted((app_dir / part).rglob("*")):
             if path.is_file() and path.suffix in (".yaml", ".yml"):
                 target = out_dir / path.relative_to(app_dir)
+                content = path.read_text()
+                if part == "overlays/" + env and path.name == "kustomization.yaml":
+                    membership = "components:\n" + "".join("  - ../../" + name + "\n" for name in components)
+                    content, count = re.subn(r"(?m)^components:\n(?:[ \t].*\n|\n)*", membership, content)
+                    sc.check(count == 1, "OVERLAY_COMPONENTS_REQUIRED")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(substitute(path.read_text(), values))
+                target.write_text(substitute(content, values))
                 written.append(str(target.relative_to(out_dir)))
     return written
 
@@ -580,72 +739,105 @@ def load_locks(lock_dir):
             if (Path(lock_dir) / (e + ".json")).is_file()}
 
 
+def candidate_change(locks, action, *, app, reference, expected_scope, artifactory_host=None,
+                     image_ref=None, digest=None, source=None, database=False):
+    env = expected_scope["environment"]
+    sc.validate_selection_reference(reference, expected_scope=expected_scope)
+    sc.check(not validate(locks, app), "INVALID_RELEASE_CHAIN")
+    scoped_lock(locks[env], app, reference, expected_scope, artifactory_host)
+    check_transition(app, reference, expected_scope, database)
+    if action == "record":
+        sc.assert_application_reference(image_ref, reference=reference, expected_scope=expected_scope,
+                                        purpose=app_config(app)["image_purpose"], artifactory_host=artifactory_host)
+        new = record(locks, env, image_ref, source if env == "dev" else None, app=app)
+    else:
+        sc.check(action == "rollback", "INVALID_ACTION")
+        new = rollback(locks, env, digest, app=app)
+    scoped_lock(new, app, reference, expected_scope, artifactory_host)
+    sc.check(not validate({**locks, env: new}, app), "INVALID_RELEASE_CHAIN")
+    return new
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = sc.Parser(allow_abbrev=False)
     parser.add_argument("--app", default=DEFAULT_APP, choices=sorted(APPS))
-    parser.add_argument("--lock-dir", default=None, help="defaults to the application's release_dir")
+    parser.add_argument("--lock-dir")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("validate")
-    rec = sub.add_parser("record")
-    rec.add_argument("--environment", required=True, choices=ENVIRONMENTS)
-    rec.add_argument("--image-ref", required=True)
-    rec.add_argument("--git-commit")
-    rec.add_argument("--signature-identity")
-    rb = sub.add_parser("rollback")
-    rb.add_argument("--environment", required=True, choices=ENVIRONMENTS)
-    rb.add_argument("--digest", required=True)
     cp = sub.add_parser("check-paths")
     cp.add_argument("--environment", required=True, choices=ENVIRONMENTS)
-    cp.add_argument("paths", nargs="*", help="changed repository paths (git diff --name-only)")
-    for name in ("substitutions", "render", "generate"):
-        cmd = sub.add_parser(name)
-        cmd.add_argument("--environment", required=True, choices=ENVIRONMENTS)
-        cmd.add_argument("--settings", required=True, help="reviewed non-secret settings JSON (settings.example.json)")
-        cmd.add_argument("--database", action="store_true", help="overlay includes components/database-iam")
+    cp.add_argument("paths", nargs="*")
+    for name in ("project", "candidate", "record", "rollback", "substitutions", "render", "generate"):
+        cmd = sub.add_parser(name, allow_abbrev=False)
+        sc.add_inputs(cmd)
+        cmd.add_argument("--artifactory-host")
+        cmd.add_argument("--database", action="store_true")
+        cmd.add_argument("--route-context")
+        cmd.add_argument("--route-contract")
+        cmd.add_argument("--settings", required=name in ("render", "generate", "substitutions"))
+        if name == "candidate":
+            cmd.add_argument("--action", choices=("record", "rollback"), required=True)
+        if name in ("record", "candidate"):
+            cmd.add_argument("--image-ref", required=name == "record")
+            cmd.add_argument("--git-commit")
+            cmd.add_argument("--signature-identity")
+        if name in ("rollback", "candidate"):
+            cmd.add_argument("--digest", required=name == "rollback")
         if name == "render":
-            cmd.add_argument("--app-dir", default=None, help="defaults to the application's app_dir")
+            cmd.add_argument("--app-dir")
         if name in ("render", "generate"):
             cmd.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     try:
-        config = app_config(args.app)
-        args.lock_dir = args.lock_dir or config["release_dir"]
-        locks = load_locks(args.lock_dir)
-        for environment, lock in locks.items():
-            if lock.get("schema") != config["schema"]:
-                raise ReleaseError(environment + ":lock_belongs_to_another_application")
-        if args.command == "validate":
-            errors = validate(locks, args.app)
-            print(json.dumps({"errors": errors}, indent=2))
-            return 1 if errors else 0
-        if args.command == "record":
-            source = None
-            if args.environment == "dev":
-                source = {"git_commit": args.git_commit or "", "signature_identity": args.signature_identity or ""}
-            new = record(locks, args.environment, args.image_ref, source, app=args.app)
-            (Path(args.lock_dir) / (args.environment + ".json")).write_text(json.dumps(new, indent=2) + "\n")
-            print(json.dumps(new, indent=2))
-            return 0
-        if args.command == "rollback":
-            new = rollback(locks, args.environment, args.digest, app=args.app)
-            (Path(args.lock_dir) / (args.environment + ".json")).write_text(json.dumps(new, indent=2) + "\n")
-            print(json.dumps(new, indent=2))
-            return 0
-        if args.command == "check-paths":
-            refused = check_paths(args.environment, args.paths, args.lock_dir, args.app)
+        app, command = args.app, args.command
+        config = app_config(app)
+        directory = Path(args.lock_dir or config["release_dir"])
+        if command == "check-paths":
+            refused = check_paths(args.environment, args.paths, str(directory), app)
             print(json.dumps({"refused": refused}, indent=2))
             return 1 if refused or not args.paths else 0
-        settings = json.loads(Path(args.settings).read_text())
+        if command == "validate":
+            errors = validate(load_locks(directory), app)
+            print(json.dumps({"errors": errors}, indent=2))
+            return 1 if errors else 0
+        reference, scope = sc.inputs(args)
+        sc.check(directory.resolve() == ROOT / config["release_dir"], "LOCK_PATH_REFUSED")
+        settings = json.loads(Path(args.settings).read_text()) if args.settings else None
+        route = json.loads(Path(args.route_context).read_text()) if args.route_context else None
+        contract = json.loads(Path(args.route_contract).read_text()) if args.route_contract else None
+        context = dict(reference=reference, expected_scope=scope, artifactory_host=args.artifactory_host)
+        projection = project_application(app, reference=reference, expected_scope=scope, settings=settings,
+                                         database=args.database, route_context=route, route_contract=contract)
+        if command == "project":
+            print(json.dumps(projection, sort_keys=True))
+            return 0
+        locks = load_locks(directory)
+        if command in ("candidate", "record", "rollback"):
+            new = candidate_change(locks, getattr(args, "action", command), app=app, database=args.database,
+                                   image_ref=getattr(args, "image_ref", None), digest=getattr(args, "digest", None),
+                                   source={"git_commit": getattr(args, "git_commit", None) or "",
+                                           "signature_identity": getattr(args, "signature_identity", None) or ""},
+                                   **context)
+            if command == "candidate":
+                print(json.dumps(dict(projection, ref=new["image"]["ref"], digest=new["image"]["digest"]),
+                                 sort_keys=True))
+                return 0
+            sc.require_trusted_selection(reference, expected_scope=scope)
+            sc.check(projection["activation_permitted"], "RELEASE_BLOCKED")
+            (directory / (args.environment + ".json")).write_text(json.dumps(new, indent=2) + "\n")
+            return 0
         lock = locks[args.environment]
-        if args.command == "substitutions":
-            sys.stdout.write(substitutions(lock, settings, args.database))
-        elif args.command == "generate":
-            print(json.dumps(generate(lock, settings, args.database, args.out), indent=2))
+        context["route_context"] = route
+        if command == "substitutions":
+            sys.stdout.write(substitutions(lock, settings, args.database, **context))
+        elif command == "generate":
+            print(json.dumps(generate(lock, settings, args.database, args.out, **context)))
         else:
-            print(json.dumps(render(args.app_dir or config["app_dir"], lock, settings, args.database, args.out), indent=2))
+            print(json.dumps(render(args.app_dir or config["app_dir"], lock, settings, args.database,
+                                    args.out, **context)))
         return 0
-    except (ReleaseError, KeyError) as error:
-        print("Stopped: " + str(error), file=sys.stderr)
+    except (ValueError, KeyError, TypeError, OSError, AttributeError):
+        print("RELEASE_REFUSED", file=sys.stderr)
         return 2
 
 

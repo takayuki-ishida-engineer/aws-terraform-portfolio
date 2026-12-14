@@ -34,6 +34,10 @@
         {
           "condition": "${var.configuration == null ? true : try(local.db_request.backup_mode != \"continuous\", false)}",
           "error_message": "Continuous backup ownership and retention remain blocked pending B08G and Owner approval."
+        },
+        {
+          "condition": "${try(var.configuration.rds_postgres,null) == null ? true : try(local.selection_bound && var.configuration.rds_postgres.engine == local.selection_legacy.database_engine,false)}",
+          "error_message": "Require compatible scoped settings for rds_postgres."
         }
       ]
     }

@@ -82,3 +82,11 @@ The nested map remains behind the M2a null gate. The DEV root fixes namespace
 and sync name for each supported purpose. Trusted selection and same-scope
 producer evidence must precede rendering. Backend changes require separate
 retirement and continuity approval.
+
+## Scoped selection candidate (B09B)
+
+Supply selection_account_id independently (12 digits) alongside project, environment, aws and ca-central-1. Vault platform configuration requires hashicorp_vault. Dynamic credentials require separate mount and subsequent connection/role settings with the mount enabled. Missing phase inputs remain INPUT_REQUIRED. Existing service AWS credential requirements remain independent. IAM database login cannot substitute for the dynamic path. Lease handling, rotation and SQL grants remain separate decisions.
+
+The v2 credential catalog fixes placements and keys for one backend. Datadog agent/relay, Dynatrace, New Relic and Splunk Observability follow their respective APM choices. SIEM alone grants no APM credentials. AppDynamics OTIS requires reviewed direct DEV context with explicit UTC time before 2027-04-01T00:00:00Z. OTIG excludes OTIS sync. PagerDuty needs explicit Alertmanager context and pending route ownership. Sumo and SolarWinds have unresolved placements and cannot receive credentials.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

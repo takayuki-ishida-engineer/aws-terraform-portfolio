@@ -40,3 +40,9 @@ The AWS root accepts only the exact ca-central-1 EKS issuer format with a
 explicitly. Confirm the authorized cluster, issuer discovery, JWKS and
 exact claims before activation. The generic module's URL validation cannot
 authorize an arbitrary issuer here.
+
+## Scoped selection candidate (B09B)
+
+Supply selection_account_id independently (12 digits) alongside project, environment, aws and ca-central-1. No provider lookup supplies the expected account. Only jfrog_artifactory permits application repository settings. OIDC also requires those settings. Platform mirrors stay on ECR. No credentials, repository provisioning or migration are authorized.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

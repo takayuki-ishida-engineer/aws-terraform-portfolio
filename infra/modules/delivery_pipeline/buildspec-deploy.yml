@@ -46,7 +46,17 @@ phases:
         allowed=false
         IFS=',' read -ra prefixes <<< "${ALLOWED_REPOSITORY_PREFIXES}"
         for p in "${prefixes[@]}"; do
-          [[ "${IMAGE_REF}" == "${p}"* ]] && [[ "${IMAGE_REF}" =~ @sha256:[0-9a-f]{64}$ ]] && allowed=true
+          if [[ -n "${APPLICATION_REGISTRY:-}" ]]; then
+            [[ "$DEPLOY_MODE" == gitops && "$p" == *"@sha256:" ]] || exit 1
+            case "$APPLICATION_REGISTRY" in
+              amazon_ecr) [[ "$p" == *".dkr.ecr."*".amazonaws.com/"* ]] || exit 1 ;;
+              jfrog_artifactory) [[ "$p" == "${ARTIFACTORY_HOST:?}/"* ]] || exit 1 ;;
+              *) exit 1 ;;
+            esac
+            [[ "$IMAGE_REF" == "$p"* && "${IMAGE_REF#"$p"}" =~ ^[0-9a-f]{64}$ ]] && allowed=true
+          else
+            [[ "${IMAGE_REF}" == "${p}"* ]] && [[ "${IMAGE_REF}" =~ @sha256:[0-9a-f]{64}$ ]] && allowed=true
+          fi
         done
         [ "${allowed}" = true ] || { echo "IMAGE_REF is not a digest in an allowed repository"; exit 1; }
       - |
@@ -70,6 +80,10 @@ phases:
       # Keyless signature and SBOM attestation from the expected workflow identity.
       - cosign verify --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
       - cosign verify-attestation --type cyclonedx --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
+      - |
+        if [[ -n "${APPLICATION_REGISTRY:-}" ]]; then
+          cosign verify-attestation --type vuln --certificate-identity "${SIGNATURE_IDENTITY}" --certificate-oidc-issuer "${SIGNATURE_ISSUER}" "${IMAGE_REF}" > /dev/null
+        fi
       - aws eks update-kubeconfig --name "${CLUSTER_NAME}" --kubeconfig /tmp/kubeconfig
       - export KUBECONFIG=/tmp/kubeconfig
   build:

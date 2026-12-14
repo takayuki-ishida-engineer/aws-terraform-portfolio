@@ -10,6 +10,10 @@
 variable "release_verify_subjects" {
   description = "Exact GitHub environment subjects of the release-lock workflow (repo:<owner>/<repo>:environment:release-<env>). null creates nothing."
   type        = list(string)
+  validation {
+    condition = var.release_verify_subjects == null || var.application_registry != "jfrog_artifactory"
+    error_message = "Artifactory cannot request ECR release verification."
+  }
   default     = null
   validation {
     condition = var.release_verify_subjects == null || (

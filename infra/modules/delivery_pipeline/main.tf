@@ -64,7 +64,7 @@ resource "aws_iam_role_policy" "publish" {
   role = aws_iam_role.publish.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = [for grant in [
       {
         # GetAuthorizationToken has no resource-level permission.
         Sid      = "RegistryLogin"
@@ -84,7 +84,7 @@ resource "aws_iam_role_policy" "publish" {
       {
         Sid      = "StartThisDeployProjectOnly"
         Effect   = "Allow"
-        Action   = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"]
+        Action   = var.application_registry == null ? ["codebuild:StartBuild", "codebuild:BatchGetBuilds"] : ["codebuild:BatchGetBuilds"]
         Resource = [local.project_arn]
       },
       {
@@ -93,7 +93,7 @@ resource "aws_iam_role_policy" "publish" {
         Action   = ["logs:GetLogEvents", "logs:FilterLogEvents"]
         Resource = ["arn:aws:logs:${local.region}:${local.account}:log-group:${local.log_group}:*"]
       },
-    ]
+    ] : grant if var.application_registry != "jfrog_artifactory" || contains(["StartThisDeployProjectOnly","ReadThisDeployLogs"], grant.Sid)]
   })
 }
 
@@ -122,7 +122,7 @@ resource "aws_iam_role_policy" "deploy" {
   role = aws_iam_role.deploy.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = concat([
+    Statement = concat([for grant in [
       {
         Sid      = "WriteOwnLogs"
         Effect   = "Allow"
@@ -170,7 +170,7 @@ resource "aws_iam_role_policy" "deploy" {
         Effect   = "Allow"
         Action   = ["ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
         Resource = var.ecr_repository_arns
-      }],
+      }] : grant if var.application_registry != "jfrog_artifactory" || !contains(["RegistryLogin","VerifyListedRepositories"], grant.Sid)],
       var.artifactory == null ? [] : concat([{
         Sid      = "ReadArtifactoryToken"
         Effect   = "Allow"
@@ -286,7 +286,9 @@ resource "aws_codebuild_project" "deploy" {
     }
     environment_variable {
       name  = "ALLOWED_REPOSITORY_PREFIXES"
-      value = join(",", concat(
+      value = var.application_registry == "jfrog_artifactory" ? join(",", [
+        for p in sort(tolist(var.app_release_purposes)) : "${var.artifactory.host}/${var.artifactory.repository_prefix}${p}@sha256:"
+      ]) : join(",", concat(
         [for a in var.ecr_repository_arns : "${local.account}.dkr.ecr.${local.region}.amazonaws.com/${join("/", slice(split("/", a), 1, length(split("/", a))))}@sha256:"],
         var.artifactory == null ? [] : ["${var.artifactory.host}/${var.artifactory.repository_prefix}"],
       ))
@@ -294,6 +296,13 @@ resource "aws_codebuild_project" "deploy" {
     environment_variable {
       name  = "TARGET_ENVIRONMENT"
       value = var.expected_scope.environment
+    }
+    dynamic "environment_variable" {
+      for_each = var.application_registry == null ? [] : [var.application_registry]
+      content {
+        name  = "APPLICATION_REGISTRY"
+        value = environment_variable.value
+      }
     }
     dynamic "environment_variable" {
       # Artifactory option: host and user are plain values; the read token is resolved

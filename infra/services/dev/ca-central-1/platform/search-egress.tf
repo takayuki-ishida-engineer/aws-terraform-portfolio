@@ -54,6 +54,10 @@ variable "search_egress_reference" {
       ]), false)
     error_message = "Require distinct scoped HTTPS search destinations, the EKS node source and optional A4-only EMR metadata."
   }
+  validation {
+    condition = var.search_egress_reference == null ? true : try(!contains(keys(var.search_egress_reference.boundaries),"ai-vector") || (local.selection_bound ? local.selection_functions.ai_aoss : false),false)
+    error_message = "Require compatible scoped settings for search_egress_reference."
+  }
 }
 
 resource "aws_vpc_security_group_egress_rule" "search" {

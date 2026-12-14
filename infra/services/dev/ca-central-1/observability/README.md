@@ -46,3 +46,9 @@ See the [function projection](../../../../modules/technology_selection/README.md
 | Missing route ownership | B10 must exclude duplicate Alertmanager and SNS paths. B11 verifies credentials and O-23 firewall evidence before external delivery. |
 
 B12 assertions must distinguish generic child capabilities from the narrower root contract. No delivery or provider readback is implied.
+
+## Scoped selection candidate (B09B)
+
+legacy_observability_assertions compares a supplied aws_native or datadog profile and AMP boolean with the scoped projection. Unsupported APM profiles remain contextual blockers without conversion. Native CloudWatch stays independent. Profile catalogs and features.auto.tfvars do not select technology. Database engine assertions, independent A4, network, security, KMS and backup contexts retain separate ownership. B10 owns the actual legacy consumer binding.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

@@ -94,6 +94,10 @@ variable "self_managed_kafka" {
     ]), false)
     error_message = "Require literal DNS-label topics, positive bounded integer partitions and retention, and supported cleanup policies."
   }
+  validation {
+    condition = var.self_managed_kafka == null ? true : try(local.selection_bound && (local.selection_functions.stream_strimzi && jsonencode(var.self_managed_kafka.selection_reference) == jsonencode(local.selection_v1) && var.streaming_design == null && !(try(var.configuration.msk_cluster,null) != null || try(var.configuration.msk_connect,null) != null || try(var.configuration.flink_application,null) != null || try(var.configuration.firehose_stream,null) != null)), false)
+    error_message = "Require compatible scoped settings for self_managed_kafka."
+  }
 }
 
 # Expected DNS only. Actual listener status and an approved V2 binding are required.

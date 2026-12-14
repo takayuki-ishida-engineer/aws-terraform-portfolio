@@ -4,7 +4,7 @@
 # that pushes to it. null creates nothing; the committed DEV registry is unchanged.
 #
 # ecr_repository_arns: application repositories only (for example the purpose
-# candidates synthetic-app / operations-lambda once activated), never the mirror
+# candidates synthetic-app / dbt once activated), never the mirror
 # repositories of kubernetes/images.lock.json, which only the operator mirror writes.
 # Pass 10: optional mirror_subjects (image-mirror workflow candidate): a separate role
 # that may push only to exactly those mirror repositories. Adopting it is an Owner
@@ -18,6 +18,7 @@ variable "delivery" {
       subjects              = list(string)
     })
     ecr_repository_arns = list(string)
+    app_release_purposes = optional(set(string), [])
     network = object({
       vpc_id                       = string
       vpc_cidr                     = string
@@ -65,8 +66,12 @@ variable "delivery" {
   })
   default = null
   validation {
+    condition = var.delivery == null
+    error_message = "M2a blocks application delivery."
+  }
+  validation {
     condition = var.delivery == null ? true : try(
-      length(var.delivery.ecr_repository_arns) > 0 &&
+      (length(var.delivery.ecr_repository_arns) > 0 || local.selection_functions.registry_artifactory_app) &&
       length(distinct(var.delivery.ecr_repository_arns)) == length(var.delivery.ecr_repository_arns) &&
       alltrue([for arn in var.delivery.ecr_repository_arns :
         contains([for p in var.new_purposes : "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}" if !contains(local.purposes, p)], arn)
@@ -83,6 +88,19 @@ variable "delivery" {
     ])
     error_message = "delivery.ecr_repository_arns must not include the mirror repositories of kubernetes/images.lock.json."
   }
+  validation {
+    condition = var.delivery == null ? true : try(local.selection_bound && (length(var.delivery.app_release_purposes) > 0 && length(setsubtract(var.delivery.app_release_purposes,local.app_purposes)) == 0 &&
+      var.delivery.eks.mode == "gitops" && !var.delivery.network.allow_internet_https && var.delivery.promotion == null &&
+      (local.selection_functions.registry_ecr_app ? (
+        var.delivery.artifactory == null && length(setsubtract(var.delivery.app_release_purposes,var.new_purposes)) == 0 &&
+        toset(var.delivery.ecr_repository_arns) == toset([for p in var.delivery.app_release_purposes : "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}"])
+      ) : (
+        local.selection_functions.registry_artifactory_app && length(var.delivery.ecr_repository_arns) == 0 &&
+        var.delivery.release_verify_subjects == null && var.delivery.artifactory.repository_prefix == "${local.name_prefix}-docker-local/" &&
+        length(var.delivery.artifactory.host) > 0 && length(var.delivery.artifactory.read_token_secret_arn) > 0
+      ))), false)
+    error_message = "Require compatible scoped settings for delivery."
+  }
 }
 
 locals {
@@ -97,10 +115,11 @@ module "delivery" {
   expected_scope          = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
   name_prefix             = local.name_prefix
   github_oidc             = each.value.github_oidc
-  ecr_repository_arns     = sort([
-    for p in var.new_purposes : module.repositories.repositories[p].arn
-    if contains(each.value.ecr_repository_arns, "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}")
-  ])
+  application_registry = local.selection_v1.or["artifact_registry"]
+  app_release_purposes = each.value.app_release_purposes
+  ecr_repository_arns = local.selection_functions.registry_ecr_app ? sort([
+    for p in each.value.app_release_purposes : module.repositories.repositories[p].arn
+  ]) : []
   network                 = each.value.network
   eks                     = each.value.eks
   signature_identity      = each.value.signature_identity
@@ -116,6 +135,7 @@ module "delivery" {
 output "delivery" {
   description = "GitHub workflow variables (ECR_PUBLISH_ROLE_ARN), deploy project and EKS access scope. null while delivery is null."
   value = try({
+    github_codebuild_readback_role_arn = module.delivery["this"].github_codebuild_readback_role_arn
     github_publish_role_arn = module.delivery["this"].github_publish_role_arn
     deploy_project_name     = module.delivery["this"].deploy_project_name
     deploy_role_arn         = module.delivery["this"].deploy_role_arn

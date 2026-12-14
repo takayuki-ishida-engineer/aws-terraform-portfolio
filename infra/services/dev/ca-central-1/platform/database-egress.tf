@@ -52,6 +52,10 @@ variable "database_egress_reference" {
       }, false)
     error_message = "Require the scoped database boundary, distinct node and database SGs and the PostgreSQL verify-full contract."
   }
+  validation {
+    condition = var.database_egress_reference == null ? true : try(local.selection_bound && (var.database_egress_reference.engine == local.selection_v1.or["relational_database"]), false)
+    error_message = "Require compatible scoped settings for database_egress_reference."
+  }
 }
 
 resource "aws_vpc_security_group_egress_rule" "database" {

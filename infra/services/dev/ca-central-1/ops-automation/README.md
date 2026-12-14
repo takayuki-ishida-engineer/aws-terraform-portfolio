@@ -34,3 +34,9 @@ The hosted AppConfig profile has no approved content, deployment or readback. Th
 No bus rule dispatches jobs. The optional intake Pipe stays STOPPED. Source ownership, encrypted SNS and backup EventBridge compatibility, subscriptions and separate delivery failure reporting require independent evidence. No alarm route is selected. Toronto maintenance and developer schedules stay disabled. No patch, replay, direct task or command permission is introduced.
 
 B09 resolves selection and CMK compatibility. B10 binds producer lineage and receipts. B11 reviews role trust, PassRole, per-runbook permissions, policy content and artifact provenance. B12 test source remains deferred. O-06, ASG writer authority, billing decisions, Config Object Lock, certificate rotation, dedicated origin CA and backup recovery remain open. No runtime or cost measurements are available.
+
+## Scoped selection candidate (B09B)
+
+PagerDuty and BMC Helix selections describe downstream requirements. Independent operations sources, topics and native approvals retain their owners. No subscriber, adapter, topic or dispatch is created. B10 must establish route ownership and disjoint Alertmanager and SNS paths.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

@@ -81,6 +81,10 @@ variable "vault_platform_config" {
     )
     error_message = "Each vendor requires its approved DEV namespace and a unique project-purpose-secret-sync ServiceAccount binding."
   }
+  validation {
+    condition = var.vault_platform_config == null ? true : try(local.selection_bound && (local.selection_functions.app_secrets_vault && (!var.vault_platform_config.database_mount_enabled || local.selection_functions.vault_dynamic_credentials) && (var.vault_platform_config.database_secrets == null || (var.vault_platform_config.database_mount_enabled && local.selection_functions.vault_dynamic_credentials)) && local.credential_catalog.schema_version == 2 && alltrue([for purpose, entry in var.vault_platform_config.vendor_credentials : local.credential_routes[purpose] && local.credential_catalog.entries[purpose].identity_purpose == purpose && length(local.credential_catalog.entries[purpose].keys) > 0 && local.credential_catalog.entries[purpose].namespace != null && entry.namespace == replace(local.credential_catalog.entries[purpose].namespace, "$${project}", var.project)])), false)
+    error_message = "Require compatible scoped settings for vault_platform_config."
+  }
 }
 
 provider "vault" {

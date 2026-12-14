@@ -56,6 +56,10 @@ variable "vault_aws_dependencies" {
     condition     = var.vault_aws_dependencies == null
     error_message = "M2a draft only. vault_aws_dependencies must remain null pending authorization."
   }
+  validation {
+    condition = var.vault_aws_dependencies == null ? true : try(local.selection_bound && (local.selection_functions.app_secrets_vault), false)
+    error_message = "Require compatible scoped settings for vault_aws_dependencies."
+  }
 }
 
 variable "workload_identity" {
@@ -81,6 +85,10 @@ variable "workload_identity" {
       for app in var.workload_identity : jsonencode([app.namespace, app.service_account])
     ])) == length(var.workload_identity), false)
     error_message = "Each application must have a distinct namespace and ServiceAccount pair."
+  }
+  validation {
+    condition = var.workload_identity == null ? true : try(local.selection_bound && (alltrue([for w in values(var.workload_identity) : (local.selection_functions.app_secrets_aws || (length(w.secret_arns) + length(w.secret_kms_key_arns) + length(w.secret_kms_bindings) == 0)) && (w.database_iam_auth == null ? true : (!local.selection_functions.vault_dynamic_credentials && startswith(w.database_iam_auth.resource_id, local.selection_functions.database_rds ? "db-" : "cluster-")))])), false)
+    error_message = "Require compatible scoped settings for workload_identity."
   }
 }
 
@@ -111,7 +119,7 @@ variable "vendor_secret_sync_identity" {
   validation {
     condition = var.vendor_secret_sync_identity == null ? true : try(
       length(var.vendor_secret_sync_identity) > 0 &&
-      local.vendor_sync_contract.schema_version == 1 &&
+      local.vendor_sync_contract.schema_version == 2 &&
       local.vendor_sync_contract.backend == "aws_secrets_manager" &&
       local.vendor_sync_contract.install == false &&
       local.vendor_sync_contract.status == "SOURCE_CANDIDATE_INCOMPLETE" &&
@@ -123,7 +131,7 @@ variable "vendor_secret_sync_identity" {
         can(regex(local.vendor_sync_label_pattern, "${var.scope.project}-${purpose}-secret-sync"))
       ]), false
     )
-    error_message = "Supply at least one known AWS CSI purpose with a resolved namespace and valid sync name from the inactive v1 candidate contract."
+    error_message = "Supply at least one known AWS CSI purpose with a resolved namespace and valid sync name from the inactive v2 candidate contract."
   }
   validation {
     condition = var.vendor_secret_sync_identity == null ? true : try(alltrue([
@@ -151,6 +159,10 @@ variable "vendor_secret_sync_identity" {
       ]))) == length(local.legacy_workload_pairs) + length(var.vendor_secret_sync_identity), false
     )
     error_message = "Vendor secrets, role tokens and namespace/ServiceAccount pairs must be unique and separate from application identities."
+  }
+  validation {
+    condition = var.vendor_secret_sync_identity == null ? true : try(local.selection_bound && (local.selection_functions.app_secrets_aws && local.credential_catalog.schema_version == 2 && alltrue([for purpose, entry in var.vendor_secret_sync_identity : local.credential_routes[purpose] && local.credential_catalog.entries[purpose].identity_purpose == purpose && length(local.credential_catalog.entries[purpose].keys) > 0 && local.credential_catalog.entries[purpose].namespace != null])), false)
+    error_message = "Require compatible scoped settings for vendor_secret_sync_identity."
   }
 }
 
@@ -297,6 +309,10 @@ variable "eck_workload_identity" {
       ]), jsonencode(["elastic", "${var.scope.project}-${purpose}"]))
     ]), false)
     error_message = "Both ECK role purposes and ServiceAccount pairs must remain exclusive."
+  }
+  validation {
+    condition = var.eck_workload_identity == null ? true : try(local.selection_bound && ((local.selection_functions.logs_elastic || local.selection_functions.siem_elastic || local.selection_functions.ai_elastic) && jsonencode(var.eck_workload_identity.selection_reference) == jsonencode(local.selection_v1) && (var.eck_workload_identity.security_lake_agent != null) == local.selection_functions.siem_elastic), false)
+    error_message = "Require compatible scoped settings for eck_workload_identity."
   }
 }
 

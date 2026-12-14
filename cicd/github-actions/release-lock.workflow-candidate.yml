@@ -91,6 +91,15 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      SCOPED_SELECTION: ${{ vars.TECHNOLOGY_SELECTION_REFERENCE }}
+      SCOPE_PROJECT: ${{ vars.PROJECT }}
+      SCOPE_ENV: ${{ vars.ENVIRONMENT }}
+      SCOPE_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      SCOPE_REGION: ${{ vars.AWS_REGION }}
+      SCOPE_PARTITION: ${{ vars.AWS_PARTITION }}
+      ARTIFACTORY_HOST: ${{ vars.ARTIFACTORY_HOST }}
+      RELEASE_DATABASE: ${{ vars.RELEASE_DATABASE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
@@ -109,38 +118,22 @@ jobs:
           app_dir="$(jq -er --arg a "${APP}" '.apps[$a].app_dir' cicd/promotion/apps.json)"
           echo "LOCK_DIR=${lock_dir}" >> "${GITHUB_ENV}"
           echo "APP_DIR=${app_dir}" >> "${GITHUB_ENV}"
-          if [[ "${ACTION}" == "release" ]]; then
-            python3 -I - "${IMAGE_REF}" "${APP}" "${TARGET_ENVIRONMENT}" <<'PY'
-          import sys
-          sys.path.insert(0, "cicd/promotion")
-          import release_lock
-          ref, app, env = sys.argv[1:4]
-          registry, m = release_lock.parse_ref(ref)
-          if m["environment"] != env or m["purpose"] != release_lock.app_config(app)["image_purpose"]:
-              sys.exit("image_ref must be a digest reference of " + app + " in the " + env + " repository")
-          PY
-            if [[ "${TARGET_ENVIRONMENT}" == "dev" ]]; then [[ "${GIT_COMMIT}" =~ ^[0-9a-f]{40}$ ]] || { echo "git_commit required"; exit 1; }; fi
-          else
-            [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "digest invalid"; exit 1; }
-          fi
-      - name: Record or roll back (offline tool), validate the chain
-        env:
-          APP: ${{ inputs.app }}
-          TARGET_ENVIRONMENT: ${{ inputs.environment }}
-          ACTION: ${{ inputs.action }}
-          IMAGE_REF: ${{ inputs.image_ref }}
-          DIGEST: ${{ inputs.digest }}
-          GIT_COMMIT: ${{ inputs.git_commit }}
-        run: |
-          if [[ "${ACTION}" == "release" ]]; then
-            python3 -I cicd/promotion/release_lock.py --app "${APP}" record \
-              --environment "${TARGET_ENVIRONMENT}" --image-ref "${IMAGE_REF}" \
-              --git-commit "${GIT_COMMIT}" --signature-identity "${SIGNER_IDENTITY}" > /dev/null
-          else
-            python3 -I cicd/promotion/release_lock.py --app "${APP}" rollback \
-              --environment "${TARGET_ENVIRONMENT}" --digest "${DIGEST}" > /dev/null
-          fi
-          python3 -I cicd/promotion/release_lock.py --app "${APP}" validate
+          [[ "$TARGET_ENVIRONMENT" == "$SCOPE_ENV" ]]
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION")
+          database=()
+          if [[ "$APP" == sample-api && "$RELEASE_DATABASE" == true ]]; then database=(--database); fi
+          case "$ACTION" in
+            release) change=(--action record --image-ref "$IMAGE_REF" --git-commit "$GIT_COMMIT" --signature-identity "$SIGNER_IDENTITY") ;;
+            rollback) change=(--action rollback --digest "$DIGEST") ;;
+            *) exit 1 ;;
+          esac
+          candidate="$(python3 -I cicd/promotion/release_lock.py --app "$APP" candidate "${scope[@]}" \
+            --artifactory-host "$ARTIFACTORY_HOST" "${change[@]}" "${database[@]}")"
+          jq -e '.trivy and (.kustomize or (.app == "data-workloads" and .gitops == "eks_argocd_capability"))' <<<"$candidate" >/dev/null
+          python3 -I cicd/promotion/selection_contract.py require "${scope[@]}"
+          echo "CANDIDATE_REF=$(jq -er .ref <<<"$candidate")" >> "$GITHUB_ENV"
+          echo "REGISTRY_KIND=$(jq -er .registry <<<"$candidate")" >> "$GITHUB_ENV"
+          echo "GITOPS=$(jq -er .gitops <<<"$candidate")" >> "$GITHUB_ENV"
       - name: Install Cosign (image digest from cicd/tool-images.lock.json)
         run: bash cicd/github-actions/scripts/tools.sh install cosign
       - name: Read-only registry credentials (GitHub OIDC)
@@ -151,9 +144,9 @@ jobs:
           JFROG_OIDC_PROVIDER: ${{ vars.JFROG_OIDC_PROVIDER }}
           JFROG_OIDC_AUDIENCE: ${{ vars.JFROG_OIDC_AUDIENCE }}
         run: |
-          ref="$(jq -er .image.ref "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          ref="$CANDIDATE_REF"
           registry="${ref%%/*}"
-          if [[ "$(jq -er .registry "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")" == "ecr" ]]; then
+          if [[ "$REGISTRY_KIND" == "ecr" ]]; then
             bash cicd/github-actions/scripts/oidc.sh aws "${ECR_RELEASE_VERIFY_ROLE_ARN}" release-lock-verify
             echo "REGISTRY_KIND=ecr" >> "${GITHUB_ENV}"
           else
@@ -169,7 +162,7 @@ jobs:
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
         run: |
           bash cicd/github-actions/scripts/oidc.sh registry-login "${REGISTRY_KIND}" "${LOCK_REGISTRY}"
-          ref="$(jq -er .image.ref "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json")"
+          ref="$CANDIDATE_REF"
           export DOCKER_CONFIG="${RUNNER_TEMP}/docker-config"
           cosign verify --certificate-identity "${SIGNER_IDENTITY}" --certificate-oidc-issuer "${SIGNER_ISSUER}" "${ref}" > /dev/null
           for type in cyclonedx vuln; do
@@ -177,7 +170,29 @@ jobs:
               --certificate-oidc-issuer "${SIGNER_ISSUER}" "${ref}" > /dev/null
           done
           rm -rf "${RUNNER_TEMP}/registry-auth.json" "${RUNNER_TEMP}/docker-config"
-      - name: Render the Argo CD tree and generate the Flux tree from the lock
+      - name: Record or roll back (offline tool), validate the chain
+        env:
+          APP: ${{ inputs.app }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          ACTION: ${{ inputs.action }}
+          IMAGE_REF: ${{ inputs.image_ref }}
+          DIGEST: ${{ inputs.digest }}
+          GIT_COMMIT: ${{ inputs.git_commit }}
+        run: |
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION" --artifactory-host "$ARTIFACTORY_HOST")
+          database=()
+          if [[ "$APP" == sample-api && "$RELEASE_DATABASE" == true ]]; then database=(--database); fi
+          if [[ "${ACTION}" == "release" ]]; then
+            python3 -I cicd/promotion/release_lock.py --app "${APP}" record \
+              "${scope[@]}" "${database[@]}" --image-ref "${IMAGE_REF}" \
+              --git-commit "${GIT_COMMIT}" --signature-identity "${SIGNER_IDENTITY}" > /dev/null
+          else
+            python3 -I cicd/promotion/release_lock.py --app "${APP}" rollback \
+              "${scope[@]}" "${database[@]}" --digest "${DIGEST}" > /dev/null
+          fi
+          python3 -I cicd/promotion/release_lock.py --app "${APP}" validate
+          [[ "$(jq -er .image.ref "$LOCK_DIR/$TARGET_ENVIRONMENT.json")" == "$CANDIDATE_REF" ]]
+      - name: Render selected tree and Flux-only substitutions
         env:
           APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
@@ -190,20 +205,22 @@ jobs:
           settings="$(mktemp)"
           jq -e --arg a "${APP}" '.[$a]' <<<"${RELEASE_SETTINGS_JSON}" > "${settings}" || { echo "no settings for ${APP}"; exit 1; }
           database=(); [[ "${APP}" == "sample-api" && "${RELEASE_DATABASE}" == "true" ]] && database=(--database)
-          rm -rf "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" "${LOCK_DIR}/generated/${TARGET_ENVIRONMENT}"
-          python3 -I cicd/promotion/release_lock.py --app "${APP}" render \
-            --environment "${TARGET_ENVIRONMENT}" --settings "${settings}" "${database[@]}" \
-            --out "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" > /dev/null
-          python3 -I cicd/promotion/release_lock.py --app "${APP}" generate \
-            --environment "${TARGET_ENVIRONMENT}" --settings "${settings}" "${database[@]}" \
-            --out "${LOCK_DIR}/generated/${TARGET_ENVIRONMENT}" > /dev/null
-          rm -f "${settings}"
+          scope=(--selection-env SCOPED_SELECTION --project "$SCOPE_PROJECT" --environment "$SCOPE_ENV" --account-id "$SCOPE_ACCOUNT" --region "$SCOPE_REGION" --partition "$SCOPE_PARTITION" --artifactory-host "$ARTIFACTORY_HOST")
+          python3 -I cicd/promotion/release_lock.py --app "$APP" render \
+            "${scope[@]}" --settings "$settings" "${database[@]}" --out "$LOCK_DIR/rendered/$TARGET_ENVIRONMENT" >/dev/null
+          if [[ "$GITOPS" == flux_cd ]]; then
+            python3 -I cicd/promotion/release_lock.py --app "$APP" generate \
+              "${scope[@]}" --settings "$settings" "${database[@]}" --out "$LOCK_DIR/generated/$TARGET_ENVIRONMENT" >/dev/null
+          fi
+          rm -f "$settings"
       - name: Stage exactly the allowed paths
         env:
           APP: ${{ inputs.app }}
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          git add -- "${LOCK_DIR}/${TARGET_ENVIRONMENT}.json" "${LOCK_DIR}/rendered/${TARGET_ENVIRONMENT}" "${LOCK_DIR}/generated/${TARGET_ENVIRONMENT}"
+          paths=("$LOCK_DIR/$TARGET_ENVIRONMENT.json" "$LOCK_DIR/rendered/$TARGET_ENVIRONMENT")
+          if [[ "$GITOPS" == flux_cd ]]; then paths+=("$LOCK_DIR/generated/$TARGET_ENVIRONMENT"); fi
+          git add -- "${paths[@]}"
           mapfile -t changed < <(git diff --cached --name-only)
           python3 -I cicd/promotion/release_lock.py --app "${APP}" check-paths \
             --environment "${TARGET_ENVIRONMENT}" "${changed[@]}"

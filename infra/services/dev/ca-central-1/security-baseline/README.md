@@ -103,3 +103,9 @@ Destruction is guarded. Replacement, migration, renewal and deletion require sep
 Terraform only initializes the String at `/<project>/<env>/<region>/pki/backend-client-certificate-arn` to `UNINITIALIZED`, protects it from destruction and ignores value updates. The certificate workflow alone owns future updates. No live rotation writer is provided here. Owner approval and runtime readback of value and version remain pending. The ACM candidate ARN stays null and no leaf is issued.
 
 CloudFront to API Gateway requires an independent dedicated origin-client CA, verified certificate and CA digests, versioned truststore, revocation, transport and Cognito evidence. Neither workload CA belongs in that truststore. The SSM path concerns only backend client metadata. API Gateway Stage compatibility and backend TLS through NLB to Istio remain open under O-10. Istio owns mesh mTLS and edge/API own viewer and regional ACM certificates. Routes remain blocked without independent trust evidence.
+
+## Scoped selection candidate (B09B)
+
+External subscriber purposes must match their selected SIEM vendor and delivery context. Native Security Lake, CloudTrail, audit, PKI and Config controls remain independent. SolarWinds needs explicit Config create/existing context with the required inputs. A disabled or absent context remains blocked. B11 owns effective vendor IAM and placement. No CSPM or hybrid activation is implied.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

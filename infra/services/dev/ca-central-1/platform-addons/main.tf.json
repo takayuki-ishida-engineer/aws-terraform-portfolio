@@ -10,10 +10,16 @@
     "configuration": {
       "type": "object({ karpenter_prereqs = optional(object({ queue_name = string, role_name = string, exact_controller_trust_json = string, queue_key_arn = string, node_profile = optional(object({ name = string, existing_node_role_name = string })) })), argocd_capability = optional(object({ cluster_name = string, capability_name = string, capability_role_arn = string, instance_arn = string, approved_access = optional(object({ policy_arn = string, principal_arn = string, namespaces = set(string) })) })) })",
       "default": null,
-      "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
-      }
+      "validation": [
+        {
+          "condition": "${var.configuration == null}",
+          "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        },
+        {
+          "condition": "${try(var.configuration.argocd_capability, null) == null ? true : try(local.selection_bound && local.selection_functions.gitops_argocd, false)}",
+          "error_message": "Require compatible scoped settings for argocd_capability."
+        }
+      ]
     },
     "dbt_execution_candidate": {
       "description": "C2 offline preparation for E072. A separately reviewed IRSA binding must corroborate this payload before publication.",

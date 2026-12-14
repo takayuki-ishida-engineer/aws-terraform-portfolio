@@ -1,3 +1,21 @@
+variable "legacy_observability_assertions" {
+  type = object({ profile = optional(string), amp = optional(bool) })
+  default = null
+  validation {
+    condition = var.legacy_observability_assertions == null ? true : try(
+      (var.legacy_observability_assertions.profile == null ? true : (
+        local.selection_bound && local.selection_legacy.observability_profile_supported &&
+        contains(["aws_native","datadog"],var.legacy_observability_assertions.profile) &&
+        var.legacy_observability_assertions.profile == local.selection_legacy.observability_profile
+      )) &&
+      (var.legacy_observability_assertions.amp == null ? true : (
+        local.selection_bound && var.legacy_observability_assertions.amp == local.selection_legacy.observability_amp
+      )), false
+    )
+    error_message = "Legacy assertions must match the supported scoped projection."
+  }
+}
+
 variable "technology_selection_reference" {
   type = object({
     cloud_provider = string
@@ -15,6 +33,7 @@ module "selection_binding" {
 
 locals {
   selection_functions = module.selection_binding.functions
+  selection_legacy = module.selection_binding.legacy
   selection_bound     = var.technology_selection_reference != null
   selection_v1        = try(module.selection_binding.reference.selection, null)
 }
@@ -45,9 +64,11 @@ output "effective_selection_candidate" {
     status               = "BLOCKED"
     activation_permitted = false
     reference            = module.selection_binding.reference
+    legacy = local.selection_legacy
     functions            = local.selection_functions
     input_status         = merge(local.selection_status, { native_monitoring = "INDEPENDENT_CONTEXT" })
-    blockers = !local.selection_bound ? ["SELECTION_REQUIRED","B10_TRUSTED_SELECTION_PENDING","Q3_ACTIVATION_PENDING"] : sort(compact([
+    blockers = !local.selection_bound ? ["B10_TRUSTED_SELECTION_PENDING","Q3_ACTIVATION_PENDING","SELECTION_REQUIRED"] : sort(distinct(compact([
+      local.selection_legacy.observability_profile_supported ? null : "LEGACY_OBSERVABILITY_PROFILE_UNSUPPORTED",
       "B10_TRUSTED_SELECTION_PENDING",
       "Q3_ACTIVATION_PENDING",
       local.selection_functions.grafana_managed && local.selection_functions.metrics_prometheus ? "MANAGED_GRAFANA_PRIVATE_PROMETHEUS_ROUTE_UNSUPPORTED" : null,
@@ -57,9 +78,22 @@ output "effective_selection_candidate" {
       local.selection_functions.pagerduty || local.selection_functions.bmc_helix ? "EVENT_ROUTE_OWNERSHIP_PENDING" : null,
       local.selection_external_logs ? "LOG_ROUTE_RECEIPT_PENDING" : null,
       local.selection_functions.logs_splunk ? "SPLUNK_HEC_INDEX_BINDING_PENDING" : null
-    ]))
+    ])))
   }
 
+  precondition {
+    condition = var.legacy_observability_assertions == null ? true : try(
+      (var.legacy_observability_assertions.profile == null ? true : (
+        local.selection_bound && local.selection_legacy.observability_profile_supported &&
+        contains(["aws_native","datadog"],var.legacy_observability_assertions.profile) &&
+        var.legacy_observability_assertions.profile == local.selection_legacy.observability_profile
+      )) &&
+      (var.legacy_observability_assertions.amp == null ? true : (
+        local.selection_bound && var.legacy_observability_assertions.amp == local.selection_legacy.observability_amp
+      )), false
+    )
+    error_message = "Legacy profile and AMP are assertions only."
+  }
   precondition {
     condition = var.cloudwatch_observability_addon == null ? true : try(
       local.selection_bound &&

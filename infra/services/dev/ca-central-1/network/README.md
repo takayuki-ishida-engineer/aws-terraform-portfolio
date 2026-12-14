@@ -499,3 +499,9 @@ throughput, cost nor deployment permission.
 - [Managed Grafana VPC requirements](https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html)
 - [Redshift Serverless sizing](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-usage-considerations.html)
 - [Interface endpoint placement](https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html)
+
+## Scoped selection candidate (B09B)
+
+External application registry, APM, log/SIEM and PagerDuty, BMC or SolarWinds requirements describe potential traffic. Managed delivery such as Firehose implies no workload NAT route. An inspection request is BOUND_OFFLINE at most. External VPC traffic still needs independent O23 route, allowlist and firewall readback. Native inspection remains independent even without SaaS.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

@@ -7,7 +7,7 @@ copy the source signature and attestation are verified against the expected GitH
 workflow identity; after it the same checks run against the target digest.
 
 Default mode prints the plan as JSON (offline: no registry or cloud call). --execute
-runs the plan; it is meant for the GitHub promote job under the promote role
+requires future trusted handoffs; it is meant for the GitHub promote job under the promote role
 (infra/modules/delivery_pipeline promotion.tf) and is outside the current scope
 (no real AWS). Refusals: wrong order, other project, other purpose, other region,
 same environment, a tag instead of a digest, or a target account that does not
@@ -25,6 +25,10 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import selection_contract as sc
 
 ORDER = {"stg": "dev", "prod": "stg"}
 REF = re.compile(
@@ -107,31 +111,67 @@ def plan_artifactory(source_ref, target_environment, project, signature_identity
             "registry": "artifactory", "steps": steps}
 
 
-def execute(result, run=subprocess.run):
+def plan_scoped(source_ref, *, source_reference, source_scope, target_reference, target_scope,
+                purpose, signature_identity, artifactory_host=None):
+    source = sc.project_selection(source_reference, expected_scope=source_scope)
+    target = sc.project_selection(target_reference, expected_scope=target_scope)
+    sc.check(source["registry"] == target["registry"] and source_scope["project"] == target_scope["project"]
+             and ORDER.get(target_scope["environment"]) == source_scope["environment"], "PROMOTION_SCOPE")
+    sc.assert_application_reference(source_ref, reference=source_reference, expected_scope=source_scope,
+                                    purpose=purpose, artifactory_host=artifactory_host)
+    result = plan(source_ref, target_scope["environment"], target_scope["account_id"],
+                  target_scope["project"], signature_identity)
+    repo = sc.application_repository(reference=target_reference, expected_scope=target_scope,
+                                     purpose=purpose, artifactory_host=artifactory_host)
+    sc.check(result["target"] == repo + "@" + result["digest"], "TARGET_MISMATCH")
+    sc.assert_application_reference(result["target"], reference=target_reference, expected_scope=target_scope,
+                                    purpose=purpose, artifactory_host=artifactory_host)
+    steps = []
+    for step in result["steps"]:
+        steps.append(step)
+        if step[1] == "verify-attestation":
+            steps.append([*step[:3], "vuln", *step[4:]])
+    return dict(result, status="BLOCKED", activation_permitted=False, steps=steps,
+                blockers=sorted(set(source["blockers"] + target["blockers"] + ["B11_REGISTRY_AUTH_PENDING"])))
+
+
+def execute(source_ref, run=subprocess.run, **context):
+    result = plan_scoped(source_ref, **context)
+    denied = []
+    for side in ("source", "target"):
+        try:
+            sc.require_trusted_selection(context[side + "_reference"], expected_scope=context[side + "_scope"])
+        except ValueError as error:
+            denied.append(error)
+    if denied:
+        raise denied[0]
+    sc.check(result["activation_permitted"], "PROMOTION_BLOCKED")
     for step in result["steps"]:
         if run(step, check=False).returncode != 0:
             raise PromotionError("step_failed:" + step[1])
-    return result["target"]
+    return result
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = sc.Parser(allow_abbrev=False)
+    for side in ("source", "target"):
+        sc.add_inputs(parser, side)
     parser.add_argument("--source-ref", required=True)
-    parser.add_argument("--target-environment", required=True, choices=sorted(ORDER))
-    parser.add_argument("--target-account-id", default="", help="ECR target account (not used for Artifactory)")
-    parser.add_argument("--project", required=True)
+    parser.add_argument("--purpose", required=True)
+    parser.add_argument("--artifactory-host")
     parser.add_argument("--signature-identity", required=True)
-    parser.add_argument("--execute", action="store_true", help="run the plan (promote job only)")
+    parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
     try:
-        result = plan(args.source_ref, args.target_environment, args.target_account_id, args.project,
-                      args.signature_identity)
-        if args.execute:
-            execute(result)
-        print(json.dumps(result, indent=2))
+        context = dict(purpose=args.purpose, signature_identity=args.signature_identity,
+                       artifactory_host=args.artifactory_host)
+        for side in ("source", "target"):
+            context[side + "_reference"], context[side + "_scope"] = sc.inputs(args, side)
+        result = (execute if args.execute else plan_scoped)(args.source_ref, **context)
+        print(json.dumps(result, sort_keys=True))
         return 0
-    except PromotionError as error:
-        print("Stopped: " + str(error), file=sys.stderr)
+    except (ValueError, OSError):
+        print("PROMOTION_REFUSED", file=sys.stderr)
         return 2
 
 

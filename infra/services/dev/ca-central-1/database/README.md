@@ -60,3 +60,9 @@ platform database-egress. Base creation never depends on that last phase.
 B09/B10 still need namespace and mesh egress restrictions, regional RDS CA and
 writer hostname verification with `sslmode=verify-full` on TCP 5432. Shared node
 SG membership alone cannot isolate applications or tenants.
+
+## Scoped selection candidate (B09B)
+
+The optional legacy_database_engine assertion accepts rds for rds_postgresql or aurora for aurora_postgresql only with a matching reference. Access uses the full enum and the selected resource identity. Neither spelling authorizes an engine migration. Placement, encryption, native controls and backup mode remain independent.
+
+The optional technology_selection_reference is compared with independently configured scope. A null reference preserves independent baseline inputs. effective_selection_candidate remains BLOCKED with activation_permitted=false. BOUND_OFFLINE describes input consistency only. V1 digest metadata cannot establish provenance. B10 trusted selection and Q3 activation remain pending.

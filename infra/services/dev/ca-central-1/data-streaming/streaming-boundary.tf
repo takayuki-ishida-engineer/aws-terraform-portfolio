@@ -247,6 +247,10 @@ variable "streaming_design" {
       ]), false)
     error_message = "Require admitted artifacts, catalog topics, separate execution roles and nonoverlapping encrypted delivery and error prefixes."
   }
+  validation {
+    condition = var.streaming_design == null ? true : try(local.selection_bound && (local.selection_functions.stream_msk), false)
+    error_message = "Require compatible scoped settings for streaming_design."
+  }
 }
 
 locals {
