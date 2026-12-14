@@ -14,7 +14,7 @@ fixture) is unchanged.
 | `aws_backup_vault_policy.this` | Denies `DeleteRecoveryPoint`, `UpdateRecoveryPointLifecycle` and `DisassociateRecoveryPoint` to everyone except the break-glass roles (`protect_recovery_points`) |
 | `aws_backup_vault_lock_configuration.this` | Optional Vault Lock: governance mode, or compliance mode with `changeable_for_days` (Owner decision) |
 | `aws_backup_plan.this` | One plan per tier (`<prefix>-backup-plan-<tier>`) with cron rules, retention, optional continuous backup |
-| `aws_backup_selection.this` | `backup=<tier>` and `env=<env>` tag conditions, plus explicit ARNs |
+| `aws_backup_selection.this` | Explicit ARNs, scoped EBS tags or legacy child tag conditions |
 | `aws_iam_role.backup` | AWS Backup service role (trust limited by `aws:SourceAccount`), with the backup, restore, S3 backup and S3 restore managed policies |
 | `aws_sns_topic.alerts` | `<prefix>-sns-backup`, encrypted with `topic_kms_key_arn` |
 | `aws_cloudwatch_event_rule.failures` | Backup, copy and restore jobs in FAILED, ABORTED, EXPIRED or PARTIAL state |
@@ -37,7 +37,7 @@ fixture) is unchanged.
 | `restore_testing` | `null` | Module Default | Cost; STG recommendation in backup-recovery.md. Validation refuses the `Redshift` type (pass 11): Redshift Serverless coverage is not stated, so runbook R13 restores and rehearses it manually |
 | `audit_framework` | `null` | Module Default | Needs AWS Config recording |
 | `search_snapshot_repository` | `null` | Module Default | OpenSearch domain only |
-| `alarm_topic_arn` | `null` (own topic) | Module Default | |
+| `alarm_topic_arn` | `null` (legacy child fallback only) | Module Default | |
 | Continuous backup retention | at most 35 days | Module Fixed (validation) | AWS limit for point-in-time recovery |
 | Start / completion window | 60 / 480 minutes | Module Default per rule | |
 | Copy actions | none | Module Fixed | Cross-Region DR is out of scope |
@@ -51,13 +51,18 @@ fixture) is unchanged.
 
 ## Dependencies
 
-- KMS (kms root): key policies on the vault key and on every protected resource's key
-  must allow `backup_role_arn`; the topic key must allow `events.amazonaws.com` and
-  `backup.amazonaws.com`.
-- Resource owners tag protected resources `backup=<tier>`; provider `default_tags`
-  already supply `env`.
+- The KMS owner reviews vault, source, recovery and SNS key permissions separately for each service path.
+- Resource owners retain tag control. The prepared EBS selection requires all three volume tags.
 - RDS keeps its native automated backups as the point-in-time recovery owner, so the
   `pitr` tier must not select RDS (see backup-recovery.md, "Ownership").
 
 Tests: [tests/backup_protection_mock.tftest.hcl](tests/backup_protection_mock.tftest.hcl)
 (written, not run).
+
+## Batch 08G-1 selection and delivery boundaries
+
+The prepared root uses exact standard ARNs and a separate optional State ARN. Only the EBS tier can discover volumes dynamically in the scoped account and Region with backup=standard, env and project together. Generic tag selection, wildcard restore selection and same-topic delivery alarms remain legacy direct-child behavior. Explicit restore selections use sorted plan members and isolated metadata supplied by the root.
+
+Selection and restore details report configured IDs and sources. Actual membership, recovery points, source encryption and application recovery require independent evidence. The vault CMK applies according to resource type. The permission requirements output describes pending review of the existing roles, mutable managed policies, PassRole, boundaries and key grants.
+
+Backup and Copy failures use detail.state and Restore failures use detail.status. Vault publication requires both account and vault ARN. The rule retains its SourceArn condition pending encrypted SNS compatibility review. FailedInvocations watches target delivery only. The prepared root requires a separate operations topic and independent delivery evidence.

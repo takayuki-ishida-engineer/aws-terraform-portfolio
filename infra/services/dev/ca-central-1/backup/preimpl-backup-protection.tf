@@ -14,6 +14,14 @@ variable "backup_protection" {
     state_bucket_arn           = optional(string)
     break_glass_principal_arns = optional(set(string), [])
     alarm_topic_arn            = optional(string)
+    selection = optional(object({
+      database         = optional(bool, false)
+      warehouse        = optional(bool, false)
+      storage_purposes = optional(set(string), [])
+      inventory_keys   = optional(set(string), [])
+      ebs_tagged       = optional(bool, false)
+      state_continuous = optional(bool, false)
+    }))
     vault_lock = optional(object({
       min_retention_days  = number
       max_retention_days  = number
@@ -26,6 +34,8 @@ variable "backup_protection" {
       selections = map(object({
         protected_resource_type    = string
         tier                       = string
+        resource_keys              = optional(set(string), [])
+        restore_profile_key        = optional(string)
         validation_window_hours    = optional(number, 4)
         restore_metadata_overrides = optional(map(string), {})
       }))
@@ -41,6 +51,62 @@ variable "backup_protection" {
   validation {
     condition     = var.backup_protection == null
     error_message = "M2a draft only. backup_protection must remain null pending authorization."
+  }
+  validation {
+    condition = var.backup_protection == null ? true : try(
+      local.backup_scope_valid && var.configuration == null && local.backup_selection != null &&
+      var.backup_protection.vault_lock == null && try(var.operator_inputs.air_gapped_vault, null) != true &&
+      try(var.operator_inputs.retention_matrix, null) == null &&
+      var.backup_protection.vault_kms_key_arn == var.backup_key_reference.keys.backup.key_arn &&
+      var.backup_protection.topic_kms_key_arn == var.backup_key_reference.keys.ops.key_arn &&
+      var.backup_protection.alarm_topic_arn == var.backup_alarm_reference.topic_arn &&
+      (var.backup_protection.audit_framework ? var.backup_config_reference.recorder_name != null : true) &&
+      (local.backup_snapshot == null ? true : (
+        local.backup_snapshot.bucket_arn == var.backup_search_snapshot_reference.bucket_arn &&
+        local.backup_snapshot.bucket_kms_key_arn == var.backup_search_snapshot_reference.bucket_kms_key_arn &&
+        local.backup_snapshot.base_path == var.backup_search_snapshot_reference.base_path
+      )), false
+    )
+    error_message = "Require backup and ops keys, independent alarm route, explicit selection, no lock or air gap, and Config or dedicated A4 evidence when requested."
+  }
+
+  validation {
+    condition = var.backup_protection == null ? true : try(
+      length(setsubtract(local.backup_selection.storage_purposes, ["app-data","data-raw"])) == 0 &&
+      length(local.backup_selection.inventory_keys) <= 100 &&
+      (length(local.backup_static_targets) > 0 || local.backup_dynamic) &&
+      (local.backup_state ? (
+        local.backup_row.pitr_days != null && local.backup_state_arn != null &&
+        var.backup_protection.state_bucket_arn == local.backup_state_arn &&
+        !contains(local.backup_storage_arns, local.backup_state_arn)
+      ) : var.backup_protection.state_bucket_arn == null) &&
+      alltrue([for t in values(local.backup_static_targets) :
+        t.resource_arn != null && !(local.backup_dynamic && t.resource_type == "EBS")
+      ]) &&
+      length(distinct([for t in values(local.backup_static_targets) : t.resource_arn])) == length(local.backup_static_targets) &&
+      (try(length(var.operator_inputs.selections), 0) == 0 ? true : var.operator_inputs.selections == local.backup_operator_map),
+      false
+    )
+    error_message = "Bind each selected source exactly once, separate dynamic EBS and restrict continuous backup to the STG/PROD backend."
+  }
+
+  validation {
+    condition = local.backup_restore == null ? true : try(
+      var.backup_protection.restore_testing != null && contains(["stg","prod"], var.scope.environment) &&
+      length(local.backup_restore.selections) > 0 && length(local.backup_restore.selections) <= 20 &&
+      length(distinct(local.backup_restore_keys)) == length(local.backup_restore_keys) &&
+      alltrue([for k, s in local.backup_restore.selections :
+        s.tier == "standard" && length(s.resource_keys) > 0 &&
+        length(s.restore_metadata_overrides) == 0 &&
+        s.protected_resource_type == var.backup_restore_isolation_reference.profiles[s.restore_profile_key].resource_type &&
+        alltrue([for id in s.resource_keys :
+          local.backup_periodic_targets[id].resource_type == s.protected_resource_type &&
+          (s.protected_resource_type != "RDS" || local.backup_periodic_targets[id].source_key_arn == null ||
+            local.backup_periodic_targets[id].source_key_arn == var.backup_restore_isolation_reference.profiles[s.restore_profile_key].recovery_key_arn)
+        ])
+      ]), false
+    )
+    error_message = "Restore testing requires unique static standard sources and matching isolated profiles in STG/PROD without caller overrides."
   }
 }
 
@@ -67,14 +133,21 @@ locals {
 
   backup_plans = {
     for k, p in {
-      # Tag backup=standard: RDS/Aurora snapshots (in addition to native automated
-      # backups), DynamoDB, EBS volumes of Kubernetes PVs (StorageClass tags), EC2.
       standard = {
+        rules             = local.backup_standard_rules
+        resource_arns     = toset([for t in values(local.backup_periodic_targets) : t.resource_arn])
+        not_resource_arns = []
+        select_by_tag     = false
+        ebs_tag_selection = false
+        enabled           = length(local.backup_periodic_targets) > 0
+      }
+      ebs = {
         rules             = local.backup_standard_rules
         resource_arns     = []
         not_resource_arns = []
-        select_by_tag     = true
-        enabled           = true
+        select_by_tag     = false
+        ebs_tag_selection = true
+        enabled           = local.backup_dynamic
       }
       # The State bucket gets continuous backup (S3 point-in-time restore) in STG/PROD;
       # in DEV object versioning of the State bucket is the recovery mechanism.
@@ -82,12 +155,13 @@ locals {
         rules = {
           continuous = { schedule = "cron(0 5 ? * * *)", delete_after_days = coalesce(local.backup_row.pitr_days, 1), continuous_backup = true, start_window_minutes = 60, completion_window_minutes = 480 }
         }
-        resource_arns     = compact([try(var.backup_protection.state_bucket_arn, null)])
+        resource_arns     = compact([local.backup_state_arn])
         not_resource_arns = []
         select_by_tag     = false
-        enabled           = local.backup_row.pitr_days != null && try(var.backup_protection.state_bucket_arn, null) != null
+        ebs_tag_selection = false
+        enabled           = local.backup_row.pitr_days != null && local.backup_state
       }
-    } : k => { rules = p.rules, resource_arns = p.resource_arns, not_resource_arns = p.not_resource_arns, select_by_tag = p.select_by_tag } if p.enabled
+    } : k => { rules = p.rules, resource_arns = p.resource_arns, not_resource_arns = p.not_resource_arns, select_by_tag = p.select_by_tag, ebs_tag_selection = p.ebs_tag_selection } if p.enabled
   }
 }
 
@@ -97,16 +171,17 @@ module "backup_protection" {
 
   expected_scope             = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix                = local.backup_name_prefix
-  vault_kms_key_arn          = each.value.vault_kms_key_arn
-  topic_kms_key_arn          = each.value.topic_kms_key_arn
+  vault_kms_key_arn          = var.backup_key_reference.keys.backup.key_arn
+  topic_kms_key_arn          = var.backup_key_reference.keys.ops.key_arn
+  project_tag                = var.scope.project
   plans                      = local.backup_plans
   protect_recovery_points    = local.backup_row.protect
   break_glass_principal_arns = each.value.break_glass_principal_arns
   vault_lock                 = each.value.vault_lock
-  restore_testing            = each.value.restore_testing
+  restore_testing            = local.backup_restore_testing
   audit_framework            = each.value.audit_framework ? { minimum_retention_days = local.backup_row.audit_retention } : null
   search_snapshot_repository = each.value.search_snapshot_repository
-  alarm_topic_arn            = each.value.alarm_topic_arn
+  alarm_topic_arn            = var.backup_alarm_reference.topic_arn
 }
 
 output "backup_protection" {

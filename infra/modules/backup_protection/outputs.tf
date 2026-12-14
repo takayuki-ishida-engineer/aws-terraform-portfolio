@@ -9,7 +9,7 @@ output "vault_arn" {
 }
 
 output "backup_role_arn" {
-  description = "AWS Backup service role. Grant it on every customer managed key that encrypts a protected resource (RDS, DynamoDB, EBS, S3) and on vault_kms_key_arn."
+  description = "AWS Backup service role. Review vault and source key permissions separately by resource type."
   value       = aws_iam_role.backup.arn
 }
 
@@ -19,7 +19,7 @@ output "plan_ids" {
 }
 
 output "selection_contract" {
-  description = "Tag contract a resource owner applies to be protected: backup=<tier> plus the env tag the provider default_tags already set."
+  description = "Legacy tag contract only, without coverage evidence: backup=<tier> plus the env tag the provider default_tags already set."
   value = {
     tag_key = "backup"
     tiers   = sort(keys(var.plans))
@@ -71,5 +71,55 @@ output "search_snapshot" {
         server_side_encryption = true
       }
     })
+  }
+}
+
+output "selection_details_candidate" {
+  description = "Configured selections only. Membership and actual recovery points remain unverified."
+  value = { for k, p in var.plans : k => {
+    plan_id          = aws_backup_plan.this[k].id
+    selection_id     = aws_backup_selection.this[k].id
+    selection_mode   = p.ebs_tag_selection ? "ebs_tagged" : (p.select_by_tag ? "legacy_tagged" : "explicit")
+    resource_arns    = sort(tolist(p.resource_arns))
+    resource_pattern = p.ebs_tag_selection ? "arn:${local.partition}:ec2:${local.region}:${local.account_id}:volume/*" : null
+    required_tags = p.ebs_tag_selection ? tomap({
+      backup = "standard", env = local.environment, project = var.project_tag
+    }) : (p.select_by_tag ? tomap({ backup = k, env = local.environment }) : tomap({}))
+  } }
+}
+
+output "restore_testing_details_candidate" {
+  value = var.restore_testing == null ? null : {
+    plan_name = aws_backup_restore_testing_plan.this[0].name
+    selections = { for k, s in aws_backup_restore_testing_selection.this : k => {
+      name                    = s.name
+      protected_resource_type = s.protected_resource_type
+      protected_resource_arns = sort(tolist(s.protected_resource_arns))
+      selection_mode          = length(var.restore_testing.selections[k].protected_resource_arns) == 0 ? "legacy_tagged" : "explicit"
+      tier                    = var.restore_testing.selections[k].tier
+      validation_window_hours = s.validation_window_hours
+    } }
+    validation_status = "BLOCKED"
+  }
+}
+
+output "backup_permission_requirements_candidate" {
+  value = {
+    validation_status    = "BLOCKED"
+    activation_permitted = false
+    backup_role_arn      = aws_iam_role.backup.arn
+    vault_arn            = aws_backup_vault.this.arn
+    vault_key_arn        = aws_backup_vault.this.kms_key_arn
+    alert_topic_arn      = aws_sns_topic.alerts.arn
+    alert_key_arn        = aws_sns_topic.alerts.kms_master_key_id
+    event_rule_arn       = aws_cloudwatch_event_rule.failures.arn
+    alarm_name           = aws_cloudwatch_metric_alarm.delivery.alarm_name
+    alarm_destination    = one(aws_cloudwatch_metric_alarm.delivery.alarm_actions)
+    snapshot_role_arn    = try(aws_iam_role.search_snapshot[0].arn, null)
+    sns_publishers = {
+      principals = ["backup.amazonaws.com", "events.amazonaws.com"]
+      actions    = ["kms:Decrypt", "kms:GenerateDataKey*"]
+      execution_path_and_conditions = "OPEN"
+    }
   }
 }

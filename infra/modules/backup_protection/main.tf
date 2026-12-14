@@ -1,6 +1,6 @@
 # Pre-implementation (local branch asset, pass 8): environment backup protection with
 # AWS Backup. One vault per environment (customer managed key, deletion guarded),
-# one plan per protection tier with tag-based selections (backup=<tier>, env=<env>),
+# one plan per protection tier with explicit or bounded tag selections,
 # the AWS Backup service role, failure alerting (EventBridge job state changes and
 # vault notifications to an encrypted SNS topic, plus an alarm on failed deliveries),
 # and optional Vault Lock, restore testing, Audit Manager framework and an OpenSearch
@@ -157,11 +157,29 @@ resource "aws_backup_selection" "this" {
   name          = "${var.name_prefix}-backup-sel-${each.key}"
   plan_id       = aws_backup_plan.this[each.key].id
   iam_role_arn  = aws_iam_role.backup.arn
-  resources     = concat(each.value.select_by_tag ? ["*"] : [], sort(tolist(each.value.resource_arns)))
+  resources     = each.value.ebs_tag_selection ? ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:volume/*"] : concat(each.value.select_by_tag ? ["*"] : [], sort(tolist(each.value.resource_arns)))
   not_resources = sort(tolist(each.value.not_resource_arns))
 
-  # Conditions are ANDed and only narrow the "*" wildcard: explicit ARNs must carry the
-  # same tags or be selected through a tier with select_by_tag = false.
+  # The volume pattern and all three tags must match together.
+  dynamic "condition" {
+    for_each = each.value.ebs_tag_selection ? [1] : []
+    content {
+      string_equals {
+        key   = "aws:ResourceTag/backup"
+        value = "standard"
+      }
+      string_equals {
+        key   = "aws:ResourceTag/env"
+        value = local.environment
+      }
+      string_equals {
+        key   = "aws:ResourceTag/project"
+        value = var.project_tag
+      }
+    }
+  }
+
+  # Legacy direct callers can still narrow their selection by tier and environment.
   dynamic "condition" {
     for_each = each.value.select_by_tag ? [1] : []
     content {
@@ -217,6 +235,11 @@ data "aws_iam_policy_document" "alerts" {
       variable = "aws:SourceAccount"
       values   = [local.account_id]
     }
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_backup_vault.this.arn]
+    }
   }
   statement {
     sid       = "DenyInsecureTransport"
@@ -244,9 +267,13 @@ resource "aws_cloudwatch_event_rule" "failures" {
   name        = "${var.name_prefix}-rule-backup-failed"
   description = "AWS Backup backup, copy and restore jobs that failed, aborted, expired or completed partially."
   event_pattern = jsonencode({
-    source        = ["aws.backup"]
-    "detail-type" = ["Backup Job State Change", "Copy Job State Change", "Restore Job State Change"]
-    detail        = { state = local.failure_states }
+    source  = ["aws.backup"]
+    account = [local.account_id]
+    region  = [local.region]
+    "$or" = [
+      { "detail-type" = ["Backup Job State Change", "Copy Job State Change"], detail = { state = local.failure_states } },
+      { "detail-type" = ["Restore Job State Change"], detail = { status = local.failure_states } }
+    ]
   })
   tags = merge(local.tags, { Name = "${var.name_prefix}-rule-backup-failed", service = "rule" })
 }
@@ -254,6 +281,7 @@ resource "aws_cloudwatch_event_rule" "failures" {
 resource "aws_cloudwatch_event_target" "failures" {
   rule      = aws_cloudwatch_event_rule.failures.name
   target_id = "backup-alerts"
+  depends_on = [aws_sns_topic_policy.alerts]
   arn       = aws_sns_topic.alerts.arn
 }
 
@@ -313,18 +341,21 @@ resource "aws_backup_restore_testing_selection" "this" {
   restore_testing_plan_name  = aws_backup_restore_testing_plan.this[0].name
   protected_resource_type    = each.value.protected_resource_type
   iam_role_arn               = aws_iam_role.backup.arn
-  protected_resource_arns    = ["*"]
+  protected_resource_arns    = length(each.value.protected_resource_arns) == 0 ? ["*"] : sort(tolist(each.value.protected_resource_arns))
   validation_window_hours    = each.value.validation_window_hours
   restore_metadata_overrides = length(each.value.restore_metadata_overrides) == 0 ? null : each.value.restore_metadata_overrides
 
-  protected_resource_conditions {
-    string_equals {
-      key   = "aws:ResourceTag/backup"
-      value = each.value.tier
-    }
-    string_equals {
-      key   = "aws:ResourceTag/env"
-      value = local.environment
+  dynamic "protected_resource_conditions" {
+    for_each = length(each.value.protected_resource_arns) == 0 ? [1] : []
+    content {
+      string_equals {
+        key   = "aws:ResourceTag/backup"
+        value = each.value.tier
+      }
+      string_equals {
+        key   = "aws:ResourceTag/env"
+        value = local.environment
+      }
     }
   }
 }

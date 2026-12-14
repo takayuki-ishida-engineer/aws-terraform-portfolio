@@ -15,15 +15,17 @@
       "value": {
         "vault_lock_mode": {
           "design_type": "flag governance|compliance",
-          "design_status": "SPECIFIED",
+          "design_status": "OPEN_EVIDENCE",
           "bound": "${try(var.operator_inputs.vault_lock_mode, null) != null}",
-          "status": "${try(var.operator_inputs.vault_lock_mode, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+          "status": "${try(var.operator_inputs.vault_lock_mode, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
         },
         "air_gapped_vault": {
           "design_type": "flag",
-          "design_status": "SPECIFIED",
+          "design_status": "OPEN_EVIDENCE",
           "bound": "${try(var.operator_inputs.air_gapped_vault, null) != null}",
-          "status": "${try(var.operator_inputs.air_gapped_vault, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+          "status": "${try(var.operator_inputs.air_gapped_vault, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
         },
         "selections": {
           "design_type": "backup-target-ref",
@@ -36,6 +38,83 @@
           "design_status": "OPEN_EVIDENCE",
           "bound": false,
           "status": "BLOCKED"
+        },
+        "backup_key_reference": {
+          "design_type": "backup_key_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_key_reference != null}",
+          "status": "${var.backup_key_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_storage_reference": {
+          "design_type": "backup_storage_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_storage_reference != null}",
+          "status": "${var.backup_storage_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_database_reference": {
+          "design_type": "backup_database_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_database_reference != null}",
+          "status": "${var.backup_database_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_warehouse_reference": {
+          "design_type": "backup_warehouse_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_warehouse_reference != null}",
+          "status": "${var.backup_warehouse_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_backend_reference": {
+          "design_type": "backup_backend_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_backend_reference != null}",
+          "status": "${var.backup_backend_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_explicit_resource_reference": {
+          "design_type": "backup_explicit_resource_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_explicit_resource_reference != null}",
+          "status": "${var.backup_explicit_resource_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_restore_isolation_reference": {
+          "design_type": "backup_restore_isolation_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_restore_isolation_reference != null}",
+          "status": "${var.backup_restore_isolation_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_config_reference": {
+          "design_type": "backup_config_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_config_reference != null}",
+          "status": "${var.backup_config_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_search_snapshot_reference": {
+          "design_type": "backup_search_snapshot_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_search_snapshot_reference != null}",
+          "status": "${var.backup_search_snapshot_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "backup_alarm_reference": {
+          "design_type": "backup_alarm_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.backup_alarm_reference != null}",
+          "status": "${var.backup_alarm_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "selection": {
+          "design_type": "selection",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${local.backup_selection != null}",
+          "status": "${local.backup_selection == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
         }
       }
     }
