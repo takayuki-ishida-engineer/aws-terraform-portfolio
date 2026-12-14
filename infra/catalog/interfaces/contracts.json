@@ -279,7 +279,12 @@
               "platform:selection-bound",
               "registry:selection-bound",
               "security-baseline:selection-bound",
-              "vault-config:selection-bound"
+              "vault-config:selection-bound",
+              "storage:base",
+              "security-baseline:storage-bound",
+              "backup:storage-bound",
+              "data-streaming:storage-bound",
+              "data-warehouse:storage-bound"
             ]
           },
           "root": {
@@ -413,7 +418,9 @@
           "dbt-execution-ref",
           "data-route-ref",
           "backend-ref",
-          "selection-ref"
+          "selection-ref",
+          "storage-ref",
+          "audit-delivery-ref"
         ]
       },
       "interface_version": {
@@ -487,7 +494,12 @@
               "platform:selection-bound",
               "registry:selection-bound",
               "security-baseline:selection-bound",
-              "vault-config:selection-bound"
+              "vault-config:selection-bound",
+              "storage:base",
+              "security-baseline:storage-bound",
+              "backup:storage-bound",
+              "data-streaming:storage-bound",
+              "data-warehouse:storage-bound"
             ]
           },
           "root": {
@@ -1844,6 +1856,362 @@
           }
         }
       }
+    },
+    "storage-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "failure_delivery_bindings": {
+          "type": "object",
+          "minProperties": 0,
+          "maxProperties": 3,
+          "propertyNames": {
+            "enum": [
+              "logs",
+              "siem",
+              "nr-metrics"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "bucket_arn": {
+                "type": "string",
+                "pattern": "^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+                "maxLength": 77
+              },
+              "kms_key_arn": {
+                "type": "string",
+                "pattern": "^arn:aws:kms:ca-central-1:[0-9]{12}:key/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
+                "maxLength": 128
+              },
+              "prefix": {
+                "type": "string",
+                "pattern": "^(logs|siem|[a-z][a-z0-9-]{0,9}-(dev|stg|prod)/nr-metrics)$",
+                "maxLength": 128
+              },
+              "role_arn": {
+                "type": "string",
+                "pattern": "^arn:aws:iam::[0-9]{12}:role/[a-z][a-z0-9-]{0,9}-(dev|stg|prod)-role-firehose-(logs|siem|nr-metrics)$",
+                "maxLength": 256
+              }
+            },
+            "required": [
+              "bucket_arn",
+              "kms_key_arn",
+              "prefix",
+              "role_arn"
+            ]
+          }
+        },
+        "kms_domain_by_purpose": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audit": {
+              "type": "string",
+              "const": "logs"
+            },
+            "app-data": {
+              "type": "string",
+              "const": "data"
+            },
+            "mtls-truststore": {
+              "type": "string",
+              "const": "security"
+            },
+            "data-raw": {
+              "type": "string",
+              "const": "data"
+            },
+            "data-processed": {
+              "type": "string",
+              "const": "data"
+            },
+            "data-artifacts": {
+              "type": "string",
+              "const": "data"
+            },
+            "delivery-failures": {
+              "type": "string",
+              "const": "logs"
+            }
+          },
+          "required": [
+            "audit",
+            "app-data",
+            "mtls-truststore",
+            "data-raw",
+            "data-processed",
+            "data-artifacts"
+          ],
+          "minProperties": 6,
+          "maxProperties": 7,
+          "propertyNames": {
+            "enum": [
+              "audit",
+              "app-data",
+              "mtls-truststore",
+              "data-raw",
+              "data-processed",
+              "data-artifacts",
+              "delivery-failures"
+            ]
+          }
+        },
+        "buckets": {
+          "type": "object",
+          "minProperties": 7,
+          "maxProperties": 8,
+          "propertyNames": {
+            "enum": [
+              "access-logs",
+              "audit",
+              "app-data",
+              "mtls-truststore",
+              "data-raw",
+              "data-processed",
+              "data-artifacts",
+              "delivery-failures"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "bucket_name": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+                "maxLength": 63
+              },
+              "bucket_arn": {
+                "type": "string",
+                "pattern": "^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+                "maxLength": 77
+              }
+            },
+            "required": [
+              "bucket_name",
+              "bucket_arn"
+            ]
+          },
+          "required": [
+            "access-logs",
+            "audit",
+            "app-data",
+            "mtls-truststore",
+            "data-raw",
+            "data-processed",
+            "data-artifacts"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "failure_delivery_bindings",
+        "kms_domain_by_purpose",
+        "buckets"
+      ]
+    },
+    "audit-delivery-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "audit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+              "maxLength": 63
+            },
+            "bucket_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+              "maxLength": 77
+            },
+            "encryption": {
+              "type": "string",
+              "const": "kms"
+            },
+            "kms_key_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:kms:ca-central-1:[0-9]{12}:key/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
+              "maxLength": 128
+            },
+            "object_lock": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "GOVERNANCE",
+                        "COMPLIANCE"
+                      ]
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "days"
+                  ]
+                }
+              ]
+            },
+            "trail_arns": {
+              "type": "array",
+              "maxItems": 128,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^arn:aws:cloudtrail:ca-central-1:[0-9]{12}:trail/[A-Za-z0-9][A-Za-z0-9._-]{1,126}[A-Za-z0-9]$"
+              }
+            },
+            "config_source_arns": {
+              "type": "array",
+              "maxItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^arn:aws:config:ca-central-1:[0-9]{12}:\\*$"
+              }
+            },
+            "s3_key_prefix": {
+              "type": "string",
+              "const": ""
+            },
+            "config_destination_compatible": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "bucket_name",
+            "bucket_arn",
+            "encryption",
+            "kms_key_arn",
+            "object_lock",
+            "trail_arns",
+            "config_source_arns",
+            "s3_key_prefix",
+            "config_destination_compatible"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "activation_permitted",
+        "audit"
+      ]
     }
   },
   "interface_trusted_context_schema": {
@@ -2789,6 +3157,20 @@
       "schema": "interface-envelope-v2 + interface-payloads.selection-ref",
       "status": "SPECIFIED_SOURCE_CANDIDATE",
       "producer_output": "selection_reference_candidate"
+    },
+    {
+      "interface_id": "storage-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.storage-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "storage_reference_candidate"
+    },
+    {
+      "interface_id": "audit-delivery-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.audit-delivery-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "audit_delivery_reference_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -3695,6 +4077,20 @@
       "requires_approval": false
     },
     "selection-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "storage-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "audit-delivery-ref": {
       "allowed_evidence_classes": [
         "OFFLINE"
       ],

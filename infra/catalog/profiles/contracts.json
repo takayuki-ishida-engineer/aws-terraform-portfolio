@@ -2606,7 +2606,12 @@
             "platform:selection-bound",
             "registry:selection-bound",
             "security-baseline:selection-bound",
-            "vault-config:selection-bound"
+            "vault-config:selection-bound",
+            "storage:base",
+            "security-baseline:storage-bound",
+            "backup:storage-bound",
+            "data-streaming:storage-bound",
+            "data-warehouse:storage-bound"
           ]
         },
         "type": "array",
