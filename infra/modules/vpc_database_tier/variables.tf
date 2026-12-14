@@ -79,6 +79,17 @@ variable "database_subnets" {
     condition     = length(distinct([for subnet in values(var.database_subnets) : subnet.cidr_block])) == length(var.database_subnets)
     error_message = "Database subnet CIDRs must be distinct."
   }
+
+  validation {
+    condition = try(alltrue(flatten([
+      for i, first in values(var.database_subnets) : [
+        for j, second in values(var.database_subnets) : i >= j ||
+        cidrhost("${split("/", first.cidr_block)[0]}/${min(tonumber(split("/", first.cidr_block)[1]), tonumber(split("/", second.cidr_block)[1]))}", 0) !=
+        cidrhost("${split("/", second.cidr_block)[0]}/${min(tonumber(split("/", first.cidr_block)[1]), tonumber(split("/", second.cidr_block)[1]))}", 0)
+      ]
+    ])), false)
+    error_message = "Subnets within the same isolated tier must not overlap."
+  }
 }
 
 # Pass 10 (R5 "[DB / DATA] Isolated DB tier and Redshift"): the same module builds the

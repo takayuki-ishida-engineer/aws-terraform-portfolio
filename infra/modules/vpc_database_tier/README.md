@@ -39,3 +39,18 @@ include the warehouse route table inline. Neither tier has a default route.
 Existing standalone State may cause a real detachment during transfer.
 Migration remains unresolved pending inventory, Owner approval and rollback
 evidence. Other callers are unchanged.
+
+## Isolated tier planning (08A-4)
+
+Pairwise CIDR checks reject duplicates and nesting within each database
+or warehouse tier regardless of order or AZ. For example, 10.40.20.0/24
+contains 10.40.20.128/25 and cannot coexist with it. Adjacent 10.40.20.0/25
+and 10.40.20.128/25 remain subject to the other checks. VPC containment,
+cross-tier reserved_cidrs, the two-AZ minimum and generic standalone gateway
+association contract remain unchanged.
+
+The root combines configured CIDRs and same-root VPC input with subnet,
+AZ and table identities. Services still need supported AZ and measured free
+IPv4 evidence for database failover and maintenance or warehouse RPU sizing
+and scaling. Enhanced VPC routing requires three supported warehouse AZs
+at minimum. No third AZ is allocated here. Previous tests are historical.

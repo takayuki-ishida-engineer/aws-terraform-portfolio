@@ -132,3 +132,45 @@ output "endpoint_connection_candidate" {
     activation_permitted = false
   }
 }
+
+output "subnet_identity_candidate" {
+  description = "Unpublished subnet identity candidate; no live free IP or reachability proof."
+  value = {
+    interface_version = 1
+    vpc_id            = aws_vpc.this.id
+    private = {
+      for key, subnet in aws_subnet.private : key => {
+        tier                 = "private"
+        subnet_id            = subnet.id
+        vpc_id               = subnet.vpc_id
+        cidr_block           = subnet.cidr_block
+        availability_zone    = subnet.availability_zone
+        availability_zone_id = subnet.availability_zone_id
+        route_table_id       = aws_route_table_association.private[key].route_table_id
+      }
+    }
+    public = {
+      for key, subnet in aws_subnet.public : key => {
+        tier                 = "public"
+        subnet_id            = subnet.id
+        vpc_id               = subnet.vpc_id
+        cidr_block           = subnet.cidr_block
+        availability_zone    = subnet.availability_zone
+        availability_zone_id = subnet.availability_zone_id
+        route_table_id       = aws_route_table_association.public[key].route_table_id
+      }
+    }
+    firewall = {
+      for key, subnet in aws_subnet.firewall : key => {
+        tier                 = "firewall"
+        subnet_id            = subnet.id
+        vpc_id               = subnet.vpc_id
+        cidr_block           = subnet.cidr_block
+        availability_zone    = subnet.availability_zone
+        availability_zone_id = subnet.availability_zone_id
+        route_table_id       = aws_route_table_association.firewall[key].route_table_id
+      }
+    }
+    activation_permitted = false
+  }
+}

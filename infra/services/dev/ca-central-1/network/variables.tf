@@ -191,3 +191,24 @@ variable "interface_endpoints" {
   })
   default = null
 }
+
+variable "subnet_capacity_plan" {
+  description = "Optional static IPv4 planning budget, keyed by tier/key. Not a selection, free-IP observation or deployment permission."
+  type = map(object({
+    planned_non_network_peak_ipv4 = number
+    required_free_ipv4            = number
+  }))
+  default = null
+  validation {
+    condition = var.subnet_capacity_plan == null ? true : try(
+      length(var.subnet_capacity_plan) > 0 && alltrue([
+        for key, budget in var.subnet_capacity_plan :
+        can(regex("^(private|public|firewall|database|warehouse)/.+$", key)) &&
+        budget.planned_non_network_peak_ipv4 >= 0 &&
+        floor(budget.planned_non_network_peak_ipv4) == budget.planned_non_network_peak_ipv4 &&
+        budget.required_free_ipv4 >= 0 &&
+        floor(budget.required_free_ipv4) == budget.required_free_ipv4
+      ]), false)
+    error_message = "Capacity plan needs nonempty tier/key entries with explicit nonnegative integer peak and reserve values."
+  }
+}

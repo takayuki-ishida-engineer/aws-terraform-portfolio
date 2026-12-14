@@ -384,3 +384,118 @@ may detach the live association despite inline intent. Activation requires
 State inventory, an Owner-approved non-destructive transfer and rollback
 evidence. No transfer or graph verification has occurred. Earlier fixture
 counts and tests are historical. B12 covers graph and ownership cases.
+
+## Five-tier subnet planning (08A-4)
+
+The unpublished version 1 `network_subnet_capacity_candidate` groups private,
+public, firewall, database and warehouse records by `tier/key`. Preserve the
+full case-sensitive key after the first slash, including embedded slashes.
+Base CIDRs and VPC IDs come from subnet attributes. Isolated tiers mark
+`cidr_source = "configured"` and `vpc_id_source = "configured_same_root"`.
+Subnet, route table and AZ IDs can remain unknown until provider resolution.
+Require distinct subnet IDs and consistent one-to-one mapping of AZ names
+to actual IDs across tiers. Never infer IDs from account-specific letters.
+Isolated tiers stay outside network_v2 private subnet IDs.
+
+DEV keeps one active worker AZ and one NAT there. In the committed example,
+private1 hosts workers and nine interface services. The cluster also uses
+private2 for control plane placement without a NAT default there. Public
+means IGW routing without automatic public IPs. Database and warehouse
+have no default internet route. Only the existing inline S3 gateway can
+serve the warehouse. Dedicated inspection preserves O-23 fail-closed routing.
+STG/PROD require at least two worker AZs and same-AZ NAT. No extra AZ,
+environment or service is allocated. VPC-local routes cannot prove access.
+
+### Static IPv4 budget
+
+Omit `subnet_capacity_plan` or use null for `unassessed`. A supplied map
+must cover every configured tier/key exactly once without extra keys.
+Each entry requires two nonnegative integers. Explicit zero cannot prove
+absence of a consumer. Missing entries yield `missing_budget` and fail
+the output guard. A network baseline above the usable ceiling is
+`insufficient` even without a plan. With a plan, negative remaining space
+or a reserve shortfall also fails. Only `within_static_ceiling` satisfies
+the supplied budget guard. There is no automatic resizing.
+
+For ordinary IPv4 subnets subtract five AWS reservations from 2^(32 − prefix
+length). Reserve one primary address per interface service in each selected
+private subnet, one per configured NAT in its public subnet and one per
+planned firewall endpoint in each firewall subnet. Gateway endpoints consume
+no interface ENI budget. Subtract this baseline and
+`planned_non_network_peak_ipv4` from the ceiling and compare the result with
+`required_free_ipv4`, the additional unallocated headroom.
+
+Include concurrent control plane, node, Pod, CNI warm IP and prefix demand,
+ingress and other ENIs, database, warehouse, Grafana, rolling upgrades,
+replacement overlap, NAT secondaries and extra firewall addresses in the
+non-baseline peak. Count shared addresses once. Node maxima alone cannot
+establish demand or contiguous prefix availability.
+
+The commented example illustrates arithmetic only. A /24 has 256 addresses
+and a 251-address usable ceiling. Nine private1 endpoint ENIs leave 242,
+then a peak of 100 leaves 142. One public1 NAT leaves 250 before other
+demand. A zero baseline in private2 and public2 says nothing about other
+consumers. A /28 has 11 usable addresses, below Grafana's 15-free-address
+requirement even before other demand. No AWS calls supply these estimates.
+`observed_available_ipv4` stays null and activation remains blocked.
+
+### Placement requirements for selected consumers
+
+B09 retains canonical selection. This matrix does not select any service.
+
+| Consumer | Tier and placement | Evidence or blocker |
+|---|---|---|
+| EKS control plane | Private, at least two supported AZ IDs | At least 6 free IPs per subnet for EKS, preferably 16, plus nodes, Pods and upgrade ENIs |
+| EKS workers | Private, DEV one active AZ, STG/PROD at least two with same-AZ NAT | Node max and surge, instance ENI limits, CNI mode, warm targets, Pods, prefix fragmentation and ASG placement. B08C must design separate zonal groups beyond the current single MNG |
+| ECR and other interface endpoints | One selected private subnet per AZ | ENIs, scoped SG, private DNS and 08A-2 API/DKR/S3 coverage |
+| NAT | Public, matching AZ for protected routes | Explicit mappings and secondary address evidence beyond the primary |
+| Network Firewall | Dedicated firewall subnet in protected route AZ | Endpoint reserve only. O-23 readiness blocked |
+| RDS/Aurora | Database, at least two supported AZ IDs | DB subnet group, maintenance and failover capacity |
+| Redshift Serverless | Warehouse, two supported AZs minimum without EVR, three with EVR | RPU sizing below, inline S3 association, IAM/KMS. Never disable EVR to evade requirements |
+| Amazon MSK | Standard in two or three supported private AZs | Even broker distribution. Closed Draft pending B08D. Express requires three AZs and remains outside selection |
+| Strimzi B07C5 | Three worker AZs with topology-bound storage | Actual three-broker/controller placement. DEV is incompatible. No quorum reduction |
+| Managed Grafana | 2–6 private subnets across at least two supported AZ IDs | 15 available IPv4 each, SG and workspace bindings. Distinguish egress ENIs from workspace endpoint |
+| ECK and other stateful workloads | Private workers with topology-bound volumes | HA, encrypted storage, Pod distribution and CNI/ENI capacity |
+| NLB/ALB, private API, VPN and developer host | Existing applicable tier | B08C/B11 service-specific AZ, SG and path evidence. No new ingress or public access |
+
+### Redshift Serverless creation constraints
+
+Without enhanced VPC routing (EVR), require three free IPs per subnet.
+With EVR use the following creation minima in each supported subnet.
+
+| Base RPU | Free IPv4 | Minimum subnet size |
+|---|---|---|
+| 4 | 9 | /27 |
+| 8 | 9 | /27 |
+| 16 | 13 | /27 |
+| 32 | 13 | /27 |
+| 64 | 21 | /27 |
+| 128 | 37 | /26 |
+| 256 | 69 | /25 |
+| 512 | 133 | /24 |
+| 1024 | 261 | /23 |
+
+Scale-up has separate requirements. Never interpolate unlisted sizes.
+The documented 1024 base RPU regions exclude ca-central-1. B08E/B11 must
+establish current supported sizes and AZ IDs independently of input acceptance.
+
+### Remaining evidence
+
+B10 must bind scope, exact identities, tier, selected placement, supported
+AZ IDs, quotas and headroom to fresh timestamped independent evidence such
+as DescribeSubnets AvailableIpAddressCount. Separate allocated from pending
+consumption. Compare incremental demand and headroom against measured free
+IPs without subtracting existing ENIs or AWS reservations again. B11 covers
+service scaling, CNI, ENIs, HA, endpoint security, connectivity, artifacts
+and IAM/KMS. B08B–B08G and B12 test work remain pending. Earlier fixtures
+are historical. Static arithmetic establishes neither availability, HA,
+throughput, cost nor deployment permission.
+
+### Design references
+
+- [AWS subnet sizing](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html)
+- [EKS network requirements](https://docs.aws.amazon.com/eks/latest/userguide/network-reqs.html), [IP optimization](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html) and [prefix allocation](https://docs.aws.amazon.com/eks/latest/userguide/cni-increase-ip-addresses-procedure.html)
+- [MSK placement](https://docs.aws.amazon.com/msk/latest/developerguide/msk-create-cluster.html)
+- [Managed Grafana VPC requirements](https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html)
+- [Redshift Serverless sizing](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-usage-considerations.html)
+- [Interface endpoint placement](https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html)

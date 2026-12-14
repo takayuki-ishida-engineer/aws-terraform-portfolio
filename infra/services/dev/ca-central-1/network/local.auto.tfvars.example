@@ -105,3 +105,13 @@ aws_account_id = "111122223333" # the dedicated DEV workload account
 #     }
 #   }
 # }
+
+# Static arithmetic example for the existing four DEV subnet keys only.
+# NOT sizing, observed capacity, a selection, or deployment approval.
+# If optional tiers are configured, every additional tier/key needs an entry.
+# subnet_capacity_plan = {
+#   "private/private1" = { planned_non_network_peak_ipv4 = 100, required_free_ipv4 = 32 }
+#   "private/private2" = { planned_non_network_peak_ipv4 = 20, required_free_ipv4 = 32 }
+#   "public/public1"   = { planned_non_network_peak_ipv4 = 4, required_free_ipv4 = 8 }
+#   "public/public2"   = { planned_non_network_peak_ipv4 = 4, required_free_ipv4 = 8 }
+# }

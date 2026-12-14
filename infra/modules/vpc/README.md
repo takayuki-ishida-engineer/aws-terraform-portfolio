@@ -637,3 +637,16 @@ may detach the live association despite inline intent. Activation requires
 State inventory, an Owner-approved non-destructive transfer and rollback
 evidence. No transfer or graph verification has occurred. Earlier fixture
 counts and tests are historical. B12 covers graph and ownership cases.
+
+## Subnet identity candidate (08A-4)
+
+The unpublished version 1 `subnet_identity_candidate` groups private, public
+and firewall subnets by original key. Each tier reports its subnet ID, VPC
+ID, CIDR, AZ name and AZ ID from subnet attributes and the table ID from
+the route association. Legacy private subnets retain the shared table.
+Absent tiers yield empty maps. Provider values can remain unknown. AZ names
+are account-specific, so never infer AZ IDs from letters. Only the root
+planning candidate consumes this output. It establishes no free IPv4 count,
+reachability or activation approval. Public routing does not assign public
+IPs. Address assignment, routing and endpoint dependencies are unchanged.
+Previous test evidence is historical.
