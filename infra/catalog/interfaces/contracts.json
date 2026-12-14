@@ -284,7 +284,11 @@
               "security-baseline:storage-bound",
               "backup:storage-bound",
               "data-streaming:storage-bound",
-              "data-warehouse:storage-bound"
+              "data-warehouse:storage-bound",
+              "security-baseline:audit-ready",
+              "external-services:audit-bound",
+              "security-baseline:lake-ready",
+              "external-services:lake-bound"
             ]
           },
           "root": {
@@ -420,7 +424,9 @@
           "backend-ref",
           "selection-ref",
           "storage-ref",
-          "audit-delivery-ref"
+          "audit-delivery-ref",
+          "audit-ref",
+          "security-lake-ref"
         ]
       },
       "interface_version": {
@@ -499,7 +505,11 @@
               "security-baseline:storage-bound",
               "backup:storage-bound",
               "data-streaming:storage-bound",
-              "data-warehouse:storage-bound"
+              "data-warehouse:storage-bound",
+              "security-baseline:audit-ready",
+              "external-services:audit-bound",
+              "security-baseline:lake-ready",
+              "external-services:lake-bound"
             ]
           },
           "root": {
@@ -2212,6 +2222,369 @@
         "activation_permitted",
         "audit"
       ]
+    },
+    "audit-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "trail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "trail_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:cloudtrail:ca-central-1:[0-9]{12}:trail/[A-Za-z0-9][A-Za-z0-9._-]{1,126}[A-Za-z0-9]$"
+            },
+            "trail_name": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{1,126}[A-Za-z0-9]$"
+            },
+            "trail_bucket_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+              "maxLength": 77
+            },
+            "trail_kms_key_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:kms:ca-central-1:[0-9]{12}:key/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
+              "maxLength": 128
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            },
+            "trail_prefix": {
+              "type": "string",
+              "pattern": "^AWSLogs/[0-9]{12}/CloudTrail/$"
+            },
+            "logging_enabled": {
+              "type": "boolean"
+            },
+            "is_organization_trail": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "trail_arn",
+            "trail_name",
+            "trail_bucket_arn",
+            "trail_kms_key_arn",
+            "region",
+            "trail_prefix",
+            "logging_enabled",
+            "is_organization_trail"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "activation_permitted",
+        "scope",
+        "trail"
+      ]
+    },
+    "security-lake-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "lake": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "data_lake_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:securitylake:ca-central-1:[0-9]{12}:data-lake/[A-Za-z0-9._/-]{1,256}$"
+            },
+            "organization_trail_arn": {
+              "type": "string",
+              "pattern": "^arn:aws:cloudtrail:ca-central-1:[0-9]{12}:trail/[A-Za-z0-9][A-Za-z0-9._-]{1,126}[A-Za-z0-9]$"
+            },
+            "native_sources": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 4,
+              "propertyNames": {
+                "type": "string",
+                "enum": [
+                  "CLOUD_TRAIL_MGMT",
+                  "VPC_FLOW",
+                  "ROUTE53",
+                  "SH_FINDINGS"
+                ]
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "source_name": {
+                    "type": "string",
+                    "enum": [
+                      "CLOUD_TRAIL_MGMT",
+                      "VPC_FLOW",
+                      "ROUTE53",
+                      "SH_FINDINGS"
+                    ]
+                  },
+                  "source_version": {
+                    "type": "string",
+                    "const": "2.0"
+                  },
+                  "accounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[0-9]{12}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "uniqueItems": true
+                  },
+                  "regions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "const": "ca-central-1"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "source_name",
+                  "source_version",
+                  "accounts",
+                  "regions"
+                ]
+              }
+            },
+            "subscriber": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "vendor": {
+                  "enum": [
+                    "elastic_security",
+                    "splunk_enterprise_security"
+                  ]
+                },
+                "data_lake_arn": {
+                  "type": "string",
+                  "pattern": "^arn:aws:securitylake:ca-central-1:[0-9]{12}:data-lake/[A-Za-z0-9._/-]{1,256}$"
+                },
+                "subscriber_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "subscriber_arn": {
+                  "type": "string",
+                  "pattern": "^arn:aws:securitylake:ca-central-1:[0-9]{12}:subscriber/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "role_arn": {
+                  "type": "string",
+                  "pattern": "^arn:aws:iam::[0-9]{12}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$",
+                  "maxLength": 2048
+                },
+                "s3_bucket_arn": {
+                  "type": "string",
+                  "pattern": "^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+                },
+                "source_names": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "CLOUD_TRAIL_MGMT",
+                      "VPC_FLOW",
+                      "ROUTE53",
+                      "SH_FINDINGS"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "source_version": {
+                  "type": "string",
+                  "const": "2.0"
+                },
+                "notification_mode": {
+                  "type": "string",
+                  "const": "SQS"
+                },
+                "subscriber_status": {
+                  "enum": [
+                    "ACTIVE",
+                    "DEACTIVATED",
+                    "PENDING",
+                    "READY"
+                  ]
+                },
+                "notification_endpoint": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "sqs_arn": {
+                      "type": "string",
+                      "pattern": "^arn:aws:sqs:ca-central-1:[0-9]{12}:([A-Za-z0-9_-]{1,80}|[A-Za-z0-9_-]{1,75}\\.fifo)$"
+                    },
+                    "sqs_url": {
+                      "type": "string",
+                      "pattern": "^https://sqs\\.ca-central-1\\.amazonaws\\.com/[0-9]{12}/([A-Za-z0-9_-]{1,80}|[A-Za-z0-9_-]{1,75}\\.fifo)$"
+                    }
+                  },
+                  "required": [
+                    "sqs_arn",
+                    "sqs_url"
+                  ]
+                },
+                "access_type": {
+                  "type": "string",
+                  "const": "S3"
+                },
+                "reader_account_id": {
+                  "type": "string",
+                  "pattern": "^[0-9]{12}$"
+                },
+                "external_id_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "vendor",
+                "data_lake_arn",
+                "subscriber_id",
+                "subscriber_arn",
+                "role_arn",
+                "s3_bucket_arn",
+                "source_names",
+                "source_version",
+                "notification_mode",
+                "subscriber_status",
+                "notification_endpoint",
+                "access_type",
+                "reader_account_id",
+                "external_id_sha256"
+              ]
+            }
+          },
+          "required": [
+            "data_lake_arn",
+            "organization_trail_arn",
+            "native_sources",
+            "subscriber"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "activation_permitted",
+        "scope",
+        "lake"
+      ]
     }
   },
   "interface_trusted_context_schema": {
@@ -3171,6 +3544,20 @@
       "schema": "interface-envelope-v2 + interface-payloads.audit-delivery-ref",
       "status": "SPECIFIED_SOURCE_CANDIDATE",
       "producer_output": "audit_delivery_reference_candidate"
+    },
+    {
+      "interface_id": "audit-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.audit-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "audit_service_reference_candidate"
+    },
+    {
+      "interface_id": "security-lake-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.security-lake-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "security_lake_reference_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -4091,6 +4478,20 @@
       "requires_approval": true
     },
     "audit-delivery-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "audit-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "security-lake-ref": {
       "allowed_evidence_classes": [
         "OFFLINE"
       ],

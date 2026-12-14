@@ -291,3 +291,80 @@ output "audit_threat_reference_candidate" {
     )))
   }
 }
+
+# Output-only metadata. Neither configured destinations nor subscriber status
+# demonstrate delivery, logging, organization membership or permission to read.
+locals {
+  at_output_trail       = module.composition.audit_threat_resources_candidate.audit_logging.cloudtrail
+  at_output_lake        = module.composition.candidate_resources.security_lake
+  at_output_subscribers = local.at_output_lake.subscriber_candidate
+  at_output_subscriber  = length(local.at_output_subscribers) == 0 ? null : local.at_output_subscribers["candidate"]
+  at_output_lake_config = var.configuration == null ? null : var.configuration.security_lake
+}
+
+output "audit_service_reference_candidate" {
+  description = "Account trail identity only. The broad account prefix does not authorize complementary polling."
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    scope                = var.scope
+    trail = local.at_output_trail == null ? null : {
+      trail_arn             = local.at_output_trail.trail_arn
+      trail_name            = local.at_output_trail.name
+      trail_bucket_arn      = local.at_output_trail.bucket_arn
+      trail_kms_key_arn     = local.at_output_trail.key_arn
+      region                = var.scope.region
+      trail_prefix          = "AWSLogs/${var.scope.account_id}/CloudTrail/"
+      logging_enabled       = local.at_output_trail.logging_enabled
+      is_organization_trail = local.at_output_trail.is_organization_trail
+    }
+  }
+}
+
+output "security_lake_reference_candidate" {
+  description = "Configured native sources and S3 subscriber metadata only. Independent readback remains required."
+  precondition {
+    condition = local.at_output_lake.data_lake_arn == null ? (
+      length(local.at_output_lake.native_sources_candidate) == 0 && length(local.at_output_subscribers) == 0
+    ) : (local.at_output_lake_config == null ? false : local.at_output_lake_config.mode == "create")
+    error_message = "Security Lake output requires consistent lake and source identities."
+  }
+  precondition {
+    condition = length(local.at_output_subscribers) == 0 ? true : (
+      toset(keys(local.at_output_subscribers)) == toset(["candidate"]) &&
+      (local.at_output_lake_config == null ? false : local.at_output_lake_config.subscriber != null)
+    )
+    error_message = "Only a single configured candidate subscriber may be projected."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    scope                = var.scope
+    lake = local.at_output_lake.data_lake_arn == null ? null : {
+      data_lake_arn          = local.at_output_lake.data_lake_arn
+      organization_trail_arn = local.at_output_lake_config.org_trail_arn
+      native_sources         = local.at_output_lake.native_sources_candidate
+      subscriber = local.at_output_subscriber == null ? null : {
+        vendor             = local.at_output_subscriber.vendor
+        data_lake_arn      = local.at_output_subscriber.data_lake_arn
+        subscriber_id      = local.at_output_subscriber.subscriber_id
+        subscriber_arn     = local.at_output_subscriber.subscriber_arn
+        role_arn           = local.at_output_subscriber.role_arn
+        s3_bucket_arn      = local.at_output_subscriber.s3_bucket_arn
+        source_names       = local.at_output_subscriber.source_names
+        source_version     = local.at_output_subscriber.source_version
+        notification_mode  = local.at_output_subscriber.notification_mode
+        subscriber_status  = local.at_output_subscriber.subscriber_status
+        access_type        = "S3"
+        reader_account_id  = local.at_output_lake_config.subscriber.subscriber_account_id
+        external_id_sha256 = sha256(local.at_output_lake_config.subscriber.external_id)
+        notification_endpoint = {
+          sqs_arn = local.at_output_subscriber.notification_endpoint.sqs_arn
+          sqs_url = local.at_output_subscriber.notification_endpoint.sqs_url
+        }
+      }
+    }
+  }
+}

@@ -2611,7 +2611,11 @@
             "security-baseline:storage-bound",
             "backup:storage-bound",
             "data-streaming:storage-bound",
-            "data-warehouse:storage-bound"
+            "data-warehouse:storage-bound",
+            "security-baseline:audit-ready",
+            "external-services:audit-bound",
+            "security-baseline:lake-ready",
+            "external-services:lake-bound"
           ]
         },
         "type": "array",

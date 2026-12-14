@@ -90,7 +90,13 @@ STORAGE_EDGES = {
     "E111": ("storage-ref", "storage:base", "data-warehouse:storage-bound",
              "storage_reference_candidate", "warehouse_storage_reference"),
 }
-GENERATION_EDGES = SELECTION_EDGES | frozenset(STORAGE_EDGES)
+SECURITY_EDGES = {
+    "E112": ("audit-ref", "security-baseline:audit-ready", "external-services:audit-bound",
+             "audit_service_reference_candidate", "sumologic.cloudtrail"),
+    "E113": ("security-lake-ref", "security-baseline:lake-ready", "external-services:lake-bound",
+             "security_lake_reference_candidate", "elastic.security_lake"),
+}
+GENERATION_EDGES = SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
 _STORAGE_PHASES = frozenset(row[2] for row in STORAGE_EDGES.values())
 _STORAGE_PAIR = frozenset(("E107", "E108"))
 _STORAGE_SELECTION = {"E107": "E105", "E108": "E105", "E110": "E094", "E111": "E095"}
@@ -101,7 +107,7 @@ OUTPUT = "selection_reference_candidate"
 
 def _generation(edge_id):
     require(type(edge_id) is str and re.fullmatch(r"E[0-9]{3}", edge_id)
-            and "E001" <= edge_id <= "E111", "unknown-edge")
+            and "E001" <= edge_id <= "E113", "unknown-edge")
     return edge_id in GENERATION_EDGES
 
 
@@ -172,10 +178,21 @@ def _anchored(context_bytes, context_digest):
     require(digest({k: v for k, v in context.items() if k != "context_sha256"}) == context["context_sha256"],
             "context-self-digest")
     edges, versions, roots = compiled[:3]
-    require(len(documents[1]["phase_edges"]) == 111 and set(edges) == {f"E{i:03}" for i in range(1, 112)}
+    require(len(documents[1]["phase_edges"]) == 113 and set(edges) == {f"E{i:03}" for i in range(1, 114)}
             and len(documents[1]["predicates"]) == 66 and len(roots) == len(documents[2]["roots"]) == 26
-            and len(versions) == len(documents[0]["interfaces"]) == 36 and versions["selection-ref"] == 1,
+            and len(versions) == len(documents[0]["interfaces"]) == 38 and versions["selection-ref"] == 1,
             "catalog-inventory")
+    for key, (name, producer, consumer, output, _) in SECURITY_EDGES.items():
+        descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
+        require(type(versions[name]) is int and versions[name] == 1 and descriptor["producer_output"] == output
+                and {eid for eid, row in edges.items() if row["interface_id"] == name} == {key},
+                "security-interface-inventory")
+        require(edges[key] == dict(edge_id=key, interface_id=name, producer=producer, consumer=consumer,
+                graph="deploy", required_when=None, evidence_gate_ids=["V-01", "B-05", "B-04"],
+                evidence_gate_ids_rc01=["V01", "B05", "B04"], on_missing="BLOCK",
+                readiness="VERIFIED_FOR_EXECUTION_CLASS", scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+                teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"),
+                "security-edge-contract")
     for name in ("storage-ref", "audit-delivery-ref"):
         expected = {key for key, row in STORAGE_EDGES.items() if row[0] == name}
         require(type(versions[name]) is int and versions[name] == 1
@@ -265,8 +282,15 @@ def _selection_edge(edge_id, envelope, *, consumer_phase, expected_scope, contex
 
 
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
-              context_digest, predicate_value=None, now, producer_snapshot_bytes=None, profile_observation=None):
+              context_digest, predicate_value=None, now, producer_snapshot_bytes=None, profile_observation=None,
+              security_observation=None):
     generation = _generation(edge_id)
+    if edge_id in SECURITY_EDGES:
+        return _security_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
+                              context_bytes=context_bytes, context_digest=context_digest, now=now,
+                              producer_snapshot_bytes=producer_snapshot_bytes, predicate_value=predicate_value,
+                              profile_observation=profile_observation, security_observation=security_observation)
+    require(security_observation is None, "unexpected-security-observation")
     if edge_id in STORAGE_EDGES:
         result = _storage_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
                                context_bytes=context_bytes, context_digest=context_digest, now=now,
@@ -290,7 +314,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
           predicate_value, now, compiled, generation_context=None, snapshot=None):
     edges, versions, roots, check_envelope, check_context, payloads = compiled
     upgraded = generation_context is not None
-    require(edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
+    require(edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
     if not upgraded and isinstance(envelope, dict):
         state = envelope.get("state_identity")
         require(not {"source_tree", "selection_payload_sha256"}.intersection(envelope)
@@ -389,13 +413,17 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
 
 
 def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now,
-              producer_snapshots=None, profile_observation=None):
+              producer_snapshots=None, profile_observation=None, security_observations=None):
     """Resolve the entire requested phase set against a single inventory."""
     require(type(root) is str and isinstance(phases, (list, tuple)) and all(type(p) is str for p in phases)
             and len(phases) == len(set(phases)) > 0, "invalid-root-selection")
     storage = _STORAGE_PHASES.intersection(phases)
-    require(profile_observation is None or storage, "unexpected-profile-observation")
-    selected = storage or "storage:base" in phases or any(
+    requested = {eid for eid, row in SECURITY_EDGES.items() if row[2] in phases}
+    security = {} if security_observations is None else security_observations
+    require(type(security) is dict and set(security) <= requested and (requested or security_observations is None),
+            "unexpected-security-observation")
+    require(profile_observation is None or storage or requested, "unexpected-profile-observation")
+    selected = requested or any(row[1] in phases for row in SECURITY_EDGES.values()) or storage or "storage:base" in phases or any(
         p.endswith(":selection-bound") or p == PRODUCER["phase"] for p in phases)
     authenticated = None
     if selected:
@@ -419,7 +447,13 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     for edge, row in incoming.items():
         params = dict(consumer_phase=row["consumer"], expected_scope=scope, context_bytes=context_bytes,
                       context_digest=context_digest, predicate_value=predicates.get(row["required_when"]), now=now)
-        if edge in STORAGE_EDGES:
+        if edge in SECURITY_EDGES:
+            require(authenticated is not None, "security-catalog-required")
+            results[edge] = _security_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
+                                           producer_snapshot_bytes=snapshots.get(edge),
+                                           profile_observation=profile_observation,
+                                           security_observation=security.get(edge))
+        elif edge in STORAGE_EDGES:
             require(authenticated is not None, "storage-catalog-required")
             results[edge] = _storage_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
                                           profile_observation=profile_observation,
@@ -432,6 +466,10 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
             results[edge] = _bind(edge, envelopes.get(edge), **params, compiled=compiled)
     if storage:
         _storage_group(results, envelopes)
+    if requested and any(row["status"] not in ("READY_OFFLINE", "NOT_SELECTED") for row in results.values()):
+        for edge in requested:
+            if results[edge]["status"] == "READY_OFFLINE":
+                results[edge] = _profile_blocked("security-group-incomplete")
     return results
 
 
@@ -441,7 +479,9 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
-    if edge_id not in STORAGE_EDGES:
+    if edge_id not in SECURITY_EDGES:
+        require(binding_context.get("security_observation") is None, "unexpected-security-observation")
+    if edge_id not in STORAGE_EDGES and edge_id not in SECURITY_EDGES:
         require(binding_context.get("profile_observation") is None, "unexpected-profile-observation")
     if _generation(edge_id):
         require("producer_snapshot_bytes" not in binding_context, "unexpected-snapshot")
@@ -785,6 +825,15 @@ def _profile_inventory(profile, edges, roots, edge_id):
         require(("storage:base" not in phases or "storage:base" in earlier)
                 and all(p == root + ":selection-bound" for p in earlier if p.startswith(root + ":")),
                 "storage-phase-order")
+    for eid, (_, producer, consumer, _, _) in SECURITY_EDGES.items():
+        if producer in phases:
+            before = phases[:phases.index(producer)]
+            require("security-baseline:base" in before
+                    and (eid != "E112" or "security-baseline:storage-bound" in before), "security-producer-order")
+        if consumer in phases:
+            before = phases[:phases.index(consumer)]
+            require("external-services:selection-bound" in before and (producer not in phases or producer in before),
+                    "security-consumer-order")
 
 
 def _legacy_projection(profile, selection, bridge):
@@ -949,7 +998,7 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
     path = CATALOG_PATHS[1]
     dependencies = _profile_catalog(path, context["catalog_anchors"][path])
     rows, predicates = dependencies["phase_edges"], dependencies["predicates"]
-    require(len(rows) == 111 and set(edges) == {f"E{i:03}" for i in range(1, 112)}
+    require(len(rows) == 113 and set(edges) == {f"E{i:03}" for i in range(1, 114)}
             and digest({row["edge_id"]: row for row in rows}) == digest(edges)
             and type(predicates) is dict and len(predicates) == 66, "profile-dependencies")
     override = capabilities["selection_bridge"]["selected_predicate_overrides"]["managed_argo"]
@@ -1067,6 +1116,14 @@ def bind_selection_profile(*, expected_scope, edge_id, envelope_bytes, producer_
     legacy = _legacy_projection(profile, selection, bridge)
     _profile_inventory(profile, compiled[0], compiled[2], edge_id)
     blockers = _profile_constraints(profile, selection, legacy, context["gate_status"])
+    if "external-services" in profile["roots_selected"]:
+        siem = selection["or"]["siem"]
+        if siem == "elastic_security" and "external-services:lake-bound" not in profile["selected_phases"]:
+            blockers.add("SECURITY_LAKE_BINDING_PHASE_REQUIRED")
+        if siem in ("splunk_enterprise_security", "sumo_logic_cloud_siem", "datadog_cloud_siem"):
+            blockers.add("SECURITY_LAKE_VENDOR_ROUTE_PENDING")
+        if "external-services:audit-bound" in profile["selected_phases"]:
+            blockers.add("SUMO_COMPLEMENTARY_SOURCE_DISJOINT_EVIDENCE_PENDING")
     predicates, edges = _dispositions(profile, selection, compiled, context, capabilities, catalog, blockers)
     return dict(status="PROFILE_BOUND_OFFLINE", activation_permitted=False,
                 profile_binding_sha256=digest(expected), profile_sha256=expected["profile_sha256"],
@@ -1314,3 +1371,279 @@ def _storage_group(results, envelopes):
         for edge in results.keys() & STORAGE_EDGES.keys():
             if results[edge]["status"] == "READY_OFFLINE":
                 results[edge] = _profile_blocked("storage-group-incomplete")
+
+
+# These comparisons consume independent observations only. They never acquire
+# state, enable logging, register a subscriber or authorize vendor ingestion.
+def _security_origin(data, scope, context):
+    commit, tree = data["source_commit"], data["source_tree"]
+    require(all(type(v) is str and re.fullmatch("[0-9a-f]{40}", v) for v in (commit, tree))
+            and commit in context["reviewed_commits"] and context["reviewed_commit_trees"].get(commit) == tree,
+            "security-source")
+    state = data["state_identity"]
+    require(set(state) == {"root", "backend_kind", "state_key", "lineage", "serial", "scope", "backend_identity"}
+            and state["root"] == "security-baseline" and state["backend_kind"] == "LOCAL"
+            and state["state_key"] == "terraform.tfstate" and state["scope"] == scope
+            and re.fullmatch(_UUID, state["lineage"] or "")
+            and type(state["serial"]) is int and state["serial"] >= 0, "security-state")
+    slot = state["backend_identity"]
+    require(len(slot) <= 512 and re.fullmatch(
+        r"local:(?:/[a-zA-Z0-9._-]+)*/infra/services/dev/ca-central-1/security-baseline/terraform\.tfstate", slot)
+        and not {".", ".."}.intersection(slot.split("/")), "security-state-slot")
+    require(digest(context["state_registry"]["security-baseline"]) == digest(state), "security-state-registry")
+
+
+def _security_profile_input(observation, eid):
+    require(type(observation) is dict and set(observation) == _PROFILE_INPUTS and observation["edge_id"] == eid
+            and all(type(observation[k]) is bytes for k in ("envelope_bytes", "producer_snapshot_bytes", "profile_bytes"))
+            and type(observation["profile_evidence_refs"]) is list
+            and all(type(observation[k]) is str for k in ("profile_approval_ref", "consumer_commit", "consumer_tree")),
+            "security-profile-input")
+
+
+def _security_profile(edge_id, observation, scope, context_bytes, context_digest, now):
+    _security_profile_input(observation, "E097")
+    profile = bind_selection_profile(expected_scope=scope, context_bytes=context_bytes, context_digest=context_digest,
+                                     now=now, **observation)
+    if profile["status"] == "BLOCKED":
+        return None, None
+    require(profile["status"] == "PROFILE_BOUND_OFFLINE" and profile["activation_permitted"] is False,
+            "security-profile")
+    _, producer, consumer, _, _ = SECURITY_EDGES[edge_id]
+    row = profile["edges"][edge_id]
+    if not ({"external-services", "security-baseline"} <= set(profile["roots_selected"])
+            and {producer, consumer} <= set(profile["selected_phases"])
+            and row["status"] == "REQUIRED_SELECTED" and row["predicate_status"] == "TRUE"):
+        return None, None
+    reference = _strict(observation["producer_snapshot_bytes"], 131072)[OUTPUT]
+    _selection_validator()(reference, expected_scope=scope)
+    require(digest(reference) == profile["selection_payload_sha256"], "security-selection")
+    return profile, reference["selection"]["or"]["siem"]
+
+
+def _account_trail(scope):
+    name = f'{scope["project"]}-{scope["environment"]}-audit-trail'
+    return name, f'arn:aws:cloudtrail:ca-central-1:{scope["account_id"]}:trail/{name}'
+
+
+def _audit_service(trail, scope, profile, observation, security, context_bytes, context_digest, now):
+    account = scope["account_id"]
+    name, arn = _account_trail(scope)
+    require(trail["trail_name"] == name and trail["trail_arn"] == arn
+            and trail["region"] == scope["region"] and type(trail["logging_enabled"]) is bool
+            and trail["is_organization_trail"] is False
+            and trail["trail_bucket_arn"] == f'arn:aws:s3:::{scope["project"]}-{scope["environment"]}-s3-audit'
+            and trail["trail_prefix"] == f"AWSLogs/{account}/CloudTrail/", "account-trail-identity")
+    _storage_key(trail["trail_kms_key_arn"], account)
+    require(type(security) is dict and set(security) == {
+        "storage_envelopes", "storage_snapshots", "storage_profile_observation"}, "audit-storage-observation")
+    envelopes, snapshots = security["storage_envelopes"], security["storage_snapshots"]
+    upstream = security["storage_profile_observation"]
+    _security_profile_input(upstream, "E105")
+    for records, limit in ((envelopes, 4_000_000), (snapshots, 131072)):
+        require(type(records) is dict and set(records) == _STORAGE_PAIR
+                and all(type(raw) is bytes and len(raw) <= limit for raw in records.values()), "audit-storage-pair")
+    bound = bind_root("security-baseline", ["security-baseline:storage-bound"], scope, envelopes, {},
+                      context_bytes=context_bytes, context_digest=context_digest, now=now,
+                      producer_snapshots=snapshots, profile_observation=upstream)
+    if any(bound[key]["status"] != "READY_OFFLINE" for key in _STORAGE_PAIR):
+        return _profile_blocked("audit-storage-incomplete")
+    for result in bound.values():
+        require(result["activation_permitted"] is False and all(result[k] == profile[k] for k in (
+            "profile_binding_sha256", "selection_payload_sha256", "consumer_commit", "consumer_tree")),
+            "audit-storage-profile")
+    used = {observation["profile_approval_ref"], *observation["profile_evidence_refs"],
+            upstream["profile_approval_ref"], *upstream["profile_evidence_refs"]}
+    for raw in (observation["envelope_bytes"], upstream["envelope_bytes"], *envelopes.values()):
+        refs = _storage_refs(_strict(raw, 4_000_000))
+        require(used.isdisjoint(refs), "audit-reference-reuse")
+        used.update(refs)
+    bucket = bound["E107"]["payload"]["buckets"]["audit"]
+    audit = bound["E108"]["payload"]["audit"]
+    require(bucket["bucket_arn"] == audit["bucket_arn"] == trail["trail_bucket_arn"]
+            and bucket["bucket_name"] == audit["bucket_name"] and audit["s3_key_prefix"] == ""
+            and audit["kms_key_arn"] == trail["trail_kms_key_arn"] and arn in audit["trail_arns"],
+            "audit-delivery-mismatch")
+    # sumologic.cloudtrail would map bucket_arn, prefix and kms_key_arn from
+    # this trail. The broad account prefix cannot establish disjoint coverage.
+    return _profile_blocked("audit-complementary-route-pending" if trail["logging_enabled"]
+                            else "audit-logging-disabled")
+
+
+def _lake_identity(lake, scope):
+    account = scope["account_id"]
+    subscriber = lake["subscriber"]
+    prefix = f"arn:aws:securitylake:ca-central-1:{account}:"
+    lake_arn = lake["data_lake_arn"]
+    base = prefix + "data-lake/"
+    require(lake_arn == subscriber["data_lake_arn"] and lake_arn.startswith(base)
+            and all(part not in ("", ".", "..") for part in lake_arn[len(base):].split("/")), "security-lake-arn")
+    org = lake["organization_trail_arn"]
+    require(org.startswith(f"arn:aws:cloudtrail:ca-central-1:{account}:trail/")
+            and org != _account_trail(scope)[1], "organization-trail")
+    sources = lake["native_sources"]
+    for key, source in sources.items():
+        require(source["source_name"] == key and source["accounts"] == [account]
+                and source["regions"] == [scope["region"]], "security-native-source")
+    names = subscriber["source_names"]
+    require(names == sorted(set(names)) and set(names) <= sources.keys()
+            and subscriber["subscriber_arn"] == prefix + "subscriber/" + subscriber["subscriber_id"]
+            and subscriber["reader_account_id"] == account
+            and subscriber["role_arn"].startswith(f"arn:aws:iam::{account}:role/"), "security-subscriber")
+    bucket = subscriber["s3_bucket_arn"].split(":::")[1]
+    purposes = set(_STORAGE_DOMAINS) | {"access-logs", "delivery-failures"}
+    require(".." not in bucket and not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", bucket)
+            and bucket not in {f'{scope["project"]}-{scope["environment"]}-s3-{p}' for p in purposes},
+            "security-lake-bucket")
+    endpoint = subscriber["notification_endpoint"]
+    queue = endpoint["sqs_arn"].rsplit(":", 1)[1]
+    require(endpoint["sqs_arn"] == f"arn:aws:sqs:ca-central-1:{account}:{queue}"
+            and endpoint["sqs_url"] == f"https://sqs.ca-central-1.amazonaws.com/{account}/{queue}",
+            "security-queue-identity")
+
+
+def _lake_document(observation, field):
+    raw = observation[field + "_bytes"]
+    expected = observation[field + "_raw_sha256"]
+    require(type(raw) is bytes and len(raw) <= 131072 and type(expected) is str
+            and re.fullmatch("[0-9a-f]{64}", expected) and hashlib.sha256(raw).hexdigest() == expected,
+            "security-observation-digest")
+    return _strict(raw, 131072)
+
+
+def _elastic_input(subscriber, wrapper):
+    require(type(wrapper) is dict and set(wrapper) == {"elastic.security_lake"}, "security-consumer-wrapper")
+    value = wrapper["elastic.security_lake"]
+    projection = {key: deepcopy(subscriber[key]) for key in ("subscriber_id", "subscriber_arn", "role_arn", "source_names")}
+    projection.update(subscriber["notification_endpoint"])
+    require(type(value) is dict and set(value) == set(projection) | {"external_id", "fleet_server_host_id", "data_output_id"}
+            and all(value[k] == v for k, v in projection.items()), "security-consumer-identity")
+    external = value["external_id"]
+    require(type(external) is str and re.fullmatch(r"[A-Za-z0-9_+=,.@:/-]{2,1224}", external)
+            and hashlib.sha256(external.encode("utf-8")).hexdigest() == subscriber["external_id_sha256"],
+            "security-reader-identity")
+    for key in ("fleet_server_host_id", "data_output_id"):
+        identifier = value[key]
+        require(type(identifier) is str and re.fullmatch(r"[A-Za-z0-9._-]{1,255}", identifier)
+                and ".." not in identifier and identifier.lower() not in {
+                    ".", "_all", "_any", "_default", "default", "fleet-default-output",
+                    "fleet-default-fleet-server-host"}, "security-dedicated-fleet")
+    return projection, digest(value)
+
+
+def _lake_comparison(data, snapshot, profile, observation, security, context, now):
+    lake = data["payload"]["lake"]
+    subscriber = lake["subscriber"]
+    scope = data["deployment_scope"]
+    if subscriber["vendor"] != "elastic_security":
+        return _profile_blocked("security-vendor-lane-unsupported")
+    if subscriber["subscriber_status"] != "ACTIVE":
+        return _profile_blocked("security-lake-subscriber-not-active")
+    require("CLOUD_TRAIL_MGMT" in subscriber["source_names"], "security-management-source")
+    require(type(security) is dict and set(security) == {
+        "consumer_input_bytes", "consumer_input_raw_sha256", "lake_readback_bytes", "lake_readback_raw_sha256"},
+        "security-observations")
+    raw_input, raw_lake = security["consumer_input_raw_sha256"], security["lake_readback_raw_sha256"]
+    require(raw_input != raw_lake, "security-observation-reuse")
+    readback = _lake_document(security, "lake_readback")
+    observed = {k: data[k] for k in ("source_commit", "source_tree", "state_identity", "payload_sha256")}
+    observed.update(scope=scope, data_lake_arn=lake["data_lake_arn"], bucket_owner_account_id=scope["account_id"],
+                    native_sources=lake["native_sources"], subscriber=subscriber,
+                    organization_trail=dict(trail_arn=lake["organization_trail_arn"],
+                                            is_organization_trail=True, logging_enabled=True))
+    require(digest(readback) == digest(observed), "security-lake-readback")
+    projection, input_hash = _elastic_input(subscriber, _lake_document(security, "consumer_input"))
+    identity = {k: data[k] for k in ("source_commit", "source_tree", "payload_sha256",
+                                     "state_identity", "selection_payload_sha256")}
+    identity.update({k: profile[k] for k in ("profile_binding_sha256", "consumer_commit", "consumer_tree")})
+    identity.update(snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(),
+                    input_name="elastic.security_lake", input_sha256=input_hash,
+                    consumer_input_raw_sha256=raw_input, lake_readback_raw_sha256=raw_lake)
+    subject = dict(kind="security-lake-input-offline-v1", edge_id="E113", interface_id="security-lake-ref",
+                   interface_version=1, producer=data["producer"], consumer=data["consumer"], scope=scope, **identity)
+    # Same independently anchored record checks as storage, with two distinct
+    # additional evidence identities for the effective input and lake readback.
+    if not data["evidence_refs"] or not _storage_records(data, observation, context, subject, now):
+        return _profile_blocked("security-record-missing")
+    hashes = {context["evidence_catalog"][ref]["sha256"] for ref in data["evidence_refs"]}
+    if not {raw_input, raw_lake} <= hashes:
+        return _profile_blocked("security-evidence-incomplete")
+    return dict(status="READY_OFFLINE", activation_permitted=False, edge="E113", payload=deepcopy(data["payload"]),
+                input_projection=projection, **deepcopy(identity))
+
+
+@_boundary
+def _security_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, context_digest,
+                   predicate_value, now, producer_snapshot_bytes, profile_observation, security_observation,
+                   authenticated=None):
+    name, producer, phase, output, _ = SECURITY_EDGES[edge_id]
+    require(consumer_phase == phase and predicate_value is None, "security-request")
+    if any(item is None for item in (context_bytes, context_digest, envelope, producer_snapshot_bytes,
+                                     profile_observation, now)):
+        return _profile_blocked("security-observation-missing")
+    compiled, context = authenticated or _anchored(context_bytes, context_digest)
+    snapshot = _strict(producer_snapshot_bytes, 131072)
+    require(type(snapshot) is dict and set(snapshot) <= {output}, "security-snapshot")
+    candidate = snapshot.get(output)
+    if candidate is None or candidate == {}:
+        return _profile_blocked("security-output-missing")
+    key = "trail" if edge_id == "E112" else "lake"
+    require(type(candidate) is dict and set(candidate) == {
+        "schema_version", "status", "activation_permitted", "scope", key}, "security-candidate")
+    scope = expected_scope
+    require(type(candidate["schema_version"]) is int and candidate["schema_version"] == 1
+            and candidate["scope"] == scope and candidate["status"] == "BLOCKED"
+            and candidate["activation_permitted"] is False and scope["partition"] == "aws"
+            and scope["account_id"] != "000000000000", "security-candidate-scope")
+    if scope["environment"] != "dev" or scope["region"] != "ca-central-1":
+        return _profile_blocked("security-scope-unregistered")
+    resource = candidate[key]
+    if resource is None or resource == {}:
+        return _profile_blocked("security-resource-missing")
+    if edge_id == "E113":
+        require(type(resource) is dict and set(resource) == {
+            "data_lake_arn", "organization_trail_arn", "native_sources", "subscriber"}, "security-lake-shape")
+        if resource["subscriber"] is None or resource["subscriber"] == {}:
+            return _profile_blocked("security-subscriber-missing")
+    data = _strict(envelope, 4_000_000)
+    require(type(data) is dict, "security-envelope")
+    if any(k not in data for k in ("readiness", "approval_ref", "evidence_refs")):
+        return _profile_blocked("security-readiness-missing")
+    compiled[3](data)
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2
+            and type(data["interface_version"]) is int and data["interface_version"] == 1
+            and data["interface_id"] == name and data["evidence_class"] == "OFFLINE"
+            and data["producer"] == {"root": "security-baseline", "phase": producer}
+            and data["consumer"] == {"root": "external-services", "phase": phase}
+            and data["deployment_scope"] == data["resource_scope"] == scope, "security-envelope-identity")
+    payload = data["payload"]
+    require(candidate == payload and digest(candidate) == digest(payload) == data["payload_sha256"]
+            and same_scope_arns(payload, scope), "security-output-identity")
+    compiled[5][name](payload)
+    if edge_id == "E113":
+        _lake_identity(resource, scope)
+    require(isinstance(now, datetime) and now.utcoffset() is not None, "security-clock")
+    retrieved = instant(context["retrieved_at"])
+    require(retrieved <= instant(context["now"]) <= now and now - retrieved <= timedelta(minutes=30)
+            and instant(data["issued_at"]) <= now < instant(data["expires_at"]), "security-freshness")
+    if "security-baseline" not in context["state_registry"]:
+        return _profile_blocked("security-state-missing")
+    _security_origin(data, scope, context)
+    profile, siem = _security_profile(edge_id, profile_observation, scope, context_bytes, context_digest, now)
+    if profile is None:
+        return _profile_blocked("security-profile-incomplete")
+    require(re.fullmatch("[0-9a-f]{64}", data["selection_payload_sha256"])
+            and data["selection_payload_sha256"] == profile["selection_payload_sha256"]
+            == context["selection_anchors"][digest(scope)]["payload_sha256"], "security-selection-generation")
+    if siem != ("sumo_logic_cloud_siem" if edge_id == "E112" else "elastic_security"):
+        return _profile_blocked("security-vendor-lane-unsupported")
+    if security_observation is None:
+        return _profile_blocked("security-observation-missing")
+    if edge_id == "E112":
+        return _audit_service(resource, scope, profile, profile_observation, security_observation,
+                              context_bytes, context_digest, now)
+    if (data["readiness"] != {"state": "READY", "open_gates": []}
+            or any(context["gate_status"].get(gate) != "CLOSED" for gate in compiled[0][edge_id]["evidence_gate_ids"])):
+        return _profile_blocked("security-readiness")
+    return _lake_comparison(data, producer_snapshot_bytes, profile, profile_observation, security_observation,
+                            context, now)

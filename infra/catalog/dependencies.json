@@ -2177,6 +2177,50 @@
       "required_when": null,
       "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
       "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "external-services:audit-bound",
+      "edge_id": "E112",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "audit-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:audit-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "external-services:lake-bound",
+      "edge_id": "E113",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "security-lake-ref",
+      "on_missing": "BLOCK",
+      "producer": "security-baseline:lake-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
     }
   ],
   "predicates": {
