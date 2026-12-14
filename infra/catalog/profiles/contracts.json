@@ -2623,7 +2623,17 @@
             "observability:pagerduty-destination-bound",
             "observability:egress-bound",
             "vault-config:configured",
-            "platform-addons:vault-bound"
+            "platform-addons:vault-bound",
+            "api:waf-bound",
+            "database:compute-bound",
+            "data-streaming:compute-bound",
+            "data-warehouse:compute-bound",
+            "platform:database-egress-bound",
+            "platform:streaming-egress-bound",
+            "platform:warehouse-egress-bound",
+            "platform:search-egress-bound",
+            "artifactory:repositories-ready",
+            "platform-addons:jfrog-app-bound"
           ]
         },
         "type": "array",

@@ -46,7 +46,7 @@ variable "warehouse_egress_reference" {
         port                = 5439
         server_tls_required = true
         client_sslmode      = "verify-full"
-        ca_source           = "AWS Redshift regional CA bundle"
+        ca_source           = "AWS Redshift CA bundle"
       }, false)
     error_message = "Require the scoped warehouse boundary, distinct node and warehouse SGs and the Redshift verify-full contract."
   }

@@ -119,7 +119,121 @@ _EGRESS_CHAIN = ("network:base", "network-protection:firewall", "network-protect
                  "network:protected-routes", "network:ready", "observability:egress-bound")
 _VAULT_CHAIN = ("platform:base", "platform-addons:prerequisites", "vault-config:configured",
                 "platform-addons:vault-bound")
-GENERATION_EDGES = (SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
+# Fixed selector, projection and consumer metadata are never evaluated as expressions.
+LEGACY_SOURCE_REGISTER = {
+    "E001": ("network-v2", 2, "network:base", "network-protection:dns", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", None, ["B-04","B-05","V-01"]),
+    "E002": ("network-v2", 2, "network:base", "network-protection:firewall", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", None, ["B-04","B-05","V-01"]),
+    "E003": ("dns-policy-ref", 1, "network-protection:dns", "network-protection:firewall", "INDEPENDENT_READBACK", "dns-policy-ref", "dns-policy-ref", "comparison_only", None, ["B-05","V-01"]),
+    "E004": ("firewall-ref", 1, "network-protection:firewall", "network-protection:ready", "INDEPENDENT_READBACK", "firewall-ref", "firewall-ref", "comparison_only", None, ["B-04","B-05","V-01"]),
+    "E005": ("firewall-readiness", 1, "network-protection:ready", "network:protected-routes", "INDEPENDENT_READBACK", "firewall-readiness", "firewall-readiness", "comparison_only", None, ["B-04","B-05","V-01"]),
+    "E006": ("network-v2", 2, "network:base", "network:protected-routes", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", None, ["V-01"]),
+    "E007": ("network-v2", 2, "network:base", "network:ready", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", None, ["V-01"]),
+    "E008": ("route-readiness", 1, "network:protected-routes", "network:ready", "INDEPENDENT_READBACK", "route-readiness", "route-readiness", "comparison_only", "protected_network", ["B-05","V-01"]),
+    "E009": ("network-v1", 1, "network:ready", "platform:base", "NAMED_PROJECTION", "network", "network-v1", "network_reference", None, ["B-04","B-05","V-01"]),
+    "E010": ("network-v1", 1, "network:ready", "developer-access:base", "NAMED_PROJECTION", "network", "network-v1", "network_reference", None, ["B-04","B-05","V-01"]),
+    "E011": ("network-v2", 2, "network:ready", "database:resource", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", None, ["B-04","B-05","V-01"]),
+    "E012": ("network-v2", 2, "network:ready", "ec2-service:base", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", None, ["B-04","B-05","V-01"]),
+    "E013": ("network-v2", 2, "network:ready", "data-streaming:base", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", "vpc_data_streaming", ["B-04","B-05","V-01"]),
+    "E014": ("network-v2", 2, "network:ready", "data-warehouse:base", "NAMED_PROJECTION", "network_v2", "network-v2", "comparison_only", "vpc_data_warehouse", ["B-04","B-05","V-01"]),
+    "E015": ("key-ref", 1, "kms:base", "network:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_network_base", ["B-05","V-01"]),
+    "E016": ("identity-ref", 1, "access:base", "network:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_network_base", ["B-05","V-01"]),
+    "E017": ("key-ref", 1, "kms:base", "platform:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_platform_base", ["B-05","V-01"]),
+    "E018": ("identity-ref", 1, "access:base", "platform:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_platform_base", ["B-05","V-01"]),
+    "E019": ("key-ref", 1, "kms:base", "api:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "rest_private_integration.key_ref", "cmk_api_base", ["B-05","V-01"]),
+    "E020": ("identity-ref", 1, "access:base", "api:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_api_base", ["B-05","V-01"]),
+    "E021": ("key-ref", 1, "kms:base", "serverless-api:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_serverless_api_base", ["B-05","V-01"]),
+    "E022": ("identity-ref", 1, "access:base", "serverless-api:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_serverless_api_base", ["B-05","V-01"]),
+    "E023": ("key-ref", 1, "kms:base", "registry:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "registry_key_ref", "cmk_registry_base", ["B-05","V-01"]),
+    "E024": ("identity-ref", 1, "access:base", "registry:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_registry_base", ["B-05","V-01"]),
+    "E025": ("key-ref", 1, "kms:base", "security-baseline:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_security_baseline_base", ["B-05","V-01"]),
+    "E026": ("identity-ref", 1, "access:base", "security-baseline:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_security_baseline_base", ["B-05","V-01"]),
+    "E027": ("key-ref", 1, "kms:base", "network-protection:firewall", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_network_protection_firewall", ["B-05","V-01"]),
+    "E028": ("identity-ref", 1, "access:base", "network-protection:firewall", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_network_protection_firewall", ["B-05","V-01"]),
+    "E029": ("key-ref", 1, "kms:base", "edge:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_edge_base", ["B-05","V-01"]),
+    "E030": ("identity-ref", 1, "access:base", "edge:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_edge_base", ["B-05","V-01"]),
+    "E031": ("key-ref", 1, "kms:base", "database:resource", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "database_key_ref", "cmk_database_resource", ["B-05","V-01"]),
+    "E032": ("identity-ref", 1, "access:base", "database:resource", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_database_resource", ["B-05","V-01"]),
+    "E033": ("key-ref", 1, "kms:base", "observability:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_observability_base", ["B-05","V-01"]),
+    "E034": ("identity-ref", 1, "access:base", "observability:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_observability_base", ["B-05","V-01"]),
+    "E035": ("key-ref", 1, "kms:base", "ops-automation:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "operations_key_ref", "cmk_ops_automation_base", ["B-05","V-01"]),
+    "E036": ("identity-ref", 1, "access:base", "ops-automation:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "operations_identity_ref", "access_ops_automation_base", ["B-05","V-01"]),
+    "E037": ("key-ref", 1, "kms:base", "backup:vault", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_backup_vault", ["B-05","V-01"]),
+    "E038": ("identity-ref", 1, "access:base", "backup:vault", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_backup_vault", ["B-05","V-01"]),
+    "E039": ("key-ref", 1, "kms:base", "data-streaming:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "streaming_key_ref", "cmk_data_streaming_base", ["B-05","V-01"]),
+    "E040": ("identity-ref", 1, "access:base", "data-streaming:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "streaming_identity_ref", "access_data_streaming_base", ["B-05","V-01"]),
+    "E041": ("key-ref", 1, "kms:base", "data-warehouse:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "warehouse_key_ref", "cmk_data_warehouse_base", ["B-05","V-01"]),
+    "E042": ("identity-ref", 1, "access:base", "data-warehouse:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "warehouse_identity_ref", "access_data_warehouse_base", ["B-05","V-01"]),
+    "E043": ("key-ref", 1, "kms:base", "platform-addons:prerequisites", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_platform_addons_prerequisites", ["B-05","V-01"]),
+    "E044": ("identity-ref", 1, "access:base", "platform-addons:prerequisites", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_platform_addons_prerequisites", ["B-05","V-01"]),
+    "E045": ("key-ref", 1, "kms:base", "ec2-service:base", "NAMED_PROJECTION", "candidate_interfaces.produced.key-ref.value", "key-ref", "comparison_only", "cmk_ec2_service_base", ["B-05","V-01"]),
+    "E046": ("identity-ref", 1, "access:base", "ec2-service:base", "NAMED_PROJECTION", "service_identity_reference_candidate.identity_ref", "identity-ref", "comparison_only", "access_ec2_service_base", ["B-05","V-01"]),
+    "E047": ("pki-ref", 1, "security-baseline:base", "security-baseline:certificate-ready", "NAMED_PROJECTION", "pki_reference_candidate.pki_ref", "pki-ref", "comparison_only", None, ["B-05","V-01"]),
+    "E048": ("api-ref", 1, "api:base", "api:backend-ready", "NAMED_PROJECTION", "api_reference_candidate.payload", "api-ref", "comparison_only", None, ["V-01"]),
+    "E049": ("certificate-ref", 1, "security-baseline:certificate-ready", "api:backend-ready", "INDEPENDENT_READBACK", "certificate-ref", "certificate-ref", "comparison_only", "backend_mtls", ["B-05","V-01"]),
+    "E050": ("platform-ref", 1, "platform:base", "api:backend-ready", "NAMED_PROJECTION", "platform+private_ingress", "platform-ref", "rest_private_integration.private_ingress_ref", "api_eks_backend", ["B-05","V-01"]),
+    "E051": ("explicit-serverless-ref", 1, "serverless-api:base", "api:backend-ready", "NAMED_PROJECTION", "lambda_function_arn+lambda_function_name", "explicit-serverless-ref", "comparison_only", "api_explicit_serverless_dependency", ["B-05","V-01"]),
+    "E052": ("edge-ref", 1, "edge:base", "edge:origin-ready", "NAMED_PROJECTION", "candidate_interfaces.produced.edge-ref.value", "edge-ref", "comparison_only", None, ["V-01"]),
+    "E053": ("api-ref", 1, "api:backend-ready", "edge:origin-ready", "NAMED_PROJECTION", "api_reference_candidate.payload", "api-ref", "comparison_only", "edge_rest_origin", ["B-05","V-01"]),
+    "E054": ("certificate-ref", 1, "security-baseline:certificate-ready", "edge:origin-ready", "INDEPENDENT_READBACK", "certificate-ref", "certificate-ref", "comparison_only", "origin_mtls", ["B-05","V-01"]),
+    "E055": ("platform-ref", 1, "platform:base", "platform-addons:prerequisites", "NAMED_PROJECTION", "platform+private_ingress", "platform-ref", "comparison_only", None, ["V-01"]),
+    "E056": ("artifact-ref", 1, "registry:base", "platform-addons:prerequisites", "NAMED_PROJECTION", "artifact_reference_candidate.locked_repositories", "artifact-ref", "comparison_only", "addons_private_artifacts", ["B-02","B-03","B-07","V-01"]),
+    "E057": ("bootstrap-input", 1, "platform-addons:prerequisites", "platform-addons:protected-bootstrap", "INDEPENDENT_READBACK", "bootstrap-input", "bootstrap-input", "comparison_only", None, ["B-02","B-03","V-01"]),
+    "E058": ("protected-bootstrap-evidence", 1, "platform-addons:protected-bootstrap", "platform-addons:argo-ready", "INDEPENDENT_READBACK", "protected-bootstrap-evidence", "protected-bootstrap-evidence", "comparison_only", None, ["B-04","V-01","V-02"]),
+    "E059": ("bootstrap-readiness", 1, "platform-addons:protected-bootstrap", "platform-addons:workloads", "INDEPENDENT_READBACK", "bootstrap-readiness", "bootstrap-readiness", "comparison_only", None, ["V-01"]),
+    "E060": ("argo-readiness", 1, "platform-addons:argo-ready", "platform-addons:workloads", "INDEPENDENT_READBACK", "argo-readiness", "argo-readiness", "comparison_only", "managed_argo", ["V-01","V-02"]),
+    "E061": ("database-ref", 1, "database:resource", "database:protected", "NAMED_PROJECTION", "database_connection_candidate.database", "database-ref", "comparison_only", None, ["V-01"]),
+    "E062": ("vault-ref", 1, "backup:vault", "backup:association", "NAMED_PROJECTION", "backup_reference_candidate.vault", "vault-ref", "comparison_only", None, ["V-01"]),
+    "E063": ("backup-target-ref", 1, "database:resource", "backup:association", "NAMED_PROJECTION", "database_connection_candidate.backup_target", "backup-target-ref", "comparison_only", "backup_database", ["B-04","B-05","V-01"]),
+    "E064": ("backup-coverage", 1, "backup:association", "database:protected", "INDEPENDENT_READBACK", "backup-coverage", "backup-coverage", "comparison_only", "backup_database", ["B-04","B-05","V-01"]),
+    "E065": ("telemetry-ref", 1, "observability:base", "observability:signals", "SOURCE_CONTRACT_PENDING", "telemetry-ref", "telemetry-ref", "comparison_only", None, ["V-01"]),
+    "E066": ("operations-ref", 1, "ops-automation:base", "ops-automation:dispatch", "NAMED_PROJECTION", "operations_reference_candidate.operations_ref", "operations-ref", "comparison_only", None, ["V-01"]),
+    "E067": ("signal-ref", 1, "observability:signals", "ops-automation:dispatch", "SOURCE_CONTRACT_PENDING", "signal-ref", "signal-ref", "comparison_only", "ops_observability", ["B-05","V-01"]),
+    "E068": ("stream-ref", 1, "data-streaming:base", "data-streaming:delivery", "NAMED_PROJECTION", "streaming_connection_candidate", "stream-ref", "comparison_only", None, ["B-06","B-07","V-01"]),
+    "E069": ("data-sink-ref", 1, "data-warehouse:base", "data-streaming:delivery", "NAMED_PROJECTION", "warehouse_data_sink_candidate.value", "data-sink-ref", "streaming_sink_reference", "stream_warehouse_sink", ["B-05","B-06","V-01"]),
+    "E070": ("warehouse-ref", 1, "data-warehouse:base", "data-warehouse:mwaa-ready", "NAMED_PROJECTION", "candidate_interfaces.produced.warehouse-ref.value", "warehouse-ref", "comparison_only", None, ["B-01","B-04","B-07"]),
+    "E071": ("mwaa-ref", 1, "data-warehouse:mwaa-ready", "data-warehouse:dag", "NAMED_PROJECTION", "candidate_resources.mwaa_environment.mwaa_reference_candidate", "mwaa-ref", "comparison_only", None, ["B-01","V-01"]),
+    "E072": ("dbt-execution-ref", 1, "platform-addons:workloads", "data-warehouse:dag", "NAMED_PROJECTION", "candidate_dbt_execution.payload", "dbt-execution-ref", "comparison_only", "mwaa_dbt", ["B-01","B-05","B-07","V-01"]),
+    "E073": ("data-route-ref", 1, "data-streaming:delivery", "data-warehouse:dag", "NAMED_PROJECTION", "streaming_connection_candidate", "data-route-ref", "comparison_only", "dag_stream_input", ["B-06","V-01"]),
+    "E074": ("backend-ref", 1, "tfstate:bootstrap", "network:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_network", ["V-01"]),
+    "E075": ("backend-ref", 1, "tfstate:bootstrap", "platform:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_platform", ["V-01"]),
+    "E076": ("backend-ref", 1, "tfstate:bootstrap", "api:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_api", ["V-01"]),
+    "E077": ("backend-ref", 1, "tfstate:bootstrap", "serverless-api:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_serverless_api", ["V-01"]),
+    "E078": ("backend-ref", 1, "tfstate:bootstrap", "registry:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_registry", ["V-01"]),
+    "E079": ("backend-ref", 1, "tfstate:bootstrap", "developer-access:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_developer_access", ["V-01"]),
+    "E080": ("backend-ref", 1, "tfstate:bootstrap", "kms:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_kms", ["V-01"]),
+    "E081": ("backend-ref", 1, "tfstate:bootstrap", "access:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_access", ["V-01"]),
+    "E082": ("backend-ref", 1, "tfstate:bootstrap", "security-baseline:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_security_baseline", ["V-01"]),
+    "E083": ("backend-ref", 1, "tfstate:bootstrap", "network-protection:dns", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_network_protection", ["V-01"]),
+    "E084": ("backend-ref", 1, "tfstate:bootstrap", "edge:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_edge", ["V-01"]),
+    "E085": ("backend-ref", 1, "tfstate:bootstrap", "database:resource", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_database", ["V-01"]),
+    "E086": ("backend-ref", 1, "tfstate:bootstrap", "observability:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_observability", ["V-01"]),
+    "E087": ("backend-ref", 1, "tfstate:bootstrap", "ops-automation:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_ops_automation", ["V-01"]),
+    "E088": ("backend-ref", 1, "tfstate:bootstrap", "backup:vault", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_backup", ["V-01"]),
+    "E089": ("backend-ref", 1, "tfstate:bootstrap", "data-streaming:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_data_streaming", ["V-01"]),
+    "E090": ("backend-ref", 1, "tfstate:bootstrap", "data-warehouse:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_data_warehouse", ["V-01"]),
+    "E091": ("backend-ref", 1, "tfstate:bootstrap", "platform-addons:prerequisites", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_platform_addons", ["V-01"]),
+    "E092": ("backend-ref", 1, "tfstate:bootstrap", "ec2-service:base", "INDEPENDENT_READBACK", "backend_settings", "backend-ref", "comparison_only", "s3_ec2_service", ["V-01"]),
+}
+DEPENDENT_SOURCE_EDGES = {
+    "E120": ("waf-ref", 1, "edge:base", "api:waf-bound", "INDEPENDENT_READBACK", "waf_reference_candidate", "rest_private_integration.waf_ref", "rest_private_integration.waf_ref", None, ["V-01","B-05","B-04"]),
+    "E121": ("network-capacity-ref", 1, "network:ready", "database:resource", "INDEPENDENT_READBACK", "network_subnet_capacity_candidate", "database_network_reference", "database_network_reference", None, ["V-01","B-05"]),
+    "E122": ("network-capacity-ref", 1, "network:ready", "data-streaming:base", "INDEPENDENT_READBACK", "network_subnet_capacity_candidate", "streaming_network_reference", "streaming_network_reference", "vpc_data_streaming", ["V-01","B-05"]),
+    "E123": ("network-capacity-ref", 1, "network:ready", "data-warehouse:base", "INDEPENDENT_READBACK", "network_subnet_capacity_candidate", "warehouse_network_reference", "warehouse_network_reference", "vpc_data_warehouse", ["V-01","B-05"]),
+    "E124": ("network-endpoint-ref", 1, "network:ready", "data-warehouse:base", "INDEPENDENT_READBACK", "network_endpoint_connection_candidate", "warehouse_endpoint_reference", "warehouse_endpoint_reference", "vpc_data_warehouse", ["V-01","B-05","B-04"]),
+    "E125": ("compute-ref", 1, "platform:base", "database:compute-bound", "INDEPENDENT_READBACK", "compute_reference_candidate", "database_compute_reference", "database_compute_reference", None, ["V-01","B-05"]),
+    "E126": ("compute-ref", 1, "platform:base", "data-streaming:compute-bound", "INDEPENDENT_READBACK", "compute_reference_candidate", "streaming_compute_reference", "streaming_compute_reference", None, ["V-01","B-05"]),
+    "E127": ("compute-ref", 1, "platform:base", "data-warehouse:compute-bound", "INDEPENDENT_READBACK", "compute_reference_candidate", "warehouse_compute_reference", "warehouse_compute_reference", None, ["V-01","B-05"]),
+    "E128": ("database-boundary-ref", 1, "database:resource", "platform:database-egress-bound", "INDEPENDENT_READBACK", "database_boundary_reference_candidate", "database_egress_reference", "database_egress_reference", None, ["V-01","B-05","B-04"]),
+    "E129": ("streaming-boundary-ref", 1, "data-streaming:base", "platform:streaming-egress-bound", "INDEPENDENT_READBACK", "streaming_boundary_reference_candidate", "streaming_egress_reference", "streaming_egress_reference", None, ["V-01","B-05","B-04"]),
+    "E130": ("warehouse-boundary-ref", 1, "data-warehouse:base", "platform:warehouse-egress-bound", "INDEPENDENT_READBACK", "warehouse_boundary_reference_candidate", "warehouse_egress_reference", "warehouse_egress_reference", None, ["V-01","B-05","B-04"]),
+    "E131": ("search-boundary-ref", 1, "data-warehouse:base", "platform:search-egress-bound", "INDEPENDENT_READBACK", "search_boundary_reference_candidate", "search_egress_reference", "search_egress_reference", None, ["V-01","B-05","B-04"]),
+    "E132": ("storage-ref", 1, "storage:base", "api:waf-bound", "INDEPENDENT_READBACK", "storage_reference_candidate", "rest_private_integration.origin_domain.storage_ref", "rest_private_integration.origin_domain.storage_ref", None, ["V-01","B-05"]),
+    "E133": ("network-v2", 2, "network:ready", "api:backend-ready", "INDEPENDENT_READBACK", "network_v2", "rest_private_integration.network_ref", "rest_private_integration.network_ref", "api_eks_backend", ["V-01","B-05","B-04"]),
+    "E134": ("key-ref", 1, "kms:base", "storage:base", "INDEPENDENT_READBACK", "candidate_interfaces.produced.key-ref.value", "s3_inventory.key_ref", "s3_inventory.key_ref", None, ["V-01","B-05"]),
+    "E135": ("jfrog-artifact-ref", 1, "artifactory:repositories-ready", "platform-addons:jfrog-app-bound", "INDEPENDENT_READBACK", "artifactory_repositories_candidate.candidate", "application_repository (synthetic-app/dbt)", "application_repository (synthetic-app/dbt)", None, ["V-01","B-05","B-09"]),
+}
+_SOURCE_ROWS = {**LEGACY_SOURCE_REGISTER, **DEPENDENT_SOURCE_EDGES}
+GENERATION_EDGES = (frozenset(DEPENDENT_SOURCE_EDGES) | SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
                     | frozenset(DELIVERY_EDGES) | frozenset(EGRESS_VAULT_EDGES))
 _STORAGE_PHASES = frozenset(row[2] for row in STORAGE_EDGES.values())
 _STORAGE_PAIR = frozenset(("E107", "E108"))
@@ -131,7 +245,7 @@ OUTPUT = "selection_reference_candidate"
 
 def _generation(edge_id):
     require(type(edge_id) is str and re.fullmatch(r"E[0-9]{3}", edge_id)
-            and "E001" <= edge_id <= "E119", "unknown-edge")
+            and "E001" <= edge_id <= "E135", "unknown-edge")
     return edge_id in GENERATION_EDGES
 
 
@@ -202,9 +316,9 @@ def _anchored(context_bytes, context_digest):
     require(digest({k: v for k, v in context.items() if k != "context_sha256"}) == context["context_sha256"],
             "context-self-digest")
     edges, versions, roots = compiled[:3]
-    require(len(documents[1]["phase_edges"]) == 119 and set(edges) == {f"E{i:03}" for i in range(1, 120)}
+    require(len(documents[1]["phase_edges"]) == 135 and set(edges) == {f"E{i:03}" for i in range(1, 136)}
             and len(documents[1]["predicates"]) == 66 and len(roots) == len(documents[2]["roots"]) == 26
-            and len(versions) == len(documents[0]["interfaces"]) == 41 and versions["selection-ref"] == 1,
+            and len(versions) == len(documents[0]["interfaces"]) == 50 and versions["selection-ref"] == 1,
             "catalog-inventory")
     for key, (name, producer, consumer, output, _) in SECURITY_EDGES.items():
         descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
@@ -246,7 +360,9 @@ def _anchored(context_bytes, context_digest):
                 readiness="VERIFIED_FOR_EXECUTION_CLASS", scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
                 teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"),
                 "delivery-edge-contract")
-    storage_sources = {**STORAGE_EDGES, **DELIVERY_EDGES}
+    _source_inventory(documents[0], edges, versions)
+    storage_sources = {**STORAGE_EDGES, **DELIVERY_EDGES,
+                       "E132": ("storage-ref", "storage:base", "api:waf-bound", "storage_reference_candidate", None)}
     for name in ("storage-ref", "audit-delivery-ref"):
         expected = {key for key, row in storage_sources.items() if row[0] == name}
         require(type(versions[name]) is int and versions[name] == 1
@@ -337,8 +453,18 @@ def _selection_edge(edge_id, envelope, *, consumer_phase, expected_scope, contex
 
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
               context_digest, predicate_value=None, now, producer_snapshot_bytes=None, profile_observation=None,
-              security_observation=None, delivery_observation=None, egress_vault_observation=None):
+              security_observation=None, delivery_observation=None, egress_vault_observation=None,
+              dependency_observation=None):
     generation = _generation(edge_id)
+    if edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and
+            (profile_observation is not None or dependency_observation is not None)):
+        require(security_observation is delivery_observation is egress_vault_observation is None,
+                "unexpected-dependency-argument")
+        require(predicate_value is None and consumer_phase == _SOURCE_ROWS[edge_id][3], "dependency-request")
+        return _dependent_source_edge({edge_id}, {edge_id: envelope}, {edge_id: producer_snapshot_bytes},
+                                      {edge_id: dependency_observation}, profile_observation, expected_scope,
+                                      context_bytes, context_digest, now)[edge_id]
+    require(dependency_observation is None, "unexpected-dependency-observation")
     if edge_id in EGRESS_VAULT_EDGES:
         require(security_observation is None and delivery_observation is None, "unexpected-observation")
         result = _egress_vault_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
@@ -388,7 +514,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
           predicate_value, now, compiled, generation_context=None, snapshot=None):
     edges, versions, roots, check_envelope, check_context, payloads = compiled
     upgraded = generation_context is not None
-    require(edge_id not in EGRESS_VAULT_EDGES and edge_id not in DELIVERY_EDGES and edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
+    require(edge_id not in DEPENDENT_SOURCE_EDGES and edge_id not in EGRESS_VAULT_EDGES and edge_id not in DELIVERY_EDGES and edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
     if not upgraded and isinstance(envelope, dict):
         state = envelope.get("state_identity")
         require(not {"source_tree", "selection_payload_sha256"}.intersection(envelope)
@@ -488,7 +614,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
 
 def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now,
               producer_snapshots=None, profile_observation=None, security_observations=None, delivery_observations=None,
-              egress_vault_observations=None):
+              egress_vault_observations=None, dependency_observations=None):
     """Resolve the entire requested phase set against a single inventory."""
     require(type(root) is str and isinstance(phases, (list, tuple)) and all(type(p) is str for p in phases)
             and len(phases) == len(set(phases)) > 0, "invalid-root-selection")
@@ -505,12 +631,22 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     reviews = {} if egress_vault_observations is None else egress_vault_observations
     require(type(reviews) is dict and set(reviews) <= inbound and (inbound or egress_vault_observations is None),
             "unexpected-egress-vault-observation")
-    require(profile_observation is None or storage or requested or delivery or inbound, "unexpected-profile-observation")
+    dependencies = {eid for eid, row in DEPENDENT_SOURCE_EDGES.items() if row[3] in phases}
+    if dependencies or profile_observation is not None or dependency_observations is not None:
+        dependencies.update(eid for eid, row in LEGACY_SOURCE_REGISTER.items() if row[3] in phases)
+    documents = {} if dependency_observations is None else dependency_observations
+    require(type(documents) is dict and set(documents) <= dependencies
+            and (dependencies or dependency_observations is None), "unexpected-dependency-observation")
+    require(profile_observation is None or storage or requested or delivery or inbound or dependencies, "unexpected-profile-observation")
     anchored_phase = inbound or any(row[1] in phases for row in EGRESS_VAULT_EDGES.values())
+    anchored_phase = anchored_phase or dependencies or any(row[2] in phases for row in DEPENDENT_SOURCE_EDGES.values())
     selected = anchored_phase or delivery or "external-services:configured" in phases or requested or any(row[1] in phases for row in SECURITY_EDGES.values()) or storage or "storage:base" in phases or any(
         p.endswith(":selection-bound") or p == PRODUCER["phase"] for p in phases)
     authenticated = None
     if selected:
+        if dependencies and (context_bytes is None or context_digest is None):
+            return {eid: _profile_blocked("dependency-context-missing") for eid, row in _SOURCE_ROWS.items()
+                    if row[3] in phases}
         require(context_bytes is not None and context_digest is not None, "independent-context-missing")
         authenticated = _anchored(context_bytes, context_digest)
         compiled = authenticated[0]
@@ -525,10 +661,16 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     candidates = {row["required_when"] for row in incoming.values() if row["required_when"]}
     require(isinstance(predicates, dict) and set(predicates) <= candidates, "unexpected-root-predicate")
     snapshots = {} if producer_snapshots is None else producer_snapshots
-    require(isinstance(snapshots, dict) and set(snapshots) <= (incoming.keys() & GENERATION_EDGES),
+    require(isinstance(snapshots, dict) and set(snapshots) <= (incoming.keys() & (GENERATION_EDGES | dependencies)),
             "unexpected-root-snapshot")
     results = {}
+    if dependencies:
+        require(not any(incoming[e]["required_when"] in predicates for e in dependencies), "dependency-predicate")
+        results = _dependent_source_edge(dependencies, envelopes, snapshots, documents, profile_observation, scope,
+                                         context_bytes, context_digest, now, authenticated)
     for edge, row in incoming.items():
+        if edge in dependencies:
+            continue
         params = dict(consumer_phase=row["consumer"], expected_scope=scope, context_bytes=context_bytes,
                       context_digest=context_digest, predicate_value=predicates.get(row["required_when"]), now=now)
         if edge in EGRESS_VAULT_EDGES:
@@ -574,6 +716,10 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
         for edge in inbound:
             if results[edge]["status"] == "READY_OFFLINE":
                 results[edge] = _profile_blocked("egress-vault-group-incomplete")
+    if dependencies and any(row["status"] not in ("READY_OFFLINE", "NOT_SELECTED") for row in results.values()):
+        for eid in dependencies:
+            if results[eid]["status"] == "READY_OFFLINE":
+                results[eid] = _profile_blocked("dependency-group-incomplete")
     return results
 
 
@@ -583,6 +729,12 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
+    if edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and (
+            binding_context.get("profile_observation") is not None or binding_context.get("dependency_observation") is not None)):
+        require(set(binding_context) <= {"consumer_phase", "expected_scope", "context_bytes", "context_digest",
+                "predicate_value", "now", "profile_observation", "dependency_observation"}, "unexpected-dependency-argument")
+        return bind_edge(edge_id, envelope, producer_snapshot_bytes=outputs, **binding_context)
+    require(binding_context.get("dependency_observation") is None, "unexpected-dependency-observation")
     if edge_id in EGRESS_VAULT_EDGES:
         require(set(binding_context) <= {"consumer_phase", "expected_scope", "context_bytes", "context_digest",
                                          "predicate_value", "now", "profile_observation", "egress_vault_observation"},
@@ -638,6 +790,10 @@ def bind_regional_rest_origin(snapshots, envelopes, *, expected_scope, context_b
             blocked[edge_id] = outcome["reason"]
     if blocked:
         return {"status": "BLOCKED", "edges": blocked}
+    return _regional_origin_metadata(verified, expected_scope)
+
+
+def _regional_origin_metadata(verified, expected_scope):
     distribution = verified["edge-ref"]
     rest = verified["api-ref"]
     certificate = verified["certificate-ref"]
@@ -980,6 +1136,17 @@ def _profile_inventory(profile, edges, roots, edge_id):
         ordered(_VAULT_CHAIN + ("platform-addons:workloads",))
         ordered(("vault-config:selection-bound", "vault-config:configured"))
         ordered(("platform-addons:selection-bound", "platform-addons:vault-bound"))
+    for row in DEPENDENT_SOURCE_EDGES.values():
+        ordered(row[2:4])
+    for compute, target, reverse in (("E125", "E121", "E128"), ("E126", "E122", "E129"),
+                                     ("E127", "E123", "E130"), ("E127", "E123", "E131")):
+        ordered(("platform:base", _SOURCE_ROWS[compute][3], _SOURCE_ROWS[target][3], _SOURCE_ROWS[reverse][3]))
+    ordered(("api:waf-bound", "api:backend-ready", "edge:origin-ready"))
+    ordered(("artifactory:selection-bound", "artifactory:repositories-ready",
+             "platform-addons:jfrog-app-bound", "platform-addons:workloads"))
+    for row in edges.values():
+        if row["producer"] == "storage:base":
+            ordered(("storage:base", row["consumer"]))
 
 
 def _legacy_projection(profile, selection, bridge):
@@ -1155,7 +1322,7 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
     path = CATALOG_PATHS[1]
     dependencies = _profile_catalog(path, context["catalog_anchors"][path])
     rows, predicates = dependencies["phase_edges"], dependencies["predicates"]
-    require(len(rows) == 119 and set(edges) == {f"E{i:03}" for i in range(1, 120)}
+    require(len(rows) == 135 and set(edges) == {f"E{i:03}" for i in range(1, 136)}
             and digest({row["edge_id"]: row for row in rows}) == digest(edges)
             and type(predicates) is dict and len(predicates) == 66, "profile-dependencies")
     override = capabilities["selection_bridge"]["selected_predicate_overrides"]["managed_argo"]
@@ -1225,6 +1392,18 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
             if any(context["gate_status"].get(gate) != "CLOSED" for gate in gates):
                 blockers.add("DEPENDENCY_EVIDENCE_GATE_PENDING")
         disposition[eid] = dict(status=status, predicate_status=condition, gates=gates)
+    if selection["or"]["artifact_registry"] == "jfrog_artifactory" and "platform-addons:workloads" in phases:
+        if "platform-addons:jfrog-app-bound" not in phases:
+            blockers.add("JFROG_APPLICATION_BINDING_PENDING")
+    for eid in DEPENDENT_SOURCE_EDGES:
+        row = disposition[eid]
+        if row["status"] != "REQUIRED_SELECTED":
+            continue
+        companions = _source_companions(eid, profile)
+        if (not _source_selected(eid, profile, selection)
+                or any(disposition[k]["status"] != "REQUIRED_SELECTED" for k in companions)):
+            row.update(status="BLOCKED_PREDICATE", predicate_status="BLOCKED")
+            blockers.add("DEPENDENCY_SOURCE_COMPANION_PENDING")
     return results, disposition
 
 
@@ -2552,3 +2731,758 @@ def _egress_vault_group(results, inbound, envelopes, observations, reviews):
             "egress-vendor-destination")
     left, right = (_storage_refs(_strict(envelopes[eid], 4_000_000)) for eid in pair)
     require(left.isdisjoint(right), "egress-vendor-reference-reuse")
+
+
+def _source_inventory(contracts, edges, versions):
+    require(set(LEGACY_SOURCE_REGISTER) == {f"E{i:03}" for i in range(1, 93)}
+            and set(DEPENDENT_SOURCE_EDGES) == {f"E{i:03}" for i in range(120, 136)}, "source-register-range")
+    register = {}
+    for eid, row in _SOURCE_ROWS.items():
+        name, version, producer, consumer, kind, output, projection, target, when, gates = row
+        register[eid] = dict(edge_id=eid, interface_id=name, version=version, producer=producer, consumer=consumer,
+                             source_kind=kind, output_selector=output, projection=projection, input_name=target)
+        require(type(versions[name]) is int and versions[name] == version and edges[eid] == dict(
+            edge_id=eid, interface_id=name, producer=producer, consumer=consumer, required_when=when,
+            evidence_gate_ids=gates, evidence_gate_ids_rc01=[g.replace("-", "") for g in gates],
+            graph="deploy", on_missing="BLOCK", readiness="VERIFIED_FOR_EXECUTION_CLASS",
+            scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+            teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"), "source-edge-contract")
+        if eid in DEPENDENT_SOURCE_EDGES and name not in ("key-ref", "network-v2", "storage-ref"):
+            descriptor = next(x for x in contracts["interfaces"] if x["interface_id"] == name)
+            require(descriptor == dict(interface_id=name, version=1, schema="interface-envelope-v2 + interface-payloads." + name,
+                    status="SPECIFIED_SOURCE_CANDIDATE", producer_output=output.split(".")[0])
+                    and contracts["requirements"][name] == contracts["requirements"]["storage-ref"]
+                    and {k for k, edge in edges.items() if edge["interface_id"] == name}
+                    == {k for k, spec in DEPENDENT_SOURCE_EDGES.items() if spec[0] == name}, "source-descriptor")
+    require(digest(register) == digest(contracts["source_binding_register"]), "source-register")
+
+
+_SOURCE_SELECTION = {"E120": "E103", "E121": "E096", "E122": "E094", "E123": "E095", "E124": "E095",
+                     "E125": "E096", "E126": "E094", "E127": "E095", "E128": "E103", "E129": "E103",
+                     "E130": "E103", "E131": "E103", "E132": "E103", "E133": "E103", "E135": "E102"}
+_SOURCE_GROUPS = {
+    "E120": ("E132", "E133", "E050", "E134"), "E132": ("E120", "E133", "E050", "E134"),
+    "E121": ("E011",), "E122": ("E013",), "E123": ("E014", "E124"), "E124": ("E014", "E123"),
+    "E125": ("E011", "E121"), "E126": ("E013", "E122"), "E127": ("E014", "E123", "E124"),
+    "E128": ("E125", "E121", "E011"), "E129": ("E126", "E122", "E013"),
+    "E130": ("E127", "E123", "E124", "E014"), "E131": ("E127", "E123", "E124", "E014"),
+    "E133": ("E050",), "E135": ("E056",),
+    "E053": ("E052", "E054", "E120", "E132", "E133", "E050", "E134"),
+    "E054": ("E052", "E053", "E120", "E132", "E133", "E050", "E134"),
+}
+
+
+def _source_companions(eid, profile):
+    members = set(_SOURCE_GROUPS.get(eid, ()))
+    compute = {"E121": "E125", "E122": "E126", "E123": "E127", "E124": "E127"}.get(eid)
+    if compute and _SOURCE_ROWS[compute][3] in profile["selected_phases"]:
+        members.add(compute)
+    return members
+
+
+def _source_selected(eid, profile, selection):
+    choices = selection["or"]
+    if eid in ("E126", "E129", "E068"):
+        return choices["event_streaming"] == "amazon_msk"
+    if eid == "E131":
+        return profile["flags"]["data.opensearch"] is True or choices["ai_search"] == "amazon_opensearch_service"
+    if eid == "E135":
+        return choices["artifact_registry"] == "jfrog_artifactory"
+    return True
+
+
+def _subset(value, names):
+    return {k: value[k] for k in names.split()}
+
+
+def _source_keys(payload, scope):
+    keys = payload["keys"]
+    require(set(keys) == {"logs", "data", "ops", "security", "backup", "eks-secrets"}, "key-domains")
+    for domain, key in keys.items():
+        _storage_key(key["key_arn"], scope["account_id"])
+        require(key["alias_name"] == "alias/" + scope["project"] + "-dev-kms-" + domain, "key-alias")
+    arns = sorted(key["key_arn"] for key in keys.values())
+    require(len(set(arns)) == 6, "duplicate-source-key")
+    return arns
+
+
+def _capacity_input(eid, payload, details):
+    rows = payload["subnets"]
+    keys = details["selected_subnet_keys"]
+    require(type(keys) is list and 0 < len(keys) == len(set(keys)) and set(keys) <= rows.keys()
+            and digest(details) == digest(dict(vpc_id=payload["vpc_id"], subnet_records_sha256=digest(rows),
+                                               selected_subnet_keys=keys)), "capacity-placement")
+    vpc = ipaddress.IPv4Network(payload["vpc_cidr"], strict=True)
+    require(str(vpc) == payload["vpc_cidr"] and 16 <= vpc.prefixlen <= 28, "capacity-vpc")
+    ids, networks, labels, zones = set(), [], {}, {}
+    projected = {}
+    tiers = {"E121": {"database"}, "E122": {"private"}, "E123": {"warehouse", "private"}}[eid]
+    for key, row in rows.items():
+        az, zone = row["availability_zone"], row["availability_zone_id"]
+        network = ipaddress.IPv4Network(row["cidr_block"], strict=True)
+        require(key == row["tier"] + "/" + row["subnet_key"] and row["vpc_id"] == payload["vpc_id"]
+                and row["subnet_id"] not in ids and labels.setdefault(az, zone) == zone
+                and zones.setdefault(zone, az) == az and network.subnet_of(vpc) and network.prefixlen <= 28
+                and str(network) == row["cidr_block"] and not any(network.overlaps(n) for n in networks)
+                and (eid != "E123" or re.fullmatch("[A-Za-z0-9_-]{1,128}", row["subnet_key"])), "capacity-subnet")
+        ids.add(row["subnet_id"])
+        networks.append(network)
+        remaining, reserve = row["planned_remaining_ipv4"], row["required_free_ipv4"]
+        require(all(n is None or type(n) is int and 0 <= n <= network.num_addresses - 5
+                    for n in (remaining, reserve)), "capacity-budget")
+        if key in keys:
+            require(row["tier"] in tiers, "capacity-tier")
+            if eid == "E123" and (row["planning_status"] != "within_static_ceiling"
+                                  or None in (remaining, reserve) or remaining < reserve):
+                return None
+        projected[key] = row if eid == "E123" else _subset(
+            row, "tier subnet_key subnet_id vpc_id availability_zone availability_zone_id route_table_id")
+    result = _subset(payload, "interface_version scope vpc_id")
+    if eid != "E121":
+        result["vpc_cidr"] = payload["vpc_cidr"]
+    return dict(result, subnets=projected)
+
+
+def _endpoint_input(payload, details):
+    conn = payload["connection"]
+    ids, tables, policies = set(), set(), {}
+    for kind in ("gateway", "interface"):
+        policies[kind] = {}
+        for key, item in conn[kind].items():
+            require(item["service_name"] == "com.amazonaws.ca-central-1." + key and item["endpoint_id"] not in ids,
+                    "endpoint-inventory")
+            ids.add(item["endpoint_id"])
+            policies[kind][key] = _subset(item, "policy_mode configured_policy_sha256")
+            if kind == "gateway":
+                routes = item["configured_route_table_ids"]
+                target = item["configured_warehouse_route_table_id"]
+                require(sorted(set(routes)) == routes == item["observed_route_table_ids"]
+                        and (target is None or target in routes), "endpoint-route")
+                tables.update(routes)
+                if item["policy_mode"] != "structured":
+                    return None
+            else:
+                groups = item["security_group_ids"]
+                require(sorted(set(groups)) == groups and (item["policy_mode"] == "scoped")
+                        == (item["configured_policy_sha256"] is not None), "endpoint-policy")
+                if item["policy_mode"] != "scoped":
+                    return None
+    if not ids:
+        return None
+    require(len(ids) <= 128 and len(tables) <= 64 and digest(details) == digest(dict(
+        vpc_id=conn["vpc_id"], endpoint_policy_sha256=digest(policies), verified_route_table_ids=sorted(tables),
+        verified_endpoint_ids=sorted(ids))), "endpoint-review")
+    return payload
+
+
+def _boundary_input(eid, payload, details, choices, flags):
+    projection = dict(payload)
+    sources, destinations = set(), set()
+    if eid == "E129":
+        node = payload["application_node_security_group_id"]
+        destinations.add(payload["broker_security_group_id"])
+        transport = dict(port=9098, protocol="tcp", tls_required=True)
+        projection.pop("status")
+        projection.pop("activation_permitted")
+    elif eid == "E131":
+        boundaries = payload["boundaries"]
+        purposes = set()
+        if flags["data.opensearch"]:
+            purposes.add("a4-data")
+        if choices["ai_search"] == "amazon_opensearch_service":
+            purposes.add("ai-vector")
+        require(set(boundaries) == purposes and purposes, "search-boundaries")
+        transport = {}
+        node = details["node_security_group_id"]
+        for purpose, item in boundaries.items():
+            allowed = item["approved_source_security_group_ids"]
+            require(allowed["eks-node"] == node and ("emr" not in allowed or
+                    purpose == "a4-data" and allowed["emr"] != node), "search-sources")
+            sources.update(allowed.values())
+            destinations.add(item["security_group_id"])
+            transport[purpose] = _subset(item, "port protocol tls_required")
+        require(len(destinations) == len(boundaries), "search-destinations")
+    else:
+        if eid == "E128":
+            require(payload["engine"] == choices["relational_database"], "database-engine")
+        else:
+            projection.pop("activation_permitted")
+        node = payload["approved_source_security_group_ids"]["eks-node"]
+        destinations.add(payload["security_group_id"])
+        transport = payload["client_tls_contract"]
+    sources.add(node)
+    require(destinations.isdisjoint(sources) and digest(details) == digest(dict(
+        vpc_id=payload["vpc_id"], node_security_group_id=node, destination_security_group_ids=sorted(destinations),
+        transport_contract_sha256=digest(transport))), "boundary-transport")
+    return projection
+
+
+def _source_dns(host):
+    require(type(host) is str and len(host) <= 253 and "." in host and all(
+        re.fullmatch("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", label) for label in host.split(".")), "source-host")
+
+
+def _typed_input(eid, payload, details, scope, origin, compiled, selection, profile):
+    account = scope["account_id"]
+    prefix = scope["project"] + "-dev"
+    if eid in ("E120", "E132"):
+        require(type(origin) is dict and set(origin) == {"origin_domain_name", "truststore_version", "custom_origin"}
+                and origin["custom_origin"] is True, "custom-origin")
+        _source_dns(origin["origin_domain_name"])
+        version = origin["truststore_version"]
+        require(re.fullmatch("[A-Za-z0-9._+=/-]{1,255}", version)
+                and version.lower() not in ("latest", "null", "placeholder"), "truststore-version")
+        if eid == "E120":
+            arn = payload["regional_waf_acl_arn"]
+            require(re.fullmatch("arn:aws:wafv2:ca-central-1:" + account + ":regional/webacl/[A-Za-z0-9_-]+/" + _UUID,
+                                 arn), "regional-waf")
+            expected = dict(acl_scope="REGIONAL", acl_arn=arn, owner_account_id=account)
+            value = dict(scope=scope, regional_waf_acl_arn=arn)
+        else:
+            _storage_projection("storage-ref", payload, scope, compiled[5])
+            bucket = payload["buckets"]["mtls-truststore"]
+            expected = dict(bucket_arn=bucket["bucket_arn"], owner_account_id=account, versioning_enabled=True,
+                            truststore_version=version, truststore_object_key="truststore.pem")
+            value = dict(scope=scope, buckets={"mtls-truststore": bucket})
+    elif eid in ("E121", "E122", "E123"):
+        return _capacity_input(eid, payload, details)
+    elif eid == "E124":
+        return _endpoint_input(payload, details)
+    elif eid in ("E125", "E126", "E127"):
+        require(payload["cluster_name"] == prefix + "-eks" and payload["cluster_arn"]
+                == "arn:aws:eks:ca-central-1:" + account + ":cluster/" + payload["cluster_name"], "compute-cluster")
+        expected = dict(_subset(payload, "cluster_arn vpc_id node_security_group_id"),
+                        node_security_group_owner_account_id=account)
+        value = dict(payload)
+        if eid == "E125":
+            value.pop("status")
+    elif eid in ("E128", "E129", "E130", "E131"):
+        return _boundary_input(eid, payload, details, selection["or"], profile["flags"])
+    elif eid == "E133":
+        keys = details["approved_vpc_link_subnet_keys"]
+        zones = payload["subnet_az_ids"]["private"]
+        private = payload["private_subnet_ids"]
+        require(type(keys) is list and 2 <= len(keys) == len(set(keys)) == len({zones[k] for k in keys})
+                == len({private[k] for k in keys}) and all(private[k] not in payload["public_subnet_ids"].values()
+                and re.fullmatch("[a-z]{3,5}[0-9]+-az[1-9][0-9]*", zones[k]) for k in keys), "api-link")
+        expected = dict(vpc_id=payload["vpc_id"], subnet_az_ids_sha256=digest(payload["subnet_az_ids"]),
+                        approved_vpc_link_subnet_keys=keys)
+        value = dict(_subset(payload, "interface_version scope vpc_id private_subnet_ids public_subnet_ids"),
+                     subnet_az_ids=dict(private=zones))
+    elif eid == "E134":
+        expected = dict(key_inventory_sha256=digest(payload["keys"]), owner_account_id=account,
+                        verified_key_arns=_source_keys(payload, scope))
+        value = payload
+    else:
+        host, purpose, image = details["docker_host"], details["purpose"], details["image_ref"]
+        _source_dns(host)
+        require(payload["local"] == prefix + "-docker-local" and payload["mirror"] == prefix + "-docker-mirror-local"
+                and payload["remote"] in (None, prefix + "-docker-remote") and payload["virtual"] == prefix + "-docker"
+                and purpose in ("synthetic-app", "dbt"), "application-repository")
+        repository = host + "/" + payload["local"] + "/" + purpose
+        require(re.fullmatch(re.escape(repository) + "@sha256:[0-9a-f]{64}", image), "application-image")
+        expected = dict(docker_host=host, tenant_identity_sha256=_delivery_hash(details["tenant_identity_sha256"]),
+                        repository_keys_sha256=digest(payload), purpose=purpose, image_ref=image)
+        value = dict(artifactory_host=host, purpose=purpose, repository=repository, image_ref=image)
+    require(digest(details) == digest(expected), "dependency-readback")
+    return value
+
+
+def _source_snapshot(eid, raw, payload):
+    selector = _SOURCE_ROWS[eid][5]
+    name, *path = selector.split(".")
+    snapshot = _strict(raw, 131072)
+    if snapshot is None or snapshot == {}:
+        return None
+    require(type(snapshot) is dict, "source-snapshot")
+    if eid in ("E050", "E055"):
+        require(set(snapshot) == {"platform", "private_ingress"} and set(snapshot["platform"]) == {
+            "cluster_name", "cluster_arn", "oidc_provider_arn"}, "platform-snapshot")
+        return dict(snapshot["platform"], private_ingress=snapshot["private_ingress"])
+    if eid == "E051":
+        require(set(snapshot) == {"lambda_function_arn", "lambda_function_name"}, "lambda-snapshot")
+        return snapshot
+    current = snapshot
+    for key in (name, *path):
+        if current is None or current == {}:
+            return None
+        if key == "value" and _SOURCE_ROWS[eid][0] == "key-ref":
+            require(set(current) == {"value", "status"}, "source-key-shape")
+            if current["status"] != "PRODUCER_WIRED":
+                return None
+        else:
+            require(type(current) is dict and set(current) == {key}, "source-selector")
+        current = current[key]
+    if current is None or current == {}:
+        return None
+    if eid == "E056":
+        return dict(repositories=current, inventory_sha256=payload["inventory_sha256"])
+    if eid == "E066":
+        machines = current["state_machine_arns"]
+        require(type(machines) is dict and set(machines) == {"approval_readback"}, "operations-machines")
+        return dict(current, state_machine_arns=[machines[k] for k in sorted(machines)])
+    if eid == "E068":
+        resources = current["resources"]
+        require(set(current) == {"topics", "resources"} and set(resources) == {"msk_connection"}
+                and set(resources["msk_connection"]) == {"cluster_arn"}, "stream-source")
+        return dict(topics=current["topics"], msk_cluster_arn=resources["msk_connection"]["cluster_arn"])
+    if eid == "E073":
+        require(set(current) == {"route_ids", "route_catalog_sha256"}, "route-source")
+        return dict(route_ids=current["route_ids"], catalog_sha256=current["route_catalog_sha256"])
+    if _SOURCE_ROWS[eid][0] == "backend-ref":
+        root = _SOURCE_ROWS[eid][3].split(":")[0]
+        require(set(current) == {"bucket", "region", "use_lockfile", "keys"}
+                and set(current["keys"]) == {root}, "backend-source")
+        return dict(bucket_name=current["bucket"], region=current["region"], use_lockfile=current["use_lockfile"],
+                    key=current["keys"][root], expected_bucket_owner=payload["expected_bucket_owner"])
+    return current
+
+
+def _legacy_source_input(eid, data, details, scope, selection, compiled, now):
+    name, payload = data["interface_id"], data["payload"]
+    account = scope["account_id"]
+    iam = "arn:aws:iam::" + account + ":"
+    regional = ":ca-central-1:" + account + ":"
+
+    def arn(value, service, resource):
+        require(re.fullmatch("arn:aws:" + service + regional + resource, value), "source-service-arn")
+
+    if name == "network-v1":
+        require(set(details) == {"network_v2", "receipt", "receipt_sha256"}, "network-composition")
+        raw = details["receipt"].encode("utf-8")
+        _strict(raw, 128000)
+        bound = compose_network_v1_binding(payload, details["network_v2"], raw,
+                                           expected_receipt_digest=details["receipt_sha256"],
+                                           expected_scope=scope, now=now)
+        require(bound["source_commit"] == data["source_commit"] and all(
+            data["state_identity"][key] == value for key, value in bound["state_identity"].items()), "network-origin")
+        return payload
+    # Retained observations corroborate the exact existing interface schema.
+    require(digest(details) == digest(payload), "legacy-observed-payload")
+    if name == "key-ref":
+        _source_keys(payload, scope)
+    elif name == "identity-ref":
+        require(re.fullmatch(iam + r"policy/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,128}",
+                             payload["permission_boundary_arn"])
+                and payload["permission_boundary_arn"].split("/")[-1].lower() != "default"
+                and all(re.fullmatch(iam + r"role/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}", role)
+                        for role in payload["roles"].values()), "identity-owner")
+    elif eid == "E003":
+        if payload["association_mode"] != "ENFORCE":
+            return None
+    elif eid in ("E004", "E005"):
+        arn(payload["firewall_arn"], "network-firewall", "firewall/[A-Za-z0-9_-]+")
+        if eid == "E004":
+            arn(payload["policy_arn"], "network-firewall", "firewall-policy/[A-Za-z0-9_-]+")
+            require(payload["endpoint_ids_by_az_id"].keys() == payload["subnet_ids_by_az_id"].keys(), "firewall-zones")
+        elif payload["logging_ready"] is not True:
+            return None
+    elif eid == "E008":
+        if payload["activation_phase"] != "VERIFIED" or payload["direct_nat_route_present"] is not False:
+            return None
+    elif eid in ("E047", "E049", "E054"):
+        parameter = "/" + scope["project"] + "/dev/ca-central-1/pki/backend-client-certificate-arn"
+        require(payload["certificate_parameter_name"] == parameter, "source-certificate-parameter")
+        if eid == "E047":
+            for field in ("root_ca_arn", "subordinate_ca_arn"):
+                arn(payload[field], "acm-pca", "certificate-authority/" + _UUID)
+            require(payload["root_ca_arn"] != payload["subordinate_ca_arn"], "source-ca")
+        else:
+            if payload["state"] != "READY" or not payload.get("certificate_arn"):
+                return None
+            arn(payload["certificate_arn"], "acm", "certificate/" + _UUID)
+            require(not payload["certificate_arn"].endswith("/00000000-0000-0000-0000-000000000000"),
+                    "source-certificate")
+    elif eid in ("E050", "E055"):
+        arn(payload["cluster_arn"], "eks", "cluster/" + re.escape(payload["cluster_name"]))
+        require(re.fullmatch(iam + r"oidc-provider/oidc\.eks\.ca-central-1\.amazonaws\.com/id/[A-Za-z0-9]+",
+                             payload["oidc_provider_arn"]), "platform-oidc")
+        ingress = payload["private_ingress"]
+        keys = ("interface_version scope nlb_arn nlb_dns_name nlb_zone_id listener_arn target_group_arn "
+                "target_group_name nlb_security_group_id vpc_link_client_security_group_id private_subnet_ids "
+                "vpc_id backend_target_port cross_zone_enabled")
+        require(set(ingress) == set(keys.split()) and type(ingress["interface_version"]) is int
+                and ingress["interface_version"] == 1 and ingress["backend_target_port"] == 8443
+                and ingress["scope"] == _subset(scope, "environment partition account_id region")
+                and type(ingress["cross_zone_enabled"]) is bool and ingress["private_subnet_ids"], "platform-ingress")
+        for key, prefix in (("nlb_arn", "loadbalancer/net/"), ("listener_arn", "listener/net/"),
+                            ("target_group_arn", "targetgroup/")):
+            arn(ingress[key], "elasticloadbalancing", prefix + "[A-Za-z0-9/-]+")
+        for key, prefix in (("vpc_id", "vpc"), ("nlb_security_group_id", "sg"), ("vpc_link_client_security_group_id", "sg")):
+            require(re.fullmatch(prefix + "-([0-9a-f]{8}|[0-9a-f]{17})", ingress[key]), "platform-network")
+        require(all(re.fullmatch("subnet-([0-9a-f]{8}|[0-9a-f]{17})", v)
+                    for v in ingress["private_subnet_ids"].values()), "platform-subnet")
+        _source_dns(ingress["nlb_dns_name"])
+        require(re.fullmatch("[A-Za-z0-9-]+", ingress["target_group_name"])
+                and re.fullmatch("[A-Z0-9]+", ingress["nlb_zone_id"]), "platform-ingress-metadata")
+        if eid == "E050":
+            return _subset(ingress, "interface_version scope vpc_id nlb_arn vpc_link_client_security_group_id private_subnet_ids backend_target_port")
+    elif eid == "E051":
+        arn(payload["lambda_function_arn"], "lambda", "function:" + re.escape(payload["lambda_function_name"]))
+    elif eid == "E052":
+        require(payload["distribution_arn"] == "arn:aws:cloudfront::" + account + ":distribution/"
+                + payload["distribution_id"], "source-distribution")
+    elif eid == "E056":
+        _delivery_hash(payload["inventory_sha256"])
+        for repo in payload["repositories"].values():
+            arn(repo["repository_arn"], "ecr", "repository/[a-z0-9._/-]+")
+            require(repo["repository_url"] == account + ".dkr.ecr.ca-central-1.amazonaws.com/"
+                    + repo["repository_arn"].split("/", 1)[1], "source-ecr")
+    elif eid == "E057":
+        arn(payload["cluster_arn"], "eks", "cluster/" + scope["project"] + "-dev-eks")
+    elif eid == "E059" and payload["state"] != "READY":
+        return None
+    elif eid == "E060":
+        arn(payload["capability_arn"], "eks", "capability/[A-Za-z0-9_./-]+")
+    elif eid == "E061":
+        require(payload["engine"] == selection["or"]["relational_database"].removesuffix("ql")
+                and payload["port"] == 5432, "database-connection")
+        _credential_reference(payload["master_secret_arn"], account)
+    elif eid == "E062":
+        arn(payload["vault_arn"], "backup", "backup-vault:[A-Za-z0-9_-]+")
+        if "air_gapped_vault_arn" in payload:
+            arn(payload["air_gapped_vault_arn"], "backup", "backup-vault:[A-Za-z0-9_-]+")
+    elif eid == "E063":
+        arn(payload["resource_arn"], "rds", "(db|cluster):[A-Za-z0-9-]+")
+    elif eid == "E064" and payload["state"] != "COVERED":
+        return None
+    elif eid == "E066":
+        arn(payload["event_bus_arn"], "events", "event-bus/[A-Za-z0-9_.-]+")
+        for value in payload["tables"].values():
+            arn(value, "dynamodb", "table/[A-Za-z0-9_.-]+")
+        for value in payload["state_machine_arns"]:
+            arn(value, "states", "stateMachine:[A-Za-z0-9_-]+")
+    elif eid == "E068":
+        arn(payload["msk_cluster_arn"], "kafka", "cluster/[A-Za-z0-9_-]+/[a-f0-9-]+")
+        require(payload["topics"] == sorted(set(payload["topics"])), "stream-topics")
+    elif eid in ("E069", "E071", "E072"):
+        role = {"E069": "copy_role_arn", "E071": "execution_role_arn", "E072": "role_arn"}[eid]
+        require(re.fullmatch(iam + "role/[A-Za-z0-9+=,.@_/-]+", payload[role]), "source-role")
+        if eid != "E072":
+            bucket = payload["bucket_arn" if eid == "E069" else "dag_bucket_arn"]
+            require(re.fullmatch("arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket), "source-bucket")
+        if eid == "E069":
+            require(all(payload["prefix"][:-1].split("/")), "sink-prefix")
+        if eid == "E071":
+            arn(payload["environment_arn"], "airflow", "environment/[A-Za-z0-9_-]+")
+    elif eid == "E070":
+        for field in ("namespace", "workgroup"):
+            arn(payload[field + "_arn"], "redshift-serverless", field + "/" + _UUID)
+    elif eid == "E073":
+        require(payload["route_ids"] == sorted(set(payload["route_ids"])), "source-route-order")
+    elif name == "backend-ref":
+        root = compiled[2][data["consumer"]["root"]]
+        require("S3" in root["backend_modes"] and payload["expected_bucket_owner"] == account
+                and payload["key"] == root["s3_key_template"].format(**scope)
+                and payload["region"] == scope["region"] and payload["use_lockfile"] is True, "backend-comparison")
+    return payload
+
+
+_DEPENDENCY_DOCS = {"consumer_input_bytes", "consumer_input_raw_sha256", "source_readback_bytes",
+                    "source_readback_raw_sha256"}
+
+
+def _source_profile(observation, scope, context_bytes, context_digest, now, context):
+    require(type(observation) is dict and set(observation) <= _PROFILE_INPUTS, "dependency-profile")
+    if any(observation.get(k) is None for k in _PROFILE_INPUTS):
+        return None
+    require(observation["edge_id"] in SELECTION_EDGES, "dependency-profile")
+    _security_profile_input(observation, observation["edge_id"])
+    bound = bind_selection_profile(expected_scope=scope, context_bytes=context_bytes, context_digest=context_digest,
+                                   now=now, **observation)
+    if bound["status"] == "BLOCKED":
+        return None
+    raw = _strict(observation["profile_bytes"], 131072)
+    reference = _strict(observation["producer_snapshot_bytes"], 131072)[OUTPUT]
+    _selection_validator()(reference, expected_scope=scope)
+    require(bound["status"] == "PROFILE_BOUND_OFFLINE" and bound["activation_permitted"] is False
+            and digest(raw) == bound["profile_sha256"] and digest(reference) == bound["selection_payload_sha256"]
+            == context["selection_anchors"][digest(scope)]["payload_sha256"], "dependency-selection")
+    return bound, raw, reference["selection"]
+
+
+def _source_limits(value):
+    if type(value) is dict:
+        require(len(value) <= 256, "source-map-size")
+        for key, item in value.items():
+            _source_limits(key)
+            _source_limits(item)
+    elif type(value) is list:
+        require(len(value) <= 256, "source-array-size")
+        for item in value:
+            _source_limits(item)
+    elif type(value) is str:
+        require(re.fullmatch("[ -~]{1,255}", value) and "://" not in value, "source-string")
+
+
+def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
+    envelope, snapshot, docs, observation = inputs
+    bound, raw, selection = profile
+    name, version, producer, consumer, kind, selector, _, target, predicate, gates = _SOURCE_ROWS[eid]
+    row = bound["edges"][eid]
+    if row["status"] == "NOT_SELECTED" and predicate and row["predicate_status"] == "FALSE":
+        require(envelope is snapshot is docs is None, "inactive-dependency-input")
+        return dict(status="NOT_SELECTED", activation_permitted=False)
+    if row["status"] == "INACTIVE_CONSUMER":
+        require(envelope is snapshot is docs is None, "inactive-dependency-request")
+    if eid == "E135" and selection["or"]["artifact_registry"] != "jfrog_artifactory":
+        require(envelope is snapshot is docs is None, "unexpected-jfrog-input")
+    if kind == "SOURCE_CONTRACT_PENDING":
+        return _profile_blocked("telemetry-source-pending" if eid == "E065" else "signal-source-pending")
+    if eid == "E071" and snapshot is None:
+        return _profile_blocked("mwaa-source-contract-pending")
+    missing = _profile_blocked("dependency-observation-missing")
+    root, destination = producer.split(":")[0], consumer.split(":")[0]
+    phases = raw["selected_phases"]
+    if (row["status"] != "REQUIRED_SELECTED" or row["predicate_status"] != "TRUE"
+            or not {root, destination} <= set(raw["roots_selected"]) or not {producer, consumer} <= set(phases)
+            or not _source_selected(eid, raw, selection)
+            or any(raw["backend_modes"][r] != "LOCAL" for r in (root, destination))):
+        return _profile_blocked("dependency-profile-incomplete")
+    require(phases.index(producer) < phases.index(consumer)
+            and observation["edge_id"] == _SOURCE_SELECTION.get(eid, observation["edge_id"]), "dependency-order")
+    if envelope is None or snapshot is None or docs is None or root not in context["state_registry"]:
+        return missing
+    require(type(docs) is dict and set(docs) <= _DEPENDENCY_DOCS, "dependency-documents")
+    if any(docs.get(k) is None for k in _DEPENDENCY_DOCS):
+        return missing
+    data = _strict(envelope, 4_000_000)
+    require(type(data) is dict, "dependency-envelope")
+    if any(data.get(k) is None for k in ("approval_ref", "state_identity", "readiness", "evidence_refs")) or not data["evidence_refs"]:
+        return missing
+    compiled[3](data)
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2
+            and type(data["interface_version"]) is int and data["interface_version"] == version
+            and data["interface_id"] == name and data["deployment_scope"] == data["resource_scope"] == scope
+            and data["producer"] == dict(root=root, phase=producer)
+            and data["consumer"] == dict(root=destination, phase=consumer) and data["evidence_class"] == "OFFLINE"
+            and _delivery_hash(data["selection_payload_sha256"]) == bound["selection_payload_sha256"]
+            and instant(data["issued_at"]) <= now < instant(data["expires_at"]), "dependency-identity")
+    _egress_vault_origin(data, scope, context, root)
+    if (data["readiness"] != {"state": "READY", "open_gates": []}
+            or any(context["gate_status"].get(g) != "CLOSED" for g in gates)):
+        return _profile_blocked("dependency-readiness")
+    payload = data["payload"]
+    candidate = _source_snapshot(eid, snapshot, payload)
+    if candidate is None or candidate == {}:
+        return _profile_blocked("mwaa-source-contract-pending" if eid == "E071" else "dependency-output-missing")
+    if eid == "E062" and candidate.get("vault_lock_mode") in (None, "disabled"):
+        return _profile_blocked("backup-lock-unavailable")
+    if eid == "E129" and candidate.get("application_client") is False:
+        return _profile_blocked("stream-application-disabled")
+    if eid == "E131" and candidate.get("boundaries") == {}:
+        return _profile_blocked("search-source-empty")
+    if name == "network-capacity-ref" and any(type(r.get("planned_remaining_ipv4")) is int
+            and r["planned_remaining_ipv4"] < 0 for r in candidate["subnets"].values()):
+        return _profile_blocked("capacity-insufficient")
+    _source_limits(payload)
+    compiled[5][name](payload)
+    require(digest(candidate) == digest(payload) == data["payload_sha256"] and same_scope_arns(payload, scope)
+            and ("scope" not in payload or name == "network-v1" or payload["scope"] == scope), "dependency-payload")
+    incoming = _lake_document(docs, "consumer_input")
+    observed = _lake_document(docs, "source_readback")
+    fields, details = incoming["fields"], observed["details"]
+    require(type(fields) is dict and type(details) is dict, "dependency-fields")
+    source = _subset(data, "source_commit source_tree state_identity payload_sha256")
+    output, *path = selector.split(".")
+    require(digest(observed) == digest(dict(source, scope=scope, output_name=output, output_path=path,
+                                             projection_sha256=digest(payload), details=details)), "dependency-source")
+    expected = dict(scope=scope, input_name=target, fields=fields, consumer_commit=bound["consumer_commit"],
+                    consumer_tree=bound["consumer_tree"])
+    if eid in ("E120", "E132"):
+        expected["origin_binding"] = incoming["origin_binding"]
+    require(digest(incoming) == digest(expected), "dependency-consumer")
+    if eid in LEGACY_SOURCE_REGISTER:
+        value = _legacy_source_input(eid, data, details, scope, selection, compiled, now)
+    else:
+        value = _typed_input(eid, payload, details, scope, incoming.get("origin_binding"), compiled, selection, raw)
+    if value is None:
+        return _profile_blocked("dependency-source-incomplete")
+    require(digest(value) == digest(fields), "dependency-input-mismatch")
+    identity = dict(source, selection_payload_sha256=data["selection_payload_sha256"],
+                    profile_binding_sha256=bound["profile_binding_sha256"], consumer_commit=bound["consumer_commit"],
+                    consumer_tree=bound["consumer_tree"], snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(),
+                    input_name=target, input_sha256=digest(incoming), consumer_input_raw_sha256=docs["consumer_input_raw_sha256"],
+                    source_readback_raw_sha256=docs["source_readback_raw_sha256"], details_sha256=digest(details))
+    return dict(status="COMPARED", identity=identity, data=data, value=value, details=details,
+                origin=incoming.get("origin_binding"), observation=observation)
+
+
+def _source_records(eid, members, leaves, context, scope, now):
+    leaf = leaves[eid]
+    data, identity = leaf["data"], leaf["identity"]
+    bindings = []
+    for key in sorted(members):
+        entry = leaves[key]
+        bindings.append(dict(_subset(entry["identity"], "source_commit source_tree state_identity payload_sha256 input_sha256"),
+                             edge_id=key, approval_ref=entry["data"]["approval_ref"]))
+    identity = dict(identity, prerequisite_bindings_sha256=digest(bindings) if bindings else None)
+    subject = dict(kind="dependent-source-input-offline-v1", edge_id=eid, scope=scope,
+                   **_subset(data, "interface_id interface_version producer consumer"), **identity)
+    if not _storage_records(data, leaf["observation"], context, subject, now):
+        return _profile_blocked("dependency-record-missing")
+    evidence = [context["evidence_catalog"][r]["sha256"] for r in data["evidence_refs"]]
+    hashes = {identity[k] for k in ("snapshot_raw_sha256", "consumer_input_raw_sha256", "source_readback_raw_sha256")}
+    require(len(hashes) == 3 and len(set(evidence)) == len(evidence), "dependency-reused-evidence")
+    if not hashes <= set(evidence):
+        return _profile_blocked("dependency-evidence-missing")
+    result = dict(status="READY_OFFLINE", activation_permitted=False, edge=eid, **identity)
+    if identity["input_name"] != "comparison_only":
+        result["input_value"] = leaf["value"]
+    return deepcopy(result)
+
+
+def _source_consistency(leaves, scope):
+    values = {eid: item["data"]["payload"] for eid, item in leaves.items()}
+    origins = {}
+    for item in leaves.values():
+        data = item["data"]
+        root = data["producer"]["root"]
+        generation = digest(_subset(data, "source_commit source_tree state_identity"))
+        require(origins.setdefault(root, generation) == generation, "dependency-group-generation")
+    for capacity, network, compute in (("E121", "E011", "E125"), ("E122", "E013", "E126"), ("E123", "E014", "E127")):
+        if capacity not in values:
+            continue
+        inventory, v2 = values[capacity], values[network]
+        require(inventory["vpc_id"] == v2["vpc_id"] and inventory["vpc_cidr"] == v2["vpc_cidr"], "capacity-network")
+        for tier in ("private", "public", "firewall"):
+            for key, subnet_id in v2.get(tier + "_subnet_ids", {}).items():
+                row = inventory["subnets"][tier + "/" + key]
+                require(row["subnet_id"] == subnet_id and row["availability_zone"] == v2["subnet_azs"][tier][key]
+                        and row["availability_zone_id"] == v2["subnet_az_ids"][tier][key], "capacity-zone")
+                if tier == "private":
+                    require(row["route_table_id"] == v2["private_route_table_ids_by_subnet"][key], "capacity-table")
+        if compute in values:
+            require(values[compute]["vpc_id"] == inventory["vpc_id"], "compute-network")
+    if "E124" in values:
+        conn = values["E124"]["connection"]
+        rows = values["E123"]["subnets"]
+        selected = leaves["E123"]["details"]["selected_subnet_keys"]
+        tables = {rows[k]["route_table_id"] for k in selected if rows[k]["tier"] == "warehouse"}
+        require(conn["vpc_id"] == values["E123"]["vpc_id"], "endpoint-network")
+        for kind in ("gateway", "interface"):
+            for key, endpoint in conn[kind].items():
+                require(endpoint["endpoint_id"] == values["E014"]["endpoint_ids"][kind][key], "endpoint-id")
+                if kind == "gateway":
+                    table = endpoint["configured_warehouse_route_table_id"]
+                    require((table is None or table in tables) and tables <= set(endpoint["observed_route_table_ids"]),
+                            "warehouse-route")
+                else:
+                    require(all("private/" + k in rows for k in endpoint["configured_source_private_subnet_keys"]),
+                            "endpoint-source")
+    for eid, compute in (("E128", "E125"), ("E129", "E126"), ("E130", "E127"), ("E131", "E127")):
+        if eid not in values:
+            continue
+        cluster = values[compute]
+        require(values[eid]["vpc_id"] == cluster["vpc_id"]
+                and leaves[eid]["details"]["node_security_group_id"] == cluster["node_security_group_id"]
+                and all(leaves[eid]["identity"]["consumer_" + k] == leaves[compute]["identity"]["source_" + k]
+                        for k in ("commit", "tree")), "reverse-compute-generation")
+    if "E133" in values:
+        network, ingress = values["E133"], values["E050"]["private_ingress"]
+        keys = leaves["E133"]["details"]["approved_vpc_link_subnet_keys"]
+        require(network["vpc_id"] == ingress["vpc_id"] and all(
+            network["private_subnet_ids"][k] == ingress["private_subnet_ids"][k] for k in keys), "link-placement")
+    if "E120" in values or "E132" in values:
+        require(digest(leaves["E120"]["origin"]) == digest(leaves["E132"]["origin"]), "origin-binding")
+    if "E053" in values or "E054" in values:
+        origin = _regional_origin_metadata({_SOURCE_ROWS[k][0]: values[k] for k in ("E052", "E053", "E054")}, scope)
+        if origin["status"] != "READY_OFFLINE":
+            return False
+    return True
+
+
+def _prerequisite_size(value, depth=0):
+    require(depth <= 4, "dependency-depth")
+    if type(value) is dict:
+        return sum(len(k) + _prerequisite_size(v, depth + 1) for k, v in value.items())
+    if type(value) is list:
+        return sum(_prerequisite_size(v, depth + 1) for v in value)
+    require(type(value) in (str, bytes), "dependency-raw-argument")
+    return len(value.encode("utf-8")) if type(value) is str else len(value)
+
+
+@_boundary
+def _dependent_source_edge(requested, envelopes, snapshots, documents, observation, scope,
+                           context_bytes, context_digest, now, authenticated=None):
+    def blocked(reason):
+        return {k: _profile_blocked(reason) for k in requested}
+
+    if any(v is None for v in (observation, context_bytes, context_digest, now, scope)):
+        return blocked("dependency-context-missing")
+    compiled, context = authenticated or _anchored(context_bytes, context_digest)
+    require(isinstance(now, datetime) and now.utcoffset() is not None and instant(context["retrieved_at"])
+            <= instant(context["now"]) <= now and now - instant(context["retrieved_at"]) <= timedelta(minutes=30),
+            "dependency-clock")
+    if (scope["partition"] != "aws" or scope["region"] != "ca-central-1" or scope["environment"] != "dev"
+            or scope["account_id"] == "000000000000" or digest(scope) not in context.get("selection_anchors", {})):
+        return blocked("dependency-scope-unregistered")
+    profile = _source_profile(observation, scope, context_bytes, context_digest, now, context)
+    if profile is None:
+        return blocked("dependency-profile-incomplete")
+    bound, raw, _ = profile
+    inputs, extra = {}, {}
+    for eid in sorted(requested):
+        docs = documents.get(eid)
+        if docs is not None:
+            require(type(docs) is dict, "dependency-observation")
+            docs = dict(docs)
+            if "prerequisites" in docs:
+                require(eid in _SOURCE_GROUPS, "unexpected-prerequisites")
+                group = docs.pop("prerequisites")
+                allowed = _source_companions(eid, raw) - requested
+                require(type(group) is dict and len(group) <= 8 and set(group) <= allowed
+                        and _prerequisite_size(group) <= 4_000_000, "dependency-group-shape")
+                for key, item in group.items():
+                    require(_SOURCE_ROWS[key][3].split(":")[0] != _SOURCE_ROWS[eid][3].split(":")[0]
+                            and key not in extra and type(item) is dict
+                            and set(item) in ({"envelope_bytes", "producer_snapshot_bytes", "dependency_observation"},
+                                             {"envelope_bytes", "producer_snapshot_bytes", "dependency_observation",
+                                              "profile_observation"}), "dependency-prerequisite")
+                    extra[key] = item
+        inputs[eid] = (envelopes.get(eid), snapshots.get(eid), docs, observation)
+    require(len(extra) <= 8 and _prerequisite_size(extra) <= 4_000_000, "dependency-group-limit")
+    for key, item in extra.items():
+        inputs[key] = (item["envelope_bytes"], item["producer_snapshot_bytes"], item["dependency_observation"],
+                       item.get("profile_observation", observation))
+    results, leaves, references, reserved = {}, {}, set(), set()
+    for eid, args in inputs.items():
+        source_profile = profile
+        review = args[3]
+        if review is not observation:
+            source_profile = _source_profile(review, scope, context_bytes, context_digest, now, context)
+            if source_profile is None:
+                return blocked("dependency-prerequisite-profile")
+            require(source_profile[0]["profile_binding_sha256"] == bound["profile_binding_sha256"],
+                    "dependency-profile-generation")
+        selected = _strict(review["envelope_bytes"], 4_000_000)
+        reserved.update({review["profile_approval_ref"], *review["profile_evidence_refs"],
+                         selected["approval_ref"], *selected["evidence_refs"]})
+        leaf = _source_leaf(eid, args, source_profile, scope, compiled, context, now)
+        if leaf["status"] != "COMPARED":
+            results[eid] = leaf
+            continue
+        refs = _storage_refs(leaf["data"])
+        require(references.isdisjoint(refs), "dependency-reference-reuse")
+        references.update(refs)
+        leaves[eid] = leaf
+    require(references.isdisjoint(reserved), "dependency-selection-reference-reuse")
+    for eid in set(envelopes) - requested:
+        if envelopes[eid] is not None and eid in GENERATION_EDGES:
+            other = _strict(envelopes[eid], 4_000_000)
+            require(references.isdisjoint({other.get("approval_ref"), *other.get("evidence_refs", [])}),
+                    "dependency-sibling-reference-reuse")
+    groups = {k: _source_companions(k, raw) for k in leaves}
+    complete = all(members <= leaves.keys() for members in groups.values())
+    if complete and not any(v["status"] == "BLOCKED" for v in results.values()):
+        for eid, members in groups.items():
+            results[eid] = _source_records(eid, members, leaves, context, scope, now)
+        complete = (all(v["status"] in ("READY_OFFLINE", "NOT_SELECTED") for v in results.values())
+                    and _source_consistency(leaves, scope))
+    else:
+        complete = False
+    if not complete:
+        for eid in leaves:
+            if eid not in results or results[eid]["status"] == "READY_OFFLINE":
+                results[eid] = _profile_blocked("dependency-group-incomplete")
+    return {k: results[k] for k in requested}

@@ -2351,6 +2351,342 @@
       "required_when": null,
       "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
       "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:waf-bound",
+      "edge_id": "E120",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "waf-ref",
+      "on_missing": "BLOCK",
+      "producer": "edge:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:resource",
+      "edge_id": "E121",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-capacity-ref",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:base",
+      "edge_id": "E122",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-capacity-ref",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "vpc_data_streaming",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E123",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-capacity-ref",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "vpc_data_warehouse",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:base",
+      "edge_id": "E124",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-endpoint-ref",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "vpc_data_warehouse",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "database:compute-bound",
+      "edge_id": "E125",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "compute-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-streaming:compute-bound",
+      "edge_id": "E126",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "compute-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "data-warehouse:compute-bound",
+      "edge_id": "E127",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "compute-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:database-egress-bound",
+      "edge_id": "E128",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "database-boundary-ref",
+      "on_missing": "BLOCK",
+      "producer": "database:resource",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:streaming-egress-bound",
+      "edge_id": "E129",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "streaming-boundary-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-streaming:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:warehouse-egress-bound",
+      "edge_id": "E130",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "warehouse-boundary-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform:search-egress-bound",
+      "edge_id": "E131",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "search-boundary-ref",
+      "on_missing": "BLOCK",
+      "producer": "data-warehouse:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:waf-bound",
+      "edge_id": "E132",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "storage-ref",
+      "on_missing": "BLOCK",
+      "producer": "storage:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "api:backend-ready",
+      "edge_id": "E133",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04"
+      ],
+      "graph": "deploy",
+      "interface_id": "network-v2",
+      "on_missing": "BLOCK",
+      "producer": "network:ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "api_eks_backend",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "storage:base",
+      "edge_id": "E134",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05"
+      ],
+      "graph": "deploy",
+      "interface_id": "key-ref",
+      "on_missing": "BLOCK",
+      "producer": "kms:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "platform-addons:jfrog-app-bound",
+      "edge_id": "E135",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-09"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B09"
+      ],
+      "graph": "deploy",
+      "interface_id": "jfrog-artifact-ref",
+      "on_missing": "BLOCK",
+      "producer": "artifactory:repositories-ready",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
     }
   ],
   "predicates": {

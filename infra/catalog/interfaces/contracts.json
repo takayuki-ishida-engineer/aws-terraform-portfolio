@@ -296,7 +296,17 @@
               "observability:pagerduty-destination-bound",
               "observability:egress-bound",
               "vault-config:configured",
-              "platform-addons:vault-bound"
+              "platform-addons:vault-bound",
+              "api:waf-bound",
+              "database:compute-bound",
+              "data-streaming:compute-bound",
+              "data-warehouse:compute-bound",
+              "platform:database-egress-bound",
+              "platform:streaming-egress-bound",
+              "platform:warehouse-egress-bound",
+              "platform:search-egress-bound",
+              "artifactory:repositories-ready",
+              "platform-addons:jfrog-app-bound"
             ]
           },
           "root": {
@@ -437,7 +447,16 @@
           "security-lake-ref",
           "vendor-destination-ref",
           "egress-allowlist-ref",
-          "hashicorp-vault-ref"
+          "hashicorp-vault-ref",
+          "waf-ref",
+          "network-capacity-ref",
+          "network-endpoint-ref",
+          "compute-ref",
+          "database-boundary-ref",
+          "streaming-boundary-ref",
+          "warehouse-boundary-ref",
+          "search-boundary-ref",
+          "jfrog-artifact-ref"
         ]
       },
       "interface_version": {
@@ -528,7 +547,17 @@
               "observability:pagerduty-destination-bound",
               "observability:egress-bound",
               "vault-config:configured",
-              "platform-addons:vault-bound"
+              "platform-addons:vault-bound",
+              "api:waf-bound",
+              "database:compute-bound",
+              "data-streaming:compute-bound",
+              "data-warehouse:compute-bound",
+              "platform:database-egress-bound",
+              "platform:streaming-egress-bound",
+              "platform:warehouse-egress-bound",
+              "platform:search-egress-bound",
+              "artifactory:repositories-ready",
+              "platform-addons:jfrog-app-bound"
             ]
           },
           "root": {
@@ -3224,6 +3253,1104 @@
         "database_mount_path",
         "database_roles"
       ]
+    },
+    "waf-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "regional_waf_acl_arn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "regional_waf_acl_arn"
+      ]
+    },
+    "network-capacity-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "interface_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "vpc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "vpc_cidr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[0-9.]{7,15}/[0-9]{2}$"
+        },
+        "subnets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^(private|public|firewall|database|warehouse)/.+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "private",
+                  "public",
+                  "firewall",
+                  "database",
+                  "warehouse"
+                ]
+              },
+              "subnet_key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "subnet_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"
+              },
+              "vpc_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+              },
+              "cidr_block": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[0-9.]{7,15}/[0-9]{2}$"
+              },
+              "availability_zone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^ca-central-1[a-z]$"
+              },
+              "availability_zone_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[a-z]{3,5}[0-9]+-az[1-9][0-9]*$"
+              },
+              "route_table_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$"
+              },
+              "planning_status": {
+                "type": "string",
+                "enum": [
+                  "within_static_ceiling",
+                  "unassessed",
+                  "missing_budget",
+                  "insufficient"
+                ]
+              },
+              "planned_remaining_ipv4": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65531
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "required_free_ipv4": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65531
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "tier",
+              "subnet_key",
+              "subnet_id",
+              "vpc_id",
+              "cidr_block",
+              "availability_zone",
+              "availability_zone_id",
+              "route_table_id",
+              "planning_status",
+              "planned_remaining_ipv4",
+              "required_free_ipv4"
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 256
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "interface_version",
+        "scope",
+        "vpc_id",
+        "vpc_cidr",
+        "subnets",
+        "activation_permitted"
+      ]
+    },
+    "network-endpoint-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "connection": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "interface_version": {
+              "type": "integer",
+              "const": 1
+            },
+            "vpc_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+            },
+            "gateway": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[a-z0-9][a-z0-9.-]*$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "endpoint_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "^vpce-([0-9a-f]{8}|[0-9a-f]{17})$"
+                  },
+                  "service_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "endpoint_type": {
+                    "type": "string",
+                    "const": "Gateway"
+                  },
+                  "prefix_list_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "^pl-([0-9a-f]{8}|[0-9a-f]{17})$"
+                  },
+                  "configured_warehouse_route_table_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "configured_route_table_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255,
+                      "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$"
+                    },
+                    "minItems": 0,
+                    "maxItems": 64,
+                    "uniqueItems": true
+                  },
+                  "observed_route_table_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255,
+                      "pattern": "^rtb-([0-9a-f]{8}|[0-9a-f]{17})$"
+                    },
+                    "minItems": 0,
+                    "maxItems": 64,
+                    "uniqueItems": true
+                  },
+                  "policy_mode": {
+                    "type": "string",
+                    "enum": [
+                      "structured",
+                      "legacy"
+                    ]
+                  },
+                  "configured_policy_sha256": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "endpoint_id",
+                  "service_name",
+                  "endpoint_type",
+                  "prefix_list_id",
+                  "configured_warehouse_route_table_id",
+                  "configured_route_table_ids",
+                  "observed_route_table_ids",
+                  "policy_mode",
+                  "configured_policy_sha256"
+                ]
+              },
+              "minProperties": 0,
+              "maxProperties": 128
+            },
+            "interface": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[a-z0-9][a-z0-9.-]*$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "endpoint_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "^vpce-([0-9a-f]{8}|[0-9a-f]{17})$"
+                  },
+                  "service_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "endpoint_type": {
+                    "type": "string",
+                    "const": "Interface"
+                  },
+                  "private_dns_enabled": {
+                    "type": "boolean"
+                  },
+                  "security_group_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255,
+                      "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "configured_source_private_subnet_keys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255,
+                      "pattern": "^[A-Za-z0-9_.-]+$"
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": true
+                  },
+                  "policy_mode": {
+                    "type": "string",
+                    "enum": [
+                      "scoped",
+                      "service_default"
+                    ]
+                  },
+                  "configured_policy_sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "endpoint_id",
+                  "service_name",
+                  "endpoint_type",
+                  "private_dns_enabled",
+                  "security_group_ids",
+                  "configured_source_private_subnet_keys",
+                  "policy_mode",
+                  "configured_policy_sha256"
+                ]
+              },
+              "minProperties": 0,
+              "maxProperties": 128
+            }
+          },
+          "required": [
+            "interface_version",
+            "vpc_id",
+            "gateway",
+            "interface"
+          ]
+        }
+      },
+      "required": [
+        "scope",
+        "activation_permitted",
+        "connection"
+      ]
+    },
+    "compute-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "vpc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "cluster_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "cluster_arn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "node_security_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "vpc_id",
+        "cluster_name",
+        "cluster_arn",
+        "node_security_group_id"
+      ]
+    },
+    "database-boundary-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "vpc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "rds_postgresql",
+            "aurora_postgresql"
+          ]
+        },
+        "security_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "approved_source_security_group_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "eks-node": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+            }
+          },
+          "required": [
+            "eks-node"
+          ]
+        },
+        "client_tls_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "port": {
+              "type": "integer",
+              "const": 5432
+            },
+            "server_tls_required": {
+              "type": "boolean",
+              "const": true
+            },
+            "client_sslmode": {
+              "type": "string",
+              "const": "verify-full"
+            },
+            "ca_source": {
+              "type": "string",
+              "const": "AWS RDS regional CA bundle"
+            }
+          },
+          "required": [
+            "port",
+            "server_tls_required",
+            "client_sslmode",
+            "ca_source"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "vpc_id",
+        "engine",
+        "security_group_id",
+        "approved_source_security_group_ids",
+        "client_tls_contract"
+      ]
+    },
+    "streaming-boundary-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "vpc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "broker_security_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "application_client": {
+          "type": "boolean",
+          "const": true
+        },
+        "application_node_security_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "vpc_id",
+        "broker_security_group_id",
+        "application_client",
+        "application_node_security_group_id",
+        "activation_permitted"
+      ]
+    },
+    "warehouse-boundary-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "vpc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "security_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "approved_source_security_group_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "eks-node": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+            }
+          },
+          "required": [
+            "eks-node"
+          ]
+        },
+        "client_tls_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "port": {
+              "type": "integer",
+              "const": 5439
+            },
+            "server_tls_required": {
+              "type": "boolean",
+              "const": true
+            },
+            "client_sslmode": {
+              "type": "string",
+              "const": "verify-full"
+            },
+            "ca_source": {
+              "type": "string",
+              "const": "AWS Redshift CA bundle"
+            }
+          },
+          "required": [
+            "port",
+            "server_tls_required",
+            "client_sslmode",
+            "ca_source"
+          ]
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "vpc_id",
+        "security_group_id",
+        "approved_source_security_group_ids",
+        "client_tls_contract",
+        "activation_permitted"
+      ]
+    },
+    "search-boundary-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "vpc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "boundaries": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "a4-data",
+              "ai-vector"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "security_group_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+              },
+              "approved_source_security_group_ids": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "eks-node",
+                    "emr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255,
+                  "pattern": "^sg-([0-9a-f]{8}|[0-9a-f]{17})$"
+                },
+                "minProperties": 1,
+                "maxProperties": 2
+              },
+              "port": {
+                "type": "integer",
+                "const": 443
+              },
+              "protocol": {
+                "type": "string",
+                "const": "tcp"
+              },
+              "tls_required": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "security_group_id",
+              "approved_source_security_group_ids",
+              "port",
+              "protocol",
+              "tls_required"
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 2
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "scope",
+        "vpc_id",
+        "activation_permitted",
+        "boundaries"
+      ]
+    },
+    "jfrog-artifact-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "local": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mirror": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "remote": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "virtual": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "local",
+        "mirror",
+        "remote",
+        "virtual"
+      ]
     }
   },
   "interface_trusted_context_schema": {
@@ -4218,6 +5345,69 @@
       "schema": "interface-envelope-v2 + interface-payloads.hashicorp-vault-ref",
       "status": "SPECIFIED_SOURCE_CANDIDATE",
       "producer_output": "hashicorp_vault_reference_candidate"
+    },
+    {
+      "interface_id": "waf-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.waf-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "waf_reference_candidate"
+    },
+    {
+      "interface_id": "network-capacity-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.network-capacity-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "network_subnet_capacity_candidate"
+    },
+    {
+      "interface_id": "network-endpoint-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.network-endpoint-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "network_endpoint_connection_candidate"
+    },
+    {
+      "interface_id": "compute-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.compute-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "compute_reference_candidate"
+    },
+    {
+      "interface_id": "database-boundary-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.database-boundary-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "database_boundary_reference_candidate"
+    },
+    {
+      "interface_id": "streaming-boundary-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.streaming-boundary-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "streaming_boundary_reference_candidate"
+    },
+    {
+      "interface_id": "warehouse-boundary-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.warehouse-boundary-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "warehouse_boundary_reference_candidate"
+    },
+    {
+      "interface_id": "search-boundary-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.search-boundary-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "search_boundary_reference_candidate"
+    },
+    {
+      "interface_id": "jfrog-artifact-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.jfrog-artifact-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "artifactory_repositories_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -5178,7 +6368,1260 @@
       ],
       "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
       "requires_approval": true
+    },
+    "waf-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "network-capacity-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "network-endpoint-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "compute-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "database-boundary-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "streaming-boundary-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "warehouse-boundary-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "search-boundary-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "jfrog-artifact-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
     }
   },
-  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
+  "source_binding_register": {
+    "E001": {
+      "edge_id": "E001",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:base",
+      "consumer": "network-protection:dns",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E002": {
+      "edge_id": "E002",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:base",
+      "consumer": "network-protection:firewall",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E003": {
+      "edge_id": "E003",
+      "interface_id": "dns-policy-ref",
+      "version": 1,
+      "producer": "network-protection:dns",
+      "consumer": "network-protection:firewall",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "dns-policy-ref",
+      "projection": "dns-policy-ref",
+      "input_name": "comparison_only"
+    },
+    "E004": {
+      "edge_id": "E004",
+      "interface_id": "firewall-ref",
+      "version": 1,
+      "producer": "network-protection:firewall",
+      "consumer": "network-protection:ready",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "firewall-ref",
+      "projection": "firewall-ref",
+      "input_name": "comparison_only"
+    },
+    "E005": {
+      "edge_id": "E005",
+      "interface_id": "firewall-readiness",
+      "version": 1,
+      "producer": "network-protection:ready",
+      "consumer": "network:protected-routes",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "firewall-readiness",
+      "projection": "firewall-readiness",
+      "input_name": "comparison_only"
+    },
+    "E006": {
+      "edge_id": "E006",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:base",
+      "consumer": "network:protected-routes",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E007": {
+      "edge_id": "E007",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:base",
+      "consumer": "network:ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E008": {
+      "edge_id": "E008",
+      "interface_id": "route-readiness",
+      "version": 1,
+      "producer": "network:protected-routes",
+      "consumer": "network:ready",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "route-readiness",
+      "projection": "route-readiness",
+      "input_name": "comparison_only"
+    },
+    "E009": {
+      "edge_id": "E009",
+      "interface_id": "network-v1",
+      "version": 1,
+      "producer": "network:ready",
+      "consumer": "platform:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network",
+      "projection": "network-v1",
+      "input_name": "network_reference"
+    },
+    "E010": {
+      "edge_id": "E010",
+      "interface_id": "network-v1",
+      "version": 1,
+      "producer": "network:ready",
+      "consumer": "developer-access:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network",
+      "projection": "network-v1",
+      "input_name": "network_reference"
+    },
+    "E011": {
+      "edge_id": "E011",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:ready",
+      "consumer": "database:resource",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E012": {
+      "edge_id": "E012",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:ready",
+      "consumer": "ec2-service:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E013": {
+      "edge_id": "E013",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:ready",
+      "consumer": "data-streaming:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E014": {
+      "edge_id": "E014",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:ready",
+      "consumer": "data-warehouse:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "network_v2",
+      "projection": "network-v2",
+      "input_name": "comparison_only"
+    },
+    "E015": {
+      "edge_id": "E015",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "network:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E016": {
+      "edge_id": "E016",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "network:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E017": {
+      "edge_id": "E017",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "platform:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E018": {
+      "edge_id": "E018",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "platform:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E019": {
+      "edge_id": "E019",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "api:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "rest_private_integration.key_ref"
+    },
+    "E020": {
+      "edge_id": "E020",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "api:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E021": {
+      "edge_id": "E021",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "serverless-api:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E022": {
+      "edge_id": "E022",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "serverless-api:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E023": {
+      "edge_id": "E023",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "registry:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "registry_key_ref"
+    },
+    "E024": {
+      "edge_id": "E024",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "registry:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E025": {
+      "edge_id": "E025",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "security-baseline:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E026": {
+      "edge_id": "E026",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "security-baseline:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E027": {
+      "edge_id": "E027",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "network-protection:firewall",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E028": {
+      "edge_id": "E028",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "network-protection:firewall",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E029": {
+      "edge_id": "E029",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "edge:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E030": {
+      "edge_id": "E030",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "edge:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E031": {
+      "edge_id": "E031",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "database:resource",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "database_key_ref"
+    },
+    "E032": {
+      "edge_id": "E032",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "database:resource",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E033": {
+      "edge_id": "E033",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "observability:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E034": {
+      "edge_id": "E034",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "observability:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E035": {
+      "edge_id": "E035",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "ops-automation:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "operations_key_ref"
+    },
+    "E036": {
+      "edge_id": "E036",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "ops-automation:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "operations_identity_ref"
+    },
+    "E037": {
+      "edge_id": "E037",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "backup:vault",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E038": {
+      "edge_id": "E038",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "backup:vault",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E039": {
+      "edge_id": "E039",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "data-streaming:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "streaming_key_ref"
+    },
+    "E040": {
+      "edge_id": "E040",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "data-streaming:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "streaming_identity_ref"
+    },
+    "E041": {
+      "edge_id": "E041",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "data-warehouse:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "warehouse_key_ref"
+    },
+    "E042": {
+      "edge_id": "E042",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "data-warehouse:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "warehouse_identity_ref"
+    },
+    "E043": {
+      "edge_id": "E043",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "platform-addons:prerequisites",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E044": {
+      "edge_id": "E044",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "platform-addons:prerequisites",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E045": {
+      "edge_id": "E045",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "ec2-service:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "key-ref",
+      "input_name": "comparison_only"
+    },
+    "E046": {
+      "edge_id": "E046",
+      "interface_id": "identity-ref",
+      "version": 1,
+      "producer": "access:base",
+      "consumer": "ec2-service:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "service_identity_reference_candidate.identity_ref",
+      "projection": "identity-ref",
+      "input_name": "comparison_only"
+    },
+    "E047": {
+      "edge_id": "E047",
+      "interface_id": "pki-ref",
+      "version": 1,
+      "producer": "security-baseline:base",
+      "consumer": "security-baseline:certificate-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "pki_reference_candidate.pki_ref",
+      "projection": "pki-ref",
+      "input_name": "comparison_only"
+    },
+    "E048": {
+      "edge_id": "E048",
+      "interface_id": "api-ref",
+      "version": 1,
+      "producer": "api:base",
+      "consumer": "api:backend-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "api_reference_candidate.payload",
+      "projection": "api-ref",
+      "input_name": "comparison_only"
+    },
+    "E049": {
+      "edge_id": "E049",
+      "interface_id": "certificate-ref",
+      "version": 1,
+      "producer": "security-baseline:certificate-ready",
+      "consumer": "api:backend-ready",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "certificate-ref",
+      "projection": "certificate-ref",
+      "input_name": "comparison_only"
+    },
+    "E050": {
+      "edge_id": "E050",
+      "interface_id": "platform-ref",
+      "version": 1,
+      "producer": "platform:base",
+      "consumer": "api:backend-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "platform+private_ingress",
+      "projection": "platform-ref",
+      "input_name": "rest_private_integration.private_ingress_ref"
+    },
+    "E051": {
+      "edge_id": "E051",
+      "interface_id": "explicit-serverless-ref",
+      "version": 1,
+      "producer": "serverless-api:base",
+      "consumer": "api:backend-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "lambda_function_arn+lambda_function_name",
+      "projection": "explicit-serverless-ref",
+      "input_name": "comparison_only"
+    },
+    "E052": {
+      "edge_id": "E052",
+      "interface_id": "edge-ref",
+      "version": 1,
+      "producer": "edge:base",
+      "consumer": "edge:origin-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.edge-ref.value",
+      "projection": "edge-ref",
+      "input_name": "comparison_only"
+    },
+    "E053": {
+      "edge_id": "E053",
+      "interface_id": "api-ref",
+      "version": 1,
+      "producer": "api:backend-ready",
+      "consumer": "edge:origin-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "api_reference_candidate.payload",
+      "projection": "api-ref",
+      "input_name": "comparison_only"
+    },
+    "E054": {
+      "edge_id": "E054",
+      "interface_id": "certificate-ref",
+      "version": 1,
+      "producer": "security-baseline:certificate-ready",
+      "consumer": "edge:origin-ready",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "certificate-ref",
+      "projection": "certificate-ref",
+      "input_name": "comparison_only"
+    },
+    "E055": {
+      "edge_id": "E055",
+      "interface_id": "platform-ref",
+      "version": 1,
+      "producer": "platform:base",
+      "consumer": "platform-addons:prerequisites",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "platform+private_ingress",
+      "projection": "platform-ref",
+      "input_name": "comparison_only"
+    },
+    "E056": {
+      "edge_id": "E056",
+      "interface_id": "artifact-ref",
+      "version": 1,
+      "producer": "registry:base",
+      "consumer": "platform-addons:prerequisites",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "artifact_reference_candidate.locked_repositories",
+      "projection": "artifact-ref",
+      "input_name": "comparison_only"
+    },
+    "E057": {
+      "edge_id": "E057",
+      "interface_id": "bootstrap-input",
+      "version": 1,
+      "producer": "platform-addons:prerequisites",
+      "consumer": "platform-addons:protected-bootstrap",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "bootstrap-input",
+      "projection": "bootstrap-input",
+      "input_name": "comparison_only"
+    },
+    "E058": {
+      "edge_id": "E058",
+      "interface_id": "protected-bootstrap-evidence",
+      "version": 1,
+      "producer": "platform-addons:protected-bootstrap",
+      "consumer": "platform-addons:argo-ready",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "protected-bootstrap-evidence",
+      "projection": "protected-bootstrap-evidence",
+      "input_name": "comparison_only"
+    },
+    "E059": {
+      "edge_id": "E059",
+      "interface_id": "bootstrap-readiness",
+      "version": 1,
+      "producer": "platform-addons:protected-bootstrap",
+      "consumer": "platform-addons:workloads",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "bootstrap-readiness",
+      "projection": "bootstrap-readiness",
+      "input_name": "comparison_only"
+    },
+    "E060": {
+      "edge_id": "E060",
+      "interface_id": "argo-readiness",
+      "version": 1,
+      "producer": "platform-addons:argo-ready",
+      "consumer": "platform-addons:workloads",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "argo-readiness",
+      "projection": "argo-readiness",
+      "input_name": "comparison_only"
+    },
+    "E061": {
+      "edge_id": "E061",
+      "interface_id": "database-ref",
+      "version": 1,
+      "producer": "database:resource",
+      "consumer": "database:protected",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "database_connection_candidate.database",
+      "projection": "database-ref",
+      "input_name": "comparison_only"
+    },
+    "E062": {
+      "edge_id": "E062",
+      "interface_id": "vault-ref",
+      "version": 1,
+      "producer": "backup:vault",
+      "consumer": "backup:association",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "backup_reference_candidate.vault",
+      "projection": "vault-ref",
+      "input_name": "comparison_only"
+    },
+    "E063": {
+      "edge_id": "E063",
+      "interface_id": "backup-target-ref",
+      "version": 1,
+      "producer": "database:resource",
+      "consumer": "backup:association",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "database_connection_candidate.backup_target",
+      "projection": "backup-target-ref",
+      "input_name": "comparison_only"
+    },
+    "E064": {
+      "edge_id": "E064",
+      "interface_id": "backup-coverage",
+      "version": 1,
+      "producer": "backup:association",
+      "consumer": "database:protected",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backup-coverage",
+      "projection": "backup-coverage",
+      "input_name": "comparison_only"
+    },
+    "E065": {
+      "edge_id": "E065",
+      "interface_id": "telemetry-ref",
+      "version": 1,
+      "producer": "observability:base",
+      "consumer": "observability:signals",
+      "source_kind": "SOURCE_CONTRACT_PENDING",
+      "output_selector": "telemetry-ref",
+      "projection": "telemetry-ref",
+      "input_name": "comparison_only"
+    },
+    "E066": {
+      "edge_id": "E066",
+      "interface_id": "operations-ref",
+      "version": 1,
+      "producer": "ops-automation:base",
+      "consumer": "ops-automation:dispatch",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "operations_reference_candidate.operations_ref",
+      "projection": "operations-ref",
+      "input_name": "comparison_only"
+    },
+    "E067": {
+      "edge_id": "E067",
+      "interface_id": "signal-ref",
+      "version": 1,
+      "producer": "observability:signals",
+      "consumer": "ops-automation:dispatch",
+      "source_kind": "SOURCE_CONTRACT_PENDING",
+      "output_selector": "signal-ref",
+      "projection": "signal-ref",
+      "input_name": "comparison_only"
+    },
+    "E068": {
+      "edge_id": "E068",
+      "interface_id": "stream-ref",
+      "version": 1,
+      "producer": "data-streaming:base",
+      "consumer": "data-streaming:delivery",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "streaming_connection_candidate",
+      "projection": "stream-ref",
+      "input_name": "comparison_only"
+    },
+    "E069": {
+      "edge_id": "E069",
+      "interface_id": "data-sink-ref",
+      "version": 1,
+      "producer": "data-warehouse:base",
+      "consumer": "data-streaming:delivery",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "warehouse_data_sink_candidate.value",
+      "projection": "data-sink-ref",
+      "input_name": "streaming_sink_reference"
+    },
+    "E070": {
+      "edge_id": "E070",
+      "interface_id": "warehouse-ref",
+      "version": 1,
+      "producer": "data-warehouse:base",
+      "consumer": "data-warehouse:mwaa-ready",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_interfaces.produced.warehouse-ref.value",
+      "projection": "warehouse-ref",
+      "input_name": "comparison_only"
+    },
+    "E071": {
+      "edge_id": "E071",
+      "interface_id": "mwaa-ref",
+      "version": 1,
+      "producer": "data-warehouse:mwaa-ready",
+      "consumer": "data-warehouse:dag",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_resources.mwaa_environment.mwaa_reference_candidate",
+      "projection": "mwaa-ref",
+      "input_name": "comparison_only"
+    },
+    "E072": {
+      "edge_id": "E072",
+      "interface_id": "dbt-execution-ref",
+      "version": 1,
+      "producer": "platform-addons:workloads",
+      "consumer": "data-warehouse:dag",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "candidate_dbt_execution.payload",
+      "projection": "dbt-execution-ref",
+      "input_name": "comparison_only"
+    },
+    "E073": {
+      "edge_id": "E073",
+      "interface_id": "data-route-ref",
+      "version": 1,
+      "producer": "data-streaming:delivery",
+      "consumer": "data-warehouse:dag",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "streaming_connection_candidate",
+      "projection": "data-route-ref",
+      "input_name": "comparison_only"
+    },
+    "E074": {
+      "edge_id": "E074",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "network:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E075": {
+      "edge_id": "E075",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "platform:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E076": {
+      "edge_id": "E076",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "api:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E077": {
+      "edge_id": "E077",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "serverless-api:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E078": {
+      "edge_id": "E078",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "registry:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E079": {
+      "edge_id": "E079",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "developer-access:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E080": {
+      "edge_id": "E080",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "kms:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E081": {
+      "edge_id": "E081",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "access:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E082": {
+      "edge_id": "E082",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "security-baseline:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E083": {
+      "edge_id": "E083",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "network-protection:dns",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E084": {
+      "edge_id": "E084",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "edge:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E085": {
+      "edge_id": "E085",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "database:resource",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E086": {
+      "edge_id": "E086",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "observability:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E087": {
+      "edge_id": "E087",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "ops-automation:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E088": {
+      "edge_id": "E088",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "backup:vault",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E089": {
+      "edge_id": "E089",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "data-streaming:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E090": {
+      "edge_id": "E090",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "data-warehouse:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E091": {
+      "edge_id": "E091",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "platform-addons:prerequisites",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E092": {
+      "edge_id": "E092",
+      "interface_id": "backend-ref",
+      "version": 1,
+      "producer": "tfstate:bootstrap",
+      "consumer": "ec2-service:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "backend_settings",
+      "projection": "backend-ref",
+      "input_name": "comparison_only"
+    },
+    "E120": {
+      "edge_id": "E120",
+      "interface_id": "waf-ref",
+      "version": 1,
+      "producer": "edge:base",
+      "consumer": "api:waf-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "waf_reference_candidate",
+      "projection": "rest_private_integration.waf_ref",
+      "input_name": "rest_private_integration.waf_ref"
+    },
+    "E121": {
+      "edge_id": "E121",
+      "interface_id": "network-capacity-ref",
+      "version": 1,
+      "producer": "network:ready",
+      "consumer": "database:resource",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "network_subnet_capacity_candidate",
+      "projection": "database_network_reference",
+      "input_name": "database_network_reference"
+    },
+    "E122": {
+      "edge_id": "E122",
+      "interface_id": "network-capacity-ref",
+      "version": 1,
+      "producer": "network:ready",
+      "consumer": "data-streaming:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "network_subnet_capacity_candidate",
+      "projection": "streaming_network_reference",
+      "input_name": "streaming_network_reference"
+    },
+    "E123": {
+      "edge_id": "E123",
+      "interface_id": "network-capacity-ref",
+      "version": 1,
+      "producer": "network:ready",
+      "consumer": "data-warehouse:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "network_subnet_capacity_candidate",
+      "projection": "warehouse_network_reference",
+      "input_name": "warehouse_network_reference"
+    },
+    "E124": {
+      "edge_id": "E124",
+      "interface_id": "network-endpoint-ref",
+      "version": 1,
+      "producer": "network:ready",
+      "consumer": "data-warehouse:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "network_endpoint_connection_candidate",
+      "projection": "warehouse_endpoint_reference",
+      "input_name": "warehouse_endpoint_reference"
+    },
+    "E125": {
+      "edge_id": "E125",
+      "interface_id": "compute-ref",
+      "version": 1,
+      "producer": "platform:base",
+      "consumer": "database:compute-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "compute_reference_candidate",
+      "projection": "database_compute_reference",
+      "input_name": "database_compute_reference"
+    },
+    "E126": {
+      "edge_id": "E126",
+      "interface_id": "compute-ref",
+      "version": 1,
+      "producer": "platform:base",
+      "consumer": "data-streaming:compute-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "compute_reference_candidate",
+      "projection": "streaming_compute_reference",
+      "input_name": "streaming_compute_reference"
+    },
+    "E127": {
+      "edge_id": "E127",
+      "interface_id": "compute-ref",
+      "version": 1,
+      "producer": "platform:base",
+      "consumer": "data-warehouse:compute-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "compute_reference_candidate",
+      "projection": "warehouse_compute_reference",
+      "input_name": "warehouse_compute_reference"
+    },
+    "E128": {
+      "edge_id": "E128",
+      "interface_id": "database-boundary-ref",
+      "version": 1,
+      "producer": "database:resource",
+      "consumer": "platform:database-egress-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "database_boundary_reference_candidate",
+      "projection": "database_egress_reference",
+      "input_name": "database_egress_reference"
+    },
+    "E129": {
+      "edge_id": "E129",
+      "interface_id": "streaming-boundary-ref",
+      "version": 1,
+      "producer": "data-streaming:base",
+      "consumer": "platform:streaming-egress-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "streaming_boundary_reference_candidate",
+      "projection": "streaming_egress_reference",
+      "input_name": "streaming_egress_reference"
+    },
+    "E130": {
+      "edge_id": "E130",
+      "interface_id": "warehouse-boundary-ref",
+      "version": 1,
+      "producer": "data-warehouse:base",
+      "consumer": "platform:warehouse-egress-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "warehouse_boundary_reference_candidate",
+      "projection": "warehouse_egress_reference",
+      "input_name": "warehouse_egress_reference"
+    },
+    "E131": {
+      "edge_id": "E131",
+      "interface_id": "search-boundary-ref",
+      "version": 1,
+      "producer": "data-warehouse:base",
+      "consumer": "platform:search-egress-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "search_boundary_reference_candidate",
+      "projection": "search_egress_reference",
+      "input_name": "search_egress_reference"
+    },
+    "E132": {
+      "edge_id": "E132",
+      "interface_id": "storage-ref",
+      "version": 1,
+      "producer": "storage:base",
+      "consumer": "api:waf-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "storage_reference_candidate",
+      "projection": "rest_private_integration.origin_domain.storage_ref",
+      "input_name": "rest_private_integration.origin_domain.storage_ref"
+    },
+    "E133": {
+      "edge_id": "E133",
+      "interface_id": "network-v2",
+      "version": 2,
+      "producer": "network:ready",
+      "consumer": "api:backend-ready",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "network_v2",
+      "projection": "rest_private_integration.network_ref",
+      "input_name": "rest_private_integration.network_ref"
+    },
+    "E134": {
+      "edge_id": "E134",
+      "interface_id": "key-ref",
+      "version": 1,
+      "producer": "kms:base",
+      "consumer": "storage:base",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "candidate_interfaces.produced.key-ref.value",
+      "projection": "s3_inventory.key_ref",
+      "input_name": "s3_inventory.key_ref"
+    },
+    "E135": {
+      "edge_id": "E135",
+      "interface_id": "jfrog-artifact-ref",
+      "version": 1,
+      "producer": "artifactory:repositories-ready",
+      "consumer": "platform-addons:jfrog-app-bound",
+      "source_kind": "INDEPENDENT_READBACK",
+      "output_selector": "artifactory_repositories_candidate.candidate",
+      "projection": "application_repository (synthetic-app/dbt)",
+      "input_name": "application_repository (synthetic-app/dbt)"
+    }
+  }
 }
