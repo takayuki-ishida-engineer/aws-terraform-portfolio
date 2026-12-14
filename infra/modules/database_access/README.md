@@ -2,7 +2,7 @@
 
 Database network and TLS boundary for `infra/modules/rds_postgres`, from
 Architecture 01 (Private DB A/B, "DB SG: approved app sources", "TLS / TCP 5432").
-Local-branch asset: not reviewed, not run in CI, not wired to any root, not adopted.
+The DEV database root wires this boundary behind its null-only M2a gate.
 It creates no database, secret, password or credential.
 
 | Resource | Name | Notes |
@@ -18,7 +18,7 @@ It creates no database, secret, password or credential.
 | --- | --- | --- |
 | `engine` | Root Override (required) | `rds_postgresql` (DEV default) or `aurora_postgresql` (STG/PROD default), from the Technology Selection |
 | `parameter_group_family` | Root Override (required) | `postgresNN` / `aurora-postgresqlNN`, matched to the engine |
-| `approved_source_security_group_ids` | Root Override (required) | 1–10 security groups; no CIDR source |
+| `approved_source_security_group_ids` | Root Override (required) | 1–10 unique security group IDs, no CIDR source |
 | `additional_static_parameters` | Module Default `{}` | Cannot override `rds.force_ssl` |
 | `rds.force_ssl` | Module Fixed | `1` |
 
@@ -26,12 +26,19 @@ Outputs: `db_subnet_group_name` and `security_group_id` (inputs of
 `rds_postgres` `configuration.subnet_group` / `security_group_ids`),
 `parameter_group_name`, `client_tls_contract` (`sslmode=verify-full`).
 
+The root derives `vpc_id`, `database_subnet_ids` and `database_subnet_azs` from
+`network_subnet_capacity_candidate`. Only the platform node SG is selected here.
+The database module owns ingress only. Platform owns the matching outbound rule.
+`boundary_reference` combines the above outputs with engine, VPC, approved sources
+and subnet maps. The root passes the generated parameter group to the selected
+engine. Fixed TLS wins over additional parameters, with case variants rejected.
+Clients must verify the writer hostname against the AWS RDS regional CA bundle.
+
 ## Open items
 
-- `rds_postgres` has no parameter group input yet; wiring it changes a Closed
-  Draft module and needs separate approval.
+- Parameter assignment and reboot status require independent evidence.
 - Engine major version and family, IAM DB authentication roles, connection
   limits and the application credential path (master secret is not the app
   credential) are undecided.
-- Network root hand-off (`network_reference`) does not yet carry DB subnets.
+- Network metadata requires independent provenance and reachability evidence.
 - `rds.force_ssl` needs a reboot to apply on an existing instance.

@@ -317,3 +317,19 @@ and complete verified cleanup within 72 hours. No exercise-created charge-genera
 resource may remain. The unchanged Secrets Manager 30-day recovery scenario blocker
 is not solved by this module. Source/local CI success does not authorize merge,
 AWS deployment or the next phase.
+
+## Database egress candidate
+
+B10 must separate platform base → database boundary → platform database-egress.
+The base cluster has no dependency on the final phase. The null-only M2a input
+`database_egress_reference` projects `database_boundary_reference_candidate`.
+Only `aws_vpc_security_group_egress_rule.database["candidate"]` would permit
+TCP 5432 from the actual custom node SG to the approved database SG. The database
+root owns ingress. Null adds no rule and leaves historical basic plan counts
+unchanged. Those results cover their original scope only.
+
+`database_egress_candidate` remains BLOCKED. The shared SG cannot enforce TLS
+or tenant isolation. Namespace NetworkPolicy and mesh outbound controls must
+restrict private destinations. Clients must verify the writer hostname and
+regional RDS CA with verify-full. Pod reachability, DB roles and tenant checks
+remain pending independent qualification.

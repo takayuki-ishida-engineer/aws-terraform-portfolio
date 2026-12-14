@@ -16,7 +16,7 @@ locals {
     parameters     = local.is_aurora ? "${var.name_prefix}-rds-cluster-params" : "${var.name_prefix}-rds-params"
   }
   source_rule_name = { for purpose, _ in var.approved_source_security_group_ids : purpose => "${local.names.security_group}-in-${purpose}-postgres" }
-  tls_parameters   = merge({ "rds.force_ssl" = "1" }, var.additional_static_parameters)
+  tls_parameters   = merge(var.additional_static_parameters, { "rds.force_ssl" = "1" })
 }
 
 resource "aws_db_subnet_group" "this" {

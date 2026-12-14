@@ -73,10 +73,10 @@ variable "approved_source_security_group_ids" {
   type        = map(string)
   nullable    = false
   validation {
-    condition = length(var.approved_source_security_group_ids) > 0 && length(var.approved_source_security_group_ids) <= 10 && alltrue([for purpose, id in var.approved_source_security_group_ids :
+    condition = length(var.approved_source_security_group_ids) > 0 && length(var.approved_source_security_group_ids) <= 10 && length(distinct(values(var.approved_source_security_group_ids))) == length(var.approved_source_security_group_ids) && alltrue([for purpose, id in var.approved_source_security_group_ids :
       can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", purpose)) && can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", id))
     ])
-    error_message = "Supply 1-10 approved sources as lowercase-hyphen purpose => sg- ID."
+    error_message = "Supply 1-10 approved sources with unique IDs as lowercase-hyphen purpose => sg- ID."
   }
 }
 
@@ -86,7 +86,7 @@ variable "additional_static_parameters" {
   default     = {}
   nullable    = false
   validation {
-    condition     = !contains(keys(var.additional_static_parameters), "rds.force_ssl") && length(var.additional_static_parameters) <= 20
+    condition     = alltrue([for k in keys(var.additional_static_parameters) : lower(k) != "rds.force_ssl"]) && length(var.additional_static_parameters) <= 20
     error_message = "rds.force_ssl is module-fixed to 1; at most 20 additional parameters."
   }
 }

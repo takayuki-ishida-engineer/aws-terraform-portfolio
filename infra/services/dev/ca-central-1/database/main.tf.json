@@ -8,12 +8,34 @@
       }
     },
     "configuration": {
-      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = string, security_group_ids = list(string), storage_key_arn = string, secret_key_arn = string, final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = set(string), backup_retention_days = number })), parameter_group_name = optional(string) })) })",
+      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = optional(string), security_group_ids = optional(list(string)), storage_key_arn = optional(string), secret_key_arn = optional(string), final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = list(string), instance_azs = optional(map(string), {}), backup_retention_days = number })), parameter_group_name = optional(string) })) })",
       "default": null,
-      "validation": {
-        "condition": "${var.configuration == null}",
-        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
-      }
+      "validation": [
+        {
+          "condition": "${var.configuration == null}",
+          "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        },
+        {
+          "condition": "${var.configuration == null ? true : try(var.database_access != null && var.database_network_reference != null && var.database_compute_reference != null && local.db_request.subnet_group == null && local.db_request.security_group_ids == null && local.db_request.parameter_group_name == null && contains([\"rds\", \"aurora\"], local.db_request.engine) && var.database_access.engine == (local.db_request.engine == \"rds\" ? \"rds_postgresql\" : \"aurora_postgresql\") && can(regex(\"^[1-9][0-9]*$\", split(\".\", local.db_request.engine_version)[0])) && var.database_access.parameter_group_family == format(\"%s%s\", local.db_request.engine == \"rds\" ? \"postgres\" : \"aurora-postgresql\", split(\".\", local.db_request.engine_version)[0]), false)}",
+          "error_message": "Require the scoped database boundary and matching engine major family. Subnet group, SG and parameter group overrides are forbidden."
+        },
+        {
+          "condition": "${var.configuration == null ? true : try((local.db_request.storage_key_arn == null ? true : local.db_request.storage_key_arn == var.database_key_ref.keys[\"data\"].key_arn) && (local.db_request.secret_key_arn == null ? true : local.db_request.secret_key_arn == var.database_key_ref.keys[\"security\"].key_arn), false)}",
+          "error_message": "Storage and master secret assertions must match the data and security keys respectively."
+        },
+        {
+          "condition": "${var.configuration == null ? true : try(local.db_request.engine == \"rds\" ? local.db_request.aurora == null : local.aurora_placement_valid, false)}",
+          "error_message": "RDS excludes Aurora settings. Aurora requires explicit unique instance names, exact database AZ placement, multi_az false and 1-35 whole retention days."
+        },
+        {
+          "condition": "${var.configuration == null ? true : try(contains([\"native\", \"continuous\"], local.db_request.backup_mode), false)}",
+          "error_message": "Backup mode must be native or continuous."
+        },
+        {
+          "condition": "${var.configuration == null ? true : try(local.db_request.backup_mode != \"continuous\", false)}",
+          "error_message": "Continuous backup ownership and retention remain blocked pending B08G and Owner approval."
+        }
+      ]
     }
   },
   "provider": {
@@ -40,7 +62,7 @@
     "rds_postgres": {
       "source": "../../../../modules/rds_postgres",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.rds_postgres, null)}"
+      "configuration": "${local.database_configuration_candidate}"
     }
   },
   "output": {
@@ -110,13 +132,13 @@
         },
         "produced": {
           "database-ref": {
-            "status": "PRODUCER_WIRED",
-            "value": "${module.rds_postgres.database_ref}",
+            "status": "${local.complete_database_ref == null ? \"BLOCKED\" : \"PRODUCER_WIRED\"}",
+            "value": "${local.complete_database_ref}",
             "authority": "Requires independent edge-binding validation."
           },
           "backup-target-ref": {
-            "status": "PRODUCER_WIRED",
-            "value": "${module.rds_postgres.backup_target_ref}",
+            "status": "${local.complete_backup_target_ref == null ? \"BLOCKED\" : \"PRODUCER_WIRED\"}",
+            "value": "${local.complete_backup_target_ref}",
             "authority": "Requires independent edge-binding validation."
           }
         }

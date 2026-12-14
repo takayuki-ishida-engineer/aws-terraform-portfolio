@@ -23,9 +23,40 @@ defaults to `null`, and validation refuses any other value.
 |---|---|---|---|
 | `database_access` | `database_access` | Null; when set: DB subnet group, database security group for approved sources only, TLS-enforcing parameter group | Root fixed for the draft |
 
-Hand-off: the network root output `network_data_tier` (inputs `database_tier` and
-`dynamodb_gateway_endpoint` of the network root, `network/data-tier.tf`) feeds
-`database_access.vpc_id`, `database_subnet_ids` and `database_subnet_azs`. The network
-root owns every route table, so the database subnets and the DynamoDB gateway endpoint
-are no longer created here.
-Output `database_iam_auth_resource_id_candidate` stays null while `configuration` is null.
+## Relational database handoff
+
+The network root's `network_subnet_capacity_candidate` supplies
+`database_network_reference`. Only database-tier records populate the subnet ID
+and AZ maps. They must span at least two AZ names and IDs on one isolated route
+table even for single-AZ DEV. Platform's `compute_reference_candidate` supplies
+`database_compute_reference` and the sole approved source, the same-VPC EKS
+node SG. Submitted duplicates only assert equality. Network retains routes and
+the DynamoDB gateway endpoint. Operations tables remain with ops-automation.
+
+The root passes the generated subnet group, database SG and matching major-version
+parameter group directly to `rds_postgres`. Both root inputs remain null-only.
+Q3 admission still accepts only the exact synthetic RDS fixture with fixed CMKs.
+No real version, class or placement is approved. DEV targets RDS with AWS-managed
+defaults. STG/PROD target Aurora with explicit per-instance AZs spanning at least
+two zones. Cluster storage placement remains provider-managed.
+
+The six-domain `database_key_ref` maps data to storage and security to the
+service-managed master secret. Absence proves no encryption selection. B09 must
+require keys for CMK mode and key policies and grants remain pending. The master
+secret ARN is metadata only. Applications require separate credentials or IAM
+authentication. `database_iam_auth_resource_id_candidate` supplies the actual DB
+or cluster resource ID for `rds-db:connect` and remains null without a database.
+Named users, grants, token signing and tenant authorization require separate review.
+
+RDS retains seven days of native backups. Aurora requires 1–35 whole days.
+Continuous ownership remains blocked pending B08G and Owner reconciliation.
+Backup metadata cannot establish coverage or authorize concurrent owners.
+
+`database_boundary_reference_candidate` is absent without a boundary.
+`database_connection_candidate` remains BLOCKED and incomplete legacy references
+are null. PRODUCER_WIRED only indicates wiring. B10 must independently establish
+scope, selection, lineage and receipts across platform base → database boundary →
+platform database-egress. Base creation never depends on that last phase.
+B09/B10 still need namespace and mesh egress restrictions, regional RDS CA and
+writer hostname verification with `sslmode=verify-full` on TCP 5432. Shared node
+SG membership alone cannot isolate applications or tenants.
