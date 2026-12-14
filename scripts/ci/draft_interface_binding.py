@@ -3241,9 +3241,14 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
         return _profile_blocked("dependency-profile-incomplete")
     require(phases.index(producer) < phases.index(consumer)
             and observation["edge_id"] == _SOURCE_SELECTION.get(eid, observation["edge_id"]), "dependency-order")
+    if eid != "E071" and type(docs) is dict:
+        require("mwaa_owner_observation" not in docs, "unexpected-owner-observation")
     if envelope is None or snapshot is None or docs is None or root not in context["state_registry"]:
         return missing
-    require(type(docs) is dict and set(docs) <= _DEPENDENCY_DOCS, "dependency-documents")
+    allowed = _DEPENDENCY_DOCS | ({"mwaa_owner_observation"} if eid == "E071" else set())
+    require(type(docs) is dict and set(docs) <= allowed, "dependency-documents")
+    if eid == "E071" and docs.get("mwaa_owner_observation") is None:
+        return _profile_blocked("mwaa-owner-receipt-missing")
     if any(docs.get(k) is None for k in _DEPENDENCY_DOCS):
         return missing
     data = _strict(envelope, 4_000_000)
@@ -3304,6 +3309,12 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
                     consumer_tree=bound["consumer_tree"], snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(),
                     input_name=target, input_sha256=digest(incoming), consumer_input_raw_sha256=docs["consumer_input_raw_sha256"],
                     source_readback_raw_sha256=docs["source_readback_raw_sha256"], details_sha256=digest(details))
+    if eid == "E071":
+        try:
+            if not _mwaa_owner(data, docs["mwaa_owner_observation"], observation, identity, context, now):
+                return _profile_blocked("mwaa-owner-receipt-missing")
+        except Exception:
+            return _profile_blocked("mwaa-owner-receipt-invalid")
     return dict(status="COMPARED", identity=identity, data=data, value=value, details=details,
                 origin=incoming.get("origin_binding"), observation=observation)
 
@@ -3395,8 +3406,10 @@ def _source_consistency(leaves, scope):
 def _prerequisite_size(value, depth=0):
     require(depth <= 4, "dependency-depth")
     if type(value) is dict:
+        require(len(value) <= 256, "dependency-map-limit")
         return sum(len(k) + _prerequisite_size(v, depth + 1) for k, v in value.items())
     if type(value) is list:
+        require(len(value) <= 256, "dependency-list-limit")
         return sum(_prerequisite_size(v, depth + 1) for v in value)
     require(type(value) in (str, bytes), "dependency-raw-argument")
     return len(value.encode("utf-8")) if type(value) is str else len(value)
@@ -3424,6 +3437,8 @@ def _dependent_source_edge(requested, envelopes, snapshots, documents, observati
     inputs, extra = {}, {}
     for eid in sorted(requested):
         docs = documents.get(eid)
+        if eid != "E071" and type(docs) is dict:
+            require("mwaa_owner_observation" not in docs, "unexpected-owner-observation")
         if docs is not None:
             require(type(docs) is dict, "dependency-observation")
             docs = dict(docs)
@@ -3463,6 +3478,8 @@ def _dependent_source_edge(requested, envelopes, snapshots, documents, observati
             results[eid] = leaf
             continue
         refs = _storage_refs(leaf["data"])
+        if eid == "E071":
+            refs.update([leaf["identity"]["owner_approval_ref"], *leaf["identity"]["owner_evidence_refs"]])
         require(references.isdisjoint(refs), "dependency-reference-reuse")
         references.update(refs)
         leaves[eid] = leaf
@@ -3486,3 +3503,377 @@ def _dependent_source_edge(requested, envelopes, snapshots, documents, observati
             if eid not in results or results[eid]["status"] == "READY_OFFLINE":
                 results[eid] = _profile_blocked("dependency-group-incomplete")
     return {k: results[k] for k in requested}
+
+
+def _mwaa_policy(plan, receipt, bucket, roles, destinations):
+    raw = receipt["applied_policy_json"].encode("utf-8")
+    applied = _strict(raw, 20480)
+    require(hashlib.sha256(raw).hexdigest() == receipt["applied_policy_sha256"]
+            and applied["Version"] == "2012-10-17" and type(applied["Statement"]) is list, "owner-policy")
+    statements = applied["Statement"]
+    sids = [row["Sid"] for row in statements]
+    require(all(type(s) is str and s.strip() for s in sids) and len(set(sids)) == len(sids), "owner-sid")
+    conditions = [{"Bool": {"aws:SecureTransport": "false"}},
+                  {"Bool": {"aws:SecureTransport": "false", "aws:PrincipalIsAWSService": "false"}}]
+    require(any(set(r) == {"Sid", "Effect", "Principal", "Action", "Resource", "Condition"}
+                and r["Effect"] == "Deny" and r["Principal"] == "*" and r["Action"] == "s3:*"
+                and sorted(r["Resource"]) == [bucket, bucket + "/*"] and r["Condition"] in conditions
+                for r in statements), "owner-tls")
+    dag = bucket + "/" + plan["dag_s3_path"] + "/*"
+    deny = dict(Effect="Deny", Principal="*")
+    required = [dict(deny, Sid="RejectUnassignedDagPublisher", Action="s3:PutObject", Resource=dag,
+                     Condition={"ArnNotEquals": {"aws:PrincipalArn": [roles["Code"], roles["Package"]]}}),
+                dict(deny, Sid="RejectRemovalAndReplication", Resource=[dag, *destinations["Trust"]],
+                     Action=["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:ReplicateObject", "s3:ReplicateDelete"])]
+    identities = {}
+    for name, objects in destinations.items():
+        principal = {"aws:PrincipalArn": roles[name]}
+        required.extend([
+            dict(deny, Sid="Reject" + name + "WritesOutsideExactObjects", Action="s3:*", NotResource=objects,
+                 Condition={"ArnEquals": principal}),
+            dict(deny, Sid="RejectOther" + name + "Publishers", Action="s3:PutObject", Resource=objects,
+                 Condition={"ArnNotEquals": principal}),
+            dict(deny, Sid=name + "PutOnly", NotAction="s3:PutObject", Resource=objects, Condition={"ArnEquals": principal})])
+        identities[roles[name]] = dict(Version="2012-10-17", Statement=[
+            dict(Effect="Allow", Action="s3:PutObject", Resource=objects),
+            dict(Effect="Deny", Action="s3:*", NotResource=objects),
+            dict(Effect="Deny", NotAction="s3:PutObject", Resource="*")])
+    require(digest(plan["writer_identity_policies"]) == digest(identities)
+            and digest(plan["bucket_policy"]) == digest(dict(Version="2012-10-17", Statement=required))
+            and set(map(digest, required)) <= set(map(digest, statements)), "owner-denials")
+
+
+def _mwaa_owner(data, docs, observation, identity, context, now):
+    names = ("owner_request", "publication_plan", "owner_receipt", "owner_readback")
+    keys = {n + suffix for n in names for suffix in ("_bytes", "_raw_sha256")} | {"owner_approval_ref", "owner_evidence_refs"}
+    require(type(docs) is dict and set(docs) <= keys, "owner-shape")
+    if any(docs.get(k) is None for k in keys):
+        return False
+    require(len(docs["owner_receipt_bytes"]) <= 65536, "owner-size")
+    _bundle_limit(docs, 4_000_000)
+    request, plan, receipt, current = (_lake_document(docs, n) for n in names)
+    hashes = {n + "_raw_sha256": docs[n + "_raw_sha256"] for n in names}
+    require(len(set(hashes.values()) | {identity[k] for k in (
+        "consumer_input_raw_sha256", "source_readback_raw_sha256", "snapshot_raw_sha256")}) == 7, "owner-hashes")
+    scope, payload = data["deployment_scope"], data["payload"]
+    bucket, role = payload["dag_bucket_arn"], payload["execution_role_arn"]
+    account, roles = request["owner_account_id"], request["writer_roles"]
+    require(re.fullmatch("[0-9]{12}", account) and account not in ("000000000000", "111122223333", "123456789012")
+            and set(roles) == {"Code", "Trust", "Package"} and len({role, *roles.values()}) == 4
+            and all(re.fullmatch("arn:aws:iam::" + scope["account_id"] + ":role/[a-zA-Z0-9+=,.@_/-]+", v)
+                    for v in roles.values()), "owner-roles")
+    protections = dict(deny_insecure_transport=True, block_public_acls=True, ignore_public_acls=True,
+                       block_public_policy=True, restrict_public_buckets=True, versioning="Enabled",
+                       object_ownership="BucketOwnerEnforced", encryption="AES256", deletion_protected=True)
+    objects, dag = request["objects"], request["dag_s3_path"]
+    require(digest(request) == digest(dict(schema="mwaa-external-bucket-owner-v1", bucket_arn=bucket,
+            owner_account_id=account, deployment_scope=scope, publication_plan_sha256=hashes["publication_plan_raw_sha256"],
+            writer_roles=roles, execution_role_arn=role, objects=objects, dag_s3_path=dag, required_protections=protections)),
+            "owner-request")
+    startup, requirements = plan["startup_script_s3_path"], current["requirements_s3_path"]
+    package = dag + "/warehouse-dbt.package.json"
+    files = ("warehouse_dbt.py", "warehouse_dbt_discovery.py", "warehouse_dbt_deployment.py")
+    code = [dag + "/" + f for f in files]
+    require(re.fullmatch("[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", dag)
+            and re.fullmatch("(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.]sh", startup)
+            and not startup.startswith(dag + "/") and len(objects) == 6
+            and set(objects) == {*code, startup, requirements, package}, "owner-keys")
+    for key, obj in objects.items():
+        require(re.fullmatch("[A-Za-z0-9_./-]{1,1024}", key) and not {"", ".", ".."}.intersection(key.split("/"))
+                and set(obj) == {"version_id", "sha256"} and obj["version_id"].isprintable()
+                and re.fullmatch(r"\S{1,1024}", obj["version_id"]) and obj["version_id"].lower() not in ("null", "latest"),
+                "owner-object")
+        _delivery_hash(obj["sha256"])
+    destinations = {k: [bucket + "/" + path for path in paths] for k, paths in
+                    (("Code", code), ("Trust", [startup]), ("Package", [package]))}
+    expected = dict(schema="warehouse-dbt-publication-plan-v1", scope=scope, source_bucket_arn=bucket, dag_s3_path=dag,
+                    startup_script_s3_path=startup, package_s3_key=package, package_local_path="/usr/local/airflow/dags/warehouse-dbt.package.json",
+                    writer_roles=roles, destinations=destinations, code_sha256={f: objects[dag + "/" + f]["sha256"] for f in files},
+                    bucket_policy=plan["bucket_policy"], writer_identity_policies=plan["writer_identity_policies"])
+    require(digest(plan) == digest(expected), "owner-plan")
+    _mwaa_policy(plan, receipt, bucket, roles, destinations)
+    refs = dict(approval_ref=docs["owner_approval_ref"], evidence_refs=docs["owner_evidence_refs"])
+    require(type(refs["evidence_refs"]) is list and _storage_refs(refs).isdisjoint(_storage_refs(data)), "owner-reuse")
+    require(instant(receipt["checked_at"]) <= now < instant(receipt["valid_until"])
+            and digest(receipt) == digest(dict(subject=request, status="APPLIED_APPROVED", approval_ref=refs["approval_ref"],
+                observed_current_objects=objects, observed_protections=protections,
+                **_subset(receipt, "checked_at valid_until applied_policy_json applied_policy_sha256"))), "owner-receipt")
+    source = _subset(identity, "source_commit source_tree state_identity payload_sha256")
+    require(digest(current) == digest(dict(source, scope=scope, environment_arn=payload["environment_arn"],
+            bucket_arn=bucket, owner_account_id=account, execution_role_arn=role,
+            owner_request_raw_sha256=hashes["owner_request_raw_sha256"],
+            approved_external_owner_receipt_sha256=hashes["owner_receipt_raw_sha256"],
+            publication_plan_raw_sha256=hashes["publication_plan_raw_sha256"], current_objects=objects,
+            current_protections=protections, applied_policy_sha256=receipt["applied_policy_sha256"],
+            requirements_s3_path=requirements, startup_script_s3_object_version=objects[startup]["version_id"],
+            requirements_s3_object_version=objects[requirements]["version_id"])), "owner-current")
+    subject = dict(source, kind="mwaa-external-owner-offline-v1", scope=scope, edge_id="E071", bucket_arn=bucket,
+                   owner_account_id=account, **hashes, **_subset(data, "interface_id interface_version producer consumer"),
+                   **_subset(identity, "selection_payload_sha256 profile_binding_sha256 consumer_commit consumer_tree"))
+    if not _storage_records(refs, observation, context, subject, now):
+        return False
+    evidence = [context["evidence_catalog"][k]["sha256"] for k in refs["evidence_refs"]]
+    require(len(set(evidence)) == len(evidence), "owner-evidence")
+    identity.update(mwaa_owner_binding_sha256=digest(subject), owner_approval_ref=refs["approval_ref"],
+                    owner_evidence_refs=sorted(refs["evidence_refs"]), **hashes)
+    return set(hashes.values()) <= set(evidence)
+
+
+HANDOFF_PATHS = {
+    "E107": ("security-baseline", (("security_storage_reference",),)),
+    "E108": ("security-baseline", (("audit_storage_reference",),)),
+    "E109": ("backup", (("backup_storage_reference",),)),
+    "E110": ("data-streaming", (("streaming_storage_reference",),)),
+    "E111": ("data-warehouse", (("warehouse_storage_reference",),)),
+    "E019": ("api", (("rest_private_integration", "key_ref",),)),
+    "E023": ("registry", (("registry_key_ref",),)),
+    "E031": ("database", (("database_key_ref",),)),
+    "E035": ("ops-automation", (("operations_key_ref",),)),
+    "E036": ("ops-automation", (("operations_identity_ref",),)),
+    "E039": ("data-streaming", (("streaming_key_ref",),)),
+    "E040": ("data-streaming", (("streaming_identity_ref",),)),
+    "E041": ("data-warehouse", (("warehouse_key_ref",),)),
+    "E042": ("data-warehouse", (("warehouse_identity_ref",),)),
+    "E050": ("api", (("rest_private_integration", "private_ingress_ref",),)),
+    "E069": ("data-streaming", (("streaming_sink_reference",),)),
+    "E115": ("observability", (("log_stream_forwarder", "logs", "backup_bucket_arn",), ("log_stream_forwarder", "logs", "kms_key_arn",),)),
+    "E116": ("external-services", (("newrelic", "metric_stream", "backup_bucket_arn",), ("newrelic", "metric_stream", "kms_key_arn",),)),
+    "E120": ("api", (("rest_private_integration", "waf_ref",),)),
+    "E121": ("database", (("database_network_reference",),)),
+    "E122": ("data-streaming", (("streaming_network_reference",),)),
+    "E123": ("data-warehouse", (("warehouse_network_reference",),)),
+    "E124": ("data-warehouse", (("warehouse_endpoint_reference",),)),
+    "E125": ("database", (("database_compute_reference",),)),
+    "E126": ("data-streaming", (("streaming_compute_reference",),)),
+    "E127": ("data-warehouse", (("warehouse_compute_reference",),)),
+    "E128": ("platform", (("database_egress_reference",),)),
+    "E129": ("platform", (("streaming_egress_reference",),)),
+    "E130": ("platform", (("warehouse_egress_reference",),)),
+    "E131": ("platform", (("search_egress_reference",),)),
+    "E132": ("api", (("rest_private_integration", "origin_domain", "storage_ref",),)),
+    "E133": ("api", (("rest_private_integration", "network_ref",),)),
+    "E134": ("storage", (("s3_inventory", "key_ref",),)),
+}
+_BUNDLE_FAMILIES = {"security_observations": SECURITY_EDGES, "delivery_observations": DELIVERY_EDGES,
+                    "egress_vault_observations": EGRESS_VAULT_EDGES, "dependency_observations": _SOURCE_ROWS}
+
+
+def _bundle_limit(value, remaining, depth=0):
+    require(depth <= 12 and remaining > 0, "bundle-size")
+    if type(value) in (bytes, str):
+        size = len(value) if type(value) is bytes else len(value.encode())
+        require(size <= remaining, "bundle-size")
+        return remaining - size
+    require(type(value) in (list, tuple, dict) and len(value) <= min(256, remaining), "bundle-container")
+    remaining -= len(value)
+    for key in value:
+        if type(value) is dict:
+            require(type(key) is str, "bundle-key")
+            remaining = _bundle_limit(key, remaining, depth + 1)
+            key = value[key]
+        remaining = _bundle_limit(key, remaining, depth + 1)
+    return remaining
+
+
+def _raw_identity(value):
+    if type(value) is bytes:
+        return {"raw_sha256": hashlib.sha256(value).hexdigest()}
+    if type(value) is dict:
+        return {k: _raw_identity(v) for k, v in value.items()}
+    if type(value) in (list, tuple):
+        return [_raw_identity(v) for v in value]
+    return value
+
+
+def _bundle_phases(edges, phases, bound, selection):
+    incoming = {k for k, v in edges.items() if v["consumer"] in phases}
+    active = set()
+    for eid in incoming:
+        row, edge = bound["edges"][eid], edges[eid]
+        if row["status"] == "NOT_SELECTED" and edge["required_when"] and row["predicate_status"] == "FALSE":
+            continue
+        order = bound["selected_phases"]
+        require(row["status"] == "REQUIRED_SELECTED" and row["predicate_status"] == "TRUE"
+                and order.index(edge["producer"]) < order.index(edge["consumer"]), "bundle-disposition")
+        active.add(eid)
+    groups = [_STORAGE_PAIR, {"E117", "E118"}]
+    if selection["or"]["log_analytics"] == "splunk":
+        groups.append({"E114", "E115"})
+    for group in groups:
+        require(not active.intersection(group) or group <= active, "bundle-pair")
+    cross = set()
+    for eid in active:
+        for key in _source_companions(eid, bound):
+            if edges[key]["consumer"].split(":")[0] == edges[eid]["consumer"].split(":")[0]:
+                require(key in active, "bundle-companion")
+            else:
+                cross.add(key)
+    return incoming, active, cross
+
+
+def _bundle_projection(eid, root, result):
+    if eid in SELECTION_EDGES:
+        return {"technology_selection_reference": result["payload"]}
+    if eid not in HANDOFF_PATHS:
+        return {}
+    owner, paths = HANDOFF_PATHS[eid]
+    require(owner == root, "bundle-owner")
+    if eid in ("E115", "E116"):
+        value = result["input_projection"]
+        require(set(value) == {"backup_bucket_arn", "kms_key_arn"}
+                and result["input_name"] == ".".join(paths[0][:-1]), "bundle-failure-fields")
+        return {".".join(p): value[p[-1]] for p in paths}
+    target = ".".join(paths[0])
+    require(result["input_name"] == target and type(result["input_value"]) is dict, "bundle-target")
+    return {target: result["input_value"]}
+
+
+def _bind_bundle(scope, roots, obs, now):
+    _bundle_limit(obs, 64 * 1024 * 1024)
+    require(type(roots) is dict and 0 < len(roots) <= 26 and set(obs) == {
+        "context_bytes", "context_digest", "consumer_commit", "consumer_tree", "roots"}
+        and type(obs["roots"]) is dict and roots.keys() == obs["roots"].keys(), "bundle-roots")
+    require(type(scope) is dict and set(scope) == {"project", "account_id", "region", "environment", "partition"}
+            and scope["environment"] == "dev" and scope["partition"] == "aws" and scope["region"] == "ca-central-1"
+            and re.fullmatch("[0-9]{12}", scope["account_id"]) and scope["account_id"] != "000000000000"
+            and re.fullmatch("[a-z]([a-z0-9-]{0,8}[a-z0-9])?", scope["project"])
+            and not re.search("aws|amazon|cognito", scope["project"]), "bundle-scope")
+    raw, anchor = obs["context_bytes"], obs["context_digest"]
+    compiled, context = _anchored(raw, anchor)
+    edges = compiled[0]
+    commit, tree = obs["consumer_commit"], obs["consumer_tree"]
+    require(all(re.fullmatch("[0-9a-f]{40}", k) for k in (commit, tree)) and commit in context["reviewed_commits"]
+            and context["reviewed_commit_trees"][commit] == tree and now.utcoffset() is not None
+            and instant(context["retrieved_at"]) <= instant(context["now"]) <= now
+            and now - instant(context["retrieved_at"]) <= timedelta(minutes=30), "bundle-generation")
+    require(roots.keys() <= compiled[2].keys() and sum(map(len, roots.values())) <= 135, "bundle-inventory")
+    ordered, identities, projections, comparisons, generations, references, repeated = {}, {}, {}, {}, {}, {}, {}
+    blockers = {"B10_OPERATION_AUTHORIZATION_PENDING"}
+    common = None
+
+    def reserve(key, refs):
+        for ref in refs:
+            require(references.setdefault(ref, key) == key, "bundle-reference-reuse")
+
+    def record(eid, envelope, snapshot, docs):
+        data = _strict(envelope, 4_000_000)
+        producer = data["producer"]["root"]
+        _egress_vault_origin(data, scope, context, producer)
+        generation = _subset(data, "source_commit source_tree state_identity")
+        require(digest(generations.setdefault(producer, generation)) == digest(generation), "bundle-source-drift")
+        reserve(eid, _storage_refs(data))
+        if eid == "E118":
+            for route in data["payload"]["routes"].values():
+                for domain in route["domains"].values():
+                    reserve("domain-review", [domain["evidence_ref"]])
+        hashes = dict(envelope_raw_sha256=hashlib.sha256(envelope).hexdigest(),
+                      snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(),
+                      observation_sha256=digest(_raw_identity(docs)))
+        require(repeated.setdefault(eid, hashes) == hashes, "bundle-repeat")
+        return dict(generation, **hashes, **_subset(data, "interface_id interface_version producer consumer payload_sha256 approval_ref"),
+                    evidence_refs=sorted(data["evidence_refs"]))
+
+    def profile_input(review):
+        require((review["consumer_commit"], review["consumer_tree"]) == (commit, tree), "bundle-consumer")
+        reserve(("profile", hashlib.sha256(review["profile_bytes"]).hexdigest()),
+                _storage_refs(dict(approval_ref=review["profile_approval_ref"],
+                                              evidence_refs=review["profile_evidence_refs"])))
+        return record(review["edge_id"], review["envelope_bytes"], review["producer_snapshot_bytes"], {})
+
+    for root in sorted(roots):
+        section = obs["roots"][root]
+        require(type(section) is dict and set(section) == set(_BUNDLE_FAMILIES) | {
+            "profile_observation", "envelopes", "producer_snapshots"} and all(type(v) is dict for v in section.values()),
+            "bundle-section")
+        review = section["profile_observation"]
+        bound, profile, selection = _source_profile(review, scope, raw, anchor, now, context)
+        selection_identity = profile_input(review)
+        current = _subset(bound, "profile_binding_sha256 profile_sha256 selection_payload_sha256 consumer_commit consumer_tree")
+        if common is None:
+            common = current
+        require(common == current and profile["backend_modes"][root] == "LOCAL", "bundle-profile-drift")
+        blockers.update(bound["blockers"])
+        phases = roots[root]
+        require(type(phases) in (tuple, list) and 0 < len(phases) == len(set(phases))
+                and all(p.split(":")[0] == root for p in phases)
+                and list(phases) == [p for p in bound["selected_phases"] if p in phases], "bundle-phases")
+        ordered[root] = list(phases)
+        incoming, active, cross = _bundle_phases(edges, phases, bound, selection)
+        anchors = {k for k in SELECTION_EDGES if edges[k]["consumer"].split(":")[0] == root}
+        anchors.update(_SOURCE_SELECTION[k] for k in active if k in _SOURCE_SELECTION)
+        if anchors and anchors != {review["edge_id"]}:
+            return _profile_blocked("bundle-profile-anchor-conflict")
+        envelopes, snapshots = section["envelopes"], section["producer_snapshots"]
+        require(envelopes.keys() == snapshots.keys() == active, "bundle-edge-inputs")
+        kwargs, documents, extras = {}, {}, {}
+        for field, family in _BUNDLE_FAMILIES.items():
+            entries = section[field]
+            require(entries.keys() == active.intersection(family), "bundle-observation-set")
+            kwargs[field] = entries or None
+            documents.update(entries)
+        for eid, doc in section["dependency_observations"].items():
+            for key, extra in doc.get("prerequisites", {}).items():
+                require(key not in extras and key in cross, "bundle-prerequisite")
+                extras[key] = extra
+        require(extras.keys() == cross, "bundle-closure")
+        for key, extra in extras.items():
+            more = extra.get("profile_observation", review)
+            require(more["edge_id"] == _SOURCE_SELECTION.get(key, more["edge_id"]), "bundle-prerequisite-anchor")
+        results = bind_root(root, phases, scope, envelopes, {}, context_bytes=raw, context_digest=anchor, now=now,
+                            producer_snapshots=snapshots, profile_observation=review if incoming - SELECTION_EDGES else None,
+                            **kwargs)
+        require(results.keys() == incoming, "bundle-results")
+        for eid in sorted(incoming):
+            result = results[eid]
+            if eid not in active:
+                require(result["status"] == "NOT_SELECTED", "bundle-inactive")
+                identities[eid] = dict(status="NOT_SELECTED", interface_version=compiled[1][edges[eid]["interface_id"]],
+                                       **_subset(edges[eid], "interface_id producer consumer"))
+                continue
+            if result["status"] == "BLOCKED":
+                return _profile_blocked("bundle-edge-blocked")
+            require(result["status"] == "READY_OFFLINE" and result["activation_permitted"] is False
+                    and result["edge"] == eid, "bundle-result")
+            doc = documents.get(eid, {})
+            identity = record(eid, envelopes[eid], snapshots[eid], {k: v for k, v in doc.items() if k != "prerequisites"})
+            require(all(digest(identity[k]) == digest(result[k]) for k in (
+                "source_commit", "source_tree", "state_identity", "payload_sha256")), "bundle-edge-generation")
+            if eid in SELECTION_EDGES:
+                require(identity["payload_sha256"] == common["selection_payload_sha256"], "bundle-selection")
+            else:
+                require(all(result[k] == v for k, v in common.items() if k != "profile_sha256"), "bundle-profile")
+            if eid == "E071":
+                reserve("owner", {result["owner_approval_ref"], *result["owner_evidence_refs"]})
+            identity.update({k: v for k, v in result.items() if k.endswith("_sha256") or k in (
+                "input_name", "owner_approval_ref", "owner_evidence_refs")})
+            identity.update(status="READY_OFFLINE", selection_anchor=selection_identity,
+                            profile_observation_sha256=digest(_raw_identity(review)))
+            if eid in SELECTION_EDGES:
+                identity["input_name"] = "technology_selection_reference"
+            if "prerequisites" in doc:
+                identity["prerequisites"] = {}
+                for key, extra in sorted(doc["prerequisites"].items()):
+                    profile_input(extra.get("profile_observation", review))
+                    identity["prerequisites"][key] = record(key, extra["envelope_bytes"], extra["producer_snapshot_bytes"],
+                                                            extra["dependency_observation"])
+                identity["prerequisite_raw_sha256"] = digest(_raw_identity(doc["prerequisites"]))
+            values = _bundle_projection(eid, root, result)
+            if values:
+                projections[eid] = values
+                identity["projection_sha256"] = {k: digest(v) for k, v in values.items()}
+            if eid == "E135":
+                comparisons[eid] = result["input_value"]
+                identity["comparison_sha256"] = digest(comparisons[eid])
+            identities[eid] = identity
+    body = dict(kind="dependent-handoff-bundle-offline-v1", scope=scope, root_phases=ordered,
+                edges=dict(sorted(identities.items())), blockers=sorted(blockers), **common)
+    return deepcopy(dict(body, status="BUNDLE_BOUND_OFFLINE", activation_permitted=False, bundle_sha256=digest(body),
+                         projections=projections, comparisons=comparisons, reserved_refs=sorted(references)))
+
+
+@_boundary
+def bind_handoff_bundle(*, expected_scope, root_phases, observation, now):
+    try:
+        return _bind_bundle(expected_scope, root_phases, observation, now)
+    except Exception:
+        return _profile_blocked("bundle-observation-refused")

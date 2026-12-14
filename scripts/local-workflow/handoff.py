@@ -401,6 +401,21 @@ def scan_legacy_selection(root):
             seen = True
 
 
+def scan_legacy_dependencies(root_name, root):
+    keys = preflight.DEPENDENT_KEYS.get(root_name, ())
+    if not keys:
+        return
+    seen = set()
+    for name, raw in _inputs(root)[0].items():
+        encoded = name.endswith(".json")
+        items = _strict(raw, selection=False) if encoded else _assignments(raw.decode("utf-8"))
+        require(type(items) is dict, "legacy_input_shape")
+        for key in set(keys).intersection(items):
+            require(key not in seen and (items[key] is None if encoded else items[key] == "null"),
+                    "legacy_dependency_not_authorized")
+            seen.add(key)
+
+
 def _operations(stack, roots):
     guard = preflight._workflow_module("run").guarded_plan_operation
     checks = []
@@ -617,12 +632,12 @@ def prepare_selection_handoff(*, root_ids, expected_scope, read_observation):
         raise preflight.Rejected("selection_preparation_blocked") from None
 
 
-def _consume(subject, consume_authorization):
+def _consume(subject, consume_authorization, reserved=()):
     raw, digest, confirmation = consume_authorization(copy.deepcopy(subject))
     require(type(raw) is bytes and len(raw) <= 262144 and _sha(raw) == digest, "authorization_digest")
     record = _strict(raw)
     require(type(record) is dict and set(record) == {"approval_id", "status", "subject", "issued_at", "expires_at"}
-            and record["status"] == "APPROVED" and re.fullmatch("AP-[A-Z0-9-]{3,60}", record["approval_id"])
+            and record["approval_id"] not in reserved and record["status"] == "APPROVED" and re.fullmatch("AP-[A-Z0-9-]{3,60}", record["approval_id"])
             and preflight.canonical(record["subject"]) == preflight.canonical(subject), "authorization_subject")
     require(type(confirmation) is dict and confirmation == dict(approval_id=record["approval_id"],
             operation_id=subject["operation_id"], authorization_sha256=digest, status="CONSUMED_ONCE"),
@@ -685,6 +700,345 @@ def materialize_selection_handoff(*, root_ids, expected_scope, read_observation,
             return dict(status="BLOCKED_PARTIAL", completed=_ids(completed),
                         ambiguous=_ids([pending] if pending else []), activation_permitted=False)
         raise preflight.Rejected("selection_materialization_blocked") from None
+
+
+def _dependent_request(root_phases, expected_scope):
+    require(type(root_phases) is dict and 0 < len(root_phases) <= 26
+            and set(root_phases) <= preflight.CATALOG_IDS, "dependent_roots")
+    _, scope = _request(("platform",), expected_scope)
+    require(scope["account_id"] not in preflight.PLACEHOLDER_ACCOUNTS
+            and scope["project"] not in preflight.PLACEHOLDER_PROJECTS, "dependent_placeholder")
+    for name, phases in root_phases.items():
+        require(type(phases) in (tuple, list) and 0 < len(phases) == len(set(phases)) <= 135
+                and all(type(p) is str and p.startswith(name + ":") for p in phases), "dependent_phases")
+    request = tuple((name, tuple(root_phases[name])) for name in sorted(root_phases))
+    require(sum(len(p) for _, p in request) <= 135, "dependent_phases")
+    return request, scope
+
+
+def _operation_roots(request):
+    binder = _binder()
+    edges = binder.catalog()[0]
+    roots = set(dict(request))
+    for name, phases in request:
+        for eid, edge in edges.items():
+            if edge["consumer"] not in phases:
+                continue
+            for key in (eid, *binder._SOURCE_GROUPS.get(eid, ())):
+                roots.update(edges[key][field].split(":")[0] for field in ("producer", "consumer"))
+    return _roots(sorted(roots))
+
+
+def _dependent_literal(value, depth=0):
+    require(depth <= 32, "dependent_depth")
+    if type(value) is str:
+        if "://" in value:
+            require(re.fullmatch(r"https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9._~-]*)*", value),
+                    "dependent_url")
+        require(value.isprintable() and "$" + "{" not in value and "%{" not in value
+                and "\\" not in value and "\x00" not in value, "dependent_literal")
+    elif type(value) is dict:
+        for key, item in value.items():
+            require(type(key) is str and not re.search(
+                r"(?i)(?:^|_)(?:password|token|credential|secret|access_key|private_key|external_id|license_key)$", key),
+                "dependent_sensitive_field")
+            _dependent_literal(key, depth + 1)
+            _dependent_literal(item, depth + 1)
+    elif type(value) is list:
+        for item in value:
+            _dependent_literal(item, depth + 1)
+    else:
+        require(value is None or type(value) in (int, bool), "dependent_type")
+
+
+def _literal_state(items, key):
+    value = _strict(items[key].encode()) if key in items else None
+    _dependent_literal(value)
+    return dict(present=key in items, value=value)
+
+
+def _dependent_files(name, root, scope, commit, fields, binder, selection_hash):
+    require(not preflight.git_state_findings(root, root / LOCAL, "local"), "dependent_visibility")
+    files, identities = _inputs(root, selected=True)
+    mode = SELECTION[name][1] if name in SELECTION else ("scope" if name == "backup" else "aws_account_id")
+    needed = {"scope"} if mode == "scope" else {"project", mode}
+    scope_keys = SCOPE | {"scope", "aws_account_id", "selection_account_id"}
+    for filename, raw in files.items():
+        require(not raw.startswith(b"\xef\xbb\xbf") and identities[filename][1][4] == 1, "dependent_encoding")
+        if filename == LOCAL:
+            continue
+        relative = (root / filename).relative_to(REPO).as_posix()
+        for command in (["ls-files", "--error-unmatch", "--", relative], ["cat-file", "blob", commit + ":" + relative]):
+            process = subprocess.run(["git", *command], cwd=REPO, capture_output=True)
+            require(process.returncode == 0 and (command[0] != "cat-file" or process.stdout == raw), "dependent_baseline")
+        baseline = _assignments(raw.decode("utf-8"))
+        require(all(baseline[k] == "null" for k in fields.intersection(baseline))
+                and baseline.get(REFERENCE, "null") == "null" and not scope_keys.intersection(baseline),
+                "dependent_baseline_conflict")
+    text = files[LOCAL].decode("utf-8")
+    items = _assignments(text)
+    require(scope_keys.intersection(items) == needed, "dependent_scope_fields")
+    actual = (_scope_object(items["scope"]) if mode == "scope" else
+              dict(project=_literal(items["project"]), account_id=_literal(items[mode]),
+                   environment="dev", partition="aws", region=preflight.REGION))
+    require(actual == scope, "dependent_scope")
+    if name in SELECTION:
+        previous = _reference(text, items)
+        if previous is not None:
+            binder._selection_validator()(previous, expected_scope=scope)
+        if REFERENCE not in fields:
+            require(binder.digest(previous) == selection_hash, "dependent_selection")
+    return files, identities, items
+
+
+def _dependent_companions(section, eid, items, proposed):
+    binder = _binder()
+    if eid in ("E115", "E116"):
+        doc = binder._lake_document(section["delivery_observations"][eid], "consumer_input")
+        fields = doc["fields"]
+        if eid == "E115":
+            parent = proposed["log_stream_forwarder"]["value"]["logs"]
+            require(parent["destination"] == fields["destination"], "dependent_destination")
+            if fields["destination"] == "splunk":
+                logs = binder._lake_document(section["delivery_observations"]["E114"], "consumer_input")["fields"]
+                require(logs["destination_secret_arn"] == parent["destination_secret_arn"]
+                        and all(logs["splunk." + k] == parent["splunk"][k] for k in (
+                            "hec_endpoint", "hec_endpoint_type", "hec_acknowledgment_timeout")), "dependent_splunk")
+        else:
+            parent = proposed["newrelic"]["value"]["metric_stream"]
+            endpoints = _literal_state(items, "endpoints")["value"]
+            require(endpoints["newrelic_region"] == fields["endpoints.newrelic_region"], "dependent_region")
+        require(all(parent[k] == fields[k] for k in ("backup_bucket_arn", "kms_key_arn")), "dependent_failure")
+    elif eid in ("E120", "E132", "E133"):
+        api = proposed["rest_private_integration"]["value"]
+        docs = section["dependency_observations"][eid]
+        if eid == "E133":
+            details = binder._lake_document(docs, "source_readback")["details"]
+            keys = api["vpc_link_subnet_keys"]
+            require(type(keys) is list and sorted(keys) == sorted(details["approved_vpc_link_subnet_keys"]),
+                    "dependent_vpc_link")
+        else:
+            origin = binder._lake_document(docs, "consumer_input")["origin_binding"]
+            parent = api["origin_domain"]
+            require(parent["domain_name"] == origin["origin_domain_name"]
+                    and parent["truststore_version"] == origin["truststore_version"], "dependent_origin")
+
+
+def _stage_dependent(files, items, edits, observed, section, scope):
+    fields = {path[0] for path in edits}
+    before = {key: _literal_state(items, key) for key in fields}
+    structures = {
+        ("rest_private_integration",): "network_ref private_ingress_ref vpc_link_subnet_keys key_ref waf_ref backend_hostname client_certificate_arn origin_domain routes",
+        ("rest_private_integration", "origin_domain"): "domain_name certificate_arn storage_ref truststore_version ownership_verification_certificate_arn",
+        ("newrelic",): "principal_arns account_id app_name runbook_url metric_stream",
+        ("newrelic", "metric_stream"): "include_filters backup_bucket_arn kms_key_arn license_secret_arn license_secret_kms_key_arn",
+        ("s3_inventory",): "key_ref failure_delivery trail_arns config_source_arns access",
+        ("log_stream_forwarder", "logs"): "destination splunk http_endpoint destination_secret_arn opensearch_serverless backup_bucket_arn kms_key_arn log_group_subscriptions",
+    }
+    for path, keys in structures.items():
+        if path[0] in fields:
+            parent = before[path[0]]["value"]
+            for segment in path[1:]:
+                parent = parent.get(segment)
+            if parent is not None:
+                require(type(parent) is dict and set(parent) <= set(keys.split()), "dependent_structure")
+    after = copy.deepcopy(before)
+    require(type(observed) is dict and set(observed) == {"scope", "local_sha256", "input_inventory_sha256",
+            "effective_values", "proposed_values"} and observed["scope"] == scope
+            and observed["local_sha256"] == _sha(files[LOCAL]) and observed["input_inventory_sha256"] == _inventory(files)
+            and preflight.canonical(before) == preflight.canonical(observed["effective_values"]), "dependent_preimage")
+    assignments = []
+    for path, (eid, value) in sorted(edits.items()):
+        require(value is not None and not any(other != path and path[:len(other)] == other for other in edits),
+                "dependent_overlap")
+        _dependent_literal(value)
+        if len(path) == 1:
+            after[path[0]] = dict(present=True, value=copy.deepcopy(value))
+        else:
+            parent = after[path[0]]["value"]
+            for key in path[1:-1]:
+                require(type(parent) is dict, "dependent_parent")
+                parent = parent[key]
+            require(type(parent) is dict, "dependent_parent")
+            parent[path[-1]] = copy.deepcopy(value)
+        assignments.append(dict(edge_id=eid, path=list(path), projection_sha256=preflight.canonical(value)))
+    require(preflight.canonical(after) == preflight.canonical(observed["proposed_values"]), "dependent_proposed")
+    for eid, _ in edits.values():
+        _dependent_companions(section, eid, items, after)
+    staged = files[LOCAL]
+    for key in sorted(fields):
+        if preflight.canonical(before[key]) != preflight.canonical(after[key]):
+            staged = stage_assignment(staged, key, after[key]["value"], selection=key == REFERENCE)
+        require(len(staged) <= LIMIT, "dependent_size")
+    indexed = _assignments(staged.decode("utf-8"))
+    require(preflight.canonical({k: _literal_state(indexed, k) for k in fields}) == preflight.canonical(after)
+            and {k: v for k, v in indexed.items() if k not in fields}
+            == {k: v for k, v in items.items() if k not in fields}, "dependent_roundtrip")
+    meta = dict(assignments=assignments, preimage_sha256=_sha(files[LOCAL]), postimage_sha256=_sha(staged),
+                input_inventory_sha256=_inventory(files), post_inventory_sha256=_inventory({**files, LOCAL: staged}),
+                effective_values_sha256=preflight.canonical(before), proposed_values_sha256=preflight.canonical(after))
+    return staged, meta
+
+
+class _DependentPlan(_Plan):
+    __slots__ = ("metadata", "reserved", "authority", "roots")
+
+    @property
+    def summary(self):
+        return dict(status="STAGED_OFFLINE", targets=self.ids(self.metadata), activation_permitted=False)
+
+    def ids(self, names):
+        return [dict(root=n, edges=sorted({item["edge_id"] for item in self.metadata[n]["assignments"]})) for n in names]
+
+    def subject(self, operation_id):
+        return dict(purpose="dependent-handoff-offline-v1", operation_id=operation_id,
+                    targets=[dict(root=n, **fields) for n, fields in self.metadata.items()], **self._invariant)
+
+
+def _dependent_prepare(request, scope, reader, roots):
+    binder = _binder()
+    git = preflight.git_identity(REPO, _offline_environment())
+    for root in roots.values():
+        require(not any(path.name.endswith(".tfplan") and path.name != "dev-local.guard.tfplan"
+                        or path.name in (preflight.BACKEND_CONFIG, "override.tf", "override.tf.json")
+                        or path.name.endswith(("_override.tf", "_override.tf.json")) for path in root.iterdir()),
+                "dependent_override")
+    observed = reader(request)
+    _offline_environment()
+    require(type(observed) is dict and set(observed) == {"bundle_observation", "now", "target_inputs"},
+            "dependent_observation")
+    raw, now = observed["bundle_observation"], observed["now"]
+    bundle = binder.bind_handoff_bundle(expected_scope=scope, root_phases=dict(request), observation=raw, now=now)
+    require(bundle["status"] == "BUNDLE_BOUND_OFFLINE" and bundle["activation_permitted"] is False
+            and git == (bundle["consumer_commit"], bundle["consumer_tree"]), "dependent_bundle")
+    targets, inactive = {}, {}
+    for eid, edge in bundle["edges"].items():
+        if eid in binder.SELECTION_EDGES:
+            name = edge["consumer"]["root"]
+            require(SELECTION[name][0] == eid, "dependent_selection_target")
+            paths = ((REFERENCE,),)
+        elif eid in binder.HANDOFF_PATHS:
+            name, paths = binder.HANDOFF_PATHS[eid]
+        else:
+            continue
+        require(edge["consumer"]["root"] == name and name in roots, "dependent_root")
+        if edge["status"] == "NOT_SELECTED":
+            inactive.setdefault(name, []).extend(paths)
+            continue
+        values = bundle["projections"][eid]
+        edits = targets.setdefault(name, {})
+        for path in paths:
+            require(path not in edits, "dependent_duplicate")
+            edits[path] = (eid, values[".".join(path)])
+    inputs = observed["target_inputs"]
+    require(targets and type(inputs) is dict and inputs.keys() == targets.keys(), "dependent_targets")
+    files_by_root, proposed, metadata, unchanged = {}, {}, {}, {}
+    for name in sorted(targets.keys() | inactive.keys()):
+        edits = targets.get(name, {})
+        fields = {p[0] for p in (*edits, *inactive.get(name, []))}
+        files, identities, items = _dependent_files(name, roots[name], scope, git[0], fields, binder,
+                                                    bundle["selection_payload_sha256"])
+        for path in inactive.get(name, []):
+            value = _literal_state(items, path[0])["value"]
+            for key in path[1:]:
+                if value is None:
+                    break
+                require(type(value) is dict, "dependent_inactive_parent")
+                value = value.get(key)
+            require(value is None, "dependent_stale_assignment")
+        if edits:
+            proposed[name], metadata[name] = _stage_dependent(files, items, edits, inputs[name],
+                                                              raw["roots"][name], scope)
+            files_by_root[name] = (files, identities)
+        else:
+            unchanged[name] = (_inventory(files), identities)
+    require(git == preflight.git_identity(REPO, _offline_environment()), "dependent_git_changed")
+    invariant = binder._subset(bundle, "scope consumer_commit consumer_tree selection_payload_sha256 "
+                               "profile_binding_sha256 profile_sha256 bundle_sha256 root_phases edges")
+    plan = _DependentPlan(invariant, files_by_root, proposed, now)
+    context = _strict(raw["context_bytes"])
+    plan.authority = preflight.canonical({k: v for k, v in context.items()
+                                          if k not in ("now", "retrieved_at", "context_sha256")})
+    plan.metadata, plan.reserved = metadata, bundle["reserved_refs"]
+    plan.roots = ({name: _directory(root) for name, root in roots.items()}, unchanged)
+    return plan
+
+
+def prepare_dependent_handoff(*, root_phases, expected_scope, read_observation):
+    """Private comparison only. No plan supplied by a caller is accepted for a write."""
+    try:
+        _offline_environment()
+        request, scope = _dependent_request(root_phases, expected_scope)
+        return _dependent_prepare(request, scope, read_observation, _operation_roots(request))
+    except (Exception, KeyboardInterrupt, SystemExit):
+        raise preflight.Rejected("dependent_preparation_blocked") from None
+
+
+def materialize_dependent_handoff(*, root_phases, expected_scope, read_observation, consume_authorization, operation_id):
+    """Trusted host capabilities only. Markers coordinate local cooperating processes."""
+    completed, pending = [], None
+    try:
+        _offline_environment()
+        request, scope = _dependent_request(root_phases, expected_scope)
+        require(callable(read_observation) and callable(consume_authorization) and type(operation_id) is str
+                and operation_id.strip() and operation_id.isprintable() and len(operation_id.encode()) <= 256,
+                "dependent_operation")
+        roots = _operation_roots(request)
+        with ExitStack() as stack:
+            check = _operations(stack, roots)
+            markers = [path / "dev-local.guard.tfplan" for path in roots.values()]
+            marker_ids = [_identity(p.lstat()) for p in markers]
+
+            def guard():
+                check()
+                require(marker_ids == [_identity(p.lstat()) for p in markers]
+                        and all(p.lstat().st_uid == os.getuid() and stat.S_IMODE(p.lstat().st_mode) == 0o600
+                                for p in markers), "dependent_marker")
+
+            guard()
+            plan = _dependent_prepare(request, scope, read_observation, roots)
+            guard()
+            start, end = _consume(plan.subject(operation_id), consume_authorization, plan.reserved)
+
+            def corroborate():
+                guard()
+                fresh = _dependent_prepare(request, scope, read_observation, roots)
+                require(start <= fresh._now < end and fresh._now >= plan._now and fresh.authority == plan.authority
+                        and fresh.roots == plan.roots and fresh.reserved == plan.reserved
+                        and fresh._targets == plan._targets and fresh._proposed == plan._proposed
+                        and preflight.canonical(fresh._invariant) == preflight.canonical(plan._invariant),
+                        "dependent_drift")
+                for root, original in plan.metadata.items():
+                    expected = dict(original)
+                    if root in completed:
+                        expected.update(preimage_sha256=original["postimage_sha256"],
+                                        input_inventory_sha256=original["post_inventory_sha256"],
+                                        effective_values_sha256=original["proposed_values_sha256"])
+                    require(fresh.metadata[root] == expected, "dependent_input_drift")
+                plan._now = fresh._now
+                guard()
+
+            corroborate()
+            for name, (files, identities) in plan._targets.items():
+                proposed = plan._proposed[name]
+                if proposed == files[LOCAL]:
+                    continue
+                corroborate()
+                pending = name
+                identities[LOCAL] = _replace_assignment(roots[name] / LOCAL, files[LOCAL], proposed,
+                                                        strict_selection=True, identity=identities[LOCAL])
+                files[LOCAL] = proposed
+                completed.append(name)
+                pending = None
+            corroborate()
+        return dict(status="MATERIALIZED_OFFLINE", operation_id=operation_id, targets=sorted(plan.metadata),
+                    activation_permitted=False)
+    except (Exception, KeyboardInterrupt, SystemExit):
+        if completed or pending:
+            return dict(status="BLOCKED_PARTIAL", completed=plan.ids(completed),
+                        ambiguous=plan.ids([pending] if pending and pending not in completed else []),
+                        activation_permitted=False)
+        raise preflight.Rejected("dependent_materialization_blocked") from None
 
 
 def verify_network_versions(v1, v2, binding, expected_binding_digest, observed_state_identity,
@@ -774,6 +1128,7 @@ def handoff_network(terraform="terraform", services=preflight.SERVICES, env=None
                 check()
                 for name in ("network", "platform"):
                     preflight.require_legacy_selection_absent(name, roots[name], environment)
+                    preflight.require_legacy_dependent_absent(name, roots[name], environment)
 
             admit()
             return _network_locked(terraform, roots, environment, out, admit)

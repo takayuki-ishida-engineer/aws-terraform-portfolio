@@ -284,9 +284,28 @@ def require_legacy_selection_absent(root_name, root, env=None, *, offline_copy=F
         raise Rejected("legacy_selection_not_authorized") from None
 
 
+DEPENDENT_KEYS = {
+    "api": ("rest_private_integration",),
+    "platform": ("database_egress_reference", "streaming_egress_reference",
+                 "warehouse_egress_reference", "search_egress_reference"),
+    "registry": ("registry_key_ref",),
+}
+
+
+def require_legacy_dependent_absent(root_name, root, env=None, *, offline_copy=False):
+    if root_name not in DEPENDENT_KEYS:
+        return
+    terraform_environment(root, env, offline_copy=offline_copy)
+    try:
+        _workflow_module("handoff").scan_legacy_dependencies(root_name, Path(root))
+    except Exception:
+        raise Rejected("legacy_dependency_not_authorized") from None
+
+
 def pre_init_backend(root_name, root):
     """Refuse unapproved backend files before init, not after provider execution."""
     require_legacy_selection_absent(root_name, root)
+    require_legacy_dependent_absent(root_name, root)
     root = Path(root)
     for name in (BACKEND_OVERRIDE, BACKEND_CONFIG, ".terraform", "terraform.tfstate"):
         require(not (root / name).is_symlink(), "unsafe_backend_path:" + name)
@@ -658,12 +677,14 @@ def preflight(root_name, terraform="terraform", aws="aws", live=False, services=
     default = root_directory(root_name, services)
     root = default if root is None else Path(root)
     require_legacy_selection_absent(root_name, root, env, offline_copy=not (live or workstation_console))
+    require_legacy_dependent_absent(root_name, root, env, offline_copy=not (live or workstation_console))
     findings = local_file_findings(root_name, root)
     if live and not findings:
         refusal = automation_refusal(os.environ if env is None else env)
         if refusal:
             return {"root": root_name, "mode": "live", "status": "failed", "findings": [refusal]}
     values = effective_values(root, terraform, env, workstation=live or workstation_console)
+    require(all(values.get(k) is None for k in DEPENDENT_KEYS.get(root_name, ())), "legacy_dependency_not_authorized")
     findings += value_findings(root_name, values)
     backend, backend_issues = backend_state(root_name, root, values.get("project"))
     findings += backend_issues
@@ -682,6 +703,7 @@ def migration_findings(root_name, root, aws="aws", env=None):
     environment = os.environ if env is None else env
     root = Path(root)
     require_legacy_selection_absent(root_name, root, env)
+    require_legacy_dependent_absent(root_name, root, env)
     findings = local_file_findings(root_name, root)
     project, account = local_value(root, "project"), local_value(root, "aws_account_id")
     if project is None or account is None:

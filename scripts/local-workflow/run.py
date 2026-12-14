@@ -451,6 +451,7 @@ def apply_authorized_plan(root_name, root, action, plan, terraform, aws, env, co
         preflight.require(current == (observed["state_presence"], observed["state_lineage"], observed["state_serial"]),
                           "state_changed_before_dispatch")
         preflight.require_legacy_selection_absent(root_name, root, env)
+        preflight.require_legacy_dependent_absent(root_name, root, env)
         preflight.require(datetime.now(timezone.utc) < observed["approval_expires_at"],
                           "approval_expired_before_dispatch")
         terraform_step(terraform, root, ["apply", "-input=false", f"/proc/self/fd/{fd}"], env, pass_fds=(fd,))
@@ -546,6 +547,7 @@ def run(root_name, command, terraform="terraform", aws="aws", services=preflight
 
 def run_guarded(root_name, root, command, terraform, aws, services, environment, confirm, out, backend, directory):
     preflight.require_legacy_selection_absent(root_name, root, environment)
+    preflight.require_legacy_dependent_absent(root_name, root, environment)
     if command == "migrate-state":
         return migrate_state(root_name, root, terraform, aws, environment, out, backend)
     if command == "publish-artifact":

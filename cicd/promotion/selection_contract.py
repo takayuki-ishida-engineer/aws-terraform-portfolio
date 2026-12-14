@@ -404,7 +404,7 @@ def _profile_required():
 
 
 def _profile_refs(obs):
-    exact(obs, _OBSERVATION_FIELDS | _PROFILE_FIELDS)
+    exact(obs, _OBSERVATION_FIELDS | _PROFILE_FIELDS | ({"dependency_bundle"} if "dependency_bundle" in obs else set()))
     raw, approval, evidence = obs["profile_bytes"], obs["profile_approval_ref"], obs["profile_evidence_refs"]
     check(type(raw) is bytes and 0 < len(raw) <= MAX_JSON and type(evidence) is list and 1 <= len(evidence) <= 128)
     refs = [approval, *evidence]
@@ -434,6 +434,57 @@ def _profile_scope(profile, edges, operation, engine):
                   and argo["predicate_status"] == "TRUE")
         if engine == "flux_cd":
             check(argo["status"] == "NOT_SELECTED" and argo["predicate_status"] == "FALSE")
+
+
+def _operation_bundle(binder, obs, scope, reference, profile, operation, app, purpose, inputs, now, reserved):
+    check(operation not in ("image-static", "image-build") and scope["environment"] == "dev")
+    request = obs["dependency_bundle"]
+    exact(request, {"root_phases", "observation"})
+    raw = request["observation"]
+    check(all(raw[k] == obs[k] for k in ("context_bytes", "context_digest", "consumer_commit", "consumer_tree")))
+    selection = reference["selection"]
+    choices = selection["or"]
+    phases = {"platform-addons:prerequisites"}
+    if operation != "flux-tenancy" and choices["artifact_registry"] == "jfrog_artifactory":
+        phases.add("platform-addons:jfrog-app-bound")
+    if operation in _RENDER:
+        phases.add("platform-addons:workloads")
+        if choices["gitops"] == "eks_argocd_capability":
+            phases.add("platform-addons:argo-ready")
+        if choices["secrets_management"] == "hashicorp_vault":
+            phases.add("platform-addons:vault-bound")
+        if inputs.get("database") is True:
+            phases.update(("database:resource", "database:compute-bound"))
+        if app == "sample-api":
+            logs = choices["log_analytics"]
+            if logs in ("splunk", "amazon_opensearch"):
+                phases.add("observability:log-failure-bound")
+            if logs == "splunk":
+                phases.add("observability:splunk-destination-bound")
+            if selection["and"]["pagerduty"] is True:
+                phases.update(("observability:pagerduty-destination-bound", "observability:egress-bound"))
+            phases.update(set(profile["selected_phases"]) & {
+                "observability:splunk-destination-bound", "observability:log-failure-bound",
+                "observability:pagerduty-destination-bound", "observability:egress-bound"})
+    check(phases <= set(profile["selected_phases"]))
+    expected = {r: [p for p in profile["selected_phases"] if p in phases and p.startswith(r + ":")]
+                for r in {p.split(":")[0] for p in phases}}
+    check(digest(request["root_phases"]) == digest(expected))
+    bundle = binder.bind_handoff_bundle(expected_scope=scope, root_phases=expected, observation=raw, now=now)
+    check(bundle["status"] == "BUNDLE_BOUND_OFFLINE" and bundle["activation_permitted"] is False
+          and all(bundle[k] == profile[k] for k in ("profile_sha256", "profile_binding_sha256",
+                  "selection_payload_sha256", "consumer_commit", "consumer_tree"))
+          and reserved.isdisjoint(bundle["reserved_refs"]))
+    if "platform-addons:jfrog-app-bound" in phases:
+        check(bundle["edges"]["E056"]["status"] == "READY_OFFLINE")
+        host = inputs["artifactory_host"]
+        repo = application_repository(reference=reference, expected_scope=scope, purpose=purpose, artifactory_host=host)
+        image = inputs["source_ref" if operation == "promotion-source" else "image_ref"]
+        check(bundle["comparisons"]["E135"] == dict(artifactory_host=host, purpose=purpose,
+                                                       repository=repo, image_ref=image))
+        if operation == "promotion-source":
+            check(image == repo + "@" + inputs["artifact_digest"])
+    return bundle
 
 
 def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges, projection):
@@ -506,6 +557,15 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
                    profile_binding_sha256=profile["profile_binding_sha256"], profile_sha256=profile["profile_sha256"],
                    scope=scope, edges=edges, selection_payload_sha256=payload, consumer_commit=commit,
                    consumer_tree=tree, inputs_sha256=binder.digest(inputs), **generation)
+    bundle = None
+    if "dependency_bundle" in obs:
+        reserved = {approval, *evidence}
+        check(len(reserved) == len(evidence) + 1)
+        for envelope in envelopes.values():
+            check(reserved.isdisjoint(binder._storage_refs(binder._strict(envelope, 4_000_000))))
+        bundle = _operation_bundle(binder, obs, scope, reference, profile, operation, app, purpose, inputs, now, reserved)
+        subject.update(kind="selection-operation-offline-v3", dependency_bundle_sha256=bundle["bundle_sha256"],
+                       dependency_edges_sha256=binder.digest(bundle["edges"]))
     approved = context["approvals"][approval]
     check(approved["status"] == "APPROVED")
     records = [approved]
@@ -528,7 +588,13 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
     if operation == "image-deploy":
         blockers.add("DIRECT_HELM_REFUSED")
     blockers.update(profile["blockers"])
-    return dict(status="SELECTION_BOUND_OFFLINE", activation_permitted=False, operation=operation, app=app,
+    metadata = {}
+    if bundle is not None:
+        check(bundle["bundle_sha256"] in {r["sha256"] for r in records[1:]})
+        blockers.discard("B10_DEPENDENT_INTERFACE_BINDING_PENDING")
+        blockers.update(bundle["blockers"])
+        metadata = dict(dependency_bundle_sha256=bundle["bundle_sha256"], dependency_status=bundle["status"])
+    return dict(**metadata, status="SELECTION_BOUND_OFFLINE", activation_permitted=False, operation=operation, app=app,
                 profile_binding_sha256=profile["profile_binding_sha256"], profile_sha256=profile["profile_sha256"],
                 purpose=purpose, edges=edges, selection_payload_sha256=payload, consumer_commit=commit,
                 consumer_tree=tree, blockers=sorted(blockers))
@@ -542,6 +608,8 @@ def inspect_operation(reference, *, expected_scope, operation, app=None, purpose
     """
     try:
         projection, edges = _roles(reference, expected_scope, operation, app, purpose)
+        if type(observation) is dict and "dependency_bundle" in observation:
+            check(operation not in ("image-static", "image-build"))
         if operation_inputs is None:
             return _blocked()
         _validate_inputs(operation_inputs, reference, expected_scope, operation, app, purpose)
