@@ -9,10 +9,10 @@ locals {
   # (docs.aws.amazon.com/Route53/latest/APIReference/API_AliasTarget.html).
   cloudfront_zone_id = "Z2FDTNDATAQYW2"
 
-  alias_records = merge([for k, a in var.cloudfront_aliases : {
-    "${k}-a"    = merge(a, { type = "A" })
-    "${k}-aaaa" = merge(a, { type = "AAAA" })
-  }]...)
+  alias_records = merge({}, [for k, a in var.cloudfront_aliases : merge(
+    { "${k}-a" = merge(a, { type = "A" }) },
+    a.ipv6_enabled ? { "${k}-aaaa" = merge(a, { type = "AAAA" }) } : {}
+  )]...)
 
   # Several certificates (SANs) can share one validation record name.
   validation = { for r in var.acm_validation_records : trimsuffix(r.name, ".") => r... }
@@ -43,13 +43,26 @@ resource "aws_route53_record" "cloudfront" {
   }
 }
 
+resource "aws_route53_record" "api_origin" {
+  for_each = var.api_origin_aliases
+  zone_id  = local.zone_id
+  name     = each.value.name
+  type     = "A"
+
+  alias {
+    name                   = each.value.regional_domain_name
+    zone_id                = each.value.regional_zone_id
+    evaluate_target_health = false
+  }
+}
+
 resource "aws_route53_record" "acm_validation" {
   for_each        = local.validation
   zone_id         = local.zone_id
-  name            = each.value[0].name
+  name            = each.key
   type            = "CNAME"
   ttl             = 300
-  records         = [each.value[0].value]
+  records         = [one(distinct([for r in each.value : lower(trimsuffix(r.value, "."))]))]
   allow_overwrite = false
 }
 

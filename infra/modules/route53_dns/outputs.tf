@@ -22,3 +22,8 @@ output "dnssec_ds_record" {
   description = "DS record to publish in the parent zone when DNSSEC is on (operator step)."
   value       = var.dnssec == null ? null : aws_route53_key_signing_key.this[0].ds_record
 }
+
+output "api_origin_alias_fqdns" {
+  description = "Regional REST custom domain record names by origin key."
+  value       = { for key, record in aws_route53_record.api_origin : key => record.fqdn }
+}

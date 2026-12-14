@@ -10,7 +10,7 @@ been planned, applied or verified against AWS.
 | --- | --- | --- |
 | Hosted zone | created (`zone.create`) or existing (`zone.zone_id`) | Root Override, required |
 | Zone `Name` tag | `<name_prefix>-r53-public`, `service = r53` | Module Fixed |
-| Viewer records | A and AAAA alias to the distribution, CloudFront zone `Z2FDTNDATAQYW2` | Module Fixed (AWS fixed value) |
+| Viewer records | A by default, AAAA only with `ipv6_enabled = true`, CloudFront zone `Z2FDTNDATAQYW2` | Module Fixed (AWS fixed value) |
 | Target health evaluation | false | Module Fixed (CloudFront alias targets do not support it) |
 | ACM validation | CNAME, TTL 300, deduplicated by name, no overwrite | Module Fixed |
 | CAA | `0 issue` for amazon.com, amazontrust.com, awstrust.com, amazonaws.com | Module Default; empty list disables it |
@@ -23,7 +23,7 @@ been planned, applied or verified against AWS.
 - `zone`: exactly one of `create` and `zone_id`. The domain is lowercase with no
   trailing dot.
 - `cloudfront_aliases`: names must lie inside `zone.domain`, and the target must be a
-  `*.cloudfront.net` domain.
+  literal distribution hostname under `cloudfront.net`.
 - `acm_validation_records`: CNAME only. Pass the certificate owner's
   `domain_validation_options`.
 - `query_log_group_arn`: a same-account log group in us-east-1, under `/aws/route53/`.
@@ -35,6 +35,7 @@ been planned, applied or verified against AWS.
 - `zone_id`
 - `name_servers`: delegated by the operator from the parent domain.
 - `alias_fqdns`
+- `api_origin_alias_fqdns`: actual Regional custom domain record FQDNs by key.
 - `validation_record_fqdns`: for `aws_acm_certificate_validation` in the root that owns
   the certificate.
 - `dnssec_ds_record`: published in the parent zone by the operator.
@@ -45,3 +46,21 @@ been planned, applied or verified against AWS.
 - The KMS key policy for DNSSEC (`dnssec-route53.amazonaws.com`) belongs to the KMS root.
 - The query log group resource policy (`route53.amazonaws.com`) belongs to the
   observability root.
+
+## Alias and validation constraints (08C-1)
+
+Viewer and origin maps default to empty. Each name must be canonical
+lowercase, unique across both maps, and at or below the zone apex.
+Viewer keys retain -a and conditional -aaaa suffixes. The module default
+for ipv6_enabled is false and Edge fixes it false. Any existing AAAA
+transition needs separate State impact review.
+
+`api_origin_aliases` supplies name, regional_domain_name and regional_zone_id
+from the scoped API projection. The IPv4 A alias uses the exact Regional
+execute-api target and its supplied zone with target health evaluation off.
+The caller must establish provenance. No public backend record is created.
+ACM CNAME names must lie strictly below the zone and avoid both alias sets.
+One trailing dot is optional. Shared names require identical targets after
+case and trailing-dot normalization. Conflicts are rejected. Validation DNS
+alone cannot establish issuance. DNSSEC key policy (O-27), delegation and
+query logging permissions remain gated.

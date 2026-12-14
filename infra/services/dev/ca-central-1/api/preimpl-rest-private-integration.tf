@@ -22,17 +22,39 @@
 variable "rest_private_integration" {
   description = "REST private integration inputs (platform root private_ingress and network outputs, certificates, WAF). null creates nothing."
   type = object({
-    vpc_link_subnets       = map(object({ id = string, az_id = string }))
-    vpc_link_client_sg_id  = string
-    nlb_arn                = string
+    # DUMMY / EXTERNAL INPUT: producer projections require independent B10 binding.
+    network_ref = object({
+      interface_version = number
+      scope = object({project=string,environment=string,partition=string,account_id=string,region=string})
+      vpc_id = string
+      private_subnet_ids = map(string)
+      public_subnet_ids = map(string)
+      subnet_az_ids = object({private=map(string)})
+    })
+    private_ingress_ref = object({
+      interface_version = number
+      scope = object({environment=string,partition=string,account_id=string,region=string})
+      vpc_id = string
+      nlb_arn = string
+      vpc_link_client_security_group_id = string
+      private_subnet_ids = map(string)
+      backend_target_port = number
+    })
+    vpc_link_subnet_keys = set(string)
+    key_ref = object({keys=map(object({key_arn=string,alias_name=string}))})
+    waf_ref = optional(object({
+      scope=object({project=string,environment=string,partition=string,account_id=string,region=string})
+      regional_waf_acl_arn=string
+    }))
     backend_hostname       = string
     client_certificate_arn = string
-    log_kms_key_arn        = string
-    regional_waf_acl_arn   = optional(string)
     origin_domain = optional(object({
       domain_name                            = string
       certificate_arn                        = string
-      truststore_uri                         = string
+      storage_ref = object({
+        scope   = object({ project = string, environment = string, partition = string, account_id = string, region = string })
+        buckets = map(object({ bucket_name = string, bucket_arn = string }))
+      })
       truststore_version                     = string
       ownership_verification_certificate_arn = optional(string)
     }))
@@ -44,9 +66,85 @@ variable "rest_private_integration" {
     condition     = var.rest_private_integration == null
     error_message = "M2a draft only. rest_private_integration must remain null pending authorization."
   }
+  validation {
+    condition = var.rest_private_integration == null ? true : try(
+      local.rest_network.interface_version == 2 && local.rest_network.scope == local.rest_expected_scope &&
+      local.rest_ingress.interface_version == 1 && local.rest_ingress.scope == local.rest_legacy_scope &&
+      local.rest_ingress.vpc_id == local.rest_network.vpc_id &&
+      can(regex("^vpc-([0-9a-f]{8}|[0-9a-f]{17})$", local.rest_network.vpc_id)) &&
+      local.rest_ingress.backend_target_port == 8443 &&
+      can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", local.rest_ingress.vpc_link_client_security_group_id)) &&
+      can(regex("^arn:aws:elasticloadbalancing:ca-central-1:${var.aws_account_id}:loadbalancer/net/[a-zA-Z0-9]([a-zA-Z0-9-]{0,30}[a-zA-Z0-9])?/[0-9a-f]{16}$", local.rest_ingress.nlb_arn)) &&
+      alltrue([for key, id in local.rest_ingress.private_subnet_ids :
+        local.rest_network.private_subnet_ids[key] == id && can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", id))
+      ]) &&
+      alltrue([for id in concat(values(local.rest_network.private_subnet_ids), values(local.rest_network.public_subnet_ids)) :
+        can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", id))
+      ]), false
+    )
+    error_message = "Network v2 and private ingress v1 must match scope, VPC and private subnet identities with a scoped NLB, client SG and target port 8443."
+  }
+
+  validation {
+    condition = var.rest_private_integration == null ? true : try(
+      length(var.rest_private_integration.vpc_link_subnet_keys) >= 2 &&
+      length(distinct([for k in var.rest_private_integration.vpc_link_subnet_keys : local.rest_network.private_subnet_ids[k]])) == length(var.rest_private_integration.vpc_link_subnet_keys) &&
+      length(distinct([for k in var.rest_private_integration.vpc_link_subnet_keys : local.rest_network.subnet_az_ids.private[k]])) == length(var.rest_private_integration.vpc_link_subnet_keys) &&
+      alltrue([for k in var.rest_private_integration.vpc_link_subnet_keys :
+        !contains(values(local.rest_network.public_subnet_ids), local.rest_network.private_subnet_ids[k]) &&
+        contains(local.vpc_link_v2_az_ids["ca-central-1"], local.rest_network.subnet_az_ids.private[k])
+      ]), false
+    )
+    error_message = "Select distinct private-only network keys with distinct subnet IDs and supported observed VPC Link AZ IDs."
+  }
+
+  validation {
+    condition = var.rest_private_integration == null ? true : try(
+      toset(keys(var.rest_private_integration.key_ref.keys)) == toset(["logs", "data", "ops", "security", "backup", "eks-secrets"]) &&
+      length(distinct([for key in var.rest_private_integration.key_ref.keys : key.key_arn])) == 6 &&
+      alltrue([for domain, key in var.rest_private_integration.key_ref.keys :
+        can(regex("^arn:aws:kms:ca-central-1:${var.aws_account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", key.key_arn)) &&
+        key.alias_name == "alias/${var.project}-${local.environment}-kms-${domain}"
+      ]), false
+    )
+    error_message = "Supply six distinct same-scope CMK ARNs with the exact project and environment domain aliases."
+  }
+
+  validation {
+    condition = var.rest_private_integration == null ? true : try(
+      var.rest_private_integration.waf_ref == null ? var.rest_private_integration.origin_domain == null : (
+        var.rest_private_integration.waf_ref.scope == local.rest_expected_scope &&
+        can(regex("^arn:aws:wafv2:ca-central-1:${var.aws_account_id}:regional/webacl/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.rest_private_integration.waf_ref.regional_waf_acl_arn))
+      ), false
+    )
+    error_message = "A custom origin requires a same-scope Regional WAF reference. Only a stage-only candidate may omit it."
+  }
+
+  validation {
+    condition = var.rest_private_integration == null ? true : var.rest_private_integration.origin_domain == null ? true : try(
+      var.rest_private_integration.origin_domain.storage_ref.scope == local.rest_expected_scope &&
+      can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", local.rest_truststore.bucket_name)) &&
+      !can(regex("(^xn--|^sthree-|^amzn-s3-demo-|[.][.]|[.]-|-[.]|^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$|-s3alias$|--ol-s3$|[.]mrap$|--x-s3$|--table-s3$)", local.rest_truststore.bucket_name)) &&
+      local.rest_truststore.bucket_arn == "arn:aws:s3:::${local.rest_truststore.bucket_name}" &&
+      !can(regex("-(audit|data-raw|delivery-failures)$", local.rest_truststore.bucket_name)) &&
+      alltrue([for purpose, b in var.rest_private_integration.origin_domain.storage_ref.buckets :
+        b.bucket_name != local.rest_truststore.bucket_name && b.bucket_arn != local.rest_truststore.bucket_arn
+        if contains(["audit", "data-raw", "delivery-failures"], purpose)
+      ]) &&
+      can(regex("^[^[:space:]*?]+$", var.rest_private_integration.origin_domain.truststore_version)) &&
+      !contains(["null", "latest"], lower(var.rest_private_integration.origin_domain.truststore_version)), false
+    )
+    error_message = "Use the same-scope mtls-truststore bucket name and ARN with an explicit immutable object version."
+  }
 }
 
 locals {
+  rest_legacy_scope   = { environment = local.environment, partition = "aws", account_id = var.aws_account_id, region = "ca-central-1" }
+  rest_expected_scope = merge(local.rest_legacy_scope, { project = var.project })
+  rest_network        = try(var.rest_private_integration.network_ref, null)
+  rest_ingress        = try(var.rest_private_integration.private_ingress_ref, null)
+  rest_truststore     = try(var.rest_private_integration.origin_domain.storage_ref.buckets["mtls-truststore"], null)
+
   # Design matrix (pass 10). Throttling is per stage and per account Region quota
   # (10,000 rps account default); DEV is kept low to bound cost and abuse, PROD leaves
   # headroom under the account quota. Log retention follows the observability policy
@@ -59,7 +157,7 @@ locals {
   rest_private_row = local.rest_private_matrix[local.environment]
 
   # AWS published VPC link V2 AZ IDs (apigateway-vpc-links-v2.html, checked 2026-12-12).
-  # ca-central-1d (cac1-az4) is not listed, so the link uses the a/b subnets only.
+  # Select by observed zone ID. Account-specific zone letters are not interchangeable.
   vpc_link_v2_az_ids = { "ca-central-1" = ["cac1-az1", "cac1-az2"] }
 
   # Default scope tiers. <identifier> is the Cognito resource server identifier.
@@ -90,12 +188,17 @@ module "rest_private_integration" {
     approved_custom_scopes = module.api_gateway_rest.rest_core.approved_custom_scopes
   }
   vpc_link = {
-    subnets            = each.value.vpc_link_subnets
-    security_group_ids = [each.value.vpc_link_client_sg_id]
+    subnets = {
+      for k in each.value.vpc_link_subnet_keys : k => {
+        id    = each.value.network_ref.private_subnet_ids[k]
+        az_id = each.value.network_ref.subnet_az_ids.private[k]
+      }
+    }
+    security_group_ids = [each.value.private_ingress_ref.vpc_link_client_security_group_id]
     supported_az_ids   = local.vpc_link_v2_az_ids["ca-central-1"]
   }
   backend = {
-    nlb_arn                = each.value.nlb_arn
+    nlb_arn                = each.value.private_ingress_ref.nlb_arn
     hostname               = each.value.backend_hostname
     client_certificate_arn = each.value.client_certificate_arn
   }
@@ -105,10 +208,17 @@ module "rest_private_integration" {
     throttling_rate_limit  = local.rest_private_row.rate
     throttling_burst_limit = local.rest_private_row.burst
     log_retention_days     = local.rest_private_row.log_days
-    log_kms_key_arn        = each.value.log_kms_key_arn
+    log_kms_key_arn        = each.value.key_ref.keys["logs"].key_arn
   }
-  regional_waf_acl_arn = each.value.regional_waf_acl_arn
-  origin_domain        = each.value.origin_domain
+  regional_waf_acl_arn = try(each.value.waf_ref.regional_waf_acl_arn, null)
+  origin_domain = each.value.origin_domain == null ? null : {
+    domain_name                            = each.value.origin_domain.domain_name
+    certificate_arn                        = each.value.origin_domain.certificate_arn
+    ownership_verification_certificate_arn = each.value.origin_domain.ownership_verification_certificate_arn
+    truststore_uri                         = "s3://${each.value.origin_domain.storage_ref.buckets["mtls-truststore"].bucket_name}/truststore.pem"
+    truststore_version                     = each.value.origin_domain.truststore_version
+    base_path                              = ""
+  }
   tags                 = var.tags
 }
 
@@ -121,4 +231,16 @@ output "rest_private_integration" {
     route_contract       = m.route_contract
     backend_requirements = m.backend_requirements
   } }
+}
+
+output "api_reference_candidate" {
+  description = "Unpublished API metadata for future scoped binding. No activation or receipt."
+  value = {
+    schema_version = 1
+    status         = "BLOCKED"
+    scope          = local.rest_expected_scope
+    payload        = try(module.rest_private_integration["this"].api_reference_payload, null)
+    stage_arn      = try(module.rest_private_integration["this"].stage.arn, null)
+    origin         = try(module.rest_private_integration["this"].origin_domain, null)
+  }
 }

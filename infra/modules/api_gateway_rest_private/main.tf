@@ -14,7 +14,7 @@
 # 1. CloudFront -> API Gateway: origin mTLS against the versioned truststore (domain).
 # 2. API Gateway -> Istio gateway: API Gateway verifies the gateway server certificate
 #    (public CA list, hostname = backend.hostname, insecure_skip_verification = false)
-#    and presents the stage client certificate when the gateway requests one.
+#    and must present the stage client certificate (O-10 remains unverified).
 # 3. Istio gateway -> pods: mesh mTLS (PeerAuthentication STRICT, istiod CA).
 #
 # Owned here: VPC link, route resources, methods, integrations, deployment, stage,
@@ -47,10 +47,8 @@ locals {
     }
   }]...)
 
-  # Identity forwarded to the backend from the validated access token. The backend can
-  # trust these headers only because the gateway accepts connections from API Gateway
-  # alone (VPC Link SG -> NLB -> mTLS client certificate). It still validates the
-  # forwarded Authorization header and enforces tenant membership itself.
+  # Authorizer mappings require end-to-end verification. The application must
+  # validate the forwarded token and enforce tenant and resource access itself.
   identity_headers = {
     "integration.request.header.X-Authenticated-Subject" = "context.authorizer.claims.sub"
     "integration.request.header.X-Authenticated-Client"  = "context.authorizer.claims.client_id"
@@ -75,7 +73,7 @@ resource "aws_apigatewayv2_vpc_link" "this" {
       error_message = "Each path and method may appear in one route only."
     }
     precondition {
-      condition     = alltrue([for r in values(var.routes) : contains(var.rest_core.approved_custom_scopes, r.scope)])
+      condition     = alltrue([for r in values(var.routes) : try(can(regex("^[^[:space:]]+$", r.scope)) && contains(var.rest_core.approved_custom_scopes, r.scope), false)])
       error_message = "Every route scope must be one of the approved custom scopes of the Cognito resource server."
     }
     precondition {
@@ -140,7 +138,11 @@ resource "aws_api_gateway_deployment" "this" {
   # the backend identity produces a new deployment snapshot.
   triggers = {
     redeployment = sha1(jsonencode({
-      methods  = local.methods
+      rest_api_id                = var.rest_core.rest_api_id
+      authorizer_id              = var.rest_core.authorizer_id
+      resource_ids               = { for key, method in aws_api_gateway_method.this : key => method.resource_id }
+      insecure_skip_verification = false
+      methods                    = local.methods
       backend  = { nlb = var.backend.nlb_arn, host = var.backend.hostname, timeout = var.backend.timeout_milliseconds }
       link     = aws_apigatewayv2_vpc_link.this.id
       identity = local.identity_headers

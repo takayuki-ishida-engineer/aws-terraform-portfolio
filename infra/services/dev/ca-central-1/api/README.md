@@ -10,8 +10,10 @@ COGNITO_USER_POOLS, Authorization header identity source and module-owned
 Name/service tags. Root Override: name_prefix `<project>-dev` (giving
 `<project>-dev-apigw-rest`), expected dev/aws/ca-central-1/account scope, actual
 authentication contract and caller tags. Module Default: tags={} only.
-No Method, path Resource, Integration, Deployment/Stage, VPC Link, Backend or Custom
-Domain exists here; no invoke path or runtime token enforcement is demonstrated.
+Historical Core-only state: the Core module contained no Method, path Resource,
+Integration, Deployment/Stage, VPC Link, Backend or Custom Domain. The separate
+private integration candidate now exists in source and remains null-gated.
+No invoke path or runtime token enforcement is demonstrated.
 Emulator Lifecycle NOT_TESTED; namespace isolation environment BLOCKED. P0-01–04,
 P1-02 and NP-2B/NP-3 remain OPEN for their dependent scopes. serverless-api is unchanged.
 See [REST module](../../../../modules/api_gateway_rest/README.md) for tests and limits.
@@ -88,3 +90,62 @@ approval, cumulative actual JPY10,000 limit and complete verified removal within
 72 hours; ACTIVE pool deletion protection needs explicit source/plan review before
 teardown. The Secrets Manager recovery blocker remains unresolved. No STG/PROD Root,
 API deployment or Google activation is authorized by this source.
+
+## Regional REST candidate (08C-1)
+
+M2a still requires `rest_private_integration = null`. The HTTP API/Lambda
+route remains independent. DUMMY / EXTERNAL INPUT metadata requires
+independent B10 binding. The root accepts the following projections:
+
+- `network_ref` from network_v2 and `private_ingress_ref` from platform v1
+  share a VPC and matching private IDs. The legacy scope omits project.
+  `vpc_link_subnet_keys` selects distinct private-only IDs across cac1-az1
+  and cac1-az2 by observed AZ ID. Use the single ingress client SG and
+  internal NLB TCP 443 to IP TCP 8443 without NAT or IGW.
+- `key_ref` requires six distinct domain CMKs and exact aliases. Stage
+  logging uses logs. DEV's AWS-managed default remains incompatible.
+- `waf_ref` is required with an origin. `origin_domain.storage_ref`
+  supplies only the mtls-truststore purpose for the derived truststore.pem
+  URI. The object upload and pinned version require independent evidence.
+
+`api_reference_candidate` projects the unchanged api-ref v1 payload shape,
+stage ARN and origin metadata with scope and BLOCKED status. It grants no
+activation. The committed read approval cannot authorize the full default
+read/write/admin matrix. Admin is absent. Require explicitly reconciled
+routes and scopes without dropping methods or adding authority. Applications
+must validate forwarded tokens and tenant/resource access independently
+of viewer headers. CORS cannot bypass method authorization.
+
+### DNS and ownership order
+
+One DNS owner first handles zone delegation and ACM validation with an
+empty viewer list. Issue certificates separately. Bind network, ingress,
+logs CMK and versioned truststore before the API stage and Regional custom
+domain. Publish its A alias before CloudFront uses that origin. Bind the
+distribution and global WAF before publishing viewer aliases. The custom
+domain remains the origin Host/SNI. The Regional alias target is never a
+viewer invocation URL. The default execute-api endpoint stays disabled.
+
+Edge owns ACL creation. API owns the actual Regional stage association.
+Keep the edge producer's `regional_rest_stage_arn` empty for this route.
+The historical synthetic association must never share the stage. B09/B10
+must bind selection, provenance and exclusive ownership across these steps.
+The separate JSON integration fixture cannot own the actual HCL stage.
+
+Viewer TLS, CloudFront origin mTLS, backend TLS MUTUAL and STRICT mesh mTLS
+have independent trust boundaries. AWS documents origin mTLS for API Gateway.
+The custom domain must request and validate the client certificate. B08F/B11
+must establish issuance, rotation, clientAuth EKU, chain, CA exclusivity,
+hostnames and versioned PEM access including S3 and KMS permissions.
+Imported or private-CA server certificates require ownership verification.
+No private material enters Terraform. O-10 remains open because stage
+client certificate presentation over VPC Link V2 is unverified. A missing
+certificate must fail the handshake. No weaker transport or public fallback.
+
+B08C-2 retains compute, registry, artifact and zonal group work. B08F owns
+certificate and account logging prerequisites. B08G retains DNSSEC and DNS
+logging decisions (O-27). O-06 remains closed to activation. B11 must assess
+least privilege, sensitive log fields, actual forwarding, path prefixes,
+link reachability and target health. B12 covers typed inputs, alias conflicts,
+scope rejection, fixtures and writer separation. No current runtime evidence
+or overall completion is asserted.

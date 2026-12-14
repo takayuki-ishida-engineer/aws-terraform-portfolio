@@ -48,19 +48,46 @@ variable "zone" {
 }
 
 variable "cloudfront_aliases" {
-  description = "Viewer names (inside zone.domain) aliased to the CloudFront distribution with A and AAAA alias records. DNS only: Route 53 is not on the request path."
+  description = "Distinct viewer aliases with A records and optional AAAA for IPv6-enabled distributions."
   type = map(object({
     name                = string
     distribution_domain = string
+    ipv6_enabled        = optional(bool, false)
   }))
   default = {}
   validation {
-    condition     = alltrue([for k, a in var.cloudfront_aliases : can(regex("\\.cloudfront\\.net$", a.distribution_domain))])
-    error_message = "distribution_domain must be the distribution's *.cloudfront.net domain name."
+    condition = try(
+      length(distinct([for a in var.cloudfront_aliases : a.name])) == length(var.cloudfront_aliases) &&
+      alltrue([for a in var.cloudfront_aliases :
+        length(a.name) <= 253 && can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$", a.name)) &&
+        (a.name == var.zone.domain || endswith(a.name, ".${var.zone.domain}")) &&
+        can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.]cloudfront[.]net$", a.distribution_domain))
+      ]), false
+    )
+    error_message = "Use unique lowercase viewer names within the zone and exact CloudFront distribution hostnames."
   }
+}
+
+variable "api_origin_aliases" {
+  description = "Regional custom domain aliases from API producer metadata."
+  type = map(object({
+    name                 = string
+    regional_domain_name = string
+    regional_zone_id     = string
+  }))
+  default = {}
   validation {
-    condition     = alltrue([for k, a in var.cloudfront_aliases : a.name == var.zone.domain || endswith(a.name, ".${var.zone.domain}")])
-    error_message = "Every alias name must be inside zone.domain."
+    condition = try(
+      length(distinct([for a in var.api_origin_aliases : a.name])) == length(var.api_origin_aliases) &&
+      alltrue([for a in var.api_origin_aliases :
+        length(a.name) <= 253 && can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$", a.name)) &&
+        (a.name == var.zone.domain || endswith(a.name, ".${var.zone.domain}")) &&
+        !contains([for viewer in var.cloudfront_aliases : viewer.name], a.name) &&
+        can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.]execute-api[.]${var.expected_scope.region}[.]amazonaws[.]com$", a.regional_domain_name)) &&
+        can(regex("^Z[0-9A-Z]{1,31}$", a.regional_zone_id))
+      ]), false
+    )
+    error_message = "Use unique in-zone origin names separate from viewers, exact Regional API targets and their hosted zone IDs."
   }
 }
 
@@ -75,6 +102,23 @@ variable "acm_validation_records" {
   validation {
     condition     = alltrue([for r in var.acm_validation_records : r.type == "CNAME"])
     error_message = "ACM DNS validation uses CNAME records."
+  }
+  validation {
+    condition = try(alltrue([for r in var.acm_validation_records :
+      length(trimsuffix(r.name, ".")) <= 253 && length(trimsuffix(r.value, ".")) <= 253 &&
+      can(regex("^(([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?|_[a-z0-9]([a-z0-9-]{0,60}[a-z0-9])?)[.])+[a-z]{2,63}[.]?$", r.name)) &&
+      can(regex("^(([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?|_[a-z0-9]([a-z0-9-]{0,60}[a-z0-9])?)[.])+[a-z]{2,63}[.]?$", lower(r.value))) &&
+      endswith(trimsuffix(r.name, "."), ".${var.zone.domain}") &&
+      !contains([for a in var.cloudfront_aliases : a.name], trimsuffix(r.name, ".")) &&
+      !contains([for a in var.api_origin_aliases : a.name], trimsuffix(r.name, "."))
+    ]), false)
+    error_message = "ACM CNAMEs require lowercase names below the zone, distinct from aliases, and valid DNS targets."
+  }
+  validation {
+    condition = try(alltrue([for records in values(local.validation) :
+      length(distinct([for r in records : lower(trimsuffix(r.value, "."))])) == 1
+    ]), false)
+    error_message = "Certificates sharing a normalized validation name must agree on its CNAME target."
   }
 }
 

@@ -48,12 +48,12 @@ variable "vpc_link" {
     supported_az_ids   = set(string)
   })
   validation {
-    condition     = length(var.vpc_link.subnets) >= 2 && length(distinct([for s in values(var.vpc_link.subnets) : s.az_id])) >= 2 && alltrue([for s in values(var.vpc_link.subnets) : can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", s.id)) && contains(var.vpc_link.supported_az_ids, s.az_id)])
+    condition     = length(var.vpc_link.subnets) >= 2 && length(distinct([for s in values(var.vpc_link.subnets) : s.id])) == length(var.vpc_link.subnets) && length(distinct([for s in values(var.vpc_link.subnets) : s.az_id])) == length(var.vpc_link.subnets) && alltrue([for s in values(var.vpc_link.subnets) : can(regex("^subnet-([0-9a-f]{8}|[0-9a-f]{17})$", s.id)) && contains(var.vpc_link.supported_az_ids, s.az_id)])
     error_message = "VPC Link V2 needs private subnets in at least two distinct supported AZ IDs."
   }
   validation {
-    condition     = length(var.vpc_link.security_group_ids) >= 1 && alltrue([for sg in var.vpc_link.security_group_ids : can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", sg))])
-    error_message = "At least one explicit security group (the VPC Link client group) is required."
+    condition     = length(var.vpc_link.security_group_ids) == 1 && alltrue([for sg in var.vpc_link.security_group_ids : can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", sg))])
+    error_message = "Exactly one dedicated security group (the VPC Link client group) is required."
   }
 }
 
@@ -67,7 +67,7 @@ variable "backend" {
     backend certificate against it and against its supported public CA list, so the
     gateway server certificate must chain to a public CA and carry this name.
     client_certificate_arn is the ACM certificate (imported, or ACM-managed from AWS
-    Private CA) that the stage presents when the Istio gateway requests a client
+    Private CA) configured for the stage to present when the Istio gateway requests a client
     certificate (TLS MUTUAL, caCertCredentialName and SPKI pins in kubernetes/tools).
   EOT
   type = object({
@@ -77,7 +77,7 @@ variable "backend" {
     timeout_milliseconds   = optional(number, 29000)
   })
   validation {
-    condition     = can(regex("^arn:aws:elasticloadbalancing:[a-z0-9-]+:[0-9]{12}:loadbalancer/net/[a-zA-Z0-9-]+/[0-9a-f]{16}$", var.backend.nlb_arn))
+    condition     = can(regex("^arn:aws:elasticloadbalancing:${var.expected_scope.region}:${var.expected_scope.account_id}:loadbalancer/net/[a-zA-Z0-9]([a-zA-Z0-9-]{0,30}[a-zA-Z0-9])?/[0-9a-f]{16}$", var.backend.nlb_arn))
     error_message = "backend.nlb_arn must be a Network Load Balancer ARN (not a listener or target group)."
   }
   validation {
@@ -87,7 +87,7 @@ variable "backend" {
   validation {
     # An ACM certificate ARN; an AWS Private CA certificate ARN (acm-pca) is not accepted
     # by the stage and must be imported into ACM first (rest-api-acm-client-certificates).
-    condition     = can(regex("^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]{36}$", var.backend.client_certificate_arn))
+    condition     = can(regex("^arn:aws:acm:${var.expected_scope.region}:${var.expected_scope.account_id}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.backend.client_certificate_arn))
     error_message = "backend.client_certificate_arn must be an ACM certificate ARN in this account and Region."
   }
   validation {
@@ -130,17 +130,17 @@ variable "stage" {
     xray_tracing_enabled   = optional(bool, true)
   })
   validation {
-    condition     = can(regex("^[a-z][a-z0-9_]{0,63}$", var.stage.name)) && var.stage.throttling_rate_limit > 0 && var.stage.throttling_burst_limit > 0 && contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.stage.log_retention_days) && can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$", var.stage.log_kms_key_arn))
+    condition     = can(regex("^[a-z][a-z0-9_]{0,63}$", var.stage.name)) && var.stage.throttling_rate_limit > 0 && var.stage.throttling_burst_limit > 0 && contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.stage.log_retention_days) && can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.stage.log_kms_key_arn))
     error_message = "Stage needs a lowercase name, positive throttling limits, a CloudWatch Logs retention value and a KMS key ARN for the access log group."
   }
 }
 
 variable "regional_waf_acl_arn" {
-  description = "Regional WAF web ACL (waf_web_acl, REGIONAL scope) associated with the stage. null: no association (the CloudFront WAF still applies at the edge)."
+  description = "Regional WAF web ACL (waf_web_acl, REGIONAL scope) associated with the stage. Required for every origin domain. Only a stage without an origin may omit it."
   type        = string
   default     = null
   validation {
-    condition     = var.regional_waf_acl_arn == null || can(regex("^arn:aws:wafv2:[a-z0-9-]+:[0-9]{12}:regional/webacl/[A-Za-z0-9_-]+/[0-9a-f-]{36}$", var.regional_waf_acl_arn))
+    condition     = var.regional_waf_acl_arn == null || can(regex("^arn:aws:wafv2:${var.expected_scope.region}:${var.expected_scope.account_id}:regional/webacl/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.regional_waf_acl_arn))
     error_message = "regional_waf_acl_arn must be a REGIONAL WAFv2 web ACL ARN."
   }
 }
@@ -166,8 +166,19 @@ variable "origin_domain" {
   })
   default = null
   validation {
-    condition     = var.origin_domain == null || (can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$", var.origin_domain.domain_name)) && can(regex("^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]{36}$", var.origin_domain.certificate_arn)) && can(regex("^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/.+[.]pem$", var.origin_domain.truststore_uri)) && length(var.origin_domain.truststore_version) > 0)
-    error_message = "origin_domain needs a DNS name, a Regional ACM certificate ARN, an s3:// truststore PEM URI and its object version."
+    condition = var.origin_domain == null ? true : try(
+      var.regional_waf_acl_arn != null &&
+      length(var.origin_domain.domain_name) <= 253 &&
+      can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$", var.origin_domain.domain_name)) &&
+      can(regex("^arn:aws:acm:${var.expected_scope.region}:${var.expected_scope.account_id}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.origin_domain.certificate_arn)) &&
+      (var.origin_domain.ownership_verification_certificate_arn == null ? true :
+        can(regex("^arn:aws:acm:${var.expected_scope.region}:${var.expected_scope.account_id}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.origin_domain.ownership_verification_certificate_arn))) &&
+      can(regex("^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/[^[:space:]*?]+[.]pem$", var.origin_domain.truststore_uri)) &&
+      !can(regex("(^xn--|^sthree-|^amzn-s3-demo-|[.][.]|[.]-|-[.]|^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$|-s3alias$|--ol-s3$|[.]mrap$|--x-s3$|--table-s3$)", split("/", var.origin_domain.truststore_uri)[2])) &&
+      can(regex("^[^[:space:]*?]+$", var.origin_domain.truststore_version)) &&
+      !contains(["latest", "null"], lower(var.origin_domain.truststore_version)), false
+    )
+    error_message = "An origin requires Regional WAF, exact same-scope ACM references and a version-pinned S3 PEM truststore."
   }
 }
 

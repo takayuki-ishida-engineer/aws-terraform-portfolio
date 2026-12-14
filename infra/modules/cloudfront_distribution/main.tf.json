@@ -26,6 +26,7 @@
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "enabled": false,
+        "is_ipv6_enabled": false,
         "aliases": "${[each.value.viewer_domain]}",
         "origin": {
           "domain_name": "${each.value.origin_domain}",
@@ -131,6 +132,21 @@
     },
     "distribution_id": {
       "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].id, null)}"
+    },
+    "distribution_domain_name": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].domain_name, null)}"
+    },
+    "distribution_hosted_zone_id": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].hosted_zone_id, null)}"
+    },
+    "distribution_ipv6_enabled": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].is_ipv6_enabled, null)}"
+    },
+    "viewer_aliases": {
+      "value": "${try(sort(tolist(aws_cloudfront_distribution.this[\"candidate\"].aliases)), [])}"
+    },
+    "origin_domain_name": {
+      "value": "${try(var.configuration.origin_domain, null)}"
     }
   }
 }
