@@ -29,6 +29,24 @@
           "error_message": "Delivery requires a 2012-10-17 logs policy with an array of statement objects and no reserved B08B2 Sid."
         }
       ]
+    },
+    "service_s3_access": {
+      "type": "object({scope=object({project=string,environment=string,partition=string,account_id=string,region=string}),bindings=map(object({role_key=string,role_arn=string,purpose=string,access=string,prefixes=optional(set(string),[]),object_keys=optional(set(string),[])}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.service_s3_access == null}",
+          "error_message": "M2a blocks service S3 key policy activation."
+        },
+        {
+          "condition": "${var.service_s3_access == null ? true : try( var.service_s3_access.scope == var.scope && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\", \"stg\", \"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\", var.scope.project)) && var.configuration.kms_mode == \"customer_managed\" && toset(keys(var.configuration.policies_by_domain)) == toset([\"data\",\"logs\",\"ops\",\"security\",\"backup\",\"eks-secrets\"]) && alltrue([for policy in values(var.configuration.policies_by_domain) : can(jsondecode(policy))]) && length(var.service_s3_access.bindings) > 0 && length(var.service_s3_access.bindings) <= 64 && alltrue([for id, b in var.service_s3_access.bindings : id == join(\"/\", [b.role_key,b.purpose,b.access]) && contains(local.service_s3_matrix[b.role_key], join(\"/\", [b.purpose,b.access])) && b.role_arn == format(\"arn:aws:iam::%s:role/%s-%s-role-%s\", var.scope.account_id, var.scope.project, var.scope.environment, replace(b.role_key,\"_\",\"-\")) && (b.purpose == \"data-artifacts\" ? length(b.prefixes) == 0 && length(b.object_keys) > 0 && alltrue([for o in b.object_keys : length(o) <= 1024 && can(regex(\"^[A-Za-z0-9_-][A-Za-z0-9._/-]*$\", o)) && !strcontains(o, \"//\") && !can(regex(\"(^|/)[.][.]?(/|$)\", o))]) : length(b.object_keys) == 0 && length(b.prefixes) > 0 && alltrue([for p in b.prefixes : can(regex(\"^[a-z0-9][a-z0-9/_=-]{0,199}/$\", p)) && !strcontains(p, \"//\") && alltrue([for other in values(var.service_s3_access.bindings) : other.role_key != b.role_key || other.purpose != b.purpose || alltrue([for q in other.prefixes : (p == q && other.access == b.access) || !startswith(p,q)])])])) && (b.role_key != \"firehose_msk_destination\" || length(b.prefixes) == 2) ]) && length([for b in values(var.service_s3_access.bindings) : b if b.role_key == \"firehose_msk_destination\"]) <= 1 && alltrue([for k in keys(local.service_s3_matrix) : length(flatten([for b in values(var.service_s3_access.bindings) : tolist(b.prefixes) if b.role_key == k])) <= 32 && length(flatten([for b in values(var.service_s3_access.bindings) : tolist(b.object_keys) if b.role_key == k])) <= 32 ]), false)}",
+          "error_message": "Require a scoped six-key CMK configuration and deterministic role, purpose and access bindings with bounded literal S3 targets."
+        },
+        {
+          "condition": "${var.service_s3_access == null ? true : try(local.service_s3_base.Version == \"2012-10-17\" && startswith(jsonencode(local.service_s3_base.Statement), \"[\") && alltrue([for s in local.service_s3_base.Statement : can(keys(s)) && !startswith(try(s.Sid, \"\"), \"B08F3\")]) && length(distinct(local.service_s3_sids)) == length(local.service_s3_sids) && local.service_s3_policy != null && length(local.service_s3_encoded) * 3 / 4 - length(regexall(\"=\",local.service_s3_encoded)) <= 32768, false)}",
+          "error_message": "Require a 2012-10-17 data policy with statement objects, unique nonempty Sids outside B08F3 and a composed policy within 32768 bytes."
+        }
+      ]
     }
   },
   "locals": {
@@ -52,14 +70,21 @@
     "storage_failure_group": "${[for i, route in local.storage_routes : { Sid = \"B08B2Group${i}\", Effect = \"Allow\", Principal = { Service = local.storage_services.logs }, Action = [\"kms:Encrypt\",\"kms:Decrypt\",\"kms:ReEncrypt*\",\"kms:GenerateDataKey*\",\"kms:Describe*\"], Resource = \"*\", Condition = { ArnEquals = { \"kms:EncryptionContext:aws:logs:arn\" = route.group } } }]}",
     "storage_failure_logging": "${[for i, route in local.storage_routes : { Sid = \"B08B2LogCrypto${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:Encrypt\",\"kms:Decrypt\",\"kms:ReEncrypt*\",\"kms:GenerateDataKey*\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.delivery_role, \"kms:EncryptionContext:aws:logs:arn\" = route.group }, StringEquals = { \"kms:ViaService\" = local.storage_services.logs } } }]}",
     "storage_failure_describe": "${[for i, route in local.storage_routes : { Sid = \"B08B2LogDescribe${i}\", Effect = \"Allow\", Principal = { AWS = local.storage_account_root }, Action = [\"kms:DescribeKey\"], Resource = \"*\", Condition = { ArnEquals = { \"aws:PrincipalArn\" = route.delivery_role }, StringEquals = { \"kms:ViaService\" = local.storage_services.logs } } }]}",
-    "storage_delivery_statements": "${concat(local.storage_trail_generate, local.storage_trail_describe, local.storage_trail_decrypt, local.storage_config, local.storage_failure_s3, local.storage_failure_stream, local.storage_failure_caller, local.storage_failure_group, local.storage_failure_logging, local.storage_failure_describe)}"
+    "storage_delivery_statements": "${concat(local.storage_trail_generate, local.storage_trail_describe, local.storage_trail_decrypt, local.storage_config, local.storage_failure_s3, local.storage_failure_stream, local.storage_failure_caller, local.storage_failure_group, local.storage_failure_logging, local.storage_failure_describe)}",
+    "service_s3_matrix": "${{ msk_connect              = [\"data-raw/write\", \"data-processed/write\", \"data-artifacts/read\"], flink_application        = [\"data-raw/write\", \"data-processed/write\", \"data-artifacts/read\"], firehose_msk_destination = [\"data-raw/write\", \"data-processed/write\"], emr_serverless           = [\"data-raw/read\", \"data-processed/read\", \"data-processed/write\", \"data-artifacts/read\"], glue_data_quality        = [\"data-raw/read\", \"data-processed/read\"] }}",
+    "service_s3_plan": "${var.service_s3_access == null ? {} : { for id, b in var.service_s3_access.bindings : id => merge(b, { bucket_arn = format(\"arn:aws:s3:::%s-%s-s3-%s\",var.scope.project,var.scope.environment,b.purpose), prefixes = sort(tolist(b.prefixes)), object_keys = sort(tolist(b.object_keys)) }) }}",
+    "service_s3_statements": "${[for i, id in keys(local.service_s3_plan) : { Sid = format(\"B08F3ServiceS3%d\",i), Effect = \"Allow\", Resource = \"*\", Principal = { AWS = format(\"arn:aws:iam::%s:root\", var.scope.account_id) }, Action = local.service_s3_plan[id].access == \"read\" ? [\"kms:Decrypt\"] : [\"kms:Decrypt\",\"kms:GenerateDataKey\"], Condition = { ArnEquals = { \"aws:PrincipalArn\" = local.service_s3_plan[id].role_arn }, StringEquals = { \"kms:ViaService\" = format(\"s3.%s.amazonaws.com\", var.scope.region) }, StringLike = { \"kms:EncryptionContext:aws:s3:arn\" = sort(distinct(concat( [local.service_s3_plan[id].bucket_arn], [for p in local.service_s3_plan[id].prefixes : format(\"%s/%s*\",local.service_s3_plan[id].bucket_arn,p)], [for o in local.service_s3_plan[id].object_keys : format(\"%s/%s\",local.service_s3_plan[id].bucket_arn,o)] ))) } } }]}",
+    "service_s3_base": "${var.service_s3_access == null ? null : try(jsondecode(var.configuration.policies_by_domain[\"data\"]), null)}",
+    "service_s3_sids": "${try(compact([for s in local.service_s3_base.Statement : try(s.Sid, \"\")]), [])}",
+    "service_s3_policy": "${length(local.service_s3_statements) == 0 ? null : try(jsonencode(merge(local.service_s3_base, { Statement = concat(local.service_s3_base.Statement, local.service_s3_statements) })), null)}",
+    "service_s3_encoded": "${try(base64encode(local.service_s3_policy), \"\")}"
   },
   "resource": {
     "aws_kms_key": {
       "domain": {
         "for_each": "${var.configuration == null ? {} : (var.configuration.kms_mode == \"customer_managed\" ? var.configuration.policies_by_domain : {})}",
         "description": "${format(\"Portfolio %s\", each.key)}",
-        "policy": "${each.key == \"logs\" && length(local.storage_delivery_statements) > 0 ? jsonencode(merge(jsondecode(each.value), { Statement = concat(jsondecode(each.value).Statement, local.storage_delivery_statements) })) : each.value}",
+        "policy": "${each.key == \"data\" && length(local.service_s3_statements) > 0 ? local.service_s3_policy : (each.key == \"logs\" && length(local.storage_delivery_statements) > 0 ? jsonencode(merge(jsondecode(each.value), { Statement = concat(jsondecode(each.value).Statement, local.storage_delivery_statements) })) : each.value)}",
         "enable_key_rotation": true,
         "deletion_window_in_days": 30,
         "customer_master_key_spec": "SYMMETRIC_DEFAULT",
@@ -99,6 +124,18 @@
         "scope": "${var.scope}",
         "activation_permitted": false,
         "logs": "${try(var.configuration.kms_mode == \"customer_managed\" && contains(keys(var.configuration.policies_by_domain), \"logs\"), false) ? { key_arn = aws_kms_key.domain[\"logs\"].arn, alias_name = aws_kms_alias.domain[\"logs\"].name, trail_arns = local.storage_trails, config_source_arns = local.storage_config_sources } : null}"
+      }
+    },
+    "service_s3_key_policy_candidate": {
+      "value": {
+        "schema_version": 1,
+        "status": "BLOCKED",
+        "scope": "${var.scope}",
+        "activation_permitted": false,
+        "data_key_arn": "${try(aws_kms_key.domain[\"data\"].arn,null)}",
+        "bindings": "${var.service_s3_access == null ? null : local.service_s3_plan}",
+        "statements_sha256": "${var.service_s3_access == null ? null : sha256(jsonencode(local.service_s3_statements))}",
+        "composed_policy_sha256": "${try(sha256(local.service_s3_policy), null)}"
       }
     }
   }

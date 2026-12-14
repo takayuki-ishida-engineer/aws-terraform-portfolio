@@ -91,7 +91,8 @@
     },
     "candidate_resources": {
       "value": {
-        "org_guardrail_policies": "${module.org_guardrail_policies}"
+        "org_guardrail_policies": "${module.org_guardrail_policies}",
+        "service_identities": "${local.service_identity_reference_candidate}"
       }
     },
     "draft_identity_center_inventory": {

@@ -14,6 +14,20 @@
         "condition": "${var.configuration == null}",
         "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
       }
+    },
+    "service_s3_access": {
+      "type": "object({scope=object({project=string,environment=string,partition=string,account_id=string,region=string}),bindings=map(object({role_key=string,role_arn=string,purpose=string,access=string,prefixes=optional(set(string),[]),object_keys=optional(set(string),[])}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.service_s3_access == null}",
+          "error_message": "M2a blocks service S3 key policy activation."
+        },
+        {
+          "condition": "${var.service_s3_access == null ? true : try( var.service_s3_access.scope == var.scope && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\", \"stg\", \"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\", var.scope.project)) && var.configuration.kms_key.kms_mode == \"customer_managed\" && toset(keys(var.configuration.kms_key.policies_by_domain)) == toset([\"data\",\"logs\",\"ops\",\"security\",\"backup\",\"eks-secrets\"]) && alltrue([for policy in values(var.configuration.kms_key.policies_by_domain) : can(jsondecode(policy))]) && length(var.service_s3_access.bindings) > 0 && length(var.service_s3_access.bindings) <= 64 && alltrue([for id, b in var.service_s3_access.bindings : id == join(\"/\", [b.role_key,b.purpose,b.access]) && contains(local.service_s3_matrix[b.role_key], join(\"/\", [b.purpose,b.access])) && b.role_arn == format(\"arn:aws:iam::%s:role/%s-%s-role-%s\", var.scope.account_id, var.scope.project, var.scope.environment, replace(b.role_key,\"_\",\"-\")) && (b.purpose == \"data-artifacts\" ? length(b.prefixes) == 0 && length(b.object_keys) > 0 && alltrue([for o in b.object_keys : length(o) <= 1024 && can(regex(\"^[A-Za-z0-9_-][A-Za-z0-9._/-]*$\", o)) && !strcontains(o, \"//\") && !can(regex(\"(^|/)[.][.]?(/|$)\", o))]) : length(b.object_keys) == 0 && length(b.prefixes) > 0 && alltrue([for p in b.prefixes : can(regex(\"^[a-z0-9][a-z0-9/_=-]{0,199}/$\", p)) && !strcontains(p, \"//\") && alltrue([for other in values(var.service_s3_access.bindings) : other.role_key != b.role_key || other.purpose != b.purpose || alltrue([for q in other.prefixes : (p == q && other.access == b.access) || !startswith(p,q)])])])) && (b.role_key != \"firehose_msk_destination\" || length(b.prefixes) == 2) ]) && length([for b in values(var.service_s3_access.bindings) : b if b.role_key == \"firehose_msk_destination\"]) <= 1 && alltrue([for k in keys(local.service_s3_matrix) : length(flatten([for b in values(var.service_s3_access.bindings) : tolist(b.prefixes) if b.role_key == k])) <= 32 && length(flatten([for b in values(var.service_s3_access.bindings) : tolist(b.object_keys) if b.role_key == k])) <= 32 ]), false)}",
+          "error_message": "Require a scoped six-key CMK configuration and deterministic role, purpose and access bindings with bounded literal S3 targets."
+        }
+      ]
     }
   },
   "provider": {
@@ -30,7 +44,8 @@
     }
   },
   "locals": {
-    "state_key_candidate": "${format(\"%s/%s/%s/kms/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+    "state_key_candidate": "${format(\"%s/%s/%s/kms/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}",
+    "service_s3_matrix": "${{ msk_connect              = [\"data-raw/write\", \"data-processed/write\", \"data-artifacts/read\"], flink_application        = [\"data-raw/write\", \"data-processed/write\", \"data-artifacts/read\"], firehose_msk_destination = [\"data-raw/write\", \"data-processed/write\"], emr_serverless           = [\"data-raw/read\", \"data-processed/read\", \"data-processed/write\", \"data-artifacts/read\"], glue_data_quality        = [\"data-raw/read\", \"data-processed/read\"] }}"
   },
   "module": {
     "context": {
@@ -40,7 +55,8 @@
     "kms_key": {
       "source": "../../../../modules/kms_key",
       "scope": "${module.context.scope}",
-      "configuration": "${try(var.configuration.kms_key, null)}"
+      "configuration": "${try(var.configuration.kms_key, null)}",
+      "service_s3_access": "${var.service_s3_access}"
     }
   },
   "output": {

@@ -59,3 +59,9 @@ logs key ARN and alias when present and the configured B08B2 CloudTrail and
 Config source lists. These lists do not establish effective permissions or
 policy readback. The existing six domains, policies and AWS-managed default
 are unchanged. B09 must reconcile the CMK-only audit path before activation.
+
+## Batch 08F-3 — Planned S3 use of the data key
+
+The separate service_s3_access candidate defaults to null and rejects activation independently at root and child. Key selection, defaults, administrators, recovery, grants and existing logs delivery remain unchanged. Only the existing data key writer composes selected S3 use. Account delegation requires the exact planned Access role ARN, regional S3 service and expected bucket or object context. No other owner acquires key policy authority.
+
+B10 must match the plan to actual role, bucket, key and approved prefix or version scope, prevent role-name reuse and verify the boundary. Direct storage principals require existing roles. Bucket Keys can reduce encryption context to the bucket ARN, so IAM and storage policies must enforce object restrictions. Candidate digests describe submitted expressions only. Effective policy readback and native service permissions, grants and encryption contexts for logs, databases, streaming, search, MWAA, EKS, backup and service endpoints remain BLOCKED pending separate decisions and B11 evidence.

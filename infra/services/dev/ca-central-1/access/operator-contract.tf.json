@@ -38,6 +38,27 @@
           "design_status": "OPEN_EVIDENCE",
           "bound": false,
           "status": "BLOCKED"
+        },
+        "service_identity_design": {
+          "design_type": "service_identity_design",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.service_identity_design != null}",
+          "status": "${var.service_identity_design == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "service_identity_boundary_reference": {
+          "design_type": "service_identity_boundary_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.service_identity_boundary_reference != null}",
+          "status": "${var.service_identity_boundary_reference == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "service_permission_design": {
+          "design_type": "service_permission_design",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "bound": "${var.service_permission_design != null}",
+          "status": "${var.service_permission_design == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
         }
       }
     }
