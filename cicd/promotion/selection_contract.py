@@ -388,10 +388,56 @@ def _blocked():
     return dict(status="BLOCKED", activation_permitted=False, reason="OPERATION_OBSERVATION_REQUIRED")
 
 
+_OBSERVATION_FIELDS = frozenset((
+    "context_bytes", "context_digest", "envelopes", "producer_snapshot_bytes",
+    "consumer_commit", "consumer_tree", "operation_approval_ref", "operation_evidence_refs", "observed_inputs",
+))
+_PROFILE_FIELDS = frozenset(("profile_bytes", "profile_approval_ref", "profile_evidence_refs"))
+_ROOT_CAPABILITIES = MappingProxyType({
+    "registry": "core", "platform-addons": "core", "observability": "automated_operations",
+    "data-warehouse": "data_platform",
+})
+
+
+def _profile_required():
+    return dict(status="BLOCKED", activation_permitted=False, reason="SELECTION_PROFILE_OBSERVATION_REQUIRED")
+
+
+def _profile_refs(obs):
+    exact(obs, _OBSERVATION_FIELDS | _PROFILE_FIELDS)
+    raw, approval, evidence = obs["profile_bytes"], obs["profile_approval_ref"], obs["profile_evidence_refs"]
+    check(type(raw) is bytes and 0 < len(raw) <= MAX_JSON and type(evidence) is list and 1 <= len(evidence) <= 128)
+    refs = [approval, *evidence]
+    check(all(type(r) is str and 0 < len(r) <= 128 and r.isprintable() for r in refs)
+          and len(set(refs)) == len(refs))
+    return set(refs)
+
+
+def _profile_scope(profile, edges, operation, engine):
+    phases = set(profile["selected_phases"])
+    check("technology-selection:resolved" in phases and "technology-selection" in profile["roots_selected"])
+    for edge in edges:
+        phase = _PHASES[edge]
+        root = phase.split(":")[0]
+        row = profile["edges"][edge]
+        check(root in profile["roots_selected"] and phase in phases
+              and row["status"] == "REQUIRED_SELECTED" and row["predicate_status"] == "TRUE")
+        if root in _ROOT_CAPABILITIES:
+            check(profile["capabilities"][_ROOT_CAPABILITIES[root]] is True)
+    if operation == "flux-tenancy":
+        check("platform-addons:protected-bootstrap" in phases)
+    if operation in _RENDER:
+        check("platform-addons:workloads" in phases)
+        argo = profile["edges"]["E060"]
+        if operation == "argo-render":
+            check("platform-addons:argo-ready" in phases and argo["status"] == "REQUIRED_SELECTED"
+                  and argo["predicate_status"] == "TRUE")
+        if engine == "flux_cd":
+            check(argo["status"] == "NOT_SELECTED" and argo["predicate_status"] == "FALSE")
+
+
 def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges, projection):
-    exact(obs, ("context_bytes", "context_digest", "envelopes", "producer_snapshot_bytes",
-                "consumer_commit", "consumer_tree", "operation_approval_ref", "operation_evidence_refs",
-                "observed_inputs"))
+    profile_refs = _profile_refs(obs)
     check(isinstance(now, datetime) and now.utcoffset() is not None)
     raw, anchor = obs["context_bytes"], obs["context_digest"]
     _hex(anchor)
@@ -406,6 +452,7 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
     check(type(evidence) is list and 0 < len(evidence) <= 128
           and all(type(ref) is str and 0 < len(ref) <= 128 and ref.isprintable() for ref in [approval, *evidence])
           and len(set(evidence)) == len(evidence))
+    check(profile_refs.isdisjoint([approval, *evidence]))
     binder = _binder()
     _, context = binder._anchored(raw, anchor)
     retrieved = binder.instant(context["retrieved_at"])
@@ -425,6 +472,7 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
               and result["edge"] == edge and _canonical(result["payload"]) == _canonical(reference)
               and result["payload_sha256"] == payload)
         parsed = binder._strict(envelope, 4_000_000)
+        check(profile_refs.isdisjoint([parsed["approval_ref"], *parsed["evidence_refs"]]))
         check(parsed["approval_ref"] != approval and set(evidence).isdisjoint(parsed["evidence_refs"]))
         current = dict(producer_commit=result["source_commit"], producer_tree=result["source_tree"],
                        state_identity=result["state_identity"])
@@ -438,7 +486,24 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
         check((inputs["build_commit"], inputs["build_tree"]) == (commit, tree))
     if operation == "argo-render":
         check(inputs["revision"] == commit)
-    subject = dict(kind="selection-operation-offline-v1", operation=operation, app=app, purpose=purpose,
+    # Rebind raw evidence for the first edge. All operation edges above must
+    # independently agree on the same selection and producer generation.
+    first = edges[0]
+    profile = binder.bind_selection_profile(
+        expected_scope=scope, edge_id=first, envelope_bytes=envelopes[first],
+        producer_snapshot_bytes=snapshot, context_bytes=raw, context_digest=anchor,
+        profile_bytes=obs["profile_bytes"], profile_approval_ref=obs["profile_approval_ref"],
+        profile_evidence_refs=obs["profile_evidence_refs"], consumer_commit=commit, consumer_tree=tree, now=now)
+    if profile["status"] == "BLOCKED":
+        return _profile_required()
+    check(profile["status"] == "PROFILE_BOUND_OFFLINE" and profile["activation_permitted"] is False
+          and profile["selection_payload_sha256"] == payload and profile["consumer_commit"] == commit
+          and profile["consumer_tree"] == tree)
+    _hex(profile["profile_binding_sha256"])
+    _hex(profile["profile_sha256"])
+    _profile_scope(profile, edges, operation, projection["gitops"])
+    subject = dict(kind="selection-operation-offline-v2", operation=operation, app=app, purpose=purpose,
+                   profile_binding_sha256=profile["profile_binding_sha256"], profile_sha256=profile["profile_sha256"],
                    scope=scope, edges=edges, selection_payload_sha256=payload, consumer_commit=commit,
                    consumer_tree=tree, inputs_sha256=binder.digest(inputs), **generation)
     approved = context["approvals"][approval]
@@ -452,7 +517,8 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
     for record in records:
         check(record["scope"] == scope and _canonical(record["subject"]) == _canonical(subject)
               and binder.instant(record["expires_at"]) > now)
-    blockers = {"B10_OPERATION_AUTHORIZATION_PENDING", "Q3_ACTIVATION_PENDING"}
+    blockers = {"B10_OPERATION_AUTHORIZATION_PENDING", "Q3_ACTIVATION_PENDING",
+                "B10_DEPENDENT_INTERFACE_BINDING_PENDING"}
     if app is not None:
         blockers.update(projection["blockers"])
         blockers.discard("B10_TRUSTED_SELECTION_PENDING")
@@ -461,7 +527,9 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
         blockers.update(("M2A_PENDING", "O23_ROUTE_CONTEXT_REQUIRED"))
     if operation == "image-deploy":
         blockers.add("DIRECT_HELM_REFUSED")
+    blockers.update(profile["blockers"])
     return dict(status="SELECTION_BOUND_OFFLINE", activation_permitted=False, operation=operation, app=app,
+                profile_binding_sha256=profile["profile_binding_sha256"], profile_sha256=profile["profile_sha256"],
                 purpose=purpose, edges=edges, selection_payload_sha256=payload, consumer_commit=commit,
                 consumer_tree=tree, blockers=sorted(blockers))
 
@@ -477,8 +545,11 @@ def inspect_operation(reference, *, expected_scope, operation, app=None, purpose
         if operation_inputs is None:
             return _blocked()
         _validate_inputs(operation_inputs, reference, expected_scope, operation, app, purpose)
-        if observation is None or now is None or expected_scope["environment"] != "dev":
-            return _blocked()
+        if observation is None or (type(observation) is dict and set(observation) == _OBSERVATION_FIELDS):
+            return _profile_required()
+        if now is None or expected_scope["environment"] != "dev":
+            _profile_refs(observation)
+            return _profile_required()
         return _compare(reference, expected_scope, operation, app, purpose, operation_inputs,
                         observation, now, edges, projection)
     except Exception:

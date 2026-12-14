@@ -597,3 +597,417 @@ def bind_effective_b05(fu, scope, inputs, *, review_bytes, review_sha256, now,
     require(instant(observed["issued_at"]) <= now < instant(observed["expires_at"])
             and observed["unresolved"] == [], "b05-observation-open")
     return profile | {"status":"EFFECTIVE_OFFLINE", "observation_sha256":observation_sha256}
+
+
+# Selected profiles are independent observations. Legacy predicate dispatch and
+# the original three catalog anchors deliberately remain separate.
+_PROFILE_PATHS = ("infra/catalog/capabilities.json", "infra/catalog/profiles/contracts.json")
+_INVENTORY_ONLY = frozenset(("artifactory", "cost-guardrails", "external-services", "storage",
+                             "technology-selection", "vault-config"))
+_PROFILE_SUBJECT = frozenset(("kind", "scope", "profile_id", "profile_raw_sha256", "profile_sha256",
+                              "selection_payload_sha256", "producer_commit", "producer_tree", "state_identity",
+                              "consumer_commit", "consumer_tree", "catalog_anchors"))
+_BRIDGE = {
+    "schema_version": 1,
+    "interface_id": "selection-ref",
+    "interface_version": 1,
+    "authority": "reviewed-scoped-selection-and-independent-profile",
+    "derived_assertions": {
+        "observability.profile": {
+            "selector": "apm",
+            "values": {
+                "cloudwatch_application_signals": "aws_native",
+                "datadog": "datadog",
+                "dynatrace": None,
+                "new_relic": None,
+                "splunk_observability_cloud": None,
+                "splunk_appdynamics": None
+            },
+            "unsupported": "BLOCK_LEGACY_PROFILE"
+        },
+        "observability.amp": {
+            "selector": "metrics_storage",
+            "values": {
+                "amazon_managed_prometheus": True,
+                "self_managed_prometheus": False
+            }
+        },
+        "database.engine": {
+            "selector": "relational_database",
+            "values": {
+                "rds_postgresql": "rds",
+                "aurora_postgresql": "aurora"
+            }
+        }
+    },
+    "independent_flags": [
+        "data.opensearch",
+        "security.network_firewall"
+    ],
+    "selected_predicate_overrides": {
+        "managed_argo": {
+            "edge_id": "E060",
+            "selector": "gitops",
+            "equals": "eks_argocd_capability"
+        }
+    },
+    "activation_permitted": False,
+    "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+}
+
+
+def _profile_blocked(reason):
+    return {"status": "BLOCKED", "activation_permitted": False, "reason": reason}
+
+
+def _profile_catalog(path, anchor):
+    require(type(anchor) is dict and set(anchor) == {"raw_sha256", "canonical_sha256"}
+            and all(type(v) is str and re.fullmatch("[0-9a-f]{64}", v) for v in anchor.values()),
+            "profile-catalog-anchor")
+    with _file(path).open("rb") as stream:
+        raw = stream.read(4_000_001)
+    require(len(raw) <= 4_000_000 and hashlib.sha256(raw).hexdigest() == anchor["raw_sha256"],
+            "profile-catalog-raw")
+    document = _strict(raw, 4_000_000)
+    require(digest(document) == anchor["canonical_sha256"], "profile-catalog-canonical")
+    return document
+
+
+def _enum_member(value, options):
+    return any(type(value) is type(option) and value == option for option in options)
+
+
+def _profile_shape(profile, catalog, capabilities, scope, payload_digest):
+    schema = catalog["selection_profile_v1_schema"]
+    fastjsonschema.compile(schema, use_default=False)(profile)
+    require(type(profile["schema_version"]) is int and profile["schema_version"] == 1
+            and profile["scope"] == scope and profile["selection_payload_sha256"] == payload_digest
+            and profile["profile_id"] not in {item["profile_id"] for item in catalog["profiles"]},
+            "selection-profile-identity")
+    flags = profile["flags"]
+    definitions = schema["properties"]["flags"]["properties"]
+    require(len(flags) == 28 and flags.keys() == definitions.keys() == capabilities["flags"].keys()
+            and all(_enum_member(value, definitions[key]["enum"]) and
+                    (value is not None or key == "observability.profile") for key, value in flags.items()),
+            "selection-profile-flags")
+    groups = profile["capabilities"]
+    require(len(groups) == 8 and set(groups) == set(capabilities["capability_groups"]) - {"rule"}
+            and all(type(v) is bool for v in groups.values()), "selection-profile-capabilities")
+    require(set(catalog["route_catalog_selection"]) == {"stream_to_dag", "stream_to_warehouse"}
+            and set(profile["routes"]) <= catalog["route_catalog_selection"].keys(), "selection-profile-routes")
+
+
+def _profile_inventory(profile, edges, roots, edge_id):
+    enabled = set(profile["roots_selected"])
+    phases = profile["selected_phases"]
+    known = {edge[role] for edge in edges.values() for role in ("producer", "consumer")}
+    require(len(enabled) == len(profile["roots_selected"]) and enabled <= roots.keys()
+            and PRODUCER["root"] in enabled and PRODUCER["phase"] in phases
+            and len(set(phases)) == len(phases) and set(phases) <= known
+            and {phase.split(":")[0] for phase in phases} == enabled
+            and edges[edge_id]["consumer"] in phases, "selection-profile-inventory")
+    for field in ("identity_sources", "root_modes", "backend_modes"):
+        require(set(profile[field]) == enabled, "selection-profile-root-map")
+    for root in enabled:
+        mode = profile["backend_modes"][root]
+        require(profile["root_modes"][root] in ("create", "existing") and mode in roots[root]["backend_modes"],
+                "selection-profile-mode")
+        if root in _INVENTORY_ONLY:
+            require(mode == "LOCAL" and profile["identity_sources"][root] == "existing_input",
+                    "selection-inventory-root")
+    for edge in SELECTION_EDGES:
+        phase = edges[edge]["consumer"]
+        root = phase.split(":")[0]
+        if root in enabled:
+            require(phase in phases and phases.index(PRODUCER["phase"]) < phases.index(phase)
+                    and not any(p.startswith(root + ":") for p in phases[:phases.index(phase)]),
+                    "selection-phase-order")
+
+
+def _legacy_projection(profile, selection, bridge):
+    derived = {}
+    for key, rule in bridge["derived_assertions"].items():
+        value = rule["values"][selection["or"][rule["selector"]]]
+        actual = profile["flags"][key]
+        require(type(actual) is type(value) and actual == value, "selection-profile-flag-mismatch")
+        derived[key] = value
+    return dict(observability_profile=derived["observability.profile"],
+                observability_profile_supported=derived["observability.profile"] is not None,
+                observability_amp=derived["observability.amp"], database_engine=derived["database.engine"])
+
+
+def _profile_constraints(profile, selection, legacy, gates):
+    flags, caps = profile["flags"], profile["capabilities"]
+    roots = set(profile["roots_selected"])
+    strict = profile["security_profile"] == "strict"
+    firewall = flags["security.network_firewall"]
+    blockers = {"Q3_ACTIVATION_PENDING", "B10_PROFILE_ACTIVATION_PENDING", "M2A_PENDING"}
+    if strict:
+        require(firewall and flags["security.macie"] and flags["security.cluster_signature_verification"]
+                and flags["kms_mode"] == "customer_managed", "PV-01")
+    if flags["security.exposure_findings_automation"]:
+        require(flags["security.securityhub_unified"], "PV-02")
+        blockers.add("D10_APPROVAL_PENDING")
+    if flags["edge.origin_mtls"]:
+        require(flags["edge.cloudfront"] and caps["pki"], "PV-03")
+    require(not flags["certificate.origin_mtls_automation"] or flags["edge.origin_mtls"], "PV-04")
+    require(not flags["certificate.p0_03_rotation"] or caps["pki"], "PV-05")
+    if "observability" in roots:
+        if not legacy["observability_profile_supported"]:
+            blockers.add("LEGACY_OBSERVABILITY_PROFILE_UNSUPPORTED")
+        if legacy["observability_profile"] == "datadog":
+            if not firewall:
+                blockers.add("LEGACY_DATADOG_FIREWALL_REQUIRED")
+            if gates.get("B-09") != "CLOSED":
+                blockers.add("B09_PENDING")
+    require(flags["k8s.network_policy_mode"] == "np1" and not flags["k8s.vpc_cni_network_policy"], "PV-07")
+    baseline = "rds" if profile["scope"]["environment"] == "dev" else "aurora"
+    if "database" in roots and legacy["database_engine"] != baseline:
+        blockers.add("DATABASE_ENGINE_TRANSITION_REVIEW_REQUIRED")
+    if flags["api.v7_backend"] == "private_nlb":
+        require(caps["pki"] and "platform" in roots, "PV-09")
+    if flags["api.v7_backend"] == "lambda":
+        require("serverless-api" in roots, "PV-10")
+        blockers.add("EXPLICIT_SERVERLESS_REF_APPROVAL_PENDING")
+    if flags["backup.vault_lock_mode"] == "compliance":
+        require(strict, "PV-11")
+        blockers.add("D13_APPROVAL_PENDING")
+    require(not flags["backup.air_gapped_vault"] or strict, "PV-12")
+    investigations = flags["observability.investigations"]
+    if investigations == "OWNER_DECISION_PENDING":
+        blockers.add("INVESTIGATIONS_OWNER_DECISION_PENDING")
+    elif investigations is True:
+        blockers.add("INVESTIGATIONS_REGION_CAPABILITY_PENDING")
+    require((not flags["data.glue_data_quality"] or caps["data_platform"])
+            and flags["data.opensearch"] is caps["search_analytics"]
+            and flags["compute.ec2_service"] is ("ec2-service" in roots), "PV-14")
+    if flags["edge.cloudfront"]:
+        require(caps["edge"], "PV-15")
+        blockers.add("EDGE_TYPED_REGION_EXCEPTION_PENDING")
+    if flags["ebs_csi_persistence"]:
+        blockers.add("EBS_SCOPE_APPROVAL_PENDING")
+
+    # Potential VPC routes still need independent transport and firewall evidence.
+    choices, optional = selection["or"], selection["optional"]
+    route_roots = {"external-services", "network", "network-protection", "observability", "registry",
+                   "artifactory", "ops-automation", "platform-addons"}
+    if roots & route_roots and (choices["apm"] != "cloudwatch_application_signals"
+            or choices["log_analytics"] in ("splunk", "elastic_stack") or choices["ai_search"] == "elasticsearch"
+            or choices["siem"] != "unselected" or choices["artifact_registry"] == "jfrog_artifactory"
+            or selection["and"]["pagerduty"] or optional["bmc_helix"] or optional["solarwinds_observability"]):
+        blockers.add("O23_ROUTE_CONTEXT_REQUIRED")
+        if not firewall:
+            blockers.add("VPC_FIREWALL_DISABLED_ROUTE_BLOCKED")
+    return blockers
+
+
+def _predicate_status(expression, profile, roots, properties, capabilities, routes):
+    """Evaluate every child, even when a false sibling determines the result."""
+    reasons = set()
+    remaining = 1024
+
+    def pending(reason):
+        reasons.add(reason)
+        return "BLOCKED"
+
+    def truth(value):
+        require(type(value) is bool, "predicate-boolean")
+        return "TRUE" if value else "FALSE"
+
+    def evaluate(node, depth):
+        nonlocal remaining
+        remaining -= 1
+        require(depth <= 32 and remaining >= 0 and type(node) is dict and len(node) == 1, "predicate-grammar")
+        op, arg = next(iter(node.items()))
+        if op == "all":
+            require(type(arg) is list and arg, "predicate-all")
+            statuses = [evaluate(item, depth + 1) for item in arg]
+            if "FALSE" in statuses:
+                return "FALSE"
+            return "BLOCKED" if "BLOCKED" in statuses else "TRUE"
+        if op == "eq":
+            require(type(arg) is list and len(arg) == 2 and type(arg[0]) is str, "predicate-eq")
+            name, expected = arg
+            kind, separator, key = name.partition(":")
+            require(separator and expected is not None, "predicate-key")
+            if kind == "flag":
+                require(key in profile["flags"], "predicate-flag")
+                options = properties["flags"]["properties"][key]["enum"]
+                actual = profile["flags"][key]
+            else:
+                require(kind in ("identity_source", "backend_mode") and key in roots, "predicate-root-field")
+                field = kind + "s"
+                options = properties[field]["additionalProperties"]["enum"]
+                actual = profile[field].get(key)
+            require(_enum_member(expected, options), "predicate-value")
+            if actual is None:
+                return pending("LEGACY_OBSERVABILITY_PROFILE_UNSUPPORTED" if kind == "flag"
+                               else "ROOT_ASSERTION_MISSING")
+            if actual in ("OWNER_DECISION_PENDING", "PENDING", "OPEN", "BLOCKED"):
+                return pending("PROFILE_ASSERTION_PENDING")
+            return truth(type(actual) is type(expected) and actual == expected)
+        require(type(arg) is str, "predicate-atom")
+        if op == "sel":
+            require(arg in roots, "predicate-root")
+            return truth(arg in profile["roots_selected"])
+        if op == "cap":
+            require(arg != "rule" and arg in profile["capabilities"], "predicate-capability")
+            return truth(profile["capabilities"][arg])
+        if op == "route":
+            require(arg in routes, "predicate-route")
+            return pending("TYPED_ROUTE_EVIDENCE_PENDING") if arg in profile["routes"] else "FALSE"
+        if op == "approved":
+            require(arg == "IFC:explicit-serverless-ref", "predicate-approval")
+            return pending("INTERFACE_APPROVAL_PENDING")
+        if op == "key_consumer":
+            matrix = capabilities["key_consumers"]
+            require(arg in roots and arg in matrix and arg != "$comment", "predicate-key-consumer")
+            if arg == "registry":
+                require(matrix[arg].startswith("NEW_PURPOSES_ONLY "), "predicate-registry")
+                reasons.add("REGISTRY_NEW_PURPOSES_ONLY")
+            else:
+                require(matrix[arg] == "OPEN", "predicate-key-contract")
+            return pending("TYPED_KEY_CONSUMER_PENDING")
+        raise BindingError("predicate-operator")
+
+    status = evaluate(expression, 1)
+    return status, sorted(reasons)
+
+
+def _profile_gates(gates):
+    require(type(gates) is list and len(set(gates)) == len(gates)
+            and all(type(g) is str and re.fullmatch(r"B-0[1-9]|V-0[12]|VL-01", g) for g in gates),
+            "predicate-gates")
+    return list(gates)
+
+
+def _dispositions(profile, selection, compiled, context, capabilities, catalog, blockers):
+    edges, _, roots = compiled[:3]
+    path = CATALOG_PATHS[1]
+    dependencies = _profile_catalog(path, context["catalog_anchors"][path])
+    rows, predicates = dependencies["phase_edges"], dependencies["predicates"]
+    require(len(rows) == 106 and set(edges) == {f"E{i:03}" for i in range(1, 107)}
+            and digest({row["edge_id"]: row for row in rows}) == digest(edges)
+            and type(predicates) is dict and len(predicates) == 66, "profile-dependencies")
+    override = capabilities["selection_bridge"]["selected_predicate_overrides"]["managed_argo"]
+    argo = edges[override["edge_id"]]
+    require(argo["required_when"] == "managed_argo" and argo["interface_id"] == "argo-readiness"
+            and argo["producer"] == "platform-addons:argo-ready"
+            and argo["consumer"] == "platform-addons:workloads"
+            and argo["evidence_gate_ids"] == ["V-01", "V-02"]
+            and predicates["managed_argo"]["expr"] == {"sel": "platform-addons"}, "managed-argo-contract")
+    results = {}
+    for name, row in sorted(predicates.items()):
+        status, reasons = _predicate_status(row["expr"], profile, roots,
+                                           catalog["selection_profile_v1_schema"]["properties"],
+                                           capabilities, catalog["route_catalog_selection"])
+        if name == "managed_argo" and selection["or"][override["selector"]] != override["equals"]:
+            status = "FALSE"
+        results[name] = dict(status=status, reasons=reasons, gates=_profile_gates(row["gates"]))
+
+    phases = set(profile["selected_phases"])
+    disposition = {}
+    for eid, edge in sorted(edges.items()):
+        name = edge["required_when"]
+        require(name is None or name in results, "unknown-profile-predicate")
+        condition = "TRUE" if name is None else results[name]["status"]
+        gates = _profile_gates(edge["evidence_gate_ids"])
+        if edge["consumer"] not in phases:
+            status = "INACTIVE_CONSUMER"
+        elif condition == "FALSE":
+            status = "NOT_SELECTED"
+        elif condition == "BLOCKED":
+            status = "BLOCKED_PREDICATE"
+            blockers.add("DEPENDENCY_PREDICATE_PENDING")
+        else:
+            if edge["producer"] not in phases:
+                status = "BLOCKED_MISSING_PRODUCER"
+                blockers.add("DEPENDENCY_PRODUCER_MISSING")
+            else:
+                status = "REQUIRED_SELECTED"
+            if eid not in SELECTION_EDGES:
+                blockers.add("DEPENDENT_INTERFACE_BINDING_PENDING")
+            if any(context["gate_status"].get(gate) != "CLOSED" for gate in gates):
+                blockers.add("DEPENDENCY_EVIDENCE_GATE_PENDING")
+        disposition[eid] = dict(status=status, predicate_status=condition, gates=gates)
+    return results, disposition
+
+
+@_boundary
+def bind_selection_profile(*, expected_scope, edge_id, envelope_bytes, producer_snapshot_bytes,
+                           context_bytes, context_digest, profile_bytes, profile_approval_ref,
+                           profile_evidence_refs, consumer_commit, consumer_tree, now):
+    """Compare an independently acquired profile and selection. No execution or receipt."""
+    require(type(edge_id) is str and edge_id in SELECTION_EDGES, "profile-edge")
+    if any(value is None for value in (envelope_bytes, producer_snapshot_bytes, context_bytes, context_digest,
+                                       profile_bytes, profile_approval_ref, profile_evidence_refs,
+                                       consumer_commit, consumer_tree, now)):
+        return _profile_blocked("profile-observation-missing")
+    require(type(expected_scope) is dict and isinstance(now, datetime) and now.utcoffset() is not None,
+            "profile-scope-clock")
+    if expected_scope.get("environment") in ("stg", "prod"):
+        return _profile_blocked("selection-environment-unregistered")
+    compiled, context = _anchored(context_bytes, context_digest)
+    retrieved = instant(context["retrieved_at"])
+    require(retrieved <= instant(context["now"]) <= now and now - retrieved <= timedelta(minutes=30),
+            "profile-clock")
+    phase = compiled[0][edge_id]["consumer"]
+    binding = bind_edge(edge_id, envelope_bytes, consumer_phase=phase, expected_scope=expected_scope,
+                        context_bytes=context_bytes, context_digest=context_digest, predicate_value=None,
+                        now=now, producer_snapshot_bytes=producer_snapshot_bytes)
+    if binding["status"] == "BLOCKED":
+        return _profile_blocked("selection-binding-blocked")
+    payload = binding["payload"]
+    require(binding["status"] == "READY_OFFLINE" and binding["activation_permitted"] is False
+            and binding["edge"] == edge_id and binding["payload_sha256"] == digest(payload)
+            and payload["scope"] == expected_scope and expected_scope["environment"] == "dev",
+            "profile-selection-binding")
+    require(all(type(value) is str and re.fullmatch("[0-9a-f]{40}", value)
+                for value in (consumer_commit, consumer_tree)), "profile-consumer-source")
+    if consumer_commit not in context["reviewed_commits"] or consumer_commit not in context["reviewed_commit_trees"]:
+        return _profile_blocked("profile-consumer-unreviewed")
+    require(context["reviewed_commit_trees"][consumer_commit] == consumer_tree, "profile-consumer-tree")
+
+    envelope = _strict(envelope_bytes, 4_000_000)
+    require(type(profile_evidence_refs) is list and 1 <= len(profile_evidence_refs) <= 128, "profile-evidence")
+    refs = [profile_approval_ref, *profile_evidence_refs]
+    require(all(type(r) is str and 0 < len(r) <= 128 and r.isprintable() for r in refs)
+            and len(refs) == len(set(refs))
+            and set(refs).isdisjoint([envelope["approval_ref"], *envelope["evidence_refs"]]), "profile-refs")
+    approval = context["approvals"].get(profile_approval_ref)
+    evidence = [context["evidence_catalog"].get(ref) for ref in profile_evidence_refs]
+    if approval is None or any(record is None for record in evidence):
+        return _profile_blocked("profile-record-missing")
+    require(approval["status"] == "APPROVED" and all(record["class"] == "OFFLINE"
+            and record["status"] == "VERIFIED" and re.fullmatch("[0-9a-f]{64}", record["sha256"])
+            for record in evidence), "profile-record-status")
+    subject = approval["subject"]
+    require(type(subject) is dict and set(subject) == _PROFILE_SUBJECT
+            and subject["kind"] == "selection-profile-offline-v1", "profile-subject")
+    for record in (approval, *evidence):
+        require(record["scope"] == expected_scope and instant(record["expires_at"]) > now
+                and digest(record["subject"]) == digest(subject), "profile-record-binding")
+    anchors = subject["catalog_anchors"]
+    require(type(anchors) is dict and set(anchors) == set(_PROFILE_PATHS), "profile-anchors")
+    capabilities, catalog = (_profile_catalog(path, anchors[path]) for path in _PROFILE_PATHS)
+    bridge = capabilities["selection_bridge"]
+    require(digest(bridge) == digest(_BRIDGE), "profile-bridge")
+    profile = _strict(profile_bytes, 131072)
+    _profile_shape(profile, catalog, capabilities, expected_scope, binding["payload_sha256"])
+    expected = dict(kind="selection-profile-offline-v1", scope=expected_scope, profile_id=profile["profile_id"],
+                    profile_raw_sha256=hashlib.sha256(profile_bytes).hexdigest(), profile_sha256=digest(profile),
+                    selection_payload_sha256=binding["payload_sha256"], producer_commit=binding["source_commit"],
+                    producer_tree=binding["source_tree"], state_identity=binding["state_identity"],
+                    consumer_commit=consumer_commit, consumer_tree=consumer_tree, catalog_anchors=anchors)
+    require(digest(expected) == digest(subject), "profile-subject-mismatch")
+    selection = payload["selection"]
+    legacy = _legacy_projection(profile, selection, bridge)
+    _profile_inventory(profile, compiled[0], compiled[2], edge_id)
+    blockers = _profile_constraints(profile, selection, legacy, context["gate_status"])
+    predicates, edges = _dispositions(profile, selection, compiled, context, capabilities, catalog, blockers)
+    return dict(status="PROFILE_BOUND_OFFLINE", activation_permitted=False,
+                profile_binding_sha256=digest(expected), profile_sha256=expected["profile_sha256"],
+                selection_payload_sha256=binding["payload_sha256"], consumer_commit=consumer_commit,
+                consumer_tree=consumer_tree, legacy_projection=legacy, roots_selected=list(profile["roots_selected"]),
+                selected_phases=list(profile["selected_phases"]), capabilities=dict(profile["capabilities"]),
+                predicates=predicates, edges=edges, blockers=sorted(blockers))

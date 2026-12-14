@@ -479,5 +479,52 @@
   },
   "registry_execution": "BLOCKED_B-05_V-01; NEW_PURPOSES_ONLY; NO_LEGACY_AES256_CONVERSION",
   "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
-  "x04_contract": "Per resource encryption/delivery/retention/key owner typed matrix. tfstate SSE-S3 native lockfile 90d; legacy ECR AES256; ALB SSE-S3; Security Lake D-04-EX01 only; strict CMK where supported; no downgrade or auto-reencrypt. Retain old keys for data, snapshots, events. KMS deletion wait 30d design only; approval/audit no TTL; DEV CW 30d and raw/audit 400d; DB 7/14/35 PITR, snapshots 30/90/365 and DDB35 as approved candidate design. Exact identities/conditions before FU, undefined capability blocks."
+  "x04_contract": "Per resource encryption/delivery/retention/key owner typed matrix. tfstate SSE-S3 native lockfile 90d; legacy ECR AES256; ALB SSE-S3; Security Lake D-04-EX01 only; strict CMK where supported; no downgrade or auto-reencrypt. Retain old keys for data, snapshots, events. KMS deletion wait 30d design only; approval/audit no TTL; DEV CW 30d and raw/audit 400d; DB 7/14/35 PITR, snapshots 30/90/365 and DDB35 as approved candidate design. Exact identities/conditions before FU, undefined capability blocks.",
+  "selection_bridge": {
+    "schema_version": 1,
+    "interface_id": "selection-ref",
+    "interface_version": 1,
+    "authority": "reviewed-scoped-selection-and-independent-profile",
+    "derived_assertions": {
+      "observability.profile": {
+        "selector": "apm",
+        "values": {
+          "cloudwatch_application_signals": "aws_native",
+          "datadog": "datadog",
+          "dynatrace": null,
+          "new_relic": null,
+          "splunk_observability_cloud": null,
+          "splunk_appdynamics": null
+        },
+        "unsupported": "BLOCK_LEGACY_PROFILE"
+      },
+      "observability.amp": {
+        "selector": "metrics_storage",
+        "values": {
+          "amazon_managed_prometheus": true,
+          "self_managed_prometheus": false
+        }
+      },
+      "database.engine": {
+        "selector": "relational_database",
+        "values": {
+          "rds_postgresql": "rds",
+          "aurora_postgresql": "aurora"
+        }
+      }
+    },
+    "independent_flags": [
+      "data.opensearch",
+      "security.network_firewall"
+    ],
+    "selected_predicate_overrides": {
+      "managed_argo": {
+        "edge_id": "E060",
+        "selector": "gitops",
+        "equals": "eks_argocd_capability"
+      }
+    },
+    "activation_permitted": false,
+    "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+  }
 }

@@ -2092,5 +2092,553 @@
       "rule": "ebs_csi_persistence => explicit scope approval ref",
       "source": "OD-R07"
     }
-  ]
+  ],
+  "selection_profile_v1_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "const": 1
+      },
+      "profile_id": {
+        "pattern": "^[A-Za-z0-9-]{1,40}$",
+        "type": "string"
+      },
+      "scope": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "dev",
+              "stg",
+              "prod"
+            ]
+          },
+          "partition": {
+            "const": "aws"
+          },
+          "project": {
+            "not": {
+              "pattern": "aws|amazon|cognito"
+            },
+            "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+            "type": "string"
+          },
+          "region": {
+            "type": "string",
+            "const": "ca-central-1"
+          }
+        },
+        "required": [
+          "project",
+          "environment",
+          "partition",
+          "account_id",
+          "region"
+        ],
+        "type": "object"
+      },
+      "selection_payload_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "security_profile": {
+        "enum": [
+          "baseline",
+          "strict"
+        ]
+      },
+      "roots_selected": {
+        "items": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service",
+            "artifactory",
+            "cost-guardrails",
+            "external-services",
+            "storage",
+            "technology-selection",
+            "vault-config"
+          ]
+        },
+        "type": "array",
+        "uniqueItems": true,
+        "minItems": 1
+      },
+      "capabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "automated_operations": {
+            "type": "boolean"
+          },
+          "core": {
+            "type": "boolean"
+          },
+          "data_platform": {
+            "type": "boolean"
+          },
+          "edge": {
+            "type": "boolean"
+          },
+          "pki": {
+            "type": "boolean"
+          },
+          "search_analytics": {
+            "type": "boolean"
+          },
+          "security_baseline": {
+            "type": "boolean"
+          },
+          "streaming_platform": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "core",
+          "security_baseline",
+          "automated_operations",
+          "data_platform",
+          "streaming_platform",
+          "pki",
+          "edge",
+          "search_analytics"
+        ],
+        "type": "object"
+      },
+      "flags": {
+        "additionalProperties": false,
+        "properties": {
+          "api.v7_backend": {
+            "enum": [
+              "none",
+              "private_nlb",
+              "lambda"
+            ]
+          },
+          "backup.air_gapped_vault": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "backup.vault_lock_mode": {
+            "enum": [
+              "governance",
+              "compliance"
+            ]
+          },
+          "certificate.origin_mtls_automation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "certificate.p0_02_exportable_public": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "certificate.p0_03_rotation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "compute.ec2_service": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "data.glue_data_quality": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "data.opensearch": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "database.backup_mode": {
+            "enum": [
+              "continuous",
+              "native"
+            ]
+          },
+          "database.engine": {
+            "enum": [
+              "rds",
+              "aurora"
+            ]
+          },
+          "ebs_csi_persistence": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "edge.cloudfront": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "edge.origin_mtls": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "k8s.network_policy_mode": {
+            "enum": [
+              "np1",
+              "np2b"
+            ]
+          },
+          "k8s.vpc_cni_network_policy": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "kms_mode": {
+            "enum": [
+              "aws_managed",
+              "customer_managed"
+            ]
+          },
+          "observability.amp": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "observability.investigations": {
+            "enum": [
+              true,
+              false,
+              "OWNER_DECISION_PENDING"
+            ]
+          },
+          "observability.profile": {
+            "enum": [
+              "aws_native",
+              "datadog",
+              null
+            ]
+          },
+          "observability.scheduled_queries": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "observability.synthetics": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.cluster_signature_verification": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.exposure_findings_automation": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.macie": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.network_firewall": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.securityhub_unified": {
+            "enum": [
+              true,
+              false
+            ]
+          },
+          "security.waf_bot_control": {
+            "enum": [
+              true,
+              false
+            ]
+          }
+        },
+        "required": [
+          "api.v7_backend",
+          "backup.air_gapped_vault",
+          "backup.vault_lock_mode",
+          "certificate.origin_mtls_automation",
+          "certificate.p0_02_exportable_public",
+          "certificate.p0_03_rotation",
+          "compute.ec2_service",
+          "data.glue_data_quality",
+          "data.opensearch",
+          "database.backup_mode",
+          "database.engine",
+          "ebs_csi_persistence",
+          "edge.cloudfront",
+          "edge.origin_mtls",
+          "k8s.network_policy_mode",
+          "k8s.vpc_cni_network_policy",
+          "kms_mode",
+          "observability.amp",
+          "observability.investigations",
+          "observability.profile",
+          "observability.scheduled_queries",
+          "observability.synthetics",
+          "security.cluster_signature_verification",
+          "security.exposure_findings_automation",
+          "security.macie",
+          "security.network_firewall",
+          "security.securityhub_unified",
+          "security.waf_bot_control"
+        ],
+        "type": "object"
+      },
+      "identity_sources": {
+        "additionalProperties": {
+          "enum": [
+            "existing_input",
+            "access_root"
+          ]
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service",
+            "artifactory",
+            "cost-guardrails",
+            "external-services",
+            "storage",
+            "technology-selection",
+            "vault-config"
+          ]
+        },
+        "type": "object"
+      },
+      "backend_modes": {
+        "additionalProperties": {
+          "enum": [
+            "LOCAL",
+            "S3"
+          ]
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service",
+            "artifactory",
+            "cost-guardrails",
+            "external-services",
+            "storage",
+            "technology-selection",
+            "vault-config"
+          ]
+        },
+        "type": "object"
+      },
+      "root_modes": {
+        "additionalProperties": {
+          "enum": [
+            "create",
+            "existing",
+            "disabled"
+          ]
+        },
+        "propertyNames": {
+          "enum": [
+            "tfstate",
+            "network",
+            "platform",
+            "api",
+            "serverless-api",
+            "registry",
+            "developer-access",
+            "kms",
+            "access",
+            "security-baseline",
+            "network-protection",
+            "edge",
+            "database",
+            "observability",
+            "ops-automation",
+            "backup",
+            "data-streaming",
+            "data-warehouse",
+            "platform-addons",
+            "ec2-service",
+            "artifactory",
+            "cost-guardrails",
+            "external-services",
+            "storage",
+            "technology-selection",
+            "vault-config"
+          ]
+        },
+        "type": "object"
+      },
+      "selected_phases": {
+        "items": {
+          "enum": [
+            "access:base",
+            "api:backend-ready",
+            "api:base",
+            "backup:association",
+            "backup:vault",
+            "data-streaming:base",
+            "data-streaming:delivery",
+            "data-warehouse:base",
+            "data-warehouse:dag",
+            "data-warehouse:mwaa-ready",
+            "database:protected",
+            "database:resource",
+            "developer-access:base",
+            "ec2-service:base",
+            "edge:base",
+            "edge:origin-ready",
+            "kms:base",
+            "network-protection:dns",
+            "network-protection:firewall",
+            "network-protection:ready",
+            "network:base",
+            "network:protected-routes",
+            "network:ready",
+            "observability:base",
+            "observability:signals",
+            "ops-automation:base",
+            "ops-automation:dispatch",
+            "platform-addons:argo-ready",
+            "platform-addons:prerequisites",
+            "platform-addons:protected-bootstrap",
+            "platform-addons:workloads",
+            "platform:base",
+            "registry:base",
+            "security-baseline:base",
+            "security-baseline:certificate-ready",
+            "serverless-api:base",
+            "tfstate:bootstrap",
+            "technology-selection:resolved",
+            "artifactory:selection-bound",
+            "data-streaming:selection-bound",
+            "data-warehouse:selection-bound",
+            "database:selection-bound",
+            "external-services:selection-bound",
+            "network-protection:selection-bound",
+            "network:selection-bound",
+            "observability:selection-bound",
+            "ops-automation:selection-bound",
+            "platform-addons:selection-bound",
+            "platform:selection-bound",
+            "registry:selection-bound",
+            "security-baseline:selection-bound",
+            "vault-config:selection-bound"
+          ]
+        },
+        "type": "array",
+        "uniqueItems": true,
+        "minItems": 1
+      },
+      "routes": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "stream_to_dag",
+            "stream_to_warehouse"
+          ]
+        },
+        "uniqueItems": true
+      }
+    },
+    "required": [
+      "schema_version",
+      "profile_id",
+      "scope",
+      "selection_payload_sha256",
+      "security_profile",
+      "roots_selected",
+      "capabilities",
+      "flags",
+      "identity_sources",
+      "backend_modes",
+      "root_modes",
+      "selected_phases",
+      "routes"
+    ],
+    "type": "object"
+  }
 }
