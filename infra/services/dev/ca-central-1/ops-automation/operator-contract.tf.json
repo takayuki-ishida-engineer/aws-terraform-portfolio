@@ -43,6 +43,83 @@
           "bound": true,
           "status": "DESIGN_FIXED",
           "value": 900
+        },
+        "operations_design": {
+          "design_type": "design",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_design != null}",
+          "status": "${var.operations_design != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_key_ref": {
+          "design_type": "key_ref",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_key_ref != null}",
+          "status": "${var.operations_key_ref != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_identity_ref": {
+          "design_type": "identity_ref",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_identity_ref != null}",
+          "status": "${var.operations_identity_ref != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_external_roles": {
+          "design_type": "external_roles",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_external_roles != null}",
+          "status": "${var.operations_external_roles != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_schedule_reference": {
+          "design_type": "schedule_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_schedule_reference != null}",
+          "status": "${var.operations_schedule_reference != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_ec2_reference": {
+          "design_type": "ec2_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_ec2_reference != null}",
+          "status": "${var.operations_ec2_reference != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_database_reference": {
+          "design_type": "database_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_database_reference != null}",
+          "status": "${var.operations_database_reference != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_approval_reference": {
+          "design_type": "approval_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_approval_reference != null}",
+          "status": "${var.operations_approval_reference != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_event_source_reference": {
+          "design_type": "event_source_reference",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${var.operations_event_source_reference != null}",
+          "status": "${var.operations_event_source_reference != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_backup_inventory": {
+          "design_type": "backup_inventory",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${length(local.operations_inventory) > 0}",
+          "status": "${length(local.operations_inventory) > 0 ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
+        },
+        "operations_policy_store": {
+          "design_type": "policy_store",
+          "design_status": "BLOCKED_PENDING_INDEPENDENT_EVIDENCE",
+          "activation": "BLOCKED",
+          "bound": "${local.operations_resources.policy_workflow.policy_store != null}",
+          "status": "${local.operations_resources.policy_workflow.policy_store != null ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}"
         }
       }
     }

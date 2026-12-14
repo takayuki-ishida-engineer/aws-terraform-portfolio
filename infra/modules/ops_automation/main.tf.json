@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.application_name == \"fixture-dev-policy\" && var.configuration.workflow_name == \"\" && var.configuration.state_machine_role_arn == \"\" && var.configuration.state_machine_definition == \"\")}",
         "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({policy_store=optional(object({application_name=string,environment_name=string,profile_name=string})),readback_workflow=optional(object({name=string,role_arn=string,definition=string,definition_sha256=string}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a blocks prepared operations."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (var.prepared_configuration.policy_store != null && var.prepared_configuration.policy_store.environment_name == var.scope.environment && alltrue([for name in [var.prepared_configuration.policy_store.application_name,var.prepared_configuration.policy_store.profile_name] : length(name) <= 64 && can(regex(\"^${var.scope.project}-${var.scope.environment}-[A-Za-z0-9_-]+$\",name))]) && (var.prepared_configuration.readback_workflow == null ? true : (var.prepared_configuration.readback_workflow.name == \"${var.scope.project}-${var.scope.environment}-sfn-approval-readback\" && can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\",var.prepared_configuration.readback_workflow.role_arn)) && var.prepared_configuration.readback_workflow.definition == file(\"${path.module}/../../../ops/state-machines/o4-approval-readback.asl.json\") && sha256(var.prepared_configuration.readback_workflow.definition) == var.prepared_configuration.readback_workflow.definition_sha256 && var.prepared_configuration.readback_workflow.definition_sha256 == filesha256(\"${path.module}/../../../ops/state-machines/o4-approval-readback.asl.json\") && jsondecode(var.prepared_configuration.readback_workflow.definition) == jsondecode(file(\"${path.module}/../../../ops/state-machines/o4-approval-readback.asl.json\")) && alltrue([for state in values(jsondecode(var.prepared_configuration.readback_workflow.definition).States) : contains([\"Choice\",\"Pass\",\"Fail\",\"Succeed\"],state.Type)])))), false)}",
+          "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        }
+      ]
     }
   },
   "resource": {
     "aws_appconfig_application": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.policy_store != null ? {candidate={application_name=local.policy_store.application_name}} : (local.fixture_configuration == null ? {} : {candidate={application_name=local.fixture_configuration.application_name}})}",
         "name": "${each.value.application_name}",
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"appconfig\", \"appconfig-application\")}",
@@ -34,25 +48,51 @@
     },
     "aws_sfn_state_machine": {
       "this": {
-        "for_each": "${{}}",
-        "name": "${each.value.workflow_name}",
-        "role_arn": "${each.value.state_machine_role_arn}",
+        "for_each": "${local.readback == null ? {} : {candidate=local.readback}}",
+        "name": "${each.value.name}",
+        "role_arn": "${each.value.role_arn}",
         "type": "STANDARD",
-        "definition": "${each.value.state_machine_definition}",
+        "definition": "${each.value.definition}",
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"sfn\", \"sfn-state-machine\")}",
           "service": "sfn"
         }
+      }
+    },
+    "aws_appconfig_environment": {
+      "policy": {
+        "for_each": "${local.policy_store == null ? {} : {candidate=local.policy_store}}",
+        "application_id": "${aws_appconfig_application.this[each.key].id}",
+        "name": "${each.value.environment_name}"
+      }
+    },
+    "aws_appconfig_configuration_profile": {
+      "policy": {
+        "for_each": "${local.policy_store == null ? {} : {candidate=local.policy_store}}",
+        "application_id": "${aws_appconfig_application.this[each.key].id}",
+        "name": "${each.value.profile_name}",
+        "location_uri": "hosted",
+        "type": "AWS.Freeform"
       }
     }
   },
   "output": {
     "state_machine_arn": {
       "value": "${try(aws_sfn_state_machine.this[\"candidate\"].arn, null)}"
+    },
+    "policy_workflow_candidate": {
+      "value": {
+        "policy_store": "${local.policy_store == null ? null : {application_id=aws_appconfig_application.this[\"candidate\"].id,application_name=aws_appconfig_application.this[\"candidate\"].name,environment_id=aws_appconfig_environment.policy[\"candidate\"].environment_id,environment_name=aws_appconfig_environment.policy[\"candidate\"].name,profile_id=aws_appconfig_configuration_profile.policy[\"candidate\"].configuration_profile_id,profile_name=aws_appconfig_configuration_profile.policy[\"candidate\"].name}}",
+        "readback_workflow": "${local.readback == null ? null : {state_machine_arn=aws_sfn_state_machine.this[\"candidate\"].arn,definition_sha256=local.readback.definition_sha256}}",
+        "dispatch_enabled": false,
+        "policy_deployed": false
+      }
     }
   },
   "locals": {
     "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.application_name == \"fixture-dev-policy\" && var.configuration.workflow_name == \"\" && var.configuration.state_machine_role_arn == \"\" && var.configuration.state_machine_definition == \"\")}",
-    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}",
+    "policy_store": "${try(var.prepared_configuration.policy_store,null)}",
+    "readback": "${try(var.prepared_configuration.readback_workflow,null)}"
   }
 }

@@ -17,10 +17,20 @@ The root remains an offline candidate. Provider lock adoption, real scope bindin
 Pass 9 (pre-implementation, unverified): `preimpl-ssm-runbooks.tf` adds custom SSM
 Automation runbooks through
 [`ssm_automation_runbooks`](../../../../modules/ssm_automation_runbooks/README.md):
-- an ASG rolling instance refresh with auto rollback;
+- an ASG rolling instance refresh with rollback only for an explicit desired launch template;
 - a pre-change RDS or Aurora snapshot;
 - an `aws:approve` gate in STG and PROD;
-- optional AUTOMATION tasks in the `ssm_operations` maintenance window.
+- no direct maintenance tasks in the prepared path.
 
 `ssm_runbooks` must stay null (validation), so this root's Closed Draft activation is
 unchanged.
+
+## Batch 08G-2 offline boundaries
+
+All prepared inputs remain null-only. References are offline projections. The existing account-scoped ops-findings, ops-operations, ops-analysis and ops-idempotency tables use the ops CMK and require approved PITR days. Verify account separation and ownership before creation. The actual table ARN inventory requires B10 admission before backup selection. Endpoint selection, observed protection and restore remain independent. There is no TTL. Immutable inserts require attribute_not_exists(PK) with exact composite identity where applicable, transactional idempotency, fencing and independent immutable export.
+
+The hosted AppConfig profile has no approved content, deployment or readback. The fixed ASL reports supplied status only. It cannot consume a claim or authorize dispatch. In every environment the missing trusted O4 executor must bind scope, target, request and deployed policy digests, enforce 1–900 seconds against a trusted clock, consume once in a durable transaction and recheck the lease fence before the first effect. SQLite and native approval cannot provide that authority.
+
+No bus rule dispatches jobs. The optional intake Pipe stays STOPPED. Source ownership, encrypted SNS and backup EventBridge compatibility, subscriptions and separate delivery failure reporting require independent evidence. No alarm route is selected. Toronto maintenance and developer schedules stay disabled. No patch, replay, direct task or command permission is introduced.
+
+B09 resolves selection and CMK compatibility. B10 binds producer lineage and receipts. B11 reviews role trust, PassRole, per-runbook permissions, policy content and artifact provenance. B12 test source remains deferred. O-06, ASG writer authority, billing decisions, Config Object Lock, certificate rotation, dedicated origin CA and backup recovery remain open. No runtime or cost measurements are available.

@@ -20,13 +20,13 @@ locals {
       MinRequiredApprovals = var.approval.minimum_approvals
       Message              = "Approve {{ automation:EXECUTION_ID }} in ${var.name_prefix}"
     }
-    timeoutSeconds = 3600
+    timeoutSeconds = var.prepared_mode ? 900 : 3600
     onFailure      = "Abort"
   })]
 
   asg_header = var.asg_refresh == null ? null : jsonencode({
     schemaVersion = "0.3"
-    description   = "Rolling instance refresh of an allowed Auto Scaling group (keeps min healthy percentage, rolls back on failure)."
+    description   = "Rolling instance refresh of an allowed Auto Scaling group (keeps min healthy percentage, requests rollback only with a pinned desired configuration)."
     assumeRole    = local.role_arn
     parameters = {
       AutoScalingGroupName = {
@@ -40,7 +40,7 @@ locals {
     jsonencode({
       name   = "startRefresh"
       action = "aws:executeAwsApi"
-      inputs = {
+      inputs = merge({
         Service              = "autoscaling"
         Api                  = "StartInstanceRefresh"
         AutoScalingGroupName = "{{ AutoScalingGroupName }}"
@@ -48,9 +48,16 @@ locals {
         Preferences = {
           MinHealthyPercentage = var.asg_refresh.min_healthy_percentage
           InstanceWarmup       = var.asg_refresh.instance_warmup
-          AutoRollback         = true
+          AutoRollback         = var.asg_refresh.desired_launch_template != null
         }
-      }
+      }, var.asg_refresh.desired_launch_template == null ? {} : {
+        DesiredConfiguration = {
+          LaunchTemplate = {
+            LaunchTemplateId = var.asg_refresh.desired_launch_template.id
+            Version          = tostring(var.asg_refresh.desired_launch_template.desired_version)
+          }
+        }
+      })
       outputs = [{ Name = "RefreshId", Selector = "$.InstanceRefreshId", Type = "String" }]
     }),
     jsonencode({
@@ -163,7 +170,7 @@ data "aws_iam_policy_document" "permissions" {
     content {
       sid       = "RefreshAllowedGroups"
       actions   = ["autoscaling:StartInstanceRefresh"]
-      resources = [for n in sort(tolist(var.asg_refresh.asg_names)) : "arn:${local.partition}:autoscaling:${local.region}:${local.account_id}:autoScalingGroup:*:autoScalingGroupName/${n}"]
+      resources = var.prepared_mode ? [var.asg_refresh.asg_arn] : [for n in sort(tolist(var.asg_refresh.asg_names)) : "arn:${local.partition}:autoscaling:${local.region}:${local.account_id}:autoScalingGroup:*:autoScalingGroupName/${n}"]
     }
   }
 
@@ -174,6 +181,14 @@ data "aws_iam_policy_document" "permissions" {
       sid       = "DescribeRefresh"
       actions   = ["autoscaling:DescribeInstanceRefreshes"]
       resources = ["*"]
+      dynamic "condition" {
+        for_each = var.prepared_mode ? [1] : []
+        content {
+          test     = "StringEquals"
+          variable = "aws:RequestedRegion"
+          values   = [local.region]
+        }
+      }
     }
   }
 
@@ -183,7 +198,7 @@ data "aws_iam_policy_document" "permissions" {
       sid     = "SnapshotAllowedDatabases"
       actions = var.db_snapshot.kind == "cluster" ? ["rds:CreateDBClusterSnapshot", "rds:AddTagsToResource"] : ["rds:CreateDBSnapshot", "rds:AddTagsToResource"]
       resources = concat(
-        [for i in sort(tolist(var.db_snapshot.identifiers)) : "arn:${local.partition}:rds:${local.region}:${local.account_id}:${var.db_snapshot.kind == "cluster" ? "cluster" : "db"}:${i}"],
+        var.prepared_mode ? [var.db_snapshot.resource_arn] : [for i in sort(tolist(var.db_snapshot.identifiers)) : "arn:${local.partition}:rds:${local.region}:${local.account_id}:${var.db_snapshot.kind == "cluster" ? "cluster" : "db"}:${i}"],
         [for i in sort(tolist(var.db_snapshot.identifiers)) : "arn:${local.partition}:rds:${local.region}:${local.account_id}:${var.db_snapshot.kind == "cluster" ? "cluster-snapshot" : "snapshot"}:${i}-pre-change-*"],
       )
     }
@@ -195,6 +210,14 @@ data "aws_iam_policy_document" "permissions" {
       sid       = "DescribeSnapshots"
       actions   = var.db_snapshot.kind == "cluster" ? ["rds:DescribeDBClusterSnapshots"] : ["rds:DescribeDBSnapshots"]
       resources = ["*"]
+      dynamic "condition" {
+        for_each = var.prepared_mode ? [1] : []
+        content {
+          test     = "StringEquals"
+          variable = "aws:RequestedRegion"
+          values   = [local.region]
+        }
+      }
     }
   }
 

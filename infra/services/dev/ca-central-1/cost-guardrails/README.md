@@ -28,5 +28,10 @@ place approved non-secret overrides in this directory's untracked
 A supplied `cost_guardrails` object requires `monthly_budget`, `anomaly` and
 `notification`. The example uses USD 100 and USD 20 for illustration only.
 Budget settings, thresholds and recipients require separate approval.
-Policy requires `null` today. Terraform input validation does not enforce
-that restriction (F-GATE-01 remains open).
+Terraform now requires null independently of the example. O-06 activation remains open.
+
+## Billing ownership and notification evidence
+
+DEV is the proposed sole account owner. Before create mode, independently establish absence of an existing services monitor and colliding budget or subscription names. Existing mode reports external metadata only. Disabled mode creates nothing. No automatic adoption or duplicate monitor in another environment.
+
+The billing provider stays in us-east-1. An external SNS destination needs separate Region, topic and encryption policy review for each publisher. Email recipients stay local. Neither channel substitutes for the other. Defaults remain 80% ACTUAL and 100% FORECASTED. Verify activation of any project or env cost allocation tag. Budget filters do not narrow the account-wide services monitor. Detection lag and third-party Marketplace coverage limitations preclude a hard cap. No automatic stop, deletion or other cost action is authorized.

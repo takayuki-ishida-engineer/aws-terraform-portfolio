@@ -113,7 +113,7 @@ resource "aws_iam_role" "scheduler" {
       Action    = "sts:AssumeRole"
       Condition = {
         StringEquals = { "aws:SourceAccount" = local.account }
-        ArnLike      = { "aws:SourceArn" = "arn:aws:scheduler:${local.region}:${local.account}:schedule/${aws_scheduler_schedule_group.this.name}/*" }
+        ArnEquals    = { "aws:SourceArn" = aws_scheduler_schedule_group.this.arn }
       }
     }]
   })

@@ -18,7 +18,7 @@ Manager, so a local workstation can port-forward to the private EKS endpoint
 | Hardening | IMDSv2 hop 1, encrypted gp3, no key/user data, `AmazonSSMManagedInstanceCore` only | Module Fixed |
 | Provider | `ca-central-1`, `allowed_account_ids`, `default_tags` `project`, `env = dev`, `managed = terraform` | Root Fixed |
 | Backend | `local`; optional S3 backend through the untracked override files | Root Fixed |
-| Schedule control (pre-implementation, unverified) | `instance_schedule` null: nothing created. When set: [`instance_schedule_controller`](../../../../modules/instance_schedule_controller/README.md) (SQS command queue and DLQ, controller and watchdog Lambdas, alarms); output `developer_access_schedule.ssm_operations_handoff` feeds the ops-automation `ssm_operations` schedules (08:00-19:00 MON-FRI America/Toronto) | Root Override (null) |
+| Schedule control (pre-implementation, unverified) | `instance_schedule` must remain null. Closed candidate: [`instance_schedule_controller`](../../../../modules/instance_schedule_controller/README.md) (SQS command queue and DLQ, controller and watchdog Lambdas, alarms); output `developer_access_schedule_reference_candidate` projects metadata for the ops-automation `ssm_operations` schedules (08:00-19:00 MON-FRI America/Toronto) | Root Override (null) |
 
 Prerequisite: the network root's `ssm`, `ssmmessages` and `ec2messages` interface
 endpoints (committed in its `terraform.tfvars`). Apply after the network root.
@@ -61,3 +61,9 @@ parameter source, that omitting `project`, `aws_account_id`, `network_reference`
 or `subnet_key` fails before any plan, and rejects 6 semantic mutations and
 4 capture failures. Full CI also plans this root with its committed values and
 runs the preflight against it. No AWS API is called.
+
+## DEV schedule gate
+
+The root rejects non-null controller inputs independently of the disabled O5 schedules. Scheduler trust requires this account and the actual schedule group ARN. Only the developer host is targeted. Preserve Toronto weekdays 08:00–19:00 and 30-day logs. No automatic STG/PROD replication.
+
+The watchdog and queue mapping could run if instantiated. Coordinated authorization requires false-alarm review, command authenticity and idempotency, queue and DLQ delivery evidence, immutable ZIP version, publisher and digest review, and verified notification and key policies. No manual command authority is granted.

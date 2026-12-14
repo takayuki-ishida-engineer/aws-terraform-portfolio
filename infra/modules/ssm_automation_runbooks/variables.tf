@@ -25,6 +25,8 @@ variable "asg_refresh" {
   description = "Rolling instance refresh runbook for the EC2 service Auto Scaling groups (AMI rollout after a Packer build). asg_names are the only groups the role may refresh."
   type = object({
     asg_names              = set(string)
+    asg_arn                = optional(string)
+    desired_launch_template = optional(object({ id = string, current_version = number, desired_version = number }))
     min_healthy_percentage = optional(number, 90)
     instance_warmup        = optional(number, 300)
   })
@@ -44,6 +46,7 @@ variable "db_snapshot" {
   type = object({
     kind        = string
     identifiers = set(string)
+    resource_arn = optional(string)
   })
   default = null
   validation {
@@ -78,5 +81,46 @@ variable "maintenance_window_tasks" {
   validation {
     condition     = alltrue([for k, t in var.maintenance_window_tasks : contains(["asg-refresh", "db-snapshot"], t.runbook) && can(regex("^mw-[0-9a-f]{17}$", t.window_id))])
     error_message = "runbook must be asg-refresh or db-snapshot and window_id an mw- ID."
+  }
+}
+
+variable "prepared_mode" {
+  type = bool
+  default = false
+  nullable = false
+
+  validation {
+    condition     = !var.prepared_mode
+    error_message = "Prepared runbooks remain closed pending separate adoption."
+  }
+
+  validation {
+    condition = !var.prepared_mode ? (
+      try(var.asg_refresh.asg_arn, null) == null && try(var.asg_refresh.desired_launch_template, null) == null &&
+      try(var.db_snapshot.resource_arn, null) == null
+    ) : try(
+      var.expected_scope.region == "ca-central-1" && length(var.maintenance_window_tasks) == 0 &&
+      (var.asg_refresh != null || var.db_snapshot != null) &&
+      (var.asg_refresh == null ? true : (
+        can(regex("^arn:aws:autoscaling:${var.expected_scope.region}:${var.expected_scope.account_id}:autoScalingGroup:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:autoScalingGroupName/[A-Za-z0-9_.-]{1,255}$", var.asg_refresh.asg_arn)) &&
+        var.asg_refresh.asg_names == toset([basename(var.asg_refresh.asg_arn)]) &&
+        can(regex("^lt-([0-9a-f]{8}|[0-9a-f]{17})$", var.asg_refresh.desired_launch_template.id)) &&
+        var.asg_refresh.desired_launch_template.current_version != var.asg_refresh.desired_launch_template.desired_version &&
+        alltrue([for v in [var.asg_refresh.desired_launch_template.current_version, var.asg_refresh.desired_launch_template.desired_version] : v > 0 && v == floor(v)])
+      )) &&
+      (var.db_snapshot == null ? true : (
+        var.db_snapshot.kind == (var.expected_scope.environment == "dev" ? "instance" : "cluster") &&
+        can(regex("^[A-Za-z][A-Za-z0-9-]{0,62}$", one(var.db_snapshot.identifiers))) &&
+        !endswith(one(var.db_snapshot.identifiers), "-") && !strcontains(one(var.db_snapshot.identifiers), "--") &&
+        length(one(var.db_snapshot.identifiers)) <= (var.db_snapshot.kind == "cluster" ? 15 : 207) &&
+        var.db_snapshot.resource_arn == "arn:aws:rds:${var.expected_scope.region}:${var.expected_scope.account_id}:${var.db_snapshot.kind == "cluster" ? "cluster" : "db"}:${one(var.db_snapshot.identifiers)}"
+      )) &&
+      (var.expected_scope.environment == "dev" ? var.approval == null : (
+        var.approval.minimum_approvals == 1 && length(var.approval.approver_arns) >= 1 && length(var.approval.approver_arns) <= 10 &&
+        alltrue([for arn in var.approval.approver_arns : can(regex("^arn:aws:iam::${var.expected_scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$", arn))]) &&
+        can(regex("^arn:aws:sns:${var.expected_scope.region}:${var.expected_scope.account_id}:Automation[A-Za-z0-9_-]{0,246}$", var.approval.topic_arn))
+      )), false
+    )
+    error_message = "Keep legacy and prepared inputs separate. Require exact prepared targets, versions and approvals without maintenance tasks."
   }
 }

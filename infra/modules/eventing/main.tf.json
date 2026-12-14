@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-eventbus\" && var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.retention_days == 7 && var.configuration.event_pattern == \"{\\\"source\\\":[\\\"portfolio.fixture\\\"]}\" && var.configuration.pipe == null)}",
         "error_message": "This closed draft admits only its fixed synthetic fixture and rejects operational activation."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({name=string,key_arn=string,retention_days=number,sources=set(string),pipe=optional(object({role_arn=string,source_arn=string}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a blocks prepared operations."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (var.prepared_configuration.name == \"${var.scope.project}-${var.scope.environment}-eventbus-ops\" && var.prepared_configuration.retention_days == floor(var.prepared_configuration.retention_days) && var.prepared_configuration.retention_days >= 1 && var.prepared_configuration.retention_days <= 365 && length(var.prepared_configuration.sources) > 0 && length(var.prepared_configuration.sources) <= 16 && length(setsubtract(var.prepared_configuration.sources,[\"aws.backup\",\"aws.cloudwatch\",\"aws.ssm\",\"aws.securityhub\",\"aws.guardduty\",\"aws.inspector2\",\"aws.config\",\"portfolio.operations\"])) == 0 && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\",var.prepared_configuration.key_arn)) && (var.prepared_configuration.pipe == null ? true : (can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\",var.prepared_configuration.pipe.role_arn)) && can(regex(\"^arn:aws:sqs:${var.scope.region}:${var.scope.account_id}:[a-zA-Z0-9_-]{1,80}$\",var.prepared_configuration.pipe.source_arn)) && !can(regex(\"(?i)(schedule|dlq|backup|vendor)\",split(\":\",var.prepared_configuration.pipe.source_arn)[5]))))), false)}",
+          "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        }
+      ]
     }
   },
   "resource": {
     "aws_cloudwatch_event_bus": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.event_configuration == null ? {} : {candidate=local.event_configuration}}",
         "name": "${each.value.name}",
         "kms_key_identifier": "${each.value.key_arn}",
         "tags": {
@@ -35,7 +49,7 @@
     },
     "aws_cloudwatch_event_archive": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.event_configuration == null ? {} : {candidate=local.event_configuration}}",
         "name": "${each.value.name}",
         "event_source_arn": "${aws_cloudwatch_event_bus.this[each.key].arn}",
         "retention_days": "${each.value.retention_days}",
@@ -44,7 +58,7 @@
     },
     "aws_sqs_queue": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.event_configuration == null ? {} : {candidate=local.event_configuration}}",
         "name": "${\"${each.value.name}-dlq\"}",
         "kms_master_key_id": "${each.value.key_arn}",
         "tags": {
@@ -55,7 +69,7 @@
     },
     "aws_sns_topic": {
       "this": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${local.event_configuration == null ? {} : {candidate=local.event_configuration}}",
         "name": "${each.value.name}",
         "kms_master_key_id": "${each.value.key_arn}",
         "tags": {
@@ -66,8 +80,8 @@
     },
     "aws_pipes_pipe": {
       "operations": {
-        "for_each": "${{}}",
-        "name": "${format(\"%s-pipe\", var.configuration.name)}",
+        "for_each": "${local.event_pipe == null ? {} : {candidate=local.event_pipe}}",
+        "name": "${format(\"%s-pipe\",local.event_configuration.name)}",
         "desired_state": "STOPPED",
         "role_arn": "${each.value.role_arn}",
         "source": "${each.value.source_arn}",
@@ -77,15 +91,34 @@
           "service": "pipes"
         }
       }
+    },
+    "aws_sqs_queue_policy": {
+      "transport": {
+        "for_each": "${var.prepared_configuration == null ? {} : {candidate=var.prepared_configuration}}",
+        "queue_url": "${aws_sqs_queue.this[each.key].id}",
+        "policy": "${jsonencode({Version=\"2012-10-17\",Statement=[{Sid=\"DenyInsecureTransport\",Effect=\"Deny\",Principal=\"*\",Action=\"sqs:*\",Resource=aws_sqs_queue.this[each.key].arn,Condition={Bool={\"aws:SecureTransport\"=\"false\",\"aws:PrincipalIsAWSService\"=\"false\"}}}]})}"
+      }
+    },
+    "aws_sns_topic_policy": {
+      "transport": {
+        "for_each": "${var.prepared_configuration == null ? {} : {candidate=var.prepared_configuration}}",
+        "arn": "${aws_sns_topic.this[each.key].arn}",
+        "policy": "${jsonencode({Version=\"2012-10-17\",Statement=[{Sid=\"DenyInsecureTransport\",Effect=\"Deny\",Principal=\"*\",Action=\"sns:*\",Resource=aws_sns_topic.this[each.key].arn,Condition={Bool={\"aws:SecureTransport\"=\"false\",\"aws:PrincipalIsAWSService\"=\"false\"}}}]})}"
+      }
     }
   },
   "output": {
     "event_bus_arn": {
       "value": "${try(aws_cloudwatch_event_bus.this[\"candidate\"].arn, null)}"
+    },
+    "event_resources_candidate": {
+      "value": "${var.prepared_configuration == null ? null : {event_bus_arn=aws_cloudwatch_event_bus.this[\"candidate\"].arn,archive_arn=aws_cloudwatch_event_archive.this[\"candidate\"].arn,queue_arn=aws_sqs_queue.this[\"candidate\"].arn,topic_arn=aws_sns_topic.this[\"candidate\"].arn,key_arn=aws_sns_topic.this[\"candidate\"].kms_master_key_id,retention_days=aws_cloudwatch_event_archive.this[\"candidate\"].retention_days,pipe=local.event_pipe == null ? null : {arn=aws_pipes_pipe.operations[\"candidate\"].arn,desired_state=\"STOPPED\"}}}"
     }
   },
   "locals": {
     "qualified_fixture": "${var.configuration == null ? false : (var.scope.project == \"fixture\" && var.scope.partition == \"aws\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && var.configuration.name == \"fixture-dev-eventbus\" && var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.retention_days == 7 && var.configuration.event_pattern == \"{\\\"source\\\":[\\\"portfolio.fixture\\\"]}\" && var.configuration.pipe == null)}",
-    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}"
+    "fixture_configuration": "${local.qualified_fixture ? var.configuration : null}",
+    "event_configuration": "${var.prepared_configuration == null ? (local.fixture_configuration == null ? null : {name=local.fixture_configuration.name,key_arn=local.fixture_configuration.key_arn,retention_days=local.fixture_configuration.retention_days,event_pattern=local.fixture_configuration.event_pattern}) : {name=var.prepared_configuration.name,key_arn=var.prepared_configuration.key_arn,retention_days=var.prepared_configuration.retention_days,event_pattern=jsonencode({account=[var.scope.account_id],region=[var.scope.region],source=sort(tolist(var.prepared_configuration.sources))})}}",
+    "event_pipe": "${try(var.prepared_configuration.pipe,null)}"
   }
 }

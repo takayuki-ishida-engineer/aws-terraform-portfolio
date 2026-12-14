@@ -19,12 +19,26 @@
         "condition": "${var.configuration == null || (var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\")}",
         "error_message": "Non-null configuration is confined to the synthetic ca-central-1 DEV fixture. Root activation remains closed."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({key_arn=string,approved_pitr_days=number})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a blocks prepared operations."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (var.prepared_configuration.approved_pitr_days >= 1 && var.prepared_configuration.approved_pitr_days <= 35 && floor(var.prepared_configuration.approved_pitr_days) == var.prepared_configuration.approved_pitr_days && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\",var.prepared_configuration.key_arn))), false)}",
+          "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        }
+      ]
     }
   },
   "resource": {
     "aws_dynamodb_table": {
       "ops": {
-        "for_each": "${local.fixture_configuration == null ? toset([]) : toset([\"ops-findings\", \"ops-operations\", \"ops-analysis\", \"ops-idempotency\"])}",
+        "for_each": "${local.table_configuration == null ? toset([]) : toset([\"ops-findings\", \"ops-operations\", \"ops-analysis\", \"ops-idempotency\"])}",
         "name": "${each.key}",
         "billing_mode": "PAY_PER_REQUEST",
         "hash_key": "PK",
@@ -46,11 +60,11 @@
         },
         "server_side_encryption": {
           "enabled": true,
-          "kms_key_arn": "${var.configuration.key_arns[each.key]}"
+          "kms_key_arn": "${local.table_configuration.key_arns[each.key]}"
         },
         "point_in_time_recovery": {
           "enabled": true,
-          "recovery_period_in_days": "${var.configuration.approved_pitr_days}"
+          "recovery_period_in_days": "${local.table_configuration.approved_pitr_days}"
         },
         "deletion_protection_enabled": true,
         "lifecycle": {
@@ -66,9 +80,13 @@
   "output": {
     "table_arns": {
       "value": "${{for name, table in aws_dynamodb_table.ops : name => table.arn}}"
+    },
+    "table_references_candidate": {
+      "value": "${{ for k,t in aws_dynamodb_table.ops : k => {table_arn=t.arn,table_name=t.name,key_arn=local.table_configuration.key_arns[k],pitr_days=local.table_configuration.approved_pitr_days,hash_key=\"PK\",range_key=k==\"ops-idempotency\"?null:\"SK\",ttl_enabled=false} if var.prepared_configuration != null }}"
     }
   },
   "locals": {
-    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}"
+    "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}",
+    "table_configuration": "${var.prepared_configuration == null ? local.fixture_configuration : {key_arns=tomap({for k in [\"ops-findings\",\"ops-operations\",\"ops-analysis\",\"ops-idempotency\"]: k => var.prepared_configuration.key_arn}),approved_pitr_days=var.prepared_configuration.approved_pitr_days}}"
   }
 }

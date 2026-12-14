@@ -40,7 +40,8 @@
     "composition": {
       "source": "../../../../stacks/ops-automation",
       "scope": "${module.context.scope}",
-      "configuration": "${var.configuration}"
+      "configuration": "${var.configuration}",
+      "prepared_configuration": "${local.operations_prepared}"
     }
   },
   "output": {

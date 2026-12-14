@@ -9,6 +9,7 @@
 variable "ssm_runbooks" {
   description = "Runbook targets (ASG names, database identifiers), approvers and maintenance window IDs. Environment inputs; never invented."
   type = object({
+    asg_refresh_version = optional(object({ current_version = number, desired_version = number, evidence_sha256 = string }))
     asg_names      = optional(set(string), [])
     db_identifiers = optional(set(string), [])
     approver_arns  = optional(set(string), [])
@@ -25,11 +26,34 @@ variable "ssm_runbooks" {
     condition     = var.ssm_runbooks == null
     error_message = "M2a draft only. ssm_runbooks must remain null until activation of the ops-automation root is separately approved."
   }
+  validation {
+    condition = var.ssm_runbooks == null ? true : try(
+      local.operations_scope_valid && var.configuration == null && length(var.ssm_runbooks.window_tasks) == 0 &&
+      length(var.ssm_runbooks.asg_names) + length(var.ssm_runbooks.db_identifiers) > 0 &&
+      (length(var.ssm_runbooks.asg_names) == 0 ? var.ssm_runbooks.asg_refresh_version == null : (
+        var.ssm_runbooks.asg_names == toset([basename(var.operations_ec2_reference.asg_arn)]) &&
+        can(regex("^[a-f0-9]{64}$", var.ssm_runbooks.asg_refresh_version.evidence_sha256)) &&
+        var.ssm_runbooks.asg_refresh_version.current_version != var.ssm_runbooks.asg_refresh_version.desired_version &&
+        alltrue([for version in [var.ssm_runbooks.asg_refresh_version.current_version, var.ssm_runbooks.asg_refresh_version.desired_version] :
+          version > 0 && floor(version) == version])
+      )) &&
+      (length(var.ssm_runbooks.db_identifiers) == 0 ? true : (
+        var.ssm_runbooks.db_identifiers == toset([split(":", var.operations_database_reference.backup_target.resource_arn)[6]]) &&
+        split(":", var.operations_database_reference.backup_target.resource_arn)[5] == (local.ssm_row.db_kind == "cluster" ? "cluster" : "db") &&
+        length(one(var.ssm_runbooks.db_identifiers)) <= (local.ssm_row.db_kind == "cluster" ? 15 : 207)
+      )) &&
+      (local.ssm_row.approval ? (
+        var.ssm_runbooks.approver_arns == var.operations_approval_reference.approver_arns &&
+        var.ssm_runbooks.approval_topic == var.operations_approval_reference.topic_arn
+      ) : length(var.ssm_runbooks.approver_arns) == 0 && var.ssm_runbooks.approval_topic == null), false
+    )
+    error_message = "Require exact producer targets, immutable numeric template versions, environment-specific native approval and no direct tasks."
+  }
 }
 
 locals {
   # Environment matrix (design value): STG and PROD require one approval before a
-  # runbook changes anything; DEV runs without the approval step. The RDS-or-Aurora
+  # runbook changes anything; DEV omits only the native step, retaining O4. The RDS-or-Aurora
   # choice follows the database matrix (DEV RDS instance, STG/PROD Aurora cluster).
   ssm_runbook_matrix = {
     dev  = { approval = false, db_kind = "instance" }
@@ -45,10 +69,19 @@ module "ssm_automation_runbooks" {
 
   expected_scope           = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix              = "${var.scope.project}-${var.scope.environment}"
-  asg_refresh              = length(each.value.asg_names) == 0 ? null : { asg_names = each.value.asg_names }
-  db_snapshot              = length(each.value.db_identifiers) == 0 ? null : { kind = local.ssm_row.db_kind, identifiers = each.value.db_identifiers }
+  prepared_mode = true
+  asg_refresh = length(each.value.asg_names) == 0 ? null : {
+    asg_names = each.value.asg_names
+    asg_arn   = var.operations_ec2_reference.asg_arn
+    desired_launch_template = {
+      id              = var.operations_ec2_reference.launch_template_id
+      current_version = each.value.asg_refresh_version.current_version
+      desired_version = each.value.asg_refresh_version.desired_version
+    }
+  }
+  db_snapshot              = length(each.value.db_identifiers) == 0 ? null : { kind = local.ssm_row.db_kind, identifiers = each.value.db_identifiers, resource_arn = var.operations_database_reference.backup_target.resource_arn }
   approval                 = local.ssm_row.approval ? { approver_arns = each.value.approver_arns, topic_arn = each.value.approval_topic } : null
-  maintenance_window_tasks = each.value.window_tasks
+  maintenance_window_tasks = {}
 }
 
 output "preimpl_ssm_runbooks" {
