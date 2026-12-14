@@ -52,3 +52,11 @@ For all 11 OR inputs, `null` selects the DEV value in the
 The six AND and three OPTIONAL values are explicit committed overrides.
 CONTEXT items have no selectors. Consumer and renderer integration remains
 incomplete. Selection grants no activation authority.
+
+## Optional scoped handoff
+
+Supply `selection_scope` explicitly only for an approved offline projection. Null leaves both scoped candidates absent. Synthetic accounts establish shape only. The [matrix and scenarios](../../../../modules/technology_selection/README.md) describe the same 20 fields and function keys.
+
+The scoped AWS reference carries the five scope fields and the unchanged v1 document. The resource-free binding passes all 11 OR, six AND and three OPTIONAL inputs explicitly back to the original resolver and compares the complete result. Terraform object conversion can discard extra fields and coerce scalars. B10 must validate raw JSON, duplicate and unknown fields, canonical envelope digest, independently expected source and lineage. The Terraform checksum detects compatibility errors. It provides no signature or receipt. Do not compare it with Python canonical bytes.
+
+The projection reports unresolved legacy profiles, private Prometheus reachability, AMP collector compatibility, sample-app Kustomize and vendor context. These blockers leave the original choices intact. No catalog registration, credentials, handoff publication or activation occurs. B09B covers remaining roots, renderer and CI candidates, including ECR mirrors, Vault, Kafka, database, registry and independent Kustomize and Trivy controls. B10 owns trusted delivery, B11 security and service compatibility, B12 test source. O-05 and O-06 remain open.

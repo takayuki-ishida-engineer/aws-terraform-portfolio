@@ -59,3 +59,16 @@ output "root_bindings" {
   description = "Root inputs and Kubernetes candidate paths that implement each selected capability (pre-implementation; nothing is activated by this output)."
   value       = local.root_bindings
 }
+
+output "effective_functions" {
+  value = local.effective_functions
+}
+
+output "legacy_selection_projection" {
+  value = {
+    observability_profile           = local.effective_functions.apm_cloudwatch ? "aws_native" : (local.effective_functions.apm_datadog ? "datadog" : null)
+    observability_profile_supported = local.effective_functions.apm_cloudwatch || local.effective_functions.apm_datadog
+    observability_amp               = local.effective_functions.metrics_amp
+    database_engine                 = local.effective_functions.database_rds ? "rds" : "aurora"
+  }
+}

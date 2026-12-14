@@ -79,6 +79,47 @@ locals {
     bmc_helix                 = var.bmc_helix
   }
 
+  effective_functions = tomap({
+    apm_cloudwatch               = local.or_selection.apm == "cloudwatch_application_signals"
+    apm_datadog                  = local.or_selection.apm == "datadog"
+    apm_dynatrace                = local.or_selection.apm == "dynatrace"
+    apm_newrelic                 = local.or_selection.apm == "new_relic"
+    apm_splunk_observability     = local.or_selection.apm == "splunk_observability_cloud"
+    apm_appdynamics              = local.or_selection.apm == "splunk_appdynamics"
+    logs_aoss                    = local.or_selection.log_analytics == "amazon_opensearch"
+    logs_elastic                 = local.or_selection.log_analytics == "elastic_stack"
+    logs_splunk                  = local.or_selection.log_analytics == "splunk"
+    gitops_argocd                = local.or_selection.gitops == "eks_argocd_capability"
+    gitops_flux                  = local.or_selection.gitops == "flux_cd"
+    registry_ecr_app             = local.or_selection.artifact_registry == "amazon_ecr"
+    registry_artifactory_app     = local.or_selection.artifact_registry == "jfrog_artifactory"
+    stream_msk                   = local.or_selection.event_streaming == "amazon_msk"
+    stream_strimzi               = local.or_selection.event_streaming == "self_managed_kafka"
+    metrics_amp                  = local.or_selection.metrics_storage == "amazon_managed_prometheus"
+    metrics_prometheus           = local.or_selection.metrics_storage == "self_managed_prometheus"
+    grafana_self_managed         = local.or_selection.visualization == "self_managed_grafana"
+    grafana_managed              = local.or_selection.visualization == "amazon_managed_grafana"
+    app_secrets_aws              = local.or_selection.secrets_management == "aws_secrets_manager"
+    app_secrets_vault            = local.or_selection.secrets_management == "hashicorp_vault"
+    database_rds                 = local.or_selection.relational_database == "rds_postgresql"
+    database_aurora              = local.or_selection.relational_database == "aurora_postgresql"
+    ai_aoss                      = local.or_selection.ai_search == "amazon_opensearch_service"
+    ai_elastic                   = local.or_selection.ai_search == "elasticsearch"
+    siem_splunk                  = local.or_selection.siem == "splunk_enterprise_security"
+    siem_elastic                 = local.or_selection.siem == "elastic_security"
+    siem_sumo                    = local.or_selection.siem == "sumo_logic_cloud_siem"
+    siem_datadog                 = local.or_selection.siem == "datadog_cloud_siem"
+    adot                         = local.and_selection.opentelemetry_adot
+    prometheus_collector         = local.and_selection.prometheus_collector
+    kustomize                    = local.and_selection.kustomize
+    sonarqube                    = local.and_selection.sonarqube
+    trivy                        = local.and_selection.trivy
+    pagerduty                    = local.and_selection.pagerduty
+    vault_dynamic_credentials    = local.optional_selection.vault_dynamic_credentials
+    solarwinds                   = local.optional_selection.solarwinds_observability
+    bmc_helix                    = local.optional_selection.bmc_helix
+  })
+
   modes = merge(
     { for k in keys(local.or_selection) : k => "OR" },
     { for k in keys(local.and_selection) : k => "AND" },
@@ -131,10 +172,10 @@ locals {
     aurora_postgresql              = { status = "repository_closed_draft", source = "infra/modules/rds_postgres" }
     amazon_opensearch_service      = { status = "preimplementation_module", source = "infra/modules/opensearch_serverless_collection" }
     elasticsearch                  = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/eck/elastic.template.yaml" }
-    splunk_enterprise_security     = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
-    elastic_security               = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
-    sumo_logic_cloud_siem          = { status = "preimplementation_manifest", source = "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml" }
-    datadog_cloud_siem             = { status = "preimplementation_module", source = "infra/modules/log_stream_forwarder" }
+    splunk_enterprise_security     = { status = "preimplementation_external_input", source = "external-services.splunk_platform (Security Lake subscriber and external ES content required)" }
+    elastic_security               = { status = "preimplementation_external_input", source = "infra/modules/elastic_security_lake_fleet" }
+    sumo_logic_cloud_siem          = { status = "preimplementation_external_input", source = "infra/modules/sumologic_config" }
+    datadog_cloud_siem             = { status = "preimplementation_external_input", source = "infra/modules/datadog_integration" }
   }
 
   or_implementation = { for capability, value in local.or_selection : capability => merge({ value = value }, local.implementation_catalog[value]) }
@@ -158,9 +199,9 @@ locals {
     flux_cd                        = ["kubernetes/gitops/flux"]
     amazon_ecr                     = ["registry.module.repositories", "registry.delivery (GitHub OIDC publish, private CodeBuild deploy)"]
     jfrog_artifactory              = ["artifactory.artifactory_repositories", "artifactory.artifactory_oidc (jfrog_platform_oidc)"]
-    amazon_msk                     = ["data-streaming.configuration.msk_cluster"]
+    amazon_msk                     = ["data-streaming.streaming_design"]
     self_managed_kafka             = ["kubernetes/gitops/alternatives/strimzi/kafka.template.yaml"]
-    amazon_managed_prometheus      = ["observability.configuration.amp_workspace", "observability.amp_ingest_identity"]
+    amazon_managed_prometheus      = ["observability.configuration.amp_workspace", "observability.amp_ingest_identity", "observability.amp_query_identity"]
     self_managed_prometheus        = ["kubernetes/addons/prometheus"]
     self_managed_grafana           = ["kubernetes/addons/grafana", "external-services.grafana (in_cluster)"]
     amazon_managed_grafana         = ["observability.managed_grafana", "external-services.grafana (amp)"]
@@ -170,10 +211,10 @@ locals {
     aurora_postgresql              = ["database.configuration.rds_postgres", "database.database_access", "platform-addons.workload_identity (IAM DB auth)"]
     amazon_opensearch_service      = ["data-warehouse.ai_search_collection"]
     elasticsearch                  = ["kubernetes/gitops/alternatives/eck/elastic.template.yaml", "external-services.elastic"]
-    splunk_enterprise_security     = ["observability.log_stream_forwarder", "external-services.splunk_platform (security_detections)"]
-    elastic_security               = ["observability.log_stream_forwarder", "external-services.elastic (security_detections)"]
-    sumo_logic_cloud_siem          = ["kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml", "external-services.sumologic"]
-    datadog_cloud_siem             = ["observability.log_stream_forwarder", "external-services.datadog (cloud_siem)"]
+    splunk_enterprise_security     = ["external-services.splunk_platform (security_index_enabled)","security-baseline (Security Lake subscriber)"]
+    elastic_security               = ["external-services.elastic (security_detections)","external-services.module.elastic_security_lake_fleet"]
+    sumo_logic_cloud_siem          = ["kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml","external-services.sumologic","external-services.module.sumologic_native","security-baseline (Security Lake subscriber)"]
+    datadog_cloud_siem             = ["external-services.datadog (cloud_siem)","security-baseline (Security Lake subscriber)"]
   }
 
   root_bindings = merge(

@@ -29,3 +29,20 @@ other value, so nothing is created and the activation state is unchanged.
 
 Output `log_analytics_collection` is an empty map. The A4 data-search domain stays in
 the data-warehouse root and is unchanged.
+
+## Scoped selection (09A)
+
+The scoped AWS reference carries the five scope fields and the unchanged v1 document. The resource-free binding passes all 11 OR, six AND and three OPTIONAL inputs explicitly back to the original resolver and compares the complete result. Terraform object conversion can discard extra fields and coerce scalars. B10 must validate raw JSON, duplicate and unknown fields, canonical envelope digest, independently expected source and lineage. The Terraform checksum detects compatibility errors. It provides no signature or receipt. Do not compare it with Python canonical bytes.
+
+See the [function projection](../../../../modules/technology_selection/README.md). The candidate reports missing selection, missing inputs, offline matches and unresolved context separately. Independent alarms, canaries and log detection remain available without selection. All M2a null gates remain closed.
+
+| Scenario | Candidate behavior |
+|---|---|
+| CloudWatch baseline with external APM | Keep Container Insights and Fluent Bit. Application Signals follows only CloudWatch APM. |
+| AMP | Require its workspace and Prometheus collector for the current ingestion path. Self-managed Grafana uses the query identity. Managed Grafana excludes that identity and requires AMP plus the collector. |
+| Logs | AOSS needs the TIMESERIES collection. Splunk needs dedicated HEC evidence. Elastic uses its agent path. Unselected logs grant no route. |
+| SIEM, AI and New Relic metrics | No generic Firehose substitute, duplicate metric stream or A4 fallback. Native subscriber and vendor owners remain separate. |
+| Events | Only pagerduty with pagerduty_v2 or helix with bmc_helix_v2. Reject unknown purposes, generic mode and overlapping topics. |
+| Missing route ownership | B10 must exclude duplicate Alertmanager and SNS paths. B11 verifies credentials and O-23 firewall evidence before external delivery. |
+
+B12 assertions must distinguish generic child capabilities from the narrower root contract. No delivery or provider readback is implied.

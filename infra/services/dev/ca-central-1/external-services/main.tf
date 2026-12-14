@@ -1,4 +1,4 @@
-# DEV vendor candidates (pass 11). Technology Selection outputs are not wired.
+# DEV vendor candidates (pass 11). Scoped selection constrains requests without authorizing activation.
 # M2a keeps all vendor resources unselected. Provider initialization and
 # configuration behavior is NOT_VERIFIED.
 #
@@ -127,6 +127,17 @@ variable "datadog" {
     )
     error_message = "datadog requires scoped Security Lake metadata exactly when cloud_siem is enabled."
   }
+  validation {
+    condition = var.datadog == null ? true : try(
+      local.selection_bound && (local.selection_functions.apm_datadog || local.selection_functions.siem_datadog) &&
+      !var.datadog.cspm &&
+      var.datadog.apm_enabled == local.selection_functions.apm_datadog &&
+      var.datadog.cloud_siem == local.selection_functions.siem_datadog &&
+      (var.datadog.security_lake != null) == local.selection_functions.siem_datadog &&
+      var.datadog.logs_index_enabled == (local.selection_functions.apm_datadog && var.datadog_support_logs_context != null), false
+    )
+    error_message = "Require a matching scoped selection and consistent datadog settings."
+  }
 }
 
 variable "newrelic" {
@@ -162,6 +173,12 @@ variable "newrelic" {
     )
     error_message = "Supply at least one reviewed New Relic AWS account root or role ARN."
   }
+  validation {
+    condition = var.newrelic == null ? true : try(
+      local.selection_bound && (local.selection_functions.apm_newrelic), false
+    )
+    error_message = "Require a matching scoped selection and consistent newrelic settings."
+  }
 }
 
 variable "splunk_observability" {
@@ -179,6 +196,12 @@ variable "splunk_observability" {
     condition     = var.splunk_observability == null ? true : var.endpoints.signalfx_api_url != null
     error_message = "splunk_observability requires an explicit endpoints.signalfx_api_url."
   }
+  validation {
+    condition = var.splunk_observability == null ? true : try(
+      local.selection_bound && (local.selection_functions.apm_splunk_observability), false
+    )
+    error_message = "Require a matching scoped selection and consistent splunk_observability settings."
+  }
 }
 
 variable "dynatrace" {
@@ -195,6 +218,12 @@ variable "dynatrace" {
     condition     = var.dynatrace == null ? true : var.endpoints.dynatrace_env_url != null
     error_message = "dynatrace requires an explicit endpoints.dynatrace_env_url."
   }
+  validation {
+    condition = var.dynatrace == null ? true : try(
+      local.selection_bound && (local.selection_functions.apm_dynatrace), false
+    )
+    error_message = "Require a matching scoped selection and consistent dynatrace settings."
+  }
 }
 
 variable "sumologic" {
@@ -202,11 +231,11 @@ variable "sumologic" {
   type = object({
     account_id     = string
     principal_arns = optional(set(string), [])
-    cloudtrail = object({
+    cloudtrail = optional(object({
       bucket_arn  = string
       prefix      = string
       kms_key_arn = string
-    })
+    }))
     notify_emails = optional(list(string), [])
   })
   default = null
@@ -223,18 +252,28 @@ variable "sumologic" {
   }
   validation {
     condition = var.sumologic == null ? true : try(
-      length(var.sumologic.principal_arns) > 0 && alltrue([
+      var.sumologic.cloudtrail == null ? length(var.sumologic.principal_arns) == 0 : length(var.sumologic.principal_arns) > 0 && alltrue([
         for arn in var.sumologic.principal_arns :
         can(regex("^arn:aws:iam::[0-9]{12}:(root|role/[A-Za-z0-9+=,.@_/-]{1,512})$", arn))
       ]), false
     )
     error_message = "Provide the documented Sumo Logic IAM account root or role ARNs for the deployment."
   }
+  validation {
+    condition = var.sumologic == null ? true : try(
+      local.selection_bound && (local.selection_functions.siem_sumo) &&
+      can(regex("^[A-Fa-f0-9]{6,32}$", var.sumologic.account_id)) &&
+      var.sumologic.cloudtrail == null && length(var.sumologic.principal_arns) == 0, false
+    )
+    error_message = "Require selected native Sumo and no polling principals. SUMO_COMPLEMENTARY_SOURCE_DISJOINT_EVIDENCE_PENDING."
+  }
 }
 
 variable "splunk_platform" {
   description = "Splunk Enterprise / Cloud Platform indexes, analyst role and optional saved-search detections (infra/modules/splunk_platform_config)."
   type = object({
+    logs_enabled           = optional(bool, true)
+    security_index_enabled = optional(bool, true)
     security_detections = optional(bool, false)
     alert_emails        = optional(list(string), [])
   })
@@ -246,6 +285,15 @@ variable "splunk_platform" {
   validation {
     condition     = var.splunk_platform == null ? true : var.endpoints.splunk_management != null
     error_message = "splunk_platform requires an explicit endpoints.splunk_management."
+  }
+  validation {
+    condition = var.splunk_platform == null ? true : try(
+      local.selection_bound && (local.selection_functions.logs_splunk || local.selection_functions.siem_splunk) &&
+      var.splunk_platform.logs_enabled == local.selection_functions.logs_splunk &&
+      var.splunk_platform.security_index_enabled == local.selection_functions.siem_splunk &&
+      !var.splunk_platform.security_detections, false
+    )
+    error_message = "Require a matching scoped selection and consistent splunk_platform settings."
   }
 }
 
@@ -291,6 +339,17 @@ variable "elastic" {
     )
     error_message = "elastic requires scoped Security Lake metadata exactly when security_detections is enabled and must include CLOUD_TRAIL_MGMT."
   }
+  validation {
+    condition = var.elastic == null ? true : try(
+      local.selection_bound && (local.selection_functions.logs_elastic || local.selection_functions.siem_elastic || local.selection_functions.ai_elastic) &&
+      var.elastic.logs_enabled == local.selection_functions.logs_elastic &&
+      var.elastic.security_detections == local.selection_functions.siem_elastic &&
+      (var.elastic.security_lake != null) == local.selection_functions.siem_elastic &&
+      (var.elastic.ai_search != null) == local.selection_functions.ai_elastic &&
+      (local.selection_functions.logs_elastic || (length(var.elastic.external_log_data_stream_names) == 0 && length(var.elastic.ilm_attachment_template_names) == 0)), false
+    )
+    error_message = "Require a matching scoped selection and consistent elastic settings."
+  }
 }
 
 variable "pagerduty" {
@@ -309,6 +368,12 @@ variable "pagerduty" {
   validation {
     condition     = var.pagerduty == null
     error_message = "M2a draft only. pagerduty must remain null pending authorization."
+  }
+  validation {
+    condition = var.pagerduty == null ? true : try(
+      local.selection_bound && (local.selection_functions.pagerduty), false
+    )
+    error_message = "Require a matching scoped selection and consistent pagerduty settings."
   }
 }
 
@@ -412,6 +477,15 @@ variable "grafana" {
     condition     = var.grafana == null ? true : var.grafana.sns_topic_arn == null
     error_message = "SNS_NOTIFICATION_BINDING_PENDING: keep the notification topic null."
   }
+  validation {
+    condition = var.grafana == null ? true : try(
+      local.selection_bound && (local.selection_functions.grafana_self_managed || local.selection_functions.grafana_managed) &&
+      jsonencode(var.grafana.selection_reference) == jsonencode(local.selection_v1) &&
+      !(local.selection_functions.grafana_managed && local.selection_functions.metrics_prometheus) &&
+      (!local.selection_functions.metrics_amp || local.selection_functions.prometheus_collector), false
+    )
+    error_message = "Require a matching scoped selection and consistent grafana settings."
+  }
 }
 
 variable "solarwinds" {
@@ -436,6 +510,12 @@ variable "solarwinds" {
   validation {
     condition     = var.solarwinds == null ? true : var.endpoints.solarwinds_base_url != null
     error_message = "solarwinds requires an explicit endpoints.solarwinds_base_url."
+  }
+  validation {
+    condition = var.solarwinds == null ? true : try(
+      local.selection_bound && (local.selection_functions.solarwinds), false
+    )
+    error_message = "Require a matching scoped selection and consistent solarwinds settings."
   }
 }
 
@@ -534,10 +614,10 @@ module "datadog" {
   service            = each.value.service_name == null ? null : { name = each.value.service_name }
   notify             = each.value.notify
   cspm               = each.value.cspm
-  cloud_siem         = each.value.cloud_siem
+  cloud_siem         = local.selection_functions.siem_datadog
   security_lake      = each.value.security_lake
-  apm_enabled        = each.value.apm_enabled
-  logs_index_enabled = each.value.logs_index_enabled
+  apm_enabled        = local.selection_functions.apm_datadog
+  logs_index_enabled = local.selection_functions.apm_datadog && var.datadog_support_logs_context != null
 }
 
 module "newrelic" {
@@ -586,7 +666,7 @@ module "dynatrace" {
 
 module "sumologic" {
   source   = "../../../../modules/sumologic_integration"
-  for_each = var.sumologic == null ? {} : { candidate = var.sumologic }
+  for_each = try(var.sumologic.cloudtrail, null) == null ? {} : { candidate = var.sumologic }
 
   project     = var.project
   environment = local.environment
@@ -604,20 +684,37 @@ module "sumologic" {
   notify_emails = each.value.notify_emails
 }
 
+# Mutually exclusive with the legacy collector. No address transition is approved.
+module "sumologic_native" {
+  source   = "../../../../modules/sumologic_config"
+  for_each = var.sumologic == null ? {} : (
+    var.sumologic.cloudtrail == null && try(local.selection_functions.siem_sumo, false) ? { candidate = var.sumologic } : {}
+  )
+
+  project           = var.project
+  environment       = local.environment
+  notify_emails     = each.value.notify_emails
+  security_category = "${var.project}/${local.environment}/aws/security-lake"
+  log_monitors      = {}
+  cse_match_rules   = {}
+}
+
 module "splunk_platform" {
   source   = "../../../../modules/splunk_platform_config"
   for_each = var.splunk_platform == null ? {} : { candidate = var.splunk_platform }
 
   project             = var.project
   environment         = local.environment
-  security_detections = each.value.security_detections
+  logs_enabled           = local.selection_functions.logs_splunk
+  security_index_enabled = local.selection_functions.siem_splunk
+  security_detections    = false
   alert_emails        = each.value.alert_emails
 }
 
 module "elastic_security_lake_fleet" {
   source = "../../../../modules/elastic_security_lake_fleet"
   for_each = var.elastic == null ? {} : (
-    var.elastic.security_detections && var.elastic.security_lake != null ? { candidate = var.elastic.security_lake } : {}
+    try(local.selection_functions.siem_elastic, false) && var.elastic.security_lake != null ? { candidate = var.elastic.security_lake } : {}
   )
   scope = {
     project     = var.project
@@ -648,20 +745,20 @@ module "elastic" {
 
   project             = var.project
   environment         = local.environment
-  security_detections = each.value.security_detections
+  security_detections = local.selection_functions.siem_elastic
   ilm_attachment_template_names = each.value.ilm_attachment_template_names
-  logs_enabled                   = each.value.logs_enabled
+  logs_enabled                   = local.selection_functions.logs_elastic
   external_log_data_stream_names = each.value.external_log_data_stream_names
   security_retention_days        = each.value.security_retention_days
   ai_search                      = each.value.ai_search
 
-  security_external_stream = each.value.security_detections ? {
+  security_external_stream = local.selection_functions.siem_elastic ? {
     data_stream_name    = module.elastic_security_lake_fleet[each.key].data_stream_name
     index_template_name = module.elastic_security_lake_fleet[each.key].index_template_name
   } : null
 
   # Require installed pipeline mapping and account/region evidence before activation.
-  security_rules = each.value.security_detections ? {
+  security_rules = local.selection_functions.siem_elastic ? {
     root_usage = {
       name     = "AWS root user activity (${var.project}-${local.environment})"
       description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
@@ -705,8 +802,8 @@ module "grafana" {
 
   project        = var.project
   environment    = local.environment
-  visualization   = each.value.selection_reference.or["visualization"]
-  metrics_storage = each.value.selection_reference.or["metrics_storage"]
+  visualization   = local.selection_v1.or["visualization"]
+  metrics_storage = local.selection_v1.or["metrics_storage"]
   expected_scope = {
     environment = local.environment
     partition   = "aws"
@@ -742,6 +839,7 @@ output "external_services_candidate" {
     } },
     { for k, m in module.splunk_observability : "splunk_observability" => { role_arn = m.role_arn, integration_id = m.integration_id, detectors = m.detector_ids } },
     { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
+    { for k, m in module.sumologic_native : "sumologic" => { role_arn = null, collector_id = m.collector_id, partition = m.partition_name } },
     { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },
     { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
     { for k, m in module.elastic : "elastic" => {

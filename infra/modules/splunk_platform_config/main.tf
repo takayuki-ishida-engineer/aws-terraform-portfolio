@@ -14,10 +14,10 @@
 locals {
   base = replace("${var.project}_${var.environment}", "-", "_")
   day  = 86400
-  indexes = {
+  indexes = { for purpose, settings in {
     logs     = { name = "${local.base}_logs", days = var.retention_days.logs }
     security = { name = "${local.base}_security", days = var.retention_days.security }
-  }
+  } : purpose => settings if (purpose == "logs" ? var.logs_enabled : var.security_index_enabled) }
 }
 
 resource "splunk_indexes" "this" {
@@ -36,15 +36,15 @@ resource "splunk_authorization_roles" "analyst" {
   imported_roles = []
   capabilities   = ["search"]
   search_indexes_allowed = [for i in splunk_indexes.this : i.name]
-  search_indexes_default = [splunk_indexes.this["logs"].name]
+  search_indexes_default = [splunk_indexes.this[var.logs_enabled ? "logs" : "security"].name]
   search_jobs_quota      = 3
   search_disk_quota      = 500
   search_time_win        = 30 * local.day
 }
 
 locals {
-  security_index = splunk_indexes.this["security"].name
-  detections = var.security_detections ? {
+  security_index = try(splunk_indexes.this["security"].name, null)
+  detections = var.security_detections && var.security_index_enabled ? {
     root_usage   = "index=${local.security_index} sourcetype=aws:cloudtrail userIdentity.type=Root eventName!=ConsoleLogin"
     trail_tamper = "index=${local.security_index} sourcetype=aws:cloudtrail eventName IN (StopLogging, DeleteTrail, UpdateTrail)"
     kms_deletion = "index=${local.security_index} sourcetype=aws:cloudtrail eventName=ScheduleKeyDeletion"

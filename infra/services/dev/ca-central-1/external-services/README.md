@@ -1,7 +1,6 @@
 # DEV external-services root (pre-implementation asset, pass 11)
 
-Each candidate vendor block connects to its own module. Technology Selection
-outputs do not control these blocks. Every vendor block is `null` in the committed
+Each candidate vendor block connects to its own module. Scoped selection constrains each non-null request. Every vendor block is `null` in the committed
 `terraform.tfvars` and refused by an M2a validation, so this root creates nothing until a
 separate Owner authorization. Local backend (DEV rule). Not run: no plan, no test and no
 provider was contacted in pass 11.
@@ -14,7 +13,7 @@ provider was contacted in pass 11.
 | `newrelic` | `newrelic_integration` | Metric Streams PUSH, VPC-only PULL, alert policy, 4 NRQL conditions | `<project>-dev-role-newrelic` |
 | `splunk_observability` | `splunk_observability_integration` | AWS integration, 4 detectors | `<project>-dev-role-splunkobs` |
 | `dynatrace` | `dynatrace_integration` | AWS credentials, management zone, alerting profile | `<project>-dev-role-dynatrace` |
-| `sumologic` | `sumologic_integration` | collector, partition (365 d), 3 platform monitors, external CloudTrail source candidate only. No native CSE content selected | `<project>-dev-role-sumologic` |
+| `sumologic` | `sumologic_config` or legacy `sumologic_integration` | Native collector and 365-day partition, CSE mapping pending | No native polling role |
 | `splunk_platform` | `splunk_platform_config` | indexes (logs 90 d, security 365 d), search-only analyst role without inherited roles, optional saved searches. Other role assignments can broaden access. Native ES correlation searches remain unimplemented | none |
 | `elastic` | `elastic_stack_config` | Independent log, security and vector search contracts | none |
 | `pagerduty` | `pagerduty_service` | escalation policy, service | none |
@@ -74,8 +73,7 @@ console and register them in Secrets Manager (approach A).
 ## Blockers
 
 **Sumo Logic activation is blocked.** M2a retains `sumologic = null`.
-The root requires explicit `endpoints.sumologic_deployment` and vendor
-principal ARNs. Terraform does not provision the polling source.
+Both paths require explicit deployment. Only the blocked polling branch uses vendor principals. Terraform does not provision the polling source.
 `sumologic_cloudtrail_source_candidate` returns an empty map under M2a
 and otherwise supplies non-secret input only. Readiness, previous state
 custody and external ownership require separate approval.
@@ -127,7 +125,7 @@ are Root defaults. Tenant identifiers and catalog entries are EXTERNAL INPUT.
 | `newrelic` | `null` | Root Override | Requires `account_id`, `app_name`, tenant-reviewed `principal_arns`, `metric_stream` and explicit `endpoints.newrelic_region` (`US` or `EU`). Optional `runbook_url = null` |
 | `splunk_observability` | `null` | Root Override | Requires `service_name`. Optional `notifications = []` |
 | `dynatrace` | `null` | Root Override | Requires `dynatrace_principal_arns`. No optional fields |
-| `sumologic` | `null` | Root Override | Requires explicit deployment, approved `principal_arns`, `account_id` and `cloudtrail` with `bucket_arn`, `prefix` and `kms_key_arn`. Optional `notify_emails = []` |
+| `sumologic` | `null` | Root Override | Native requires deployment and hex account ID, empty principals and absent CloudTrail. Complementary polling is blocked. |
 | `splunk_platform` | `null` | Root Override | All optional. `security_detections = false`, `alert_emails = []` |
 | `elastic` | `null` | Root Override | Defaults to `logs_enabled = true`, `security_detections = false`, `security_retention_days = 365`, `ai_search = null` and both external sets empty |
 | `elastic.ilm_attachment_template_names` | Empty set | Root default | Only approved existing external log templates dedicated to this project and environment. Confirm ownership, `@custom` reference and lifecycle compatibility before setting names. The output lists configured names only and cannot establish effective retention. See the [module README](../../../../modules/elastic_stack_config/README.md) |
@@ -152,8 +150,7 @@ The AWS integration role and tenant onboarding are unimplemented. They require
 the tenant wizard's official IAM policy, approved scope and continuous AWS
 Config recording owned by `security-baseline`.
 
-The Datadog defaults preserve compatibility. Selection and handoff remain
-unimplemented. M2a keeps the candidate null. SIEM-only candidates still
+The Datadog defaults preserve compatibility. Selection is checked offline. Trusted handoff remains pending. M2a keeps the candidate null. SIEM-only candidates still
 need the site URL and separate log ingestion and security product setup.
 Candidate outputs allow null role and index values and empty monitor and
 SIEM rule maps. Grafana exposes `application_slo_dashboard_uid` alongside
@@ -266,3 +263,22 @@ Require reachable authenticated endpoints and independently reviewed operator
 token custody and rotation before configuration. Provider authentication
 through external `GRAFANA_AUTH`, plugin compatibility and selected endpoints
 remain unverified. The existing Grafana modules retain sole ownership.
+
+## Bound vendor inputs (09A)
+
+The scoped AWS reference carries the five scope fields and the unchanged v1 document. The resource-free binding passes all 11 OR, six AND and three OPTIONAL inputs explicitly back to the original resolver and compares the complete result. Terraform object conversion can discard extra fields and coerce scalars. B10 must validate raw JSON, duplicate and unknown fields, canonical envelope digest, independently expected source and lineage. The Terraform checksum detects compatibility errors. It provides no signature or receipt. Do not compare it with Python canonical bytes.
+
+The [function keys](../../../../modules/technology_selection/README.md) constrain presence and compatibility. All null inputs still work without a reference. Selection alone creates no instance. Provider initialization, credentials, O-23 effective firewall and explicit egress allowlists remain independent requirements. No NAT fallback. B10 must authenticate route evidence and B11 must verify native capabilities.
+
+| Scenario | Required behavior |
+|---|---|
+| Datadog APM / SIEM / both | Exact APM and SIEM flags. Lake only with SIEM. SIEM alone requires APM and logs index false. Support indexing requires APM and scoped reviewed groups. CSPM stays blocked. |
+| Elastic logs / security / AI | Each single function, any pair or all three must match exactly. Log ILM inputs stay with logs. Security uses the dedicated Fleet template. AI uses its own model and dimensions. |
+| Splunk logs / ES / both / neither | Only logs / only security / both indexes / absent request. Raw searches disabled. ES content, CIM and token binding pending. |
+| Native Sumo | Collector and partition only. No polling role, CSE rule or source registration. |
+| Complementary CloudTrail | Reject until independent disjoint-source evidence. Never switch populated collector addresses without a lifecycle decision. |
+| New Relic | Existing metric stream only. No second generic forwarder. |
+| Grafana | Self-managed supports local Prometheus or AMP. Managed requires AMP. Current AMP binding requires Prometheus collector. Nested v1 must match. |
+| AppDynamics / SolarWinds | AppDynamics does not select Splunk Observability. SolarWinds needs independent hybrid scope. |
+
+Keep TLS and operator credential custody unchanged. Empty module maps provide no authentication or reachability evidence.

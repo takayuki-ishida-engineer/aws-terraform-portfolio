@@ -28,3 +28,6 @@ pagerduty               = false
 vault_dynamic_credentials = false
 solarwinds_observability   = false
 bmc_helix                  = false
+
+# Supply an explicitly reviewed scope later for offline projection only.
+selection_scope = null

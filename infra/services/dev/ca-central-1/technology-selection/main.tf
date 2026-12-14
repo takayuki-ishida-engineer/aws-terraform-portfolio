@@ -133,3 +133,51 @@ output "addon_candidates" {
 output "activation" {
   value = module.technology_selection.activation
 }
+
+variable "selection_scope" {
+  type    = object({project=string,environment=string,partition=string,account_id=string,region=string})
+  default = null
+
+  validation {
+    condition = var.selection_scope == null ? true : try(
+      var.selection_scope.environment == local.environment &&
+      var.selection_scope.partition == "aws" && var.selection_scope.region == "ca-central-1" &&
+      can(regex("^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$", var.selection_scope.project)) &&
+      !can(regex("aws|amazon|cognito", var.selection_scope.project)) &&
+      can(regex("^[0-9]{12}$", var.selection_scope.account_id)), false
+    )
+    error_message = "Provide the explicit project, AWS account and ca-central-1 scope for this environment."
+  }
+}
+
+locals {
+  selection_functions = module.technology_selection.effective_functions
+}
+
+output "selection_reference_candidate" {
+  value = var.selection_scope == null ? null : {
+    cloud_provider = "aws"
+    scope          = var.selection_scope
+    selection      = module.technology_selection.technology_selection_reference
+  }
+}
+
+output "selection_projection_candidate" {
+  value = var.selection_scope == null ? null : {
+    schema_version       = 1
+    status               = "BLOCKED"
+    scope                = var.selection_scope
+    functions            = local.selection_functions
+    legacy               = module.technology_selection.legacy_selection_projection
+    activation_permitted = false
+    blockers = sort(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+      local.selection_functions.grafana_managed && local.selection_functions.metrics_prometheus ? "MANAGED_GRAFANA_PRIVATE_PROMETHEUS_ROUTE_UNSUPPORTED" : null,
+      local.selection_functions.metrics_amp && !local.selection_functions.prometheus_collector ? "AMP_PROMETHEUS_COLLECTOR_REQUIRED_FOR_CURRENT_BINDING" : null,
+      module.technology_selection.legacy_selection_projection.observability_profile_supported ? null : "LEGACY_OBSERVABILITY_PROFILE_UNSUPPORTED",
+      local.selection_functions.kustomize ? null : "SAMPLE_APP_KUSTOMIZE_REQUIRED",
+      (!local.selection_functions.apm_cloudwatch || local.selection_functions.logs_splunk || local.selection_functions.siem_splunk || local.selection_functions.siem_sumo || local.selection_functions.siem_datadog || local.selection_functions.pagerduty || local.selection_functions.solarwinds || local.selection_functions.bmc_helix) ? "VENDOR_CONTEXT_PENDING" : null
+    ]))
+  }
+}

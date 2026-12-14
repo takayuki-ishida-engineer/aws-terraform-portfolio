@@ -40,10 +40,14 @@ variable "max_index_size_mb" {
 }
 
 variable "security_detections" {
-  description = "Create the CloudTrail saved-search alerts (siem = splunk_enterprise_security). Enterprise Security correlation searches are content of the ES app and stay outside this module."
+  description = "Create the CloudTrail saved-search alerts for a separately reviewed raw route. Enterprise Security correlation searches are content of the ES app and stay outside this module."
   type        = bool
   default     = false
   nullable    = false
+  validation {
+    condition     = !var.security_detections || var.security_index_enabled
+    error_message = "Raw searches require the security index."
+  }
 }
 
 variable "alert_emails" {
@@ -55,4 +59,20 @@ variable "alert_emails" {
     condition     = alltrue([for e in var.alert_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$", e))])
     error_message = "alert_emails must be email addresses."
   }
+}
+
+variable "logs_enabled" {
+  type     = bool
+  nullable = false
+  default  = true
+  validation {
+    condition     = var.logs_enabled || var.security_index_enabled
+    error_message = "Select at least one Splunk index."
+  }
+}
+
+variable "security_index_enabled" {
+  type     = bool
+  nullable = false
+  default  = true
 }

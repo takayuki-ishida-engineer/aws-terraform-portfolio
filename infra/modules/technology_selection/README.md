@@ -98,3 +98,26 @@ committed DEV selection keeps `kustomize = false` and `root_bindings.kustomize` 
 Mock tests (not run): `tests/technology_selection.tftest.hcl`.
 
 Examples for STG and PROD are in `examples/`.
+
+## Scoped projection (09A)
+
+The scoped AWS reference carries the five scope fields and the unchanged v1 document. The resource-free binding passes all 11 OR, six AND and three OPTIONAL inputs explicitly back to the original resolver and compares the complete result. Terraform object conversion can discard extra fields and coerce scalars. B10 must validate raw JSON, duplicate and unknown fields, canonical envelope digest, independently expected source and lineage. The Terraform checksum detects compatibility errors. It provides no signature or receipt. Do not compare it with Python canonical bytes.
+
+The flat boolean output `effective_functions` contains the following keys in matrix order.
+
+- `apm_cloudwatch`, `apm_datadog`, `apm_dynatrace`, `apm_newrelic`, `apm_splunk_observability`, `apm_appdynamics`, `logs_aoss`, `logs_elastic`, `logs_splunk`, `gitops_argocd`
+- `gitops_flux`, `registry_ecr_app`, `registry_artifactory_app`, `stream_msk`, `stream_strimzi`, `metrics_amp`, `metrics_prometheus`, `grafana_self_managed`, `grafana_managed`, `app_secrets_aws`
+- `app_secrets_vault`, `database_rds`, `database_aurora`, `ai_aoss`, `ai_elastic`, `siem_splunk`, `siem_elastic`, `siem_sumo`, `siem_datadog`
+- `adot`, `prometheus_collector`, `kustomize`, `sonarqube`, `trivy`, `pagerduty`, `vault_dynamic_credentials`, `solarwinds`, `bmc_helix`
+
+The legacy projection supports only CloudWatch → aws_native and Datadog → datadog. Other APM choices have a null profile. AMP and database engine derive from their own rows. A4, AI search, log analytics and Security Lake SIEM retain separate purposes. Catalog paths describe candidate owners. Add-on names never install anything.
+
+| Input scenario | Offline result |
+|---|---|
+| DEV defaults | CloudWatch, RDS, self-managed Prometheus and Grafana |
+| STG defaults | Datadog, Aurora, self-managed Prometheus and Grafana |
+| PROD defaults | Datadog, Aurora, AMP and self-managed Grafana |
+| No scope or reference and no capability requests | Legacy v1 remains available, scoped requests remain absent |
+| Foreign scope, wrong checksum, missing or extra map key, invalid enum or null boolean | Reject the binding |
+| Independent controls | No change to firewall, NP-2B, KMS, identity, backup, signing, scanning or deployment authority |
+| Populated state | No automatic transition, adoption or migration |

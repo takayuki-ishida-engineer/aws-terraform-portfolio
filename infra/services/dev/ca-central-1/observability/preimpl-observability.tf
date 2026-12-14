@@ -7,8 +7,7 @@
 # - amp_ingest_identity: Pod Identity remote_write for the Prometheus collector into
 #   the AMP workspace of configuration.amp_workspace (composition output).
 # - managed_grafana: dashboards = amazon_managed_grafana.
-# - log_stream_forwarder: SIEM / log analytics delivery through Firehose (Splunk HEC or
-#   an HTTP endpoint partner); the destination credential stays in Secrets Manager.
+# - log_stream_forwarder: general logs to selected AOSS or Splunk HEC only. the destination credential stays in Secrets Manager.
 # Pod Identity units need the eks-pod-identity-agent add-on (platform-addons root
 # input eks_cluster_addons, infra/modules/eks_cluster_addons).
 
@@ -64,6 +63,14 @@ variable "cloudwatch_observability_addon" {
     )
     error_message = "CloudWatch candidate requires a consistent v1 selection_reference, environment, APM, SHA-256 and application_signals assertion."
   }
+  validation {
+    condition = var.cloudwatch_observability_addon == null ? true : try(
+      local.selection_bound &&
+      jsonencode(var.cloudwatch_observability_addon.selection_reference) == jsonencode(local.selection_v1) &&
+      var.cloudwatch_observability_addon.application_signals == local.selection_functions.apm_cloudwatch, false
+    )
+    error_message = "Require matching scoped cloudwatch_observability_addon selection and a supported purpose."
+  }
 }
 
 variable "amp_ingest_identity" {
@@ -115,6 +122,14 @@ variable "amp_ingest_identity" {
     )
     error_message = "AMP ingest requires only monitoring/<project>-prometheus."
   }
+  validation {
+    condition = var.amp_ingest_identity == null ? true : try(
+      local.selection_bound &&
+      jsonencode(var.amp_ingest_identity.selection_reference) == jsonencode(local.selection_v1) &&
+      local.selection_functions.metrics_amp && local.selection_functions.prometheus_collector, false
+    )
+    error_message = "Require matching scoped amp_ingest_identity selection and a supported purpose."
+  }
 }
 
 variable "amp_query_identity" {
@@ -154,6 +169,14 @@ variable "amp_query_identity" {
       })), false
     )
     error_message = "AMP query requires an intact v1 selection for self-managed Grafana and AMP in the root environment."
+  }
+  validation {
+    condition = var.amp_query_identity == null ? true : try(
+      local.selection_bound &&
+      jsonencode(var.amp_query_identity.selection_reference) == jsonencode(local.selection_v1) &&
+      local.selection_functions.metrics_amp && local.selection_functions.grafana_self_managed, false
+    )
+    error_message = "Require matching scoped amp_query_identity selection and a supported purpose."
   }
 }
 
@@ -219,6 +242,14 @@ variable "managed_grafana" {
     )
     error_message = "Require a consistent v1 selection with Prometheus and explicit ADOT status in the root environment."
   }
+  validation {
+    condition = var.managed_grafana == null ? true : try(
+      local.selection_bound &&
+      jsonencode(var.managed_grafana.selection_reference) == jsonencode(local.selection_v1) &&
+      local.selection_functions.grafana_managed && local.selection_functions.metrics_amp && local.selection_functions.prometheus_collector && var.amp_query_identity == null, false
+    )
+    error_message = "Require matching scoped managed_grafana selection and a supported purpose."
+  }
 }
 
 variable "log_stream_forwarder" {
@@ -269,6 +300,21 @@ variable "log_stream_forwarder" {
     ])
     error_message = "OpenSearch Serverless delivery requires opensearch_serverless settings and log_analytics_collection; other destinations must not set opensearch_serverless."
   }
+  validation {
+    condition = var.log_stream_forwarder == null ? true : try(
+      local.selection_bound &&
+      length(var.log_stream_forwarder) > 0 &&
+      alltrue([for purpose, entry in var.log_stream_forwarder :
+        purpose == "logs" && entry.http_endpoint == null && (
+          (entry.destination == "opensearchserverless" && local.selection_functions.logs_aoss &&
+            entry.opensearch_serverless != null && entry.splunk == null && var.log_analytics_collection != null) ||
+          (entry.destination == "splunk" && local.selection_functions.logs_splunk &&
+            entry.splunk != null && entry.opensearch_serverless == null)
+        )
+      ]), false
+    )
+    error_message = "Require matching scoped log_stream_forwarder selection and a supported purpose."
+  }
 }
 
 module "cloudwatch_observability_addon" {
@@ -279,7 +325,7 @@ module "cloudwatch_observability_addon" {
   cluster_name                = local.preimpl_cluster_name
   addon_version               = each.value.addon_version
   # False requests no application instrumentation. Verify Auto Monitor separately.
-  application_signals         = each.value.selection_reference.or["apm"] == "cloudwatch_application_signals"
+  application_signals         = local.selection_functions.apm_cloudwatch
   enhanced_container_insights = each.value.enhanced_container_insights
 }
 
@@ -325,7 +371,7 @@ module "managed_grafana" {
   name_prefix              = local.preimpl_name_prefix
   grafana_version          = each.value.grafana_version
   authentication_providers = each.value.authentication_providers
-  metrics_storage          = each.value.selection_reference.or["metrics_storage"]
+  metrics_storage          = local.selection_v1.or["metrics_storage"]
   network_binding          = each.value.network_binding
   role_associations        = each.value.role_associations
   amp_workspace_arns       = local.preimpl_amp_arn == null ? [] : [local.preimpl_amp_arn]
