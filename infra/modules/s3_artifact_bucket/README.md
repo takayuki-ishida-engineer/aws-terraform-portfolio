@@ -10,24 +10,25 @@ remote Terraform backend. Providers and backends remain root-owned.
 
 The complete managed inventory is exactly:
 
-| Address | Module Fixed configuration |
+| Address | Module configuration |
 | --- | --- |
 | `aws_s3_bucket.this` | Shared namespace `global`; `force_destroy = false` |
 | `aws_s3_bucket_versioning.this` | Versioning `Enabled` |
 | `aws_s3_bucket_public_access_block.this` | All four Public Access Block settings `true` |
 | `aws_s3_bucket_ownership_controls.this` | `BucketOwnerEnforced`; ACLs disabled |
-| `aws_s3_bucket_server_side_encryption_configuration.this` | Explicit SSE-S3 default encryption, `AES256` |
-| `aws_s3_bucket_policy.this` | Exactly one scoped non-HTTPS Deny; no Allow |
+| `aws_s3_bucket_server_side_encryption_configuration.this` | SSE-S3 by default, optional scoped SSE-KMS with bucket key |
+| `aws_s3_bucket_policy.this` | TLS Deny plus four conditional CMK upload denials, no Allow |
 
 | Configuration | Source | Effective behavior |
 | --- | --- | --- |
 | `bucket_name` | Root Override, required | Caller-supplied stable name; no generated suffix |
 | `tags` | Module Default `{}` / Root Override | Visible, non-secret caller tags; the module adds `Name` (the bucket name) and `service = s3`, which win (Module Fixed) |
-| Provider, Region, account and provider `default_tags` | Root Override, outside this interface | Root selects and restricts the provider; Region is not a module input |
+| Provider, Region, account and provider `default_tags` | Root Override, outside this interface | Root selects and restricts the provider; encryption metadata does not select the provider |
 | Namespace and every security setting above | Module Fixed | No public-access, versioning, encryption, ACL or deletion override |
 
-There are exactly two inputs and three outputs. No arbitrary bucket-policy JSON,
-KMS, upload, lifecycle, provider-credential or Region interface is exposed.
+There are three inputs and three outputs. No arbitrary policy, grant, upload or provider credentials are accepted.
+
+Optional `artifact_encryption` defaults to null. Its Region and account must match the full UUID key ARN. The root independently restricts provider scope. Metadata alone cannot establish account ownership.
 
 ## Inputs and validation
 
@@ -60,7 +61,7 @@ an automatic rollback. The future root must review its defaults before deploymen
 
 ## Bucket policy and encryption
 
-The policy uses language version `2012-10-17` and one statement,
+The policy uses language version `2012-10-17` and always includes
 `DenyInsecureTransport`:
 
 | Element | Fixed value |
@@ -86,9 +87,12 @@ fixed; do not replace this policy with caller-supplied documents.
 SSE-S3 is the explicit **default** encryption setting. An external upload that
 specifies encryption headers can request a different supported mode; this policy
 does not require every object to use AES256. Existing objects are not re-encrypted
-by changing a default. No SSE-KMS/DSSE-KMS, KMS grants or encryption-enforcement
-extension is implemented. The approved uploader must verify the actual object
-encryption and any additional read prerequisites.
+by changing a default. With a CMK, SSE-C is blocked and uploads without either
+header use the bucket default. Four object PutObject denials reject an explicit
+non-KMS algorithm, missing key with aws:kms, incorrect key ARN or key without
+algorithm. The module adds no permissions. Establish key policy and publisher
+and code retrieval access separately. Verify actual encrypted versions, multipart,
+copy and service delivery before activation.
 
 ## Outputs and future Lambda composition
 

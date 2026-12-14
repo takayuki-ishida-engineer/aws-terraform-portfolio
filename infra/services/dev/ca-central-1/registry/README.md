@@ -87,3 +87,9 @@ Not tested:
   conditions (future Live verification);
 - the emulator lifecycle. This root is outside the Step 2 rehearsal's `all`, and no
   emulator evidence covers it: its lifecycle is NOT_TESTED, never PASS.
+
+## Source integration constraints
+
+The same repository module owns the three locked platform mirrors and any future A6 registrations. The registry output and mirror role use only actual locked repositories, including under a future JFrog selection. Application delivery selects distinct actual ARNs only from registered purposes. A6 requires an empty set today, so application delivery cannot proceed. O-06 and O-12 remain unresolved and JFrog-only publishing and authenticated pulls await B09/B11.
+
+BOUND_OFFLINE describes manifest syntax and digest only. Repository binding requires registration and proves neither publication nor attestation. B10 must independently provide inventory_sha256 and project locked repositories into artifact-ref v1. DEV retains AES256. Data CMK selection stays closed. Encryption is immutable and adoption requires a separate migration decision, artifact preservation and provisioning identity grant rights. No automatic deletion or publication.

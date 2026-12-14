@@ -18,7 +18,8 @@ module "repositories" {
   source = "../../../../modules/ecr_repository"
 
   name_prefix    = local.name_prefix
-  purposes       = toset(local.purposes)
+  purposes       = setunion(toset(local.purposes), var.new_purposes)
+  kms_key_arn    = try(var.registry_key_ref.keys["data"].key_arn, null)
   expected_scope = { account_id = var.aws_account_id, region = local.region }
   force_delete   = var.force_delete
   tags           = var.tags

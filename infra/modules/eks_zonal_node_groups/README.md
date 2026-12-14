@@ -38,3 +38,7 @@ Per-environment candidates: DEV none (the platform group is enough); STG `sys` w
 Production checks: instance type availability per AZ, the release version, the node
 role access entry (already present for the platform group), and the cost of always-on
 capacity in each AZ.
+
+## Source integration constraints
+
+Each supplemental pool requires integer minimum, desired and maximum sizes and an explicit AMI release. Platform role, SG and requested version combine with network private subnets. Provider outputs report node group names, ASG names and subnet IDs by AZ without proving placement or capacity. EKS owns the ASG and the existing scaling owner controls desired size. The legacy core group remains separate pending STG/PROD migration design.

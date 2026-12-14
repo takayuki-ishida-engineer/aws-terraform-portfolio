@@ -9,6 +9,11 @@ locals {
 }
 
 module "artifact_bucket" {
+  artifact_encryption = var.artifact_key_ref == null ? null : {
+    region      = local.region
+    account_id  = var.aws_account_id
+    kms_key_arn = var.artifact_key_ref.keys["data"].key_arn
+  }
   source = "../../modules/s3_artifact_bucket"
 
   bucket_name = "${local.name_prefix}-s3-artifact"

@@ -209,9 +209,10 @@ resource "aws_sqs_queue_policy" "interruption" {
     Statement = [
       {
         Effect    = "Allow"
-        Principal = { Service = ["events.amazonaws.com", "sqs.amazonaws.com"] }
+        Principal = { Service = "events.amazonaws.com" }
         Action    = "sqs:SendMessage"
         Resource  = aws_sqs_queue.interruption.arn
+        Condition = { ArnEquals = { "aws:SourceArn" = sort([for r in aws_cloudwatch_event_rule.interruption : r.arn]) } }
       },
       {
         Sid       = "DenyHTTP"
@@ -236,6 +237,7 @@ resource "aws_cloudwatch_event_target" "interruption" {
   for_each  = local.interruption_rules
   rule      = aws_cloudwatch_event_rule.interruption[each.key].name
   target_id = "KarpenterInterruptionQueueTarget"
+  depends_on = [aws_sqs_queue_policy.interruption]
   arn       = aws_sqs_queue.interruption.arn
 }
 
@@ -249,6 +251,15 @@ resource "aws_iam_role" "controller" {
       Effect    = "Allow"
       Principal = { Service = "pods.eks.amazonaws.com" }
       Action    = ["sts:AssumeRole", "sts:TagSession"]
+      Condition = {
+        StringEquals = {
+          "aws:SourceAccount"                         = local.account
+          "aws:RequestTag/kubernetes-namespace"        = var.namespace
+          "aws:RequestTag/kubernetes-service-account" = var.service_account
+          "aws:RequestTag/eks-cluster-arn"             = "arn:${local.partition}:eks:${local.region}:${local.account}:cluster/${local.cluster}"
+        }
+        ArnEquals = { "aws:SourceArn" = "arn:${local.partition}:eks:${local.region}:${local.account}:cluster/${local.cluster}" }
+      }
     }]
   })
   tags = merge(var.tags, { Name = local.names.role, service = "role" })
@@ -268,6 +279,7 @@ resource "aws_iam_role_policy_attachment" "controller" {
 }
 
 resource "aws_eks_pod_identity_association" "controller" {
+  disable_session_tags = false
   cluster_name    = local.cluster
   namespace       = var.namespace
   service_account = var.service_account

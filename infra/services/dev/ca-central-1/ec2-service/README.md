@@ -13,3 +13,9 @@ This root composes `ec2_asg_service`. Its input and output contracts are in [mai
 Terraform supplies the default project, environment and managed tags. Child modules supply resource-specific Name and service tags on supported resources.
 
 The root remains an offline candidate. Provider lock adoption, real scope binding and any use requiring the operator workflow remain subject to Q3 and the original gates.
+
+## Source integration constraints
+
+Only a valid scoped and digest-pinned arm64 manifest can supply the offline AMI ID. The x86_64 Packer recipe conflicts with that contract. The synthetic t4g.micro fixture cannot resolve it. B11 and Owner A5/Q3 must reconcile recipe, architecture and instance compatibility before any nonfixture path. Instance type remains blocked. ASG creation stays disabled even for fixtures.
+
+The launch template requires IMDSv2 with hop limit one, IPv6 metadata and metadata tags disabled, and a private primary interface. Independently establish encrypted boot snapshot and launch permissions. Packer encrypt_boot and candidate IDs prove no launch or runtime readiness. Developer access remains separate.

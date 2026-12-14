@@ -57,3 +57,24 @@ variable "log_deletion_protection" {
   default     = true
   nullable    = false
 }
+
+variable "artifact_key_ref" {
+  type    = object({ keys = map(object({ key_arn = string, alias_name = string })) })
+  default = null
+
+  validation {
+    condition = var.artifact_key_ref == null ? true : try(
+      toset(keys(var.artifact_key_ref.keys)) == toset(["logs", "data", "ops", "security", "backup", "eks-secrets"]) &&
+      length(distinct([for k in var.artifact_key_ref.keys : k.key_arn])) == 6 &&
+      alltrue([for domain, k in var.artifact_key_ref.keys :
+        k.alias_name == "alias/${var.project}-${local.environment}-kms-${domain}" &&
+        can(regex("^arn:aws:kms:${local.region}:${var.aws_account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", k.key_arn))
+      ]), false)
+    error_message = "Supply exactly six distinct in-scope KMS keys with canonical domain aliases."
+  }
+
+  validation {
+    condition     = var.artifact_key_ref == null
+    error_message = "CMK selection remains closed pending independent approval."
+  }
+}

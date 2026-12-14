@@ -9,6 +9,7 @@ locals {
 }
 
 module "serverless_api" {
+  artifact_key_ref = var.artifact_key_ref
   source                  = "../../../../stacks/serverless-api"
   aws_account_id          = var.aws_account_id
   project                 = var.project

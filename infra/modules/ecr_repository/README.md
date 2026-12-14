@@ -93,3 +93,7 @@ failures to be rejected. The mutations include:
   through cache rule.
 
 Full CI runs both. No repository is created and no AWS API is called.
+
+## Source integration constraints
+
+Null kms_key_arn preserves AES256. The optional full in-scope CMK ARN is a source contract closed at the registry root. ECR encryption cannot change in place. Preserve artifacts and obtain a separate replacement decision before migration. The provisioning identity needs KMS grant permissions at creation and deletion. This module adds no grants, lifecycle policy or automatic deletion.

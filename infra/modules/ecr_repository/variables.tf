@@ -57,3 +57,13 @@ variable "tags" {
     error_message = "tags must not set Name, service or an aws: key and, with the module-owned Name and service, hold at most 50 entries with 1-128-character keys and values up to 256 characters."
   }
 }
+
+variable "kms_key_arn" {
+  type    = string
+  default = null
+
+  validation {
+    condition     = var.kms_key_arn == null ? true : can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.kms_key_arn))
+    error_message = "Provide the full UUID key ARN in the expected account and Region."
+  }
+}

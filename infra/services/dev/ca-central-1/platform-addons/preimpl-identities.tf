@@ -27,6 +27,16 @@ variable "karpenter_controller" {
   })
   default = null
   validation {
+    condition = var.karpenter_controller == null ? true : try(
+      var.eks_cluster_addons != null && var.compute_reference.scope == var.scope &&
+      var.compute_network_reference.scope == var.scope &&
+      var.compute_reference.vpc_id == var.compute_network_reference.vpc_id &&
+      var.karpenter_controller.node_role_arn == var.compute_reference.node_role_arn &&
+      (var.karpenter_controller.queue_kms_key_arn == null ? true :
+        var.karpenter_controller.queue_kms_key_arn == var.compute_key_ref.keys["ops"].key_arn), false)
+    error_message = "Karpenter requires the agent owner, matching compute and network references, platform role and optional ops key."
+  }
+  validation {
     condition     = var.karpenter_controller == null
     error_message = "M2a draft only. karpenter_controller must remain null pending authorization."
   }
@@ -150,10 +160,11 @@ module "karpenter_controller" {
 
   expected_scope     = local.preimpl_expected_scope
   name_prefix        = local.preimpl_name_prefix
-  cluster_name       = local.preimpl_cluster_name
-  node_role_arn      = each.value.node_role_arn
+  cluster_name       = var.compute_reference.cluster_name
+  node_role_arn      = var.compute_reference.node_role_arn
   enable_zonal_shift = each.value.enable_zonal_shift
   queue_kms_key_arn  = each.value.queue_kms_key_arn
+  depends_on         = [module.eks_cluster_addons]
 }
 
 module "vault_aws_dependencies" {
@@ -200,7 +211,7 @@ module "vendor_secret_sync_identity" {
 }
 
 output "karpenter_controller_candidate" {
-  value = { for k, m in module.karpenter_controller : k => { controller_role_arn = m.controller_role_arn, interruption_queue_name = m.interruption_queue_name, helm_settings = m.helm_settings } }
+  value = { for k, m in module.karpenter_controller : k => { controller_role_arn = m.controller_role_arn, interruption_queue_name = m.interruption_queue_name, interruption_queue_arn = m.interruption_queue_arn, node_role_arn = m.node_role_arn, helm_settings = m.helm_settings } }
 }
 
 output "vault_aws_dependencies_candidate" {

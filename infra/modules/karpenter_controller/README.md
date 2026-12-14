@@ -32,3 +32,7 @@ platform-addons root input `eks_cluster_addons`). Helm: `kubernetes/gitops/karpe
 
 Blocker: the EC2NodeClass `role` field makes Karpenter create instance profiles,
 covered by the iam-integration statements; the chart digest is not pinned.
+
+## Source integration constraints
+
+Only the five configured EventBridge rule ARNs may send to the interruption queue under its service grant. Outputs include the exact queue ARN and platform node role. Pod Identity requires matching account, cluster ARN, namespace and service account tags. Verify service context, routing and SSE-SQS support before activation. For an ops CMK the key owner must authorize EventBridge GenerateDataKey and Decrypt in the actual SQS context and controller Decrypt via SQS (B08F/G/B11).

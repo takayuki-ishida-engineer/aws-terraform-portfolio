@@ -30,3 +30,21 @@ output "controller_identity" {
   })
   description = "Minimal scoped IRSA/runtime metadata; Kubernetes version is the requested configuration, not live service discovery. Publication/integrity remain external."
 }
+
+output "compute_reference_candidate" {
+  value = {
+    schema_version         = 1
+    status                 = "BLOCKED"
+    scope                  = { project = var.project, environment = local.environment, partition = "aws", account_id = var.aws_account_id, region = local.region }
+    cluster_name           = module.eks_platform.cluster_name
+    cluster_arn            = module.eks_platform.cluster_arn
+    kubernetes_version     = var.kubernetes_version
+    node_role_arn          = module.eks_platform.role_arns.nodes
+    node_security_group_id = module.eks_platform.security_group_ids.nodes
+    vpc_id                 = var.network_reference.vpc_id
+    cluster_subnet_keys    = var.cluster_subnet_keys
+    core_node_group_arn    = module.eks_platform.node_group_arn
+    core_node_subnet_keys  = var.node_group.subnet_keys
+    active_workload_az     = var.active_workload_az
+  }
+}

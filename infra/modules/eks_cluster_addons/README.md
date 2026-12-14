@@ -35,3 +35,7 @@ adopted.
   `kms:ViaService` condition with a real encrypted volume attach and snapshot; the KMS
   key policy must also admit the role or delegate to IAM.
 - Cost: add-ons have no charge; EBS volumes are billed by size and type when created.
+
+## Source integration constraints
+
+The EBS CSI role requires the source account, cluster ARN and matching cluster and kube-system/ebs-csi-controller-sa request tags. Only CreateGrant uses GrantIsForAWSResource. ListGrants, RevokeGrant and volume key use require EC2 mediation on the selected data key. Effective actions, conditions and key policy remain unresolved until authorized encrypted attach and snapshot tests.

@@ -396,3 +396,9 @@ or delivery. No state/import/authenticated plan or AWS operation is performed.
 Generic logging retirement is separately OPEN; R3 stabilization is conditional and
 R4 exact-main full verification remains required. Full unaffected regression and
 153 Python cases stay in GitHub Actions; no pending CI is called successful.
+
+## Source integration constraints
+
+DEV retains SSE-S3 and the existing 17-resource inventory. The root and stack keep artifact_key_ref null pending approval. Only the data key may feed future artifact encryption. Secret and log keys are independent. No changes to REST/Cognito or runtime permissions.
+
+The external publisher must supply the pinned key and version and verify actual object encryption. Before CMK activation establish key policy, publisher and Lambda code retrieval authorization, including multipart and copy behavior. No automatic execution-role grants or re-encryption of prior versions.

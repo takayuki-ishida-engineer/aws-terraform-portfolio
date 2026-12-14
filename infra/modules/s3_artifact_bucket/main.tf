@@ -45,8 +45,12 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
   rule {
+    bucket_key_enabled       = var.artifact_encryption == null ? null : true
+    blocked_encryption_types = var.artifact_encryption == null ? null : ["SSE-C"]
+
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = var.artifact_encryption == null ? "AES256" : "aws:kms"
+      kms_master_key_id = var.artifact_encryption == null ? null : var.artifact_encryption.kms_key_arn
     }
   }
 }
@@ -56,7 +60,7 @@ resource "aws_s3_bucket_policy" "this" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
+    Statement = concat([{
       Sid       = "DenyInsecureTransport"
       Effect    = "Deny"
       Principal = "*"
@@ -68,8 +72,55 @@ resource "aws_s3_bucket_policy" "this" {
           "aws:PrincipalIsAWSService" = "false"
         }
       }
-    }]
+    }], [for statement in [
+      {
+        Sid       = "DenyOtherAlgorithm"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = ["${aws_s3_bucket.this.arn}/*"]
+        Condition = {
+          Null            = { "s3:x-amz-server-side-encryption" = "false" }
+          StringNotEquals = { "s3:x-amz-server-side-encryption" = "aws:kms" }
+        }
+      },
+      {
+        Sid       = "DenyMissingKey"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = ["${aws_s3_bucket.this.arn}/*"]
+        Condition = {
+          StringEquals = { "s3:x-amz-server-side-encryption" = "aws:kms" }
+          Null         = { "s3:x-amz-server-side-encryption-aws-kms-key-id" = "true" }
+        }
+      },
+      {
+        Sid       = "DenyWrongKey"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = ["${aws_s3_bucket.this.arn}/*"]
+        Condition = {
+          Null            = { "s3:x-amz-server-side-encryption-aws-kms-key-id" = "false" }
+          StringNotEquals = { "s3:x-amz-server-side-encryption-aws-kms-key-id" = try(var.artifact_encryption.kms_key_arn, null) }
+        }
+      },
+      {
+        Sid       = "DenyKeyWithoutAlgorithm"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = ["${aws_s3_bucket.this.arn}/*"]
+        Condition = {
+          Null = {
+            "s3:x-amz-server-side-encryption-aws-kms-key-id" = "false"
+            "s3:x-amz-server-side-encryption" = "true"
+          }
+        }
+      }
+    ] : statement if var.artifact_encryption != null])
   })
 
-  depends_on = [aws_s3_bucket_public_access_block.this]
+  depends_on = [aws_s3_bucket_public_access_block.this, aws_s3_bucket_server_side_encryption_configuration.this]
 }

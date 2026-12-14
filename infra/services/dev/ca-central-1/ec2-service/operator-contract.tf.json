@@ -3,7 +3,11 @@
     "operator_inputs": {
       "type": "object({ asg_bounds = optional(object({ min = number, desired = number, max = number })), schedule = optional(object({ timezone = string, start_cron = string, stop_cron = string, enabled = bool })), patch_group = optional(string), ami_id = optional(string), instance_type = optional(string) })",
       "default": null,
-      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
+      "validation": {
+        "condition": "${try(var.operator_inputs.asg_bounds, null) == null ? true : try(alltrue([for n in values(var.operator_inputs.asg_bounds) : floor(n) == n]) && 0 <= var.operator_inputs.asg_bounds.min && var.operator_inputs.asg_bounds.min <= var.operator_inputs.asg_bounds.desired && var.operator_inputs.asg_bounds.desired <= var.operator_inputs.asg_bounds.max, false)}",
+        "error_message": "ASG bounds require integers with 0 <= min <= desired <= max."
+      }
     },
     "verified_ami": {
       "type": "object({ manifest_json = string, manifest_sha256 = string })",
@@ -35,8 +39,8 @@
         "ami_id": {
           "design_type": "AMI id from Packer",
           "design_status": "INDEPENDENT_ARTIFACT_REVIEW_REQUIRED",
-          "bound": "${var.verified_ami != null}",
-          "status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+          "bound": "${local.ami_manifest_valid}",
+          "status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : (local.ami_manifest_valid ? \"BOUND_OFFLINE\" : \"BLOCKED\")}"
         },
         "instance_type": {
           "design_type": "string",
@@ -48,17 +52,18 @@
     },
     "verified_ami": {
       "value": {
-        "status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+        "status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : (local.ami_manifest_valid ? \"BOUND_OFFLINE\" : \"BLOCKED\")}",
         "activation": "BLOCKED",
-        "input": "${var.verified_ami == null ? null : { ami_id = local.ami_manifest.ami_id, architecture = local.ami_manifest.architecture, provenance_sha256 = local.ami_manifest.provenance_sha256, patch_manifest_sha256 = local.ami_manifest.patch_manifest_sha256 }}"
+        "input": "${!local.ami_manifest_valid ? null : { ami_id = local.ami_manifest.ami_id, architecture = local.ami_manifest.architecture, provenance_sha256 = local.ami_manifest.provenance_sha256, patch_manifest_sha256 = local.ami_manifest.patch_manifest_sha256 }}"
       },
       "precondition": {
-        "condition": "${var.verified_ami == null ? true : try(length(var.verified_ami.manifest_json) <= 16384 && sha256(var.verified_ami.manifest_json) == var.verified_ami.manifest_sha256 && local.ami_manifest.scope.project == var.scope.project && local.ami_manifest.scope.account_id == var.scope.account_id && local.ami_manifest.scope.region == var.scope.region && local.ami_manifest.scope.environment == var.scope.environment && local.ami_manifest.scope.partition == var.scope.partition && local.ami_manifest.schema == \"ec2-packer-ami-v1\" && can(regex(\"^ami-[0-9a-f]{17}$\", local.ami_manifest.ami_id)) && can(regex(\"^ami-[0-9a-f]{17}$\", local.ami_manifest.source_ami_id)) && local.ami_manifest.architecture == \"arm64\" && can(regex(\"^[0-9a-f]{64}$\", local.ami_manifest.patch_manifest_sha256)) && can(regex(\"^[0-9a-f]{64}$\", local.ami_manifest.provenance_sha256)) && (try(var.operator_inputs.ami_id, null) == null || var.operator_inputs.ami_id == local.ami_manifest.ami_id), false)}",
+        "condition": "${var.verified_ami == null ? true : local.ami_manifest_valid}",
         "error_message": "verified_ami requires the independently pinned, scoped manifest and exact artifact coordinates."
       }
     }
   },
   "locals": {
-    "ami_manifest": "${try(jsondecode(var.verified_ami.manifest_json), null)}"
+    "ami_manifest": "${try(jsondecode(var.verified_ami.manifest_json), null)}",
+    "ami_manifest_valid": "${var.verified_ami == null ? false : try(length(var.verified_ami.manifest_json) <= 16384 && sha256(var.verified_ami.manifest_json) == var.verified_ami.manifest_sha256 && local.ami_manifest.scope.project == var.scope.project && local.ami_manifest.scope.account_id == var.scope.account_id && local.ami_manifest.scope.region == var.scope.region && local.ami_manifest.scope.environment == var.scope.environment && local.ami_manifest.scope.partition == var.scope.partition && local.ami_manifest.schema == \"ec2-packer-ami-v1\" && can(regex(\"^ami-[0-9a-f]{17}$\", local.ami_manifest.ami_id)) && can(regex(\"^ami-[0-9a-f]{17}$\", local.ami_manifest.source_ami_id)) && local.ami_manifest.architecture == \"arm64\" && can(regex(\"^[0-9a-f]{64}$\", local.ami_manifest.patch_manifest_sha256)) && can(regex(\"^[0-9a-f]{64}$\", local.ami_manifest.provenance_sha256)) && (try(var.operator_inputs.ami_id, null) == null || try(var.operator_inputs.ami_id, null) == local.ami_manifest.ami_id), false)}"
   }
 }

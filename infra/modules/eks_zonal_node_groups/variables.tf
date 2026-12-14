@@ -114,12 +114,12 @@ variable "node_pool" {
     error_message = "disk_size_gib must be a whole number from 20 to 1000."
   }
   validation {
-    condition     = var.node_pool.min_size >= 0 && var.node_pool.min_size <= var.node_pool.desired_size && var.node_pool.desired_size <= var.node_pool.max_size && var.node_pool.max_size >= 1 && var.node_pool.max_size <= 100
+    condition     = alltrue([for size in [var.node_pool.min_size, var.node_pool.desired_size, var.node_pool.max_size] : floor(size) == size]) && var.node_pool.min_size >= 0 && var.node_pool.min_size <= var.node_pool.desired_size && var.node_pool.desired_size <= var.node_pool.max_size && var.node_pool.max_size >= 1 && var.node_pool.max_size <= 100
     error_message = "Sizing must satisfy 0 <= min <= desired <= max, 1 <= max <= 100."
   }
   validation {
-    condition     = var.node_pool.release_version == null || can(regex("^[0-9A-Za-z._-]{1,64}$", var.node_pool.release_version))
-    error_message = "release_version must be null or an AMI release version string."
+    condition     = can(regex("^[0-9A-Za-z._-]{1,64}$", var.node_pool.release_version))
+    error_message = "release_version must be an explicit AMI release version string."
   }
 }
 

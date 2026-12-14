@@ -27,3 +27,16 @@ variable "tags" {
     error_message = "tags plus the module-owned Name and service must contain at most 50 non-secret entries with 1-128-character non-reserved keys and non-null values up to 256 characters; the aws: prefix is reserved."
   }
 }
+
+variable "artifact_encryption" {
+  type    = object({ region = string, account_id = string, kms_key_arn = string })
+  default = null
+
+  validation {
+    condition = var.artifact_encryption == null ? true : try(
+      can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]$", var.artifact_encryption.region)) &&
+      can(regex("^[0-9]{12}$", var.artifact_encryption.account_id)) &&
+      can(regex("^arn:aws:kms:${var.artifact_encryption.region}:${var.artifact_encryption.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.artifact_encryption.kms_key_arn)), false)
+    error_message = "Artifact encryption requires a full UUID key ARN matching the supplied AWS account and Region."
+  }
+}

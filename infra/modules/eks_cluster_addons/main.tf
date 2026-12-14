@@ -47,7 +47,12 @@ resource "aws_iam_role" "ebs_csi" {
       Principal = { Service = "pods.eks.amazonaws.com" }
       Action    = ["sts:AssumeRole", "sts:TagSession"]
       Condition = {
-        StringEquals = { "aws:SourceAccount" = var.expected_scope.account_id }
+        StringEquals = {
+          "aws:SourceAccount"                         = var.expected_scope.account_id
+          "aws:RequestTag/kubernetes-namespace"        = "kube-system"
+          "aws:RequestTag/kubernetes-service-account" = "ebs-csi-controller-sa"
+          "aws:RequestTag/eks-cluster-arn"             = "arn:${var.expected_scope.partition}:eks:${var.expected_scope.region}:${var.expected_scope.account_id}:cluster/${var.cluster_name}"
+        }
         ArnEquals    = { "aws:SourceArn" = "arn:${var.expected_scope.partition}:eks:${var.expected_scope.region}:${var.expected_scope.account_id}:cluster/${var.cluster_name}" }
       }
     }]
@@ -71,9 +76,16 @@ resource "aws_iam_role_policy" "ebs_csi_kms" {
       {
         Sid       = "GrantsForAttachedVolumes"
         Effect    = "Allow"
-        Action    = ["kms:CreateGrant", "kms:ListGrants", "kms:RevokeGrant"]
+        Action    = ["kms:CreateGrant"]
         Resource  = var.ebs_csi_driver.kms_key_arn
         Condition = { Bool = { "kms:GrantIsForAWSResource" = "true" } }
+      },
+      {
+        Sid       = "ManageVolumeGrantsThroughEc2"
+        Effect    = "Allow"
+        Action    = ["kms:ListGrants", "kms:RevokeGrant"]
+        Resource  = var.ebs_csi_driver.kms_key_arn
+        Condition = { StringEquals = { "kms:ViaService" = "ec2.${var.expected_scope.region}.amazonaws.com" } }
       },
       {
         Sid       = "VolumeKeyUseThroughEc2"

@@ -65,6 +65,16 @@ variable "delivery" {
   })
   default = null
   validation {
+    condition = var.delivery == null ? true : try(
+      length(var.delivery.ecr_repository_arns) > 0 &&
+      length(distinct(var.delivery.ecr_repository_arns)) == length(var.delivery.ecr_repository_arns) &&
+      alltrue([for arn in var.delivery.ecr_repository_arns :
+        contains([for p in var.new_purposes : "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}" if !contains(local.purposes, p)], arn)
+      ]), false)
+    error_message = "Request only distinct registered application repository ARNs in this account and Region."
+  }
+
+  validation {
     # Mirror repositories (images.lock.json purposes) are written by the operator
     # mirror only; the publish role never gets push access to them.
     condition = var.delivery == null || alltrue([
@@ -77,7 +87,7 @@ variable "delivery" {
 
 locals {
   # Mirror repositories of this environment, one per image lock purpose.
-  mirror_repository_arns = [for p in local.purposes : "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}"]
+  mirror_repository_arns = sort([for p in local.purposes : module.repositories.repositories[p].arn])
 }
 
 module "delivery" {
@@ -87,7 +97,10 @@ module "delivery" {
   expected_scope          = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
   name_prefix             = local.name_prefix
   github_oidc             = each.value.github_oidc
-  ecr_repository_arns     = each.value.ecr_repository_arns
+  ecr_repository_arns     = sort([
+    for p in var.new_purposes : module.repositories.repositories[p].arn
+    if contains(each.value.ecr_repository_arns, "arn:aws:ecr:${local.region}:${var.aws_account_id}:repository/${local.name_prefix}-ecr-${p}")
+  ])
   network                 = each.value.network
   eks                     = each.value.eks
   signature_identity      = each.value.signature_identity

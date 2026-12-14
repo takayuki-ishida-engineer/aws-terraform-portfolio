@@ -30,3 +30,9 @@ so nothing is created and the activation state is unchanged.
 
 The add-ons and AZ-local pools live here, not in the Core `eks_platform` module, so
 that module, its resource addresses and its closure-pinned checker stay unchanged.
+
+## Source integration constraints
+
+M2a keeps resource inputs null. B10 must verify producer scope and generation before projecting platform compute_reference_candidate (cluster, node role, SG, core group, requested version, keys and active AZ) and network_v2 (same VPC, private IDs, actual AZ names and IDs, per-AZ NAT). Raw values only assert equality. DEV uses the active AZ. Future STG/PROD pools require same-AZ NAT and separate migration design for the legacy core group. Metadata cannot establish routability or live versions.
+
+Supplemental pools require an explicit release and integer sizes. EKS owns each managed ASG and the existing scaling owner retains desired capacity. Outputs expose group names, ASG names and subnet IDs per AZ. The Pod Identity Agent precedes Karpenter, which provisions EC2 independently and excludes legacy prerequisites. Optional data keys cover EBS and CSI, ops covers the queue. Null retains account EBS defaults and SQS-managed encryption. Key policies and grants remain pending B08F/G/B11. EC2NodeClass volume and renderer bindings remain B09/B10.

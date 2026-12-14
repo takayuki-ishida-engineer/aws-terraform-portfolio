@@ -41,7 +41,7 @@
       "source": "../../../../modules/ec2_asg_service",
       "scope": "${module.context.scope}",
       "configuration": "${try(var.configuration.ec2_asg_service, null)}",
-      "admitted_ami_id": "${var.verified_ami == null ? null : local.ami_manifest.ami_id}"
+      "admitted_ami_id": "${local.ami_manifest_valid ? local.ami_manifest.ami_id : null}"
     }
   },
   "output": {
@@ -97,6 +97,17 @@
     "candidate_resources": {
       "value": {
         "ec2_asg_service": "${module.ec2_asg_service}"
+      }
+    },
+    "ec2_compute_reference_candidate": {
+      "value": {
+        "schema_version": 1,
+        "status": "BLOCKED",
+        "scope": "${module.context.scope}",
+        "launch_template_id": "${module.ec2_asg_service.launch_template_id}",
+        "asg_arn": "${module.ec2_asg_service.asg_arn}",
+        "ami_admission_status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : (local.ami_manifest_valid ? \"BOUND_OFFLINE\" : \"BLOCKED\")}",
+        "architecture_compatibility_status": "BLOCKED"
       }
     }
   }

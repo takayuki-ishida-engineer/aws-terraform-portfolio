@@ -16,3 +16,11 @@ output "helm_settings" {
     "serviceAccount.name"        = var.service_account
   }
 }
+
+output "interruption_queue_arn" {
+  value = aws_sqs_queue.interruption.arn
+}
+
+output "node_role_arn" {
+  value = var.node_role_arn
+}
