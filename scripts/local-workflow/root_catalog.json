@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "source": "Revision6 R3 contracts catalogs.roots",
+  "version": 2,
+  "source": "Revision6 R3 contracts catalogs.roots + Batch 10A inventory-only DEV roots",
   "roots": [
     {
       "root_id": "tfstate",
@@ -260,6 +260,78 @@
       "s3_key_template": "{project}/{environment}/{region}/ec2-service/terraform.tfstate",
       "primary_fu": "A5",
       "pr": "PR-A"
+    },
+    {
+      "root_id": "artifactory",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/artifactory",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": null,
+      "pr": null
+    },
+    {
+      "root_id": "cost-guardrails",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/cost-guardrails",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": null,
+      "pr": null
+    },
+    {
+      "root_id": "external-services",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/external-services",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": null,
+      "pr": null
+    },
+    {
+      "root_id": "storage",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/storage",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": null,
+      "pr": null
+    },
+    {
+      "root_id": "technology-selection",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/technology-selection",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": null,
+      "pr": null
+    },
+    {
+      "root_id": "vault-config",
+      "legacy": false,
+      "dev_path": "infra/services/dev/ca-central-1/vault-config",
+      "backend_modes": [
+        "LOCAL"
+      ],
+      "backend_default": "LOCAL",
+      "s3_key_template": null,
+      "primary_fu": null,
+      "pr": null
     }
   ]
 }

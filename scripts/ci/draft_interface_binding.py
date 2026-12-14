@@ -4,7 +4,8 @@ The adapter caller supplies independently obtained bytes and the expected contex
 digest. This performs no Terraform, network, state or credential operations.
 """
 from datetime import datetime, timedelta, timezone
-from functools import lru_cache
+from functools import lru_cache, wraps
+import importlib.util
 import hashlib
 import json
 from pathlib import Path
@@ -42,16 +43,16 @@ def instant(value):
 
 @lru_cache(maxsize=1)
 def catalog():
-    def load(path):
-        return strict_json((ROOT / path).read_text(encoding="utf-8"))
+    return _compile(*(strict_json((ROOT / path).read_text(encoding="utf-8")) for path in CATALOG_PATHS))
 
-    contracts = load("infra/catalog/interfaces/contracts.json")
+
+def _compile(contracts, dependencies, inventory):
     payloads = {**contracts["interface_payload_schemas"],
                 "network-v1": contracts["network_v1_schema"], "network-v2": contracts["network_v2_schema"]}
     return (
-        {row["edge_id"]: row for row in load("infra/catalog/dependencies.json")["phase_edges"]},
+        {row["edge_id"]: row for row in dependencies["phase_edges"]},
         {item["interface_id"]: item["version"] for item in contracts["interfaces"]},
-        {row["root_id"]: row for row in load("scripts/local-workflow/root_catalog.json")["roots"]},
+        {row["root_id"]: row for row in inventory["roots"]},
         fastjsonschema.compile(contracts["interface_envelope_v2_schema"], use_default=False),
         fastjsonschema.compile(contracts["interface_trusted_context_schema"], use_default=False),
         {name: fastjsonschema.compile(schema, use_default=False) for name, schema in payloads.items()},
@@ -72,10 +73,184 @@ def same_scope_arns(value, scope):
     return True
 
 
+CATALOG_PATHS = ("infra/catalog/interfaces/contracts.json", "infra/catalog/dependencies.json",
+                 "scripts/local-workflow/root_catalog.json")
+SELECTION_EDGES = frozenset(f"E{i:03}" for i in range(93, 107))
+STATE_EXTENSIONS = {"scope", "serial", "backend_identity"}
+PRODUCER = {"root": "technology-selection", "phase": "technology-selection:resolved"}
+OUTPUT = "selection_reference_candidate"
+
+
+def _generation(edge_id):
+    require(type(edge_id) is str and re.fullmatch(r"E[0-9]{3}", edge_id)
+            and edge_id <= "E106", "unknown-edge")
+    return edge_id in SELECTION_EDGES
+
+
+def _boundary(function):
+    @wraps(function)
+    def guarded(*args, **kwargs):
+        try:
+            return function(*args, **kwargs)
+        except BindingError:
+            raise
+        except Exception:
+            raise BindingError("generation-input-invalid") from None
+    return guarded
+
+
+def _strict(raw, limit):
+    require(type(raw) is bytes and len(raw) <= limit, "invalid-raw-input")
+    try:
+        value = strict_json(raw.decode("utf-8"))
+        # Reject float tokens including integral-looking floats and overflow.
+        pending = [value]
+        while pending:
+            item = pending.pop()
+            if type(item) is float:
+                raise ValueError
+            if isinstance(item, dict):
+                pending.extend(item.values())
+            elif isinstance(item, list):
+                pending.extend(item)
+        return value
+    except Exception:
+        raise BindingError("invalid-generation-json") from None
+
+
+def _file(relative):
+    path = ROOT
+    for part in relative.split("/"):
+        path = path / part
+        require(not path.is_symlink(), "unsafe-source-path")
+    require(path.is_file(), "missing-source-file")
+    return path
+
+
+@_boundary
+def _anchored(context_bytes, context_digest):
+    require(type(context_bytes) is bytes and len(context_bytes) <= 4_000_000, "context-size")
+    require(type(context_digest) is str and re.fullmatch("[0-9a-f]{64}", context_digest)
+            and hashlib.sha256(context_bytes).hexdigest() == context_digest, "independent-context-digest")
+    context = _strict(context_bytes, 4_000_000)
+    anchors = context.get("catalog_anchors")
+    require(type(anchors) is dict and set(anchors) == set(CATALOG_PATHS), "catalog-anchors")
+    documents = []
+    for name in CATALOG_PATHS:
+        anchor = anchors[name]
+        with _file(name).open("rb") as stream:
+            raw = stream.read(4_000_001)
+        require(len(raw) <= 4_000_000 and hashlib.sha256(raw).hexdigest() == anchor["raw_sha256"],
+                "catalog-raw-identity")
+        doc = strict_json(raw.decode("utf-8"))
+        require(digest(doc) == anchor["canonical_sha256"], "catalog-canonical-identity")
+        documents.append(doc)
+    require(anchors[CATALOG_PATHS[2]] == {
+        "raw_sha256": "b894720214ed7a995c13d90098b1685797d22f0f698ff009a36a20caa8551b9d",
+        "canonical_sha256": "cff183fe5b8258ae611d1ce5460711f95b716d8bed5346bd230c3d888d40b573",
+    }, "root-catalog-identity")
+    compiled = _compile(*documents)
+    compiled[4](context)
+    require(digest({k: v for k, v in context.items() if k != "context_sha256"}) == context["context_sha256"],
+            "context-self-digest")
+    edges, versions, roots = compiled[:3]
+    require(len(edges) == len(documents[1]["phase_edges"]) == 106 and len(roots) == 26
+            and len(versions) == 34 and versions["selection-ref"] == 1, "catalog-inventory")
+    require({key for key, edge in edges.items() if edge["interface_id"] == "selection-ref"} == SELECTION_EDGES
+            and len({edges[key]["consumer"] for key in SELECTION_EDGES}) == 14, "selection-inventory")
+    for key in SELECTION_EDGES:
+        edge = edges[key]
+        require(edge["producer"] == PRODUCER["phase"] and edge["required_when"] is None
+                and edge["consumer"].endswith(":selection-bound") and edge["evidence_gate_ids"] == ["V-01"],
+                "selection-edge")
+    return compiled, context
+
+
+def _selection_validator():
+    path = _file("cicd/promotion/selection_contract.py")
+    spec = importlib.util.spec_from_file_location("_draft_binding_selection_contract", path)
+    module = importlib.util.module_from_spec(spec)
+    # Execute the fixed source without generating bytecode files.
+    exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+    return module.validate_selection_reference
+
+
+def _generation_identity(envelope, context, scope, snapshot):
+    require(type(envelope["schema_version"]) is int and envelope["schema_version"] == 2
+            and type(envelope["interface_version"]) is int and envelope["interface_version"] == 1
+            and envelope["producer"] == PRODUCER and "selection_payload_sha256" not in envelope,
+            "generation-envelope")
+    commit, tree = envelope["source_commit"], envelope.get("source_tree")
+    require(type(tree) is str and re.fullmatch("[0-9a-f]{40}", tree)
+            and context.get("reviewed_commit_trees", {}).get(commit) == tree, "unreviewed-source-tree")
+    payload = envelope["payload"]
+    validate = _selection_validator()
+    validate(payload, expected_scope=scope)
+    require(type(snapshot) is dict and set(snapshot) == {OUTPUT}, "snapshot-shape")
+    validate(snapshot[OUTPUT], expected_scope=scope)
+    require(snapshot[OUTPUT] == payload and digest(snapshot[OUTPUT]) == envelope["payload_sha256"],
+            "producer-output-identity")
+    require(scope["environment"] == "dev", "producer-environment-unregistered")
+    state = envelope["state_identity"]
+    require(state["backend_kind"] == "LOCAL" and state["state_key"] == "terraform.tfstate"
+            and state.get("scope") == scope and type(state.get("serial")) is int and state["serial"] >= 0
+            and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", state["lineage"] or ""),
+            "generation-state")
+    backend = state.get("backend_identity", "")
+    require(len(backend) <= 512 and re.fullmatch(
+        r"local:(?:/[a-zA-Z0-9._-]+)*/infra/services/dev/ca-central-1/technology-selection/terraform\.tfstate",
+        backend) and not {".", ".."}.intersection(backend.split("/")), "local-state-slot")
+    require(context["state_registry"][PRODUCER["root"]] == state, "generation-state-mismatch")
+    anchor = context.get("selection_anchors", {}).get(digest(scope))
+    require(anchor == dict(scope=scope, producer=PRODUCER, source_commit=commit, source_tree=tree,
+                           payload_sha256=envelope["payload_sha256"], state_identity=state), "selection-anchor")
+    refs = envelope["evidence_refs"]
+    require(len(refs) == len(set(refs)), "duplicate-evidence")
+
+
+@_boundary
+def _selection_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, context_digest,
+                    predicate_value, now, producer_snapshot_bytes, authenticated=None):
+    require(predicate_value is None, "unexpected-predicate")
+    if envelope is None:
+        return {"status": "BLOCKED", "reason": "envelope-missing"}
+    if context_bytes is None or context_digest is None:
+        return {"status": "BLOCKED", "reason": "independent-context-missing"}
+    if producer_snapshot_bytes is None:
+        return {"status": "BLOCKED", "reason": "producer-output-missing"}
+    compiled, context = authenticated or _anchored(context_bytes, context_digest)
+    data = _strict(envelope, 4_000_000)
+    snapshot = _strict(producer_snapshot_bytes, 131072)
+    if type(data) is dict and "readiness" not in data:
+        return {"status": "BLOCKED", "reason": "readiness"}
+    require(isinstance(now, datetime) and now.utcoffset() is not None, "trusted-clock")
+    return _bind(edge_id, data, consumer_phase=consumer_phase, expected_scope=expected_scope,
+                 context_bytes=context_bytes, context_digest=context_digest, predicate_value=None, now=now,
+                 compiled=compiled, generation_context=context, snapshot=snapshot)
+
+
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
-              context_digest, predicate_value=None, now):
-    """Return a preflight status; READY_OFFLINE does not activate an interface."""
-    edges, versions, roots, check_envelope, check_context, payloads = catalog()
+              context_digest, predicate_value=None, now, producer_snapshot_bytes=None):
+    if _generation(edge_id):
+        return _selection_edge(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
+                               context_bytes=context_bytes, context_digest=context_digest, now=now,
+                               predicate_value=predicate_value, producer_snapshot_bytes=producer_snapshot_bytes)
+    require(producer_snapshot_bytes is None, "unexpected-snapshot")
+    return _bind(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
+                 context_bytes=context_bytes, context_digest=context_digest, predicate_value=predicate_value,
+                 now=now, compiled=catalog())
+
+
+def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, context_digest,
+          predicate_value, now, compiled, generation_context=None, snapshot=None):
+    edges, versions, roots, check_envelope, check_context, payloads = compiled
+    upgraded = generation_context is not None
+    require(upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
+    if not upgraded and isinstance(envelope, dict):
+        state = envelope.get("state_identity")
+        require(not {"source_tree", "selection_payload_sha256"}.intersection(envelope)
+                and not (isinstance(state, dict) and STATE_EXTENSIONS.intersection(state)),
+                "generation-binding-not-registered")
     require(edge_id in edges, "unknown-edge")
     edge = edges[edge_id]
     require(edge["consumer"] == consumer_phase, "wrong-consumer-phase")
@@ -95,8 +270,10 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
     require(isinstance(context_bytes, bytes) and len(context_bytes) <= 4_000_000, "context-size")
     require(hashlib.sha256(context_bytes).hexdigest() == context_digest, "independent-context-digest")
     try:
-        context = strict_json(context_bytes.decode("utf-8"))
-        check_context(context)
+        context = generation_context
+        if not upgraded:
+            context = strict_json(context_bytes.decode("utf-8"))
+            check_context(context)
         check_envelope(envelope)
         inner = dict(context)
         expected_inner = inner.pop("context_sha256")
@@ -106,7 +283,7 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
     except (fastjsonschema.JsonSchemaException, UnicodeError, ValueError) as exc:
         if isinstance(exc, BindingError):
             raise
-        raise BindingError("schema-or-clock") from exc
+        raise BindingError("schema-or-clock") from None
     require(now.tzinfo is not None and retrieval <= recorded_now <= now
             and now - retrieval <= timedelta(minutes=30) and start <= now < end, "stale-or-future-input")
     name = edge["interface_id"]
@@ -122,7 +299,7 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
     try:
         payloads[name](envelope["payload"])
     except fastjsonschema.JsonSchemaException as exc:
-        raise BindingError("payload-schema") from exc
+        raise BindingError("payload-schema") from None
     require(digest(envelope["payload"]) == envelope["payload_sha256"], "payload-digest")
     require(same_scope_arns(envelope["payload"], scope), "foreign-payload-arn")
     state = envelope["state_identity"]
@@ -137,12 +314,17 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
     if known_state is None:
         return {"status": "BLOCKED", "reason": "state-identity-missing"}
     require(all(known_state.get(key) == value for key, value in state.items()), "state-identity-changed")
+    if upgraded:
+        _generation_identity(envelope, context, scope, snapshot)
     pending = sorted(g for g in edge["evidence_gate_ids"] if context["gate_status"].get(g) != "CLOSED")
     if pending or envelope["readiness"] != {"state": "READY", "open_gates": []}:
         return {"status": "BLOCKED", "reason": "readiness", "gates": pending}
     require(state["lineage"] is not None, "absent-state-not-ready")
     subject = {"interface_id": name, "producer": envelope["producer"], "consumer": envelope["consumer"],
                "source_commit": envelope["source_commit"], "payload_sha256": envelope["payload_sha256"]}
+    if upgraded:
+        subject.update(edge_id=edge_id, interface_version=envelope["interface_version"], scope=scope,
+                       state_identity=state, source_tree=envelope["source_tree"])
     approval = context["approvals"].get(envelope["approval_ref"])
     if approval is None or not envelope["evidence_refs"]:
         return {"status": "BLOCKED", "reason": "approval-or-evidence-missing"}
@@ -153,24 +335,49 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
         require(item is not None and item["status"] == "VERIFIED" and item["scope"] == scope
                 and item["class"] == "OFFLINE" and item["subject"] == subject and instant(item["expires_at"]) > now,
                 "evidence-scope-or-freshness")
-    return {"status": "READY_OFFLINE", "edge": edge_id, "payload": envelope["payload"]}
+    result = {"status": "READY_OFFLINE", "edge": edge_id, "payload": envelope["payload"]}
+    if upgraded:
+        result.update(activation_permitted=False, source_commit=envelope["source_commit"],
+                      source_tree=envelope["source_tree"], payload_sha256=envelope["payload_sha256"],
+                      state_identity=state)
+    return result
 
 
-def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now):
-    """Resolve only the declared input edges of an ordered Root operation."""
-    edges, _, roots, *_ = catalog()
-    require(root in roots and isinstance(phases, (list, tuple)) and len(phases) == len(set(phases)) > 0,
-            "invalid-root-selection")
+def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now,
+              producer_snapshots=None):
+    """Resolve the entire requested phase set against a single inventory."""
+    require(type(root) is str and isinstance(phases, (list, tuple)) and all(type(p) is str for p in phases)
+            and len(phases) == len(set(phases)) > 0, "invalid-root-selection")
+    selected = any(p.endswith(":selection-bound") or p == PRODUCER["phase"] for p in phases)
+    authenticated = None
+    if selected:
+        require(context_bytes is not None and context_digest is not None, "independent-context-missing")
+        authenticated = _anchored(context_bytes, context_digest)
+        compiled = authenticated[0]
+    else:
+        compiled = catalog()
+    edges, _, roots, *_ = compiled
+    require(root in roots, "invalid-root-selection")
     known = {row["consumer"] for row in edges.values()} | {row["producer"] for row in edges.values()}
     require(all(phase in known and phase.split(":", 1)[0] == root for phase in phases), "unknown-root-phase")
     incoming = {edge: row for edge, row in edges.items() if row["consumer"] in phases}
     require(isinstance(envelopes, dict) and set(envelopes) <= incoming.keys(), "unexpected-root-envelope")
     candidates = {row["required_when"] for row in incoming.values() if row["required_when"]}
     require(isinstance(predicates, dict) and set(predicates) <= candidates, "unexpected-root-predicate")
-    return {edge: bind_edge(edge, envelopes.get(edge), consumer_phase=row["consumer"],
-                            expected_scope=scope, context_bytes=context_bytes, context_digest=context_digest,
-                            predicate_value=predicates.get(row["required_when"]), now=now)
-            for edge, row in incoming.items()}
+    snapshots = {} if producer_snapshots is None else producer_snapshots
+    require(isinstance(snapshots, dict) and set(snapshots) <= (incoming.keys() & SELECTION_EDGES),
+            "unexpected-root-snapshot")
+    results = {}
+    for edge, row in incoming.items():
+        params = dict(consumer_phase=row["consumer"], expected_scope=scope, context_bytes=context_bytes,
+                      context_digest=context_digest, predicate_value=predicates.get(row["required_when"]), now=now)
+        if _generation(edge):
+            require(authenticated is not None, "selection-catalog-required")
+            results[edge] = _selection_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
+                                            producer_snapshot_bytes=snapshots.get(edge))
+        else:
+            results[edge] = _bind(edge, envelopes.get(edge), **params, compiled=compiled)
+    return results
 
 
 def bind_producer_output(edge_id, outputs, envelope, **binding_context):
@@ -179,6 +386,9 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
+    if _generation(edge_id):
+        require("producer_snapshot_bytes" not in binding_context, "unexpected-snapshot")
+        return bind_edge(edge_id, envelope, producer_snapshot_bytes=outputs, **binding_context)
     edges, *_ = catalog()
     require(edge_id in edges, "unknown-edge")
     require(isinstance(outputs, dict), "output-snapshot")

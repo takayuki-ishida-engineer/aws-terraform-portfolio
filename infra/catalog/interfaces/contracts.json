@@ -264,7 +264,22 @@
               "security-baseline:base",
               "security-baseline:certificate-ready",
               "serverless-api:base",
-              "tfstate:bootstrap"
+              "tfstate:bootstrap",
+              "technology-selection:resolved",
+              "artifactory:selection-bound",
+              "data-streaming:selection-bound",
+              "data-warehouse:selection-bound",
+              "database:selection-bound",
+              "external-services:selection-bound",
+              "network-protection:selection-bound",
+              "network:selection-bound",
+              "observability:selection-bound",
+              "ops-automation:selection-bound",
+              "platform-addons:selection-bound",
+              "platform:selection-bound",
+              "registry:selection-bound",
+              "security-baseline:selection-bound",
+              "vault-config:selection-bound"
             ]
           },
           "root": {
@@ -288,7 +303,13 @@
               "data-streaming",
               "data-warehouse",
               "platform-addons",
-              "ec2-service"
+              "ec2-service",
+              "artifactory",
+              "cost-guardrails",
+              "external-services",
+              "storage",
+              "technology-selection",
+              "vault-config"
             ]
           }
         },
@@ -391,7 +412,8 @@
           "mwaa-ref",
           "dbt-execution-ref",
           "data-route-ref",
-          "backend-ref"
+          "backend-ref",
+          "selection-ref"
         ]
       },
       "interface_version": {
@@ -450,7 +472,22 @@
               "security-baseline:base",
               "security-baseline:certificate-ready",
               "serverless-api:base",
-              "tfstate:bootstrap"
+              "tfstate:bootstrap",
+              "technology-selection:resolved",
+              "artifactory:selection-bound",
+              "data-streaming:selection-bound",
+              "data-warehouse:selection-bound",
+              "database:selection-bound",
+              "external-services:selection-bound",
+              "network-protection:selection-bound",
+              "network:selection-bound",
+              "observability:selection-bound",
+              "ops-automation:selection-bound",
+              "platform-addons:selection-bound",
+              "platform:selection-bound",
+              "registry:selection-bound",
+              "security-baseline:selection-bound",
+              "vault-config:selection-bound"
             ]
           },
           "root": {
@@ -474,7 +511,13 @@
               "data-streaming",
               "data-warehouse",
               "platform-addons",
-              "ec2-service"
+              "ec2-service",
+              "artifactory",
+              "cost-guardrails",
+              "external-services",
+              "storage",
+              "technology-selection",
+              "vault-config"
             ]
           }
         },
@@ -595,12 +638,73 @@
               "data-streaming",
               "data-warehouse",
               "platform-addons",
-              "ec2-service"
+              "ec2-service",
+              "artifactory",
+              "cost-guardrails",
+              "external-services",
+              "storage",
+              "technology-selection",
+              "vault-config"
             ]
           },
           "state_key": {
             "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
             "type": "string"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "additionalProperties": false,
+            "properties": {
+              "account_id": {
+                "pattern": "^[0-9]{12}$",
+                "type": "string"
+              },
+              "environment": {
+                "enum": [
+                  "dev",
+                  "stg",
+                  "prod"
+                ]
+              },
+              "partition": {
+                "const": "aws"
+              },
+              "project": {
+                "not": {
+                  "pattern": "aws|amazon|cognito"
+                },
+                "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                "type": "string"
+              },
+              "region": {
+                "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+                "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "project",
+              "environment",
+              "partition",
+              "account_id",
+              "region"
+            ],
+            "type": "object"
+          },
+          "backend_identity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
           }
         },
         "required": [
@@ -610,6 +714,14 @@
           "lineage"
         ],
         "type": "object"
+      },
+      "source_tree": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$"
+      },
+      "selection_payload_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
       }
     },
     "required": [
@@ -1491,6 +1603,247 @@
         "workgroup_name"
       ],
       "type": "object"
+    },
+    "selection-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloud_provider",
+        "scope",
+        "selection"
+      ],
+      "properties": {
+        "cloud_provider": {
+          "type": "string",
+          "const": "aws"
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "selection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interface_version",
+            "environment",
+            "or",
+            "and",
+            "optional",
+            "sha256"
+          ],
+          "properties": {
+            "interface_version": {
+              "type": "integer",
+              "const": 1
+            },
+            "environment": {
+              "type": "string",
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "or": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "apm",
+                "log_analytics",
+                "gitops",
+                "artifact_registry",
+                "event_streaming",
+                "metrics_storage",
+                "visualization",
+                "secrets_management",
+                "relational_database",
+                "ai_search",
+                "siem"
+              ],
+              "properties": {
+                "apm": {
+                  "type": "string",
+                  "enum": [
+                    "cloudwatch_application_signals",
+                    "datadog",
+                    "dynatrace",
+                    "new_relic",
+                    "splunk_observability_cloud",
+                    "splunk_appdynamics"
+                  ]
+                },
+                "log_analytics": {
+                  "type": "string",
+                  "enum": [
+                    "unselected",
+                    "amazon_opensearch",
+                    "elastic_stack",
+                    "splunk"
+                  ]
+                },
+                "gitops": {
+                  "type": "string",
+                  "enum": [
+                    "eks_argocd_capability",
+                    "flux_cd"
+                  ]
+                },
+                "artifact_registry": {
+                  "type": "string",
+                  "enum": [
+                    "amazon_ecr",
+                    "jfrog_artifactory"
+                  ]
+                },
+                "event_streaming": {
+                  "type": "string",
+                  "enum": [
+                    "amazon_msk",
+                    "self_managed_kafka"
+                  ]
+                },
+                "metrics_storage": {
+                  "type": "string",
+                  "enum": [
+                    "amazon_managed_prometheus",
+                    "self_managed_prometheus"
+                  ]
+                },
+                "visualization": {
+                  "type": "string",
+                  "enum": [
+                    "self_managed_grafana",
+                    "amazon_managed_grafana"
+                  ]
+                },
+                "secrets_management": {
+                  "type": "string",
+                  "enum": [
+                    "aws_secrets_manager",
+                    "hashicorp_vault"
+                  ]
+                },
+                "relational_database": {
+                  "type": "string",
+                  "enum": [
+                    "rds_postgresql",
+                    "aurora_postgresql"
+                  ]
+                },
+                "ai_search": {
+                  "type": "string",
+                  "enum": [
+                    "unselected",
+                    "amazon_opensearch_service",
+                    "elasticsearch"
+                  ]
+                },
+                "siem": {
+                  "type": "string",
+                  "enum": [
+                    "unselected",
+                    "splunk_enterprise_security",
+                    "elastic_security",
+                    "sumo_logic_cloud_siem",
+                    "datadog_cloud_siem"
+                  ]
+                }
+              }
+            },
+            "and": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "opentelemetry_adot",
+                "prometheus_collector",
+                "kustomize",
+                "sonarqube",
+                "trivy",
+                "pagerduty"
+              ],
+              "properties": {
+                "opentelemetry_adot": {
+                  "type": "boolean"
+                },
+                "prometheus_collector": {
+                  "type": "boolean"
+                },
+                "kustomize": {
+                  "type": "boolean"
+                },
+                "sonarqube": {
+                  "type": "boolean"
+                },
+                "trivy": {
+                  "type": "boolean"
+                },
+                "pagerduty": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "optional": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "vault_dynamic_credentials",
+                "solarwinds_observability",
+                "bmc_helix"
+              ],
+              "properties": {
+                "vault_dynamic_credentials": {
+                  "type": "boolean"
+                },
+                "solarwinds_observability": {
+                  "type": "boolean"
+                },
+                "bmc_helix": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
     }
   },
   "interface_trusted_context_schema": {
@@ -1738,12 +2091,73 @@
                 "data-streaming",
                 "data-warehouse",
                 "platform-addons",
-                "ec2-service"
+                "ec2-service",
+                "artifactory",
+                "cost-guardrails",
+                "external-services",
+                "storage",
+                "technology-selection",
+                "vault-config"
               ]
             },
             "state_key": {
               "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
               "type": "string"
+            },
+            "serial": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scope": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "pattern": "^[0-9]{12}$",
+                  "type": "string"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "stg",
+                    "prod"
+                  ]
+                },
+                "partition": {
+                  "const": "aws"
+                },
+                "project": {
+                  "not": {
+                    "pattern": "aws|amazon|cognito"
+                  },
+                  "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                  "type": "string"
+                },
+                "region": {
+                  "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+                  "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "project",
+                "environment",
+                "partition",
+                "account_id",
+                "region"
+              ],
+              "type": "object"
+            },
+            "backend_identity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
             }
           },
           "required": [
@@ -1775,10 +2189,383 @@
             "data-streaming",
             "data-warehouse",
             "platform-addons",
-            "ec2-service"
+            "ec2-service",
+            "artifactory",
+            "cost-guardrails",
+            "external-services",
+            "storage",
+            "technology-selection",
+            "vault-config"
           ]
         },
         "type": "object"
+      },
+      "reviewed_commit_trees": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "catalog_anchors": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "infra/catalog/interfaces/contracts.json",
+          "infra/catalog/dependencies.json",
+          "scripts/local-workflow/root_catalog.json"
+        ],
+        "properties": {
+          "infra/catalog/interfaces/contracts.json": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "raw_sha256",
+              "canonical_sha256"
+            ],
+            "properties": {
+              "raw_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "canonical_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          "infra/catalog/dependencies.json": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "raw_sha256",
+              "canonical_sha256"
+            ],
+            "properties": {
+              "raw_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "canonical_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          "scripts/local-workflow/root_catalog.json": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "raw_sha256",
+              "canonical_sha256"
+            ],
+            "properties": {
+              "raw_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "canonical_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      },
+      "selection_anchors": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "producer",
+            "source_commit",
+            "source_tree",
+            "payload_sha256",
+            "state_identity"
+          ],
+          "properties": {
+            "scope": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "pattern": "^[0-9]{12}$",
+                  "type": "string"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "stg",
+                    "prod"
+                  ]
+                },
+                "partition": {
+                  "const": "aws"
+                },
+                "project": {
+                  "not": {
+                    "pattern": "aws|amazon|cognito"
+                  },
+                  "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                  "type": "string"
+                },
+                "region": {
+                  "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+                  "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "project",
+                "environment",
+                "partition",
+                "account_id",
+                "region"
+              ],
+              "type": "object"
+            },
+            "producer": {
+              "additionalProperties": false,
+              "properties": {
+                "phase": {
+                  "enum": [
+                    "access:base",
+                    "api:backend-ready",
+                    "api:base",
+                    "backup:association",
+                    "backup:vault",
+                    "data-streaming:base",
+                    "data-streaming:delivery",
+                    "data-warehouse:base",
+                    "data-warehouse:dag",
+                    "data-warehouse:mwaa-ready",
+                    "database:protected",
+                    "database:resource",
+                    "developer-access:base",
+                    "ec2-service:base",
+                    "edge:base",
+                    "edge:origin-ready",
+                    "kms:base",
+                    "network-protection:dns",
+                    "network-protection:firewall",
+                    "network-protection:ready",
+                    "network:base",
+                    "network:protected-routes",
+                    "network:ready",
+                    "observability:base",
+                    "observability:signals",
+                    "ops-automation:base",
+                    "ops-automation:dispatch",
+                    "platform-addons:argo-ready",
+                    "platform-addons:prerequisites",
+                    "platform-addons:protected-bootstrap",
+                    "platform-addons:workloads",
+                    "platform:base",
+                    "registry:base",
+                    "security-baseline:base",
+                    "security-baseline:certificate-ready",
+                    "serverless-api:base",
+                    "tfstate:bootstrap",
+                    "technology-selection:resolved",
+                    "artifactory:selection-bound",
+                    "data-streaming:selection-bound",
+                    "data-warehouse:selection-bound",
+                    "database:selection-bound",
+                    "external-services:selection-bound",
+                    "network-protection:selection-bound",
+                    "network:selection-bound",
+                    "observability:selection-bound",
+                    "ops-automation:selection-bound",
+                    "platform-addons:selection-bound",
+                    "platform:selection-bound",
+                    "registry:selection-bound",
+                    "security-baseline:selection-bound",
+                    "vault-config:selection-bound"
+                  ],
+                  "const": "technology-selection:resolved"
+                },
+                "root": {
+                  "enum": [
+                    "tfstate",
+                    "network",
+                    "platform",
+                    "api",
+                    "serverless-api",
+                    "registry",
+                    "developer-access",
+                    "kms",
+                    "access",
+                    "security-baseline",
+                    "network-protection",
+                    "edge",
+                    "database",
+                    "observability",
+                    "ops-automation",
+                    "backup",
+                    "data-streaming",
+                    "data-warehouse",
+                    "platform-addons",
+                    "ec2-service",
+                    "artifactory",
+                    "cost-guardrails",
+                    "external-services",
+                    "storage",
+                    "technology-selection",
+                    "vault-config"
+                  ],
+                  "const": "technology-selection"
+                }
+              },
+              "required": [
+                "root",
+                "phase"
+              ],
+              "type": "object"
+            },
+            "source_commit": {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            "source_tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "payload_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "state_identity": {
+              "additionalProperties": false,
+              "properties": {
+                "backend_kind": {
+                  "enum": [
+                    "LOCAL",
+                    "S3"
+                  ]
+                },
+                "lineage": {
+                  "anyOf": [
+                    {
+                      "pattern": "^[0-9a-f-]{36}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "root": {
+                  "enum": [
+                    "tfstate",
+                    "network",
+                    "platform",
+                    "api",
+                    "serverless-api",
+                    "registry",
+                    "developer-access",
+                    "kms",
+                    "access",
+                    "security-baseline",
+                    "network-protection",
+                    "edge",
+                    "database",
+                    "observability",
+                    "ops-automation",
+                    "backup",
+                    "data-streaming",
+                    "data-warehouse",
+                    "platform-addons",
+                    "ec2-service",
+                    "artifactory",
+                    "cost-guardrails",
+                    "external-services",
+                    "storage",
+                    "technology-selection",
+                    "vault-config"
+                  ]
+                },
+                "state_key": {
+                  "pattern": "^[a-z0-9/_.-]+\\.tfstate$",
+                  "type": "string"
+                },
+                "serial": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "scope": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "account_id": {
+                      "pattern": "^[0-9]{12}$",
+                      "type": "string"
+                    },
+                    "environment": {
+                      "enum": [
+                        "dev",
+                        "stg",
+                        "prod"
+                      ]
+                    },
+                    "partition": {
+                      "const": "aws"
+                    },
+                    "project": {
+                      "not": {
+                        "pattern": "aws|amazon|cognito"
+                      },
+                      "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+                      "type": "string"
+                    },
+                    "region": {
+                      "description": "Deployment scope region (syntax only). Membership in catalogs.approved_deployment_regions is enforced by semantic rule SCP-S2.",
+                      "pattern": "^[a-z]{2}-[a-z]+-[0-9]$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "project",
+                    "environment",
+                    "partition",
+                    "account_id",
+                    "region"
+                  ],
+                  "type": "object"
+                },
+                "backend_identity": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "root",
+                "backend_kind",
+                "state_key",
+                "lineage",
+                "serial",
+                "scope",
+                "backend_identity"
+              ],
+              "type": "object"
+            }
+          }
+        }
       }
     },
     "required": [
@@ -1995,6 +2782,13 @@
       "schema": "interface-envelope + interface-payloads.backend-ref",
       "status": "SPECIFIED_REV6_CANDIDATE",
       "version": 1
+    },
+    {
+      "interface_id": "selection-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.selection-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "selection_reference_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -2899,6 +3693,13 @@
       ],
       "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
       "requires_approval": false
+    },
+    "selection-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
     }
   },
   "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"

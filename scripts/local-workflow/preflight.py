@@ -100,18 +100,43 @@ def require(ok, why):
     if not ok: raise Rejected(why)
 
 def canonical(obj):
-    return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
 
 def timestamp(v):
     require(isinstance(v,str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ',v), 'timestamp')
     return datetime.fromisoformat(v.replace('Z','+00:00'))
 
+INVENTORY_ONLY = frozenset(("artifactory", "cost-guardrails", "external-services", "storage",
+                            "technology-selection", "vault-config"))
+LEGACY_IDS = frozenset(("tfstate", "network", "platform", "api", "serverless-api", "registry", "developer-access"))
+CATALOG_IDS = LEGACY_IDS | INVENTORY_ONLY | {
+    "kms", "access", "security-baseline", "network-protection", "edge", "database", "observability",
+    "ops-automation", "backup", "data-streaming", "data-warehouse", "platform-addons", "ec2-service",
+}
+
+
 def check_catalog(catalog, expected_digest):
-    require(canonical(catalog)==expected_digest,'catalog_digest')
-    require(catalog.get('version')==1 and len(catalog.get('roots',[]))==20, 'catalog_inventory')
-    roots={r['root_id']:r for r in catalog['roots']}
-    require(len(roots)==20 and sum(r['legacy'] is True for r in roots.values())==7,'catalog_inventory')
+    require(canonical(catalog) == expected_digest, "catalog_digest")
+    require(type(catalog) is dict and type(catalog.get("version")) is int and catalog["version"] == 2
+            and type(catalog.get("roots")) is list and len(catalog["roots"]) == 26, "catalog_inventory")
+    roots = {}
+    for row in catalog["roots"]:
+        require(type(row) is dict and type(row.get("root_id")) is str, "catalog_record")
+        name = row["root_id"]
+        require(name in CATALOG_IDS and name not in roots and row.get("legacy") is (name in LEGACY_IDS),
+                "catalog_inventory")
+        local_only = name in INVENTORY_ONLY or name == "tfstate"
+        template = None if local_only else "{project}/{environment}/{region}/" + name + "/terraform.tfstate"
+        require(set(row) == {"root_id", "legacy", "dev_path", "backend_modes", "backend_default",
+                             "s3_key_template", "primary_fu", "pr"}
+                and row["dev_path"] == "infra/services/dev/ca-central-1/" + name
+                and row["backend_default"] == "LOCAL" and row["s3_key_template"] == template
+                and row["backend_modes"] == (["LOCAL"] if local_only else ["LOCAL", "S3"]), "catalog_record")
+        if name in INVENTORY_ONLY:
+            require(row["primary_fu"] is None and row["pr"] is None, "inventory_owner")
+        roots[name] = row
     return roots
+
 
 def verify_plan_binding(*, catalog, catalog_digest, approval, expected_approval_digest, observed, now):
     """Exact saved-plan and state readback equality. No apply/destroy invocation."""
@@ -121,6 +146,7 @@ def verify_plan_binding(*, catalog, catalog_digest, approval, expected_approval_
     require(isinstance(now,datetime) and now.tzinfo is not None,'trusted_clock')
     require(timestamp(approval['issued_at'])<=timestamp(observed['retrieved_at'])<=now<=timestamp(approval['expires_at']), 'approval_freshness')
     root=approval['root']; require(root in roots,'unknown_root')
+    require(root not in INVENTORY_ONLY, 'inventory_only')
     require(approval['action'] in ('apply','destroy') and approval['action']==observed['action'],'operation_mismatch')
     require(approval['backend_kind'] in roots[root]['backend_modes'], 'backend_mode')
     scope=approval['scope']
@@ -147,8 +173,8 @@ def verify_plan_binding(*, catalog, catalog_digest, approval, expected_approval_
     return 'STATE_BINDING_MATCH'
 
 
-ROOT_CATALOG_FILE_SHA256 = "287a171da97798152d9455feb55a4b48e29429bc6e2e8c7eebccb3009372b6c7"
-ROOT_CATALOG_CANONICAL_SHA256 = "a625814d79ea25bc3f9b9d5fc67af4b4066b3a5dfe4ef86ccdb813eb9bc0b4d4"
+ROOT_CATALOG_FILE_SHA256 = "b894720214ed7a995c13d90098b1685797d22f0f698ff009a36a20caa8551b9d"
+ROOT_CATALOG_CANONICAL_SHA256 = "cff183fe5b8258ae611d1ce5460711f95b716d8bed5346bd230c3d888d40b573"
 
 
 def load_root_catalog(path=None):
@@ -157,7 +183,19 @@ def load_root_catalog(path=None):
     require(path.is_file() and not path.is_symlink(), "catalog_path")
     raw = path.read_bytes()
     require(hashlib.sha256(raw).hexdigest() == ROOT_CATALOG_FILE_SHA256, "catalog_file_digest")
-    catalog = json.loads(raw)
+    def unique(items):
+        result = dict(items)
+        require(len(items) <= 32 and len(result) == len(items), "catalog_keys")
+        return result
+
+    def invalid_number(_):
+        raise ValueError("catalog_number")
+
+    try:
+        catalog = json.loads(raw.decode("utf-8"), object_pairs_hook=unique,
+                             parse_constant=invalid_number, parse_float=invalid_number)
+    except (ValueError, RecursionError):
+        raise ValueError("catalog_json") from None
     check_catalog(catalog, ROOT_CATALOG_CANONICAL_SHA256)
     return catalog
 
