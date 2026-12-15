@@ -37,3 +37,8 @@ output "api_access_log_group_name" {
   description = "Actual separate API Gateway access Log Group name; not proof of log delivery."
   value       = module.serverless_api.api_access_log_group_name
 }
+
+output "telemetry_log_groups_candidate" {
+  description = "Actual serverless Log Group ARN references; not log-delivery or activation evidence."
+  value       = module.serverless_api.telemetry_log_groups_candidate
+}

@@ -80,3 +80,13 @@ output "verification" {
     }
   }
 }
+
+output "telemetry_log_groups_candidate" {
+  description = "Actual Lambda and HTTP API access Log Group ARN references; not log-delivery or activation evidence."
+  value = {
+    log_group_arns = sort([
+      module.lambda_workload.log_group_arn,
+      module.http_api.access_log_group_arn,
+    ])
+  }
+}

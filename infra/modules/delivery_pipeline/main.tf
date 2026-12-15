@@ -78,6 +78,7 @@ resource "aws_iam_role_policy" "publish" {
         Action = [
           "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
           "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:DescribeImages",
+          "ecr:GetDownloadUrlForLayer",
         ]
         Resource = var.ecr_repository_arns
       },

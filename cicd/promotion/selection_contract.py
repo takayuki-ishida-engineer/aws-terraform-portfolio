@@ -479,7 +479,8 @@ def _operation_bundle(binder, obs, scope, reference, profile, operation, app, pu
         check(bundle["edges"]["E056"]["status"] == "READY_OFFLINE")
         host = inputs["artifactory_host"]
         repo = application_repository(reference=reference, expected_scope=scope, purpose=purpose, artifactory_host=host)
-        image = inputs["source_ref" if operation == "promotion-source" else "image_ref"]
+        image_key = {"promotion-source": "source_ref", "promotion-target": "target_ref"}.get(operation, "image_ref")
+        image = inputs[image_key]
         check(bundle["comparisons"]["E135"] == dict(artifactory_host=host, purpose=purpose,
                                                        repository=repo, image_ref=image))
         if operation == "promotion-source":

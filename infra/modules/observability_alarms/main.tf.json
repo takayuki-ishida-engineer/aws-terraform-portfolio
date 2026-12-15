@@ -64,6 +64,9 @@
   "output": {
     "alarm_arn": {
       "value": "${try(aws_cloudwatch_metric_alarm.this[\"candidate\"].arn, null)}"
+    },
+    "composite_alarm_arn": {
+      "value": "${try(aws_cloudwatch_composite_alarm.this[\"candidate\"].arn, null)}"
     }
   },
   "locals": {

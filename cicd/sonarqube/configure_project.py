@@ -149,6 +149,7 @@ class Client:
         self.organization = organization
         self.ctx = ssl.create_default_context()  # certificate and hostname verification on
         self.opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
             _NoRedirect(), urllib.request.HTTPSHandler(context=self.ctx)
         )
 
