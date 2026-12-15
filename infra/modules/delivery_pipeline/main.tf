@@ -181,7 +181,10 @@ resource "aws_iam_role_policy" "deploy" {
         Effect    = "Allow"
         Action    = ["kms:Decrypt"]
         Resource  = [var.artifactory.secret_kms_key_arn]
-        Condition = { StringEquals = { "kms:ViaService" = "secretsmanager.${local.region}.amazonaws.com" } }
+        Condition = { StringEquals = {
+          "kms:ViaService"                  = "secretsmanager.${local.region}.amazonaws.com"
+          "kms:EncryptionContext:SecretARN" = var.artifactory.read_token_secret_arn
+        } }
       }]),
       var.codebuild.artifact_kms_key_arn == null ? [] : [{
         Sid       = "ArtifactKeyThroughS3"

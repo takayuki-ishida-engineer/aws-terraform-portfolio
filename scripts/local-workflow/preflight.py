@@ -26,6 +26,9 @@ Run from the operator's workstation before any real AWS operation
 The script never reads, prints or writes a credential or secret value.
 """
 import argparse
+import stat
+from decimal import Decimal
+from uuid import UUID
 import importlib.util
 import base64
 import json
@@ -330,50 +333,131 @@ def git_identity(root, env):
     return commit, tree
 
 
-def current_state(root, terraform, env, backend):
-    """Read only state metadata. Never emit the state or conflate read failure with absence."""
-    path = root / "terraform.tfstate"
-    require(not path.is_symlink(), "state_symlink")
-    p = subprocess.run([terraform, "state", "pull"], cwd=root, env=terraform_environment(root, env),
-                       capture_output=True, text=True, check=False)
-    require(p.returncode == 0, "state_readback_failed")
-    if not p.stdout.strip():
-        # The default local state path is independently observable. A blank S3
-        # response does not prove absence, so the candidate refuses that case.
-        require(backend is None and not path.exists(), "state_presence_unproven")
-        return ("ABSENT", None, None)
+def _safe_directory(path):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path, "unsafe_directory")
+    for item in (*reversed(path.parents), path):
+        info = item.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, os.getuid())
+                and not info.st_mode & 0o022, "unsafe_directory")
+    require(info.st_uid == os.getuid(), "directory_owner")
+    return info.st_dev, info.st_ino
+
+
+def _safe_bytes(path, limit, *, private=False):
+    parent = _safe_directory(path.parent)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
     try:
-        state = json.loads(p.stdout)
+        info = os.fstat(directory)
+        require(parent == (info.st_dev, info.st_ino), "directory_changed")
+        try:
+            before = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+        except FileNotFoundError:
+            require(not private and parent == _safe_directory(path.parent), "missing_private_file")
+            return None, None
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid() and before.st_nlink == 1
+                and not before.st_mode & (0o7077 if private else 0o7022)
+                and before.st_size <= limit, "unsafe_readback")
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(fd, "rb") as stream:
+            def identity(st):
+                return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+            require(identity(before) == identity(os.fstat(fd)), "readback_changed")
+            raw = stream.read(limit + 1)
+            require(len(raw) == before.st_size and identity(before) == identity(os.fstat(fd))
+                    == identity(path.lstat()) and parent == _safe_directory(path.parent), "readback_changed")
+            return raw, identity(before)
+    finally:
+        os.close(directory)
+
+
+def _private_json(raw, *, state=False):
+    def unique(pairs):
+        obj = dict(pairs)
+        require(len(obj) == len(pairs), "duplicate_field")
+        return obj
+
+    def reject(_):
+        raise Rejected("invalid_number")
+
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject,
+                          parse_float=Decimal if state else reject)
+    except Exception:
+        raise Rejected("private_json") from None
+
+
+def _initialized(root, backend):
+    directory = _safe_directory(root)
+    data = root / ".terraform"
+    meta_id = workspace_id = data_id = None
+    if data.exists() or data.is_symlink():
+        data_id = _safe_directory(data)
+        workspace, workspace_id = _safe_bytes(data / "environment", 1024)
+        require(workspace in (None, b"default", b"default\n"), "nondefault_workspace")
+        metadata, meta_id = _safe_bytes(data / "terraform.tfstate", 4 << 20)
+        if metadata is not None:
+            info = _private_json(metadata).get("backend")
+            require(type(info) is dict and type(info.get("config")) is dict, "backend_metadata")
+            config = info["config"]
+            if backend is None:
+                require(info.get("type") == "local" and config.get("path") in (None, "", "terraform.tfstate")
+                        and config.get("workspace_dir") in (None, "", "terraform.tfstate.d")
+                        and config.keys() <= {"path", "workspace_dir"}, "backend_metadata_mismatch")
+            else:
+                require(info.get("type") == "s3" and all(type(config.get(k)) is type(v)
+                        and config[k] == v for k, v in backend.items()), "backend_metadata_mismatch")
+                for key, value in config.items():
+                    if key in backend or value is None or value is False or value in ("", [], {}):
+                        continue
+                    require((key == "workspace_key_prefix" and value == "env:")
+                            or (key == "sts_region" and value == REGION)
+                            or (key == "allowed_account_ids" and value == [local_value(root, "aws_account_id")]),
+                            "backend_override")
+    require(backend is None or meta_id is not None, "backend_metadata_missing")
+    _, state_id = _safe_bytes(root / "terraform.tfstate", 64 << 20)
+    return directory, data_id, meta_id, workspace_id, state_id
+
+
+def current_state(root, terraform, env, backend):
+    """Only return lineage and serial from a bounded, stable legacy readback."""
+    try:
+        before = _initialized(root, backend)
+        limit = 64 << 20
+        with subprocess.Popen([terraform, "state", "pull"], cwd=root, env=terraform_environment(root, env),
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
+            try:
+                raw = child.stdout.read(limit + 1)
+                require(len(raw) <= limit and child.wait() == 0, "state_readback_failed")
+            except BaseException:
+                child.kill()
+                child.wait()
+                raise
+        require(before == _initialized(root, backend), "state_changed")
+        if not raw.strip():
+            require(backend is None and before[-1] is None, "state_presence_unproven")
+            return ("ABSENT", None, None)
+        state = _private_json(raw, state=True)
         lineage, serial = state["lineage"], state["serial"]
-    except (TypeError, KeyError, ValueError):
-        raise Rejected("state_metadata") from None
-    require(isinstance(lineage, str) and bool(lineage) and type(serial) is int and serial >= 0,
-                      "state_metadata")
-    return ("PRESENT", lineage, serial)
+        require(type(lineage) is str and str(UUID(lineage)) == lineage and UUID(lineage).int
+                and type(serial) is int and serial >= 0, "state_metadata")
+        return ("PRESENT", lineage, serial)
+    except Exception:
+        raise Rejected("state_readback_failed") from None
 
 
 def verified_backend(root, name, values, env):
-    """Bind the actual initialized backend, not only the proposed override file."""
+    terraform_environment(root, env)
+    _safe_directory(root)
+    require(name in LEGACY_IDS and all(values[k] == local_value(root, k) for k in ("project", "aws_account_id"))
+            and re.fullmatch("[0-9]{12}", values["aws_account_id"])
+            and values["aws_account_id"] not in PLACEHOLDER_ACCOUNTS, "backend_scope")
+    paths = [root / BACKEND_OVERRIDE, root / BACKEND_CONFIG]
+    initial = [_safe_bytes(path, 4 << 20)[1] for path in paths]
     backend, findings = backend_state(name, root, values["project"])
     require(not findings, "backend_readback_refused")
-    metadata = root / ".terraform" / "terraform.tfstate"
-    require(not metadata.is_symlink(), "backend_metadata_symlink")
-    if metadata.is_file():
-        info = json.loads(metadata.read_text(encoding="utf-8")).get("backend")
-        require(isinstance(info, dict) and isinstance(info.get("config"), dict), "backend_metadata")
-        config = info["config"]
-        if backend is None:
-            require(info.get("type") == "local" and config.get("path") in (None, "", "terraform.tfstate"),
-                              "backend_metadata_mismatch")
-        else:
-            require(info.get("type") == "s3" and all(config.get(k) == v for k, v in backend.items()),
-                              "backend_metadata_mismatch")
-    else:
-        require(backend is None and not metadata.exists(), "backend_metadata_missing")
-    workspace = root / ".terraform" / "environment"
-    require(not workspace.is_symlink() and (not workspace.exists() or
-                      (workspace.is_file() and workspace.read_text(encoding="utf-8").strip() == "default")),
-                      "nondefault_workspace")
+    _initialized(root, backend)
+    require(initial == [_safe_bytes(path, 4 << 20)[1] for path in paths], "backend_changed")
     if backend is None:
         identity = "local:" + str((root / "terraform.tfstate").resolve())
         require(re.fullmatch(r"local:[A-Za-z0-9._/-]{1,240}", identity), "local_backend")

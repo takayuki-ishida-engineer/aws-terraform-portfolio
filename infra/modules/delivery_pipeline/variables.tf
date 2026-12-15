@@ -171,6 +171,22 @@ variable "application_registry" {
   type = string
   default = null
   validation {
+    condition = var.artifactory == null ? var.application_registry != "jfrog_artifactory" : try(
+      var.expected_scope.partition == "aws" && var.expected_scope.region == "ca-central-1" &&
+      var.expected_scope.environment == "dev" && endswith(var.name_prefix, "-dev") &&
+      length(var.artifactory.host) <= 253 &&
+      can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$", var.artifactory.host)) &&
+      can(regex("^[a-zA-Z0-9._@+-]{1,128}$", var.artifactory.username)) &&
+      can(regex("^arn:aws:secretsmanager:ca-central-1:${var.expected_scope.account_id}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$", var.artifactory.read_token_secret_arn)) &&
+      !can(regex("(?i):secret:rds[!-]", var.artifactory.read_token_secret_arn)) &&
+      (var.artifactory.secret_kms_key_arn == null ? true : (
+        can(regex("^arn:aws:kms:ca-central-1:${var.expected_scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.artifactory.secret_kms_key_arn)) &&
+        !endswith(var.artifactory.secret_kms_key_arn, "/00000000-0000-0000-0000-000000000000")
+      )), false
+    )
+    error_message = "Require a DEV Artifactory DNS host, username and scoped read secret with an optional dedicated KMS key."
+  }
+  validation {
     condition = var.application_registry == null ? length(var.app_release_purposes) == 0 : try(
       var.expected_scope.partition == "aws" && var.expected_scope.region == "ca-central-1" &&
       endswith(var.name_prefix, "-${var.expected_scope.environment}") &&

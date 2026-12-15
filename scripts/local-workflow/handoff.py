@@ -10,6 +10,9 @@ and no AWS API is called beyond what ``terraform output`` needs for the network
 root's backend.
 """
 import argparse
+import fcntl
+from datetime import datetime, timedelta, timezone
+from types import MethodType
 import copy
 import hashlib
 import importlib.util
@@ -632,6 +635,205 @@ def prepare_selection_handoff(*, root_ids, expected_scope, read_observation):
         raise preflight.Rejected("selection_preparation_blocked") from None
 
 
+class TrustedHandoffHost:
+    """Provision only in an isolated reviewed process with independent live readers.
+
+    Every worker must share one private, durable, rollback-protected directory.
+    The host authenticates the authority and acquisition channels, including
+    revocation and current effective inputs. Local checks cannot establish that
+    trust or prevent replay on a restored or separate host. Quarantine ambiguous
+    claims for independent reconciliation and require fresh operation and approval.
+    """
+
+    def __init__(self, *, read_observation, read_approval, directory_fd, directory_path):
+        require(sys.platform.startswith("linux") and callable(read_observation)
+                and callable(read_approval) and read_observation is not read_approval
+                and type(directory_fd) is int, "host_capabilities")
+        path = Path(directory_path)
+        require(path.is_absolute() and str(path) == os.fspath(directory_path)
+                and path != Path("/") and path.anchor == "/"
+                and not any(path.is_relative_to(base) for base in
+                            (REPO, Path("/tmp"), Path("/var/tmp"), Path("/run"), Path("/dev")))
+                and not REPO.is_relative_to(path), "host_location")
+        self._path = path
+        self._reader, self._authority = read_observation, read_approval
+        self._fd = os.dup(directory_fd)
+        self._active = self._binding = self._claimed = None
+        try:
+            self._directory()
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        if self._fd is not None:
+            fd, self._fd = self._fd, None
+            os.close(fd)
+
+    def _directory(self):
+        require(self._fd is not None and self._path.resolve(strict=True) == self._path
+                and os.readlink(f"/proc/self/fd/{self._fd}") == str(self._path), "journal_path")
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
+        with ExitStack() as stack:
+            fd = os.open("/", flags)
+            stack.callback(os.close, fd)
+            for part in self._path.parts[1:]:
+                parent = os.fstat(fd)
+                require(parent.st_uid in (0, os.getuid()) and not parent.st_mode & 0o022, "journal_parent")
+                fd = os.open(part, flags, dir_fd=fd)
+                stack.callback(os.close, fd)
+            info = os.fstat(self._fd)
+            require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+                    and stat.S_IMODE(info.st_mode) == 0o700 and os.path.samestat(info, os.fstat(fd)),
+                    "journal_directory")
+
+    def _file(self, name, fd):
+        self._directory()
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == os.getuid()
+                and stat.S_IMODE(info.st_mode) == 0o600 and os.path.samestat(
+                    info, os.stat(name, dir_fd=self._fd, follow_symlinks=False)), "journal_file")
+        return info
+
+    def _begin(self, stack, reader, consumer):
+        require(self._active is None, "host_busy")
+        for callback, method in ((reader, TrustedHandoffHost.read_observation),
+                                 (consumer, TrustedHandoffHost.consume_authorization)):
+            require(type(callback) is MethodType and callback.__self__ is self
+                    and callback.__func__ is method, "host_callback")
+        self._directory()
+        self._active = True
+        stack.callback(self._finish)
+
+    def _finish(self):
+        self._active = self._binding = self._claimed = None
+
+    def read_observation(self, request):
+        """Acquire anew on every rebind. Never substitute a staged postimage."""
+        require(self._active, "inactive_host")
+        self._directory()
+        observation = copy.deepcopy(self._reader(request))
+        now = datetime.now(timezone.utc)
+        stamp = observation["now"]
+        data = observation.get("bundle_observation", observation)
+        raw = data["context_bytes"]
+        require(type(raw) is bytes and len(raw) <= 4_000_000 and _sha(raw) == data["context_digest"],
+                "host_context")
+        context = _strict(raw)
+        retrieved = preflight.timestamp(context["retrieved_at"])
+        require(stamp.utcoffset() == timedelta(0) and now - timedelta(minutes=30) <= retrieved
+                <= preflight.timestamp(context["now"]) <= stamp <= now, "host_clock")
+        observation["now"] = now
+        self._until = retrieved + timedelta(minutes=30)
+        self._reserved = set()
+        if data is observation:
+            for envelope in data["envelopes"].values():
+                doc = _strict(envelope)
+                self._reserved.update([doc["approval_ref"], *doc["evidence_refs"]])
+        binding = preflight.canonical({k: v for k, v in context.items()
+                                       if k not in ("retrieved_at", "now", "context_sha256")})
+        require(self._binding in (None, binding), "host_authority_drift")
+        self._binding = binding
+        self._check()
+        return observation
+
+    def _approve(self, subject):
+        # The independent reader must supply current raw bytes and a separately
+        # authenticated digest, never a digest calculated from candidate bytes.
+        raw, anchor = self._authority(copy.deepcopy(subject))
+        require(type(raw) is bytes and len(raw) <= 262144 and type(anchor) is str
+                and _sha(raw) == anchor, "host_anchor")
+        doc = _strict(raw)
+        require(type(doc) is dict and set(doc) == {"approval_id", "status", "subject", "issued_at", "expires_at"}
+                and doc["status"] == "APPROVED" and re.fullmatch("AP-[A-Z0-9-]{3,60}", doc["approval_id"])
+                and doc["approval_id"] not in self._reserved
+                and preflight.canonical(doc["subject"]) == preflight.canonical(subject), "host_approval")
+        start, end = (preflight.timestamp(doc[k]) for k in ("issued_at", "expires_at"))
+        now = datetime.now(timezone.utc)
+        require(1 <= (end - start).total_seconds() <= 900 and start <= now < end
+                and now <= self._until, "host_window")
+        return raw, anchor, doc["approval_id"]
+
+    def _check(self):
+        self._directory()
+        if self._claimed is not None:
+            subject, approved = self._claimed
+            require(self._approve(subject) == approved, "host_revoked")
+            self._directory()
+
+    def _consume_plan(self, plan, operation_id):
+        require(type(plan) in (_Plan, _DependentPlan) and self._active is True
+                and self._binding is not None and self._claimed is None, "host_plan")
+        subject = plan.subject(operation_id)
+        require((subject["consumer_commit"], subject["consumer_tree"]) ==
+                preflight.git_identity(REPO, _offline_environment()), "host_generation")
+        self._reserved.update(getattr(plan, "reserved", ()))
+        self._active = preflight.canonical(subject)
+        return _consume(subject, self.consume_authorization, self._reserved)
+
+    def consume_authorization(self, subject):
+        require(type(self._active) is str and self._active == preflight.canonical(subject)
+                and subject["purpose"] in ("selection-handoff-offline", "dependent-handoff-offline-v1")
+                and self._claimed is None, "host_subject")
+        self._active = True
+        op = subject["operation_id"]
+        require(type(op) is str and op.strip() and op.isprintable() and len(op.encode()) <= 256, "host_operation")
+        ambiguous = False
+        try:
+            approved = self._approve(subject)
+            raw, anchor, approval = approved
+            self._directory()
+            lock = "journal.lock"
+            flags = os.O_NOFOLLOW | os.O_NONBLOCK
+            with ExitStack() as stack:
+                fd = os.open(lock, flags | os.O_RDWR | os.O_CREAT, 0o600, dir_fd=self._fd)
+                stack.callback(os.close, fd)
+                self._file(lock, fd)
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self._file(lock, fd)
+                names = ("ap-" + _sha(approval.encode()), "op-" + _sha(op.encode()))
+                for name in names:
+                    try:
+                        os.stat(name, dir_fd=self._fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        continue
+                    raise preflight.Rejected("journal_conflict")
+                require(self._approve(subject) == approved, "host_changed")
+                record = dict(schema_version=1, approval_id=approval, operation_sha256=names[1][3:],
+                              subject_sha256=preflight.canonical(subject), authorization_sha256=anchor,
+                              consumed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+                payload = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
+                created = {}
+                for name in names:
+                    self._file(lock, fd)
+                    ambiguous = True
+                    out = os.open(name, flags | os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=self._fd)
+                    try:
+                        self._file(name, out)
+                        require(os.write(out, payload) == len(payload), "journal_short")
+                        os.fsync(out)
+                        created[name] = self._file(name, out)
+                    finally:
+                        os.close(out)
+                os.fsync(self._fd)
+                for name in names:
+                    self._file(lock, fd)
+                    check = os.open(name, flags | os.O_RDONLY, dir_fd=self._fd)
+                    try:
+                        require(os.path.samestat(created[name], self._file(name, check))
+                                and os.read(check, len(payload) + 1) == payload
+                                and self._file(name, check).st_size == len(payload), "journal_readback")
+                    finally:
+                        os.close(check)
+                self._claimed = (copy.deepcopy(subject), approved)
+                self._check()
+                self._file(lock, fd)
+            return raw, anchor, dict(approval_id=approval, operation_id=op,
+                                     authorization_sha256=anchor, status="CONSUMED_ONCE")
+        except BaseException:
+            raise preflight.Rejected("journal_ambiguous" if ambiguous else "journal_refused") from None
+
+
 def _consume(subject, consume_authorization, reserved=()):
     raw, digest, confirmation = consume_authorization(copy.deepcopy(subject))
     require(type(raw) is bytes and len(raw) <= 262144 and _sha(raw) == digest, "authorization_digest")
@@ -658,7 +860,7 @@ def _corroborate(plan, names, scope, observer, check, window):
 
 
 def materialize_selection_handoff(*, root_ids, expected_scope, read_observation, consume_authorization,
-                                  operation_id):
+                                  operation_id, trusted_host=None):
     """Trusted in-process host only, with fresh observations as for prepare.
 
     The host supplies a unique operation ID. consume_authorization(subject) must
@@ -676,11 +878,18 @@ def materialize_selection_handoff(*, root_ids, expected_scope, read_observation,
         _offline_environment()
         roots = _roots(names)
         with ExitStack() as stack:
-            check = _operations(stack, roots)
+            require(type(trusted_host) is TrustedHandoffHost, "trusted_host_required")
+            trusted_host._begin(stack, read_observation, consume_authorization)
+            marker_check = _operations(stack, roots)
+
+            def check():
+                trusted_host._check()
+                marker_check()
+
             plan = prepare_selection_handoff(root_ids=names, expected_scope=scope,
                                              read_observation=read_observation)
             check()
-            window = _consume(plan.subject(operation_id), consume_authorization)
+            window = trusted_host._consume_plan(plan, operation_id)
             for name in names:
                 files, identities = plan._targets[name]
                 proposed = plan._proposed[name]
@@ -913,18 +1122,29 @@ def _dependent_prepare(request, scope, reader, roots):
             and git == (bundle["consumer_commit"], bundle["consumer_tree"]), "dependent_bundle")
     targets, inactive = {}, {}
     for eid, edge in bundle["edges"].items():
-        if eid in binder.SELECTION_EDGES:
-            name = edge["consumer"]["root"]
-            require(SELECTION[name][0] == eid, "dependent_selection_target")
-            paths = ((REFERENCE,),)
-        elif eid in binder.HANDOFF_PATHS:
-            name, paths = binder.HANDOFF_PATHS[eid]
-        else:
+        if eid not in binder.SELECTION_EDGES and eid not in binder.HANDOFF_PATHS:
             continue
-        require(edge["consumer"]["root"] == name and name in roots, "dependent_root")
-        if edge["status"] == "NOT_SELECTED":
+        status = edge["status"]
+        require(type(status) is str and status in ("READY_OFFLINE", "NOT_SELECTED"), "dependent_status")
+        consumer = edge["consumer"]
+        if status == "NOT_SELECTED":
+            require(eid not in binder.SELECTION_EDGES, "inactive_selection")
+            name, paths = binder.HANDOFF_PATHS[eid]
+            phases = dict(request)
+            require(type(consumer) is str and consumer.count(":") == 1
+                    and consumer.startswith(name + ":") and consumer.split(":")[1]
+                    and name in roots and name in phases and consumer in phases[name]
+                    and eid not in bundle["projections"], "dependent_inactive_edge")
             inactive.setdefault(name, []).extend(paths)
             continue
+        require(type(consumer) is dict, "dependent_consumer")
+        if eid in binder.SELECTION_EDGES:
+            name = consumer["root"]
+            require(SELECTION[name][0] == eid, "dependent_selection_target")
+            paths = ((REFERENCE,),)
+        else:
+            name, paths = binder.HANDOFF_PATHS[eid]
+        require(consumer["root"] == name and name in roots, "dependent_root")
         values = bundle["projections"][eid]
         edits = targets.setdefault(name, {})
         for path in paths:
@@ -974,7 +1194,7 @@ def prepare_dependent_handoff(*, root_phases, expected_scope, read_observation):
         raise preflight.Rejected("dependent_preparation_blocked") from None
 
 
-def materialize_dependent_handoff(*, root_phases, expected_scope, read_observation, consume_authorization, operation_id):
+def materialize_dependent_handoff(*, root_phases, expected_scope, read_observation, consume_authorization, operation_id, trusted_host=None):
     """Trusted host capabilities only. Markers coordinate local cooperating processes."""
     completed, pending = [], None
     try:
@@ -985,7 +1205,14 @@ def materialize_dependent_handoff(*, root_phases, expected_scope, read_observati
                 "dependent_operation")
         roots = _operation_roots(request)
         with ExitStack() as stack:
-            check = _operations(stack, roots)
+            require(type(trusted_host) is TrustedHandoffHost, "trusted_host_required")
+            trusted_host._begin(stack, read_observation, consume_authorization)
+            marker_check = _operations(stack, roots)
+
+            def check():
+                trusted_host._check()
+                marker_check()
+
             markers = [path / "dev-local.guard.tfplan" for path in roots.values()]
             marker_ids = [_identity(p.lstat()) for p in markers]
 
@@ -998,7 +1225,7 @@ def materialize_dependent_handoff(*, root_phases, expected_scope, read_observati
             guard()
             plan = _dependent_prepare(request, scope, read_observation, roots)
             guard()
-            start, end = _consume(plan.subject(operation_id), consume_authorization, plan.reserved)
+            start, end = trusted_host._consume_plan(plan, operation_id)
 
             def corroborate():
                 guard()
@@ -1122,7 +1349,14 @@ def handoff_network(terraform="terraform", services=preflight.SERVICES, env=None
     try:
         roots = {name: preflight.root_directory(name, services) for name in ("network", *TARGETS)}
         with ExitStack() as stack:
-            check = _operations(stack, roots)
+            require(type(trusted_host) is TrustedHandoffHost, "trusted_host_required")
+            trusted_host._begin(stack, read_observation, consume_authorization)
+            marker_check = _operations(stack, roots)
+
+            def check():
+                trusted_host._check()
+                marker_check()
+
 
             def admit():
                 check()

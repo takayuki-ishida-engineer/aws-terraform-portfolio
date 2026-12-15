@@ -3877,3 +3877,504 @@ def bind_handoff_bundle(*, expected_scope, root_phases, observation, now):
         return _bind_bundle(expected_scope, root_phases, observation, now)
     except Exception:
         return _profile_blocked("bundle-observation-refused")
+
+
+# Security comparison consumes independently acquired, nonsecret metadata only.
+# A reviewed host supplies the anchors. No result here admits a runtime action.
+_SECURITY_SERVICES = {
+    "config_recorder": ["config.amazonaws.com"],
+    "msk_connect": ["kafkaconnect.amazonaws.com"],
+    "flink_application": ["kinesisanalytics.amazonaws.com"],
+    "firehose_msk_source": ["firehose.amazonaws.com"],
+    "firehose_msk_destination": ["firehose.amazonaws.com"],
+    "emr_serverless": ["emr-serverless.amazonaws.com"],
+    "glue_data_quality": ["glue.amazonaws.com"],
+    "mwaa_execution": ["airflow-env.amazonaws.com", "airflow.amazonaws.com"],
+}
+_EXTERNAL_PRODUCERS = {
+    "search_master": "external-approved-access", "search_application": "platform-addons",
+    "vector_writer": "platform-addons", "vector_reader": "platform-addons",
+    "security_lake_registration": "external-approved-security-lake", "warehouse_copy": "data-warehouse",
+}
+_CREDENTIAL_DIR = "kubernetes/gitops/alternatives/credential-delivery/"
+
+
+def _sec_hash(value):
+    require(len(set(_delivery_hash(value))) > 1, "security-placeholder")
+    return value
+
+
+def _sec_exact(value, expected):
+    require(digest(value) == digest(expected), "security-mismatch")
+
+
+def _sec_shape(value, fields):
+    require(type(value) is dict and set(value) == set(fields.split()), "security-fields")
+
+
+def _sec_limits(value, depth=0):
+    require(depth < 32, "security-depth")
+    if type(value) in (list, dict):
+        require(len(value) <= 256, "security-size")
+        if type(value) is dict:
+            for key in value:
+                require(re.fullmatch(r"[A-Za-z0-9_./:@+=-]{1,255}", key)
+                        and key.lower() not in {"secretstring", "secretbinary", "password", "token",
+                                                "hmac", "access_token", "credentials"}, "security-field")
+        for item in (value.values() if type(value) is dict else value):
+            _sec_limits(item, depth + 1)
+    elif type(value) is str:
+        require(re.fullmatch("[ -~]{1,2048}", value) and ("://" not in value or
+                re.fullmatch(r"https://(?:vault\.vault\.svc\.cluster\.local:8200|oidc\.eks\.ca-central-1\.amazonaws\.com/id/[A-Za-z0-9_-]+)", value)),
+                "security-string")
+
+
+def _sec_attestations(records, names):
+    _sec_shape(records, names)
+    for value in records.values():
+        _sec_hash(value)
+
+
+def _sec_service(scope, purpose, role, source, current):
+    project, account = scope["project"], scope["account_id"]
+    name = project + "-dev-role-" + purpose.replace("_", "-")
+    require(role == "arn:aws:iam::" + account + ":role/" + name, "security-role")
+    _sec_shape(source, "role_metadata boundary_policy_version boundary_policy_sha256 boundary_receipt_sha256 "
+               "identity_ref permissions")
+    meta = source["role_metadata"]
+    resource = meta["resource_name"]
+    base = "ca-central-1:" + account + ":"
+    conditions = {"StringEquals": {"aws:SourceAccount": account}}
+    if purpose in ("emr_serverless", "config_recorder", "glue_data_quality"):
+        require(resource is None, "security-resource")
+    else:
+        require(re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]{0,63}", resource), "security-resource")
+    if purpose != "emr_serverless":
+        operator = "ArnLike" if purpose in ("config_recorder", "msk_connect") else "ArnEquals"
+        if purpose == "glue_data_quality":
+            prefix = "arn:aws:glue:" + base
+            arns = current["trust"]["Statement"][0]["Condition"][operator]["aws:SourceArn"]
+            require(2 <= len(arns) <= 65 and arns == sorted(set(arns)) and arns[0] == prefix + "catalog"
+                    and all(re.fullmatch(prefix + "table/[a-z][a-z0-9_]{0,62}/[A-Za-z0-9][A-Za-z0-9_-]{0,63}", a)
+                            for a in arns[1:]), "security-glue")
+        else:
+            pattern = {
+                "config_recorder": f"config:{base}*",
+                "msk_connect": f"kafkaconnect:{base}connector/{resource}/*",
+                "flink_application": f"kinesisanalytics:{base}application/{resource}",
+                "mwaa_execution": f"airflow:{base}environment/{resource}",
+            }.get(purpose, f"firehose:{base}deliverystream/{resource}")
+            arns = ["arn:aws:" + pattern]
+        conditions[operator] = {"aws:SourceArn": arns}
+    trust = dict(Version="2012-10-17", Statement=[dict(Effect="Allow", Action="sts:AssumeRole",
+                 Principal=dict(Service=_SECURITY_SERVICES[purpose]), Condition=conditions)])
+    boundary = source["identity_ref"]["permission_boundary_arn"]
+    _sec_exact(meta, dict(role_arn=role, role_name=name, permissions_boundary_arn=boundary,
+                          resource_name=resource, trust_policy_sha256=digest(trust)))
+    version = source["boundary_policy_version"]
+    require(re.fullmatch("v[1-9][0-9]*", version), "security-policy-version")
+    managed, inline = {}, {}
+    permissions = source["permissions"]
+    if purpose == "config_recorder":
+        arn = "arn:aws:iam::aws:policy/service-role/AWS_ConfigRole"
+        policy = current["managed"]["AWS_ConfigRole"]
+        require(re.fullmatch("v[1-9][0-9]*", policy["default_version"]), "security-default-version")
+        managed["AWS_ConfigRole"] = dict(arn=arn, default_version=policy["default_version"],
+                                         document_sha256=_sec_hash(policy["document_sha256"]))
+        _sec_exact(permissions, dict(role_arn=role, policy_sha256=None, config_inventory_policy_arn=arn))
+    else:
+        sha = _sec_hash(permissions["policy_sha256"])
+        _sec_exact(permissions, dict(role_arn=role, policy_sha256=sha, config_inventory_policy_arn=None))
+        inline[project + "-dev-policy-" + purpose.replace("_", "-") + "-runtime"] = sha
+    _sec_exact(current, dict(role_name=name, role_arn=role, trust=trust, managed=managed, inline=inline,
+                             boundary_arn=boundary, default_version=version,
+                             document_sha256=_sec_hash(source["boundary_policy_sha256"]),
+                             receipt_sha256=_sec_hash(source["boundary_receipt_sha256"])))
+
+
+def _sec_external(scope, purpose, request, current, context):
+    producer = _EXTERNAL_PRODUCERS[purpose]
+    _sec_shape(request, "role_arn permissions_boundary_arn producer_root receipt_sha256")
+    _sec_shape(current, "request producer_generation_sha256 trust managed inline default_version document_sha256 "
+               "permission_receipt_sha256 trust_receipt_sha256")
+    _sec_exact(current["request"], request)
+    require(request["producer_root"] == producer and re.fullmatch("v[1-9][0-9]*", current["default_version"]),
+            "security-external-producer")
+    _sec_hash(request["receipt_sha256"])
+    for key in ("producer_generation_sha256", "document_sha256", "permission_receipt_sha256", "trust_receipt_sha256"):
+        _sec_hash(current[key])
+    if not producer.startswith("external-"):
+        state = context["state_registry"][producer]
+        require(state["scope"] == scope and state["backend_kind"] == "LOCAL"
+                and digest(state) == current["producer_generation_sha256"], "security-external-state")
+    trust = current["trust"]
+    _sec_shape(trust, "Version Statement")
+    require(trust["Version"] == "2012-10-17" and trust["Statement"], "security-external-trust")
+    for stmt in trust["Statement"]:
+        _sec_shape(stmt, "Effect Action Principal Condition")
+        require(stmt["Effect"] == "Allow" and stmt["Action"] in ("sts:AssumeRole", ["sts:AssumeRole", "sts:TagSession"])
+                and stmt["Condition"], "security-external-action")
+        principal = stmt["Principal"]
+        require(len(principal) == 1 and (principal.get("Service") in (
+            "pods.eks.amazonaws.com", "redshift.amazonaws.com", "lakeformation.amazonaws.com")
+            or re.fullmatch("arn:aws:iam::" + scope["account_id"] + ":role/[A-Za-z0-9_+=,.@/-]+",
+                            principal.get("AWS", ""))), "security-external-principal")
+        for operator, conditions in stmt["Condition"].items():
+            require(operator in ("StringEquals", "ArnEquals") and conditions, "security-external-condition")
+            for key, val in conditions.items():
+                require(re.fullmatch(r"aws:(SourceAccount|SourceArn|RequestTag/[a-z-]+)", key)
+                        and re.fullmatch("[a-zA-Z0-9_:/.-]+", val), "security-external-condition")
+    require(current["managed"] or current["inline"], "security-external-permissions")
+    for name, policy in current["managed"].items():
+        _sec_shape(policy, "arn default_version document_sha256")
+        require(re.fullmatch("arn:aws:iam::(?:aws|" + scope["account_id"] + "):policy/(?:[A-Za-z0-9_+=,.@-]+/)*"
+                             + re.escape(name), policy["arn"]) and re.fullmatch("v[1-9][0-9]*", policy["default_version"]),
+                "security-external-policy")
+        _sec_hash(policy["document_sha256"])
+    for sha in current["inline"].values():
+        _sec_hash(sha)
+
+
+def _sec_pod(scope, delivery, details, seen):
+    _sec_shape(details, "secret_name secret_arn key_arn key_custody association role trust inline managed")
+    account, project = scope["account_id"], scope["project"]
+    region = "ca-central-1:" + account
+    secret, name = details["secret_arn"], details["secret_name"]
+    require(re.fullmatch(r"[A-Za-z0-9/_+=.@-]{1,512}", name) and not name.lower().startswith("rds")
+            and re.fullmatch("arn:aws:secretsmanager:" + region + ":secret:" + re.escape(name)
+                             + "-[A-Za-z0-9]{6}", secret), "security-secret")
+    cluster = project + "-dev-eks"
+    cluster_arn = "arn:aws:eks:" + region + ":cluster/" + cluster
+    suffix = "vendor-" + delivery["purpose"]
+    role = "arn:aws:iam::" + account + ":role/" + project + "-dev-role-" + suffix
+    association = details["association"]
+    ident = association["association_id"]
+    require(re.fullmatch("a-[a-z0-9]{1,64}", ident), "security-association")
+    ns, sa = delivery["namespace"], delivery["service_account"]
+    _sec_exact(association, dict(association_id=ident, role_arn=role, cluster=cluster, namespace=ns,
+                                 service_account=sa, disable_session_tags=False))
+    for item in (role.lower(), secret, ident):
+        require(item not in seen, "security-reuse")
+        seen.add(item)
+    tags = {"aws:RequestTag/eks-cluster-arn": cluster_arn, "aws:RequestTag/eks-cluster-name": cluster,
+            "aws:RequestTag/kubernetes-namespace": ns, "aws:RequestTag/kubernetes-service-account": sa}
+    trust = dict(Version="2012-10-17", Statement=[dict(Sid="EksPodIdentityForOneServiceAccount", Effect="Allow",
+                 Principal=dict(Service="pods.eks.amazonaws.com"), Action=["sts:AssumeRole", "sts:TagSession"],
+                 Condition=dict(StringEquals=tags))])
+    statements = [dict(Sid="ReadApplicationSecrets", Effect="Allow", Resource=[secret],
+                       Action=["secretsmanager:DescribeSecret", "secretsmanager:GetSecretValue"])]
+    key = details["key_arn"]
+    if key is None:
+        require(details["key_custody"] == "AWS_MANAGED", "security-managed-key")
+    else:
+        _storage_key(key, account)
+        require(not key.endswith("/00000000-0000-0000-0000-000000000000")
+                and details["key_custody"] == "CUSTOMER_MANAGED", "security-cmk")
+        statements.append(dict(Sid="DecryptSecretsViaSecretsManager1", Effect="Allow", Action=["kms:Decrypt"],
+                               Resource=[key], Condition=dict(StringEquals={
+                                   "kms:ViaService": "secretsmanager.ca-central-1.amazonaws.com",
+                                   "kms:EncryptionContext:SecretARN": [secret]})))
+    policy = project + "-dev-policy-" + suffix
+    actual = deepcopy(_subset(details, "role trust inline managed"))
+    for stmt in actual["trust"]["Statement"] + actual["inline"][policy]["Statement"]:
+        for field in ("Action", "Resource"):
+            if field in stmt:
+                stmt[field] = sorted(stmt[field])
+    _sec_exact(actual, dict(role=role, trust=trust, managed={},
+                            inline={policy: dict(Version="2012-10-17", Statement=statements)}))
+
+
+def _sec_file(path):
+    with _file(path).open("rb") as stream:
+        raw = stream.read(4_000_001)
+    require(len(raw) <= 4_000_000, "security-source-size")
+    return raw
+
+
+def _sec_inventory(selection, scope, routes, now, approved):
+    raw = _sec_file(_CREDENTIAL_DIR + "vendor-csi-sync.parameters.json")
+    require(hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest() ==
+            "5893f8228ac60fcce999941907549b91b3d55f63", "security-catalog")
+    catalog = _strict(raw, 4_000_000)
+    path = _CREDENTIAL_DIR + "resolve_delivery.py"
+    source = _sec_file(path)
+    require(hashlib.sha256(source).hexdigest() == approved["files"][path], "security-resolver")
+    resolver = {"__name__": "_fixed_credential_projection"}
+    exec(compile(source, str(_file(path)), "exec"), resolver)
+    values = dict(interface_version=1, environment=scope["environment"], **_subset(selection, "or and optional"))
+    plan = resolver["resolve_delivery"](selection=values, scope=scope, route_context=routes, catalog=catalog)
+    event_only = values["and"]["pagerduty"] and not routes.get("pagerduty_alertmanager")
+    require(plan["activation_permitted"] is False and not any(":" in b and not (
+            event_only and b == "ROUTE_REQUIRED:pagerduty") for b in plan["blockers"]),
+            "security-route-blocked")
+    if values["or"]["apm"] == "splunk_appdynamics":
+        require(instant(routes["as_of_utc"]) <= now < datetime(2027, 4, 1, tzinfo=timezone.utc)
+                and now - instant(routes["as_of_utc"]) <= timedelta(minutes=30), "security-otis")
+    paths = [*catalog["backends"].values(), catalog["image"]["evidence"], path,
+             "kubernetes/platform-bootstrap/security/registry-pull-credentials.template.yaml"]
+    return plan["vendor_deliveries"], dict(catalog_raw_sha256=hashlib.sha256(raw).hexdigest(),
+        catalog_sha256=digest(catalog), files={p: hashlib.sha256(_sec_file(p)).hexdigest() for p in paths})
+
+
+def _sec_image(image, repositories, purpose):
+    repo = repositories[purpose]["repository_url"]
+    require(re.fullmatch(re.escape(repo) + "@sha256:[0-9a-f]{64}", image), "security-private-image")
+    _sec_hash(image.rsplit(":", 1)[1])
+
+
+def _sec_delivery(scope, delivery, doc, edges, payloads, seen):
+    _sec_shape(doc, "delivery destination writer attestation backend")
+    _sec_exact(doc["delivery"], delivery)
+    purpose, ns = delivery["purpose"], delivery["namespace"]
+    _sec_exact(doc["destination"], dict(namespace=ns, name=delivery["destination"], type="Opaque",
+                                        keys=delivery["keys"], custodian_keys=delivery["keys"]))
+    for item in ((ns, delivery["destination"]), delivery["service_account"]):
+        require(item not in seen, "security-delivery-reuse")
+        seen.add(item)
+    common = "exclusive_writer rotation reload_adoption retirement_review custody admission namespace_rbac current_generation"
+    backend = doc["backend"]
+    if delivery["backend"] == "aws_secrets_manager":
+        require(doc["writer"] == "CSI", "security-csi")
+        _sec_shape(backend, "pod image image_purpose driver provider secret_objects holder_network provider_network source_digest")
+        require(backend["source_digest"] == "sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4",
+                "security-csi-pin")
+        require(re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", backend["image_purpose"]) and backend["driver"] == "secrets-store.csi.k8s.io"
+                and backend["provider"] == "aws" and backend["holder_network"] == "ISOLATED"
+                and backend["provider_network"] == "PRIVATE_ENDPOINTS", "security-csi-source")
+        _sec_exact(backend["secret_objects"], [doc["destination"]])
+        _sec_image(backend["image"], payloads["E056"]["repositories"], backend["image_purpose"])
+        _sec_pod(scope, delivery, backend["pod"], seen)
+        _sec_attestations(doc["attestation"], common + " provenance license architecture nonroot_sleep driver_identity"
+                          " provider_identity spc_restriction crd_schema placement capacity secrets_manager_route"
+                          " eks_auth_route holder_isolation provider_isolation current_mount destination_keys"
+                          " association key_custody" + (" kms_route key_policy" if backend["pod"]["key_arn"] else ""))
+    else:
+        require(doc["writer"] == "VSO" and delivery["backend"] == "hashicorp_vault", "security-vso")
+        path = "vendors/" + purpose + "/credential"
+        require(path not in seen, "security-vault-reuse")
+        seen.add(path)
+        _sec_exact(backend, dict(address=payloads["E119"]["vault_address"],
+                    ca_bundle_sha256=_sec_hash(edges["E119"]["ca_bundle_sha256"]),
+                    connection="vault-secrets-operator-system/default", tls_verify=True, auth_mount="kubernetes",
+                    audience="vault", kv_mount="kv", kv_version=2, role="vendor-" + purpose,
+                    policy="vendor-" + purpose + "-read", path=path, rules={"kv/data/" + path: ["read"]},
+                    namespace=ns, service_account=delivery["service_account"], version="2.0.0",
+                    archive_sha256="727352e3f1356212d235528979d8deebb1614ebbc5730c62bccb1094feef8bf1"))
+        _sec_attestations(doc["attestation"], common + " server_identity private_ca verified_connection operator_identity"
+                          " token_request audience role_binding crd_schema reconciliation destination_keys")
+
+
+def _sec_registry(scope, choice, doc, bundle, payloads):
+    repos = payloads["E056"]["repositories"]
+    if choice == "amazon_ecr":
+        require("E135" not in payloads, "security-ecr-exclusive")
+        _sec_exact(doc, dict(lane=choice, inventory_sha256=digest(repos), pull_config={"auths": {}},
+                             node_read_sha256=_sec_hash(doc["node_read_sha256"]), public_fallback=False))
+        return
+    require(choice == "jfrog_artifactory" and "E135" in payloads, "security-registry")
+    app = bundle["comparisons"]["E135"]
+    host, project = app["artifactory_host"], scope["project"]
+    _source_dns(host)
+    require(host.split(".")[-1][0].isalpha(), "security-registry-host")
+    ns = doc["policy_controller_namespace"]
+    targets = [project + "-app", project + "-data", ns]
+    require(len(set(targets)) == 3 and re.fullmatch("[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?", ns)
+            and not ns.startswith("kube-") and ns not in ("default", "vault-system", "registry-auth", project + "-registry-auth"),
+            "security-registry-target")
+    require(re.fullmatch(r"https://oidc\.eks\.ca-central-1\.amazonaws\.com/id/[A-Za-z0-9_-]+", doc["issuer"])
+            and all(re.fullmatch("[A-Za-z0-9._-]{1,128}", doc[k]) for k in ("audience", "provider", "read_group")),
+            "security-oidc")
+    _sec_image(doc["image"], repos, "registry-auth")
+    _sec_attestations(doc["attestation"], "cluster_issuer provider_mapping readonly_group tls_ca tls_readback"
+                      " o23_fqdn firewall_route bootstrap_ownership policy_namespace private_image")
+    _sec_exact(doc, dict(lane=choice, application=app, inventory_sha256=digest(repos), domain=host,
+                         path="/access/api/v1/oidc/token", direct_nat=False, public_fallback=False,
+                         group_permissions=["read"], repository=payloads["E135"]["local"], ttl_seconds=3600,
+                         subject="system:serviceaccount:" + project + "-registry-auth:registry-pull-refresher",
+                         destinations=[dict(namespace=n, name=project + "-registry-pull") for n in targets],
+                         **_subset(doc, "issuer audience provider read_group policy_controller_namespace image attestation")))
+
+
+def _sec_records(context, bundle, now, doc, raw_sha, approval_ref, evidence_refs, generations):
+    refs = dict(approval_ref=approval_ref, evidence_refs=evidence_refs)
+    require(type(evidence_refs) is list and _storage_refs(refs).isdisjoint(bundle["reserved_refs"]),
+            "security-reference-reuse")
+    roles, credentials = doc["identity_readbacks"], doc["credential_readbacks"]
+    require(all(type(v) is dict and len(v) <= 256 for v in (roles, credentials))
+            and not roles.keys() & credentials.keys(), "security-purpose-set")
+    purposes = sorted(roles.keys() | credentials.keys())
+    require(0 < len(purposes) <= 256, "security-empty")
+    identity = _subset(bundle, "scope consumer_commit consumer_tree bundle_sha256 profile_binding_sha256 selection_payload_sha256")
+    _sec_exact(_subset(doc, "scope consumer_commit consumer_tree bundle_sha256 profile_binding_sha256 selection_payload_sha256"),
+               identity)
+    subject = dict(identity, kind="security-runtime-offline-v1", security_observation_raw_sha256=raw_sha,
+                   security_observation_sha256=digest(doc), purpose_ids=purposes, producer_generation_sha256=generations)
+    approval = context["approvals"][approval_ref]
+    require(approval["status"] == "APPROVED", "security-approval")
+    evidence = {ref: context["evidence_catalog"][ref] for ref in evidence_refs}
+    for record in (approval, *evidence.values()):
+        require(record["scope"] == identity["scope"] and digest(record["subject"]) == digest(subject)
+                and instant(record["expires_at"]) > now, "security-subject")
+    for record in evidence.values():
+        require(record["class"] == "OFFLINE" and record["status"] == "VERIFIED", "security-evidence")
+    covers = [ref for ref, record in evidence.items() if record["sha256"] == raw_sha]
+    require(len(covers) == 1, "security-coverage")
+    evidence.pop(covers[0])
+    result = {}
+    for purpose, entry in {**roles, **credentials}.items():
+        _sec_shape(entry, "source review current")
+        docs = {}
+        for lane, item in entry.items():
+            _sec_shape(item, "raw raw_sha256 evidence_ref")
+            raw = item["raw"].encode("utf-8")
+            record = evidence.pop(item["evidence_ref"])
+            require(hashlib.sha256(raw).hexdigest() == _sec_hash(item["raw_sha256"]) == record["sha256"],
+                    "security-readback-anchor")
+            observed = _strict(raw, 4_000_000)
+            _sec_limits(observed)
+            _sec_shape(observed, "kind purpose producer_generation_sha256 details")
+            require(observed["kind"] == lane and observed["purpose"] == purpose, "security-readback")
+            _sec_exact(observed["producer_generation_sha256"], generations)
+            docs[lane] = observed["details"]
+        _sec_shape(docs["review"], "source_sha256 expected")
+        require(docs["review"]["source_sha256"] == entry["source"]["raw_sha256"], "security-review-source")
+        _sec_exact(docs["review"]["expected"], docs["current"])
+        result[purpose] = docs["source"], docs["current"]
+    require(not evidence, "security-unused-evidence")
+    return result, dict(identity, purpose_ids=purposes, security_observation_sha256=digest(doc))
+
+
+def _sec_identities(payloads, docs, selected, scope, context, seen):
+    refs = [payloads[e] for e in payloads if e in _SOURCE_ROWS and _SOURCE_ROWS[e][0] == "identity-ref"]
+    if not refs:
+        require(not selected, "security-unselected-role")
+        return
+    identity = refs[0]
+    for ref in refs:
+        _sec_exact(ref, identity)
+    created = identity["roles"]
+    if {"firehose_msk_source", "firehose_msk_destination"}.intersection(created):
+        require(docs["firehose_msk_source"][0]["service_identity_reference_candidate"]["role_metadata"]
+                ["firehose_msk_source"]["resource_name"] ==
+                docs["firehose_msk_destination"][0]["service_identity_reference_candidate"]["role_metadata"]
+                ["firehose_msk_destination"]["resource_name"], "security-firehose-pair")
+    require(created.keys() <= _SECURITY_SERVICES.keys() and created.keys() <= selected.keys(),
+            "security-role-set")
+    requests = None
+    for purpose, role in created.items():
+        source, current = docs[purpose]
+        _sec_shape(source, "service_identity_reference_candidate permissions")
+        candidate = source["service_identity_reference_candidate"]
+        _sec_shape(candidate, "schema_version status scope activation_permitted identity_ref role_metadata "
+                   "existing_role_requests boundary_policy_version boundary_policy_sha256 boundary_receipt_sha256 "
+                   "service_identity_expected_names")
+        require(candidate["scope"] == scope and type(candidate["schema_version"]) is int
+                and candidate["schema_version"] == 1 and candidate["status"] == "BLOCKED"
+                and candidate["activation_permitted"] is False and candidate["role_metadata"].keys() == created.keys()
+                and candidate["service_identity_expected_names"].keys() == created.keys(), "security-producer")
+        _sec_exact(candidate["identity_ref"], identity)
+        if requests is None:
+            requests = candidate["existing_role_requests"]
+            common = digest(candidate)
+        require(common == digest(candidate) and role.lower() not in seen, "security-role-generation")
+        seen.add(role.lower())
+        meta = candidate["role_metadata"][purpose]
+        _sec_exact(candidate["service_identity_expected_names"][purpose],
+                   dict(role_name=meta["role_name"], principals=_SECURITY_SERVICES[purpose]))
+        _sec_service(scope, purpose, role, dict(role_metadata=meta, permissions=source["permissions"],
+                     **_subset(candidate, "identity_ref boundary_policy_version boundary_policy_sha256 boundary_receipt_sha256")),
+                     current)
+    require(requests.keys() <= _EXTERNAL_PRODUCERS.keys() and selected.keys() == created.keys() | requests.keys(),
+            "security-requests")
+    for purpose, request in requests.items():
+        source, current = docs[purpose]
+        _sec_exact(source, request)
+        role = request["role_arn"]
+        require(re.fullmatch("arn:aws:iam::" + scope["account_id"] +
+                             ":role/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}", role)
+                and role.lower() not in seen and request["permissions_boundary_arn"] == identity["permission_boundary_arn"],
+                "security-external-role")
+        seen.add(role.lower())
+        _sec_external(scope, purpose, request, current, context)
+
+
+def _sec_credentials(scope, selection, bundle, payloads, docs, selected, now, seen):
+    if "E102" not in payloads:
+        require(not selected and not {"E056", "E119", "E135"}.intersection(payloads), "security-missing-selection")
+        return
+    require("E056" in payloads, "security-mirror")
+    source, registry = docs["registry"]
+    _sec_shape(source, "sources route_context registry")
+    _sec_exact(source["registry"], registry)
+    _sec_registry(scope, selection["or"]["artifact_registry"], registry, bundle, payloads)
+    routes = source["route_context"]
+    require(not routes.get("solarwinds_hybrid") or selection["optional"]["solarwinds_observability"],
+            "security-solarwinds-route")
+    require(not routes.get("sumologic_collector") or selection["or"]["siem"] == "sumo_logic_cloud_siem",
+            "security-sumo-route")
+    require("appdynamics_route" not in routes or selection["or"]["apm"] == "splunk_appdynamics",
+            "security-otis-route")
+    require(not routes.get("pagerduty_alertmanager") or (selection["and"]["pagerduty"] is True
+            and not {"E117", "E118"}.intersection(payloads)), "security-pagerduty-conflict")
+    if selection["and"]["pagerduty"] and not routes.get("pagerduty_alertmanager"):
+        require({"E100", "E117", "E118"} <= payloads.keys(), "security-event-route")
+    deliveries, sources = _sec_inventory(selection, scope, routes, now, source["sources"])
+    _sec_exact(source["sources"], sources)
+    require(selected.keys() == {"registry", *(d["purpose"] for d in deliveries)}, "security-credential-set")
+    if deliveries:
+        require({"E105", "E100"} <= payloads.keys(), "security-delivery-selection")
+    vault = selection["or"]["secrets_management"] == "hashicorp_vault"
+    require(("E119" in payloads) == vault, "security-vault-lane")
+    for delivery in deliveries:
+        metadata, current = docs[delivery["purpose"]]
+        _sec_exact(metadata, dict(sources=sources, delivery=delivery, backend=current["backend"]))
+        _sec_delivery(scope, delivery, current, bundle["edges"], payloads, seen)
+
+
+@_boundary
+def bind_security_runtime(*, expected_scope, root_phases, observation, now, security_observation_bytes,
+                          security_observation_sha256, approval_ref, evidence_refs):
+    """Compare raw host observations only. Source, review and current documents
+    each carry an independent OFFLINE evidence reference in the anchored context.
+    No source document, approval or readback is issued by this function.
+    """
+    try:
+        size = len(security_observation_bytes)
+        require(size <= 4_000_000 and now.utcoffset() is not None, "security-size")
+        _bundle_limit(observation, 64_000_000 - size)
+        bundle = bind_handoff_bundle(expected_scope=expected_scope, root_phases=root_phases,
+                                     observation=observation, now=now)
+        require(bundle["status"] == "BUNDLE_BOUND_OFFLINE" and bundle["activation_permitted"] is False
+                and expected_scope["account_id"] not in ("123456789012", "111122223333")
+                and expected_scope["project"] not in ("project", "myproj"), "security-prerequisite")
+        raw = observation["context_bytes"]
+        _, context = _anchored(raw, observation["context_digest"])
+        require(hashlib.sha256(security_observation_bytes).hexdigest() == _sec_hash(security_observation_sha256),
+                "security-raw-anchor")
+        doc = _strict(security_observation_bytes, 4_000_000)
+        _sec_shape(doc, "version scope consumer_commit consumer_tree bundle_sha256 profile_binding_sha256 "
+                   "selection_payload_sha256 identity_readbacks credential_readbacks")
+        require(type(doc["version"]) is int and doc["version"] == 1, "security-version")
+        payloads, generations = {}, {}
+        for eid, edge in bundle["edges"].items():
+            if edge["status"] == "NOT_SELECTED":
+                continue
+            require(edge["status"] == "READY_OFFLINE", "security-edge")
+            section = observation["roots"][edge["consumer"]["root"]]
+            envelope = _strict(section["envelopes"][eid], 4_000_000)
+            payloads[eid] = envelope["payload"]
+            require(digest(payloads[eid]) == edge["payload_sha256"], "security-payload")
+            for key, record in [(eid, edge), *edge.get("prerequisites", {}).items(),
+                                (section["profile_observation"]["edge_id"], edge["selection_anchor"])]:
+                generation = digest(_subset(record, "source_commit source_tree state_identity payload_sha256"))
+                require(generations.setdefault(key, generation) == generation, "security-generation")
+        review = next(iter(observation["roots"].values()))["profile_observation"]
+        _, _, selection = _source_profile(review, expected_scope, raw, observation["context_digest"], now, context)
+        docs, result = _sec_records(context, bundle, now, doc, security_observation_sha256,
+                                    approval_ref, evidence_refs, generations)
+        seen = set()
+        _sec_identities(payloads, docs, doc["identity_readbacks"], expected_scope, context, seen)
+        _sec_credentials(expected_scope, selection, bundle, payloads, docs, doc["credential_readbacks"], now, seen)
+        return dict(result, status="SECURITY_BOUND_OFFLINE", activation_permitted=False)
+    except Exception:
+        return _profile_blocked("security-comparison-refused")

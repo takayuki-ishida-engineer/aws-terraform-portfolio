@@ -84,38 +84,82 @@ BINDING_FIELDS = ("root", "action", "scope", "backend_kind", "backend_identity",
 
 
 @contextmanager
-def guarded_plan_operation(root):
-    """A per-root exclusive, ignored operation marker; never overwrite an old plan."""
-    plan, marker = root / PLAN_FILE, root / "dev-local.guard.tfplan"
-    for path in (plan, marker):
-        preflight.require(not preflight.git_state_findings(root, path, "plan"), "plan_not_ignored")
-        preflight.require(not path.exists() and not path.is_symlink(), "existing_plan_or_operation")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+def _operation_file(directory, name, *, marker=False):
+    preflight.require(directory.resolve(strict=True) == directory, "operation_directory")
+    if marker:
+        preflight._safe_directory(directory)
+    parent = directory.lstat()
+    dfd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        fd = os.open(marker, flags, 0o600)
-    except FileExistsError:
-        raise preflight.Rejected("operation_in_progress") from None
-    owned = os.fstat(fd)
+        def stable():
+            preflight.require(os.path.samestat(parent, os.fstat(dfd)) and os.path.samestat(parent, directory.lstat())
+                              and directory.resolve(strict=True) == directory
+                              and parent.st_uid == os.getuid() and not parent.st_mode & 0o022
+                              and (marker or stat.S_IMODE(parent.st_mode) == 0o700), "operation_directory")
+
+        stable()
+        try:
+            prior = os.stat(name, dir_fd=dfd, follow_symlinks=False)
+        except FileNotFoundError:
+            prior = None
+        flags = os.O_NOFOLLOW | os.O_NONBLOCK | os.O_RDWR
+        if prior is None:
+            flags |= os.O_CREAT | os.O_EXCL
+        else:
+            preflight.require(not marker and stat.S_ISREG(prior.st_mode), "unsafe_operation_file")
+        fd = os.open(name, flags, 0o600, dir_fd=dfd)
+        try:
+            owned = os.fstat(fd)
+
+            def check():
+                stable()
+                current = os.fstat(fd)
+                preflight.require(os.path.samestat(owned, current) and stat.S_ISREG(current.st_mode)
+                                  and current.st_uid == os.getuid() and stat.S_IMODE(current.st_mode) == 0o600
+                                  and current.st_nlink == 1 and (prior is None or os.path.samestat(prior, current))
+                                  and os.path.samestat(current, os.stat(name, dir_fd=dfd, follow_symlinks=False)),
+                                  "unsafe_operation_file")
+
+            check()
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            check()
+            if marker:
+                preflight.require(os.write(fd, (uuid.uuid4().hex + "\n").encode()) == 33, "marker_write")
+            try:
+                yield check
+            finally:
+                check()
+                if marker:
+                    os.unlink(name, dir_fd=dfd)
+        finally:
+            os.close(fd)
+    finally:
+        os.close(dfd)
+
+
+@contextmanager
+def guarded_plan_operation(root):
+    plan, marker = root / PLAN_FILE, root / "dev-local.guard.tfplan"
+
+    def clear():
+        for path in (marker, plan):
+            preflight.require(not preflight.git_state_findings(root, path, "plan"), "plan_not_ignored")
+        preflight.require(not plan.exists() and not plan.is_symlink(), "existing_plan_or_operation")
+
+    clear()
     old_umask = os.umask(0o077)
     try:
-        with os.fdopen(fd, "w", encoding="ascii") as stream:
-            stream.write(uuid.uuid4().hex + "\n")
-        preflight.require(not plan.exists() and not plan.is_symlink(), "existing_plan_or_operation")
-        def check_marker():
-            current = marker.lstat()
-            preflight.require(os.path.samestat(owned, current) and current.st_nlink == 1
-                              and not plan.exists() and not plan.is_symlink(), "operation_changed")
-            for path in (marker, plan):
-                preflight.require(not preflight.git_state_findings(root, path, "plan"), "plan_not_ignored")
-
-        yield check_marker
+        with _operation_file(root, marker.name, marker=True) as check:
+            def check_marker():
+                clear()
+                check()
+            check_marker()
+            try:
+                yield check_marker
+            finally:
+                check_marker()
     finally:
         os.umask(old_umask)
-        try:
-            if os.path.samestat(owned, marker.lstat()):
-                marker.unlink()
-        except FileNotFoundError:
-            pass
 
 
 @contextmanager
@@ -149,23 +193,9 @@ def private_plan_runtime(root):
 
 @contextmanager
 def lock_state_slot(directory, slot):
-    """Keep stable lock inodes so concurrent processes cannot split the lock."""
-    lock = directory / (preflight.canonical(slot) + ".lock")
-    try:
-        fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
-    except OSError:
-        raise preflight.Rejected("unsafe_state_lock") from None
-    try:
-        info = os.fstat(fd)
-        preflight.require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and
-                          stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, "unsafe_state_lock")
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise preflight.Rejected("state_operation_in_progress") from None
+    """Keep the location-keyed inode across operations."""
+    with _operation_file(directory, preflight.canonical(slot) + ".lock"):
         yield
-    finally:
-        os.close(fd)
 
 
 @contextmanager
@@ -368,23 +398,16 @@ def observe_saved_plan(root_name, root, action, plan, terraform, aws, env, opera
 
 
 def read_owner_approval(path, anchor, root):
-    """The digest is a separate Owner-provided anchor, not computed as authority from the candidate."""
-    path = Path(path).expanduser()
-    preflight.require(path.is_file() and not path.is_symlink() and not path.resolve().is_relative_to(preflight.git_work_tree(root).resolve()),
-                      "approval_path_not_private")
-    preflight.require(isinstance(anchor, str) and re.fullmatch(r"[0-9a-f]{64}", anchor), "approval_anchor")
-    def unique(pairs):
-        result = {}
-        for key, value in pairs:
-            preflight.require(key not in result, "approval_duplicate_field")
-            result[key] = value
-        return result
     try:
-        approval = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
-    except (OSError, TypeError, ValueError):
+        path = Path(path).expanduser().absolute()
+        preflight.require(not path.is_relative_to(preflight.git_work_tree(root).resolve())
+                          and type(anchor) is str and re.fullmatch("[0-9a-f]{64}", anchor), "approval_path")
+        raw, _ = preflight._safe_bytes(path, 262144, private=True)
+        approval = preflight._private_json(raw)
+        preflight.require(type(approval) is dict and preflight.canonical(approval) == anchor, "approval_anchor")
+        return approval
+    except Exception:
         raise preflight.Rejected("approval_unreadable") from None
-    preflight.require(isinstance(approval, dict) and preflight.canonical(approval) == anchor, "approval_anchor")
-    return approval
 
 
 def verify_runtime_binding(*, approval, anchor, observed, initial, now):

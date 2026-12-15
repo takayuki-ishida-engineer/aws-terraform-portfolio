@@ -122,6 +122,17 @@ def _catalog(catalog):
     _metadata_only(catalog)
     entries = catalog.get("entries")
     _require(isinstance(entries, Mapping) and set(entries) == set(expected), "INVALID_PURPOSES")
+    inventory = {
+        "datadog-agent": ("datadog", "datadog-secret", ["api-key","app-key"]),
+        "datadog-relay": ("${project}-observability", "datadog-secret", ["api-key"]),
+        "dynatrace": ("dynatrace", "dynakube-tokens", ["apiToken","dataIngestToken"]),
+        "newrelic": ("${project}-observability", "newrelic-license", ["license-key"]),
+        "splunk-observability": ("${project}-observability", "splunk-otel-collector", ["splunk_observability_access_token"]),
+        "appdynamics-otis": ("${project}-observability", "${project}-appdynamics-otel", ["x-api-key"]),
+        "sumologic": (None, "sumo-api-secret", ["SUMOLOGIC_ACCESSID","SUMOLOGIC_ACCESSKEY"]),
+        "solarwinds": (None, "solarwinds-api-token", ["SOLARWINDS_API_TOKEN"]),
+        "pagerduty": ("monitoring", "pagerduty-routing-key", ["routing-key"]),
+    }
     for purpose, rule in expected.items():
         entry = entries[purpose]
         _require(isinstance(entry, Mapping) and entry.get("identity_purpose") == purpose
@@ -133,6 +144,7 @@ def _catalog(catalog):
                  and type(match["value"]) is type(rule[2])
                  and tuple(match[field] for field in fields) == rule, "INVALID_MATCH")
         keys = entry.get("keys")
+        _require((entry["namespace"], entry["destination"], keys) == inventory[purpose], "INVALID_PROJECTION")
         _require(isinstance(keys, list) and keys
                  and all(_matches(key, r"[A-Za-z0-9_-]+") for key in keys)
                  and len(keys) == len(set(keys)), "INVALID_KEYS")
