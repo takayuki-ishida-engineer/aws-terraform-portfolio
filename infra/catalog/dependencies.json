@@ -1308,7 +1308,7 @@
         "V01"
       ],
       "graph": "deploy",
-      "interface_id": "telemetry-ref",
+      "interface_id": "telemetry-ref-v2",
       "on_missing": "BLOCK",
       "producer": "observability:base",
       "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
@@ -2685,6 +2685,106 @@
       "producer": "artifactory:repositories-ready",
       "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
       "required_when": null,
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E136",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "telemetry-log-source-ref",
+      "on_missing": "BLOCK",
+      "producer": "platform:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "platform_observability_logs",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E137",
+      "evidence_gate_ids": [
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "telemetry-log-source-ref",
+      "on_missing": "BLOCK",
+      "producer": "serverless-api:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "serverless_observability_logs",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E138",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "operations-helix-transport-ref",
+      "on_missing": "BLOCK",
+      "producer": "ops-automation:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "helix_operations_transport",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "ops-automation:dispatch",
+      "edge_id": "E139",
+      "evidence_gate_ids": [
+        "B-05",
+        "V-01"
+      ],
+      "evidence_gate_ids_rc01": [
+        "B05",
+        "V01"
+      ],
+      "graph": "deploy",
+      "interface_id": "helix-queue-ref",
+      "on_missing": "BLOCK",
+      "producer": "observability:base",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "helix_adapter_dispatch",
+      "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+      "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+    },
+    {
+      "consumer": "observability:base",
+      "edge_id": "E140",
+      "evidence_gate_ids": [
+        "V-01",
+        "B-05",
+        "B-04",
+        "B-09"
+      ],
+      "evidence_gate_ids_rc01": [
+        "V01",
+        "B05",
+        "B04",
+        "B09"
+      ],
+      "graph": "deploy",
+      "interface_id": "helix-egress-allowlist-ref",
+      "on_missing": "BLOCK",
+      "producer": "network-protection:firewall",
+      "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+      "required_when": "helix_o23_route",
       "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
       "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
     }
@@ -4083,6 +4183,90 @@
       },
       "gates": [],
       "note": ""
+    },
+    "platform_observability_logs": {
+      "expr": {
+        "all": [
+          {
+            "sel": "platform"
+          },
+          {
+            "sel": "observability"
+          }
+        ]
+      },
+      "gates": [],
+      "note": "Batch 11B current source contract; independent selection and readback required."
+    },
+    "serverless_observability_logs": {
+      "expr": {
+        "all": [
+          {
+            "sel": "serverless-api"
+          },
+          {
+            "sel": "observability"
+          }
+        ]
+      },
+      "gates": [],
+      "note": "Batch 11B current source contract; independent selection and readback required."
+    },
+    "helix_operations_transport": {
+      "expr": {
+        "all": [
+          {
+            "sel": "observability"
+          },
+          {
+            "sel": "ops-automation"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "Batch 11B current source contract; independent selection and readback required."
+    },
+    "helix_adapter_dispatch": {
+      "expr": {
+        "all": [
+          {
+            "sel": "observability"
+          },
+          {
+            "sel": "ops-automation"
+          }
+        ]
+      },
+      "gates": [
+        "B-05"
+      ],
+      "note": "Batch 11B current source contract; independent selection and readback required."
+    },
+    "helix_o23_route": {
+      "expr": {
+        "all": [
+          {
+            "sel": "network-protection"
+          },
+          {
+            "sel": "observability"
+          },
+          {
+            "eq": [
+              "flag:security.network_firewall",
+              true
+            ]
+          }
+        ]
+      },
+      "gates": [
+        "B-05",
+        "B-04",
+        "B-09"
+      ],
+      "note": "Batch 11B current source contract; independent selection and readback required."
     }
   },
   "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"

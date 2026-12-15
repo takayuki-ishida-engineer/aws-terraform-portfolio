@@ -154,9 +154,11 @@ output "effective_selection_candidate" {
       local.selection_bound && length(var.event_integration_adapter) > 0 &&
       length(distinct(local.selection_topics)) == length(local.selection_topics) &&
       alltrue([for purpose, adapter in var.event_integration_adapter :
-        length(adapter.source_topic_arns) > 0 && (
-          (purpose == "pagerduty" && adapter.destination.delivery_mode == "pagerduty_v2" && local.selection_functions.pagerduty) ||
-          (purpose == "helix" && adapter.destination.delivery_mode == "bmc_helix_v2" && local.selection_functions.bmc_helix)
+        (
+          (purpose == "pagerduty" && length(adapter.source_topic_arns) > 0 && adapter.destination.delivery_mode == "pagerduty_v2" && local.selection_functions.pagerduty) ||
+          (purpose == "helix" && length(adapter.source_topic_arns) == 0 &&
+           adapter.helix_route.alarm_arns == tolist([local.signal_observed.composite_alarm.arn]) &&
+           adapter.alarm_topic_arn != local.alarm_destination && adapter.destination.delivery_mode == "bmc_helix_v2" && local.selection_functions.bmc_helix)
         )
       ]), false
     )

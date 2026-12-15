@@ -108,7 +108,7 @@ resource "datadog_integration_aws_account" "this" {
 
 # LEGACY_RAW_CANDIDATE only. Block Lake activation pending native field mapping.
 locals {
-  siem_rules = var.cloud_siem ? {
+  siem_rules = var.cloud_siem && var.security_lake == null ? {
     root_usage = {
       name   = "AWS root user activity"
       query  = "source:cloudtrail @userIdentity.type:Root -@evt.name:ConsoleLogin"

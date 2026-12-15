@@ -62,7 +62,14 @@ resource "aws_sqs_queue_policy" "events" {
   queue_url = aws_sqs_queue.events.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat(var.helix_route == null ? [] : [{
+      Sid = "HelixDispatchOnly"
+      Effect = "Allow"
+      Principal = { Service = "events.amazonaws.com" }
+      Action = "sqs:SendMessage"
+      Resource = aws_sqs_queue.events.arn
+      Condition = { ArnEquals = { "aws:SourceArn" = var.helix_route.dispatch_rule_arn } }
+    }], length(var.source_topic_arns) == 0 ? [] : [
       {
         Sid       = "SnsSourceTopicsOnly"
         Effect    = "Allow"
@@ -70,7 +77,7 @@ resource "aws_sqs_queue_policy" "events" {
         Action    = "sqs:SendMessage"
         Resource  = aws_sqs_queue.events.arn
         Condition = { ArnEquals = { "aws:SourceArn" = sort(tolist(var.source_topic_arns)) } }
-      },
+      }], [
       {
         Sid       = "DenyInsecureTransport"
         Effect    = "Deny"
@@ -79,7 +86,7 @@ resource "aws_sqs_queue_policy" "events" {
         Resource  = aws_sqs_queue.events.arn
         Condition = { Bool = { "aws:SecureTransport" = "false" } }
       },
-    ]
+    ])
   })
 }
 
@@ -177,7 +184,7 @@ module "forwarder" {
   architecture      = "arm64"
   memory_size       = 256
   timeout           = 30
-  environment_variables = {
+  environment_variables = merge({
     DELIVERY_MODE        = var.destination.delivery_mode
     ENDPOINT_URL         = var.destination.endpoint_url
     ALLOWED_HOSTS        = join(",", sort(tolist(var.destination.allowed_hosts)))
@@ -190,7 +197,13 @@ module "forwarder" {
     ENVIRONMENT          = var.expected_scope.environment
     METRIC_NAMESPACE     = "${var.name_prefix}/event-integration/${var.purpose}"
     MAPPING_JSON         = var.destination.mapping_json
-  }
+  }, var.helix_route == null ? {} : {
+    HELIX_ROUTE_JSON = jsonencode(merge(var.helix_route,{
+      schema_version=1,route_id="helix",queue_arn=aws_sqs_queue.events.arn,
+      scope=merge(var.expected_scope,{project=trimsuffix(var.name_prefix,"-dev")}),
+      origin="https://${one(var.destination.allowed_hosts)}",readback=var.destination.helix_readback
+    }))
+  })
   subnet_ids            = var.network.subnet_ids
   security_group_ids    = [aws_security_group.forwarder.id]
   enable_secret_read    = var.destination.secret_arn != null
@@ -215,7 +228,16 @@ resource "aws_iam_role_policy" "forwarder" {
   role = module.forwarder.execution_role_name
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = concat([
+    Statement = concat(var.helix_route == null ? [] : [{
+      Sid="ReadHelixVisibilityCredential", Effect="Allow", Action="secretsmanager:GetSecretValue",
+      Resource=var.destination.helix_readback.secret_arn,
+      Condition={StringEquals={"secretsmanager:VersionStage"="AWSCURRENT"}}
+    }], try(var.destination.helix_readback.secret_kms_key_arn,null) == null ? [] : [{
+      Sid="DecryptHelixVisibilityCredential", Effect="Allow", Action="kms:Decrypt",
+      Resource=var.destination.helix_readback.secret_kms_key_arn,
+      Condition={StringEquals={"kms:ViaService"="secretsmanager.ca-central-1.amazonaws.com",
+        "kms:EncryptionContext:SecretARN"=var.destination.helix_readback.secret_arn}}
+    }], [
       {
         Sid      = "ConsumeQueue"
         Effect   = "Allow"
@@ -264,6 +286,7 @@ resource "aws_iam_role_policy" "forwarder" {
 }
 
 resource "aws_lambda_event_source_mapping" "events" {
+  enabled = var.destination.delivery_mode == "bmc_helix_v2" ? false : null
   event_source_arn                   = aws_sqs_queue.events.arn
   function_name                      = module.forwarder.function_arn
   batch_size                         = 10

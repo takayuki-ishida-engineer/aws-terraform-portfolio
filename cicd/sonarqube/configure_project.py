@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Plan SonarQube project and quality gate changes offline. Activation is blocked."""
 import argparse
+import hashlib
 import json
 import re
 import ssl
@@ -140,12 +141,22 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _operator(host):
+    module = sys.modules.get("handoff")
+    path = Path(__file__).resolve().parents[2] / "scripts/local-workflow/handoff.py"
+    require(module is not None and path.resolve(strict=True) == path and Path(module.__file__) == path
+            and type(host) is module.TrustedVendorOperationHost)
+    return host
+
+
 class Client:
-    def __init__(self, host, token, organization=None):
+    def __init__(self, host, token=None, organization=None, *, operator=None):
         if not re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]+)?/?", host):
             raise ConfigError("SONAR_HOST_URL must be an https origin")
         self.host = host.rstrip("/")
-        self.token = token
+        require(ACTIVATION_ALLOWED and token is None)
+        self.operator = _operator(operator)
+        self.token = self.operator.credentials(self,"sonar")
         self.organization = organization
         self.ctx = ssl.create_default_context()  # certificate and hostname verification on
         self.opener = urllib.request.build_opener(
@@ -165,6 +176,9 @@ class Client:
         if method == "POST":
             req.add_header("Content-Type", "application/x-www-form-urlencoded")
         try:
+            if method != "GET":
+                require(ACTIVATION_ALLOWED and method == "POST")
+                self.operator.before_send(self,self.host,method,path,dict(params=params,body_sha256=hashlib.sha256(data.encode()).hexdigest()))
             with self.opener.open(req, timeout=30) as resp:
                 body = resp.read(MAX_RESPONSE_BYTES + 1)
                 if len(body) > MAX_RESPONSE_BYTES:
@@ -288,6 +302,18 @@ def read_state(client, want):
     state = {"schema": "sonarqube-state/v1", "projects": projects, "gate": gate}
     validate_state(want, state)
     return state
+
+
+def reconcile(client, want, ownership):
+    require(ACTIVATION_ALLOWED and type(client) is Client)
+    state = read_state(client,want)
+    calls = plan_calls(want,state,ownership)
+    if not calls:
+        return "NO_CHANGE"
+    client.operator.verify_inventory(client,state,want)
+    method,path,params = calls[0]
+    client.call(method,path,params)
+    return client.operator.after_readback(client,read_state(client,want))
 
 
 def main(argv=None):

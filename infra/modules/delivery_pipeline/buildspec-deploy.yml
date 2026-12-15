@@ -26,6 +26,12 @@ phases:
     commands:
       - set -euo pipefail
       - |
+        # NO_SOURCE cannot authenticate the selected operation's bundle or
+        # independent verifier receipts from StartBuild environment overrides.
+        if [[ -n "${APPLICATION_REGISTRY:-}" ]]; then
+          echo "Current application security observation required" >&2
+          exit 1
+        fi
         fetch() {  # url sha256 destination
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 -L "$1" -o "$3"
           echo "$2  $3" | sha256sum --check --strict

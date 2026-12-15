@@ -28,6 +28,16 @@
           "error_message": "Require a scoped six-key CMK configuration and deterministic role, purpose and access bindings with bounded literal S3 targets."
         }
       ]
+    },
+    "notification_key_policy_design": {
+      "type": "object({schema_version=number,scope=object({project=string,environment=string,partition=string,account_id=string,region=string}),selection_payload_sha256=string,profile_binding_sha256=string,inventory_sha256=string,bindings=map(object({domain=string,resource_type=string,resource_arn=string,principal_arns=set(string),source_owner=string,configuration_sha256=string}))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.notification_key_policy_design == null}",
+          "error_message": "M2a requires notification key policy configuration to remain null."
+        }
+      ]
     }
   },
   "provider": {
@@ -56,7 +66,8 @@
       "source": "../../../../modules/kms_key",
       "scope": "${module.context.scope}",
       "configuration": "${try(var.configuration.kms_key, null)}",
-      "service_s3_access": "${var.service_s3_access}"
+      "service_s3_access": "${var.service_s3_access}",
+      "notification_key_policy_design": "${var.notification_key_policy_design}"
     }
   },
   "output": {

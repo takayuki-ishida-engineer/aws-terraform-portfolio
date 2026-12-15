@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({policy_store=optional(object({application_name=string,environment_name=string,profile_name=string})),readback_workflow=optional(object({name=string,role_arn=string,definition=string,definition_sha256=string}))})",
+      "type": "object({policy_store=optional(object({application_name=string,environment_name=string,profile_name=string})),readback_workflow=optional(object({key_arn=string,name=string,role_arn=string,definition=string,definition_sha256=string}))})",
       "default": null,
       "validation": [
         {
@@ -31,6 +31,10 @@
         {
           "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (var.prepared_configuration.policy_store != null && var.prepared_configuration.policy_store.environment_name == var.scope.environment && alltrue([for name in [var.prepared_configuration.policy_store.application_name,var.prepared_configuration.policy_store.profile_name] : length(name) <= 64 && can(regex(\"^${var.scope.project}-${var.scope.environment}-[A-Za-z0-9_-]+$\",name))]) && (var.prepared_configuration.readback_workflow == null ? true : (var.prepared_configuration.readback_workflow.name == \"${var.scope.project}-${var.scope.environment}-sfn-approval-readback\" && can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\",var.prepared_configuration.readback_workflow.role_arn)) && var.prepared_configuration.readback_workflow.definition == file(\"${path.module}/../../../ops/state-machines/o4-approval-readback.asl.json\") && sha256(var.prepared_configuration.readback_workflow.definition) == var.prepared_configuration.readback_workflow.definition_sha256 && var.prepared_configuration.readback_workflow.definition_sha256 == filesha256(\"${path.module}/../../../ops/state-machines/o4-approval-readback.asl.json\") && jsondecode(var.prepared_configuration.readback_workflow.definition) == jsondecode(file(\"${path.module}/../../../ops/state-machines/o4-approval-readback.asl.json\")) && alltrue([for state in values(jsondecode(var.prepared_configuration.readback_workflow.definition).States) : contains([\"Choice\",\"Pass\",\"Fail\",\"Succeed\"],state.Type)])))), false)}",
           "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.readback_workflow,null) == null ? true : try(can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\",var.prepared_configuration.readback_workflow.key_arn)) && !endswith(var.prepared_configuration.readback_workflow.key_arn,\"/00000000-0000-0000-0000-000000000000\"),false)}",
+          "error_message": "Require a scoped operations CMK for readback_workflow."
         }
       ]
     }
@@ -56,6 +60,11 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"sfn\", \"sfn-state-machine\")}",
           "service": "sfn"
+        },
+        "encryption_configuration": {
+          "encryption_type": "CUSTOMER_MANAGED_KMS_KEY",
+          "kms_key_id": "${each.value.key_arn}",
+          "kms_data_key_reuse_period_seconds": 300
         }
       }
     },
@@ -83,7 +92,7 @@
     "policy_workflow_candidate": {
       "value": {
         "policy_store": "${local.policy_store == null ? null : {application_id=aws_appconfig_application.this[\"candidate\"].id,application_name=aws_appconfig_application.this[\"candidate\"].name,environment_id=aws_appconfig_environment.policy[\"candidate\"].environment_id,environment_name=aws_appconfig_environment.policy[\"candidate\"].name,profile_id=aws_appconfig_configuration_profile.policy[\"candidate\"].configuration_profile_id,profile_name=aws_appconfig_configuration_profile.policy[\"candidate\"].name}}",
-        "readback_workflow": "${local.readback == null ? null : {state_machine_arn=aws_sfn_state_machine.this[\"candidate\"].arn,definition_sha256=local.readback.definition_sha256}}",
+        "readback_workflow": "${local.readback == null ? null : {state_machine_arn=aws_sfn_state_machine.this[\"candidate\"].arn,encryption_configuration=aws_sfn_state_machine.this[\"candidate\"].encryption_configuration,definition_sha256=local.readback.definition_sha256}}",
         "dispatch_enabled": false,
         "policy_deployed": false
       }

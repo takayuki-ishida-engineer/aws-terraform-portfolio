@@ -19,6 +19,20 @@
         "condition": "${var.configuration == null}",
         "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, action_arns = list(string), suppressor_arn = string })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a blocks prepared signal configuration."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" && var.scope.partition == \"aws\" && var.scope.account_id != \"000000000000\" && length(var.prepared_configuration.action_arns) <= 1 && alltrue([for a in var.prepared_configuration.action_arns : can(regex(\"^arn:aws:sns:ca-central-1:${var.scope.account_id}:${var.scope.project}-dev-[A-Za-z0-9_-]+$\",a))]),false)}",
+          "error_message": "Require a scoped prepared signal and at most one alarm destination."
+        }
+      ]
     }
   },
   "module": {
@@ -30,7 +44,8 @@
     "observability_alarms": {
       "source": "../../modules/observability_alarms",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.observability_alarms, null)}"
+      "configuration": "${try(var.configuration.observability_alarms, null)}",
+      "prepared_configuration": "${var.prepared_configuration}"
     },
     "log_detection": {
       "source": "../../modules/log_detection",

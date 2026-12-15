@@ -184,3 +184,13 @@ variable "role_associations" {
     error_message = "A user or group cannot be assigned across multiple roles."
   }
 }
+
+variable "logs_key_arn" {
+  description = "Existing logs-domain key for a new workspace only. An existing workspace requires separate replacement authority."
+  type = string
+  default = null
+  validation {
+    condition = var.logs_key_arn == null ? true : can(regex("^arn:aws:kms:ca-central-1:${var.expected_scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$",var.logs_key_arn))
+    error_message = "Use the scoped logs key ARN."
+  }
+}

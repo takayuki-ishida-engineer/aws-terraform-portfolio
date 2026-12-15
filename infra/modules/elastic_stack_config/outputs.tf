@@ -53,3 +53,12 @@ output "ai_embedding_model" {
 output "ai_embedding_dimensions" {
   value = var.ai_search != null ? var.ai_search.embedding_dimensions : null
 }
+
+output "security_rule_candidates" {
+  value = { for k, r in elasticstack_kibana_security_detection_rule.this : k => {
+    rule_id      = r.id
+    enabled      = r.enabled
+    query_sha256 = sha256(r.query)
+    index        = r.index
+  } if var.security_external_stream != null }
+}

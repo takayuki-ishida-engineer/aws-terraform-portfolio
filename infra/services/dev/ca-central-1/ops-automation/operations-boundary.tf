@@ -134,7 +134,7 @@ variable "operations_design" {
         var.operations_design.policy_store != null &&
       var.operations_design.tables != null &&
       var.operations_design.events != null &&
-        var.operations_design.readback_workflow.name == "${var.scope.project}-${var.scope.environment}-sfn-approval-readback" &&
+        local.operations_key != null && var.operations_design.readback_workflow.name == "${var.scope.project}-${var.scope.environment}-sfn-approval-readback" &&
         var.operations_design.readback_workflow.role_key == "ops_readback" &&
       var.operations_external_roles.roles.ops_readback.role_arn != null &&
         can(regex("^[a-f0-9]{64}$", var.operations_design.readback_workflow.definition_sha256)) &&
@@ -162,7 +162,7 @@ variable "operations_design" {
       floor(var.operations_design.maintenance.cutoff_hours) == var.operations_design.maintenance.cutoff_hours &&
       var.operations_design.maintenance.cutoff_hours >= 0 &&
       var.operations_design.maintenance.cutoff_hours < var.operations_design.maintenance.duration_hours)) &&
-      (!var.operations_design.developer_schedule || (var.scope.environment == "dev" &&
+      (!var.operations_design.developer_schedule || (local.operations_key != null && var.scope.environment == "dev" &&
       var.operations_schedule_reference != null)), false
     )
     error_message = "Require scoped operations design and its exact reviewed dependencies."
@@ -261,6 +261,7 @@ locals {
     ops_automation = var.operations_design.policy_store == null && var.operations_design.readback_workflow == null ? null : {
       policy_store = var.operations_design.policy_store
       readback_workflow = var.operations_design.readback_workflow == null ? null : {
+        key_arn = local.operations_key
         name = var.operations_design.readback_workflow.name
         role_arn = var.operations_external_roles.roles.ops_readback.role_arn
         definition = file(local.operations_asl)
@@ -268,6 +269,7 @@ locals {
       }
     }
     eventing = var.operations_design.events == null ? null : {
+      helix = var.helix_dispatch != null
       name = var.operations_design.events.name
       retention_days = var.operations_design.events.retention_days
       sources = var.operations_design.events.sources
@@ -280,6 +282,7 @@ locals {
     ssm_operations = var.operations_design.maintenance == null && !var.operations_design.developer_schedule ? null : {
       maintenance = var.operations_design.maintenance
       developer_schedule = var.operations_design.developer_schedule ? {
+        key_arn = local.operations_key
         schedule_group = var.operations_schedule_reference.handoff.schedule_group
         queue_arn = var.operations_schedule_reference.handoff.queue_arn
         scheduler_role_arn = var.operations_schedule_reference.handoff.scheduler_role_arn
@@ -340,4 +343,65 @@ output "operations_notification_reference_candidate" {
     key_owner = "kms"
     blockers = ["SERVICE_TOPIC_AND_KEY_POLICY_PENDING","DELIVERY_EVIDENCE_PENDING","SEPARATE_FAILURE_ROUTE_PENDING"]
   })
+}
+
+variable "helix_dispatch" {
+  type = object({composite_alarm_arn=string,events_queue_arn=string})
+  default = null
+  validation {
+    condition = var.helix_dispatch == null
+    error_message = "M2a blocks Helix dispatch."
+  }
+  validation {
+    condition = var.helix_dispatch == null ? true : try(
+      local.selection_bound && local.selection_functions.bmc_helix && var.scope.environment == "dev" &&
+      var.operations_design.events != null && var.operations_design.tables != null &&
+      var.operations_design.readback_workflow != null && local.operations_key != null &&
+      var.operations_identity_ref.roles.ops_helix_bus_forward == "arn:aws:iam::${var.scope.account_id}:role/${var.scope.project}-dev-role-ops-helix-bus-forward" &&
+      var.helix_dispatch.events_queue_arn == "arn:aws:sqs:ca-central-1:${var.scope.account_id}:${var.scope.project}-dev-sqs-helix" &&
+      can(regex("^arn:aws:cloudwatch:ca-central-1:${var.scope.account_id}:alarm:${var.scope.project}-dev-[A-Za-z0-9_-]+-composite$",var.helix_dispatch.composite_alarm_arn)),false)
+    error_message = "Require the selected primary composite, dedicated queue and bound forwarding identity."
+  }
+}
+
+locals {
+  helix_rules = var.helix_dispatch == null ? toset([]) : toset(["forward","dispatch"])
+  transport_events = local.operations_resources.events
+}
+
+resource "aws_cloudwatch_event_rule" "helix" {
+  for_each = local.helix_rules
+  name = "${var.scope.project}-dev-rule-helix-${each.key}"
+  event_bus_name = each.key == "forward" ? "default" : split("/",local.operations_bus)[1]
+  state = "DISABLED"
+  event_pattern = jsonencode({
+    source=["aws.cloudwatch"], "detail-type"=["CloudWatch Alarm State Change"],
+    account=[var.scope.account_id], region=[var.scope.region], resources=[var.helix_dispatch.composite_alarm_arn],
+    detail={state={value=["ALARM","OK","INSUFFICIENT_DATA"]}}
+  })
+}
+
+resource "aws_cloudwatch_event_target" "helix" {
+  for_each = aws_cloudwatch_event_rule.helix
+  rule = each.value.name
+  event_bus_name = each.value.event_bus_name
+  target_id = each.key == "forward" ? "helix-bus" : "helix-queue"
+  arn = each.key == "forward" ? local.operations_bus : var.helix_dispatch.events_queue_arn
+  role_arn = each.key == "forward" ? var.operations_identity_ref.roles.ops_helix_bus_forward : null
+  dead_letter_config {
+    arn = local.transport_events.queue_arn
+  }
+  retry_policy {
+    maximum_event_age_in_seconds = 86400
+    maximum_retry_attempts = 185
+  }
+}
+
+output "operations_helix_transport_candidate" {
+  value = merge(local.operations_envelope,{transport_ref=try(local.selection_bound && local.selection_functions.bmc_helix &&
+    local.operations_key != null && alltrue([for k in [local.transport_events.bus_key_arn,local.transport_events.archive_key_arn,
+      local.transport_events.queue_key_arn,local.transport_events.key_arn] : k == local.operations_key]),false) ? {
+    event_bus_arn=local.operations_bus,transport_dlq_arn=local.transport_events.queue_arn,
+    failure_topic_arn=local.transport_events.topic_arn,ops_key_arn=local.transport_events.bus_key_arn
+  } : null})
 }

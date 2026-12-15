@@ -635,7 +635,7 @@ def prepare_selection_handoff(*, root_ids, expected_scope, read_observation):
         raise preflight.Rejected("selection_preparation_blocked") from None
 
 
-class TrustedHandoffHost:
+class _JournalHost:
     """Provision only in an isolated reviewed process with independent live readers.
 
     Every worker must share one private, durable, rollback-protected directory.
@@ -695,6 +695,32 @@ class TrustedHandoffHost:
                     info, os.stat(name, dir_fd=self._fd, follow_symlinks=False)), "journal_file")
         return info
 
+    def _approve(self, subject):
+        # The independent reader must supply current raw bytes and a separately
+        # authenticated digest, never a digest calculated from candidate bytes.
+        raw, anchor = self._authority(copy.deepcopy(subject))
+        require(type(raw) is bytes and len(raw) <= 262144 and type(anchor) is str
+                and _sha(raw) == anchor, "host_anchor")
+        doc = _strict(raw)
+        require(type(doc) is dict and set(doc) == {"approval_id", "status", "subject", "issued_at", "expires_at"}
+                and doc["status"] == "APPROVED" and re.fullmatch("AP-[A-Z0-9-]{3,60}", doc["approval_id"])
+                and doc["approval_id"] not in self._reserved
+                and preflight.canonical(doc["subject"]) == preflight.canonical(subject), "host_approval")
+        start, end = (preflight.timestamp(doc[k]) for k in ("issued_at", "expires_at"))
+        now = datetime.now(timezone.utc)
+        require(1 <= (end - start).total_seconds() <= 900 and start <= now < end
+                and now <= self._until, "host_window")
+        return raw, anchor, doc["approval_id"]
+
+    def _check(self):
+        self._directory()
+        if self._claimed is not None:
+            subject, approved = self._claimed
+            require(self._approve(subject) == approved, "host_revoked")
+            self._directory()
+
+
+class TrustedHandoffHost(_JournalHost):
     def _begin(self, stack, reader, consumer):
         require(self._active is None, "host_busy")
         for callback, method in ((reader, TrustedHandoffHost.read_observation),
@@ -737,30 +763,6 @@ class TrustedHandoffHost:
         self._check()
         return observation
 
-    def _approve(self, subject):
-        # The independent reader must supply current raw bytes and a separately
-        # authenticated digest, never a digest calculated from candidate bytes.
-        raw, anchor = self._authority(copy.deepcopy(subject))
-        require(type(raw) is bytes and len(raw) <= 262144 and type(anchor) is str
-                and _sha(raw) == anchor, "host_anchor")
-        doc = _strict(raw)
-        require(type(doc) is dict and set(doc) == {"approval_id", "status", "subject", "issued_at", "expires_at"}
-                and doc["status"] == "APPROVED" and re.fullmatch("AP-[A-Z0-9-]{3,60}", doc["approval_id"])
-                and doc["approval_id"] not in self._reserved
-                and preflight.canonical(doc["subject"]) == preflight.canonical(subject), "host_approval")
-        start, end = (preflight.timestamp(doc[k]) for k in ("issued_at", "expires_at"))
-        now = datetime.now(timezone.utc)
-        require(1 <= (end - start).total_seconds() <= 900 and start <= now < end
-                and now <= self._until, "host_window")
-        return raw, anchor, doc["approval_id"]
-
-    def _check(self):
-        self._directory()
-        if self._claimed is not None:
-            subject, approved = self._claimed
-            require(self._approve(subject) == approved, "host_revoked")
-            self._directory()
-
     def _consume_plan(self, plan, operation_id):
         require(type(plan) in (_Plan, _DependentPlan) and self._active is True
                 and self._binding is not None and self._claimed is None, "host_plan")
@@ -775,63 +777,296 @@ class TrustedHandoffHost:
         require(type(self._active) is str and self._active == preflight.canonical(subject)
                 and subject["purpose"] in ("selection-handoff-offline", "dependent-handoff-offline-v1")
                 and self._claimed is None, "host_subject")
-        self._active = True
-        op = subject["operation_id"]
-        require(type(op) is str and op.strip() and op.isprintable() and len(op.encode()) <= 256, "host_operation")
-        ambiguous = False
+        return _claim_approved_operation(self, subject)
+
+
+def _claim_approved_operation(self, subject):
+    require(type(self) in (TrustedHandoffHost, TrustedVendorOperationHost)
+            and self._active == preflight.canonical(subject) and self._claimed is None, "claim_session")
+    self._active = True
+    op = subject["operation_id"]
+    require(type(op) is str and op.strip() and op.isprintable() and len(op.encode()) <= 256, "host_operation")
+    ambiguous = False
+    try:
+        approved = self._approve(subject)
+        raw, anchor, approval = approved
+        self._directory()
+        lock = "journal.lock"
+        flags = os.O_NOFOLLOW | os.O_NONBLOCK
+        with ExitStack() as stack:
+            fd = os.open(lock, flags | os.O_RDWR | os.O_CREAT, 0o600, dir_fd=self._fd)
+            stack.callback(os.close, fd)
+            self._file(lock, fd)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self._file(lock, fd)
+            names = ("ap-" + _sha(approval.encode()), "op-" + _sha(op.encode()))
+            for name in names:
+                try:
+                    os.stat(name, dir_fd=self._fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                raise preflight.Rejected("journal_conflict")
+            require(self._approve(subject) == approved, "host_changed")
+            record = dict(schema_version=1, approval_id=approval, operation_sha256=names[1][3:],
+                          subject_sha256=preflight.canonical(subject), authorization_sha256=anchor,
+                          consumed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+            payload = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
+            created = {}
+            for name in names:
+                self._file(lock, fd)
+                ambiguous = True
+                out = os.open(name, flags | os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=self._fd)
+                try:
+                    self._file(name, out)
+                    require(os.write(out, payload) == len(payload), "journal_short")
+                    os.fsync(out)
+                    created[name] = self._file(name, out)
+                finally:
+                    os.close(out)
+            os.fsync(self._fd)
+            for name in names:
+                self._file(lock, fd)
+                check = os.open(name, flags | os.O_RDONLY, dir_fd=self._fd)
+                try:
+                    require(os.path.samestat(created[name], self._file(name, check))
+                            and os.read(check, len(payload) + 1) == payload
+                            and self._file(name, check).st_size == len(payload), "journal_readback")
+                finally:
+                    os.close(check)
+            self._claimed = (copy.deepcopy(subject), approved)
+            self._check()
+            self._file(lock, fd)
+        return raw, anchor, dict(approval_id=approval, operation_id=op,
+                                 authorization_sha256=anchor, status="CONSUMED_ONCE")
+    except BaseException:
+        raise preflight.Rejected("journal_ambiguous" if ambiguous else "journal_refused") from None
+
+
+
+_VENDOR_ACTIONS = {
+    "sonar.project.create": ("POST","api/projects/create"),
+    "sonar.gate.create": ("POST","api/qualitygates/create"),
+    "sonar.condition.create": ("POST","api/qualitygates/create_condition"),
+    "sonar.condition.update": ("POST","api/qualitygates/update_condition"),
+    "sonar.gate.select": ("POST","api/qualitygates/select"),
+    "sonar.new-code.set": ("POST","api/new_code_periods/set"),
+    "sumo.cloudtrail-source.create": ("POST","sources"),
+    "dd.lake.subscriber.create": ("POST","CreateSubscriber"),
+    "dd.lake.notification.create": ("POST","CreateSubscriberNotification"),
+    **{f"appd.{resource}.{action}": (method, collection)
+       for resource, collection in (("health-rule","health-rules"),("policy","policies"))
+       for action, method in (("create","POST"),("update","PUT"))},
+}
+
+
+def _vendor_preimage(binder, purpose, doc, proofs):
+    current = doc["current"]
+    vendor = purpose.split(".")[0]
+    if vendor == "dd":
+        fields = ("scope sts_account sts_arn sts_user_id lake_arn subscriber_inventory_sha256 owned_subscriber_id "
+                  "owned_subscriber_arn owned_role_arn source_pairs_sha256 tags_sha256 disjoint_source_review_sha256")
+        if purpose == "dd.lake.notification.create":
+            fields += (" subscriber_status subscriber_endpoint notification_absence_document target_role_document "
+                       "passrole_document secret_metadata_document endpoint header_name http_method")
+            require(current["owned_subscriber_id"] and current["subscriber_status"] == "READY"
+                    and current["subscriber_endpoint"] in (None, "") and current["header_name"] == "DD-API-KEY"
+                    and current["http_method"] == "POST", "vendor_notification")
+        else:
+            require(all(current[k] is None for k in ("owned_subscriber_id","owned_subscriber_arn","owned_role_arn")),
+                    "vendor_subscriber_exists")
+        require(current["scope"] == doc["scope"] and current["sts_account"] == doc["scope"]["account_id"]
+                and current["sts_arn"] == doc["authority_identity"]["writer_principal_id"], "vendor_sts")
+    else:
+        fields = {
+            "sonar": ("origin organization project_key project_id project_inventory_sha256 gate_id gate_inventory_sha256 "
+                      "gate_assignment_inventory_sha256 gate_builtin gate_default condition_inventory_sha256 "
+                      "new_code_configuration managed_state_sha256"),
+            "appd": ("origin account_id application_id application_name application_inventory_sha256 "
+                     "health_rule_inventory_sha256 policy_inventory_sha256 target_detail_sha256"),
+            "sumo": ("origin organization_id collector_id collector_name collector_inventory_sha256 "
+                     "source_inventory_sha256 target_detail_sha256"),
+        }[vendor]
+        require(current["origin"] == doc["origin"], "vendor_preimage_origin")
+        if purpose.startswith("sonar.condition.") or purpose == "sonar.gate.select":
+            require(current["gate_id"] and current["gate_builtin"] is False and current["gate_default"] is False,
+                    "vendor_shared_gate")
+    binder._sec_shape(current, fields)
+    digests = {preflight.canonical(value) for value in proofs.values()}
+    for key, value in current.items():
+        if key.endswith("_sha256"):
+            if value is None and key == "target_detail_sha256" and purpose.endswith(".create"):
+                continue
+            require(binder._sec_hash(value) in digests, "vendor_inventory_evidence")
+        elif key.endswith("_document"):
+            require(preflight.canonical(value) in digests, "vendor_preimage_evidence")
+
+
+class TrustedVendorOperationHost(_JournalHost):
+    """Single-target workstation session. A remote fencing and visibility
+    authority is required throughout, independently of the local journal.
+    """
+
+    def __init__(self, *, purpose, operation_id, scope, read_observation, read_approval,
+                 credential_provider, exclusive_writer, directory_fd, directory_path):
+        require(purpose in _VENDOR_ACTIONS and type(operation_id) is str and operation_id.strip()
+                and operation_id.isprintable() and len(operation_id.encode()) <= 256
+                and callable(credential_provider) and callable(exclusive_writer)
+                and len({id(x) for x in (credential_provider, exclusive_writer, read_observation, read_approval)}) == 4,
+                "vendor_provider")
+        _, self.scope = _request(("platform",), scope)
+        self.purpose, self.operation_id = purpose, operation_id
+        self._credentials, self._exclusive = credential_provider, exclusive_writer
+        self._stack = ExitStack()
+        self._spent = self._sent = False
+        self._client = None
+        super().__init__(read_observation=read_observation, read_approval=read_approval,
+                         directory_fd=directory_fd, directory_path=directory_path)
+
+    def close(self):
         try:
-            approved = self._approve(subject)
-            raw, anchor, approval = approved
-            self._directory()
-            lock = "journal.lock"
-            flags = os.O_NOFOLLOW | os.O_NONBLOCK
-            with ExitStack() as stack:
-                fd = os.open(lock, flags | os.O_RDWR | os.O_CREAT, 0o600, dir_fd=self._fd)
-                stack.callback(os.close, fd)
-                self._file(lock, fd)
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                self._file(lock, fd)
-                names = ("ap-" + _sha(approval.encode()), "op-" + _sha(op.encode()))
-                for name in names:
-                    try:
-                        os.stat(name, dir_fd=self._fd, follow_symlinks=False)
-                    except FileNotFoundError:
-                        continue
-                    raise preflight.Rejected("journal_conflict")
-                require(self._approve(subject) == approved, "host_changed")
-                record = dict(schema_version=1, approval_id=approval, operation_sha256=names[1][3:],
-                              subject_sha256=preflight.canonical(subject), authorization_sha256=anchor,
-                              consumed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-                payload = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
-                created = {}
-                for name in names:
-                    self._file(lock, fd)
-                    ambiguous = True
-                    out = os.open(name, flags | os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=self._fd)
-                    try:
-                        self._file(name, out)
-                        require(os.write(out, payload) == len(payload), "journal_short")
-                        os.fsync(out)
-                        created[name] = self._file(name, out)
-                    finally:
-                        os.close(out)
-                os.fsync(self._fd)
-                for name in names:
-                    self._file(lock, fd)
-                    check = os.open(name, flags | os.O_RDONLY, dir_fd=self._fd)
-                    try:
-                        require(os.path.samestat(created[name], self._file(name, check))
-                                and os.read(check, len(payload) + 1) == payload
-                                and self._file(name, check).st_size == len(payload), "journal_readback")
-                    finally:
-                        os.close(check)
-                self._claimed = (copy.deepcopy(subject), approved)
-                self._check()
-                self._file(lock, fd)
-            return raw, anchor, dict(approval_id=approval, operation_id=op,
-                                     authorization_sha256=anchor, status="CONSUMED_ONCE")
-        except BaseException:
-            raise preflight.Rejected("journal_ambiguous" if ambiguous else "journal_refused") from None
+            self._stack.close()
+        finally:
+            self._active = None
+            super().close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def bind(self, target):
+        require(self._client is None and self._active is None and not self._spent and type(target) is dict,
+                "vendor_used")
+        self._directory()
+        self._target = copy.deepcopy(target)
+        key = preflight.canonical(target)
+        name = "target-" + key
+        fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=self._fd)
+        self._stack.callback(os.close, fd)
+        self._file(name, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self._lock = (name, fd)
+        self._lease = self._stack.enter_context(self._exclusive(self.purpose, copy.deepcopy(target)))
+        self._active = True
+        self._initial = self._observe_vendor()
+
+    def _observe_vendor(self):
+        self._file(*self._lock)
+        raw, anchor, context_raw, context_anchor, documents = self._reader(self.purpose, copy.deepcopy(self._target))
+        require(type(raw) is bytes and len(raw) <= 4000000 and _sha(raw) == anchor, "vendor_anchor")
+        binder = _binder()
+        _, context = binder._anchored(context_raw, context_anchor)
+        doc = _strict(raw)
+        shape = binder._sec_shape
+        shape(doc, "schema_version kind purpose scope consumer_commit consumer_tree selection_payload_sha256 "
+              "profile_binding_sha256 dependency_bundle_sha256 security_observation_sha256 vendor tenant_id "
+              "api_version origin target owner current desired action authority_identity evidence_refs observed_at valid_until")
+        owner, lease, action = doc["owner"], doc["authority_identity"], doc["action"]
+        shape(owner, "tenant_id parent_id resource_id owner_identity_sha256 inventory_document visibility_document "
+              "writer_document credential_identity_document owner_review_document")
+        shape(lease, "authority_id reader_principal_id writer_principal_id target_sha256 lease_id lease_epoch "
+              "issued_at expires_at authority_receipt_document")
+        shape(action, "method api_operation target nonsecret_parameters")
+        now = datetime.now(timezone.utc)
+        stamp = preflight.timestamp
+        require(type(doc["schema_version"]) is int and doc["schema_version"] == 1
+                and doc["kind"] == "vendor-operation-observation-v1" and doc["purpose"] == self.purpose
+                and doc["scope"] == self.scope and doc["target"] == action["target"] == self._target
+                and doc["tenant_id"] == owner["tenant_id"] and doc["tenant_id"]
+                and re.fullmatch(r"https://[a-z0-9.-]+", doc["origin"])
+                and (action["method"],action["api_operation"]) == _VENDOR_ACTIONS[self.purpose]
+                and lease["target_sha256"] == preflight.canonical(self._target)
+                and lease["reader_principal_id"] != lease["writer_principal_id"]
+                and stamp(lease["issued_at"]) <= now < stamp(lease["expires_at"])
+                and now - timedelta(minutes=30) <= stamp(context["retrieved_at"]) <= stamp(context["now"]) <= now
+                and now - timedelta(minutes=30) <= stamp(doc["observed_at"]) <= now < stamp(doc["valid_until"])
+                and preflight.git_identity(REPO, _offline_environment()) == (doc["consumer_commit"],doc["consumer_tree"])
+                and doc["consumer_commit"] in context["reviewed_commits"]
+                and context["reviewed_commit_trees"][doc["consumer_commit"]] == doc["consumer_tree"], "vendor_origin")
+        self._until = min(stamp(context["retrieved_at"])+timedelta(minutes=30), stamp(doc["valid_until"]),stamp(lease["expires_at"]))
+        for k in ("selection_payload_sha256","profile_binding_sha256","dependency_bundle_sha256","security_observation_sha256"):
+            binder._sec_hash(doc[k])
+        refs = doc["evidence_refs"]
+        require(type(refs) is list and refs == sorted(set(refs)) and 1 <= len(refs) <= 128
+                and set(documents) == set(refs) and sum(map(len, documents.values())) <= 64000000,
+                "vendor_evidence")
+        require(lease["authority_id"] and lease["lease_id"] and lease["reader_principal_id"]
+                and lease["writer_principal_id"] and type(lease["lease_epoch"]) is int and lease["lease_epoch"] >= 0,
+                "vendor_lease_identity")
+        binder._sec_hash(owner["owner_identity_sha256"])
+        self._reserved = set(refs)
+        subject = binder._subset(doc,"purpose scope consumer_commit consumer_tree selection_payload_sha256 "
+            "profile_binding_sha256 dependency_bundle_sha256 security_observation_sha256 vendor tenant_id api_version "
+            "origin target evidence_refs authority_identity")
+        subject.update(kind="vendor-operation-runtime-v1",operation_id=self.operation_id,
+                       owner_identity_sha256=preflight.canonical(owner),current_readback_sha256=preflight.canonical(doc["current"]),
+                       desired_sha256=preflight.canonical(doc["desired"]),action_sha256=preflight.canonical(action))
+        proofs = {}
+        for ref, data in documents.items():
+            evidence = context["evidence_catalog"][ref]
+            require(evidence["scope"] == self.scope and evidence["status"] == "VERIFIED"
+                    and evidence["sha256"] == _sha(data) and stamp(evidence["expires_at"]) > now
+                    and preflight.canonical(evidence["subject"]) == preflight.canonical(subject), "vendor_receipt")
+            proofs[ref] = binder._strict(data,4000000)
+        _vendor_preimage(binder, self.purpose, doc, proofs)
+        receipt_refs = set()
+        for field in [v for k,v in owner.items() if k.endswith("_document")] + [lease["authority_receipt_document"]]:
+            shape(field,"evidence_ref raw_sha256 canonical_sha256")
+            ref = field["evidence_ref"]
+            require(ref not in receipt_refs, "vendor_receipt_reuse")
+            receipt_refs.add(ref)
+            receipt = proofs[ref]
+            require(receipt["scope"] == self.scope and receipt["issuer"] and
+                    stamp(receipt["observed_at"]) <= now < stamp(receipt["valid_until"]), "vendor_receipt_window")
+            self._until = min(self._until, stamp(receipt["valid_until"]))
+            require(field["raw_sha256"] == _sha(documents[ref]) and field["canonical_sha256"] ==
+                    preflight.canonical(proofs[ref]), "vendor_document")
+        # The trusted holder must independently authenticate actual ownership,
+        # complete tenant inventory, binding inputs and remote lease epoch.
+        self._lease.require_current(copy.deepcopy(doc),proofs,context)
+        require(self._lease.identity == lease, "vendor_fence")
+        self._doc = doc
+        return preflight.canonical(subject), subject
+
+    def _fresh(self):
+        require(self._active and not self._sent and self._observe_vendor()[0] == self._initial[0], "vendor_drift")
+
+    def credentials(self, client, vendor):
+        require(self._client is None and self.purpose.split(".")[0] == vendor, "vendor_client")
+        self._fresh()
+        self._client = client
+        return self._credentials(self.purpose,copy.deepcopy(self._target),self._lease.identity)
+
+    def before_send(self, client, origin, method, operation, parameters):
+        require(self._client is client and not self._spent and type(self) is TrustedVendorOperationHost, "vendor_session")
+        self._fresh()
+        require(self._doc["origin"] == origin and (method,operation) == _VENDOR_ACTIONS[self.purpose]
+                and preflight.canonical(parameters) == preflight.canonical(self._doc["action"]["nonsecret_parameters"]),
+                "vendor_request")
+        self._spent = True
+        _, subject = self._initial
+        self._active = preflight.canonical(subject)
+        _claim_approved_operation(self,subject)
+        self._fresh()
+        self._check()
+        self._sent = True
+
+    def verify_inventory(self, client, state, desired):
+        require(self._client is client and not self._spent, "vendor_inventory")
+        self._fresh()
+        self._lease.require_inventory(state,desired,self._doc["current"],self._doc["desired"])
+
+    def after_readback(self, client, result):
+        require(self._client is client and self._sent, "vendor_result")
+        self._file(*self._lock)
+        require(self._active and datetime.now(timezone.utc) < self._until
+                and self._lease.identity == self._doc["authority_identity"], "vendor_postcondition_fence")
+        observed = self._lease.require_postcondition(copy.deepcopy(self._doc), result)
+        require(type(observed) is dict and preflight.canonical(observed) == preflight.canonical(self._doc["desired"]),
+                "vendor_postcondition")
+        self._active = None
+        return "VERIFIED"
 
 
 def _consume(subject, consume_authorization, reserved=()):

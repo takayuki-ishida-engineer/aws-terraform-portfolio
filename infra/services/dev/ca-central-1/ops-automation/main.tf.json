@@ -98,10 +98,23 @@
             "predicate": "s3_ops_automation",
             "status": "INPUT_REQUIRED",
             "validation_route": "draft_interface_binding.bind_root"
+          },
+          "helix-queue-ref@observability:base": {
+            "interface": "helix-queue-ref",
+            "edge": "E139",
+            "source_phase": "observability:base",
+            "consumer_phase": "ops-automation:dispatch",
+            "predicate": "helix_adapter_dispatch",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
           }
         },
         "produced": {
           "operations-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "operations-helix-transport-ref": {
             "status": "BLOCKED",
             "value": null
           }

@@ -14,7 +14,7 @@ output "monitor_ids" {
 }
 
 output "siem_rule_ids" {
-  description = "Cloud SIEM rule IDs (empty unless cloud_siem)."
+  description = "Legacy rule IDs only. Native Lake rules require independently reviewed inbound mapping."
   value       = module.config.siem_rule_ids
 }
 
@@ -30,6 +30,10 @@ output "security_lake_ingestion_candidate" {
     bucket_arn     = var.security_lake.bucket_arn
     source_names   = sort(tolist(var.security_lake.source_names))
     source_version = "2.0"
+    kms_key_arn    = var.security_lake.kms_key_arn
+    source_prefixes = sort([for source in var.security_lake.source_names :
+      "aws/${source}/2.0/region=${var.security_lake.region}/accountId=${var.aws.account_id}/"
+    ])
     role_arn       = module.role[0].role_arn
     external_id    = datadog_integration_aws_external_id.this[0].id
     status         = "NOT_READY"

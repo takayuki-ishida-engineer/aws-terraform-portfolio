@@ -181,20 +181,52 @@ def gate():
         raise Refused()
 
 
-def trusted_context(stage, cfg):
-    gate()
-    # Reserved for the existing operator guard, selection and fresh ownership
-    # binding. Local metadata and the activation constant cannot authorize SDK use.
-    raise Refused()
+def _operator(host):
+    module = sys.modules.get("handoff")
+    path = Path(__file__).resolve().parents[2] / "scripts/local-workflow/handoff.py"
+    require(module is not None and path.resolve(strict=True) == path and Path(module.__file__) == path
+            and type(host) is module.TrustedVendorOperationHost)
+    return host
 
 
-def clients(stage, cfg):
+class _Stage:
+    def __init__(self, host, stage, cfg):
+        gate()
+        self.host = _operator(host)
+        self.stage = stage
+        self.cfg = json.dumps(cfg, sort_keys=True)
+        self.bound = None
+        self.require_exclusive_operation(stage,cfg)
+        self.authority = self.host.credentials(self,"dd")
+
+    def require_exclusive_operation(self, stage, cfg):
+        require(self.stage == stage and self.cfg == json.dumps(cfg, sort_keys=True)
+                and self.host.purpose == dict(zip(STAGES,("dd.lake.subscriber.create","dd.lake.notification.create")))[stage])
+        self.host._fresh()
+
+    def require_bound_clients(self, lake, secrets):
+        require(self.bound is not None and self.bound[0] is lake and self.bound[1] is secrets)
+        self.host._fresh()
+        caller = accepted(self.sts.get_caller_identity())
+        require((caller["Account"],caller["Arn"],caller["UserId"]) == self.identity)
+        self.authority.require_approved_subject(caller["Arn"],caller["UserId"])
+
+    def dispatch(self, operation, parameters):
+        self.require_bound_clients(*self.bound)
+        self.host.before_send(self,self.bound[0].meta.endpoint_url,"POST",operation,parameters)
+
+
+def trusted_context(stage, cfg, *, host=None):
     gate()
     require(stage in STAGES and not validate(cfg))
-    context = trusted_context(stage, cfg)
-    require(context is not None)
+    return _Stage(host,stage,cfg)
+
+
+def clients(stage, cfg, *, context):
+    gate()
+    require(type(context) is _Stage and context.bound is None and stage in STAGES and not validate(cfg))
     context.require_exclusive_operation(stage, cfg)
-    context.require_lake_and_vendor_binding(cfg)
+    context.authority.require_lake_and_vendor_binding(cfg)
     require(not any(k.upper().startswith("AWS_ENDPOINT_URL") or
                     k.upper() in {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "AWS_CA_BUNDLE"}
                     for k in os.environ))
@@ -203,7 +235,8 @@ def clients(stage, cfg):
     from botocore.config import Config
 
     region = cfg["scope"]["region"]
-    session = boto3.Session(region_name=region)
+    session = context.authority.scoped_session(stage, region)
+    require(type(session) is boto3.Session and session.region_name == region)
     profile = session._session.get_scoped_config()
     require(not {"services", "endpoint_url", "ca_bundle"}.intersection(profile))
     credentials = session.get_credentials()
@@ -218,17 +251,23 @@ def clients(stage, cfg):
         require(api.meta.endpoint_url == f"https://{service}.{region}.amazonaws.com")
         return api
 
-    caller = accepted(client("sts").get_caller_identity())
+    context.sts = client("sts")
+    caller = accepted(context.sts.get_caller_identity())
     account = cfg["scope"]["account_id"]
     require(caller.get("Account") == account)
     require(matches(rf"arn:aws:sts::{account}:assumed-role/[A-Za-z0-9+=,.@_-]+/[A-Za-z0-9+=,.@_-]+",
                     caller.get("Arn")))
-    context.require_approved_subject(caller["Arn"], caller["UserId"])
-    return context, client("securitylake"), client("secretsmanager") if stage == STAGES[1] else None
+    context.authority.require_approved_subject(caller["Arn"], caller["UserId"])
+    context.identity = (account,caller["Arn"],caller["UserId"])
+    context.bound = (client("securitylake"), client("secretsmanager") if stage == STAGES[1] else None)
+    return context.bound
 
 
-def inspect_subscribers(securitylake, cfg, context):
+def inspect_subscribers(securitylake, cfg, *, context):
     gate()
+    require(type(context) is _Stage)
+    context.require_exclusive_operation(context.stage,cfg)
+    context.require_bound_clients(securitylake,context.bound[1])
     request = subscriber_request(cfg)
     owned = cfg["owned_subscriber_id"]
     wanted = source_pairs(request["sources"])
@@ -249,7 +288,7 @@ def inspect_subscribers(securitylake, cfg, context):
                 require(name == request["subscriberName"] and sources == wanted)
             else:
                 require(name != request["subscriberName"] and sources.isdisjoint(wanted))
-                context.require_approved_other_subscriber(uid, name, sources)
+                context.authority.require_approved_other_subscriber(uid, name, sources)
         if "nextToken" not in page:
             break
         token = page["nextToken"]
@@ -266,57 +305,76 @@ def inspect_subscribers(securitylake, cfg, context):
     compare_subscriber(item, cfg)
     tags = accepted(securitylake.list_tags_for_resource(resourceArn=item["subscriberArn"]))["tags"]
     require(type(tags) is list and sorted(tags, key=lambda t: t["key"]) == sorted(request["tags"], key=lambda t: t["key"]))
-    context.require_owned_subscriber(owned, item["subscriberArn"], item["roleArn"])
+    context.authority.require_owned_subscriber(owned, item["subscriberArn"], item["roleArn"])
     return item
 
 
-def create_subscriber(securitylake, cfg):
+def create_subscriber(securitylake, cfg, *, context):
     gate()
-    context = trusted_context("create-subscriber", cfg)
+    require(type(context) is _Stage)
+    context.require_exclusive_operation("create-subscriber",cfg)
     context.require_bound_clients(securitylake, None)
     context.require_exclusive_operation("create-subscriber", cfg)
-    context.require_lake_and_vendor_binding(cfg)
-    if inspect_subscribers(securitylake, cfg, context) is not None:
+    context.authority.require_lake_and_vendor_binding(cfg)
+    if inspect_subscribers(securitylake, cfg, context=context) is not None:
         return {"status": "OWNED_SUBSCRIBER_MATCH"}
     request = subscriber_request(cfg)
     require(cfg["owned_subscriber_id"] is None)
     try:
+        require(inspect_subscribers(securitylake,cfg,context=context) is None)
+        context.dispatch("CreateSubscriber",request)
         result = accepted(securitylake.create_subscriber(**request))
         uid = compare_subscriber(result["subscriber"], cfg)
+        item = accepted(securitylake.get_subscriber(subscriberId=uid))["subscriber"]
+        require(compare_subscriber(item, cfg) == uid)
+        tags = accepted(securitylake.list_tags_for_resource(resourceArn=item["subscriberArn"]))["tags"]
+        require(sorted(tags, key=lambda t: t["key"]) == sorted(request["tags"], key=lambda t: t["key"]))
+        context.host.after_readback(context, dict(subscriber=item, tags=tags))
     except Exception:
         raise UnknownResult() from None
     return {"status": "SUBSCRIBER_CREATED", "subscriber_id": uid}
 
 
-def read_key(secrets, cfg):
+def read_key(secrets, cfg, *, context):
     gate()
-    context = trusted_context("create-notification", cfg)
-    context.require_secret_access(secrets, cfg)
+    require(type(context) is _Stage)
+    context.require_exclusive_operation("create-notification",cfg)
+    context.require_bound_clients(context.bound[0],secrets)
+    context.authority.require_secret_access(secrets, cfg)
     secret_arn = cfg["api_key_secret_arn"]
     response = accepted(secrets.get_secret_value(SecretId=secret_arn, VersionStage="AWSCURRENT"))
     require(response.get("ARN") == secret_arn and "SecretBinary" not in response)
+    require(response.get("VersionId") and response["VersionId"] == context.authority.secret_version
+            and type(response.get("VersionStages")) is list and "AWSCURRENT" in response["VersionStages"])
     require(type(response.get("SecretString")) is str)
     payload = decode(response["SecretString"].encode("utf-8"))
     require(set(payload) == {"api_key"} and matches(r"[!-~]{1,1024}", payload["api_key"]))
     return payload["api_key"]
 
 
-def create_notification(securitylake, secrets, cfg):
+def create_notification(securitylake, secrets, cfg, *, context):
     gate()
-    context = trusted_context("create-notification", cfg)
+    require(type(context) is _Stage)
+    context.require_exclusive_operation("create-notification",cfg)
     context.require_bound_clients(securitylake, secrets)
     context.require_exclusive_operation("create-notification", cfg)
-    context.require_lake_and_vendor_binding(cfg)
+    context.authority.require_lake_and_vendor_binding(cfg)
     owned = cfg["owned_subscriber_id"]
     require(owned is not None)
-    item = inspect_subscribers(securitylake, cfg, context)
+    item = inspect_subscribers(securitylake, cfg, context=context)
     if item.get("subscriberEndpoint") not in (None, "") or item.get("subscriberStatus") != "READY":
         return {"status": "EXISTING_NOTIFICATION_REVIEW_REQUIRED"}
-    context.require_fresh_notification_absence(owned)
-    context.require_target_role_and_passrole(cfg["notification_role_arn"])
+    context.authority.require_fresh_notification_absence(owned)
+    context.authority.require_target_role_and_passrole(cfg["notification_role_arn"])
     endpoint = f"https://{HOSTS[cfg['site']]}/api/intake/aws/securitylake"
-    key = read_key(secrets, cfg)
+    key = read_key(secrets, cfg, context=context)
     try:
+        require(inspect_subscribers(securitylake,cfg,context=context) == item)
+        context.authority.require_fresh_notification_absence(owned)
+        context.authority.require_target_role_and_passrole(cfg["notification_role_arn"])
+        context.dispatch("CreateSubscriberNotification",dict(subscriber_id=owned,endpoint=endpoint,
+            target_role=cfg["notification_role_arn"],secret_arn=cfg["api_key_secret_arn"],version_stage="AWSCURRENT",
+            version_id=context.authority.secret_version,header_name="DD-API-KEY",http_method="POST"))
         response = accepted(securitylake.create_subscriber_notification(
             subscriberId=owned,
             configuration={"httpsNotificationConfiguration": {
@@ -358,11 +416,12 @@ def main(argv=None):
             require(not validate(cfg))
             if args.stage == "create-notification":
                 require(cfg["owned_subscriber_id"] is not None)
-            _, securitylake, secrets = clients(args.stage, cfg)
+            context = trusted_context(args.stage,cfg)
+            securitylake, secrets = clients(args.stage, cfg, context=context)
             if args.stage == "create-subscriber":
-                result = create_subscriber(securitylake, cfg)
+                result = create_subscriber(securitylake, cfg, context=context)
             else:
-                result = create_notification(securitylake, secrets, cfg)
+                result = create_notification(securitylake, secrets, cfg, context=context)
         print(json.dumps(result, sort_keys=True))
         return 2 if result["status"] == "EXISTING_NOTIFICATION_REVIEW_REQUIRED" else 0
     except UnknownResult:

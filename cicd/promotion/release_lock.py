@@ -476,7 +476,7 @@ def resolve_apm_candidate(selection, *, project, environment, gitops, appdynamic
 def require_apm_materialization(selection, *, project, environment, gitops, appdynamics_route=None, as_of_utc=None,
                                 reference=None, expected_scope=None, lock=None, settings=None, database=False,
                                 route_context=None, route_contract=None, artifactory_host=None,
-                                observation=None, now=None, _chain=None):
+                                observation=None, now=None, evidence_documents=None, _chain=None):
     """B09/B10 must bind source, scope, generation, release and readiness before returning a projection."""
     if selection is None:
         raise ReleaseError("apm_selection_required")
@@ -497,7 +497,7 @@ def require_apm_materialization(selection, *, project, environment, gitops, appd
                                  route_contract=route_contract, chain=_chain)
         sc.require_trusted_selection(reference, expected_scope=expected_scope, operation="apm-render",
                                      app=DEFAULT_APP, purpose=app_config(DEFAULT_APP)["image_purpose"],
-                                     operation_inputs=inputs, observation=observation, now=now)
+                                     operation_inputs=inputs, observation=observation, now=now, evidence_documents=evidence_documents)
     # A new generator cannot prevent Flux from reconciling a stale release ConfigMap.
     raise ReleaseError("apm_trusted_handoff_not_implemented")
 
@@ -678,8 +678,8 @@ def mapping(lock, settings, database, **context):
 
 
 def _mapping(operation, lock, settings, database, *, reference=None, expected_scope=None, artifactory_host=None,
-             route_context=None, route_contract=None, observation=None, now=None, _chain=None,
-             apm_observation=None):
+             route_context=None, route_contract=None, observation=None, now=None, evidence_documents=None, _chain=None,
+             apm_observation=None, apm_documents=None):
     sc.check(operation in ("release-render", "release-generate", "release-substitutions"), "RENDER_OPERATION")
     selection = sc.validate_selection_reference(reference, expected_scope=expected_scope)["selection"]
     gitops = selection["or"]["gitops"]
@@ -698,7 +698,7 @@ def _mapping(operation, lock, settings, database, *, reference=None, expected_sc
                              route_contract=route_contract, chain=_chain)
     sc.require_trusted_selection(reference, expected_scope=expected_scope, operation=operation, app=app,
                                  purpose=app_config(app)["image_purpose"], operation_inputs=inputs,
-                                 observation=observation, now=now)
+                                 observation=observation, now=now, evidence_documents=evidence_documents)
     if app == DEFAULT_APP:
         reserved = {
             "apm", "route", "trace_route", "java_injection", "instrumentation_owner",
@@ -714,7 +714,7 @@ def _mapping(operation, lock, settings, database, *, reference=None, expected_sc
             appdynamics_route=appdynamics_route, as_of_utc=as_of_utc,
             reference=reference, expected_scope=expected_scope, lock=lock, settings=settings,
             database=database, route_context=route_context, route_contract=route_contract,
-            artifactory_host=artifactory_host, observation=apm_observation, now=now, _chain=_chain,
+            artifactory_host=artifactory_host, observation=apm_observation, now=now, evidence_documents=apm_documents, _chain=_chain,
         )
     values = dict(reviewed)
     if app == DEFAULT_APP:

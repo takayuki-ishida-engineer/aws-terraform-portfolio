@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({maintenance=optional(object({window_name=string,approved_patch_cron=string,duration_hours=number,cutoff_hours=number})),developer_schedule=optional(object({schedule_group=string,queue_arn=string,scheduler_role_arn=string,dlq_arn=string,cron_expressions=map(string),timezone=string}))})",
+      "type": "object({maintenance=optional(object({window_name=string,approved_patch_cron=string,duration_hours=number,cutoff_hours=number})),developer_schedule=optional(object({key_arn=string,schedule_group=string,queue_arn=string,scheduler_role_arn=string,dlq_arn=string,cron_expressions=map(string),timezone=string}))})",
       "default": null,
       "validation": [
         {
@@ -31,6 +31,10 @@
         {
           "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && ((var.prepared_configuration.maintenance != null || var.prepared_configuration.developer_schedule != null) && (var.prepared_configuration.maintenance == null ? true : (var.prepared_configuration.maintenance.window_name == \"${var.scope.project}-${var.scope.environment}-ssm-maintenance\" && length(var.prepared_configuration.maintenance.approved_patch_cron) <= 256 && can(regex(\"^cron[(][A-Za-z0-9*,?/#-]+( [A-Za-z0-9*,?/#-]+){5}[)]$\",var.prepared_configuration.maintenance.approved_patch_cron)) && floor(var.prepared_configuration.maintenance.duration_hours) == var.prepared_configuration.maintenance.duration_hours && var.prepared_configuration.maintenance.duration_hours >= 1 && var.prepared_configuration.maintenance.duration_hours <= 24 && floor(var.prepared_configuration.maintenance.cutoff_hours) == var.prepared_configuration.maintenance.cutoff_hours && var.prepared_configuration.maintenance.cutoff_hours >= 0 && var.prepared_configuration.maintenance.cutoff_hours < var.prepared_configuration.maintenance.duration_hours)) && (var.prepared_configuration.developer_schedule == null ? true : (var.scope.environment == \"dev\" && var.prepared_configuration.developer_schedule.schedule_group == \"${var.scope.project}-${var.scope.environment}-schedule-instance\" && var.prepared_configuration.developer_schedule.queue_arn == \"arn:aws:sqs:${var.scope.region}:${var.scope.account_id}:${var.scope.project}-${var.scope.environment}-sqs-schedule\" && var.prepared_configuration.developer_schedule.scheduler_role_arn == \"arn:aws:iam::${var.scope.account_id}:role/${var.scope.project}-${var.scope.environment}-role-schedule-instance\" && var.prepared_configuration.developer_schedule.dlq_arn == \"arn:aws:sqs:${var.scope.region}:${var.scope.account_id}:${var.scope.project}-${var.scope.environment}-sqs-schedule-dlq\" && var.prepared_configuration.developer_schedule.timezone == \"America/Toronto\" && var.prepared_configuration.developer_schedule.cron_expressions == tomap({start=\"cron(0 8 ? * MON,TUE,WED,THU,FRI *)\",stop=\"cron(0 19 ? * MON,TUE,WED,THU,FRI *)\"})))), false)}",
           "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.developer_schedule,null) == null ? true : try(can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\",var.prepared_configuration.developer_schedule.key_arn)) && !endswith(var.prepared_configuration.developer_schedule.key_arn,\"/00000000-0000-0000-0000-000000000000\"),false)}",
+          "error_message": "Require a scoped operations CMK for developer_schedule."
         }
       ]
     }
@@ -66,7 +70,8 @@
               }
             }
           }
-        }
+        },
+        "kms_key_arn": "${local.developer_schedule.key_arn}"
       }
     },
     "aws_ssm_maintenance_window": {
@@ -91,12 +96,12 @@
       "value": "${{for action, schedule in aws_scheduler_schedule.dev : action => schedule.arn}}"
     },
     "ssm_resources_candidate": {
-      "value": "${var.prepared_configuration == null ? null : {schedule_arns={for k,r in aws_scheduler_schedule.dev:k=>r.arn},schedule_state=local.developer_schedule == null ? null : \"DISABLED\",window=local.maintenance == null ? null : {id=aws_ssm_maintenance_window.this[\"candidate\"].id,name=aws_ssm_maintenance_window.this[\"candidate\"].name,enabled=false}}}"
+      "value": "${var.prepared_configuration == null ? null : {schedule_key_arns={for k,r in aws_scheduler_schedule.dev:k=>r.kms_key_arn},schedule_arns={for k,r in aws_scheduler_schedule.dev:k=>r.arn},schedule_state=local.developer_schedule == null ? null : \"DISABLED\",window=local.maintenance == null ? null : {id=aws_ssm_maintenance_window.this[\"candidate\"].id,name=aws_ssm_maintenance_window.this[\"candidate\"].name,enabled=false}}}"
     }
   },
   "locals": {
     "fixture_configuration": "${var.scope.account_id == \"000000000000\" && var.scope.environment == \"dev\" && var.scope.region == \"ca-central-1\" ? var.configuration : null}",
     "maintenance": "${var.prepared_configuration == null ? (local.fixture_configuration == null ? null : {window_name=local.fixture_configuration.window_name,approved_patch_cron=local.fixture_configuration.approved_patch_cron,duration_hours=local.fixture_configuration.duration_hours,cutoff_hours=local.fixture_configuration.cutoff_hours}) : (var.prepared_configuration.maintenance == null ? null : {window_name=var.prepared_configuration.maintenance.window_name,approved_patch_cron=var.prepared_configuration.maintenance.approved_patch_cron,duration_hours=var.prepared_configuration.maintenance.duration_hours,cutoff_hours=var.prepared_configuration.maintenance.cutoff_hours})}",
-    "developer_schedule": "${var.prepared_configuration == null ? (local.fixture_configuration == null ? null : {schedule_group=local.fixture_configuration.schedule_group,queue_arn=local.fixture_configuration.queue_arn,scheduler_role_arn=local.fixture_configuration.scheduler_role_arn}) : (var.prepared_configuration.developer_schedule == null ? null : {schedule_group=var.prepared_configuration.developer_schedule.schedule_group,queue_arn=var.prepared_configuration.developer_schedule.queue_arn,scheduler_role_arn=var.prepared_configuration.developer_schedule.scheduler_role_arn})}"
+    "developer_schedule": "${var.prepared_configuration == null ? (local.fixture_configuration == null ? null : {key_arn=null,schedule_group=local.fixture_configuration.schedule_group,queue_arn=local.fixture_configuration.queue_arn,scheduler_role_arn=local.fixture_configuration.scheduler_role_arn}) : (var.prepared_configuration.developer_schedule == null ? null : {key_arn=var.prepared_configuration.developer_schedule.key_arn,schedule_group=var.prepared_configuration.developer_schedule.schedule_group,queue_arn=var.prepared_configuration.developer_schedule.queue_arn,scheduler_role_arn=var.prepared_configuration.developer_schedule.scheduler_role_arn})}"
   }
 }

@@ -30,3 +30,20 @@ output "alarm_names" {
   description = "Alarm names."
   value       = { for k, a in aws_cloudwatch_metric_alarm.this : k => a.alarm_name }
 }
+
+output "dedupe_table_arn" {
+  value = aws_dynamodb_table.dedupe.arn
+}
+
+output "queue_key_arn" {
+  value = aws_sqs_queue.events.kms_master_key_id == aws_sqs_queue.dlq.kms_master_key_id ? aws_sqs_queue.events.kms_master_key_id : null
+}
+
+output "forwarder_identity" {
+  value = {
+    log_group_arn = module.forwarder.log_group_arn
+    log_kms_key_arn = module.forwarder.log_kms_key_arn
+    execution_role_arn = module.forwarder.execution_role_arn
+    vpc_configuration = module.forwarder.vpc_configuration
+  }
+}

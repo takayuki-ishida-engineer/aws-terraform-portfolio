@@ -40,7 +40,8 @@
     "composition": {
       "source": "../../../../stacks/observability",
       "scope": "${module.context.scope}",
-      "configuration": "${var.configuration}"
+      "configuration": "${var.configuration}",
+      "prepared_configuration": "${local.prepared_signal}"
     }
   },
   "output": {
@@ -71,8 +72,17 @@
             "status": "INPUT_REQUIRED",
             "validation_route": "draft_interface_binding.bind_root"
           },
-          "telemetry-ref@observability:base": {
-            "interface": "telemetry-ref",
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E086",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "observability:base",
+            "predicate": "s3_observability",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "telemetry-ref-v2@observability:base": {
+            "interface": "telemetry-ref-v2",
             "edge": "E065",
             "source_phase": "observability:base",
             "consumer_phase": "observability:signals",
@@ -80,12 +90,39 @@
             "status": "INPUT_REQUIRED",
             "validation_route": "draft_interface_binding.bind_root"
           },
-          "backend-ref@tfstate:bootstrap": {
-            "interface": "backend-ref",
-            "edge": "E086",
-            "source_phase": "tfstate:bootstrap",
+          "telemetry-log-source-ref@platform:base": {
+            "interface": "telemetry-log-source-ref",
+            "edge": "E136",
+            "source_phase": "platform:base",
             "consumer_phase": "observability:base",
-            "predicate": "s3_observability",
+            "predicate": "platform_observability_logs",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "telemetry-log-source-ref@serverless-api:base": {
+            "interface": "telemetry-log-source-ref",
+            "edge": "E137",
+            "source_phase": "serverless-api:base",
+            "consumer_phase": "observability:base",
+            "predicate": "serverless_observability_logs",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "operations-helix-transport-ref@ops-automation:base": {
+            "interface": "operations-helix-transport-ref",
+            "edge": "E138",
+            "source_phase": "ops-automation:base",
+            "consumer_phase": "observability:base",
+            "predicate": "helix_operations_transport",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "helix-egress-allowlist-ref@network-protection:firewall": {
+            "interface": "helix-egress-allowlist-ref",
+            "edge": "E140",
+            "source_phase": "network-protection:firewall",
+            "consumer_phase": "observability:base",
+            "predicate": "helix_o23_route",
             "status": "INPUT_REQUIRED",
             "validation_route": "draft_interface_binding.bind_root"
           }
@@ -96,6 +133,14 @@
             "value": null
           },
           "signal-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "telemetry-ref-v2": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "helix-queue-ref": {
             "status": "BLOCKED",
             "value": null
           }

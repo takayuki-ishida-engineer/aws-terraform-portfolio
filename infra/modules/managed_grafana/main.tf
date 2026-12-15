@@ -62,6 +62,7 @@ resource "aws_iam_role_policy" "workspace" {
 }
 
 resource "aws_grafana_workspace" "this" {
+  kms_key_id = var.logs_key_arn
   name                     = local.names.workspace
   description              = "Amazon Managed Grafana (Technology Selection ALT)"
   account_access_type      = "CURRENT_ACCOUNT"

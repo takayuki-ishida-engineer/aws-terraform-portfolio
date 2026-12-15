@@ -122,8 +122,8 @@ def release_lock(app, environment, project_name, namespace, *, _identity=False):
 def render(*, name, argo_namespace, workload_namespace, server, repository, revision, source_path,
            project_name=None, environment=None, app=None, contract=None,
            reference=None, expected_scope=None, artifactory_host=None, appdynamics_route=None, as_of_utc=None,
-           observation=None, now=None, database=False, settings=None, route_context=None, route_contract=None,
-           apm_observation=None):
+           observation=None, now=None, evidence_documents=None, database=False, settings=None, route_context=None, route_contract=None,
+           apm_observation=None, apm_documents=None):
     projected = sc.project_selection(reference, expected_scope=expected_scope)
     sc.check(projected["gitops"] == "eks_argocd_capability" and project_name == expected_scope["project"]
              and environment == expected_scope["environment"], "ARGO_SCOPE_REQUIRED")
@@ -170,7 +170,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
                   repository_url=repository, cluster_url=server, workload_namespace=workload_namespace,
                   argo_namespace=argo_namespace, application_name=name, rendered_inventory_sha256=rendered)
     sc.require_trusted_selection(reference, expected_scope=expected_scope, operation="argo-render",
-                                 app=app, purpose=purpose, operation_inputs=inputs, observation=observation, now=now)
+                                 app=app, purpose=purpose, operation_inputs=inputs, observation=observation, now=now, evidence_documents=evidence_documents)
     sc.check(projected["trivy"], "SECURITY_SCAN_REQUIRED")
     if app == "sample-api":
         require_apm_materialization = release["require_apm_materialization"]
@@ -179,7 +179,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
             appdynamics_route=appdynamics_route, as_of_utc=as_of_utc, reference=reference,
             expected_scope=expected_scope, lock=lock, settings=settings, database=database,
             route_context=route_context, route_contract=route_contract, artifactory_host=artifactory_host,
-            observation=apm_observation, now=now,
+            observation=apm_observation, now=now, evidence_documents=apm_documents,
         )
 
     project_ref = inventory["workloads_project"]
@@ -239,9 +239,9 @@ def kinds_of(inventory):
     return [{"group": k["group"], "kind": k["kind"]} for k in inventory["workload_resource_kinds"]]
 
 
-def render_bootstrap(*, psa_version, observation=None, now=None, **workload):
+def render_bootstrap(*, psa_version, observation=None, now=None, evidence_documents=None, **workload):
     """Keep the protected Bootstrap writer separate from the workload sync writer."""
-    resources = render(observation=observation, now=now, **workload)["items"]
+    resources = render(observation=observation, now=now, evidence_documents=evidence_documents, **workload)["items"]
     namespace_source = ROOT / "kubernetes/platform-bootstrap/namespaces/render_namespace.py"
     namespace = runpy.run_path(str(namespace_source))["render"](
         workload["workload_namespace"], psa_version

@@ -456,7 +456,12 @@
           "streaming-boundary-ref",
           "warehouse-boundary-ref",
           "search-boundary-ref",
-          "jfrog-artifact-ref"
+          "jfrog-artifact-ref",
+          "telemetry-ref-v2",
+          "telemetry-log-source-ref",
+          "operations-helix-transport-ref",
+          "helix-queue-ref",
+          "helix-egress-allowlist-ref"
         ]
       },
       "interface_version": {
@@ -4351,6 +4356,439 @@
         "remote",
         "virtual"
       ]
+    },
+    "telemetry-ref-v2": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "log_group_arns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^arn:aws:logs:ca-central-1:[0-9]{12}:log-group:[A-Za-z0-9._/#-]{1,180}$",
+            "maxLength": 255
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "notification_routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "eventbridge",
+              "sns"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "alarm_topic_arn": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^arn:aws:sns:ca-central-1:[0-9]{12}:[A-Za-z0-9_-]{1,80}$",
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "log_group_arns",
+        "notification_routes",
+        "alarm_topic_arn"
+      ]
+    },
+    "telemetry-log-source-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "log_group_arns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^arn:aws:logs:ca-central-1:[0-9]{12}:log-group:[A-Za-z0-9._/#-]{1,180}$",
+            "maxLength": 255
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "log_group_arns"
+      ]
+    },
+    "operations-helix-transport-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_bus_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:events:ca-central-1:[0-9]{12}:event-bus/[A-Za-z0-9._-]{1,64}$",
+          "maxLength": 255
+        },
+        "transport_dlq_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:sqs:ca-central-1:[0-9]{12}:[A-Za-z0-9_-]{1,80}$",
+          "maxLength": 255
+        },
+        "failure_topic_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:sns:ca-central-1:[0-9]{12}:[A-Za-z0-9_-]{1,80}$",
+          "maxLength": 255
+        },
+        "ops_key_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:kms:ca-central-1:[0-9]{12}:key/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "event_bus_arn",
+        "transport_dlq_arn",
+        "failure_topic_arn",
+        "ops_key_arn"
+      ]
+    },
+    "helix-queue-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "events_queue_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:sqs:ca-central-1:[0-9]{12}:[A-Za-z0-9_-]{1,80}$",
+          "maxLength": 255
+        },
+        "processing_dlq_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:sqs:ca-central-1:[0-9]{12}:[A-Za-z0-9_-]{1,80}$",
+          "maxLength": 255
+        },
+        "queue_kms_key_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:kms:ca-central-1:[0-9]{12}:key/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$",
+          "maxLength": 255
+        },
+        "function_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:lambda:ca-central-1:[0-9]{12}:function:[A-Za-z0-9_-]{1,64}$",
+          "maxLength": 255
+        },
+        "dedupe_table_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:dynamodb:ca-central-1:[0-9]{12}:table/[A-Za-z0-9_.-]{3,180}$",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "events_queue_arn",
+        "processing_dlq_arn",
+        "queue_kms_key_arn",
+        "function_arn",
+        "dedupe_table_arn"
+      ]
+    },
+    "helix-egress-allowlist-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "activation_permitted": {
+          "type": "boolean",
+          "const": false
+        },
+        "scope": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "pattern": "^[0-9]{12}$",
+              "type": "string"
+            },
+            "environment": {
+              "enum": [
+                "dev",
+                "stg",
+                "prod"
+              ]
+            },
+            "partition": {
+              "const": "aws"
+            },
+            "project": {
+              "not": {
+                "pattern": "aws|amazon|cognito"
+              },
+              "pattern": "^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$",
+              "type": "string"
+            },
+            "region": {
+              "type": "string",
+              "const": "ca-central-1"
+            }
+          },
+          "required": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "type": "object"
+        },
+        "selection_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "vpc_id": {
+          "type": "string",
+          "pattern": "^vpc-([0-9a-f]{8}|[0-9a-f]{17})$"
+        },
+        "protected_private_azs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "protected_private_subnets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "subnet_id": {
+                "type": "string",
+                "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"
+              },
+              "cidr_block": {
+                "type": "string",
+                "maxLength": 18
+              },
+              "availability_zone": {
+                "type": "string",
+                "pattern": "^ca-central-1[a-z]$"
+              }
+            },
+            "required": [
+              "subnet_id",
+              "cidr_block",
+              "availability_zone"
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 64
+        },
+        "firewall_subnet_ids_by_az": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"
+          },
+          "minProperties": 1,
+          "maxProperties": 6
+        },
+        "direct_nat_azs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "minItems": 0,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "routes": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "selection_id": {
+                "type": "string",
+                "enum": [
+                  "or.apm=datadog",
+                  "or.apm=dynatrace",
+                  "or.apm=new_relic",
+                  "or.apm=splunk_observability_cloud",
+                  "or.apm=splunk_appdynamics",
+                  "or.log_analytics=splunk",
+                  "or.siem=splunk_enterprise_security",
+                  "or.siem=sumo_logic_cloud_siem",
+                  "or.siem=datadog_cloud_siem",
+                  "or.artifact_registry=jfrog_artifactory",
+                  "and.pagerduty=true",
+                  "optional.solarwinds_observability=true",
+                  "optional.bmc_helix=true"
+                ]
+              },
+              "domains": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$",
+                  "maxLength": 254
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "evidence_ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$"
+                    },
+                    "suffix_approved": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "evidence_ref",
+                    "suffix_approved"
+                  ]
+                },
+                "minProperties": 1,
+                "maxProperties": 128
+              }
+            },
+            "required": [
+              "selection_id",
+              "domains"
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 128
+        },
+        "allowed_domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$",
+            "maxLength": 254
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "reviewed_suffixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$",
+            "maxLength": 254
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "rule_group_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:stateful-rulegroup/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "firewall_policy_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:firewall-policy/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "firewall_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:firewall/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "attached_policy_arn": {
+          "type": "string",
+          "pattern": "^arn:aws:network-firewall:ca-central-1:[0-9]{12}:firewall-policy/[A-Za-z0-9_-]{1,128}$",
+          "maxLength": 256
+        },
+        "endpoint_ids_by_az": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^ca-central-1[a-z]$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^vpce-([0-9a-f]{8}|[0-9a-f]{17})$"
+          },
+          "minProperties": 1,
+          "maxProperties": 6
+        },
+        "rule_order": {
+          "type": "string",
+          "const": "STRICT_ORDER"
+        },
+        "target_types": {
+          "type": "array",
+          "const": [
+            "TLS_SNI"
+          ]
+        },
+        "stateful_default_actions": {
+          "type": "array",
+          "const": [
+            "aws:drop_established",
+            "aws:alert_established"
+          ]
+        },
+        "stream_exception_policy": {
+          "type": "string",
+          "enum": [
+            "DROP",
+            "REJECT"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "activation_permitted",
+        "scope",
+        "selection_sha256",
+        "vpc_id",
+        "protected_private_azs",
+        "protected_private_subnets",
+        "firewall_subnet_ids_by_az",
+        "direct_nat_azs",
+        "routes",
+        "allowed_domains",
+        "reviewed_suffixes",
+        "rule_group_arn",
+        "firewall_policy_arn",
+        "firewall_arn",
+        "attached_policy_arn",
+        "endpoint_ids_by_az",
+        "rule_order",
+        "target_types",
+        "stateful_default_actions",
+        "stream_exception_policy"
+      ]
     }
   },
   "interface_trusted_context_schema": {
@@ -5408,6 +5846,44 @@
       "schema": "interface-envelope-v2 + interface-payloads.jfrog-artifact-ref",
       "status": "SPECIFIED_SOURCE_CANDIDATE",
       "producer_output": "artifactory_repositories_candidate"
+    },
+    {
+      "interface_id": "telemetry-ref-v2",
+      "version": 2,
+      "schema": "interface-envelope-v2 + interface-payloads.telemetry-ref-v2",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "telemetry_reference_candidate"
+    },
+    {
+      "interface_id": "telemetry-log-source-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.telemetry-log-source-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_outputs": {
+        "E136": "platform",
+        "E137": "telemetry_log_groups_candidate"
+      }
+    },
+    {
+      "interface_id": "operations-helix-transport-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.operations-helix-transport-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "operations_helix_transport_candidate"
+    },
+    {
+      "interface_id": "helix-queue-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.helix-queue-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "helix_queue_reference_candidate"
+    },
+    {
+      "interface_id": "helix-egress-allowlist-ref",
+      "version": 1,
+      "schema": "interface-envelope-v2 + interface-payloads.helix-egress-allowlist-ref",
+      "status": "SPECIFIED_SOURCE_CANDIDATE",
+      "producer_output": "egress_allowlist_reference_candidate"
     }
   ],
   "network_v1_binding_schema": {
@@ -6431,6 +6907,41 @@
       ],
       "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
       "requires_approval": true
+    },
+    "telemetry-ref-v2": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "telemetry-log-source-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "operations-helix-transport-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "helix-queue-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
+    },
+    "helix-egress-allowlist-ref": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "LIVE is not accepted; source projection never authorizes activation",
+      "requires_approval": true
     }
   },
   "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
@@ -7141,13 +7652,13 @@
     },
     "E065": {
       "edge_id": "E065",
-      "interface_id": "telemetry-ref",
-      "version": 1,
+      "interface_id": "telemetry-ref-v2",
+      "version": 2,
       "producer": "observability:base",
       "consumer": "observability:signals",
-      "source_kind": "SOURCE_CONTRACT_PENDING",
-      "output_selector": "telemetry-ref",
-      "projection": "telemetry-ref",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "telemetry_reference_candidate.telemetry_ref",
+      "projection": "telemetry-ref-v2",
       "input_name": "comparison_only"
     },
     "E066": {
@@ -7167,8 +7678,8 @@
       "version": 1,
       "producer": "observability:signals",
       "consumer": "ops-automation:dispatch",
-      "source_kind": "SOURCE_CONTRACT_PENDING",
-      "output_selector": "signal-ref",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "signal_reference_candidate.signal_ref",
       "projection": "signal-ref",
       "input_name": "comparison_only"
     },
@@ -7622,6 +8133,61 @@
       "output_selector": "artifactory_repositories_candidate.candidate",
       "projection": "application_repository (synthetic-app/dbt)",
       "input_name": "application_repository (synthetic-app/dbt)"
+    },
+    "E136": {
+      "edge_id": "E136",
+      "interface_id": "telemetry-log-source-ref",
+      "version": 1,
+      "producer": "platform:base",
+      "consumer": "observability:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "platform.log_group_arn",
+      "projection": "telemetry-log-source-ref",
+      "input_name": "comparison_only"
+    },
+    "E137": {
+      "edge_id": "E137",
+      "interface_id": "telemetry-log-source-ref",
+      "version": 1,
+      "producer": "serverless-api:base",
+      "consumer": "observability:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "telemetry_log_groups_candidate.log_group_arns",
+      "projection": "telemetry-log-source-ref",
+      "input_name": "comparison_only"
+    },
+    "E138": {
+      "edge_id": "E138",
+      "interface_id": "operations-helix-transport-ref",
+      "version": 1,
+      "producer": "ops-automation:base",
+      "consumer": "observability:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "operations_helix_transport_candidate.transport_ref",
+      "projection": "operations-helix-transport-ref",
+      "input_name": "comparison_only"
+    },
+    "E139": {
+      "edge_id": "E139",
+      "interface_id": "helix-queue-ref",
+      "version": 1,
+      "producer": "observability:base",
+      "consumer": "ops-automation:dispatch",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "helix_queue_reference_candidate.queue_ref",
+      "projection": "helix-queue-ref",
+      "input_name": "comparison_only"
+    },
+    "E140": {
+      "edge_id": "E140",
+      "interface_id": "helix-egress-allowlist-ref",
+      "version": 1,
+      "producer": "network-protection:firewall",
+      "consumer": "observability:base",
+      "source_kind": "NAMED_PROJECTION",
+      "output_selector": "egress_allowlist_reference_candidate",
+      "projection": "helix-egress-allowlist-ref",
+      "input_name": "comparison_only"
     }
   }
 }

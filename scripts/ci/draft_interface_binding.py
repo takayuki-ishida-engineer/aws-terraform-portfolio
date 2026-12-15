@@ -232,8 +232,60 @@ DEPENDENT_SOURCE_EDGES = {
     "E134": ("key-ref", 1, "kms:base", "storage:base", "INDEPENDENT_READBACK", "candidate_interfaces.produced.key-ref.value", "s3_inventory.key_ref", "s3_inventory.key_ref", None, ["V-01","B-05"]),
     "E135": ("jfrog-artifact-ref", 1, "artifactory:repositories-ready", "platform-addons:jfrog-app-bound", "INDEPENDENT_READBACK", "artifactory_repositories_candidate.candidate", "application_repository (synthetic-app/dbt)", "application_repository (synthetic-app/dbt)", None, ["V-01","B-05","B-09"]),
 }
-_SOURCE_ROWS = {**LEGACY_SOURCE_REGISTER, **DEPENDENT_SOURCE_EDGES}
-GENERATION_EDGES = (frozenset(DEPENDENT_SOURCE_EDGES) | SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
+_NOTIFICATION_ROWS = {
+    "E065": ("telemetry-ref-v2", 2, "observability:base", "observability:signals", "NAMED_PROJECTION", "telemetry_reference_candidate.telemetry_ref", "telemetry-ref-v2", "comparison_only", None, ["V-01"]),
+    "E136": ("telemetry-log-source-ref", 1, "platform:base", "observability:base", "NAMED_PROJECTION", "platform.log_group_arn", "telemetry-log-source-ref", "comparison_only", "platform_observability_logs", ["V-01"]),
+    "E137": ("telemetry-log-source-ref", 1, "serverless-api:base", "observability:base", "NAMED_PROJECTION", "telemetry_log_groups_candidate.log_group_arns", "telemetry-log-source-ref", "comparison_only", "serverless_observability_logs", ["V-01"]),
+    "E138": ("operations-helix-transport-ref", 1, "ops-automation:base", "observability:base", "NAMED_PROJECTION", "operations_helix_transport_candidate.transport_ref", "operations-helix-transport-ref", "comparison_only", "helix_operations_transport", ["B-05","V-01"]),
+    "E139": ("helix-queue-ref", 1, "observability:base", "ops-automation:dispatch", "NAMED_PROJECTION", "helix_queue_reference_candidate.queue_ref", "helix-queue-ref", "comparison_only", "helix_adapter_dispatch", ["B-05","V-01"]),
+    "E140": ("helix-egress-allowlist-ref", 1, "network-protection:firewall", "observability:base", "NAMED_PROJECTION", "egress_allowlist_reference_candidate", "helix-egress-allowlist-ref", "comparison_only", "helix_o23_route", ["V-01","B-05","B-04","B-09"]),
+    "E067": ("signal-ref", 1, "observability:signals", "ops-automation:dispatch", "NAMED_PROJECTION", "signal_reference_candidate.signal_ref", "signal-ref", "comparison_only", "ops_observability", ["B-05","V-01"]),
+}
+DEPENDENT_SOURCE_EDGES.update({k: v for k, v in _NOTIFICATION_ROWS.items() if k >= "E136"})
+_SOURCE_ROWS = {**LEGACY_SOURCE_REGISTER, **DEPENDENT_SOURCE_EDGES, **_NOTIFICATION_ROWS}
+_NOTIFICATION_DESCRIPTORS = [
+    {
+        "interface_id": "telemetry-ref-v2",
+        "version": 2,
+        "schema": "interface-envelope-v2 + interface-payloads.telemetry-ref-v2",
+        "status": "SPECIFIED_SOURCE_CANDIDATE",
+        "producer_output": "telemetry_reference_candidate"
+    },
+    {
+        "interface_id": "telemetry-log-source-ref",
+        "version": 1,
+        "schema": "interface-envelope-v2 + interface-payloads.telemetry-log-source-ref",
+        "status": "SPECIFIED_SOURCE_CANDIDATE",
+        "producer_outputs": {
+            "E136": "platform",
+            "E137": "telemetry_log_groups_candidate"
+        }
+    },
+    {
+        "interface_id": "operations-helix-transport-ref",
+        "version": 1,
+        "schema": "interface-envelope-v2 + interface-payloads.operations-helix-transport-ref",
+        "status": "SPECIFIED_SOURCE_CANDIDATE",
+        "producer_output": "operations_helix_transport_candidate"
+    },
+    {
+        "interface_id": "helix-queue-ref",
+        "version": 1,
+        "schema": "interface-envelope-v2 + interface-payloads.helix-queue-ref",
+        "status": "SPECIFIED_SOURCE_CANDIDATE",
+        "producer_output": "helix_queue_reference_candidate"
+    },
+    {
+        "interface_id": "helix-egress-allowlist-ref",
+        "version": 1,
+        "schema": "interface-envelope-v2 + interface-payloads.helix-egress-allowlist-ref",
+        "status": "SPECIFIED_SOURCE_CANDIDATE",
+        "producer_output": "egress_allowlist_reference_candidate"
+    }
+]
+_NOTIFICATION_INPUTS = frozenset(("notification_inventory_bytes", "notification_inventory_raw_sha256"))
+_MISSING = object()
+GENERATION_EDGES = (frozenset(DEPENDENT_SOURCE_EDGES) | frozenset(_NOTIFICATION_ROWS) | SELECTION_EDGES | frozenset(STORAGE_EDGES) | frozenset(SECURITY_EDGES)
                     | frozenset(DELIVERY_EDGES) | frozenset(EGRESS_VAULT_EDGES))
 _STORAGE_PHASES = frozenset(row[2] for row in STORAGE_EDGES.values())
 _STORAGE_PAIR = frozenset(("E107", "E108"))
@@ -245,7 +297,7 @@ OUTPUT = "selection_reference_candidate"
 
 def _generation(edge_id):
     require(type(edge_id) is str and re.fullmatch(r"E[0-9]{3}", edge_id)
-            and "E001" <= edge_id <= "E135", "unknown-edge")
+            and "E001" <= edge_id <= "E140", "unknown-edge")
     return edge_id in GENERATION_EDGES
 
 
@@ -311,14 +363,18 @@ def _anchored(context_bytes, context_digest):
         "raw_sha256": "b894720214ed7a995c13d90098b1685797d22f0f698ff009a36a20caa8551b9d",
         "canonical_sha256": "cff183fe5b8258ae611d1ce5460711f95b716d8bed5346bd230c3d888d40b573",
     }, "root-catalog-identity")
+    require(len({r["edge_id"] for r in documents[1]["phase_edges"]}) == 140
+            and len({d["interface_id"] for d in documents[0]["interfaces"]}) == 55
+            and len(documents[0]["interface_payload_schemas"]) == 53
+            and len(documents[0]["source_binding_register"]) == len(_SOURCE_ROWS) == 113, "catalog-unique")
     compiled = _compile(*documents)
     compiled[4](context)
     require(digest({k: v for k, v in context.items() if k != "context_sha256"}) == context["context_sha256"],
             "context-self-digest")
     edges, versions, roots = compiled[:3]
-    require(len(documents[1]["phase_edges"]) == 135 and set(edges) == {f"E{i:03}" for i in range(1, 136)}
-            and len(documents[1]["predicates"]) == 66 and len(roots) == len(documents[2]["roots"]) == 26
-            and len(versions) == len(documents[0]["interfaces"]) == 50 and versions["selection-ref"] == 1,
+    require(len(documents[1]["phase_edges"]) == 140 and set(edges) == {f"E{i:03}" for i in range(1, 141)}
+            and len(documents[1]["predicates"]) == 71 and len(roots) == len(documents[2]["roots"]) == 26
+            and len(versions) == len(documents[0]["interfaces"]) == 55 and versions["selection-ref"] == 1,
             "catalog-inventory")
     for key, (name, producer, consumer, output, _) in SECURITY_EDGES.items():
         descriptor = next(row for row in documents[0]["interfaces"] if row["interface_id"] == name)
@@ -456,7 +512,7 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
               security_observation=None, delivery_observation=None, egress_vault_observation=None,
               dependency_observation=None):
     generation = _generation(edge_id)
-    if edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and
+    if edge_id in _NOTIFICATION_ROWS or edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and
             (profile_observation is not None or dependency_observation is not None)):
         require(security_observation is delivery_observation is egress_vault_observation is None,
                 "unexpected-dependency-argument")
@@ -632,6 +688,7 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     require(type(reviews) is dict and set(reviews) <= inbound and (inbound or egress_vault_observations is None),
             "unexpected-egress-vault-observation")
     dependencies = {eid for eid, row in DEPENDENT_SOURCE_EDGES.items() if row[3] in phases}
+    dependencies.update(eid for eid, row in _NOTIFICATION_ROWS.items() if row[3] in phases)
     if dependencies or profile_observation is not None or dependency_observations is not None:
         dependencies.update(eid for eid, row in LEGACY_SOURCE_REGISTER.items() if row[3] in phases)
     documents = {} if dependency_observations is None else dependency_observations
@@ -729,7 +786,7 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
-    if edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and (
+    if edge_id in _NOTIFICATION_ROWS or edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and (
             binding_context.get("profile_observation") is not None or binding_context.get("dependency_observation") is not None)):
         require(set(binding_context) <= {"consumer_phase", "expected_scope", "context_bytes", "context_digest",
                 "predicate_value", "now", "profile_observation", "dependency_observation"}, "unexpected-dependency-argument")
@@ -1047,9 +1104,9 @@ def _enum_member(value, options):
 
 
 def _profile_shape(profile, catalog, capabilities, scope, payload_digest):
-    schema = catalog["selection_profile_v1_schema"]
+    schema = catalog["selection_profile_v%d_schema" % profile["schema_version"]]
     fastjsonschema.compile(schema, use_default=False)(profile)
-    require(type(profile["schema_version"]) is int and profile["schema_version"] == 1
+    require(type(profile["schema_version"]) is int and profile["schema_version"] in (1, 2)
             and profile["scope"] == scope and profile["selection_payload_sha256"] == payload_digest
             and profile["profile_id"] not in {item["profile_id"] for item in catalog["profiles"]},
             "selection-profile-identity")
@@ -1136,8 +1193,9 @@ def _profile_inventory(profile, edges, roots, edge_id):
         ordered(_VAULT_CHAIN + ("platform-addons:workloads",))
         ordered(("vault-config:selection-bound", "vault-config:configured"))
         ordered(("platform-addons:selection-bound", "platform-addons:vault-bound"))
-    for row in DEPENDENT_SOURCE_EDGES.values():
-        ordered(row[2:4])
+    for key, row in DEPENDENT_SOURCE_EDGES.items():
+        if key not in _NOTIFICATION_ROWS:
+            ordered(row[2:4])
     for compute, target, reverse in (("E125", "E121", "E128"), ("E126", "E122", "E129"),
                                      ("E127", "E123", "E130"), ("E127", "E123", "E131")):
         ordered(("platform:base", _SOURCE_ROWS[compute][3], _SOURCE_ROWS[target][3], _SOURCE_ROWS[reverse][3]))
@@ -1287,6 +1345,8 @@ def _predicate_status(expression, profile, roots, properties, capabilities, rout
         if op == "key_consumer":
             matrix = capabilities["key_consumers"]
             require(arg in roots and arg in matrix and arg != "$comment", "predicate-key-consumer")
+            if profile["schema_version"] == 2 and arg in ("observability", "ops-automation"):
+                return truth(arg in profile["notification_key_plan"]["key_consumers"])
             if arg == "registry":
                 require(matrix[arg].startswith("NEW_PURPOSES_ONLY "), "predicate-registry")
                 reasons.add("REGISTRY_NEW_PURPOSES_ONLY")
@@ -1322,9 +1382,9 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
     path = CATALOG_PATHS[1]
     dependencies = _profile_catalog(path, context["catalog_anchors"][path])
     rows, predicates = dependencies["phase_edges"], dependencies["predicates"]
-    require(len(rows) == 135 and set(edges) == {f"E{i:03}" for i in range(1, 136)}
+    require(len(rows) == 140 and set(edges) == {f"E{i:03}" for i in range(1, 141)}
             and digest({row["edge_id"]: row for row in rows}) == digest(edges)
-            and type(predicates) is dict and len(predicates) == 66, "profile-dependencies")
+            and type(predicates) is dict and len(predicates) == 71, "profile-dependencies")
     override = capabilities["selection_bridge"]["selected_predicate_overrides"]["managed_argo"]
     argo = edges[override["edge_id"]]
     require(argo["required_when"] == "managed_argo" and argo["interface_id"] == "argo-readiness"
@@ -1333,10 +1393,23 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
             and argo["evidence_gate_ids"] == ["V-01", "V-02"]
             and predicates["managed_argo"]["expr"] == {"sel": "platform-addons"}, "managed-argo-contract")
     results = {}
+    current = profile["schema_version"] == 2
+    helix = selection["optional"]["bmc_helix"] is True
+    routes = profile.get("notification_key_plan", {}).get("notification_routes", [])
+    helix_ready = (current and "eventbridge" in routes and profile["flags"]["security.network_firewall"] is True
+                   and profile["flags"]["kms_mode"] == "customer_managed"
+                   and {"access:base", "kms:base", "network-protection:firewall", "observability:selection-bound",
+                        "ops-automation:selection-bound", "observability:base", "ops-automation:base",
+                        "observability:signals", "ops-automation:dispatch"} <= set(profile["selected_phases"])
+                   and all(profile["identity_sources"][root] == "access_root" for root in ("observability", "ops-automation")))
+    if helix and not helix_ready:
+        blockers.add("HELIX_NOTIFICATION_PREREQUISITES_PENDING")
     for name, row in sorted(predicates.items()):
         status, reasons = _predicate_status(row["expr"], profile, roots,
                                            catalog["selection_profile_v1_schema"]["properties"],
                                            capabilities, catalog["route_catalog_selection"])
+        if name in ("helix_operations_transport", "helix_adapter_dispatch", "helix_o23_route"):
+            status = "FALSE" if not helix else status if helix_ready and status == "TRUE" else "BLOCKED"
         if name == "managed_argo" and selection["or"][override["selector"]] != override["equals"]:
             status = "FALSE"
         results[name] = dict(status=status, reasons=reasons, gates=_profile_gates(row["gates"]))
@@ -1395,22 +1468,133 @@ def _dispositions(profile, selection, compiled, context, capabilities, catalog, 
     if selection["or"]["artifact_registry"] == "jfrog_artifactory" and "platform-addons:workloads" in phases:
         if "platform-addons:jfrog-app-bound" not in phases:
             blockers.add("JFROG_APPLICATION_BINDING_PENDING")
-    for eid in DEPENDENT_SOURCE_EDGES:
+    selected = {k for k, row in disposition.items() if row["status"] == "REQUIRED_SELECTED"}
+    for eid in set(DEPENDENT_SOURCE_EDGES) | set(_NOTIFICATION_ROWS):
         row = disposition[eid]
         if row["status"] != "REQUIRED_SELECTED":
             continue
         companions = _source_companions(eid, profile)
-        if (not _source_selected(eid, profile, selection)
-                or any(disposition[k]["status"] != "REQUIRED_SELECTED" for k in companions)):
+        if (not _source_selected(eid, profile, selection) or not companions <= selected
+                or (eid in _NOTIFICATION_ROWS and not current)
+                or (eid in ("E065", "E067", "E139") and not selected.intersection({"E136", "E137"}))
+                or (eid == "E067" and helix and not helix_ready)):
             row.update(status="BLOCKED_PREDICATE", predicate_status="BLOCKED")
             blockers.add("DEPENDENCY_SOURCE_COMPANION_PENDING")
     return results, disposition
 
 
+def _profile_inputs_for_version(observation):
+    version = _strict(observation["profile_bytes"], 131072)["schema_version"]
+    require(type(version) is int and version in (1, 2), "profile-version")
+    if version == 1:
+        return _PROFILE_INPUTS
+    raw = observation["notification_inventory_bytes"]
+    require(type(raw) is bytes and 0 < len(raw) <= 4_000_000
+            and hashlib.sha256(raw).hexdigest() == _sec_hash(observation["notification_inventory_raw_sha256"]),
+            "profile-inventory-anchor")
+    return _PROFILE_INPUTS | _NOTIFICATION_INPUTS
+
+
+def _notification_inventory(profile, selection, inventory, context, evidence, commit, tree):
+    _sec_shape(inventory, "schema_version scope selection_payload_sha256 consumer_commit consumer_tree notification_routes roots")
+    _sec_limits(inventory)
+    scope = profile["scope"]
+    plan = profile["notification_key_plan"]
+    routes = plan["notification_routes"]
+    helix = selection["optional"]["bmc_helix"]
+    require(type(inventory["schema_version"]) is int and inventory["schema_version"] == 1
+            and inventory["scope"] == scope and inventory["selection_payload_sha256"] == profile["selection_payload_sha256"]
+            and (inventory["consumer_commit"], inventory["consumer_tree"]) == (commit, tree)
+            and inventory["notification_routes"] == routes == sorted(set(routes))
+            and scope["account_id"] not in ("000000000000", "123456789012", "111122223333")
+            and scope["project"] not in ("project", "myproj"), "notification-inventory")
+    roots = inventory["roots"]
+    require(roots.keys() == {"observability", "ops-automation"}.intersection(profile["roots_selected"])
+            and (not routes or "observability" in roots), "notification-roots")
+    consumers = {}
+    hashes = {record["sha256"] for record in evidence}
+
+    def observed(item, fields):
+        _sec_shape(item, fields + " configuration_sha256")
+        require(_sec_hash(item["configuration_sha256"]) in hashes, "configuration-evidence")
+
+    for name, row in roots.items():
+        _sec_shape(row, "root_id source_commit source_tree configuration_projection configuration_projection_sha256 "
+                   "resource_purposes producer_state_identity")
+        conf = row["configuration_projection"]
+        require(row["root_id"] == name and row["source_commit"] in context["reviewed_commits"]
+                and context["reviewed_commit_trees"][row["source_commit"]] == row["source_tree"]
+                and row["producer_state_identity"]["backend_kind"] == "LOCAL"
+                and digest(context["state_registry"][name]) == digest(row["producer_state_identity"])
+                and digest(conf) == row["configuration_projection_sha256"], "notification-generation")
+        purposes = set()
+        if name == "observability":
+            optional = "cloudwatch_observability_addon amp_ingest_identity amp_query_identity managed_grafana log_analytics_collection"
+            _sec_shape(conf, "alarm_topic_design observability_signal_design event_integration_adapter configuration "
+                       "log_stream_forwarder " + optional)
+            topic, signal = conf["alarm_topic_design"], conf["observability_signal_design"]
+            require((topic is not None) == ("sns" in routes), "notification-topic")
+            if topic is not None:
+                observed(topic, "topic_name signal_id")
+                require(topic["signal_id"] == "cloudwatch.composite.primary" and signal is not None
+                        and topic["topic_name"] != scope["project"] + "-dev-eventbus-ops", "notification-topic-owner")
+                purposes.add("obs.alarm-topic")
+            if signal is not None:
+                observed(signal, "name namespace metric_name dimensions threshold suppressor_arn")
+                require(signal["name"].startswith(scope["project"] + "-dev-") and signal["namespace"]
+                        and signal["metric_name"] and type(signal["dimensions"]) is dict
+                        and type(signal["threshold"]) is int, "notification-metric")
+            adapters = conf["event_integration_adapter"]
+            if adapters is None:
+                adapters = {}
+            require(type(adapters) is dict and ("helix" in adapters) == helix, "notification-adapter")
+            if set(adapters) - {"helix"} or any(conf[k] is not None for k in optional.split()) or (
+                    conf["configuration"] is not None or conf["log_stream_forwarder"] not in (None, {})):
+                return False
+            if helix:
+                adapter = adapters["helix"]
+                observed(adapter, "delivery_mode source_topic_arns source_event_rule_arns alarm_topic_arn queue_kms_key_arn "
+                         "table_kms_key_arn log_kms_key_arn destination_host secret_metadata_sha256")
+                require(adapter["delivery_mode"] == "bmc_helix_v2" and adapter["source_topic_arns"] == []
+                        and len(adapter["source_event_rule_arns"]) == 1 and signal is not None, "helix-source")
+                purposes.update(("obs.helix.events", "obs.helix.processing-dlq", "obs.helix.lifecycle", "obs.helix.function-logs"))
+        else:
+            _sec_shape(conf, "operations_design ssm_runbooks")
+            if conf["ssm_runbooks"] is not None:
+                return False
+            ops = conf["operations_design"]
+            if ops is not None:
+                _sec_shape(ops, "events tables policy_store readback_workflow maintenance developer_schedule")
+                require(type(ops["developer_schedule"]) is bool, "notification-schedule")
+                if ops["developer_schedule"] or ops["maintenance"] is not None:
+                    return False
+                if ops["events"] is not None:
+                    observed(ops["events"], "name retention_days sources pipe")
+                    if ops["events"]["pipe"] is not None:
+                        return False
+                    purposes.update(("ops.event-bus", "ops.event-archive", "ops.transport-dlq", "ops.notification-topic"))
+                if ops["tables"] is not None:
+                    observed(ops["tables"], "approved_pitr_days")
+                    purposes.update("ops.table." + key for key in ("findings", "operations", "analysis", "idempotency"))
+                if ops["policy_store"] is not None:
+                    observed(ops["policy_store"], "application_name environment_name profile_name")
+                if ops["readback_workflow"] is not None:
+                    observed(ops["readback_workflow"], "name role_key definition_sha256")
+                    purposes.add("ops.readback-workflow")
+        require(row["resource_purposes"] == sorted(purposes), "notification-purposes")
+        if purposes:
+            if profile["flags"]["kms_mode"] != "customer_managed" or "kms" not in profile["roots_selected"]:
+                return False
+            consumers[name] = dict(source_inventory_sha256=digest(row), purposes=sorted(purposes))
+    _sec_exact(plan["key_consumers"], consumers)
+    return True
+
+
 @_boundary
 def bind_selection_profile(*, expected_scope, edge_id, envelope_bytes, producer_snapshot_bytes,
                            context_bytes, context_digest, profile_bytes, profile_approval_ref,
-                           profile_evidence_refs, consumer_commit, consumer_tree, now):
+                           profile_evidence_refs, consumer_commit, consumer_tree, now,
+                           notification_inventory_bytes=_MISSING, notification_inventory_raw_sha256=_MISSING):
     """Compare an independently acquired profile and selection. No execution or receipt."""
     require(type(edge_id) is str and edge_id in SELECTION_EDGES, "profile-edge")
     if any(value is None for value in (envelope_bytes, producer_snapshot_bytes, context_bytes, context_digest,
@@ -1456,8 +1640,27 @@ def bind_selection_profile(*, expected_scope, edge_id, envelope_bytes, producer_
             and record["status"] == "VERIFIED" and re.fullmatch("[0-9a-f]{64}", record["sha256"])
             for record in evidence), "profile-record-status")
     subject = approval["subject"]
-    require(type(subject) is dict and set(subject) == _PROFILE_SUBJECT
-            and subject["kind"] == "selection-profile-offline-v1", "profile-subject")
+    profile = _strict(profile_bytes, 131072)
+    version = profile["schema_version"]
+    require(type(version) is int and version in (1, 2), "profile-version")
+    inventory, extra = None, {}
+    if version == 2:
+        inventory_bytes = notification_inventory_bytes
+        require(type(inventory_bytes) is bytes and 0 < len(inventory_bytes) <= 4_000_000
+                and hashlib.sha256(inventory_bytes).hexdigest() == _sec_hash(notification_inventory_raw_sha256),
+                "profile-inventory")
+        inventory = _strict(inventory_bytes, 4_000_000)
+        extra = dict(notification_inventory_raw_sha256=notification_inventory_raw_sha256,
+                     notification_inventory_sha256=digest(inventory))
+        hashes = [record["sha256"] for record in evidence]
+        profile_hash = hashlib.sha256(profile_bytes).hexdigest()
+        require(profile_hash != notification_inventory_raw_sha256
+                and hashes.count(profile_hash) == hashes.count(notification_inventory_raw_sha256) == 1,
+                "profile-inventory-evidence")
+    else:
+        require(notification_inventory_bytes is notification_inventory_raw_sha256 is _MISSING, "unexpected-notification-inventory")
+    require(type(subject) is dict and set(subject) == _PROFILE_SUBJECT | set(extra)
+            and subject["kind"] == f"selection-profile-offline-v{version}", "profile-subject")
     for record in (approval, *evidence):
         require(record["scope"] == expected_scope and instant(record["expires_at"]) > now
                 and digest(record["subject"]) == digest(subject), "profile-record-binding")
@@ -1466,9 +1669,8 @@ def bind_selection_profile(*, expected_scope, edge_id, envelope_bytes, producer_
     capabilities, catalog = (_profile_catalog(path, anchors[path]) for path in _PROFILE_PATHS)
     bridge = capabilities["selection_bridge"]
     require(digest(bridge) == digest(_BRIDGE), "profile-bridge")
-    profile = _strict(profile_bytes, 131072)
     _profile_shape(profile, catalog, capabilities, expected_scope, binding["payload_sha256"])
-    expected = dict(kind="selection-profile-offline-v1", scope=expected_scope, profile_id=profile["profile_id"],
+    expected = dict(kind=subject["kind"], **extra, scope=expected_scope, profile_id=profile["profile_id"],
                     profile_raw_sha256=hashlib.sha256(profile_bytes).hexdigest(), profile_sha256=digest(profile),
                     selection_payload_sha256=binding["payload_sha256"], producer_commit=binding["source_commit"],
                     producer_tree=binding["source_tree"], state_identity=binding["state_identity"],
@@ -1486,13 +1688,17 @@ def bind_selection_profile(*, expected_scope, edge_id, envelope_bytes, producer_
             blockers.add("SECURITY_LAKE_VENDOR_ROUTE_PENDING")
         if "external-services:audit-bound" in profile["selected_phases"]:
             blockers.add("SUMO_COMPLEMENTARY_SOURCE_DISJOINT_EVIDENCE_PENDING")
+    if version == 2:
+        if not _notification_inventory(profile, selection, inventory, context, evidence, consumer_commit, consumer_tree):
+            return _profile_blocked("TYPED_KEY_CONSUMER_UNSUPPORTED")
+        extra.update(notification_key_plan=deepcopy(profile["notification_key_plan"]))
     predicates, edges = _dispositions(profile, selection, compiled, context, capabilities, catalog, blockers)
     return dict(status="PROFILE_BOUND_OFFLINE", activation_permitted=False,
                 profile_binding_sha256=digest(expected), profile_sha256=expected["profile_sha256"],
                 selection_payload_sha256=binding["payload_sha256"], consumer_commit=consumer_commit,
                 consumer_tree=consumer_tree, legacy_projection=legacy, roots_selected=list(profile["roots_selected"]),
                 selected_phases=list(profile["selected_phases"]), capabilities=dict(profile["capabilities"]),
-                predicates=predicates, edges=edges, blockers=sorted(blockers))
+                predicates=predicates, edges=edges, blockers=sorted(blockers), **extra)
 
 
 # Storage outputs describe configuration only. The independent observer must
@@ -1618,7 +1824,7 @@ def _storage_records(data, observation, context, subject, now):
 
 
 def _storage_profile(edge_id, phase, observation, scope, context_bytes, context_digest, now):
-    require(type(observation) is dict and set(observation) == _PROFILE_INPUTS
+    require(type(observation) is dict and set(observation) == _profile_inputs_for_version(observation)
             and observation["edge_id"] in SELECTION_EDGES
             and (edge_id == "E109" or observation["edge_id"] == _STORAGE_SELECTION[edge_id])
             and all(type(observation[k]) is bytes for k in ("envelope_bytes", "producer_snapshot_bytes", "profile_bytes"))
@@ -1756,7 +1962,7 @@ def _security_origin(data, scope, context):
 
 
 def _security_profile_input(observation, eid):
-    require(type(observation) is dict and set(observation) == _PROFILE_INPUTS and observation["edge_id"] == eid
+    require(type(observation) is dict and set(observation) == _profile_inputs_for_version(observation) and observation["edge_id"] == eid
             and all(type(observation[k]) is bytes for k in ("envelope_bytes", "producer_snapshot_bytes", "profile_bytes"))
             and type(observation["profile_evidence_refs"]) is list
             and all(type(observation[k]) is str for k in ("profile_approval_ref", "consumer_commit", "consumer_tree")),
@@ -2203,7 +2409,7 @@ def _delivery_edge(edge_id, envelope, *, consumer_phase, expected_scope, context
     keys = {"consumer_input_bytes", "consumer_input_raw_sha256",
             "destination_readback_bytes", "destination_readback_raw_sha256"}
     require(type(delivery_observation) is dict and set(delivery_observation) <= keys
-            and type(profile_observation) is dict and set(profile_observation) <= _PROFILE_INPUTS,
+            and type(profile_observation) is dict and set(profile_observation) <= (_PROFILE_INPUTS | _NOTIFICATION_INPUTS),
             "delivery-observation-shape")
     if (any(delivery_observation.get(k) is None for k in keys)
             or any(profile_observation.get(k) is None for k in _PROFILE_INPUTS)):
@@ -2357,7 +2563,7 @@ def _egress_vault_origin(data, scope, context, root):
         and digest(context["state_registry"][root]) == digest(state), "egress-vault-backend")
 
 
-def _o23_domains(data, selection, context, observation, now):
+def _o23_domains(data, selection, context, observation, now, expected="and.pagerduty=true"):
     payload = data["payload"]
     selected = {"or." + key + "=" + value for key, value in selection["or"].items() if type(value) is str}
     selected.update(group + "." + key + "=true" for group in ("and", "optional")
@@ -2370,8 +2576,11 @@ def _o23_domains(data, selection, context, observation, now):
     for route_id, route in payload["routes"].items():
         selector = route["selection_id"]
         require(selector in selected, "egress-route-selection")
-        if selector == "and.pagerduty=true":
+        if selector == expected:
             routes.append(route_id)
+            if expected == "optional.bmc_helix=true":
+                require(len(route["domains"]) == 1 and not next(iter(route["domains"])).startswith("."), "helix-host")
+        if selector == "and.pagerduty=true":
             require(set(route["domains"]) == {"events.pagerduty.com"}, "egress-pagerduty-domain")
         for domain, review in route["domains"].items():
             ref = review["evidence_ref"]
@@ -2630,7 +2839,7 @@ def _egress_vault_edge(edge_id, envelope, *, consumer_phase, expected_scope, con
     keys = {"consumer_input_bytes", "consumer_input_raw_sha256",
             "destination_readback_bytes", "destination_readback_raw_sha256"}
     require(type(documents) is dict and set(documents) <= keys
-            and type(profile_observation) is dict and set(profile_observation) <= _PROFILE_INPUTS,
+            and type(profile_observation) is dict and set(profile_observation) <= (_PROFILE_INPUTS | _NOTIFICATION_INPUTS),
             "egress-vault-observation")
     if (any(documents.get(k) is None for k in keys)
             or any(profile_observation.get(k) is None for k in _PROFILE_INPUTS)):
@@ -2735,7 +2944,7 @@ def _egress_vault_group(results, inbound, envelopes, observations, reviews):
 
 def _source_inventory(contracts, edges, versions):
     require(set(LEGACY_SOURCE_REGISTER) == {f"E{i:03}" for i in range(1, 93)}
-            and set(DEPENDENT_SOURCE_EDGES) == {f"E{i:03}" for i in range(120, 136)}, "source-register-range")
+            and set(DEPENDENT_SOURCE_EDGES) == {f"E{i:03}" for i in range(120, 141)}, "source-register-range")
     register = {}
     for eid, row in _SOURCE_ROWS.items():
         name, version, producer, consumer, kind, output, projection, target, when, gates = row
@@ -2747,7 +2956,14 @@ def _source_inventory(contracts, edges, versions):
             graph="deploy", on_missing="BLOCK", readiness="VERIFIED_FOR_EXECUTION_CLASS",
             scope_binding="SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
             teardown_rule="CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"), "source-edge-contract")
-        if eid in DEPENDENT_SOURCE_EDGES and name not in ("key-ref", "network-v2", "storage-ref"):
+        if eid in _NOTIFICATION_ROWS:
+            if eid != "E067":
+                descriptor = next(x for x in _NOTIFICATION_DESCRIPTORS if x["interface_id"] == name)
+                require(descriptor in contracts["interfaces"]
+                        and contracts["requirements"][name] == contracts["requirements"]["storage-ref"]
+                        and {k for k, edge in edges.items() if edge["interface_id"] == name}
+                        == {k for k, spec in _NOTIFICATION_ROWS.items() if spec[0] == name}, "notification-descriptor")
+        elif eid in DEPENDENT_SOURCE_EDGES and name not in ("key-ref", "network-v2", "storage-ref"):
             descriptor = next(x for x in contracts["interfaces"] if x["interface_id"] == name)
             require(descriptor == dict(interface_id=name, version=1, schema="interface-envelope-v2 + interface-payloads." + name,
                     status="SPECIFIED_SOURCE_CANDIDATE", producer_output=output.split(".")[0])
@@ -2760,6 +2976,8 @@ def _source_inventory(contracts, edges, versions):
 _SOURCE_SELECTION = {"E120": "E103", "E121": "E096", "E122": "E094", "E123": "E095", "E124": "E095",
                      "E125": "E096", "E126": "E094", "E127": "E095", "E128": "E103", "E129": "E103",
                      "E130": "E103", "E131": "E103", "E132": "E103", "E133": "E103", "E135": "E102"}
+_SOURCE_SELECTION.update({key: "E100" for key in ("E065", "E136", "E137", "E138", "E140")})
+_SOURCE_SELECTION.update({key: "E101" for key in ("E067", "E139")})
 _SOURCE_GROUPS = {
     "E120": ("E132", "E133", "E050", "E134"), "E132": ("E120", "E133", "E050", "E134"),
     "E121": ("E011",), "E122": ("E013",), "E123": ("E014", "E124"), "E124": ("E014", "E123"),
@@ -2773,6 +2991,22 @@ _SOURCE_GROUPS = {
 
 
 def _source_companions(eid, profile):
+    if eid in _NOTIFICATION_ROWS:
+        roots = set(profile["roots_selected"])
+        logs = {edge for root, edge in (("platform", "E136"), ("serverless-api", "E137")) if root in roots}
+        plan = profile.get("notification_key_plan", {})
+        routes = plan.get("notification_routes", [])
+        topic = {"E033"} if "sns" in routes else set()
+        helix = "obs.helix.events" in plan.get("key_consumers", {}).get("observability", {}).get("purposes", [])
+        if eid == "E065":
+            return logs | topic
+        if eid == "E138":
+            return {"E035"}
+        if eid == "E139" or (eid == "E067" and helix):
+            return (logs | {"E033", "E034", "E035", "E036", "E065", "E066", "E067", "E138", "E139", "E140"}) - {eid}
+        if eid == "E067":
+            return {"E065", "E066"} | logs | topic
+        return set()
     members = set(_SOURCE_GROUPS.get(eid, ()))
     compute = {"E121": "E125", "E122": "E126", "E123": "E127", "E124": "E127"}.get(eid)
     if compute and _SOURCE_ROWS[compute][3] in profile["selected_phases"]:
@@ -3015,6 +3249,16 @@ def _source_snapshot(eid, raw, payload):
         current = current[key]
     if current is None or current == {}:
         return None
+    if eid in ("E136", "E137"):
+        logs = [current] if eid == "E136" else current
+        require(type(logs) is list and len(logs) == (1 if eid == "E136" else 2), "notification-log-count")
+        bare = []
+        for value in logs:
+            require(re.fullmatch(r"arn:aws:logs:ca-central-1:[0-9]{12}:log-group:[A-Za-z0-9._/#-]{1,180}(:[*])?", value),
+                    "notification-log-name")
+            bare.append(value.removesuffix(":*"))
+        require(len(set(bare)) == len(bare), "duplicate-log-owner")
+        return dict(log_group_arns=sorted(bare))
     if eid == "E056":
         return dict(repositories=current, inventory_sha256=payload["inventory_sha256"])
     if eid == "E066":
@@ -3183,7 +3427,7 @@ _DEPENDENCY_DOCS = {"consumer_input_bytes", "consumer_input_raw_sha256", "source
 
 
 def _source_profile(observation, scope, context_bytes, context_digest, now, context):
-    require(type(observation) is dict and set(observation) <= _PROFILE_INPUTS, "dependency-profile")
+    require(type(observation) is dict and set(observation) <= (_PROFILE_INPUTS | _NOTIFICATION_INPUTS), "dependency-profile")
     if any(observation.get(k) is None for k in _PROFILE_INPUTS):
         return None
     require(observation["edge_id"] in SELECTION_EDGES, "dependency-profile")
@@ -3213,6 +3457,330 @@ def _source_limits(value):
             _source_limits(item)
     elif type(value) is str:
         require(re.fullmatch("[ -~]{1,255}", value) and "://" not in value, "source-string")
+
+
+_NOTIFICATION_DOCUMENTS = {
+    "kms-key-v1": "key_arn alias_name key_manager key_state key_spec key_usage enabled rotation_enabled",
+    "kms-policy-v1": "key_arn base_policy expected_policy actual_policy statement_digests",
+    "sns-topic-v1": "topic_arn kms_key_arn policy subscriptions publishers",
+    "sqs-queue-v1": "queue_arn queue_url kms_key_arn sqs_managed_sse_enabled visibility_timeout_seconds message_retention_seconds receive_wait_time_seconds redrive_policy redrive_allow_policy policy",
+    "event-bus-v1": "event_bus_arn kms_key_arn policy archive_arns rule_arns",
+    "event-archive-v1": "archive_arn source_bus_arn kms_key_arn retention_days event_pattern state",
+    "dynamodb-table-v1": "table_arn table_name key_schema billing_mode sse_type kms_key_arn sse_status pitr_enabled pitr_days deletion_protection_enabled ttl_enabled ttl_attribute",
+    "logs-group-v1": "log_group_arn kms_key_arn retention_in_days log_group_class deletion_protection_enabled",
+    "sfn-workflow-v1": "state_machine_arn role_arn definition_sha256 encryption_type kms_key_arn kms_data_key_reuse_period_seconds state_machine_type status",
+    "iam-effective-v1": "role_arn role_id trust inline_policies attached_policies boundary_arn boundary_version boundary_document effective_allowance_receipts",
+    "kms-grants-v1": "key_arn grants",
+    "helix-network-identity-v1": "vpc_id subnet_ids security_group_ids security_group_rules route_paths_by_private_subnet",
+    "helix-function-v1": "function_arn execution_role_arn log_group_arn vpc_id subnet_ids security_group_ids runtime architecture timeout artifact_bucket artifact_key artifact_version artifact_sha256 environment_config_sha256",
+    "helix-mapping-v1": "uuid event_source_arn function_arn state batch_size maximum_batching_window_in_seconds function_response_types maximum_concurrency",
+    "helix-secret-metadata-v1": "secret_arn key_arn owner_identity_sha256 current_version_id version_stages credential_purpose tenant_identity_sha256 permission_receipt_sha256",
+    "helix-rule-v1": "rule_arn event_bus_arn state event_pattern targets",
+    "helix-transport-inventory-v1": "bus_rule_arns rule_targets_by_arn queue_consumers_by_arn sns_subscriptions_by_topic_arn redrive_sources_by_queue_arn pipe_sources_by_arn archive_replay_authorized"
+}
+
+
+def _notification_documents(eid, info, data, bound, scope, now, context, inventory):
+    common = "schema_version scope edge_id selection_payload_sha256 profile_binding_sha256 consumer_commit consumer_tree documents"
+    _sec_shape(info, common + (" producer_generation_sha256 consumer_state_identity source_inventory_sha256 bindings"
+                               if eid in ("E033", "E035") else ""))
+    _sec_exact(_subset(info, "scope selection_payload_sha256 profile_binding_sha256 consumer_commit consumer_tree"),
+               dict(scope=scope, **_subset(bound, "selection_payload_sha256 profile_binding_sha256 consumer_commit consumer_tree")))
+    require(type(info["schema_version"]) is int and info["schema_version"] == 1
+            and info["edge_id"] == eid and type(info["documents"]) is dict and 0 < len(info["documents"]) <= 128,
+            "notification-documents")
+    refs, documents = set(), {}
+    for key, item in info["documents"].items():
+        _sec_shape(item, "kind raw_sha256 evidence_ref document")
+        doc, ref = item["document"], item["evidence_ref"]
+        _sec_shape(doc, "schema_version scope owner_root source_commit source_tree state_identity observed_at valid_until kind body")
+        owner = doc["owner_root"]
+        require(ref in data["evidence_refs"] and ref not in refs and doc["scope"] == scope
+                and type(doc["schema_version"]) is int and doc["schema_version"] == 1
+                and item["kind"] == doc["kind"] and instant(doc["observed_at"]) <= now < instant(doc["valid_until"])
+                and doc["source_commit"] in context["reviewed_commits"]
+                and context["reviewed_commit_trees"][doc["source_commit"]] == doc["source_tree"]
+                and digest(doc["state_identity"]) == digest(context["state_registry"][owner])
+                and item["raw_sha256"] == digest(doc) == context["evidence_catalog"][ref]["sha256"],
+                "notification-document-generation")
+        if owner == data["producer"]["root"]:
+            _sec_exact(_subset(doc, "source_commit source_tree state_identity"), _subset(data, "source_commit source_tree state_identity"))
+        if owner in inventory["roots"]:
+            _sec_exact(_subset(doc, "source_commit source_tree"), _subset(inventory["roots"][owner], "source_commit source_tree"))
+        _sec_shape(doc["body"], _NOTIFICATION_DOCUMENTS[doc["kind"]])
+        refs.add(ref)
+        documents[key] = doc
+    return documents, sorted(refs)
+
+
+def _notification_keys(info, docs, data, inventory, scope):
+    root = data["consumer"]["root"]
+    row = inventory["roots"][root]
+    require(info["producer_generation_sha256"] == digest(_subset(data, "source_commit source_tree state_identity payload_sha256"))
+            and digest(info["consumer_state_identity"]) == digest(row["producer_state_identity"])
+            and info["source_inventory_sha256"] == digest(row)
+            and sorted(info["bindings"]) == row["resource_purposes"] and info["bindings"], "notification-key-set")
+    used, resources, unavailable = set(), set(), set()
+    prefix = scope["project"] + "-dev"
+    regional = "ca-central-1:" + scope["account_id"] + ":"
+    for purpose, item in info["bindings"].items():
+        _sec_shape(item, "resource_arn key_domain key_arn resource_document policy_document key_metadata_document "
+                   "permission_document grants_document")
+        domain = "logs" if purpose == "obs.helix.function-logs" else "ops"
+        key = data["payload"]["keys"][domain]
+        arn, key_arn = item["resource_arn"], key["key_arn"]
+        require(item["key_domain"] == domain and item["key_arn"] == key_arn and arn not in resources, "consumer-domain")
+        resources.add(arn)
+
+        def read(field, kind, owner):
+            ref = item[field + "_document"]
+            record = docs[ref]
+            require(record["kind"] == kind and record["owner_root"] == owner, "consumer-document-owner")
+            used.add(ref)
+            return record["body"]
+
+        _sec_exact(read("key_metadata", "kms-key-v1", "kms"),
+                   dict(key, key_manager="CUSTOMER", key_state="Enabled", key_spec="SYMMETRIC_DEFAULT",
+                        key_usage="ENCRYPT_DECRYPT", enabled=True, rotation_enabled=True))
+        policy = read("policy", "kms-policy-v1", "kms")
+        require(policy["key_arn"] == key_arn, "consumer-key")
+        _sec_exact(policy["actual_policy"], policy["expected_policy"])
+        base, actual = policy["base_policy"]["Statement"], policy["actual_policy"]["Statement"]
+        require(actual[:len(base)] == base and policy["statement_digests"] == sorted({digest(s) for s in actual[len(base):]}),
+                "consumer-key-statements")
+        sids = [s["Sid"] for s in actual if "Sid" in s]
+        require(len(sids) == len(set(sids)), "consumer-sid")
+        if purpose.startswith("ops.table.") or purpose == "obs.helix.lifecycle":
+            table = read("resource", "dynamodb-table-v1", root)
+            helix = root == "observability"
+            name = prefix + "-dynamodb-helix" if helix else "ops-" + purpose.split(".")[-1]
+            require(table["table_name"] == name and table["table_arn"] == arn == "arn:aws:dynamodb:" + regional + "table/" + name
+                    and table["sse_type"] == "KMS" and table["sse_status"] == "ENABLED"
+                    and table["ttl_enabled"] is helix and table["ttl_attribute"] == ("expires_at" if helix else None)
+                    and table["deletion_protection_enabled"] is True and table["kms_key_arn"] == key_arn, "consumer-table")
+            grants = read("grants", "kms-grants-v1", "kms")
+            require(grants["key_arn"] == key_arn and grants["grants"], "consumer-grants")
+            for grant in grants["grants"]:
+                _sec_shape(grant, "grant_id grantee_principal retiring_principal operations constraints")
+                require(grant["operations"] and grant["grantee_principal"] and grant["grant_id"]
+                        and {"aws:dynamodb:tableName": name, "aws:dynamodb:subscriberId": scope["account_id"]}
+                        in grant["constraints"].values(), "consumer-table-grant")
+            # No approved provisioner and operation set for the observed table grants.
+            unavailable.add(purpose)
+        elif purpose in ("ops.event-bus", "ops.event-archive"):
+            bus = "arn:aws:events:" + regional + "event-bus/" + prefix + "-eventbus-ops"
+            archive = bus.replace(":event-bus/", ":archive/")
+            if purpose == "ops.event-bus":
+                body = read("resource", "event-bus-v1", root)
+                require(body["event_bus_arn"] == arn == bus and body["archive_arns"] == [archive], "consumer-bus")
+            else:
+                body = read("resource", "event-archive-v1", root)
+                require(body["source_bus_arn"] == bus and body["archive_arn"] == arn == archive
+                        and body["state"] == "ENABLED", "consumer-archive")
+            require(body["kms_key_arn"] == key_arn, "consumer-bus-key")
+            statements = [dict(Sid="B11BNotificationBusArchive", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
+                Action=["kms:GenerateDataKey", "kms:Decrypt"], Resource="*", Condition={"StringEquals": {
+                    "kms:EncryptionContext:aws:events:event-bus:arn": bus, "aws:SourceArn": bus}}),
+                dict(Sid="B11BNotificationBusDescribe", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
+                     Action=["kms:DescribeKey"], Resource="*")]
+            _sec_exact(policy["actual_policy"], dict(policy["base_policy"], Statement=base + statements))
+        elif purpose == "ops.readback-workflow":
+            workflow = read("resource", "sfn-workflow-v1", root)
+            require(workflow["state_machine_arn"] == arn == "arn:aws:states:" + regional + "stateMachine:" + prefix + "-sfn-approval-readback"
+                    and workflow["encryption_type"] == "CUSTOMER_MANAGED_KMS_KEY" and workflow["kms_key_arn"] == key_arn
+                    and workflow["kms_data_key_reuse_period_seconds"] == 300 and workflow["state_machine_type"] == "STANDARD"
+                    and workflow["status"] == "ACTIVE" and workflow["definition_sha256"] ==
+                    row["configuration_projection"]["operations_design"]["readback_workflow"]["definition_sha256"], "consumer-workflow")
+            # Do not infer the external workflow role's key usage from its ARN.
+            unavailable.add(purpose)
+        else:
+            kind, field = {
+                "obs.alarm-topic": ("sns-topic-v1", "topic_arn"), "ops.notification-topic": ("sns-topic-v1", "topic_arn"),
+                "obs.helix.events": ("sqs-queue-v1", "queue_arn"), "obs.helix.processing-dlq": ("sqs-queue-v1", "queue_arn"),
+                "ops.transport-dlq": ("sqs-queue-v1", "queue_arn"),
+                "obs.helix.function-logs": ("logs-group-v1", "log_group_arn")}[purpose]
+            body = read("resource", kind, root)
+            require(body[field] == arn and body["kms_key_arn"] == key_arn, "consumer-resource-key")
+            if kind == "logs-group-v1":
+                require(arn == "arn:aws:logs:" + regional + "log-group:/aws/lambda/" + prefix + "-lambda-helix", "consumer-logs")
+                statement = dict(Sid="B11BNotificationFunctionLogs", Effect="Allow",
+                                 Principal=dict(Service="logs.ca-central-1.amazonaws.com"), Resource="*",
+                                 Action=["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"],
+                                 Condition={"ArnEquals": {"kms:EncryptionContext:aws:logs:arn": arn}})
+                _sec_exact(policy["actual_policy"], dict(policy["base_policy"], Statement=base + [statement]))
+            else:
+                # SNS/SQS resource policies do not establish KMS request conditions.
+                unavailable.add(purpose)
+        permission = docs[item["permission_document"]]
+        require(permission["kind"] == "iam-effective-v1" and permission["body"]["effective_allowance_receipts"],
+                "consumer-effective-permission")
+        used.add(item["permission_document"])
+    require(used == docs.keys(), "unreferenced-key-document")
+    return not unavailable
+
+
+def _helix_egress(data, selection, context, review, now, fields, details, body):
+    payload = data["payload"]
+    private = _o23_network(payload)
+    route = _o23_domains(data, selection, context, review, now, "optional.bmc_helix=true")
+    require(private and route and route == details["helix_route_id"], "helix-route")
+    host, = payload["routes"][route]["domains"]
+    function = body("adapter_function", "helix-function-v1", "observability")
+    network = body("network_identity", "helix-network-identity-v1", "observability")
+    paths = network["route_paths_by_private_subnet"]
+    require(network["vpc_id"] == function["vpc_id"] == payload["vpc_id"]
+            and network["subnet_ids"] == function["subnet_ids"] == sorted(set(network["subnet_ids"]))
+            and 0 < len(network["subnet_ids"]) <= 64 and set(network["subnet_ids"]) <= private.keys()
+            and network["security_group_ids"] == function["security_group_ids"] and len(network["security_group_ids"]) == 1
+            and paths.keys() == private.keys() and _o23_paths(paths, private, payload), "helix-placement")
+    _sec_exact(fields, dict(vpc_id=payload["vpc_id"], subnet_ids=function["subnet_ids"], allowed_hosts=[host],
+               delivery_mode="bmc_helix_v2", endpoint_url="https://" + host + "/events-service/api/v2.0/events"))
+    inventory = digest({k: payload[k] for k in ("routes", "allowed_domains", "reviewed_suffixes")})
+    expected = {k: payload[k] for k in (
+        "vpc_id", "firewall_arn", "attached_policy_arn", "rule_group_arn", "rule_order", "target_types",
+        "allowed_domains", "reviewed_suffixes", "stateful_default_actions", "stream_exception_policy",
+        "endpoint_ids_by_az", "firewall_subnet_ids_by_az", "protected_private_subnets")}
+    expected.update(home_net_cidrs=sorted(v["cidr_block"] for v in private.values()),
+                    stateless_default_actions=["aws:forward_to_sfe"], stateless_fragment_default_actions=["aws:forward_to_sfe"],
+                    rule_group_references=[dict(arn=payload["rule_group_arn"], priority=10)], firewall_status="READY",
+                    endpoint_status_by_az={az: "READY" for az in payload["endpoint_ids_by_az"]},
+                    route_paths_by_private_subnet=paths, domain_inventory_sha256=inventory)
+    _sec_exact(details, dict(expected, helix_route_id=route, adapter_function_document=details["adapter_function_document"],
+                            network_identity_document=details["network_identity_document"]))
+    _sec_exact(network["security_group_rules"], [dict(direction="egress", protocol="tcp", from_port=443, to_port=443,
+                                                   cidr_ipv4="0.0.0.0/0", security_group_id=network["security_group_ids"][0])])
+    return fields
+
+
+def _notification_source_input(eid, data, details, fields, inventory, scope, selection, context, review, now, docs):
+    payload = data["payload"]
+    routes = inventory["notification_routes"]
+    hashes = {context["evidence_catalog"][ref]["sha256"] for ref in data["evidence_refs"]}
+    if eid in ("E136", "E137"):
+        platform = eid == "E136"
+        names = ["log_group_arn"] if platform else ["lambda_log_group_arn", "api_access_log_group_arn"]
+        _sec_shape(details, "owner_root resource_configuration_sha256 " + " ".join(names))
+        require(details["owner_root"] == ("platform" if platform else "serverless-api")
+                and _sec_hash(details["resource_configuration_sha256"]) in hashes
+                and sorted(details[name] for name in names) == payload["log_group_arns"], "log-owner")
+        return payload
+    config = inventory["roots"]["observability"]["configuration_projection"]
+    if eid == "E065":
+        _sec_shape(details, "notification_routes log_group_arns alarm_topic_arn topic_key_arn configuration_sha256")
+        _sec_exact(_subset(details, "notification_routes log_group_arns alarm_topic_arn"), payload)
+        topic = payload["alarm_topic_arn"]
+        require(payload["notification_routes"] == routes and _sec_hash(details["configuration_sha256"]) in hashes
+                and (topic is not None) == ("sns" in routes) == (details["topic_key_arn"] is not None), "alarm-topic")
+        if topic is not None:
+            require(topic == "arn:aws:sns:ca-central-1:" + scope["account_id"] + ":" +
+                    config["alarm_topic_design"]["topic_name"], "alarm-topic-owner")
+        return payload
+    if eid == "E067":
+        _sec_shape(details, "signal_id metric_alarm composite_alarm suppressor_alarm configuration_sha256 "
+                   "notification_routes expected_sns_topic_arn")
+        design = config["observability_signal_design"]
+        prefix = "arn:aws:cloudwatch:ca-central-1:" + scope["account_id"] + ":alarm:"
+        metric, composite, suppressor = (details[k + "_alarm"] for k in ("metric", "composite", "suppressor"))
+        signal = "cloudwatch.composite.primary"
+        require(details["signal_id"] == signal and details["notification_routes"] == routes
+                and details["configuration_sha256"] == design["configuration_sha256"]
+                and design["configuration_sha256"] in hashes, "notification-config")
+        target = details["expected_sns_topic_arn"]
+        require((target is not None) == ("sns" in routes), "signal-actions")
+        actions = [] if target is None else [target]
+        name = design["name"]
+        _sec_exact(metric, dict(_subset(design, "name namespace metric_name dimensions threshold"),
+                   arn=prefix + name, period=60, evaluation_periods=3, comparison_operator="GreaterThanThreshold",
+                   statistic="Sum", treat_missing_data="missing", actions_enabled=False))
+        _sec_shape(suppressor, "arn name owner_receipt_sha256")
+        require(suppressor["arn"] == prefix + suppressor["name"] == design["suppressor_arn"]
+                and _sec_hash(suppressor["owner_receipt_sha256"]) in hashes
+                and suppressor["name"] not in (name, name + "-composite"), "signal-suppressor")
+        _sec_exact(composite, dict(name=name + "-composite", arn=prefix + name + "-composite",
+                   alarm_rule="ALARM(" + metric["arn"] + ")", actions_enabled=False, alarm_actions=actions,
+                   ok_actions=actions, insufficient_data_actions=[], actions_suppressor=suppressor["arn"],
+                   actions_suppressor_wait_period=60, actions_suppressor_extension_period=60))
+        _sec_exact(payload, dict(signal_ids=[signal], composite_alarm_arns=[composite["arn"]]))
+        return payload
+    require(selection["optional"]["bmc_helix"] is True and "eventbridge" in routes, "helix-selection")
+    used = set()
+
+    def body(name, kind, owner):
+        key = details[name + "_document"]
+        document = docs[key]
+        require(document["kind"] == kind and document["owner_root"] == owner, "transport-document")
+        used.add(key)
+        return document["body"]
+
+    adapter = config["event_integration_adapter"]["helix"]
+    if eid == "E140":
+        value = _helix_egress(data, selection, context, review, now, fields, details, body)
+        require(used == docs.keys() and value["allowed_hosts"] == [adapter["destination_host"]], "helix-host")
+        return value
+    transport = body("transport_inventory", "helix-transport-inventory-v1", "ops-automation")
+    require(transport["archive_replay_authorized"] is False, "helix-replay")
+    _sec_exact(_subset(details, " ".join(payload)), payload)
+    if eid == "E138":
+        _sec_shape(details, " ".join(payload) + " bus_document archive_document transport_dlq_document "
+                   "failure_topic_document transport_inventory_document")
+        bus = body("bus", "event-bus-v1", "ops-automation")
+        archive = body("archive", "event-archive-v1", "ops-automation")
+        dlq = body("transport_dlq", "sqs-queue-v1", "ops-automation")
+        fault = body("failure_topic", "sns-topic-v1", "ops-automation")
+        require(all(item["kms_key_arn"] == payload["ops_key_arn"] for item in (bus, archive, dlq, fault))
+                and bus["event_bus_arn"] == archive["source_bus_arn"] == payload["event_bus_arn"]
+                and bus["archive_arns"] == [archive["archive_arn"]] and archive["state"] == "ENABLED"
+                and dlq["queue_arn"] == payload["transport_dlq_arn"] and fault["topic_arn"] == payload["failure_topic_arn"]
+                and fault["topic_arn"] == adapter["alarm_topic_arn"]
+                and not transport["queue_consumers_by_arn"][dlq["queue_arn"]]
+                and not transport["sns_subscriptions_by_topic_arn"][fault["topic_arn"]]
+                and dlq["queue_arn"] not in transport["pipe_sources_by_arn"].values(), "helix-transport")
+    else:
+        _sec_shape(details, " ".join(payload) + " events_queue_document processing_dlq_document table_document "
+                   "log_group_document function_document mapping_document forwarder_role_document mutation_secret_document "
+                   "readback_secret_document forward_rule_document dispatch_rule_document transport_inventory_document")
+        function = body("function", "helix-function-v1", "observability")
+        mapping = body("mapping", "helix-mapping-v1", "observability")
+        queue = body("events_queue", "sqs-queue-v1", "observability")
+        dlq = body("processing_dlq", "sqs-queue-v1", "observability")
+        table = body("table", "dynamodb-table-v1", "observability")
+        logs = body("log_group", "logs-group-v1", "observability")
+        role = body("forwarder_role", "iam-effective-v1", "observability")
+        require(function["function_arn"] == payload["function_arn"] and function["runtime"] == "python3.13"
+                and function["architecture"] == "arm64" and function["timeout"] == 30 and function["artifact_version"]
+                and function["execution_role_arn"] == role["role_arn"] and function["log_group_arn"] == logs["log_group_arn"]
+                and table["table_arn"] == payload["dedupe_table_arn"] and table["ttl_attribute"] == "expires_at"
+                and table["kms_key_arn"] == adapter["table_kms_key_arn"] and logs["kms_key_arn"] == adapter["log_kms_key_arn"]
+                and queue["queue_arn"] == payload["events_queue_arn"] and dlq["queue_arn"] == payload["processing_dlq_arn"]
+                and queue["queue_arn"] != dlq["queue_arn"] and queue["kms_key_arn"] == dlq["kms_key_arn"] ==
+                payload["queue_kms_key_arn"] == adapter["queue_kms_key_arn"]
+                and queue["visibility_timeout_seconds"] == 180 and queue["message_retention_seconds"] == 345600
+                and queue["receive_wait_time_seconds"] == 20 and dlq["message_retention_seconds"] == 1209600
+                and queue["redrive_policy"]["deadLetterTargetArn"] == dlq["queue_arn"], "helix-queue")
+        _sec_exact(mapping, dict(uuid=mapping["uuid"], event_source_arn=queue["queue_arn"], function_arn=function["function_arn"],
+                   state="Disabled", batch_size=10, maximum_batching_window_in_seconds=5,
+                   function_response_types=["ReportBatchItemFailures"], maximum_concurrency=2))
+        require(mapping["uuid"] and transport["queue_consumers_by_arn"][queue["queue_arn"]] == [mapping["uuid"]]
+                and transport["redrive_sources_by_queue_arn"][dlq["queue_arn"]] == [queue["queue_arn"]], "helix-consumer")
+        secrets = []
+        for lane in ("mutation", "readback"):
+            secret = body(lane + "_secret", "helix-secret-metadata-v1", "observability")
+            require("AWSCURRENT" in secret["version_stages"] and secret["current_version_id"]
+                    and _sec_hash(secret["permission_receipt_sha256"]) in hashes, "helix-credential")
+            secrets.append(secret)
+        require(secrets[0]["secret_arn"] != secrets[1]["secret_arn"]
+                and secrets[0]["credential_purpose"] != secrets[1]["credential_purpose"]
+                and secrets[0]["tenant_identity_sha256"] == secrets[1]["tenant_identity_sha256"], "helix-separation")
+        for lane in ("forward", "dispatch"):
+            rule = body(lane + "_rule", "helix-rule-v1", "ops-automation")
+            target, = rule["targets"].values()
+            _sec_shape(target, "id arn role_arn dead_letter_arn retry_policy input input_path input_transformer")
+            require(rule["state"] == "DISABLED" and target["id"] == ("helix-bus" if lane == "forward" else "helix-queue")
+                    and target["input"] is target["input_path"] is target["input_transformer"] is None
+                    and target["retry_policy"] == dict(maximum_event_age_in_seconds=86400, maximum_retry_attempts=185)
+                    and transport["rule_targets_by_arn"][rule["rule_arn"]] == rule["targets"], "helix-target")
+    require(used == docs.keys(), "unused-transport-document")
+    return payload
 
 
 def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
@@ -3245,7 +3813,17 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
         require("mwaa_owner_observation" not in docs, "unexpected-owner-observation")
     if envelope is None or snapshot is None or docs is None or root not in context["state_registry"]:
         return missing
+    current = raw["schema_version"] == 2
+    if eid in _NOTIFICATION_ROWS and not current:
+        return _profile_blocked("notification-profile-required")
+    key_proof = current and eid in ("E033", "E035")
+    transport = eid in ("E138", "E139", "E140")
+    extra = "key_consumer_readback" if key_proof else "transport_readback" if transport else None
     allowed = _DEPENDENCY_DOCS | ({"mwaa_owner_observation"} if eid == "E071" else set())
+    if extra:
+        allowed = allowed | {extra + "_bytes", extra + "_raw_sha256"}
+        if set(docs) != allowed:
+            return _profile_blocked("notification-readback-required")
     require(type(docs) is dict and set(docs) <= allowed, "dependency-documents")
     if eid == "E071" and docs.get("mwaa_owner_observation") is None:
         return _profile_blocked("mwaa-owner-receipt-missing")
@@ -3297,7 +3875,35 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
     if eid in ("E120", "E132"):
         expected["origin_binding"] = incoming["origin_binding"]
     require(digest(incoming) == digest(expected), "dependency-consumer")
-    if eid in LEGACY_SOURCE_REGISTER:
+    anchors, proofs = {}, {}
+    if current and (eid in _NOTIFICATION_ROWS or eid in ("E033", "E034", "E035", "E036", "E066")):
+        inventory = _strict(observation["notification_inventory_bytes"], 4_000_000)
+        if eid in _NOTIFICATION_ROWS or extra:
+            anchors.update(_subset(bound, "notification_inventory_sha256 notification_inventory_raw_sha256"))
+        expected_anchor = "E100" if destination == "observability" else "E101"
+        require(observation["edge_id"] == expected_anchor, "notification-anchor")
+        if root in inventory["roots"]:
+            owner = inventory["roots"][root]
+            require(owner["source_commit"] == data["source_commit"] and owner["source_tree"] == data["source_tree"]
+                    and digest(owner["producer_state_identity"]) == digest(data["state_identity"]), "notification-owner")
+        if eid in ("E034", "E036"):
+            require(("ops_helix_bus_forward" in payload["roles"]) == selection["optional"]["bmc_helix"],
+                    "helix-role-selection")
+        if eid == "E066":
+            ops = inventory["roots"]["ops-automation"]["configuration_projection"]["operations_design"]
+            require(all(ops[k] is not None for k in ("events", "tables", "policy_store", "readback_workflow")),
+                    "operations-dependencies")
+        if extra:
+            info = _lake_document(docs, extra)
+            proofs, refs = _notification_documents(eid, info, data, bound, scope, now, context, inventory)
+            anchors.update({extra + "_raw_sha256": docs[extra + "_raw_sha256"], extra + "_sha256": digest(info),
+                            "document_evidence_refs": refs})
+            if key_proof and not _notification_keys(info, proofs, data, inventory, scope):
+                return _profile_blocked("notification-effective-key-authority-required")
+    if eid in _NOTIFICATION_ROWS:
+        value = _notification_source_input(eid, data, details, fields, inventory, scope, selection, context,
+                                           observation, now, proofs)
+    elif eid in LEGACY_SOURCE_REGISTER:
         value = _legacy_source_input(eid, data, details, scope, selection, compiled, now)
     else:
         value = _typed_input(eid, payload, details, scope, incoming.get("origin_binding"), compiled, selection, raw)
@@ -3308,7 +3914,7 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
                     profile_binding_sha256=bound["profile_binding_sha256"], consumer_commit=bound["consumer_commit"],
                     consumer_tree=bound["consumer_tree"], snapshot_raw_sha256=hashlib.sha256(snapshot).hexdigest(),
                     input_name=target, input_sha256=digest(incoming), consumer_input_raw_sha256=docs["consumer_input_raw_sha256"],
-                    source_readback_raw_sha256=docs["source_readback_raw_sha256"], details_sha256=digest(details))
+                    source_readback_raw_sha256=docs["source_readback_raw_sha256"], details_sha256=digest(details), **anchors)
     if eid == "E071":
         try:
             if not _mwaa_owner(data, docs["mwaa_owner_observation"], observation, identity, context, now):
@@ -3316,7 +3922,7 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
         except Exception:
             return _profile_blocked("mwaa-owner-receipt-invalid")
     return dict(status="COMPARED", identity=identity, data=data, value=value, details=details,
-                origin=incoming.get("origin_binding"), observation=observation)
+                origin=incoming.get("origin_binding"), observation=observation, proofs=proofs)
 
 
 def _source_records(eid, members, leaves, context, scope, now):
@@ -3328,13 +3934,24 @@ def _source_records(eid, members, leaves, context, scope, now):
         bindings.append(dict(_subset(entry["identity"], "source_commit source_tree state_identity payload_sha256 input_sha256"),
                              edge_id=key, approval_ref=entry["data"]["approval_ref"]))
     identity = dict(identity, prerequisite_bindings_sha256=digest(bindings) if bindings else None)
-    subject = dict(kind="dependent-source-input-offline-v1", edge_id=eid, scope=scope,
+    kind = "dependent-source-input-offline-v1"
+    if "key_consumer_readback_sha256" in identity:
+        kind = "dependent-key-consumer-offline-v1"
+    elif eid in _NOTIFICATION_ROWS:
+        kind = "dependent-source-input-offline-v2"
+    subject = dict(kind=kind, edge_id=eid, scope=scope,
                    **_subset(data, "interface_id interface_version producer consumer"), **identity)
     if not _storage_records(data, leaf["observation"], context, subject, now):
         return _profile_blocked("dependency-record-missing")
     evidence = [context["evidence_catalog"][r]["sha256"] for r in data["evidence_refs"]]
     hashes = {identity[k] for k in ("snapshot_raw_sha256", "consumer_input_raw_sha256", "source_readback_raw_sha256")}
     require(len(hashes) == 3 and len(set(evidence)) == len(evidence), "dependency-reused-evidence")
+    for field in ("key_consumer_readback_raw_sha256", "transport_readback_raw_sha256"):
+        if field in identity:
+            hashes.add(identity[field])
+            require(len(hashes) == 4 and not hashes.intersection(
+                context["evidence_catalog"][ref]["sha256"] for ref in identity["document_evidence_refs"]),
+                "notification-evidence-reuse")
     if not hashes <= set(evidence):
         return _profile_blocked("dependency-evidence-missing")
     result = dict(status="READY_OFFLINE", activation_permitted=False, edge=eid, **identity)
@@ -3351,6 +3968,45 @@ def _source_consistency(leaves, scope):
         root = data["producer"]["root"]
         generation = digest(_subset(data, "source_commit source_tree state_identity"))
         require(origins.setdefault(root, generation) == generation, "dependency-group-generation")
+    if "E065" in values:
+        telemetry = values["E065"]
+        logs = [arn for k in ("E136", "E137") if k in values for arn in values[k]["log_group_arns"]]
+        require(logs and len(set(logs)) == len(logs) and sorted(logs) == telemetry["log_group_arns"], "telemetry-union")
+        if "sns" in telemetry["notification_routes"]:
+            require(leaves["E065"]["details"]["topic_key_arn"] == values["E033"]["keys"]["ops"]["key_arn"],
+                    "telemetry-key")
+        if "E067" in values:
+            require(leaves["E067"]["details"]["expected_sns_topic_arn"] == telemetry["alarm_topic_arn"], "signal-topic")
+    if "E138" in values:
+        bus = values["E138"]
+        require(bus["ops_key_arn"] == values["E035"]["keys"]["ops"]["key_arn"], "helix-bus-key")
+        if "E066" in values:
+            require(bus["event_bus_arn"] == values["E066"]["event_bus_arn"], "helix-bus")
+        if "E065" in values:
+            require(bus["failure_topic_arn"] != values["E065"]["alarm_topic_arn"], "helix-feedback")
+    if "E139" in values:
+        queue, alarm = values["E139"], values["E067"]
+        require(len({queue["events_queue_arn"], queue["processing_dlq_arn"], bus["transport_dlq_arn"]}) == 3
+                and queue["queue_kms_key_arn"] == bus["ops_key_arn"] == values["E033"]["keys"]["ops"]["key_arn"],
+                "helix-queues")
+        leaf = leaves["E139"]
+        def proof(edge, field):
+            entry = leaves[edge]
+            return entry["proofs"][entry["details"][field + "_document"]]
+        _sec_exact(proof("E138", "transport_inventory"), proof("E139", "transport_inventory"))
+        _sec_exact(proof("E140", "adapter_function"), proof("E139", "function"))
+        for lane in ("forward", "dispatch"):
+            rule = proof("E139", lane + "_rule")["body"]
+            target, = rule["targets"].values()
+            default = "arn:aws:events:ca-central-1:" + scope["account_id"] + ":event-bus/default"
+            _sec_exact(rule["event_pattern"], {"source": ["aws.cloudwatch"], "detail-type": ["CloudWatch Alarm State Change"],
+                       "account": [scope["account_id"]], "region": [scope["region"]], "resources": alarm["composite_alarm_arns"],
+                       "detail": {"state": {"value": ["ALARM", "OK", "INSUFFICIENT_DATA"]}}})
+            require(rule["event_bus_arn"] == (default if lane == "forward" else bus["event_bus_arn"])
+                    and target["dead_letter_arn"] == bus["transport_dlq_arn"]
+                    and target["arn"] == (bus["event_bus_arn"] if lane == "forward" else queue["events_queue_arn"])
+                    and target["role_arn"] == (values["E036"]["roles"]["ops_helix_bus_forward"] if lane == "forward" else None),
+                    "helix-dispatch")
     for capacity, network, compute in (("E121", "E011", "E125"), ("E122", "E013", "E126"), ("E123", "E014", "E127")):
         if capacity not in values:
             continue
@@ -3443,7 +4099,7 @@ def _dependent_source_edge(requested, envelopes, snapshots, documents, observati
             require(type(docs) is dict, "dependency-observation")
             docs = dict(docs)
             if "prerequisites" in docs:
-                require(eid in _SOURCE_GROUPS, "unexpected-prerequisites")
+                require(eid in _SOURCE_GROUPS or eid in ("E065", "E067", "E138", "E139"), "unexpected-prerequisites")
                 group = docs.pop("prerequisites")
                 allowed = _source_companions(eid, raw) - requested
                 require(type(group) is dict and len(group) <= 8 and set(group) <= allowed
@@ -3762,7 +4418,7 @@ def _bind_bundle(scope, roots, obs, now):
         generation = _subset(data, "source_commit source_tree state_identity")
         require(digest(generations.setdefault(producer, generation)) == digest(generation), "bundle-source-drift")
         reserve(eid, _storage_refs(data))
-        if eid == "E118":
+        if eid in ("E118", "E140"):
             for route in data["payload"]["routes"].values():
                 for domain in route["domains"].values():
                     reserve("domain-review", [domain["evidence_ref"]])
@@ -3773,7 +4429,15 @@ def _bind_bundle(scope, roots, obs, now):
         return dict(generation, **hashes, **_subset(data, "interface_id interface_version producer consumer payload_sha256 approval_ref"),
                     evidence_refs=sorted(data["evidence_refs"]))
 
+    profile_identities = {}
+
     def profile_input(review):
+        require(set(review) == _profile_inputs_for_version(review), "bundle-profile-shape")
+        if "notification_inventory_bytes" in review:
+            identity = digest(_raw_identity({key: review[key] for key in (
+                "profile_bytes", "profile_approval_ref", "profile_evidence_refs",
+                "notification_inventory_bytes", "notification_inventory_raw_sha256")}))
+            require(profile_identities.setdefault("v2", identity) == identity, "bundle-profile-repeat")
         require((review["consumer_commit"], review["consumer_tree"]) == (commit, tree), "bundle-consumer")
         reserve(("profile", hashlib.sha256(review["profile_bytes"]).hexdigest()),
                 _storage_refs(dict(approval_ref=review["profile_approval_ref"],
@@ -3818,7 +4482,10 @@ def _bind_bundle(scope, roots, obs, now):
         require(extras.keys() == cross, "bundle-closure")
         for key, extra in extras.items():
             more = extra.get("profile_observation", review)
-            require(more["edge_id"] == _SOURCE_SELECTION.get(key, more["edge_id"]), "bundle-prerequisite-anchor")
+            anchor = _SOURCE_SELECTION.get(key, more["edge_id"])
+            if "notification_inventory_bytes" in review and key in ("E033", "E034", "E035", "E036", "E066"):
+                anchor = "E100" if key in ("E033", "E034") else "E101"
+            require(more["edge_id"] == anchor, "bundle-prerequisite-anchor")
         results = bind_root(root, phases, scope, envelopes, {}, context_bytes=raw, context_digest=anchor, now=now,
                             producer_snapshots=snapshots, profile_observation=review if incoming - SELECTION_EDGES else None,
                             **kwargs)
@@ -3861,6 +4528,8 @@ def _bind_bundle(scope, roots, obs, now):
             if values:
                 projections[eid] = values
                 identity["projection_sha256"] = {k: digest(v) for k, v in values.items()}
+            if eid in ("E138", "E139", "E140"):
+                identity["document_evidence_refs"] = result["document_evidence_refs"]
             if eid == "E135":
                 comparisons[eid] = result["input_value"]
                 identity["comparison_sha256"] = digest(comparisons[eid])
@@ -3882,6 +4551,7 @@ def bind_handoff_bundle(*, expected_scope, root_phases, observation, now):
 # Security comparison consumes independently acquired, nonsecret metadata only.
 # A reviewed host supplies the anchors. No result here admits a runtime action.
 _SECURITY_SERVICES = {
+    "ops_helix_bus_forward": ["events.amazonaws.com"],
     "config_recorder": ["config.amazonaws.com"],
     "msk_connect": ["kafkaconnect.amazonaws.com"],
     "flink_application": ["kinesisanalytics.amazonaws.com"],
@@ -3945,7 +4615,9 @@ def _sec_service(scope, purpose, role, source, current):
     resource = meta["resource_name"]
     base = "ca-central-1:" + account + ":"
     conditions = {"StringEquals": {"aws:SourceAccount": account}}
-    if purpose in ("emr_serverless", "config_recorder", "glue_data_quality"):
+    if purpose == "ops_helix_bus_forward":
+        require(resource == project + "-dev-rule-helix-forward", "helix-role-source")
+    elif purpose in ("emr_serverless", "config_recorder", "glue_data_quality"):
         require(resource is None, "security-resource")
     else:
         require(re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]{0,63}", resource), "security-resource")
@@ -3959,6 +4631,7 @@ def _sec_service(scope, purpose, role, source, current):
                             for a in arns[1:]), "security-glue")
         else:
             pattern = {
+                "ops_helix_bus_forward": f"events:{base}rule/{project}-dev-rule-helix-forward",
                 "config_recorder": f"config:{base}*",
                 "msk_connect": f"kafkaconnect:{base}connector/{resource}/*",
                 "flink_application": f"kinesisanalytics:{base}application/{resource}",
@@ -3984,6 +4657,10 @@ def _sec_service(scope, purpose, role, source, current):
         _sec_exact(permissions, dict(role_arn=role, policy_sha256=None, config_inventory_policy_arn=arn))
     else:
         sha = _sec_hash(permissions["policy_sha256"])
+        if purpose == "ops_helix_bus_forward":
+            policy = dict(Version="2012-10-17", Statement=[dict(Sid="PutHelixEvents", Effect="Allow",
+                          Action=["events:PutEvents"], Resource=[f"arn:aws:events:{base}event-bus/{project}-dev-eventbus-ops"])])
+            require(sha == digest(policy), "helix-forward-only")
         _sec_exact(permissions, dict(role_arn=role, policy_sha256=sha, config_inventory_policy_arn=None))
         inline[project + "-dev-policy-" + purpose.replace("_", "-") + "-runtime"] = sha
     _sec_exact(current, dict(role_name=name, role_arn=role, trust=trust, managed=managed, inline=inline,
@@ -4373,8 +5050,311 @@ def bind_security_runtime(*, expected_scope, root_phases, observation, now, secu
         docs, result = _sec_records(context, bundle, now, doc, security_observation_sha256,
                                     approval_ref, evidence_refs, generations)
         seen = set()
+        if "ops_helix_bus_forward" in doc["identity_readbacks"]:
+            require(selection["optional"]["bmc_helix"] is True and "E036" in payloads, "helix-unselected")
         _sec_identities(payloads, docs, doc["identity_readbacks"], expected_scope, context, seen)
         _sec_credentials(expected_scope, selection, bundle, payloads, docs, doc["credential_readbacks"], now, seen)
-        return dict(result, status="SECURITY_BOUND_OFFLINE", activation_permitted=False)
+        return dict(result, status="SECURITY_BOUND_OFFLINE", activation_permitted=False,
+                    reserved_refs=sorted(_storage_refs(dict(approval_ref=approval_ref, evidence_refs=evidence_refs))))
     except Exception:
         return _profile_blocked("security-comparison-refused")
+
+
+def _elastic_mapping(scope, mapping, stream, namespace, population, evidence):
+    _sec_shape(mapping, "schema_version kind scope lake_binding_sha256 package_version source_schema_version "
+               "source_population_document field_caps_document pipeline_document mapping_samples coverage_review_document "
+               "management_feature_field management_feature_value recipient_field recipient_fallback_field")
+    require(mapping["scope"] == scope and type(mapping["schema_version"]) is int and mapping["schema_version"] == 1
+            and mapping["kind"] == "elastic-cloudtrail-mapping-observation-v1"
+            and mapping["package_version"] == "2.10.1" and mapping["source_schema_version"] == "1.1.0",
+            "elastic-mapping-version")
+    fields = dict(management_feature_field="ocsf.metadata.product.feature.name", management_feature_value="Management",
+                  recipient_field="cloud.account.id", recipient_fallback_field="ocsf.unmapped.recipientAccountId")
+    _sec_exact(_subset(mapping, " ".join(fields)), fields)
+    _sec_exact(mapping["source_population_document"], population)
+    caps = mapping["field_caps_document"]
+    require(digest(caps) == stream["field_caps_sha256"], "elastic-field-caps")
+    for field in ("data_stream.dataset", "data_stream.namespace", "ocsf.metadata.product.name",
+                  "ocsf.metadata.product.vendor_name", "ocsf.class_uid", "event.kind", "cloud.region",
+                  "ocsf.actor.user.type", "ocsf.api.operation", "ocsf.api.service.name",
+                  fields["management_feature_field"], fields["recipient_field"]):
+        require(caps[field]["searchable"] is True, "elastic-unsearchable")
+    samples = mapping["mapping_samples"]
+    require(type(samples) is list and 0 < len(samples) <= 256, "elastic-samples")
+    ids, events, classes, negatives, branches = set(), set(), set(), set(), set()
+    for sample in samples:
+        _sec_shape(sample, "sample_id source_record_document indexed_record_document source_identity normalized_identity")
+        src, indexed = sample["source_identity"], sample["normalized_identity"]
+        _sec_shape(src, "event_id recipient_account_id actor_account_id actor_type event_category event_name "
+                   "event_source aws_region source_class")
+        _sec_shape(indexed, "event_id cloud_account_id unmapped_recipient_account_id actor_account_id actor_type "
+                   "product_name product_vendor management_feature operation service_name region class_uid event_kind dataset namespace")
+        require(sample["sample_id"] and sample["sample_id"] not in ids and src["event_id"]
+                and src["event_id"] not in events and indexed["event_id"] == src["event_id"], "elastic-correlation")
+        ids.add(sample["sample_id"])
+        events.add(src["event_id"])
+        for name, identity in (("source_record_document", src), ("indexed_record_document", indexed)):
+            record = sample[name]
+            require(digest(record) in evidence, "elastic-sample-evidence")
+            _sec_exact(record["identity"], identity)
+        require(indexed["dataset"] == "amazon_security_lake.event" and indexed["namespace"] == namespace
+                and indexed["product_name"] == "CloudTrail" and indexed["product_vendor"] == "AWS",
+                "elastic-stream")
+        for key, other in (("actor_type", "actor_type"), ("actor_account_id", "actor_account_id"),
+                           ("event_category", "management_feature"), ("event_name", "operation"),
+                           ("event_source", "service_name"), ("aws_region", "region"), ("source_class", "class_uid")):
+            require(src[key] == indexed[other], "elastic-source-mapping")
+        primary, fallback = indexed["cloud_account_id"], indexed["unmapped_recipient_account_id"]
+        recipient = src["recipient_account_id"]
+        require(re.fullmatch("[0-9]{12}", recipient) and (primary or fallback) == recipient
+                and primary in (None, recipient) and fallback in (None, recipient), "elastic-recipient")
+        require(src["source_class"] in ("6003", "3001", "3002"), "elastic-class")
+        excluded = {k for k, value in {
+            "account": recipient != scope["account_id"], "region": indexed["region"] != scope["region"],
+            "category": indexed["management_feature"] != "Management", "pipeline": indexed["event_kind"] == "pipeline_error",
+            "operation": not indexed["operation"], "login": indexed["operation"] == "ConsoleLogin",
+            "actor": indexed["actor_type"] != "Root"}.items() if value}
+        if excluded:
+            if len(excluded) == 1:
+                negatives.update(excluded)
+            continue
+        classes.add(indexed["class_uid"])
+        branches.add("primary" if primary else "fallback")
+        if src["actor_account_id"] and src["actor_account_id"] != recipient:
+            branches.add("cross-account")
+    require(classes == {"6003", "3001", "3002"} and len(negatives) == 7
+            and {"primary", "cross-account"} <= branches, "elastic-coverage")
+    review = mapping["coverage_review_document"]
+    require(digest(review) in evidence and review["population_sha256"] == digest(population)
+            and review["samples_sha256"] == digest(samples) and review["coverage_basis"]
+            and review["recipient_branches"] == sorted(branches - {"cross-account"}), "elastic-review")
+    if "fallback" in branches:
+        require(caps[fields["recipient_fallback_field"]]["searchable"] is True, "elastic-fallback")
+    else:
+        require(_sec_hash(review["complete_primary_mapping_sha256"]) in evidence, "elastic-primary-coverage")
+    return dict(fields, source_schema_version="1.1.0", normalized_samples_sha256=digest(samples),
+                coverage_review_sha256=digest(review))
+
+
+def _elastic_rules(rules, scope, stream, namespace, evidence):
+    prefix = scope["project"] + "-dev"
+    account, region = scope["account_id"], scope["region"]
+    common = " and ".join(['data_stream.dataset:"amazon_security_lake.event"', f'data_stream.namespace:"{namespace}"',
+                           'ocsf.metadata.product.name:"CloudTrail"', 'ocsf.metadata.product.vendor_name:"AWS"',
+                           'ocsf.metadata.product.feature.name:"Management"', 'not event.kind:"pipeline_error"',
+                           f'cloud.region:"{region}"', f'(cloud.account.id:"{account}" or (not cloud.account.id:* '
+                           f'and ocsf.unmapped.recipientAccountId:"{account}"))'])
+    clauses = {
+        "root_usage": ("AWS root user activity", 'ocsf.class_uid:("6003" or "3001" or "3002") and '
+                       'ocsf.actor.user.type:"Root" and ocsf.api.operation:* and not ocsf.api.operation:"ConsoleLogin"'),
+        "trail_tamper": ("CloudTrail logging stopped or deleted", 'ocsf.class_uid:"6003" and '
+                         'ocsf.api.service.name:"cloudtrail.amazonaws.com" and '
+                         'ocsf.api.operation:("StopLogging" or "DeleteTrail" or "UpdateTrail")'),
+        "kms_deletion": ("KMS key scheduled for deletion", 'ocsf.class_uid:"6003" and '
+                         'ocsf.api.service.name:"kms.amazonaws.com" and ocsf.api.operation:"ScheduleKeyDeletion"')}
+    _sec_shape(rules, " ".join(clauses))
+    ids = set()
+    for key, (name, clause) in clauses.items():
+        rule = rules[key]
+        owner = _sec_hash(rule["rule_owner_sha256"])
+        require(owner in evidence and rule["rule_id"] and rule["rule_id"] not in ids, "elastic-owner")
+        ids.add(rule["rule_id"])
+        critical = key == "trail_tamper"
+        _sec_exact(rule, dict(rule_id=rule["rule_id"], rule_owner_sha256=owner, index=[stream], language="kuery",
+            query_sha256=hashlib.sha256((common + " and " + clause).encode()).hexdigest(), enabled=False,
+            interval="5m", **{"from": "now-15m"}, max_signals=100, severity="critical" if critical else "high",
+            risk_score=99 if critical else 73, type="query", to="now", name=f"{name} ({prefix})",
+            description=f"Security Lake OCSF CloudTrail detection for {prefix} (Terraform managed).",
+            author=[scope["project"] + " platform team"],
+            tags=sorted({scope["project"], "dev", "cloudtrail", "security-lake", "ocsf"})))
+
+
+@_boundary
+def bind_elastic_detection(*, expected_scope, root_phases, observation, now, detection_bytes, mapping_bytes,
+                           approval_ref, evidence_refs):
+    """Rebind E113. Installed package, mapping and rules have a distinct owner review."""
+    _bundle_limit(observation, 64_000_000 - len(detection_bytes) - len(mapping_bytes))
+    bundle = bind_handoff_bundle(expected_scope=expected_scope, root_phases=root_phases, observation=observation, now=now)
+    require(bundle["status"] == "BUNDLE_BOUND_OFFLINE" and bundle["edges"]["E113"]["status"] == "READY_OFFLINE",
+            "elastic-transport")
+    _, context = _anchored(observation["context_bytes"], observation["context_digest"])
+    section = observation["roots"]["external-services"]
+    lake = _strict(section["envelopes"]["E113"], 4_000_000)["payload"]["lake"]
+    subscriber = lake["subscriber"]
+    inputs = _lake_document(section["security_observations"]["E113"], "consumer_input")["elastic.security_lake"]
+    doc, mapping = (_strict(raw, 4_000_000) for raw in (detection_bytes, mapping_bytes))
+    identity = _subset(bundle, "scope consumer_commit consumer_tree selection_payload_sha256 profile_binding_sha256")
+    identity["lake_binding_sha256"] = digest(bundle["edges"]["E113"])
+    _sec_shape(doc, " ".join(identity) + " tenant package transport stream mapping rule_set")
+    _sec_exact(_subset(doc, " ".join(identity)), identity)
+    require(mapping["lake_binding_sha256"] == identity["lake_binding_sha256"], "elastic-lake")
+    subject = dict(identity, kind="elastic-security-detection-offline-v1",
+                   mapping_raw_sha256=hashlib.sha256(mapping_bytes).hexdigest(), mapping_sha256=digest(mapping),
+                   detection_raw_sha256=hashlib.sha256(detection_bytes).hexdigest(), detection_sha256=digest(doc))
+    require(type(evidence_refs) is list and _storage_refs(dict(approval_ref=approval_ref,
+            evidence_refs=evidence_refs)).isdisjoint(bundle["reserved_refs"]), "elastic-references")
+    approval = context["approvals"][approval_ref]
+    require(approval["status"] == "APPROVED", "elastic-approval")
+    evidence = set()
+    for ref in evidence_refs:
+        record = context["evidence_catalog"][ref]
+        require(record["class"] == "OFFLINE" and record["status"] == "VERIFIED"
+                and record["sha256"] not in evidence, "elastic-evidence")
+        evidence.add(record["sha256"])
+    for record in [approval, *(context["evidence_catalog"][k] for k in evidence_refs)]:
+        require(instant(record["expires_at"]) > now and record["scope"] == expected_scope, "elastic-expiry")
+        _sec_exact(record["subject"], subject)
+    tenant, package, transport, stream = (doc[k] for k in ("tenant", "package", "transport", "stream"))
+    _sec_shape(tenant, "deployment_id origin space_id")
+    require(all(tenant.values()) and re.fullmatch(r"https://[a-z0-9.-]+", tenant["origin"]), "elastic-tenant")
+    _sec_shape(package, "name version installed_package_sha256 default_pipeline_sha256 template_sha256")
+    require(package["name"] == "amazon_security_lake" and package["version"] == "2.10.1"
+            and digest(mapping["pipeline_document"]) == package["default_pipeline_sha256"], "elastic-package")
+    prefix = expected_scope["project"] + "-dev"
+    namespace = prefix.replace("-", "_")
+    _sec_shape(stream, "name index_template_name default_pipeline field_caps_sha256")
+    require(stream["name"] == "logs-amazon_security_lake.event-" + namespace
+            and stream["index_template_name"] == "logs-amazon_security_lake.event" and stream["default_pipeline"],
+            "elastic-index")
+    _sec_shape(transport, "subscriber_id subscriber_arn sqs_arn sqs_url role_arn external_id_sha256 source_names "
+               "agent_policy_id integration_policy_id fleet_server_host_id data_output_id namespace parquet_decode "
+               "preserve_duplicate_custom_fields parser_sha256")
+    _sec_exact(_subset(transport, " ".join(inputs.keys() - {"external_id"})),
+               {k: v for k, v in inputs.items() if k != "external_id"})
+    require(transport["external_id_sha256"] == subscriber["external_id_sha256"]
+            and transport["agent_policy_id"] == prefix + "-security-lake" and transport["integration_policy_id"]
+            and transport["namespace"] == namespace and transport["parquet_decode"] is True
+            and transport["preserve_duplicate_custom_fields"] is True, "elastic-fleet")
+    require({subject["detection_raw_sha256"], subject["mapping_raw_sha256"], digest(tenant), digest(transport),
+             package["installed_package_sha256"], package["default_pipeline_sha256"], package["template_sha256"],
+             stream["field_caps_sha256"], transport["parser_sha256"], digest(doc["rule_set"])} <= evidence,
+            "elastic-raw-readbacks")
+    population = dict(scope=expected_scope, source_names=subscriber["source_names"],
+                      native_sources=lake["native_sources"], source_schema_version="1.1.0")
+    _sec_exact(doc["mapping"], _elastic_mapping(expected_scope, mapping, stream, namespace, population, evidence))
+    _elastic_rules(doc["rule_set"], expected_scope, stream["name"], namespace, evidence)
+    return dict(subject, status="SECURITY_BOUND_OFFLINE", activation_permitted=False, blockers=bundle["blockers"])
+
+
+def _helix_route_binding(*, expected_scope, root_phases, observation, now, security_observation,
+                         route_bytes, route_sha256, approval_ref, evidence_refs, documents):
+    """Offline route comparison only. No writer, credential material or runtime capability."""
+    scope = expected_scope
+    require(type(route_bytes) is bytes and hashlib.sha256(route_bytes).hexdigest() == _sec_hash(route_sha256)
+            and type(documents) is dict and all(type(v) is bytes for v in documents.values()), "helix-anchor")
+    _bundle_limit([observation, security_observation, documents, route_bytes], 64_000_000)
+    doc = _strict(route_bytes, 4_000_000)
+    _sec_shape(doc, "schema_version kind scope consumer_commit consumer_tree selection_payload_sha256 profile_binding_sha256 "
+               "bundle_sha256 notification_inventory_sha256 edge_bindings route_config_sha256 execution_role_document "
+               "mutation_secret_document readback_secret_document function_document mapping_document forward_rule_document "
+               "dispatch_rule_document transport_inventory_document network_identity_document key_policy_documents "
+               "baseline_document ownership_document")
+    bundle = bind_handoff_bundle(expected_scope=scope, root_phases=root_phases, observation=observation, now=now)
+    if bundle["status"] != "BUNDLE_BOUND_OFFLINE":
+        return _profile_blocked("helix-dependency-proof")
+    security = bind_security_runtime(expected_scope=scope, root_phases=root_phases, observation=observation,
+                                     now=now, **security_observation)
+    require(security["status"] == "SECURITY_BOUND_OFFLINE" and security["activation_permitted"] is False
+            and "ops_helix_bus_forward" in security["purpose_ids"], "helix-security")
+    identity = _subset(bundle, "scope consumer_commit consumer_tree selection_payload_sha256 profile_binding_sha256 bundle_sha256")
+    _sec_exact(_subset(doc, " ".join(identity)), identity)
+    _sec_exact(_subset(security, " ".join(identity)), identity)
+    roots = observation["roots"]
+    profile = roots["observability"]["profile_observation"]
+    require(doc["kind"] == "helix-route-security-offline-v1" and type(doc["schema_version"]) is int
+            and doc["schema_version"] == 1 and doc["notification_inventory_sha256"] ==
+            digest(_strict(profile["notification_inventory_bytes"], 4_000_000)), "helix-profile")
+    edges = bundle["edges"]
+    group = {"E033", "E034", "E035", "E036", "E065", "E066", "E067", "E138", "E139", "E140"}
+    logs = {k for k in ("E136", "E137") if edges[k]["status"] == "READY_OFFLINE"}
+    require(logs and doc["edge_bindings"].keys() == group | logs, "helix-closure")
+    for eid in group | logs:
+        require(edges[eid]["status"] == "READY_OFFLINE", "helix-edge")
+        _sec_exact(doc["edge_bindings"][eid], _subset(edges[eid],
+            "source_commit source_tree state_identity payload_sha256 input_sha256 prerequisite_bindings_sha256"))
+    _, context = _anchored(observation["context_bytes"], observation["context_digest"])
+    refs = _storage_refs(dict(approval_ref=approval_ref, evidence_refs=evidence_refs))
+    require(refs.isdisjoint(bundle["reserved_refs"]) and refs.isdisjoint(security["reserved_refs"])
+            and set(documents) == set(evidence_refs), "helix-reserved")
+    subject = dict(identity, kind=doc["kind"], route_raw_sha256=route_sha256, route_sha256=digest(doc),
+                   security_observation_sha256=security["security_observation_sha256"])
+    approval = context["approvals"][approval_ref]
+    require(approval["status"] == "APPROVED", "helix-approval")
+    for ref in refs:
+        record = approval if ref == approval_ref else context["evidence_catalog"][ref]
+        require(record["scope"] == scope and instant(record["expires_at"]) > now, "helix-expiry")
+        _sec_exact(record["subject"], subject)
+        if ref != approval_ref:
+            require(record["class"] == "OFFLINE" and record["status"] == "VERIFIED"
+                    and record["sha256"] == hashlib.sha256(documents[ref]).hexdigest(), "helix-evidence")
+    used = {r for r in evidence_refs if documents[r] == route_bytes}
+    require(len(used) == 1, "helix-route-document")
+
+    def read(item):
+        _sec_shape(item, "evidence_ref raw_sha256 canonical_sha256")
+        ref = item["evidence_ref"]
+        require(ref not in used and hashlib.sha256(documents[ref]).hexdigest() == item["raw_sha256"], "helix-document")
+        used.add(ref)
+        parsed = _strict(documents[ref], 131072)
+        require(digest(parsed) == item["canonical_sha256"], "helix-document-digest")
+        return parsed
+
+    def source(eid, name):
+        section = roots[edges[eid]["consumer"]["root"]]["dependency_observations"][eid]
+        observed = _lake_document(section, "source_readback")["details"]
+        metadata = _lake_document(section, "transport_readback")["documents"]
+        return metadata[observed[name + "_document"]]["document"]
+
+    for name in ("execution_role", "mutation_secret", "readback_secret", "function", "mapping",
+                 "forward_rule", "dispatch_rule", "transport_inventory", "network_identity"):
+        eid = "E140" if name == "network_identity" else "E139"
+        _sec_exact(read(doc[name + "_document"]), source(eid, "forwarder_role" if name == "execution_role" else name))
+    policies = {}
+    for root, eid in (("observability", "E033"), ("ops-automation", "E035")):
+        section = roots[root]["dependency_observations"][eid]
+        for record in _lake_document(section, "key_consumer_readback")["documents"].values():
+            if record["kind"] == "kms-policy-v1":
+                policy = record["document"]
+                _sec_exact(policies.setdefault(policy["body"]["key_arn"], policy), policy)
+    require(policies and policies.keys() == doc["key_policy_documents"].keys(), "helix-keys")
+    for key, policy in policies.items():
+        _sec_exact(read(doc["key_policy_documents"][key]), policy)
+    baseline, owner = read(doc["baseline_document"]), read(doc["ownership_document"])
+    _sec_shape(baseline, "scope route_id tenant_identity_sha256 alarm_arn baseline_state baseline_transition_utc "
+               "legacy_inventory_document owned_incident_inventory_document observed_at valid_until owner_review_ref")
+    _sec_shape(owner, "tenant_id route_id writer_principal_id reader_principal_id reader_user_id "
+               "writer_permission_document reader_permission_document visibility_document exclusive_writer_document "
+               "observed_at valid_until")
+    for item in (owner, baseline):
+        require(item["route_id"] == "helix" and instant(item["observed_at"]) <= now < instant(item["valid_until"]),
+                "helix-authority-expired")
+    require(baseline["scope"] == scope and baseline["baseline_state"] in ("OK", "INSUFFICIENT_DATA")
+            and baseline["owner_review_ref"] in evidence_refs and owner["reader_principal_id"] != owner["writer_principal_id"]
+            and baseline["tenant_identity_sha256"] == digest(owner["tenant_id"]), "helix-ownership")
+    for key in ("legacy_inventory_document", "owned_incident_inventory_document"):
+        inventory = read(baseline[key])
+        require(inventory["alarm_arn"] == baseline["alarm_arn"] and inventory["tenant_id"] == owner["tenant_id"]
+                and inventory["incidents"] == [] and inventory["visibility_receipt"], "helix-baseline")
+    for key in ("writer_permission_document", "reader_permission_document", "visibility_document", "exclusive_writer_document"):
+        receipt = read(owner[key])
+        principal = owner["reader_principal_id" if key.startswith(("reader", "visibility")) else "writer_principal_id"]
+        require(receipt["tenant_id"] == owner["tenant_id"] and receipt["principal_id"] == principal
+                and receipt["scope"] == scope and instant(receipt["valid_until"]) > now, "helix-principal")
+    reader = source("E139", "readback_secret")["body"]
+    writer = source("E139", "mutation_secret")["body"]
+    require(reader["tenant_identity_sha256"] == writer["tenant_identity_sha256"] == baseline["tenant_identity_sha256"],
+            "helix-tenant")
+    host, = _lake_document(roots["observability"]["dependency_observations"]["E140"], "consumer_input")["fields"]["allowed_hosts"]
+    alarm = _strict(roots["ops-automation"]["envelopes"]["E067"], 4_000_000)["payload"]["composite_alarm_arns"]
+    route = dict(schema_version=1, scope=scope, route_id="helix", origin="https://" + host, alarm_arns=alarm,
+                 dispatch_rule_arn=source("E139", "dispatch_rule")["body"]["rule_arn"],
+                 queue_arn=source("E139", "mapping")["body"]["event_source_arn"],
+                 baseline_receipt_sha256=doc["baseline_document"]["raw_sha256"],
+                 readback=dict(secret_arn=reader["secret_arn"], secret_kms_key_arn=reader["key_arn"],
+                               tenant_id=owner["tenant_id"], user_id=owner["reader_user_id"],
+                               principal_id=owner["reader_principal_id"], api_version="v2.0/v1.0",
+                               owner_receipt_sha256=doc["ownership_document"]["raw_sha256"],
+                               visibility_receipt_sha256=owner["visibility_document"]["raw_sha256"]))
+    require(alarm == [baseline["alarm_arn"]] and doc["route_config_sha256"] == digest(route)
+            and used == set(evidence_refs), "helix-config")
+    return dict(subject, status="SECURITY_BOUND_OFFLINE", activation_permitted=False)

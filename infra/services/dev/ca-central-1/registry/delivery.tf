@@ -136,6 +136,8 @@ output "delivery" {
   description = "GitHub workflow variables (ECR_PUBLISH_ROLE_ARN), deploy project and EKS access scope. null while delivery is null."
   value = try({
     github_codebuild_readback_role_arn = module.delivery["this"].github_codebuild_readback_role_arn
+    app_release_purposes = sort(tolist(var.delivery.app_release_purposes))
+    github_oidc_provider_arn = module.delivery["this"].oidc_provider_arn
     github_publish_role_arn = module.delivery["this"].github_publish_role_arn
     deploy_project_name     = module.delivery["this"].deploy_project_name
     deploy_role_arn         = module.delivery["this"].deploy_role_arn

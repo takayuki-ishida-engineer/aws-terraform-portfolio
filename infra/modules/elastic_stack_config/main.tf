@@ -170,7 +170,7 @@ resource "elasticstack_kibana_security_detection_rule" "this" {
   type        = "query"
   query       = each.value.query
   language    = "kuery"
-  enabled     = true
+  enabled     = var.security_external_stream == null
   severity    = each.value.severity
   risk_score  = each.value.risk
   from        = "now-15m"

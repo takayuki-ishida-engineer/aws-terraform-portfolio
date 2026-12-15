@@ -117,7 +117,7 @@ output "artifactory_repositories_candidate" {
 
 output "artifactory_oidc_candidate" {
   description = "Repository variables for the workflow candidates (JFROG_OIDC_PROVIDER, JFROG_OIDC_AUDIENCE) and the refresher provider name."
-  value       = { for k, m in module.jfrog_platform_oidc : k => { github = m.github_oidc, cluster_provider = m.cluster_oidc_provider, groups = m.groups } }
+  value       = { for k, m in module.jfrog_platform_oidc : k => { github = m.github_oidc, cluster_provider = m.cluster_oidc_provider, groups = m.groups, identity_mappings = m.identity_mappings } }
 }
 
 # The environment token of this root directory; materialized STG/PROD copies set

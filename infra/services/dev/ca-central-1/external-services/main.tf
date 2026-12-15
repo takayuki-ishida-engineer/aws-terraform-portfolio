@@ -732,7 +732,8 @@ locals {
     "data_stream.dataset:\"amazon_security_lake.event\"",
     "data_stream.namespace:\"${local.security_lake_namespace}\"",
     "ocsf.metadata.product.name:\"CloudTrail\"",
-    "ocsf.class_uid:\"6003\"",
+    "ocsf.metadata.product.vendor_name:\"AWS\"",
+    "ocsf.metadata.product.feature.name:\"Management\"",
     "not event.kind:\"pipeline_error\"",
     "cloud.region:\"${local.region}\"",
     "(cloud.account.id:\"${var.aws_account_id}\" or (not cloud.account.id:* and ocsf.unmapped.recipientAccountId:\"${var.aws_account_id}\"))",
@@ -763,7 +764,7 @@ module "elastic" {
       name     = "AWS root user activity (${var.project}-${local.environment})"
       description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
       tags        = toset(["cloudtrail", "security-lake", "ocsf"])
-      query       = "${local.security_lake_kql} and ocsf.actor.user.type:\"Root\" and not ocsf.api.operation:\"ConsoleLogin\""
+      query       = "${local.security_lake_kql} and ocsf.class_uid:(\"6003\" or \"3001\" or \"3002\") and ocsf.actor.user.type:\"Root\" and ocsf.api.operation:* and not ocsf.api.operation:\"ConsoleLogin\""
       severity = "high"
       risk     = 73
     }
@@ -771,7 +772,7 @@ module "elastic" {
       name     = "CloudTrail logging stopped or deleted (${var.project}-${local.environment})"
       description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
       tags        = toset(["cloudtrail", "security-lake", "ocsf"])
-      query       = "${local.security_lake_kql} and ocsf.api.service.name:\"cloudtrail.amazonaws.com\" and ocsf.api.operation:(\"StopLogging\" or \"DeleteTrail\" or \"UpdateTrail\")"
+      query       = "${local.security_lake_kql} and ocsf.class_uid:\"6003\" and ocsf.api.service.name:\"cloudtrail.amazonaws.com\" and ocsf.api.operation:(\"StopLogging\" or \"DeleteTrail\" or \"UpdateTrail\")"
       severity = "critical"
       risk     = 99
     }
@@ -779,7 +780,7 @@ module "elastic" {
       name     = "KMS key scheduled for deletion (${var.project}-${local.environment})"
       description = "Security Lake OCSF CloudTrail detection for ${var.project}-${local.environment} (Terraform managed)."
       tags        = toset(["cloudtrail", "security-lake", "ocsf"])
-      query       = "${local.security_lake_kql} and ocsf.api.service.name:\"kms.amazonaws.com\" and ocsf.api.operation:\"ScheduleKeyDeletion\""
+      query       = "${local.security_lake_kql} and ocsf.class_uid:\"6003\" and ocsf.api.service.name:\"kms.amazonaws.com\" and ocsf.api.operation:\"ScheduleKeyDeletion\""
       severity = "high"
       risk     = 73
     }
@@ -839,7 +840,7 @@ output "external_services_candidate" {
     } },
     { for k, m in module.splunk_observability : "splunk_observability" => { role_arn = m.role_arn, integration_id = m.integration_id, detectors = m.detector_ids } },
     { for k, m in module.dynatrace : "dynatrace" => { role_arn = m.role_arn, management_zone_id = m.management_zone_id, alerting_profile_id = m.alerting_profile_id } },
-    { for k, m in module.sumologic_native : "sumologic" => { role_arn = null, collector_id = m.collector_id, partition = m.partition_name } },
+    { for k, m in module.sumologic_native : "sumologic" => { role_arn = null, collector_id = m.collector_id, partition = m.partition_name, cse_rule_ids = m.cse_rule_ids } },
     { for k, m in module.sumologic : "sumologic" => { role_arn = m.role_arn, collector_id = m.collector_id, partition = m.partition_name } },
     { for k, m in module.splunk_platform : "splunk_platform" => { indexes = m.index_names, analyst_role = m.analyst_role } },
     { for k, m in module.elastic : "elastic" => {
@@ -852,6 +853,7 @@ output "external_services_candidate" {
       security_ilm_policy_name      = m.security_ilm_policy_name
       security_analyst_role         = m.security_analyst_role
       security_rule_ids             = m.security_rule_ids
+      security_rule_candidates      = m.security_rule_candidates
       ai_index_name                 = m.ai_index_name
       ai_reader_role                = m.ai_reader_role
       ai_writer_role                = m.ai_writer_role

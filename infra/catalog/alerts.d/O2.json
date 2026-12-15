@@ -14,7 +14,7 @@
         "V01"
       ],
       "graph": "deploy",
-      "interface_id": "telemetry-ref",
+      "interface_id": "telemetry-ref-v2",
       "on_missing": "BLOCK",
       "producer": "observability:base",
       "readiness": "VERIFIED_FOR_EXECUTION_CLASS",

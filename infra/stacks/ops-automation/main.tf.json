@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({dynamodb_table=optional(object({key_arn=string,approved_pitr_days=number})),ops_automation=optional(object({policy_store=optional(object({application_name=string,environment_name=string,profile_name=string})),readback_workflow=optional(object({name=string,role_arn=string,definition=string,definition_sha256=string}))})),eventing=optional(object({name=string,key_arn=string,retention_days=number,sources=set(string),pipe=optional(object({role_arn=string,source_arn=string}))})),ssm_operations=optional(object({maintenance=optional(object({window_name=string,approved_patch_cron=string,duration_hours=number,cutoff_hours=number})),developer_schedule=optional(object({schedule_group=string,queue_arn=string,scheduler_role_arn=string,dlq_arn=string,cron_expressions=map(string),timezone=string}))}))})",
+      "type": "object({dynamodb_table=optional(object({key_arn=string,approved_pitr_days=number})),ops_automation=optional(object({policy_store=optional(object({application_name=string,environment_name=string,profile_name=string})),readback_workflow=optional(object({key_arn=string,name=string,role_arn=string,definition=string,definition_sha256=string}))})),eventing=optional(object({name=string,key_arn=string,retention_days=number,sources=set(string),helix=optional(bool,false),pipe=optional(object({role_arn=string,source_arn=string}))})),ssm_operations=optional(object({maintenance=optional(object({window_name=string,approved_patch_cron=string,duration_hours=number,cutoff_hours=number})),developer_schedule=optional(object({key_arn=string,schedule_group=string,queue_arn=string,scheduler_role_arn=string,dlq_arn=string,cron_expressions=map(string),timezone=string}))}))})",
       "default": null,
       "validation": [
         {
@@ -31,6 +31,14 @@
         {
           "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (var.prepared_configuration.dynamodb_table != null || var.prepared_configuration.ops_automation != null || var.prepared_configuration.eventing != null || var.prepared_configuration.ssm_operations != null), false)}",
           "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.ops_automation.readback_workflow,null) == null ? true : try(can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\",var.prepared_configuration.ops_automation.readback_workflow.key_arn)) && !endswith(var.prepared_configuration.ops_automation.readback_workflow.key_arn,\"/00000000-0000-0000-0000-000000000000\"),false)}",
+          "error_message": "Require a scoped operations CMK for ops_automation.readback_workflow."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.ssm_operations.developer_schedule,null) == null ? true : try(can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\",var.prepared_configuration.ssm_operations.developer_schedule.key_arn)) && !endswith(var.prepared_configuration.ssm_operations.developer_schedule.key_arn,\"/00000000-0000-0000-0000-000000000000\"),false)}",
+          "error_message": "Require a scoped operations CMK for ssm_operations.developer_schedule."
         }
       ]
     }

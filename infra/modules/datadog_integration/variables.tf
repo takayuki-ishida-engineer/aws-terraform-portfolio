@@ -150,11 +150,11 @@ variable "security_lake" {
       length(trimprefix(var.security_lake.bucket_arn, "arn:aws:s3:::")) <= 63 &&
       can(regex("^arn:aws:s3:::aws-security-data-lake-[a-z0-9.-]*[a-z0-9]$", var.security_lake.bucket_arn)) &&
       !can(regex("[.][.]|[.]mrap$|--x-s3$|--table-s3$|-s3alias$|--ol-s3$", var.security_lake.bucket_arn)) &&
-      length(var.security_lake.source_names) > 0 && alltrue([
+      contains(var.security_lake.source_names, "CLOUD_TRAIL_MGMT") && alltrue([
         for n in var.security_lake.source_names : contains(["CLOUD_TRAIL_MGMT", "VPC_FLOW", "ROUTE53", "SH_FINDINGS"], n)
       ]) &&
       can(regex("^arn:aws:kms:${var.security_lake.region}:${var.aws.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.security_lake.kms_key_arn)), false
     )
-    error_message = "Lake reads require Cloud SIEM, an exact lake bucket, approved sources and a scoped regional KMS key."
+    error_message = "Lake detections require Cloud SIEM, an exact lake bucket, CloudTrail management events and a scoped regional KMS key."
   }
 }

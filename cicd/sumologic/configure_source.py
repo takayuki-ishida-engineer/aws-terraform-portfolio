@@ -1,5 +1,6 @@
 """Offline CloudTrail source intent and gated, single-writer Source API client."""
 import argparse
+import hashlib
 import base64
 import json
 import os
@@ -129,14 +130,22 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _operator(host):
+    module = sys.modules.get("handoff")
+    path = Path(__file__).resolve().parents[2] / "scripts/local-workflow/handoff.py"
+    require(module is not None and path.resolve(strict=True) == path and Path(module.__file__) == path
+            and type(host) is module.TrustedVendorOperationHost)
+    return host
+
+
 class Client:
-    def __init__(self, config):
+    def __init__(self, config, *, host=None):
         gate()
         self.config = validate_config(config, complete=True)
         self.origin = ORIGINS[self.config["deployment"]]
         self.base = "/api/v1/collectors/" + self.config["collector_id"]
-        access_id = os.environ.get("SUMOLOGIC_ACCESSID")
-        key = os.environ.get("SUMOLOGIC_ACCESSKEY")
+        self.host = _operator(host)
+        access_id, key = self.host.credentials(self,"sumo")
         require(access_id and key and ":" not in access_id and all(
             v.isprintable() and v.strip() == v for v in (access_id, key)), "AUTH_REQUIRED")
         self.auth = "Basic " + base64.b64encode(f"{access_id}:{key}".encode()).decode("ascii")
@@ -167,6 +176,9 @@ class Client:
             delay = self.next_request - time.monotonic()
             if delay > 0:
                 time.sleep(delay)
+            if operation == "create":
+                self.host.before_send(self,self.origin,"POST","sources",{
+                    "path":self.base + paths[operation],"body_sha256":hashlib.sha256(body).hexdigest()})
             with self.opener.open(request, timeout=30) as response:
                 require(response.status in ((200, 201) if body else (200,)), "UNEXPECTED_STATUS")
                 require(not any(response.headers.get(k) for k in (
@@ -231,6 +243,7 @@ def reconcile(client, config):
     if owned is None:
         require(not matches, "OWNERSHIP_CONFLICT")
         try:
+            client.host.verify_inventory(client,(collector,by_id),desired)
             created = client.request("create").get("source")
             require(isinstance(created, dict) and created.get("name") == cfg["name"]
                     and created.get("sourceType") == "Polling" and created.get("paused") is True)
@@ -238,7 +251,7 @@ def reconcile(client, config):
             require(number not in by_id)
         except Exception:
             raise Refused("UNKNOWN_CREATE_RESULT") from None
-        return {"status": "CREATED_PAUSED", "source_id": number}
+        return {"status": client.host.after_readback(client,number), "source_id": number}
 
     require(matches == [owned], "OWNERSHIP_CONFLICT")
     source = client.request("detail").get("source")

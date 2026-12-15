@@ -184,6 +184,7 @@ variable "managed_grafana" {
   description = "Amazon Managed Grafana candidate: version, authentication, private VPC data-source access and the network access VPC endpoint."
   type = object({
     grafana_version          = string
+    logs_key_arn             = optional(string)
     authentication_providers = optional(set(string), ["AWS_SSO"])
     cloudwatch_read          = bool
     selection_reference = object({
@@ -370,6 +371,7 @@ module "managed_grafana" {
   expected_scope           = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix              = local.preimpl_name_prefix
   grafana_version          = each.value.grafana_version
+  logs_key_arn             = each.value.logs_key_arn
   authentication_providers = each.value.authentication_providers
   metrics_storage          = local.selection_v1.or["metrics_storage"]
   network_binding          = each.value.network_binding
@@ -409,4 +411,108 @@ output "observability_units_candidate" {
     log_stream_forwarder           = { for k, m in module.log_stream_forwarder : k => { delivery_stream_arn = m.delivery_stream_arn } }
     log_analytics_collection       = { for k, m in module.log_analytics_collection : k => { collection_arn = m.collection_arn, collection_endpoint = m.collection_endpoint, vpc_endpoint_id = m.vpc_endpoint_id } }
   }
+}
+
+# Comparison inputs remain null until a separately authorized handoff.
+variable "observability_signal_design" {
+  type = object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, suppressor_arn = string })
+  default = null
+  validation {
+    condition = var.observability_signal_design == null
+    error_message = "M2a blocks the prepared primary composite alarm."
+  }
+  validation {
+    condition = var.observability_signal_design == null ? true : try(
+      var.configuration == null && var.scope.environment == "dev" && var.scope.partition == "aws" &&
+      var.scope.region == "ca-central-1" && var.scope.account_id != "000000000000" &&
+      var.observability_signal_design.threshold != null &&
+      can(regex("^${var.scope.project}-dev-[A-Za-z0-9_-]{1,220}$", var.observability_signal_design.name)) &&
+      can(regex("^arn:aws:cloudwatch:ca-central-1:${var.scope.account_id}:alarm:[A-Za-z0-9_.-]{1,255}$", var.observability_signal_design.suppressor_arn)) &&
+      !contains([var.observability_signal_design.name, "${var.observability_signal_design.name}-composite"], split(":",var.observability_signal_design.suppressor_arn)[6]) &&
+      length(var.observability_signal_design.dimensions) <= 30 &&
+      alltrue([for s in concat([var.observability_signal_design.namespace,var.observability_signal_design.metric_name],
+        keys(var.observability_signal_design.dimensions),values(var.observability_signal_design.dimensions)) :
+        can(regex("^[!-~][ -~]{0,254}$",s))]), false)
+    error_message = "Require a reviewed DEV metric and distinct same-scope suppressor."
+  }
+}
+
+variable "telemetry_sources" {
+  type = object({
+    platform = optional(string)
+    serverless = optional(list(string))
+    notification_routes = list(string)
+    alarm_topic_design = optional(object({topic_name=string,ops_key_arn=string}))
+  })
+  default = null
+  validation {
+    condition = var.telemetry_sources == null
+    error_message = "M2a blocks telemetry handoff."
+  }
+  validation {
+    condition = var.telemetry_sources == null ? true : try(
+      var.scope.environment == "dev" && var.scope.partition == "aws" && var.scope.region == "ca-central-1" &&
+      var.scope.account_id != "000000000000" && var.configuration == null &&
+      length(local.signal_logs) > 0 && length(distinct(local.signal_logs)) == length(local.signal_logs) &&
+      (var.telemetry_sources.serverless == null ? true : length(var.telemetry_sources.serverless) == 2) &&
+      alltrue([for a in local.signal_logs : can(regex("^arn:aws:logs:ca-central-1:${var.scope.account_id}:log-group:[A-Za-z0-9._/#-]{1,180}$",a))]) &&
+      var.telemetry_sources.notification_routes == sort(distinct(var.telemetry_sources.notification_routes)) &&
+      length(setsubtract(var.telemetry_sources.notification_routes,["sns","eventbridge"])) == 0 &&
+      (contains(var.telemetry_sources.notification_routes,"sns") ? (
+        var.observability_signal_design != null &&
+        can(regex("^${var.scope.project}-dev-[A-Za-z0-9_-]{1,220}$",var.telemetry_sources.alarm_topic_design.topic_name)) &&
+        var.telemetry_sources.alarm_topic_design.topic_name != "${var.scope.project}-dev-eventbus-ops" &&
+        can(regex("^arn:aws:kms:ca-central-1:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$",var.telemetry_sources.alarm_topic_design.ops_key_arn))
+      ) : var.telemetry_sources.alarm_topic_design == null), false)
+    error_message = "Require unique owner log references and an exclusive SNS destination only for the SNS route."
+  }
+}
+
+locals {
+  signal_logs = sort(concat(try(var.telemetry_sources.platform,null) == null ? [] : [var.telemetry_sources.platform],
+    try(var.telemetry_sources.serverless,null) == null ? [] : var.telemetry_sources.serverless))
+  alarm_destination = try(aws_sns_topic.primary["candidate"].arn,null)
+  prepared_signal = var.observability_signal_design == null ? null : merge(var.observability_signal_design,{
+    action_arns = try(contains(var.telemetry_sources.notification_routes,"sns"),false) ? [local.alarm_destination] : []
+  })
+  signal_observed = module.composition.candidate_resources.observability_alarms.signal_configuration_candidate
+  signal_envelope = {schema_version=1,status="BLOCKED",activation_permitted=false,scope=var.scope}
+}
+
+resource "aws_sns_topic" "primary" {
+  for_each = try(var.telemetry_sources.alarm_topic_design,null) == null ? {} : {candidate=var.telemetry_sources.alarm_topic_design}
+  name = each.value.topic_name
+  kms_master_key_id = each.value.ops_key_arn
+}
+
+resource "aws_sns_topic_policy" "primary" {
+  for_each = aws_sns_topic.primary
+  arn = each.value.arn
+  policy = jsonencode({Version="2012-10-17",Statement=[
+    {Effect="Allow",Principal={Service="cloudwatch.amazonaws.com"},Action="sns:Publish",Resource=each.value.arn,
+     Condition={ArnEquals={"aws:SourceArn"=local.signal_observed.composite_alarm.arn},StringEquals={"aws:SourceAccount"=var.scope.account_id}}},
+    {Effect="Deny",Principal="*",Action="sns:*",Resource=each.value.arn,
+     Condition={Bool={"aws:SecureTransport"="false","aws:PrincipalIsAWSService"="false"}}}
+  ]})
+}
+
+output "telemetry_reference_candidate" {
+  value = merge(local.signal_envelope,{telemetry_ref=var.telemetry_sources == null ? null : {
+    log_group_arns=local.signal_logs,notification_routes=var.telemetry_sources.notification_routes,alarm_topic_arn=local.alarm_destination
+  }})
+}
+
+output "signal_configuration_candidate" {
+  value = local.signal_observed
+}
+
+output "signal_reference_candidate" {
+  precondition {
+    condition = var.observability_signal_design == null || var.telemetry_sources != null
+    error_message = "A prepared alarm requires reviewed telemetry."
+  }
+  value = merge(local.signal_envelope,{signal_ref=try(length(local.signal_observed.metric_alarm.arn)>0 &&
+    length(local.signal_observed.composite_alarm.arn)>0,false) ? {
+    signal_ids=["cloudwatch.composite.primary"],composite_alarm_arns=[local.signal_observed.composite_alarm.arn]
+  } : null})
 }

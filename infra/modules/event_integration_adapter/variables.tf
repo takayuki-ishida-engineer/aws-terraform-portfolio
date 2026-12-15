@@ -35,7 +35,7 @@ variable "source_topic_arns" {
   description = "Existing SNS topics in the same account and Region whose notifications are forwarded (the shared alarm topic, the Alertmanager SNS receiver topic)."
   type        = set(string)
   validation {
-    condition     = length(var.source_topic_arns) > 0 && length(var.source_topic_arns) <= 5 && alltrue([for arn in var.source_topic_arns : can(regex("^arn:aws:sns:${var.expected_scope.region}:${var.expected_scope.account_id}:[A-Za-z0-9_-]{1,256}$", arn))])
+    condition     = var.destination.delivery_mode == "bmc_helix_v2" ? length(var.source_topic_arns) == 0 : length(var.source_topic_arns) > 0 && length(var.source_topic_arns) <= 5 && alltrue([for arn in var.source_topic_arns : can(regex("^arn:aws:sns:${var.expected_scope.region}:${var.expected_scope.account_id}:[A-Za-z0-9_-]{1,256}$", arn))])
     error_message = "source_topic_arns needs 1-5 SNS topic ARNs in the expected account and Region."
   }
 }
@@ -56,6 +56,10 @@ variable "destination" {
     auth_header_name   = optional(string, "Authorization")
     secret_arn         = optional(string)
     secret_kms_key_arn = optional(string)
+    helix_readback = optional(object({
+      secret_arn=string, secret_kms_key_arn=optional(string), tenant_id=string, user_id=string,
+      principal_id=string, api_version=string, owner_receipt_sha256=string, visibility_receipt_sha256=string
+    }))
     mapping_json       = optional(string, "{}")
   })
   validation {
@@ -181,4 +185,39 @@ variable "tags" {
   description = "Extra tags."
   type        = map(string)
   default     = {}
+}
+
+variable "helix_route" {
+  type = object({dispatch_rule_arn=string,alarm_arns=list(string),baseline_receipt_sha256=string})
+  default = null
+  validation {
+    condition = var.helix_route == null
+    error_message = "M2a blocks the Helix transport."
+  }
+  validation {
+    condition = var.destination.delivery_mode != "bmc_helix_v2" ? (
+      var.helix_route == null && var.destination.helix_readback == null
+    ) : try(
+      var.purpose == "helix" && var.expected_scope.environment == "dev" && var.expected_scope.region == "ca-central-1" &&
+      var.expected_scope.partition == "aws" && var.expected_scope.account_id != "000000000000" &&
+      var.helix_route.dispatch_rule_arn == "arn:aws:events:ca-central-1:${var.expected_scope.account_id}:rule/${var.name_prefix}-eventbus-ops/${var.name_prefix}-rule-helix-dispatch" &&
+      length(var.helix_route.alarm_arns) == 1 &&
+      can(regex("^arn:aws:cloudwatch:ca-central-1:${var.expected_scope.account_id}:alarm:${var.name_prefix}-[A-Za-z0-9_-]+-composite$",var.helix_route.alarm_arns[0])) &&
+      var.alarm_topic_arn == "arn:aws:sns:ca-central-1:${var.expected_scope.account_id}:${var.name_prefix}-eventbus-ops" &&
+      var.table_kms_key_arn == var.queue_kms_key_arn && var.queue_kms_key_arn != null &&
+      var.log_kms_key_arn != null && var.log_kms_key_arn != var.queue_kms_key_arn &&
+      length(var.destination.allowed_hosts) == 1 &&
+      var.destination.endpoint_url == "https://${one(var.destination.allowed_hosts)}/events-service/api/v2.0/events" &&
+      var.destination.helix_readback.secret_arn != var.destination.secret_arn &&
+      alltrue([for secret in [var.destination.secret_arn,var.destination.helix_readback.secret_arn] :
+        can(regex("^arn:aws:secretsmanager:ca-central-1:${var.expected_scope.account_id}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$",secret))]) &&
+      alltrue([for key in compact([var.destination.helix_readback.secret_kms_key_arn,var.destination.secret_kms_key_arn,var.log_kms_key_arn,var.queue_kms_key_arn]) :
+        can(regex("^arn:aws:kms:ca-central-1:${var.expected_scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$",key))]) &&
+      alltrue([for id in [var.destination.helix_readback.user_id,var.destination.helix_readback.tenant_id,var.destination.helix_readback.principal_id] :
+        can(regex("^[A-Za-z0-9_.:@-]{1,128}$",id))]) &&
+      var.destination.helix_readback.api_version == "v2.0/v1.0" &&
+      alltrue([for sha in [var.helix_route.baseline_receipt_sha256,var.destination.helix_readback.owner_receipt_sha256,var.destination.helix_readback.visibility_receipt_sha256] :
+        can(regex("^[0-9a-f]{64}$",sha))]),false)
+    error_message = "Require exclusive EventBridge ingress and separate, reviewed same-tenant read and mutation references."
+  }
 }

@@ -135,7 +135,8 @@ def plan_scoped(source_ref, *, source_reference, source_scope, target_reference,
                 blockers=sorted(set(source["blockers"] + target["blockers"] + ["B11_REGISTRY_AUTH_PENDING"])))
 
 
-def _requests(source_ref, context, source_observation, target_observation, now):
+def _requests(source_ref, context, source_observation, target_observation, now,
+              source_documents, target_documents):
     result = plan_scoped(source_ref, **context)
     purpose = result["purpose"]
     app, = [name for name, row in sc.applications().items() if row["image_purpose"] == purpose]
@@ -144,19 +145,24 @@ def _requests(source_ref, context, source_observation, target_observation, now):
     shared = dict(source_scope=src, target_scope=dst, source_ref=result["source"], target_ref=result["target"],
                   artifact_digest=result["digest"], signature_identity=context["signature_identity"],
                   issuer="https://token.actions.githubusercontent.com", plan_sha256=sc.digest(result["steps"]))
+    if source_documents is not None and target_documents is not None:
+        sc.check(set(source_documents).isdisjoint(target_documents), "PROMOTION_EVIDENCE_REUSE")
     requests = []
     for side, observation in (("source", source_observation), ("target", target_observation)):
         reference, scope = context[side + "_reference"], context[side + "_scope"]
         common = sc.common_inputs(reference, scope, purpose, context.get("artifactory_host"))
         requests.append(dict(reference=reference, expected_scope=scope, operation="promotion-" + side,
                              app=app, purpose=purpose, operation_inputs={**common, **shared},
-                             observation=observation, now=now))
+                             observation=observation, now=now,
+                             evidence_documents=source_documents if side == "source" else target_documents))
     return result, requests
 
 
-def inspect_promotion(source_ref, *, source_observation=None, target_observation=None, now=None, **context):
+def inspect_promotion(source_ref, *, source_observation=None, target_observation=None, now=None,
+                      source_documents=None, target_documents=None, **context):
     """Compare each role independently without returning the commands or granting execution."""
-    _, requests = _requests(source_ref, context, source_observation, target_observation, now)
+    _, requests = _requests(source_ref, context, source_observation, target_observation, now,
+              source_documents, target_documents)
     comparisons = []
     for request in requests:
         try:
@@ -170,8 +176,10 @@ def inspect_promotion(source_ref, *, source_observation=None, target_observation
                 source=comparisons[0], target=comparisons[1])
 
 
-def execute(source_ref, run=subprocess.run, *, source_observation=None, target_observation=None, now=None, **context):
-    result, requests = _requests(source_ref, context, source_observation, target_observation, now)
+def execute(source_ref, run=subprocess.run, *, source_observation=None, target_observation=None, now=None,
+                      source_documents=None, target_documents=None, **context):
+    result, requests = _requests(source_ref, context, source_observation, target_observation, now,
+              source_documents, target_documents)
     denied = []
     for request in requests:
         try:

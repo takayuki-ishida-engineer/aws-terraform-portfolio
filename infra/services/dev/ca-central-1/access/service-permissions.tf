@@ -103,7 +103,7 @@ variable "service_permission_design" {
         (!contains(["flink_application","emr_serverless"], k) || contains(d.s3[*].purpose, "data-artifacts")) &&
         (!contains(["msk_connect","flink_application","emr_serverless"], k) || anytrue([for row in d.s3 : length(row.write_prefixes) > 0])) &&
         (k != "emr_serverless" || anytrue([for row in d.s3 : length(row.read_prefixes) > 0])) &&
-        (contains(["config_recorder","firehose_msk_source"], k) ? length(d.log_group_names) == 0 : true) &&
+        (contains(["config_recorder","firehose_msk_source","ops_helix_bus_forward"], k) ? length(d.log_group_names) == 0 : true) &&
         length(d.log_group_names) <= 16 &&
         alltrue([for name in d.log_group_names : can(regex("^[A-Za-z0-9_./#-]{1,512}$", name))]) &&
         (k == "mwaa_execution" ? (
@@ -328,7 +328,11 @@ locals {
   ] if k == "mwaa_execution" }
 
   service_statements = { for k in keys(local.service_permissions) : k => {
-    for s in concat(local.service_s3_permissions[k], try(local.service_kafka_permissions[k], []),
+    for s in concat(k == "ops_helix_bus_forward" ? [{
+      Sid = "PutHelixEvents"
+      Action = ["events:PutEvents"]
+      Resource = ["arn:aws:events:${local.service_region_account}:event-bus/${var.scope.project}-dev-eventbus-ops"]
+    }] : [], local.service_s3_permissions[k], try(local.service_kafka_permissions[k], []),
       local.service_metadata_permissions[k], try(local.service_mwaa_permissions[k], [])) :
     s.Sid => merge({ Effect = "Allow" }, s) if length(s.Resource) > 0
   } }

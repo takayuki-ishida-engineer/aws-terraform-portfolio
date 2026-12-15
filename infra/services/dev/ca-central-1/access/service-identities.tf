@@ -8,6 +8,7 @@ locals {
   )
   service_identity_roles = var.service_identity_design == null ? {} : var.service_identity_design
   service_principals = {
+    ops_helix_bus_forward    = ["events.amazonaws.com"]
     config_recorder          = ["config.amazonaws.com"]
     msk_connect              = ["kafkaconnect.amazonaws.com"]
     flink_application        = ["kinesisanalytics.amazonaws.com"]
@@ -34,6 +35,7 @@ locals {
   service_region_account = "${var.scope.region}:${var.scope.account_id}"
   service_glue = "arn:aws:glue:${local.service_region_account}"
   service_source_arns = {
+    ops_helix_bus_forward = ["arn:aws:events:${local.service_region_account}:rule/${var.scope.project}-dev-rule-helix-forward"]
     config_recorder = ["arn:aws:config:${local.service_region_account}:*"]
     msk_connect = try(["arn:aws:kafkaconnect:${local.service_region_account}:connector/${local.service_identity_roles.msk_connect.resource_name}/*"], [])
     flink_application = ["arn:aws:kinesisanalytics:${local.service_region_account}:application/${try(local.service_identity_roles.flink_application.resource_name, null)}"]
@@ -102,6 +104,7 @@ variable "service_identity_design" {
             alltrue([for table in tables : can(regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$", table))])
           ])
         ) : length(role.glue_tables) == 0 && (
+          k == "ops_helix_bus_forward" ? (role.resource_name == "${var.scope.project}-dev-rule-helix-forward" && var.scope.environment == "dev" && var.scope.account_id != "000000000000") :
           contains(["config_recorder", "emr_serverless"], k) ? role.resource_name == null :
           can(regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$", role.resource_name))
         ))

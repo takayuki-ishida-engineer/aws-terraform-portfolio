@@ -1,5 +1,6 @@
 """Offline AppDynamics preview and activation-blocked Controller reconciliation."""
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -201,17 +202,24 @@ RESOURCE = re.compile(r"/controller/alerting/rest/v1/applications/[1-9][0-9]*/"
                       r"(health-rules|policies)(/[1-9][0-9]*)?")
 
 
+def _operator(host):
+    module = sys.modules.get("handoff")
+    path = Path(__file__).resolve().parents[2] / "scripts/local-workflow/handoff.py"
+    require(module is not None and path.resolve(strict=True) == path and Path(module.__file__) == path
+            and type(host) is module.TrustedVendorOperationHost)
+    return host
+
+
 class Client:
-    def __init__(self, config):
+    def __init__(self, config, *, host=None):
         activation_gate()
         validate_config(config, require_external=True)
         self.app_id = config["application_id"]
         self.origin = origin(os.environ["APPD_CONTROLLER_URL"])
-        client = os.environ["APPD_CLIENT_ID"]
-        account = os.environ["APPD_ACCOUNT_NAME"]
+        self.host = _operator(host)
+        client, account, secret = self.host.credentials(self,"appd")
         for part in (client, account):
             require(text(part) and not re.search(r"[\s@]", part))
-        secret = os.environ["APPD_CLIENT_SECRET"]
         require(text(secret))
         self.form = urllib.parse.urlencode({
             "grant_type": "client_credentials", "client_id": client + "@" + account,
@@ -269,6 +277,11 @@ class Client:
             require(method in ("GET", "PUT" if match[2] else "POST"))
         request = urllib.request.Request(self.origin + path, data=body, headers=headers, method=method)
         try:
+            if path != OAUTH and method != "GET":
+                kind = path.split("/")[-1] if not match[2] else path.split("/")[-2]
+                self.host.before_send(self, self.origin, method, kind, {
+                    "path":path, "body_sha256":hashlib.sha256(body).hexdigest()})
+                require(time.monotonic() < self.refresh_at)
             with self.opener.open(request, timeout=30) as response:
                 require(response.status == expected)
                 raw = response.read(LIMIT + 1)
@@ -373,13 +386,17 @@ def reconcile(client, config):
     # Emit each accepted identity immediately so a later failure cannot hide it.
     for kind, payload, number, operation in pending:
         if operation != "NOOP":
+            client.host.verify_inventory(client, (apps,catalogs[kind][0],number),payload)
             result = client.resource(kind, number, payload)
             accepted = identity(result, payload["name"], number)
             if number is None:
                 known_ids = catalogs[kind][1]
                 require(accepted not in known_ids)
                 known_ids.add(accepted)
-            number = accepted
+            detail = client.resource(kind, accepted)
+            identity(detail,payload["name"],accepted)
+            require(equivalent({k:v for k,v in detail.items() if k != "id"},payload))
+            return client.host.after_readback(client,detail)
         print(json.dumps({"kind": kind, "name": payload["name"], "id": number,
                           "operation": operation}), flush=True)
 

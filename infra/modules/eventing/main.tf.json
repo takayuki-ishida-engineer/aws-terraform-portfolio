@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({name=string,key_arn=string,retention_days=number,sources=set(string),pipe=optional(object({role_arn=string,source_arn=string}))})",
+      "type": "object({name=string,key_arn=string,retention_days=number,sources=set(string),helix=optional(bool,false),pipe=optional(object({role_arn=string,source_arn=string}))})",
       "default": null,
       "validation": [
         {
@@ -31,6 +31,10 @@
         {
           "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"],var.scope.environment) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (var.prepared_configuration.name == \"${var.scope.project}-${var.scope.environment}-eventbus-ops\" && var.prepared_configuration.retention_days == floor(var.prepared_configuration.retention_days) && var.prepared_configuration.retention_days >= 1 && var.prepared_configuration.retention_days <= 365 && length(var.prepared_configuration.sources) > 0 && length(var.prepared_configuration.sources) <= 16 && length(setsubtract(var.prepared_configuration.sources,[\"aws.backup\",\"aws.cloudwatch\",\"aws.ssm\",\"aws.securityhub\",\"aws.guardduty\",\"aws.inspector2\",\"aws.config\",\"portfolio.operations\"])) == 0 && can(regex(\"^arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\",var.prepared_configuration.key_arn)) && (var.prepared_configuration.pipe == null ? true : (can(regex(\"^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\",var.prepared_configuration.pipe.role_arn)) && can(regex(\"^arn:aws:sqs:${var.scope.region}:${var.scope.account_id}:[a-zA-Z0-9_-]{1,80}$\",var.prepared_configuration.pipe.source_arn)) && !can(regex(\"(?i)(schedule|dlq|backup|vendor)\",split(\":\",var.prepared_configuration.pipe.source_arn)[5]))))), false)}",
           "error_message": "Require exclusive scoped operations inputs and the approved component contract."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.helix,false) ? var.scope.environment == \"dev\" && contains(var.prepared_configuration.sources,\"aws.cloudwatch\") : true}",
+          "error_message": "Helix requires DEV CloudWatch events."
         }
       ]
     }
@@ -53,7 +57,8 @@
         "name": "${each.value.name}",
         "event_source_arn": "${aws_cloudwatch_event_bus.this[each.key].arn}",
         "retention_days": "${each.value.retention_days}",
-        "event_pattern": "${each.value.event_pattern}"
+        "event_pattern": "${each.value.event_pattern}",
+        "kms_key_identifier": "${var.prepared_configuration == null ? null : each.value.key_arn}"
       }
     },
     "aws_sqs_queue": {
@@ -89,21 +94,22 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"pipes\", \"pipes-pipe-operations\")}",
           "service": "pipes"
-        }
+        },
+        "kms_key_identifier": "${local.event_configuration.key_arn}"
       }
     },
     "aws_sqs_queue_policy": {
       "transport": {
         "for_each": "${var.prepared_configuration == null ? {} : {candidate=var.prepared_configuration}}",
         "queue_url": "${aws_sqs_queue.this[each.key].id}",
-        "policy": "${jsonencode({Version=\"2012-10-17\",Statement=[{Sid=\"DenyInsecureTransport\",Effect=\"Deny\",Principal=\"*\",Action=\"sqs:*\",Resource=aws_sqs_queue.this[each.key].arn,Condition={Bool={\"aws:SecureTransport\"=\"false\",\"aws:PrincipalIsAWSService\"=\"false\"}}}]})}"
+        "policy": "${jsonencode({Version=\"2012-10-17\",Statement=concat(each.value.helix ? [{Sid=\"HelixDispatchOnly\",Effect=\"Allow\",Principal={Service=\"events.amazonaws.com\"},Action=\"sqs:SendMessage\",Resource=aws_sqs_queue.this[each.key].arn,Condition={ArnEquals={\"aws:SourceArn\"=[\"arn:aws:events:${var.scope.region}:${var.scope.account_id}:rule/${var.scope.project}-dev-rule-helix-forward\",\"arn:aws:events:${var.scope.region}:${var.scope.account_id}:rule/${each.value.name}/${var.scope.project}-dev-rule-helix-dispatch\"]}}}] : [],[{Sid=\"DenyInsecureTransport\",Effect=\"Deny\",Principal=\"*\",Action=\"sqs:*\",Resource=aws_sqs_queue.this[each.key].arn,Condition={Bool={\"aws:SecureTransport\"=\"false\",\"aws:PrincipalIsAWSService\"=\"false\"}}}])})}"
       }
     },
     "aws_sns_topic_policy": {
       "transport": {
         "for_each": "${var.prepared_configuration == null ? {} : {candidate=var.prepared_configuration}}",
         "arn": "${aws_sns_topic.this[each.key].arn}",
-        "policy": "${jsonencode({Version=\"2012-10-17\",Statement=[{Sid=\"DenyInsecureTransport\",Effect=\"Deny\",Principal=\"*\",Action=\"sns:*\",Resource=aws_sns_topic.this[each.key].arn,Condition={Bool={\"aws:SecureTransport\"=\"false\",\"aws:PrincipalIsAWSService\"=\"false\"}}}]})}"
+        "policy": "${jsonencode({Version=\"2012-10-17\",Statement=concat(each.value.helix ? [{Sid=\"HelixDispatchOnly\",Effect=\"Allow\",Principal={Service=\"cloudwatch.amazonaws.com\"},Action=\"sns:Publish\",Resource=aws_sns_topic.this[each.key].arn,Condition={ArnEquals={\"aws:SourceArn\"=[for k in [\"dlq\",\"backlog\",\"errors\",\"permanent\"]:\"arn:aws:cloudwatch:${var.scope.region}:${var.scope.account_id}:alarm:${var.scope.project}-dev-alarm-helix-${k}\"]},StringEquals={\"aws:SourceAccount\"=var.scope.account_id}}}] : [],[{Sid=\"DenyInsecureTransport\",Effect=\"Deny\",Principal=\"*\",Action=\"sns:*\",Resource=aws_sns_topic.this[each.key].arn,Condition={Bool={\"aws:SecureTransport\"=\"false\",\"aws:PrincipalIsAWSService\"=\"false\"}}}])})}"
       }
     }
   },
@@ -112,7 +118,7 @@
       "value": "${try(aws_cloudwatch_event_bus.this[\"candidate\"].arn, null)}"
     },
     "event_resources_candidate": {
-      "value": "${var.prepared_configuration == null ? null : {event_bus_arn=aws_cloudwatch_event_bus.this[\"candidate\"].arn,archive_arn=aws_cloudwatch_event_archive.this[\"candidate\"].arn,queue_arn=aws_sqs_queue.this[\"candidate\"].arn,topic_arn=aws_sns_topic.this[\"candidate\"].arn,key_arn=aws_sns_topic.this[\"candidate\"].kms_master_key_id,retention_days=aws_cloudwatch_event_archive.this[\"candidate\"].retention_days,pipe=local.event_pipe == null ? null : {arn=aws_pipes_pipe.operations[\"candidate\"].arn,desired_state=\"STOPPED\"}}}"
+      "value": "${var.prepared_configuration == null ? null : {event_bus_arn=aws_cloudwatch_event_bus.this[\"candidate\"].arn,archive_key_arn=aws_cloudwatch_event_archive.this[\"candidate\"].kms_key_identifier,bus_key_arn=aws_cloudwatch_event_bus.this[\"candidate\"].kms_key_identifier,queue_key_arn=aws_sqs_queue.this[\"candidate\"].kms_master_key_id,archive_arn=aws_cloudwatch_event_archive.this[\"candidate\"].arn,queue_arn=aws_sqs_queue.this[\"candidate\"].arn,topic_arn=aws_sns_topic.this[\"candidate\"].arn,key_arn=aws_sns_topic.this[\"candidate\"].kms_master_key_id,retention_days=aws_cloudwatch_event_archive.this[\"candidate\"].retention_days,pipe=local.event_pipe == null ? null : {key_arn=aws_pipes_pipe.operations[\"candidate\"].kms_key_identifier,arn=aws_pipes_pipe.operations[\"candidate\"].arn,desired_state=\"STOPPED\"}}}"
     }
   },
   "locals": {
