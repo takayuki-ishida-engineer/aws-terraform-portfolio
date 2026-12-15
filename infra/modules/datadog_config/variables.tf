@@ -86,6 +86,7 @@ variable "security_rules" {
   type = map(object({
     name            = string
     query           = string
+    enabled         = optional(bool, true)
     message         = string
     status          = string
     group_by_fields = list(string)

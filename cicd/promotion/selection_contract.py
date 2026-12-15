@@ -485,7 +485,8 @@ def _build_security(binder, doc, context, inputs, now, documents):
     repo = runner["repository_full_name"]
     workflow = repo + "/.github/workflows/image-supply-chain.yml@refs/heads/main"
     check(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)
-          and runner["repository_id"] and runner["environment"] == "image-publish"
+          and type(runner["repository_id"]) is str and re.fullmatch("[1-9][0-9]*", runner["repository_id"])
+          and runner["environment"] == "image-publish"
           and runner["ref"] == "refs/heads/main" and runner["workflow_ref"] == workflow
           and runner["checkout_commit"] == inputs["build_commit"] and runner["checkout_tree"] == inputs["build_tree"])
     sub = "repo:" + repo + ":environment:image-publish"
@@ -585,6 +586,21 @@ def _artifact_security(binder, doc, context, inputs, now, bundle, security, docu
     check(manifest["image_ref"] == image and manifest["repository"] == repository
           and manifest["manifest_digest"] == artifact == "sha256:" + manifest["manifest_raw_sha256"]
           and documents[manifest["manifest_raw_sha256"]]["mediaType"] == manifest["media_type"])
+    image_manifest = documents[manifest["manifest_raw_sha256"]]
+    check(type(image_manifest["schemaVersion"]) is int and image_manifest["schemaVersion"] == 2)
+    if manifest["media_type"] in ("application/vnd.oci.image.manifest.v1+json",
+                                  "application/vnd.docker.distribution.manifest.v2+json"):
+        check(type(image_manifest["layers"]) is list)
+        descriptors = [image_manifest["config"], *image_manifest["layers"]]
+    else:
+        check(manifest["media_type"] in ("application/vnd.oci.image.index.v1+json",
+                                         "application/vnd.docker.distribution.manifest.list.v2+json"))
+        descriptors = image_manifest["manifests"]
+    check(type(descriptors) is list and descriptors)
+    for descriptor in descriptors:
+        check(type(descriptor["size"]) is int and descriptor["size"] >= 0
+              and re.fullmatch("sha256:[0-9a-f]{64}", descriptor["digest"])
+              and type(descriptor["mediaType"]) is str and descriptor["mediaType"])
     exact(provenance, "repository_full_name build_commit build_tree artifact_digest build_identity_sha256 source_receipt_sha256".split())
     check(provenance["artifact_digest"] == artifact and provenance["build_commit"] in context["reviewed_commits"]
           and context["reviewed_commit_trees"][provenance["build_commit"]] == provenance["build_tree"])
@@ -640,7 +656,8 @@ def _bootstrap_security(binder, doc, inputs, now, bundle):
             check(all(item[k] for k in ("gvk", "name", "owner", "uid")))
             _hex(item["spec_sha256"])
             identity = digest([item[k] for k in ("gvk", "namespace", "name")])
-            check(owned.setdefault(identity, item) == item)
+            check(identity not in owned)
+            owned[identity] = item
     check(digest(owned) == digest(doc["ownership_document"]))
 
 
@@ -665,6 +682,7 @@ def _proof(binder, context, obs, subject, bundle, reference, inputs, now, docume
         check(bundle["edges"]["E056"]["status"] == "READY_OFFLINE" and doc["bundle_sha256"] == bundle["bundle_sha256"])
         reserved.update(bundle["reserved_refs"])
     covered = {sha(raw)}
+    security_blockers = set()
     if not build and not bootstrap:
         request = obs["security_observation"]
         exact(request, "security_observation_bytes security_observation_sha256 approval_ref evidence_refs".split())
@@ -683,6 +701,7 @@ def _proof(binder, context, obs, subject, bundle, reference, inputs, now, docume
         subject.update(security_observation_raw_sha256=request["security_observation_sha256"],
                        security_observation_sha256=security["security_observation_sha256"], security_purpose_ids=purposes)
         covered.add(security["security_observation_sha256"])
+        security_blockers.update(security["blockers"])
     check(reserved.isdisjoint(binder._storage_refs(envelope)))
     subject["kind"] = ("selection-build-security-offline-v1" if build else
                        "selection-bootstrap-security-offline-v1" if bootstrap else "selection-operation-offline-v4")
@@ -730,7 +749,7 @@ def _proof(binder, context, obs, subject, bundle, reference, inputs, now, docume
         check(record["scope"] == subject["scope"] and binder.instant(record["expires_at"]) > now
               and binder.digest(record["subject"]) == binder.digest(proof_subject))
     covered.add(binder.digest(doc))
-    return covered
+    return covered, security_blockers
 
 
 def _current_phases(binder, obs, profile, operation, selection, inputs, phases):
@@ -932,7 +951,7 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
             reserved.update(family)
         if evidence_documents is None:
             return _blocked()
-        proof_hashes = _proof(binder, context, obs, subject, bundle, reference, inputs, now, evidence_documents, reserved)
+        proof_hashes, security_blockers = _proof(binder, context, obs, subject, bundle, reference, inputs, now, evidence_documents, reserved)
     else:
         check(evidence_documents is None)
     approved = context["approvals"][approval]
@@ -965,6 +984,7 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
         metadata = dict(dependency_bundle_sha256=bundle["bundle_sha256"], dependency_status=bundle["status"])
     if current:
         check(proof_hashes <= {r["sha256"] for r in records[1:]})
+        blockers.update(security_blockers)
         metadata["comparison_kind"] = subject["kind"]
     return dict(**metadata, status="SELECTION_BOUND_OFFLINE", activation_permitted=False, operation=operation, app=app,
                 profile_binding_sha256=profile["profile_binding_sha256"], profile_sha256=profile["profile_sha256"],

@@ -147,6 +147,16 @@ def _requests(source_ref, context, source_observation, target_observation, now,
                   issuer="https://token.actions.githubusercontent.com", plan_sha256=sc.digest(result["steps"]))
     if source_documents is not None and target_documents is not None:
         sc.check(set(source_documents).isdisjoint(target_documents), "PROMOTION_EVIDENCE_REUSE")
+    def operation_refs(obs):
+        refs = [obs["operation_approval_ref"], *obs["operation_evidence_refs"]]
+        for key in ("security_observation", "artifact_observation"):
+            if key in obs:
+                refs.extend([obs[key]["approval_ref"], *obs[key]["evidence_refs"]])
+        return set(refs)
+
+    if source_observation is not None and target_observation is not None:
+        sc.check(operation_refs(source_observation).isdisjoint(operation_refs(target_observation)),
+                 "PROMOTION_EVIDENCE_REUSE")
     requests = []
     for side, observation in (("source", source_observation), ("target", target_observation)):
         reference, scope = context[side + "_reference"], context[side + "_scope"]

@@ -57,7 +57,7 @@ def rules_for(kinds, verbs):
 
 
 def render(*, project_name, contract=None, parameters=None, reference=None, expected_scope=None,
-           observation=None, now=None):
+           observation=None, now=None, evidence_documents=None):
     projection = sc.project_selection(reference, expected_scope=expected_scope)
     sc.check(project_name == expected_scope["project"] and projection["gitops"] == "flux_cd",
              "FLUX_SCOPE_REQUIRED")
@@ -75,7 +75,8 @@ def render(*, project_name, contract=None, parameters=None, reference=None, expe
         raise ValueError("only object verbs are allowed (no escalate, bind, impersonate or *)")
     inputs = dict(**c3, project=project_name, gitops=projection["gitops"], parameters_sha256=parameters_sha)
     sc.require_trusted_selection(reference, expected_scope=expected_scope, operation="flux-tenancy",
-                                 app=None, purpose=None, operation_inputs=inputs, observation=observation, now=now)
+                                 app=None, purpose=None, operation_inputs=inputs, observation=observation, now=now,
+                                 evidence_documents=evidence_documents)
     status = "CANDIDATE" if candidate else project.get("status", "BLOCKED")
     labels = {"app.kubernetes.io/part-of": project_name, "platform.c3/contract-status": status.lower(),
               "platform.c3/gitops-engine": "flux"}

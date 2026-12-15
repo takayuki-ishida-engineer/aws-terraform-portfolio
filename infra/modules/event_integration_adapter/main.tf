@@ -38,7 +38,7 @@ resource "aws_sqs_queue" "dlq" {
 resource "aws_sqs_queue" "events" {
   name = format(local.base, "sqs")
   # 6x the 30 s Lambda timeout (AWS guidance for SQS event sources).
-  visibility_timeout_seconds = 180
+  visibility_timeout_seconds = var.helix_route != null ? 185 : 180
   message_retention_seconds  = 345600 # 4 days
   receive_wait_time_seconds  = 20
   sqs_managed_sse_enabled    = local.queue_sse.sqs_managed_sse_enabled
@@ -145,7 +145,7 @@ resource "aws_dynamodb_table" "dedupe" {
     kms_key_arn = var.table_kms_key_arn
   }
 
-  deletion_protection_enabled = var.expected_scope.environment != "dev"
+  deletion_protection_enabled = var.expected_scope.environment != "dev" || var.helix_route != null
 
   tags = merge(local.tags, { Name = format(local.base, "dynamodb"), service = "dynamodb" })
 }

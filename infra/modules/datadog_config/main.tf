@@ -113,7 +113,7 @@ resource "datadog_security_monitoring_rule" "this" {
 
   name    = each.value.name
   message = each.value.message
-  enabled = true
+  enabled = each.value.enabled
   type    = "log_detection"
 
   query {

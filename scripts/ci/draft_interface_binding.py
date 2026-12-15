@@ -3513,6 +3513,42 @@ def _notification_documents(eid, info, data, bound, scope, now, context, invento
     return documents, sorted(refs)
 
 
+def _pipe_key_context(events, *, scope, key_arn, pipe_arn, role_arn, start, end, approved_key):
+    """Compare a supplied CloudTrail pair only. No grant or policy selection authority."""
+    require(approved_key in ("aws:pipes:arn", "aws:pipe:arn") and start < end
+            and type(events) is list and len(events) == 2, "pipe-evidence")
+    region, account = scope["region"], scope["account_id"]
+    _storage_key(key_arn, account)
+    require(pipe_arn.startswith(f"arn:aws:pipes:{region}:{account}:pipe/")
+            and role_arn.startswith(f"arn:aws:iam::{account}:role/"), "pipe-scope")
+    ids, actions = set(), set()
+    for event in events:
+        identity = event["userIdentity"]
+        require(event["eventSource"] == "kms.amazonaws.com" and event["awsRegion"] == region
+                and event["recipientAccountId"] == account and identity["accountId"] == account
+                and identity["type"] == "AssumedRole"
+                and identity["sessionContext"]["sessionIssuer"]["arn"] == role_arn
+                and "errorCode" not in event and "errorMessage" not in event
+                and start <= instant(event["eventTime"]) <= end
+                and type(event["eventID"]) is str and event["eventID"]
+                and event["requestParameters"]["keyId"] == key_arn, "pipe-kms-observation")
+        _sec_exact(event["requestParameters"]["encryptionContext"], {approved_key: pipe_arn})
+        ids.add(event["eventID"])
+        actions.add(event["eventName"])
+    require(len(ids) == 2 and actions == {"GenerateDataKey", "Decrypt"}, "pipe-kms-pair")
+
+
+def _notification_bus_statements(bus):
+    return [dict(Sid="B11BNotificationBusCrypto", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
+        Action=["kms:GenerateDataKey", "kms:Decrypt"], Resource="*", Condition={"StringEquals": {
+            "kms:EncryptionContext:aws:events:event-bus:arn": bus, "aws:SourceArn": bus}}),
+        dict(Sid="B11BNotificationArchiveCrypto", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
+             Action=["kms:GenerateDataKey", "kms:Decrypt", "kms:ReEncrypt*"], Resource="*",
+             Condition={"StringEquals": {"kms:EncryptionContext:aws:events:event-bus:arn": bus}}),
+        dict(Sid="B11BNotificationBusDescribe", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
+             Action=["kms:DescribeKey"], Resource="*")]
+
+
 def _notification_keys(info, docs, data, inventory, scope):
     root = data["consumer"]["root"]
     row = inventory["roots"][root]
@@ -3521,8 +3557,20 @@ def _notification_keys(info, docs, data, inventory, scope):
             and info["source_inventory_sha256"] == digest(row)
             and sorted(info["bindings"]) == row["resource_purposes"] and info["bindings"], "notification-key-set")
     used, resources, unavailable = set(), set(), set()
+    policies, additions, grant_sets, tables = {}, {}, {}, {}
+    selected = {purpose for owner in inventory["roots"].values()
+                for purpose in owner["resource_purposes"]}
     prefix = scope["project"] + "-dev"
     regional = "ca-central-1:" + scope["account_id"] + ":"
+    alarms = {}
+    alarm_prefix = "arn:aws:cloudwatch:" + regional + "alarm:"
+    if "obs.alarm-topic" in selected:
+        signal = inventory["roots"]["observability"]["configuration_projection"]["observability_signal_design"]
+        require(re.fullmatch(re.escape(prefix) + "-[A-Za-z0-9_-]+", signal["name"]), "alarm-name")
+        alarms["obs.alarm-topic"] = [alarm_prefix + signal["name"] + "-composite"]
+    if {"ops.notification-topic", "obs.helix.events"} <= selected:
+        alarms["ops.notification-topic"] = sorted(alarm_prefix + prefix + "-alarm-helix-" + name
+                                                   for name in ("dlq", "backlog", "errors", "permanent"))
     for purpose, item in info["bindings"].items():
         _sec_shape(item, "resource_arn key_domain key_arn resource_document policy_document key_metadata_document "
                    "permission_document grants_document")
@@ -3544,7 +3592,11 @@ def _notification_keys(info, docs, data, inventory, scope):
                         key_usage="ENCRYPT_DECRYPT", enabled=True, rotation_enabled=True))
         policy = read("policy", "kms-policy-v1", "kms")
         require(policy["key_arn"] == key_arn, "consumer-key")
-        _sec_exact(policy["actual_policy"], policy["expected_policy"])
+        _sec_exact(policies.setdefault(domain, policy), policy)
+        additions.setdefault(domain, {})
+        grants = read("grants", "kms-grants-v1", "kms")
+        require(grants["key_arn"] == key_arn and type(grants["grants"]) is list, "consumer-key-grants")
+        _sec_exact(grant_sets.setdefault(domain, grants["grants"]), grants["grants"])
         base, actual = policy["base_policy"]["Statement"], policy["actual_policy"]["Statement"]
         require(actual[:len(base)] == base and policy["statement_digests"] == sorted({digest(s) for s in actual[len(base):]}),
                 "consumer-key-statements")
@@ -3558,13 +3610,7 @@ def _notification_keys(info, docs, data, inventory, scope):
                     and table["sse_type"] == "KMS" and table["sse_status"] == "ENABLED"
                     and table["ttl_enabled"] is helix and table["ttl_attribute"] == ("expires_at" if helix else None)
                     and table["deletion_protection_enabled"] is True and table["kms_key_arn"] == key_arn, "consumer-table")
-            grants = read("grants", "kms-grants-v1", "kms")
-            require(grants["key_arn"] == key_arn and grants["grants"], "consumer-grants")
-            for grant in grants["grants"]:
-                _sec_shape(grant, "grant_id grantee_principal retiring_principal operations constraints")
-                require(grant["operations"] and grant["grantee_principal"] and grant["grant_id"]
-                        and {"aws:dynamodb:tableName": name, "aws:dynamodb:subscriberId": scope["account_id"]}
-                        in grant["constraints"].values(), "consumer-table-grant")
+            tables.setdefault(domain, set()).add(name)
             # No approved provisioner and operation set for the observed table grants.
             unavailable.add(purpose)
         elif purpose in ("ops.event-bus", "ops.event-archive"):
@@ -3578,12 +3624,9 @@ def _notification_keys(info, docs, data, inventory, scope):
                 require(body["source_bus_arn"] == bus and body["archive_arn"] == arn == archive
                         and body["state"] == "ENABLED", "consumer-archive")
             require(body["kms_key_arn"] == key_arn, "consumer-bus-key")
-            statements = [dict(Sid="B11BNotificationBusArchive", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
-                Action=["kms:GenerateDataKey", "kms:Decrypt"], Resource="*", Condition={"StringEquals": {
-                    "kms:EncryptionContext:aws:events:event-bus:arn": bus, "aws:SourceArn": bus}}),
-                dict(Sid="B11BNotificationBusDescribe", Effect="Allow", Principal=dict(Service="events.amazonaws.com"),
-                     Action=["kms:DescribeKey"], Resource="*")]
-            _sec_exact(policy["actual_policy"], dict(policy["base_policy"], Statement=base + statements))
+            statements = _notification_bus_statements(bus)
+            for statement in statements:
+                _sec_exact(additions[domain].setdefault(statement["Sid"], statement), statement)
         elif purpose == "ops.readback-workflow":
             workflow = read("resource", "sfn-workflow-v1", root)
             require(workflow["state_machine_arn"] == arn == "arn:aws:states:" + regional + "stateMachine:" + prefix + "-sfn-approval-readback"
@@ -3607,14 +3650,52 @@ def _notification_keys(info, docs, data, inventory, scope):
                                  Principal=dict(Service="logs.ca-central-1.amazonaws.com"), Resource="*",
                                  Action=["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"],
                                  Condition={"ArnEquals": {"kms:EncryptionContext:aws:logs:arn": arn}})
-                _sec_exact(policy["actual_policy"], dict(policy["base_policy"], Statement=base + [statement]))
+                additions[domain][statement["Sid"]] = statement
             else:
+                if kind == "sns-topic-v1":
+                    topic = (inventory["roots"]["observability"]["configuration_projection"]["alarm_topic_design"]["topic_name"]
+                             if purpose == "obs.alarm-topic" else prefix + "-eventbus-ops")
+                    require(arn == "arn:aws:sns:" + regional + topic and body["publishers"] == alarms.get(purpose, []),
+                            "notification-publishers")
+                    if purpose == "ops.notification-topic":
+                        require(not body["subscriptions"], "notification-feedback")
                 # SNS/SQS resource policies do not establish KMS request conditions.
                 unavailable.add(purpose)
         permission = docs[item["permission_document"]]
         require(permission["kind"] == "iam-effective-v1" and permission["body"]["effective_allowance_receipts"],
                 "consumer-effective-permission")
         used.add(item["permission_document"])
+    # A domain's policy is shared across consumers, even when the
+    # current edge only supplies the local association documents.
+    if "ops" in additions and "ops.event-bus" in selected and "ops.event-bus" not in info["bindings"]:
+        bus = "arn:aws:events:" + regional + "event-bus/" + prefix + "-eventbus-ops"
+        for statement in _notification_bus_statements(bus):
+            additions["ops"][statement["Sid"]] = statement
+    if "ops" in additions and alarms:
+        statement = dict(Sid="B11BNotificationAlarmTopicCrypto", Effect="Allow",
+                         Principal=dict(Service="cloudwatch.amazonaws.com"), Resource="*",
+                         Action=["kms:Decrypt", "kms:GenerateDataKey*"],
+                         Condition={"StringEquals": {"aws:SourceAccount": scope["account_id"]},
+                                    "ArnEquals": {"aws:SourceArn": sorted(a for group in alarms.values() for a in group)}})
+        additions["ops"][statement["Sid"]] = statement
+    for domain, policy in policies.items():
+        base = policy["base_policy"]["Statement"]
+        expected = dict(policy["base_policy"], Statement=base + list(additions[domain].values()))
+        _sec_exact(policy["expected_policy"], expected)
+        _sec_exact(policy["actual_policy"], expected)
+        ids, covered = set(), set()
+        for grant in grant_sets[domain]:
+            _sec_shape(grant, "grant_id grantee_principal retiring_principal operations constraints")
+            require(grant["grant_id"] and grant["grant_id"] not in ids and grant["grantee_principal"]
+                    and grant["operations"], "consumer-grant")
+            ids.add(grant["grant_id"])
+            constraint, = grant["constraints"].values()
+            name = constraint["aws:dynamodb:tableName"]
+            require(name in tables.get(domain, set()) and constraint == {
+                "aws:dynamodb:tableName": name, "aws:dynamodb:subscriberId": scope["account_id"]},
+                "consumer-table-grant")
+            covered.add(name)
+        require(covered == tables.get(domain, set()), "consumer-grant-coverage")
     require(used == docs.keys(), "unreferenced-key-document")
     return not unavailable
 
@@ -3754,7 +3835,8 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
                 and queue["queue_arn"] == payload["events_queue_arn"] and dlq["queue_arn"] == payload["processing_dlq_arn"]
                 and queue["queue_arn"] != dlq["queue_arn"] and queue["kms_key_arn"] == dlq["kms_key_arn"] ==
                 payload["queue_kms_key_arn"] == adapter["queue_kms_key_arn"]
-                and queue["visibility_timeout_seconds"] == 180 and queue["message_retention_seconds"] == 345600
+                and table["deletion_protection_enabled"] is True
+                and queue["visibility_timeout_seconds"] == 185 and queue["message_retention_seconds"] == 345600
                 and queue["receive_wait_time_seconds"] == 20 and dlq["message_retention_seconds"] == 1209600
                 and queue["redrive_policy"]["deadLetterTargetArn"] == dlq["queue_arn"], "helix-queue")
         _sec_exact(mapping, dict(uuid=mapping["uuid"], event_source_arn=queue["queue_arn"], function_arn=function["function_arn"],
@@ -3968,6 +4050,14 @@ def _source_consistency(leaves, scope):
         root = data["producer"]["root"]
         generation = digest(_subset(data, "source_commit source_tree state_identity"))
         require(origins.setdefault(root, generation) == generation, "dependency-group-generation")
+    if {"E033", "E035"} <= values.keys():
+        _sec_exact(values["E033"]["keys"], values["E035"]["keys"])
+        shared = {}
+        for key in ("E033", "E035"):
+            for proof in (leaves[key].get("proofs") or {}).values():
+                if proof["kind"] in ("kms-policy-v1", "kms-key-v1", "kms-grants-v1"):
+                    identity = (proof["kind"], proof["body"]["key_arn"])
+                    _sec_exact(shared.setdefault(identity, proof["body"]), proof["body"])
     if "E065" in values:
         telemetry = values["E065"]
         logs = [arn for k in ("E136", "E137") if k in values for arn in values[k]["log_group_arns"]]
@@ -4394,8 +4484,8 @@ def _bind_bundle(scope, roots, obs, now):
             and re.fullmatch("[0-9]{12}", scope["account_id"]) and scope["account_id"] != "000000000000"
             and re.fullmatch("[a-z]([a-z0-9-]{0,8}[a-z0-9])?", scope["project"])
             and not re.search("aws|amazon|cognito", scope["project"]), "bundle-scope")
-    raw, anchor = obs["context_bytes"], obs["context_digest"]
-    compiled, context = _anchored(raw, anchor)
+    raw, context_anchor = obs["context_bytes"], obs["context_digest"]
+    compiled, context = _anchored(raw, context_anchor)
     edges = compiled[0]
     commit, tree = obs["consumer_commit"], obs["consumer_tree"]
     require(all(re.fullmatch("[0-9a-f]{40}", k) for k in (commit, tree)) and commit in context["reviewed_commits"]
@@ -4450,7 +4540,7 @@ def _bind_bundle(scope, roots, obs, now):
             "profile_observation", "envelopes", "producer_snapshots"} and all(type(v) is dict for v in section.values()),
             "bundle-section")
         review = section["profile_observation"]
-        bound, profile, selection = _source_profile(review, scope, raw, anchor, now, context)
+        bound, profile, selection = _source_profile(review, scope, raw, context_anchor, now, context)
         selection_identity = profile_input(review)
         current = _subset(bound, "profile_binding_sha256 profile_sha256 selection_payload_sha256 consumer_commit consumer_tree")
         if common is None:
@@ -4482,11 +4572,11 @@ def _bind_bundle(scope, roots, obs, now):
         require(extras.keys() == cross, "bundle-closure")
         for key, extra in extras.items():
             more = extra.get("profile_observation", review)
-            anchor = _SOURCE_SELECTION.get(key, more["edge_id"])
+            prerequisite_anchor = _SOURCE_SELECTION.get(key, more["edge_id"])
             if "notification_inventory_bytes" in review and key in ("E033", "E034", "E035", "E036", "E066"):
-                anchor = "E100" if key in ("E033", "E034") else "E101"
-            require(more["edge_id"] == anchor, "bundle-prerequisite-anchor")
-        results = bind_root(root, phases, scope, envelopes, {}, context_bytes=raw, context_digest=anchor, now=now,
+                prerequisite_anchor = "E100" if key in ("E033", "E034") else "E101"
+            require(more["edge_id"] == prerequisite_anchor, "bundle-prerequisite-anchor")
+        results = bind_root(root, phases, scope, envelopes, {}, context_bytes=raw, context_digest=context_anchor, now=now,
                             producer_snapshots=snapshots, profile_observation=review if incoming - SELECTION_EDGES else None,
                             **kwargs)
         require(results.keys() == incoming, "bundle-results")
@@ -5055,9 +5145,73 @@ def bind_security_runtime(*, expected_scope, root_phases, observation, now, secu
         _sec_identities(payloads, docs, doc["identity_readbacks"], expected_scope, context, seen)
         _sec_credentials(expected_scope, selection, bundle, payloads, docs, doc["credential_readbacks"], now, seen)
         return dict(result, status="SECURITY_BOUND_OFFLINE", activation_permitted=False,
+                    blockers=sorted(set(bundle["blockers"]) | {"M2A_PENDING", "Q3_ACTIVATION_PENDING"}),
                     reserved_refs=sorted(_storage_refs(dict(approval_ref=approval_ref, evidence_refs=evidence_refs))))
     except Exception:
         return _profile_blocked("security-comparison-refused")
+
+
+def _elastic_sample_join(samples, trails, objects, rows, indexed, namespace):
+    """Compare C.3 projections only. Does not establish acquisition, coverage or LIVE evidence."""
+    require(type(samples) is list and 0 < len(samples) <= 256 and namespace and namespace != "default",
+            "elastic-sample-scope")
+    inventories = (trails, objects, rows, indexed)
+    fields = (
+        "record_id acquisition_id observed_at original_event_sha256 lookup_event_id event_version event_id event_time recipient_account_id actor_account_id actor_type event_category event_name event_source aws_region",
+        "record_id acquisition_id observed_at bucket_arn bucket_owner_account_id object_key version_id etag content_length last_modified object_sha256 source_name source_version catalog_id database_name table_name table_location encryption_algorithm kms_key_arn bucket_key_enabled parquet_schema_sha256 row_group_count row_count",
+        "record_id object_record_id row_group_index row_index source_record_sha256 event_id schema_version product_name product_vendor product_feature class_uid category_uid cloud_account_id unmapped_recipient_account_id actor_account_id actor_type operation service_name region",
+        "record_id acquisition_id observed_at cluster_uuid data_stream_name backing_index_name backing_index_uuid document_id source_record_sha256 event_id event_kind dataset namespace source_schema_version product_name product_vendor product_feature class_uid category_uid cloud_account_id unmapped_recipient_account_id actor_account_id actor_type operation service_name region",
+    )
+    for inventory, schema in zip(inventories, fields):
+        require(type(inventory) is dict and 0 < len(inventory) <= 256, "elastic-inventory")
+        for ref, record in inventory.items():
+            _sec_shape(record, schema)
+            require(ref == record["record_id"] == digest({k:v for k,v in record.items() if k != "record_id"}),
+                    "elastic-record-id")
+    used = [set() for _ in inventories]
+    events, positions, hits, identities = set(), set(), set(), set()
+    for sample in samples:
+        _sec_shape(sample, "sample_id cloudtrail_record_id lake_object_record_id lake_record_id indexed_record_id")
+        require(sample["sample_id"] == digest({k:v for k,v in sample.items() if k != "sample_id"})
+                and sample["sample_id"] not in identities, "elastic-sample-id")
+        identities.add(sample["sample_id"])
+        refs = [sample[name + "_record_id"] for name in ("cloudtrail", "lake_object", "lake", "indexed")]
+        for i, ref in enumerate(refs):
+            require(i == 1 or ref not in used[i], "elastic-record-reuse")
+            used[i].add(ref)
+        trail, obj, row, hit = [records[ref] for records, ref in zip(inventories, refs)]
+        require(row["object_record_id"] == obj["record_id"] and obj["source_name"] == "CLOUD_TRAIL_MGMT"
+                and obj["source_version"] == "2.0" and type(obj["content_length"]) is int
+                and 0 < obj["content_length"] <= 67108864, "elastic-object")
+        for coord, count in (("row_group_index", "row_group_count"), ("row_index", "row_count")):
+            require(type(row[coord]) is int and type(obj[count]) is int and 0 <= row[coord] < obj[count],
+                    "elastic-coordinate")
+        position = (obj["bucket_arn"], obj["object_key"], row["row_group_index"], row["row_index"])
+        document = (hit["cluster_uuid"], hit["backing_index_uuid"], hit["document_id"])
+        event = trail["event_id"]
+        require(position not in positions and document not in hits and all(document) and event and event not in events
+                and event == trail["lookup_event_id"] == row["event_id"] == hit["event_id"], "elastic-correlation")
+        positions.add(position)
+        hits.add(document)
+        events.add(event)
+        recipient = trail["recipient_account_id"]
+        require(type(recipient) is str and re.fullmatch("[0-9]{12}", recipient), "elastic-recipient")
+        for source in (row, hit):
+            accounts = (source["cloud_account_id"], source["unmapped_recipient_account_id"])
+            require(recipient in accounts and all(v is None or v == recipient for v in accounts)
+                    and source["actor_account_id"] == trail["actor_account_id"]
+                    and source["actor_type"] == trail["actor_type"] and source["region"] == trail["aws_region"]
+                    and source["operation"] == trail["event_name"] and source["service_name"] == trail["event_source"]
+                    and source["product_feature"] == trail["event_category"] and source["product_name"] == "CloudTrail"
+                    and source["product_vendor"] == "AWS", "elastic-projection")
+        require(row["schema_version"] == hit["source_schema_version"] == "1.1.0"
+                and row["class_uid"] == hit["class_uid"] and row["category_uid"] == hit["category_uid"]
+                and row["class_uid"] in ("3001", "3002", "6003"), "elastic-class")
+        routed = "application_activity" if row["class_uid"] == "6003" else "iam"
+        require(hit["dataset"] in ("amazon_security_lake.event", "amazon_security_lake." + routed)
+                and hit["namespace"] == namespace and hit["data_stream_name"] == "logs-" + hit["dataset"] + "-" + namespace,
+                "elastic-routed-stream")
+    require(all(refs == inventory.keys() for refs, inventory in zip(used, inventories)), "elastic-unused-record")
 
 
 def _elastic_mapping(scope, mapping, stream, namespace, population, evidence):

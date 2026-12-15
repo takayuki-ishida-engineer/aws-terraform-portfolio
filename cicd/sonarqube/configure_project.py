@@ -156,7 +156,7 @@ class Client:
         self.host = host.rstrip("/")
         require(ACTIVATION_ALLOWED and token is None)
         self.operator = _operator(operator)
-        self.token = self.operator.credentials(self,"sonar")
+        self.token = self.operator.credentials(self, "sonar", self.host, organization)
         self.organization = organization
         self.ctx = ssl.create_default_context()  # certificate and hostname verification on
         self.opener = urllib.request.build_opener(
@@ -179,6 +179,8 @@ class Client:
             if method != "GET":
                 require(ACTIVATION_ALLOWED and method == "POST")
                 self.operator.before_send(self,self.host,method,path,dict(params=params,body_sha256=hashlib.sha256(data.encode()).hexdigest()))
+            else:
+                self.operator.before_read(self, self.host, self.organization)
             with self.opener.open(req, timeout=30) as resp:
                 body = resp.read(MAX_RESPONSE_BYTES + 1)
                 if len(body) > MAX_RESPONSE_BYTES:
@@ -263,6 +265,33 @@ def plan_calls(want, state=None, ownership=None):
     return calls
 
 
+def _selected_assignments(client, gate, page):
+    require(type(page) is int and page >= 1 and nonempty(gate))
+    return client.call("GET", "api/qualitygates/search", {
+        "gateName": gate, "selected": "selected", "page": page, "pageSize": 100,
+    })
+
+
+def _compare_assignments(pages, independent_keys, ownership, projects):
+    """Compare independently decoded Server pages without inferring global visibility."""
+    keys = set()
+    total = None
+    for expected, (number, size, found, rows) in enumerate(pages, 1):
+        require(type(number) is int and number == expected and size == 100
+                and type(found) is int and 0 <= found <= len(ownership["project_keys"])
+                and (total is None or total == found) and (number == 1 or len(keys) < found))
+        total = found
+        require(type(rows) is list and len(rows) == min(100, total - len(keys)))
+        for row in rows:
+            key = row["key"]
+            require(row["selected"] is True and valid_key(key) and key not in keys)
+            keys.add(key)
+    require(len(keys) == total == len(independent_keys)
+            and keys == set(independent_keys) and keys <= set(ownership["project_keys"]))
+    require(keys == {key for key, project in projects.items()
+                     if project["gate_name"] == ownership["gate_name"] and project["gate_default"] is False})
+
+
 def read_state(client, want):
     """Candidate only. Search completeness depends on confirmed administrator visibility."""
     keys = [p["key"] for p in want["projects"]]
@@ -277,7 +306,8 @@ def read_state(client, want):
         key = component.get("key")
         require(key in keys and key not in projects)
         assignment = client.call("GET", "api/qualitygates/get_by_project", {"project": key}).get("qualityGate")
-        require(isinstance(assignment, dict))
+        require(isinstance(assignment, dict) and type(assignment.get("default")) is bool)
+        require(assignment["default"] is False or assignment.get("name") != want["gate"])
         period = client.call("GET", "api/new_code_periods/show", {"project": key})
         require(period.get("projectKey") == key)
         projects[key] = {
@@ -290,8 +320,9 @@ def read_state(client, want):
     except urllib.error.HTTPError as exc:
         if exc.code != 404:
             raise
-        gate = None
+        raise ConfigError("Quality gate absence requires independent visibility") from None
     else:
+        require(shown.get("isBuiltIn") is False and shown.get("isDefault") is False)
         records = shown.get("conditions")
         require(isinstance(records, list) and all(isinstance(c, dict) for c in records))
         gate = {

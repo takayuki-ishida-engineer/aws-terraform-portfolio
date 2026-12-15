@@ -60,6 +60,11 @@ jfrog_login() {
   local url="$1" provider="$2" audience="$3" token response
   [[ "${url}" =~ ^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || { echo "JFrog URL invalid" >&2; exit 1; }
   [[ "${provider}" =~ ^[a-z0-9][a-z0-9-]{1,62}$ && -n "${audience}" ]] || { echo "provider or audience invalid" >&2; exit 1; }
+  # Only a trusted caller can supply a reviewed mapping. The CLI accepts no identity assertion.
+  local approved_url="${4:-}" approved_provider="${5:-}" approved_audience="${6:-}" approved_username="${7:-}"
+  [[ "${url}" == "${approved_url}" && "${provider}" == "${approved_provider}" &&
+     "${audience}" == "${approved_audience}" && "${approved_username}" =~ ^[^[:space:][:cntrl:]]+$ ]] ||
+    { echo "Independent JFrog mapping required" >&2; exit 1; }
   token="$(github_token "${audience}")"
   response="$(jq -n --arg t "${token}" --arg p "${provider}" \
       '{grant_type:"urn:ietf:params:oauth:grant-type:token-exchange", subject_token_type:"urn:ietf:params:oauth:token-type:id_token", subject_token:$t, provider_name:$p}' \
@@ -67,12 +72,9 @@ jfrog_login() {
         -H 'Content-Type: application/json' --data @- "${url}/access/api/v1/oidc/token")"
   local access_token username
   access_token="$(jq -er '.access_token' <<<"${response}")"
-  # Group-scoped mappings (infra/modules/jfrog_platform_oidc) may return no username;
-  # then the registry user is the last path segment of the token subject. NOT_VERIFIED.
-  username="$(jq -r '.username // empty' <<<"${response}")"
-  if [[ -z "${username}" ]]; then
-    username="$(python3 -I -c 'import base64,json,sys; p=sys.argv[1].split(".")[1]; p+="="*(-len(p)%4); print(json.loads(base64.urlsafe_b64decode(p))["sub"].rsplit("/",1)[-1])' "${access_token}")"
-  fi
+  username="$(jq -er '.username | select(type == "string" and length > 0) |
+    select(all(explode[]; . > 32 and . != 127))' <<<"${response}")"
+  [[ "${username}" == "${approved_username}" ]] || { echo "JFrog identity mismatch" >&2; exit 1; }
   export_masked JFROG_ACCESS_TOKEN "${access_token}"
   export_masked JFROG_USERNAME "${username}"
 }
@@ -109,7 +111,7 @@ registry_login() {
 command="${1:-}"; shift || true
 case "${command}" in
   aws) aws_login "$@" ;;
-  jfrog) jfrog_login "$@" ;;
+  jfrog) [[ $# == 3 ]] || exit 2; jfrog_login "$@" ;;
   registry-login) registry_login "$@" ;;
   *) echo "usage: oidc.sh aws|jfrog|registry-login ..." >&2; exit 2 ;;
 esac

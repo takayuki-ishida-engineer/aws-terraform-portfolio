@@ -971,6 +971,7 @@ class TrustedVendorOperationHost(_JournalHost):
         now = datetime.now(timezone.utc)
         stamp = preflight.timestamp
         require(type(doc["schema_version"]) is int and doc["schema_version"] == 1
+                and doc["vendor"] == self.purpose.split(".")[0] and doc["api_version"]
                 and doc["kind"] == "vendor-operation-observation-v1" and doc["purpose"] == self.purpose
                 and doc["scope"] == self.scope and doc["target"] == action["target"] == self._target
                 and doc["tenant_id"] == owner["tenant_id"] and doc["tenant_id"]
@@ -1032,9 +1033,28 @@ class TrustedVendorOperationHost(_JournalHost):
     def _fresh(self):
         require(self._active and not self._sent and self._observe_vendor()[0] == self._initial[0], "vendor_drift")
 
-    def credentials(self, client, vendor):
+    def _endpoint(self, vendor, origin, identity):
+        require(self._doc["origin"] == origin and vendor == self.purpose.split(".")[0], "vendor_endpoint")
+        current = self._doc["current"]
+        field = {"sonar": "organization", "appd": "application_id", "sumo": "collector_id", "dd": "scope"}[vendor]
+        require(preflight.canonical(current[field]) == preflight.canonical(identity), "vendor_target_identity")
+
+    def before_read(self, client, origin, identity):
+        require(self._client is client and self._active, "vendor_reader")
+        if not self._sent:
+            self._fresh()
+        else:
+            self._file(*self._lock)
+            require(datetime.now(timezone.utc) < self._until and
+                    self._lease.identity == self._doc["authority_identity"], "vendor_readback_fence")
+        self._endpoint(self.purpose.split(".")[0], origin, identity)
+
+    def credentials(self, client, vendor, origin, identity):
         require(self._client is None and self.purpose.split(".")[0] == vendor, "vendor_client")
         self._fresh()
+        self._endpoint(vendor, origin, identity)
+        if vendor == "appd":
+            require(self._doc["api_version"] == "25.11.0", "vendor_controller_version")
         self._client = client
         return self._credentials(self.purpose,copy.deepcopy(self._target),self._lease.identity)
 
@@ -1062,7 +1082,24 @@ class TrustedVendorOperationHost(_JournalHost):
         self._file(*self._lock)
         require(self._active and datetime.now(timezone.utc) < self._until
                 and self._lease.identity == self._doc["authority_identity"], "vendor_postcondition_fence")
-        observed = self._lease.require_postcondition(copy.deepcopy(self._doc), result)
+        if self.purpose == "sumo.cloudtrail-source.create":
+            require(type(result) is str and re.fullmatch("[1-9][0-9]*", result), "sumo_created_id")
+            collector = str(self._doc["current"]["collector_id"])
+            require(re.fullmatch("[1-9][0-9]*", collector), "sumo_collector")
+            target = dict(method="GET", origin=self._doc["origin"],
+                          path=f"/api/v1/collectors/{collector}/sources/{result}")
+            # The independent reader holds its own credentials. Never reuse the create client.
+            detail = self._lease.require_postcondition(copy.deepcopy(self._doc), target)
+            require(type(detail) is dict and type(detail.get("source")) is dict, "sumo_detail")
+            source = detail["source"]
+            require(type(source.get("id")) in (str, int) and str(source["id"]) == result
+                    and source.get("sourceType") == "Polling" and source.get("paused") is True,
+                    "sumo_postcondition")
+            observed = {k:v for k,v in source.items() if k not in {"id","url","alive","lastUpdated"}}
+        else:
+            observed = self._lease.require_postcondition(copy.deepcopy(self._doc), result)
+        require(datetime.now(timezone.utc) < self._until and
+                self._lease.identity == self._doc["authority_identity"], "vendor_postcondition_expired")
         require(type(observed) is dict and preflight.canonical(observed) == preflight.canonical(self._doc["desired"]),
                 "vendor_postcondition")
         self._active = None

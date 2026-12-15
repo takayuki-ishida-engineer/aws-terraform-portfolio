@@ -145,7 +145,7 @@ class Client:
         self.origin = ORIGINS[self.config["deployment"]]
         self.base = "/api/v1/collectors/" + self.config["collector_id"]
         self.host = _operator(host)
-        access_id, key = self.host.credentials(self,"sumo")
+        access_id, key = self.host.credentials(self, "sumo", self.origin, self.config["collector_id"])
         require(access_id and key and ":" not in access_id and all(
             v.isprintable() and v.strip() == v for v in (access_id, key)), "AUTH_REQUIRED")
         self.auth = "Basic " + base64.b64encode(f"{access_id}:{key}".encode()).decode("ascii")
@@ -179,6 +179,8 @@ class Client:
             if operation == "create":
                 self.host.before_send(self,self.origin,"POST","sources",{
                     "path":self.base + paths[operation],"body_sha256":hashlib.sha256(body).hexdigest()})
+            else:
+                self.host.before_read(self, self.origin, self.config["collector_id"])
             with self.opener.open(request, timeout=30) as response:
                 require(response.status in ((200, 201) if body else (200,)), "UNEXPECTED_STATUS")
                 require(not any(response.headers.get(k) for k in (

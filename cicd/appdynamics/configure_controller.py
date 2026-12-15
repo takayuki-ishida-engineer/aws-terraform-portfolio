@@ -217,7 +217,7 @@ class Client:
         self.app_id = config["application_id"]
         self.origin = origin(os.environ["APPD_CONTROLLER_URL"])
         self.host = _operator(host)
-        client, account, secret = self.host.credentials(self,"appd")
+        client, account, secret = self.host.credentials(self, "appd", self.origin, self.app_id)
         for part in (client, account):
             require(text(part) and not re.search(r"[\s@]", part))
         require(text(secret))
@@ -282,6 +282,8 @@ class Client:
                 self.host.before_send(self, self.origin, method, kind, {
                     "path":path, "body_sha256":hashlib.sha256(body).hexdigest()})
                 require(time.monotonic() < self.refresh_at)
+            else:
+                self.host.before_read(self, self.origin, self.app_id)
             with self.opener.open(request, timeout=30) as response:
                 require(response.status == expected)
                 raw = response.read(LIMIT + 1)
@@ -380,6 +382,12 @@ def reconcile(client, config):
             current = client.resource(kind, number)
             identity(current, name, number)
             fields = {k: v for k, v in current.items() if k != "id"}
+            if kind == "policies":
+                events = fields.get("events")
+                require(type(events) is dict and events.get("anomalyEvents") in (None, []))
+                if "anomalyEvents" in events:
+                    fields["events"] = {k: v for k, v in events.items() if k != "anomalyEvents"}
+                require("anomalyEvents" not in payload["events"])
             operation = "NOOP" if equivalent(fields, payload) else "UPDATE"
         pending.append((kind, payload, number, operation))
 

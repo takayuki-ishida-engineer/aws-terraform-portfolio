@@ -587,8 +587,11 @@ def _helix_transition(event, route, table, transport, context):
         _helix_readback(transport, context, row["generation_sha256"], accepted, False)
         _need(_get_lifecycle(table, key) == row)
         result = _helix_request(transport,"CLOSE",{"status":"CLOSED"},context,ident=accepted)
-        _need(result["statusCode"] == "200" and result["successfullEventIds"] == [accepted]
-              and not result.get("failedEventIds") and not result.get("failures"))
+        _need(type(result) is dict and set(result) == {
+            "responseTimeStamp", "statusCode", "statusMsg", "successfullEventIds"}
+            and type(result["responseTimeStamp"]) is int and result["responseTimeStamp"] > 0
+            and result["statusCode"] == "200" and result["statusMsg"] == "OK"
+            and result["successfullEventIds"] == [accepted])
     _need(_get_lifecycle(table,key) == row)
     pending = _put_lifecycle(table,row,dict(row,revision=row["revision"]+1, accepted_event_id=accepted,
         disposition="OPEN_ACCEPTED" if opening else "CLOSE_ACCEPTED"))

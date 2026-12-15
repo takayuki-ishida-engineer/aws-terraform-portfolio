@@ -197,7 +197,12 @@ class _Stage:
         self.cfg = json.dumps(cfg, sort_keys=True)
         self.bound = None
         self.require_exclusive_operation(stage,cfg)
-        self.authority = self.host.credentials(self,"dd")
+        self.origin = f"https://securitylake.{cfg['scope']['region']}.amazonaws.com"
+        self.scope = dict(cfg["scope"])
+        self.authority = self.host.credentials(self, "dd", self.origin, self.scope)
+
+    def before_read(self):
+        self.host.before_read(self, self.origin, self.scope)
 
     def require_exclusive_operation(self, stage, cfg):
         require(self.stage == stage and self.cfg == json.dumps(cfg, sort_keys=True)
@@ -235,6 +240,7 @@ def clients(stage, cfg, *, context):
     from botocore.config import Config
 
     region = cfg["scope"]["region"]
+    context.before_read()
     session = context.authority.scoped_session(stage, region)
     require(type(session) is boto3.Session and session.region_name == region)
     profile = session._session.get_scoped_config()
@@ -252,6 +258,7 @@ def clients(stage, cfg, *, context):
         return api
 
     context.sts = client("sts")
+    context.before_read()
     caller = accepted(context.sts.get_caller_identity())
     account = cfg["scope"]["account_id"]
     require(caller.get("Account") == account)
@@ -274,6 +281,7 @@ def inspect_subscribers(securitylake, cfg, *, context):
     names, ids, tokens = set(), set(), set()
     params = {}
     for _ in range(100):
+        context.before_read()
         page = accepted(securitylake.list_subscribers(**params))
         require(set(page) <= {"subscribers", "nextToken", "ResponseMetadata"})
         require(type(page.get("subscribers")) is list)
@@ -301,8 +309,10 @@ def inspect_subscribers(securitylake, cfg, *, context):
     if owned is None:
         return None
     require(owned in ids)
+    context.before_read()
     item = accepted(securitylake.get_subscriber(subscriberId=owned))["subscriber"]
     compare_subscriber(item, cfg)
+    context.before_read()
     tags = accepted(securitylake.list_tags_for_resource(resourceArn=item["subscriberArn"]))["tags"]
     require(type(tags) is list and sorted(tags, key=lambda t: t["key"]) == sorted(request["tags"], key=lambda t: t["key"]))
     context.authority.require_owned_subscriber(owned, item["subscriberArn"], item["roleArn"])
@@ -325,8 +335,10 @@ def create_subscriber(securitylake, cfg, *, context):
         context.dispatch("CreateSubscriber",request)
         result = accepted(securitylake.create_subscriber(**request))
         uid = compare_subscriber(result["subscriber"], cfg)
+        context.before_read()
         item = accepted(securitylake.get_subscriber(subscriberId=uid))["subscriber"]
         require(compare_subscriber(item, cfg) == uid)
+        context.before_read()
         tags = accepted(securitylake.list_tags_for_resource(resourceArn=item["subscriberArn"]))["tags"]
         require(sorted(tags, key=lambda t: t["key"]) == sorted(request["tags"], key=lambda t: t["key"]))
         context.host.after_readback(context, dict(subscriber=item, tags=tags))
@@ -342,6 +354,7 @@ def read_key(secrets, cfg, *, context):
     context.require_bound_clients(context.bound[0],secrets)
     context.authority.require_secret_access(secrets, cfg)
     secret_arn = cfg["api_key_secret_arn"]
+    context.before_read()
     response = accepted(secrets.get_secret_value(SecretId=secret_arn, VersionStage="AWSCURRENT"))
     require(response.get("ARN") == secret_arn and "SecretBinary" not in response)
     require(response.get("VersionId") and response["VersionId"] == context.authority.secret_version
@@ -350,6 +363,40 @@ def read_key(secrets, cfg, *, context):
     payload = decode(response["SecretString"].encode("utf-8"))
     require(set(payload) == {"api_key"} and matches(r"[!-~]{1,1024}", payload["api_key"]))
     return payload["api_key"]
+
+
+def _compare_notification_route(cfg, *, rule, rule_arn, pattern, target_pages, destination,
+                                connection, secret_metadata):
+    """Compare nonsecret readbacks. Neither subscriber association nor key use follows from this join."""
+    require(not validate(cfg) and cfg["owned_subscriber_id"] and rule["Arn"] == rule_arn
+            and rule["State"] == "ENABLED" and rule["ManagedBy"]
+            and decode(rule["EventPattern"].encode("utf-8")) == pattern and pattern)
+    scope = cfg["scope"]
+    prefix = f"arn:aws:events:{scope['region']}:{scope['account_id']}:"
+    require(rule_arn.startswith(prefix + "rule/") and destination["ApiDestinationArn"].startswith(prefix + "api-destination/")
+            and connection["ConnectionArn"].startswith(prefix + "connection/"))
+    targets, seen = [], set()
+    require(type(target_pages) is list and 0 < len(target_pages) <= 128)
+    for index, page in enumerate(target_pages):
+        require(type(page["Targets"]) is list)
+        targets.extend(page["Targets"])
+        token = page.get("NextToken")
+        if index == len(target_pages) - 1:
+            require(token is None)
+        else:
+            require(type(token) is str and token and token not in seen)
+            seen.add(token)
+    require(len(targets) == 1 and targets[0]["Arn"] == destination["ApiDestinationArn"]
+            and targets[0]["RoleArn"] == cfg["notification_role_arn"]
+            and destination["InvocationEndpoint"] == f"https://{HOSTS[cfg['site']]}/api/intake/aws/securitylake"
+            and destination["HttpMethod"] == "POST" and destination["ApiDestinationState"] == "ACTIVE"
+            and destination["ConnectionArn"] == connection["ConnectionArn"]
+            and connection["ConnectionState"] == "AUTHORIZED" and connection["AuthorizationType"] == "API_KEY"
+            and connection["AuthParameters"]["ApiKeyAuthParameters"]["ApiKeyName"] == "DD-API-KEY"
+            and connection["SecretArn"] != cfg["api_key_secret_arn"]
+            and secret_metadata["ARN"] == connection["SecretArn"]
+            and sum("AWSCURRENT" in stages for stages in secret_metadata["VersionIdsToStages"].values()) == 1)
+    return {"status": "NOTIFICATION_CREATED_UNVERIFIED"}
 
 
 def create_notification(securitylake, secrets, cfg, *, context):
