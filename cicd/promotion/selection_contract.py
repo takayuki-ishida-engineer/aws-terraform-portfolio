@@ -29,11 +29,47 @@ CHOICES = {
 CAPABILITIES = "opentelemetry_adot prometheus_collector kustomize sonarqube trivy pagerduty".split()
 OPTIONAL = "vault_dynamic_credentials solarwinds_observability bmc_helix".split()
 LIMIT = 65536
+# The managed Argo CD control namespace: infra/modules/argocd_capability/main.tf.json L35
+# (aws_eks_capability configuration.argo_cd.namespace).
+ARGO_CONTROL_NAMESPACE = "argocd"
+# Flux bootstrap inventory GVKs ("<apiVersion>/<kind>") and their scope (C05-S, DUET-11B-222):
+# kubernetes/platform-bootstrap/security/*.template.yaml, kubernetes/gitops/flux/*.template.yaml
+# and the tenancy objects of scripts/platform-bootstrap/render_flux_tenancy.py. Any other GVK is
+# rejected. Cluster-scoped entries take a null namespace only.
+FLUX_BOOTSTRAP_GVK = MappingProxyType({
+    "v1/Namespace": "cluster",
+    "rbac.authorization.k8s.io/v1/ClusterRole": "cluster",
+    "rbac.authorization.k8s.io/v1/ClusterRoleBinding": "cluster",
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": "cluster",
+    "awspca.cert-manager.io/v1beta1/AWSPCAClusterIssuer": "cluster",
+    "policy.sigstore.dev/v1beta1/ClusterImagePolicy": "cluster",
+    "v1/ServiceAccount": "namespaced",
+    "v1/Secret": "namespaced",
+    "v1/ConfigMap": "namespaced",
+    "v1/ResourceQuota": "namespaced",
+    "v1/LimitRange": "namespaced",
+    "rbac.authorization.k8s.io/v1/Role": "namespaced",
+    "rbac.authorization.k8s.io/v1/RoleBinding": "namespaced",
+    "batch/v1/CronJob": "namespaced",
+    "networking.k8s.io/v1/NetworkPolicy": "namespaced",
+    "cert-manager.io/v1/Certificate": "namespaced",
+    "helm.toolkit.fluxcd.io/v2/HelmRelease": "namespaced",
+    "kustomize.toolkit.fluxcd.io/v1/Kustomization": "namespaced",
+    "notification.toolkit.fluxcd.io/v1beta3/Provider": "namespaced",
+    "notification.toolkit.fluxcd.io/v1beta3/Alert": "namespaced",
+    "source.toolkit.fluxcd.io/v1/GitRepository": "namespaced",
+    "source.toolkit.fluxcd.io/v1/OCIRepository": "namespaced",
+})
 
 
 def check(condition, code="INVALID_SELECTION"):
     if not condition:
         raise ValueError(code)
+
+
+def _trimmed(value):
+    """A non-empty string without surrounding whitespace (DUET-11B-221)."""
+    return type(value) is str and value != "" and value == value.strip()
 
 
 def exact(obj, keys):
@@ -385,7 +421,7 @@ def _validate_inputs(data, reference, scope, op, app, purpose, *, current=True):
             for key in ("workload_namespace", "argo_namespace", "application_name"):
                 check(re.fullmatch("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", data[key]))
             if current:
-                check(data["cluster_url"] == _eks_destination(scope) and data["argo_namespace"] == "argocd")
+                check(data["cluster_url"] == _eks_destination(scope) and data["argo_namespace"] == ARGO_CONTROL_NAMESPACE)
             for key in (("repository_url",) if current else ("repository_url", "cluster_url")):
                 check(re.fullmatch(r"https://[a-z0-9.-]+(?::[0-9]+)?(?:/[A-Za-z0-9._~-]+)*/?", data[key])
                       and not {"..", "."}.intersection(data[key].split("/")))
@@ -697,28 +733,25 @@ def _bootstrap_security(binder, doc, inputs, now, bundle, raw):
           and platform["cluster_name"] == scope["project"] + "-dev-eks"
           and re.fullmatch(re.escape(prefix) + r"oidc\.eks\.ca-central-1\.amazonaws\.com/id/[A-Za-z0-9]+", provider)
           and cluster["issuer"] == "https://" + provider[len(prefix):]
-          and type(cluster["cluster_uid"]) is str and cluster["cluster_uid"].strip())
+          and _trimmed(cluster["cluster_uid"]))
     _hex(cluster["api_endpoint_identity_sha256"])
     _hex(cluster["owner_review_sha256"])
     check(bundle["edges"]["E057"]["status"] == "READY_OFFLINE"
           and digest(doc["locked_mirror_document"]) == bundle["edges"]["E056"]["payload_sha256"])
     owned = {}
-    # C05-U (DUET-11B4-030): a null and an empty namespace share one slot per (gvk, name).
-    # The canonical GVK table and scope rules (C05-S, DUET-11B4-031) are not established here.
-    without_namespace = set()
+    # C05-S (DUET-11B-222): every GVK comes from FLUX_BOOTSTRAP_GVK. A cluster-scoped GVK takes a
+    # null namespace only; a namespaced GVK takes a non-empty name without surrounding whitespace.
+    # 11B C05-S | Phase 04: confirm the observer serializes gvk as "<apiVersion>/<kind>".
     for key in ("namespace_inventory", "rbac_inventory", "policy_inventory", "protected_bootstrap"):
         inventory = doc[key + "_document"]
         check(type(inventory) is list and 0 < len(inventory) <= 1024)
         for item in inventory:
             exact(item, "gvk namespace name owner uid spec_sha256".split())
-            check(all(type(item[k]) is str and item[k].strip() for k in ("gvk", "name", "owner", "uid")))
+            check(all(_trimmed(item[k]) for k in ("gvk", "name", "owner", "uid")))
+            scope_kind = FLUX_BOOTSTRAP_GVK.get(item["gvk"])
+            check(scope_kind in ("cluster", "namespaced"))
             namespace = item["namespace"]
-            if namespace is None or namespace == "":
-                slot = (item["gvk"], item["name"])
-                check(slot not in without_namespace)
-                without_namespace.add(slot)
-            else:
-                check(type(namespace) is str and namespace.strip())
+            check(namespace is None if scope_kind == "cluster" else _trimmed(namespace))
             _hex(item["spec_sha256"])
             identity = digest([item[k] for k in ("gvk", "namespace", "name")])
             check(identity not in owned)
