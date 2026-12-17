@@ -962,14 +962,26 @@ def _operation_bundle(binder, obs, scope, reference, profile, operation, app, pu
               and ready["state"] == "READY" and policy["admission_policies"] and policy["bindings"]
               and policy["evidence_refs"] and argo["evidence_refs"]
               and argo["namespace"] == inputs["argo_namespace"]
-              and "workloads" in argo["projects"] and len(argo["projects"]) == len(set(argo["projects"]))
-              and re.fullmatch(re.escape(arn.replace(":cluster/", ":capability/"))
-                  + r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}", argo["capability_arn"]))
+              and "workloads" in argo["projects"] and len(argo["projects"]) == len(set(argo["projects"])))
         check(all(len(policy[k]) == len(set(policy[k])) for k in ("admission_policies", "bindings")))
         _hex(policy["rbac_sha256"])
-        # The approved E060 inputs do not bind a serialized capability type to managed Argo.
-        # Structural validity, the namespace and the project alone cannot prove that binding.
-        raise ValueError("ARGO_CAPABILITY_TYPE_CONTRACT_REQUIRED")
+        # E060 v2 (DUET-11B-224): the payload names the ARGOCD capability, its generation and an
+        # independent reader that the trusted context lists as an active argo-capability-readback.
+        check(argo["capability_type"] == "ARGOCD"
+              and type(argo["capability_generation"]) is int and argo["capability_generation"] >= 1)
+        # 11B E060 | Phase 04: confirm the ARN capability-type segment for ARGOCD.
+        check(re.fullmatch(re.escape(arn.replace(":cluster/", ":capability/"))
+              + r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}",
+              argo["capability_arn"]))
+        _, context = binder._anchored(obs["context_bytes"], obs["context_digest"])
+        readers = context.get("independent_readers")
+        check(type(readers) is dict)
+        reader = readers.get(argo["reader_id"])
+        check(type(reader) is dict and reader["reader_id"] == argo["reader_id"]
+              and reader["kind"] == "argo-capability-readback" and reader["status"] == "ACTIVE"
+              and reader["producer_id"] != reader["reader_id"]
+              and reader["generation"] == argo["capability_generation"]
+              and binder.instant(reader["not_before"]) <= now < binder.instant(reader["expires_at"]))
     return bundle
 
 
