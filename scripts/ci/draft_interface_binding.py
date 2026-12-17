@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import sys
 
-from integration_catalog import strict_json
+from integration_catalog import CatalogError, strict_json
 
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = ROOT / "kubernetes/vendor/fastjsonschema"
@@ -3509,6 +3509,7 @@ _NOTIFICATION_DOCUMENTS = {
     "kms-policy-v1": "key_arn base_policy expected_policy actual_policy statement_digests",
     "sns-topic-v1": "topic_arn kms_key_arn policy subscriptions publishers",
     "sqs-queue-v1": "queue_arn queue_url kms_key_arn sqs_managed_sse_enabled visibility_timeout_seconds message_retention_seconds receive_wait_time_seconds redrive_policy redrive_allow_policy policy",
+    "sqs-queue-v2": "queue_arn queue_url kms_key_arn policy reader reader_generation requested_attribute_names attributes",
     "event-bus-v1": "event_bus_arn kms_key_arn policy archive_arns rule_arns",
     "event-archive-v1": "archive_arn source_bus_arn kms_key_arn retention_days event_pattern state",
     "dynamodb-table-v1": "table_arn table_name key_schema billing_mode sse_type kms_key_arn sse_status pitr_enabled pitr_days deletion_protection_enabled ttl_enabled ttl_attribute",
@@ -3521,7 +3522,8 @@ _NOTIFICATION_DOCUMENTS = {
     "helix-mapping-v1": "uuid event_source_arn function_arn state batch_size maximum_batching_window_in_seconds function_response_types maximum_concurrency",
     "helix-secret-metadata-v1": "secret_arn key_arn owner_identity_sha256 current_version_id version_stages credential_purpose tenant_identity_sha256 permission_receipt_sha256",
     "helix-rule-v1": "rule_arn event_bus_arn state event_pattern targets",
-    "helix-transport-inventory-v1": "bus_rule_arns rule_targets_by_arn queue_consumers_by_arn sns_subscriptions_by_topic_arn redrive_sources_by_queue_arn pipe_sources_by_arn archive_replay_authorized"
+    "helix-transport-inventory-v1": "bus_rule_arns rule_targets_by_arn queue_consumers_by_arn sns_subscriptions_by_topic_arn redrive_sources_by_queue_arn pipe_sources_by_arn archive_replay_authorized",
+    "helix-transport-inventory-v2": "bus_rule_arns rule_targets_by_arn queue_consumers_by_arn sns_subscriptions_by_topic_arn redrive_sources_by_queue_arn pipe_sources_by_arn archive_replay_authorized rule_managed_by listing_complete reader reader_generation"
 }
 
 
@@ -3554,6 +3556,10 @@ def _notification_documents(eid, info, data, bound, scope, now, context, invento
         if owner in inventory["roots"]:
             _sec_exact(_subset(doc, "source_commit source_tree"), _subset(inventory["roots"][owner], "source_commit source_tree"))
         _sec_shape(doc["body"], _NOTIFICATION_DOCUMENTS[doc["kind"]])
+        if doc["kind"] == "sqs-queue-v2":
+            _queue_observation(doc["body"], context, now, scope, doc["observed_at"], ref)
+        elif doc["kind"] == "helix-transport-inventory-v2":
+            _independent_reader(context, now, doc["body"], "helix-transport-inventory")
         refs.add(ref)
         documents[key] = doc
     return documents, sorted(refs)
@@ -3637,7 +3643,199 @@ def _helix_rules(scope):
             rule + prefix + "-eventbus-ops/" + prefix + "-rule-helix-dispatch")
 
 
-def _queue_contract(body, scope, lane, helix=True):
+_QUEUE_ATTRIBUTES = ("MessageRetentionPeriod", "ReceiveMessageWaitTimeSeconds", "RedriveAllowPolicy",
+                     "RedrivePolicy", "SqsManagedSseEnabled", "VisibilityTimeout")
+_QUEUE_STATES = ("VALUE_OBSERVED", "ABSENCE_CONFIRMED", "UNOBTAINABLE")
+_QUEUE_TIMER_NAMES = ("VisibilityTimeout", "MessageRetentionPeriod", "ReceiveMessageWaitTimeSeconds")
+# Attributes that GetQueueAttributes may omit when requested by name (DUET A1, DUET-11B-103a).
+_QUEUE_ABSENT_NAMES = ("RedrivePolicy", "SqsManagedSseEnabled")
+# X32-Q baseline (DUET-11B4-011..013): [VisibilityTimeout, MessageRetentionPeriod,
+# ReceiveMessageWaitTimeSeconds] per lane.
+_QUEUE_TIMERS = {"Q": [185, 345600, 20], "PD": [30, 1209600, 20], "TD": [30, 1209600, 20]}
+# Listings whose pagination must be complete for the transport projection (DUET A4).
+_HELIX_LISTINGS = ("ListArchives", "ListDeadLetterSourceQueues", "ListEventSourceMappings", "ListPipes",
+                   "ListReplays", "ListRules", "ListSubscriptionsByTopic", "ListTargetsByRule")
+# EventBridge target RetryPolicy ranges (DUET-11B-103a): MaximumEventAgeInSeconds and
+# MaximumRetryAttempts, inclusive.
+_RETRY_EVENT_AGE = (60, 86400)
+_RETRY_ATTEMPTS = (0, 185)
+
+
+def _independent_reader(context, now, body, kind):
+    """Require the body's reader to be an active independent reader of this kind (DUET-11B-261).
+
+    The reader is an entry of the trusted context's independent_readers, already validated
+    against the context schema: same kind, ACTIVE, inside not_before <= now < expires_at, a
+    producer other than itself and the generation the body reports.
+    """
+    readers, reader = context.get("independent_readers"), body["reader"]
+    require(type(readers) is dict and type(reader) is str and reader in readers, "independent-reader")
+    entry = readers[reader]
+    require(entry["reader_id"] == reader and entry["kind"] == kind and entry["status"] == "ACTIVE"
+            and entry["producer_id"] != reader
+            and type(body["reader_generation"]) is int and entry["generation"] == body["reader_generation"]
+            and instant(entry["not_before"]) <= now < instant(entry["expires_at"]), "independent-reader-state")
+    return reader
+
+
+def _absence_basis(basis, api, attribute, outcome, proof):
+    """Require a verified SOURCE evidence record for one service-behaviour observation (DUET-11B-262).
+
+    proof is (context, now, scope, producer): the record of context["evidence_catalog"] named by
+    basis.evidence_id must match the basis digest, be VERIFIED, class SOURCE, of this scope,
+    unexpired, verified by someone other than the observation's reader, and its subject must be
+    exactly {api, attribute, outcome, generation}.
+    """
+    context, now, scope, producer = proof
+    require(basis is not None, "absence-basis-required")
+    _sec_shape(basis, "evidence_id generation digest")
+    require(type(basis["evidence_id"]) is str and re.fullmatch("EV-[A-Z0-9-]{3,60}", basis["evidence_id"])
+            and type(basis["generation"]) is int and basis["generation"] > 0
+            and type(basis["digest"]) is str and re.fullmatch("[0-9a-f]{64}", basis["digest"]),
+            "absence-basis-shape")
+    record = context["evidence_catalog"].get(basis["evidence_id"])
+    require(type(record) is dict and record["sha256"] == basis["digest"] and record["status"] == "VERIFIED"
+            and record["class"] == "SOURCE" and record["scope"] == scope
+            and record["verifier"] != producer and instant(record["expires_at"]) > now, "absence-basis-record")
+    _sec_exact(record["subject"], dict(api=api, attribute=attribute, outcome=outcome, generation=basis["generation"]))
+
+
+def _queue_raw(name, raw, value):
+    """Require the typed value to be the Collector conversion of the API string (DUET-11B-103a)."""
+    require(type(raw) is str, "queue-raw-type")
+    if name in _QUEUE_TIMER_NAMES:
+        # Decimal integer string only: no sign, whitespace or leading zero.
+        require(re.fullmatch("0|[1-9][0-9]{0,9}", raw) is not None and type(value) is int
+                and value == int(raw), "queue-timer-raw")
+    elif name == "SqsManagedSseEnabled":
+        require(raw in ("true", "false") and value is (raw == "true"), "queue-sse-raw")
+    else:
+        try:
+            decoded = strict_json(raw)
+        except CatalogError:
+            decoded = None
+        require(type(decoded) is dict and type(value) is dict and digest(decoded) == digest(value),
+                "queue-json-raw")
+
+
+def _queue_absent(entry, name, proof):
+    """True when the attribute was requested, not returned, and the absence has a verified basis."""
+    if entry["state"] != "ABSENCE_CONFIRMED":
+        return False
+    require(name in _QUEUE_ABSENT_NAMES and entry["value"] is None and entry["raw"] is None, "queue-absence")
+    _absence_basis(entry["absence_basis"], "sqs:GetQueueAttributes", name, "ABSENCE_CONFIRMED", proof)
+    return True
+
+
+def _queue_observation(body, context, now, scope, observed_at=None, source_ref=None):
+    """Check one sqs-queue-v2 body: a typed GetQueueAttributes result per requested name (DUET A1).
+
+    Every caller runs this: the document loader with the document's observed_at and evidence
+    reference, and _queue_contract with those taken from the entries. VALUE_OBSERVED carries the
+    Collector-converted value and the API string (raw). ABSENCE_CONFIRMED is accepted only for
+    _QUEUE_ABSENT_NAMES with a verified basis, SqsManagedSseEnabled needs one in either state
+    (DUET-11B-103a, DUET-11B-262), and UNOBTAINABLE always fails. Returns the evidence proof.
+    """
+    reader = _independent_reader(context, now, body, "helix-sqs-queue-v2")
+    require(body["requested_attribute_names"] == list(_QUEUE_ATTRIBUTES), "queue-requested-names")
+    attributes = body["attributes"]
+    require(type(attributes) is dict and sorted(attributes) == list(_QUEUE_ATTRIBUTES)
+            and all(type(attributes[name]) is dict for name in _QUEUE_ATTRIBUTES), "queue-attribute-population")
+    first = attributes[_QUEUE_ATTRIBUTES[0]]
+    observed_at = first.get("observed_at") if observed_at is None else observed_at
+    source_ref = first.get("source_ref") if source_ref is None else source_ref
+    require(type(observed_at) is str and instant(observed_at) <= now
+            and type(source_ref) is str and source_ref in context["evidence_catalog"], "queue-observation-source")
+    proof = (context, now, scope, reader)
+    for name in _QUEUE_ATTRIBUTES:
+        entry = attributes[name]
+        _sec_shape(entry, "state value raw requested reader observed_at source_ref absence_basis")
+        require(entry["state"] in _QUEUE_STATES and entry["state"] != "UNOBTAINABLE"
+                and entry["requested"] is True and entry["reader"] == reader
+                and entry["observed_at"] == observed_at and entry["source_ref"] == source_ref,
+                "queue-attribute-observation")
+        if _queue_absent(entry, name, proof):
+            continue
+        _queue_raw(name, entry["raw"], entry["value"])
+        if name == "SqsManagedSseEnabled":
+            # Whether the queue returns "false" or omits the attribute is decided by evidence.
+            _absence_basis(entry["absence_basis"], "sqs:GetQueueAttributes", name, "VALUE_OBSERVED", proof)
+        else:
+            require(entry["absence_basis"] is None, "absence-basis-unexpected")
+    return proof
+
+
+def _queue_identity(body, scope, lane, helix):
+    """Compare the queue ARN, URL and resource policy. Returns the Q ARN."""
+    prefix = scope["project"] + "-dev"
+    account = scope["account_id"]
+    name = prefix + {"Q": "-sqs-helix", "PD": "-sqs-helix-dlq", "TD": "-eventbus-ops-dlq"}[lane]
+    base = "arn:aws:sqs:ca-central-1:" + account + ":"
+    arn = base + name
+    require(body["queue_arn"] == arn
+            and body["queue_url"] == "https://sqs.ca-central-1.amazonaws.com/" + account + "/" + name,
+            "queue-identity")
+    forward, dispatch = _helix_rules(scope)
+    deny = dict(Sid="DenyInsecureTransport", Effect="Deny", Principal="*", Action="sqs:*",
+                Resource=arn, Condition={"Bool": {"aws:SecureTransport": "false"}})
+    statements = [deny]
+    if lane == "TD":
+        deny["Condition"]["Bool"]["aws:PrincipalIsAWSService"] = "false"
+        if helix:
+            statements.insert(0, dict(Sid="HelixDispatchOnly", Effect="Allow",
+                Principal={"Service": "events.amazonaws.com"}, Action="sqs:SendMessage", Resource=arn,
+                Condition={"ArnEquals": {"aws:SourceArn": [forward, dispatch]}}))
+    elif lane == "Q":
+        statements.insert(0, dict(Sid="HelixDispatchOnly", Effect="Allow",
+            Principal={"Service": "events.amazonaws.com"}, Action="sqs:SendMessage", Resource=arn,
+            Condition={"ArnEquals": {"aws:SourceArn": dispatch}}))
+    _sec_exact(body["policy"], dict(Version="2012-10-17", Statement=statements))
+    return base + prefix + "-sqs-helix"
+
+
+def _queue_contract_v2(body, scope, lane, helix, context, now):
+    """True only when every decided value matches the typed observations (DUET A2/A3, 103a).
+
+    The observation, reader and evidence checks run again here, so the result never depends
+    on the caller having passed the body through the document loader.
+    """
+    proof = _queue_observation(body, context, now, scope)
+    q = _queue_identity(body, scope, lane, helix)
+    attributes = body["attributes"]
+
+    def value(name):
+        entry = attributes[name]
+        require(entry["state"] == "VALUE_OBSERVED", "queue-value-required")
+        _queue_raw(name, entry["raw"], entry["value"])
+        return entry["value"]
+
+    # SqsManagedSseEnabled is the GetQueueAttributes observation of the CMK queue, not the
+    # Terraform declaration, which stays null on the CMK branch (DUET-11B4-054). A returned
+    # "false" and an omitted attribute both need verified behaviour evidence (DUET-11B-262).
+    sse = attributes["SqsManagedSseEnabled"]
+    if not _queue_absent(sse, "SqsManagedSseEnabled", proof):
+        _absence_basis(sse["absence_basis"], "sqs:GetQueueAttributes", "SqsManagedSseEnabled", "VALUE_OBSERVED", proof)
+        require(value("SqsManagedSseEnabled") is False, "queue-sse")
+    timers = [value(name) for name in _QUEUE_TIMER_NAMES]
+    if not helix:
+        # No baseline is approved for a non-Helix transport DLQ.
+        return False
+    _sec_exact(timers, _QUEUE_TIMERS[lane])
+    if lane == "Q":
+        _sec_exact(value("RedrivePolicy"), dict(deadLetterTargetArn=q + "-dlq", maxReceiveCount=5))
+    else:
+        # PD and TD carry no redrive policy (DUET-11B4-012/013/014).
+        require(_queue_absent(attributes["RedrivePolicy"], "RedrivePolicy", proof), "queue-additional-redrive")
+    allow = dict(redrivePermission="byQueue", sourceQueueArns=[q]) if lane == "PD" else dict(redrivePermission="denyAll")
+    _sec_exact(value("RedriveAllowPolicy"), allow)
+    return True
+
+
+def _queue_contract(body, scope, lane, helix=True, *, context, now):
+    # sqs-queue-v2 bodies carry typed observations (DUET A1/A2). The sqs-queue-v1 path
+    # below is kept for history only and never returns True.
+    if "attributes" in body:
+        return _queue_contract_v2(body, scope, lane, helix, context, now)
     prefix = scope["project"] + "-dev"
     account = scope["account_id"]
     name = prefix + {"Q": "-sqs-helix", "PD": "-sqs-helix-dlq", "TD": "-eventbus-ops-dlq"}[lane]
@@ -3700,7 +3898,7 @@ def _notification_table_name(purpose, prefix):
     return prefix + "-dynamodb-helix" if purpose == "obs.helix.lifecycle" else "ops-" + purpose.rsplit(".", 1)[1]
 
 
-def _notification_keys(info, docs, data, inventory, scope):
+def _notification_keys(info, docs, data, inventory, scope, context, now):
     root = data["consumer"]["root"]
     row = inventory["roots"][root]
     _source_keys(data["payload"], scope)
@@ -3809,14 +4007,16 @@ def _notification_keys(info, docs, data, inventory, scope):
         else:
             kind, field = {
                 "obs.alarm-topic": ("sns-topic-v1", "topic_arn"), "ops.notification-topic": ("sns-topic-v1", "topic_arn"),
-                "obs.helix.events": ("sqs-queue-v1", "queue_arn"), "obs.helix.processing-dlq": ("sqs-queue-v1", "queue_arn"),
-                "ops.transport-dlq": ("sqs-queue-v1", "queue_arn"),
+                "obs.helix.events": ("sqs-queue-v2", "queue_arn"), "obs.helix.processing-dlq": ("sqs-queue-v2", "queue_arn"),
+                "ops.transport-dlq": ("sqs-queue-v2", "queue_arn"),
                 "obs.helix.function-logs": ("logs-group-v1", "log_group_arn")}[purpose]
             body = read("resource", kind, root)
             require(body[field] == arn and body["kms_key_arn"] == key_arn, "consumer-resource-key")
-            if kind == "sqs-queue-v1":
+            if kind == "sqs-queue-v2":
+                # The result is not used here: every SQS purpose stays unavailable below (DUET A6).
                 _queue_contract(body, scope, {"obs.helix.events": "Q", "obs.helix.processing-dlq": "PD",
-                                              "ops.transport-dlq": "TD"}[purpose], "obs.helix.events" in selected)
+                                              "ops.transport-dlq": "TD"}[purpose], "obs.helix.events" in selected,
+                                context=context, now=now)
             if kind == "logs-group-v1":
                 require(arn == "arn:aws:logs:" + regional + "log-group:/aws/lambda/" + prefix + "-lambda-helix", "consumer-logs")
                 statement = dict(Sid="B11BNotificationFunctionLogs", Effect="Allow",
@@ -3933,8 +4133,40 @@ def _helix_pattern(scope, resources):
             "detail": {"state": {"value": ["ALARM", "OK", "INSUFFICIENT_DATA"]}}}
 
 
-def _helix_transport(scope, transport):
+def _helix_rule_ownership(transport, dispatch, proof):
+    """Require every operations bus rule to be the application dispatch rule (DUET A4, 11B-262).
+
+    ManagedBy has a value only for rules that an AWS service manages. The dispatch rule's
+    ManagedBy absence needs verified behaviour evidence like the SQS absences, and every
+    listing that the projection relies on must be complete.
+    """
+    _sec_exact(transport["listing_complete"], {name: True for name in _HELIX_LISTINGS})
+    owners = transport["rule_managed_by"]
+    require(type(owners) is dict and type(transport["bus_rule_arns"]) is list
+            and sorted(owners) == sorted(transport["bus_rule_arns"]), "helix-rule-ownership-population")
+    for arn in sorted(owners):
+        entry = owners[arn]
+        _sec_shape(entry, "state value absence_basis")
+        # 11B A4 | Phase 04: confirm that no AWS service manages a rule on the operations bus.
+        require(entry["state"] == "ABSENCE_CONFIRMED" and entry["value"] is None, "helix-managed-rule")
+        _absence_basis(entry["absence_basis"], "events:DescribeRule", "ManagedBy", "ABSENCE_CONFIRMED", proof)
+    require(sorted(owners) == [dispatch], "helix-application-rules")
+
+
+def _retry_policy(policy):
+    """Check one EventBridge target RetryPolicy against the API ranges (DUET-11B-103a)."""
+    require(type(policy) is dict
+            and sorted(policy) == ["maximum_event_age_in_seconds", "maximum_retry_attempts"],
+            "helix-retry-policy-shape")
+    age, attempts = policy["maximum_event_age_in_seconds"], policy["maximum_retry_attempts"]
+    require(type(age) is int and _RETRY_EVENT_AGE[0] <= age <= _RETRY_EVENT_AGE[1]
+            and type(attempts) is int and _RETRY_ATTEMPTS[0] <= attempts <= _RETRY_ATTEMPTS[1],
+            "helix-retry-policy-range")
+
+
+def _helix_transport(scope, transport, context, now):
     """Compare the closed selection-scoped transport projection, not an account-wide inventory."""
+    reader = _independent_reader(context, now, transport, "helix-transport-inventory")
     prefix = scope["project"] + "-dev"
     regional = "ca-central-1:" + scope["account_id"] + ":"
     name = prefix + "-eventbus-ops"
@@ -3943,6 +4175,13 @@ def _helix_transport(scope, transport):
     q, pd, td = ("arn:aws:sqs:" + regional + suffix for suffix in (
         prefix + "-sqs-helix", prefix + "-sqs-helix-dlq", name + "-dlq"))
     forward, dispatch = _helix_rules(scope)
+    _helix_rule_ownership(transport, dispatch, (context, now, scope, reader))
+    targets = transport["rule_targets_by_arn"]
+    require(type(targets) is dict and all(type(group) is dict for group in targets.values()), "helix-target-population")
+    for group in targets.values():
+        for item in group.values():
+            require(type(item) is dict and "retry_policy" in item, "helix-target-shape")
+            _retry_policy(item["retry_policy"])
     consumers = transport["queue_consumers_by_arn"]
     require(type(consumers) is dict and consumers.keys() == {q, pd, td}, "helix-consumer-population")
     ids = consumers[q]
@@ -3961,7 +4200,9 @@ def _helix_transport(scope, transport):
         queue_consumers_by_arn={q: [ids[0]], pd: [], td: []},
         sns_subscriptions_by_topic_arn={fault: []},
         redrive_sources_by_queue_arn={q: [], pd: [q], td: []},
-        pipe_sources_by_arn={}, archive_replay_authorized=False))
+        pipe_sources_by_arn={}, archive_replay_authorized=False,
+        rule_managed_by=transport["rule_managed_by"], listing_complete={name: True for name in _HELIX_LISTINGS},
+        reader=reader, reader_generation=transport["reader_generation"]))
 
 
 def _notification_source_input(eid, data, details, fields, inventory, scope, selection, context, review, now, docs):
@@ -4033,15 +4274,15 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         value = _helix_egress(data, selection, context, review, now, fields, details, body)
         require(used == docs.keys() and value["allowed_hosts"] == [adapter["destination_host"]], "helix-host")
         return value
-    transport = body("transport_inventory", "helix-transport-inventory-v1", "ops-automation")
-    _helix_transport(scope, transport)
+    transport = body("transport_inventory", "helix-transport-inventory-v2", "ops-automation")
+    _helix_transport(scope, transport, context, now)
     _sec_exact(_subset(details, " ".join(payload)), payload)
     if eid == "E138":
         _sec_shape(details, " ".join(payload) + " bus_document archive_document transport_dlq_document "
                    "failure_topic_document transport_inventory_document")
         bus = body("bus", "event-bus-v1", "ops-automation")
         archive = body("archive", "event-archive-v1", "ops-automation")
-        dlq = body("transport_dlq", "sqs-queue-v1", "ops-automation")
+        dlq = body("transport_dlq", "sqs-queue-v2", "ops-automation")
         fault = body("failure_topic", "sns-topic-v1", "ops-automation")
         _topic_contract(fault, scope, False, _fault_sources(scope))
         regional = "ca-central-1:" + scope["account_id"] + ":"
@@ -4051,7 +4292,7 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         require(fault["topic_arn"] == "arn:aws:sns:" + suffix and bus["event_bus_arn"] == bus_arn
                 and archive["archive_arn"] == bus_arn.replace(":event-bus/", ":archive/")
                 and bus["rule_arns"] == [_helix_rules(scope)[1]], "helix-bus-identity")
-        queue_baselines_available = _queue_contract(dlq, scope, "TD")
+        queue_baselines_available = _queue_contract(dlq, scope, "TD", context=context, now=now)
         require(all(item["kms_key_arn"] == payload["ops_key_arn"] for item in (bus, archive, dlq, fault))
                 and bus["event_bus_arn"] == archive["source_bus_arn"] == payload["event_bus_arn"]
                 and bus["archive_arns"] == [archive["archive_arn"]] and archive["state"] == "ENABLED"
@@ -4063,8 +4304,8 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
                    "readback_secret_document forward_rule_document dispatch_rule_document transport_inventory_document")
         function = body("function", "helix-function-v1", "observability")
         mapping = body("mapping", "helix-mapping-v1", "observability")
-        queue = body("events_queue", "sqs-queue-v1", "observability")
-        dlq = body("processing_dlq", "sqs-queue-v1", "observability")
+        queue = body("events_queue", "sqs-queue-v2", "observability")
+        dlq = body("processing_dlq", "sqs-queue-v2", "observability")
         table = body("table", "dynamodb-table-v1", "observability")
         logs = body("log_group", "logs-group-v1", "observability")
         role = body("forwarder_role", "iam-effective-v1", "observability")
@@ -4096,12 +4337,11 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
                 and queue["queue_arn"] == payload["events_queue_arn"] and dlq["queue_arn"] == payload["processing_dlq_arn"]
                 and queue["queue_arn"] != dlq["queue_arn"] and queue["kms_key_arn"] == dlq["kms_key_arn"] ==
                 payload["queue_kms_key_arn"] == adapter["queue_kms_key_arn"]
-                and table["deletion_protection_enabled"] is True
-                and queue["visibility_timeout_seconds"] == 185 and queue["message_retention_seconds"] == 345600
-                and queue["receive_wait_time_seconds"] == 20 and dlq["message_retention_seconds"] == 1209600
-                and queue["redrive_policy"]["deadLetterTargetArn"] == dlq["queue_arn"], "helix-queue")
-        q_baseline_available = _queue_contract(queue, scope, "Q")
-        pd_baseline_available = _queue_contract(dlq, scope, "PD")
+                and table["deletion_protection_enabled"] is True, "helix-queue")
+        # Timers, RedrivePolicy and RedriveAllowPolicy are compared on the typed sqs-queue-v2
+        # observations in _queue_contract; E139 is available only when Q and PD both match.
+        q_baseline_available = _queue_contract(queue, scope, "Q", context=context, now=now)
+        pd_baseline_available = _queue_contract(dlq, scope, "PD", context=context, now=now)
         queue_baselines_available = q_baseline_available and pd_baseline_available
         _sec_exact(mapping, dict(uuid=mapping["uuid"], event_source_arn=queue["queue_arn"], function_arn=function["function_arn"],
                    state="Disabled", batch_size=10, maximum_batching_window_in_seconds=5,
@@ -4249,7 +4489,7 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
             proofs, refs = _notification_documents(eid, info, data, bound, scope, now, context, inventory)
             anchors.update({extra + "_raw_sha256": docs[extra + "_raw_sha256"], extra + "_sha256": digest(info),
                             "document_evidence_refs": refs})
-            if key_proof and not _notification_keys(info, proofs, data, inventory, scope):
+            if key_proof and not _notification_keys(info, proofs, data, inventory, scope, context, now):
                 return _profile_blocked("notification-effective-key-authority-required")
     if eid in _NOTIFICATION_ROWS:
         value = _notification_source_input(eid, data, details, fields, inventory, scope, selection, context,
