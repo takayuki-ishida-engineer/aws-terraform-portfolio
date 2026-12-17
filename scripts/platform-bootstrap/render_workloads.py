@@ -7,14 +7,17 @@ Everything comes from the C3 contract files:
 
 - kinds: kubernetes/platform-bootstrap/inventory.json workload_resource_kinds;
 - destination namespaces: allowed_workload_namespaces in
-  kubernetes/gitops/projects/m2a-workloads.json. While that value is null (contract
-  BLOCKED) only an explicitly named --contract candidate file can supply it, and the
-  output says CANDIDATE; no wildcard or pattern is ever accepted;
+  kubernetes/gitops/projects/m2a-workloads.json (one dedicated namespace per release
+  unit, app -> data). An explicitly named --contract candidate file is labelled CANDIDATE
+  and stops the shared-destination check; no wildcard or pattern is ever accepted;
 - sync: auto_sync false -> no automated block, a deny window for automated syncs at all
   times (manual sync allowed), orphaned-resource warnings;
 - scope: no cluster-scoped kind (empty clusterResourceWhitelist and a blacklist of all),
   Applications only in the Argo CD control namespace (sourceNamespaces), one exact
   HTTPS repository and one exact managed EKS cluster ARN (--server);
+- admission: a ValidatingAdmissionPolicy and its Binding (protected bootstrap) deny any
+  Application of the workloads project in the Argo CD control namespace whose
+  destination is not that cluster ARN and one of the allowed workload namespaces;
 - release lock: the Application source is the pre-rendered tree of the environment
   release lock (cicd/promotion/release_lock.py render), at an exact commit, and carries
   the lock's digest; an unreleased lock stops the render.
@@ -34,9 +37,6 @@ import selection_contract as sc
 INVENTORY = ROOT / "kubernetes/platform-bootstrap/inventory.json"
 ENVIRONMENTS = ("dev", "stg", "prod")
 RELEASE_DIR = "kubernetes/apps/{app}/releases"
-# The EKS Argo CD Capability's control namespace (RC02-S04, DUET-11B4-052). Neither the C3
-# contract nor the inventory records it, so it is fixed here rather than taken from input.
-ARGO_CONTROL_NAMESPACE = "argocd"
 
 
 def dns_label(value):
@@ -135,7 +135,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     inventory, project, _, candidate, c3 = load_contract(contract, _identity=True)
     if not all(dns_label(value) for value in (name, argo_namespace, workload_namespace)) or workload_namespace in {"default", argo_namespace} or workload_namespace.startswith("kube-"):
         raise ValueError("An exact, dedicated workload namespace and valid resource names are required")
-    if not https_location(repository) or "?" in repository or "#" in repository or server != sc.eks_destination(expected_scope) or argo_namespace != ARGO_CONTROL_NAMESPACE:
+    if not https_location(repository) or "?" in repository or "#" in repository or server != sc.eks_destination(expected_scope) or argo_namespace != sc.ARGO_CONTROL_NAMESPACE:
         raise ValueError("Exact repository, namespace and cluster ARN required")
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or revision == "0" * 40:
         raise ValueError("An exact Git commit is required")
@@ -251,7 +251,55 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
             },
         },
     }
-    return {"apiVersion": "v1", "kind": "List", "items": [app_project, application]}
+    policy, binding = destination_admission(project_name, project_ref, argo_namespace, server, project_namespaces, labels)
+    return {"apiVersion": "v1", "kind": "List", "items": [app_project, policy, binding, application]}
+
+
+def destination_admission(project_name, project_ref, argo_namespace, server, namespaces, labels):
+    """Deny foreign destinations at admission (DUET-11B-242).
+
+    The AppProject lists both unit destinations; this policy rejects any workloads-project
+    Application in the Argo CD control namespace whose destination is not the exact cluster
+    ARN and one of the allowed workload namespaces, or that names a destination by name.
+    """
+    name = project_name + "-argo-workload-destinations"
+    allowed = "[" + ", ".join(json.dumps(n) for n in namespaces) + "]"
+    destination = "object.spec.destination"
+    policy = {
+        "apiVersion": "admissionregistration.k8s.io/v1",
+        "kind": "ValidatingAdmissionPolicy",
+        "metadata": {"name": name, "labels": labels},
+        "spec": {
+            "failurePolicy": "Fail",
+            "matchConstraints": {"resourceRules": [{
+                "apiGroups": ["argoproj.io"], "apiVersions": ["*"],
+                "operations": ["CREATE", "UPDATE"], "resources": ["applications"]}]},
+            "matchConditions": [{
+                "name": "workloads-project",
+                "expression": "has(object.spec) && has(object.spec.project) && object.spec.project == "
+                              + json.dumps(project_ref)}],
+            "validations": [{
+                "expression": "has(" + destination + ") && !has(" + destination + ".name)"
+                              + " && has(" + destination + ".server) && " + destination + ".server == "
+                              + json.dumps(server) + " && has(" + destination + ".namespace) && "
+                              + destination + ".namespace in " + allowed,
+                "message": "workloads Applications must target the managed cluster and an allowed workload namespace",
+            }],
+        },
+    }
+    # 11B 242 | Phase 04: confirm the EKS API server enforces this binding for argoproj.io Applications.
+    binding = {
+        "apiVersion": "admissionregistration.k8s.io/v1",
+        "kind": "ValidatingAdmissionPolicyBinding",
+        "metadata": {"name": name, "labels": labels},
+        "spec": {
+            "policyName": name,
+            "validationActions": ["Deny"],
+            "matchResources": {"namespaceSelector": {
+                "matchLabels": {"kubernetes.io/metadata.name": argo_namespace}}},
+        },
+    }
+    return policy, binding
 
 
 def kinds_of(inventory):
@@ -261,13 +309,16 @@ def kinds_of(inventory):
 def render_bootstrap(*, psa_version, observation=None, now=None, evidence_documents=None, **workload):
     """Keep the protected Bootstrap writer separate from the workload sync writer."""
     resources = render(observation=observation, now=now, evidence_documents=evidence_documents, **workload)["items"]
+    protected = [item for item in resources if item["kind"] != "Application"]
+    workload_items = [item for item in resources if item["kind"] == "Application"]
+    sc.check(len(workload_items) == 1 and len(protected) == len(resources) - 1, "BOOTSTRAP_SPLIT")
     namespace_source = ROOT / "kubernetes/platform-bootstrap/namespaces/render_namespace.py"
     namespace = runpy.run_path(str(namespace_source))["render"](
         workload["workload_namespace"], psa_version
     )
     return {
-        "protected_bootstrap": {"apiVersion": "v1", "kind": "List", "items": [namespace, resources[0]]},
-        "workload_sync": {"apiVersion": "v1", "kind": "List", "items": [resources[1]]},
+        "protected_bootstrap": {"apiVersion": "v1", "kind": "List", "items": [namespace, *protected]},
+        "workload_sync": {"apiVersion": "v1", "kind": "List", "items": workload_items},
     }
 
 
