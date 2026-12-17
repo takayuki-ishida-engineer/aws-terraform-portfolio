@@ -72,6 +72,19 @@ def _trimmed(value):
     return type(value) is str and value != "" and value == value.strip()
 
 
+def ownership_sha256(entries):
+    """Canonical sha256 of a bootstrap ownership set of [gvk, namespace, name, owner] rows (DUET-11B-223).
+
+    Rows are unique per (gvk, namespace, name) and sorted, so equal digests mean equal sets.
+    """
+    rows = [list(entry) for entry in entries]
+    check(all(len(row) == 4 and _trimmed(row[0]) and _trimmed(row[2]) and _trimmed(row[3])
+              and (row[1] is None or _trimmed(row[1])) for row in rows), "OWNERSHIP_ROW")
+    keys = [(row[0], row[1] or "", row[2]) for row in rows]
+    check(rows and len(set(keys)) == len(keys), "OWNERSHIP_DUPLICATE")
+    return digest(sorted(rows, key=lambda row: (row[0], row[1] or "", row[2], row[3])))
+
+
 def exact(obj, keys):
     check(type(obj) is dict and set(obj) == set(keys))
 
@@ -388,8 +401,9 @@ def _validate_inputs(data, reference, scope, op, app, purpose, *, current=True):
     c3 = {"contract_sha256", "inventory_sha256", "boundary_sha256"}
     nullable = set()
     if op == "flux-tenancy":
-        exact(data, c3 | {"project", "gitops", "parameters_sha256"})
+        exact(data, c3 | {"project", "gitops", "parameters_sha256", "expected_ownership_sha256"})
         check(data["project"] == scope["project"] and data["gitops"] == "flux_cd")
+        _hex(data["expected_ownership_sha256"])
     else:
         host = data["artifactory_host"]
         common = common_inputs(reference, scope, purpose, host)
@@ -757,6 +771,10 @@ def _bootstrap_security(binder, doc, inputs, now, bundle, raw):
             check(identity not in owned)
             owned[identity] = item
     check(digest(owned) == digest(doc["ownership_document"]))
+    # DUET-11B-223: the observed (gvk, namespace, name, owner) set equals, in both directions, the
+    # expected set that render_flux_tenancy.py built from the committed templates and contract.
+    observed = [[item[k] for k in ("gvk", "namespace", "name", "owner")] for item in owned.values()]
+    check(ownership_sha256(observed) == inputs["expected_ownership_sha256"], "BOOTSTRAP_OWNERSHIP_MISMATCH")
 
 
 def _proof(binder, context, obs, subject, bundle, reference, inputs, now, documents, reserved):
