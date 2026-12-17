@@ -1,0 +1,14 @@
+{
+  "schema": "platform-bootstrap-inventory-v1",
+  "owner": "protected-bootstrap",
+  "workloads_project": "workloads",
+  "workloads_contract": "kubernetes/gitops/projects/m2a-workloads.json",
+  "bootstrap_boundary": "kubernetes/platform-bootstrap/policies/m2a-bootstrap-boundary.json",
+  "workload_resource_kinds": [
+    {"group": "", "kind": "ConfigMap"},
+    {"group": "", "kind": "Service"},
+    {"group": "apps", "kind": "Deployment"}
+  ],
+  "automatic_sync": false,
+  "registration_effect": "none"
+}

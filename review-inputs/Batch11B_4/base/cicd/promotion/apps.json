@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "description": "Release units (pass 11). One entry per application: the image it builds, where its environment release locks live and how the GitOps engine consumes them. cicd/promotion/release_lock.py, the image-supply-chain and release-lock workflow candidates and scripts/platform-bootstrap/render_workloads.py read this file; an application that is not listed cannot be built, recorded or rendered.",
+  "apps": {
+    "sample-api": {
+      "schema": "sample-api-release/v1",
+      "image_purpose": "synthetic-app",
+      "build": {
+        "context": "apps/sample-api",
+        "build_args": {
+          "BUILD_IMAGE": "repository variable APP_BUILD_IMAGE (digest reference, reviewed)",
+          "RUNTIME_IMAGE": "cicd/tool-images.lock.json application_base_images.sample-api-runtime",
+          "RDS_CA_BUNDLE_SHA256": "repository variable RDS_CA_BUNDLE_SHA256 (from the AWS RDS certificate bundle download, reviewed; not recorded on this branch)"
+        }
+      },
+      "release_dir": "kubernetes/apps/sample-api/releases",
+      "app_dir": "kubernetes/apps/sample-api",
+      "namespace_suffix": "app",
+      "render": "kustomize-overlay",
+      "image_setting": "app_image",
+      "substitutions_configmap": "${project}-app-substitutions",
+      "settings_required": ["project", "vpc_cidr", "backend_hostname", "trust_domain", "app_secret_arn", "prometheus_release", "prometheus_namespace"],
+      "settings_database": ["db_host", "db_name", "db_user"]
+    },
+    "data-workloads": {
+      "schema": "data-workloads-release/v1",
+      "image_purpose": "dbt",
+      "build": {
+        "context": "images/dbt",
+        "contract": "images/dbt/build-contract.json",
+        "build_args": {
+          "DBT_BASE_IMAGE": "cicd/tool-images.lock.json application_base_images.dbt-base"
+        }
+      },
+      "release_dir": "kubernetes/apps/data-workloads/releases",
+      "app_dir": "kubernetes/apps/data-workloads",
+      "namespace_suffix": "data",
+      "render": "templates",
+      "image_setting": "dbt_image",
+      "substitutions_configmap": "${project}-data-substitutions",
+      "settings_required": ["project", "environment", "aws_region", "vpc_cidr", "redshift_workgroup_endpoint", "redshift_database", "dbt_schema", "dbt_schedule"],
+      "settings_database": []
+    }
+  }
+}
