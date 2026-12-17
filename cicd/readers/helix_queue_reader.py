@@ -1,13 +1,13 @@
 """Read-only Helix queue and transport collector (Batch 11B B7, DUET-11B-203). Not executed here.
 
 Emits the bodies that scripts/ci/draft_interface_binding.py compares:
-- "sqs-queue-v2": queue_arn queue_url kms_key_arn policy reader requested_attribute_names
-  attributes, where attributes holds one typed GetQueueAttributes observation per requested
-  name (state VALUE_OBSERVED | ABSENCE_CONFIRMED | UNOBTAINABLE, value, raw, requested,
-  reader, observed_at, source_ref, absence_basis);
+- "sqs-queue-v2": queue_arn queue_url kms_key_arn policy reader reader_generation
+  requested_attribute_names attributes, where attributes holds one typed GetQueueAttributes
+  observation per requested name (state VALUE_OBSERVED | ABSENCE_CONFIRMED | UNOBTAINABLE,
+  value, raw, requested, reader, observed_at, source_ref, absence_basis);
 - "helix-transport-inventory-v2": bus_rule_arns rule_targets_by_arn queue_consumers_by_arn
   sns_subscriptions_by_topic_arn redrive_sources_by_queue_arn pipe_sources_by_arn
-  archive_replay_authorized rule_managed_by listing_complete.
+  archive_replay_authorized rule_managed_by listing_complete reader reader_generation.
 
 Only read APIs are called, through the AWS CLI with the caller's own environment; this file
 holds no credential, endpoint or account value. The reader never sets absence_basis: a basis
@@ -63,7 +63,7 @@ def typed(name, raw):
     return json.loads(raw)
 
 
-def queue_body(url, reader, observed_at, source_ref):
+def queue_body(url, reader, reader_generation, observed_at, source_ref):
     identity = aws("sqs", "get-queue-attributes", "--queue-url", url,
                    "--attribute-names", "QueueArn", "KmsMasterKeyId", "Policy").get("Attributes", {})
     try:
@@ -86,7 +86,8 @@ def queue_body(url, reader, observed_at, source_ref):
     policy = identity.get("Policy")
     return dict(queue_arn=identity.get("QueueArn"), queue_url=url, kms_key_arn=identity.get("KmsMasterKeyId"),
                 policy=None if policy is None else json.loads(policy), reader=reader,
-                requested_attribute_names=list(QUEUE_ATTRIBUTES), attributes=attributes)
+                reader_generation=reader_generation, requested_attribute_names=list(QUEUE_ATTRIBUTES),
+                attributes=attributes)
 
 
 def target_entry(target):
@@ -99,7 +100,7 @@ def target_entry(target):
                 input_transformer=target.get("InputTransformer"))
 
 
-def transport_body(bus_name, rule_arns, queue_urls, topic_arns, archive_name):
+def transport_body(bus_name, rule_arns, queue_urls, topic_arns, archive_name, reader, reader_generation):
     listing = {name: True for name in LISTINGS}
     rules = aws("events", "list-rules", "--event-bus-name", bus_name)
     listing["ListRules"] = complete(rules)
@@ -149,7 +150,8 @@ def transport_body(bus_name, rule_arns, queue_urls, topic_arns, archive_name):
     return dict(bus_rule_arns=bus_rules, rule_targets_by_arn=targets, queue_consumers_by_arn=consumers,
                 sns_subscriptions_by_topic_arn=subscriptions, redrive_sources_by_queue_arn=redrive,
                 pipe_sources_by_arn=pipe_sources, archive_replay_authorized=None,
-                rule_managed_by=managed_by, listing_complete=listing)
+                rule_managed_by=managed_by, listing_complete=listing, reader=reader,
+                reader_generation=reader_generation)
 
 
 # 11B B7 | Phase 04: run only under an approved read-only reader identity; confirm the CLI
@@ -158,6 +160,7 @@ def transport_body(bus_name, rule_arns, queue_urls, topic_arns, archive_name):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
     parser.add_argument("--reader-id", required=True)
+    parser.add_argument("--reader-generation", type=int, required=True)
     parser.add_argument("--source-ref", required=True)
     parser.add_argument("--queue-url", action="append", required=True)
     parser.add_argument("--bus-name", required=True)
@@ -167,12 +170,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if READER_ID.fullmatch(args.reader_id) is None:
         parser.error("reader id must match " + READER_ID.pattern)
+    if args.reader_generation < 1:
+        parser.error("reader generation must be at least 1")
     observed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     output = dict(observed_at=observed_at,
-                  queues={queue_arn(u): queue_body(u, args.reader_id, observed_at, args.source_ref)
+                  queues={queue_arn(u): queue_body(u, args.reader_id, args.reader_generation, observed_at,
+                                                   args.source_ref)
                           for u in args.queue_url},
                   transport=transport_body(args.bus_name, args.rule_arn, args.queue_url, args.topic_arn,
-                                           args.archive_name))
+                                           args.archive_name, args.reader_id, args.reader_generation))
     json.dump(output, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
 
