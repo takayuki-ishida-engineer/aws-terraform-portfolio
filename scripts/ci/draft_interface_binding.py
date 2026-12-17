@@ -54,7 +54,7 @@ _SIGNAL_REGISTRY = {'cloudwatch.composite.primary': {'owner': 'observability', '
 
 def _compile(contracts, dependencies, inventory):
     require(contracts.get("signal_contracts_v1") == _SIGNAL_REGISTRY, "primary-signal-registry")
-    payloads ={**contracts["interface_payload_schemas"],
+    payloads = {**contracts["interface_payload_schemas"],
                 "network-v1": contracts["network_v1_schema"], "network-v2": contracts["network_v2_schema"]}
     return (
         {row["edge_id"]: row for row in dependencies["phase_edges"]},
@@ -3643,6 +3643,9 @@ def _queue_contract(body, scope, lane, helix=True):
     name = prefix + {"Q": "-sqs-helix", "PD": "-sqs-helix-dlq", "TD": "-eventbus-ops-dlq"}[lane]
     base = "arn:aws:sqs:ca-central-1:" + account + ":"
     arn = base + name
+    # sqs_managed_sse_enabled is the AWS observation (GetQueueAttributes), not the Terraform
+    # declaration, which stays null on the CMK branch (DUET-11B4-054). That a CMK queue reads
+    # back false is to be measured in Phase 04.
     require(body["queue_arn"] == arn and body["sqs_managed_sse_enabled"] is False
             and body["queue_url"] == "https://sqs.ca-central-1.amazonaws.com/" + account + "/" + name,
             "queue-identity")

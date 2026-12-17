@@ -34,6 +34,9 @@ import selection_contract as sc
 INVENTORY = ROOT / "kubernetes/platform-bootstrap/inventory.json"
 ENVIRONMENTS = ("dev", "stg", "prod")
 RELEASE_DIR = "kubernetes/apps/{app}/releases"
+# The EKS Argo CD Capability's control namespace (RC02-S04, DUET-11B4-052). Neither the C3
+# contract nor the inventory records it, so it is fixed here rather than taken from input.
+ARGO_CONTROL_NAMESPACE = "argocd"
 
 
 def dns_label(value):
@@ -101,7 +104,7 @@ def allowed_namespaces(project, project_name):
         raise ValueError("C3 contract BLOCKED: allowed_workload_namespaces is null (use --contract with a reviewed candidate)")
     if type(values) is not list or not values or not all(type(v) is str and v for v in values):
         raise ValueError("allowed_workload_namespaces must be a nonempty array of strings")
-    namespaces =[v.replace("${project}", project_name) for v in values]
+    namespaces = [v.replace("${project}", project_name) for v in values]
     if not namespaces or len(set(namespaces)) != len(namespaces) or not all(dns_label(n) and not n.startswith("kube-") and n != "default" for n in namespaces):
         raise ValueError("allowed_workload_namespaces must be exact namespace names")
     return namespaces
@@ -132,7 +135,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     inventory, project, _, candidate, c3 = load_contract(contract, _identity=True)
     if not all(dns_label(value) for value in (name, argo_namespace, workload_namespace)) or workload_namespace in {"default", argo_namespace} or workload_namespace.startswith("kube-"):
         raise ValueError("An exact, dedicated workload namespace and valid resource names are required")
-    if not https_location(repository) or "?" in repository or "#" in repository or server != sc._eks_destination(expected_scope) or argo_namespace != "argocd":
+    if not https_location(repository) or "?" in repository or "#" in repository or server != sc.eks_destination(expected_scope) or argo_namespace != ARGO_CONTROL_NAMESPACE:
         raise ValueError("Exact repository, namespace and cluster ARN required")
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or revision == "0" * 40:
         raise ValueError("An exact Git commit is required")
@@ -166,7 +169,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
              and argo_namespace not in project_namespaces
              and workload_namespace == project_name + "-" + apps[app]["namespace_suffix"],
              "SHARED_WORKLOAD_DESTINATION_CONTRACT_REQUIRED")
-    rendered_root =RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
+    rendered_root = RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
     if source_path != rendered_root.rstrip("/") + ("/overlays/" + environment if app == "sample-api" else ""):
         raise ValueError("source path must be the release lock's pre-rendered tree " + rendered_root)
     lock_path, lock_sha256, digest, lock = release_lock(app, environment, project_name, workload_namespace,
@@ -199,7 +202,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
             observation=apm_observation, now=now, evidence_documents=apm_documents,
         )
 
-    status ="CANDIDATE" if candidate else project.get("status", "BLOCKED")
+    status = "CANDIDATE" if candidate else project.get("status", "BLOCKED")
     labels = {"app.kubernetes.io/part-of": project_name, "platform.c3/contract-status": status.lower()}
     app_project = {
         "apiVersion": "argoproj.io/v1alpha1",

@@ -314,10 +314,14 @@ def _promotion_inputs(data, operation, scope, reference, purpose):
                                  artifactory_host=data["artifactory_host"])
 
 
-def _eks_destination(scope):
+def eks_destination(scope):
     check(scope["partition"] == "aws" and scope["region"] == "ca-central-1" and scope["environment"] == "dev"
           and re.fullmatch(r"[0-9]{12}", scope["account_id"]) and scope["account_id"] != "0"*12)
     return "arn:aws:eks:ca-central-1:{account_id}:cluster/{project}-dev-eks".format(**scope)
+
+
+# Compatibility alias for the earlier private name (DUET-11B4-053).
+_eks_destination = eks_destination
 
 
 def _bound_payload(binder, raw, bundle, edge):
