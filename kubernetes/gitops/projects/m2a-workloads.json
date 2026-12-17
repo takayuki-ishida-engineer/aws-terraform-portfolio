@@ -3,7 +3,10 @@
   "status": "BLOCKED",
   "project": "workloads",
   "cluster_scoped_owner": "protected-bootstrap",
-  "allowed_workload_namespaces": null,
+  "allowed_workload_namespaces": [
+    "${project}-app",
+    "${project}-data"
+  ],
   "source_artifact_digest": null,
   "auto_sync": false
 }
