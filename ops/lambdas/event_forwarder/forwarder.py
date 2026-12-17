@@ -423,7 +423,9 @@ def _normalize_helix_record(record, route):
 
 
 def _budget(context):
-    remaining = context.get_remaining_time_in_millis() / 1000 - 4
+    milliseconds = context.get_remaining_time_in_millis()
+    _need(type(milliseconds) is int and milliseconds >= 5000)
+    remaining = milliseconds / 1000 - 4
     _need(remaining >= 1)
     return remaining
 
@@ -458,16 +460,43 @@ def _helix_request(transport, action, data, context, ident=None, bearer=None):
         _need(re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", bearer))
         headers["Authorization"] = "Bearer " + bearer
     elif action == "LOGIN":
+        _budget(context)
         data = _get_vendor_secret(client, "read", route["readback"]["secret_arn"], authority.reader_version)
     else:
+        _budget(context)
         headers["Authorization"] = "apiKey " + _get_vendor_secret(client, "mutate", config["secret_arn"], authority.writer_version)
     request = urllib.request.Request(route["origin"] + path, headers=headers,
         data=json.dumps(data, separators=(",", ":")).encode(), method="PATCH" if action == "CLOSE" else "POST")
     authority.require_current(route, action)
     with _OPENER.open(request, timeout=min(config["timeout"], _budget(context))) as response:
-        _need(response.status == 200)
+        _need(type(response.status) is int and response.status == 200)
         if action == "CREATE":
-            return _check_bmc_response(response)
+            raw = response.read(65537)
+            if len(raw) > 65536:
+                raise RetryLater("Helix response exceeds local limit")
+            try:
+                doc = _strict_json(raw, 65536)
+            except (ValueError, UnicodeError):
+                raise RetryLater("invalid Helix response") from None
+            if type(doc) is not dict:
+                raise RetryLater("invalid Helix response")
+            results = doc.get("results")
+            if type(results) is list and any(
+                type(item) is dict and item.get("status") == "FAILURE" for item in results
+            ):
+                raise Permanent("Helix event ingestion rejected")
+            if not (set(doc) == {"responseTimeStamp", "statusCode", "statusMsg", "results"}
+                    and type(doc["responseTimeStamp"]) is int and doc["responseTimeStamp"] > 0
+                    and doc["statusCode"] == "200" and doc["statusMsg"] == "OK"
+                    and type(results) is list and len(results) == 1):
+                raise RetryLater("unconfirmed Helix event ingestion")
+            item = results[0]
+            if not (type(item) is dict and set(item) == {"position", "id", "status"}
+                    and type(item["position"]) is int and item["position"] == 1
+                    and item["status"] == "SUCCESS" and type(item["id"]) is str
+                    and item["id"].strip()):
+                raise RetryLater("unconfirmed Helix event ingestion")
+            return _event_id(item["id"])
         limit = 262144 if action == "SEARCH" else 65536
         return _strict_json(response.read(limit+1), limit)
 
@@ -481,8 +510,17 @@ def _helix_readback(transport, context, generation, ident, closed):
              "query":"source_identifier.keyword:" + generation}}]}},
              "sort":{"creation_time":{"order":"desc","unmapped_type":"boolean"}}, "script_fields":{}}
     result = _helix_request(transport, "SEARCH", query, context, bearer=login["json_web_token"])
+    _need(type(result) is dict and type(result["status"]) is int and result["status"] == 200
+          and type(result["responses"]) is list and len(result["responses"]) == 1
+          and ("timed_out" not in result or result["timed_out"] is False))
     row, = result["responses"]
+    for part in (result, row):
+        _need(type(part) is dict and not any(k in part for k in ("error", "errors", "failures"))
+              and all(part.get(k, False) is False for k in ("partial", "is_partial", "truncated", "terminated_early")))
     shards, hits = row["_shards"], row["hits"]
+    _need(type(row["status"]) is int and type(hits["hits"]) is list
+          and type(shards.get("skipped", 0)) is int and 0 <= shards.get("skipped", 0) <= shards["successful"]
+          and shards.get("failures", []) == [])
     _need(row["status"] == 200 and row["timed_out"] is False and all(type(shards[k]) is int for k in ("total","successful","failed"))
           and shards["failed"] == 0 and shards["successful"] == shards["total"] > 0
           and hits["total"]["relation"] == "eq" and type(hits["total"]["value"]) is int and hits["total"]["value"] == 1)
@@ -507,6 +545,10 @@ def _get_lifecycle(table, key):
               and _utc(row["open_transition_utc"]) == row["open_transition_utc"] <= row["last_transition_utc"]
               and str(uuid.UUID(row["last_event_id"])) == row["last_event_id"])
         disposition = row["disposition"]
+        if disposition in ("OPEN_CLAIMED", "CLOSE_CLAIMED"):
+            _need(row["revision"] <= 2**63 - 3)
+        if disposition in ("OPEN_ACCEPTED", "CLOSE_ACCEPTED"):
+            _need(row["revision"] <= 2**63 - 2)
         _need(disposition in ("OPEN_CLAIMED","OPEN_ACCEPTED","OPEN_RECONCILED","CLOSE_CLAIMED","CLOSE_ACCEPTED","CLOSED"))
         terminal = disposition in ("OPEN_RECONCILED","CLOSED")
         if terminal:
@@ -546,18 +588,25 @@ def _helix_transition(event, route, table, transport, context):
     incident = _hash(["helix-incident-v1", *(scope[k] for k in ("project","environment","partition","account_id","region")),
                       event["arn"], route["readback"]["tenant_id"]])
     key = dict(dedupe_key="helix-lifecycle-v1:"+incident, status="lifecycle-v1")
+    _budget(context)
     old = _get_lifecycle(table, key)
     authority = transport[3]
     authority.require_current(route, "TRANSITION")
     state, stamp = event["state"], event["stamp"]
     if old:
         _need(old["generation_sha256"] == _hash(["helix-generation-v1", incident, old["open_transition_utc"]]))
+        if old["disposition"] not in ("OPEN_CLAIMED", "OPEN_ACCEPTED"):
+            expected = "CLOSED" if old["disposition"] == "CLOSED" else "OPEN"
+            _need(old["reconciliation_sha256"] == _hash([old["generation_sha256"], old["accepted_event_id"],
+                                                        route["readback"]["tenant_id"], expected]))
         if stamp == old["last_transition_utc"]:
-            _need(state == old["last_transition_state"])
+            _need(state == old["last_transition_state"] and event["prior"] != state)
             if old["disposition"] in ("OPEN_RECONCILED","CLOSED"):
                 return
+            _need(old["last_event_id"] == event["event_id"])
             _need(old["disposition"] in ("OPEN_ACCEPTED","CLOSE_ACCEPTED"))
             return _reconcile(table, old, transport, context)
+        _need(stamp > old["last_transition_utc"])
         _need(old["disposition"] in ("OPEN_RECONCILED","CLOSED")
               and (event["prior"], event["previous"]) == (old["last_transition_state"],old["last_transition_utc"]))
     else:
@@ -569,6 +618,9 @@ def _helix_transition(event, route, table, transport, context):
     opening = state == "ALARM"
     if old and (state == "INSUFFICIENT_DATA" or (opening == (old["disposition"] == "OPEN_RECONCILED"))):
         return _put_lifecycle(table, old, row)
+    _need(row["revision"] <= 2**63 - 3)
+    if opening and old:
+        _need(old["generation"] < 2**63 - 1)
     if opening:
         if old:
             authority.require_incident_free(route, event["prior"], event["previous"])
@@ -576,8 +628,8 @@ def _helix_transition(event, route, table, transport, context):
                    open_transition_utc=stamp, accepted_event_id=None, reconciled_event_id=None, reconciliation_sha256=None)
     else:
         _helix_readback(transport, context, row["generation_sha256"], row["reconciled_event_id"], False)
-    _budget(context)
     row.update(claim_id=str(uuid.uuid4()), disposition="OPEN_CLAIMED" if opening else "CLOSE_CLAIMED")
+    _budget(context)
     _put_lifecycle(table, old, row)
     if opening:
         accepted = _helix_request(transport, "CREATE", [{"class":"EVENT","severity":"MAJOR","status":"OPEN",
@@ -585,6 +637,7 @@ def _helix_transition(event, route, table, transport, context):
     else:
         accepted = row["reconciled_event_id"]
         _helix_readback(transport, context, row["generation_sha256"], accepted, False)
+        _budget(context)
         _need(_get_lifecycle(table, key) == row)
         result = _helix_request(transport,"CLOSE",{"status":"CLOSED"},context,ident=accepted)
         _need(type(result) is dict and set(result) == {
@@ -644,11 +697,28 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
     if table is None and config["dedupe_table"]:
         import boto3
         table = boto3.resource("dynamodb").Table(config["dedupe_table"])
+    helix = config.get("delivery_mode") == "bmc_helix_v2"
+    records = event.get("Records", [])
+    helix_ids = []
+    if helix:
+        _need(type(records) is list)
+        for record in records:
+            _need(type(record) is dict)
+            ident = record.get("messageId")
+            _need(type(ident) is str and re.fullmatch("[!-~]{1,256}", ident))
+            helix_ids.append(ident)
     failures = []
-    for record in event.get("Records", []):
+    succeeded, failed, unstarted = set(), set(), set()
+    for index_in_batch, record in enumerate(records):
+        if helix:
+            try:
+                _budget(context)
+            except Exception:
+                unstarted.update(helix_ids[index_in_batch:])
+                break
         message_id = record.get("messageId")
         try:
-            if config.get("delivery_mode") == "bmc_helix_v2":
+            if helix:
                 route = _helix_route(config)
                 native = _normalize_helix_record(record, route)
                 # Q3 provisions the independent authority in the isolated host.
@@ -661,6 +731,7 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
                     secret_client = boto3.client("secretsmanager")
                 _helix_transition(native,route,table,(route,config,secret_client,authority),context)
                 _emf(config,"Delivered")
+                succeeded.add(message_id)
                 continue
             envelope = _strict_json(record["body"].encode(),262144)
             body = envelope.get("Message", envelope) if isinstance(envelope, dict) else envelope
@@ -690,9 +761,19 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
         except RetryLater as error:
             LOG.warning("delivery unresolved")
             _emf(config, "RetryLater")
-            failures.append({"itemIdentifier": message_id})
+            if helix:
+                failed.add(message_id)
+            else:
+                failures.append({"itemIdentifier": message_id})
         except Exception as error:
             LOG.error("delivery refused or reconciliation required")
             _emf(config, "PermanentFailure")
-            failures.append({"itemIdentifier": message_id})
+            if helix:
+                failed.add(message_id)
+            else:
+                failures.append({"itemIdentifier": message_id})
+    if helix:
+        incomplete = failed | unstarted
+        _need(not succeeded & incomplete)
+        failures = [{"itemIdentifier": ident} for ident in dict.fromkeys(helix_ids) if ident in incomplete]
     return {"batchItemFailures": failures}

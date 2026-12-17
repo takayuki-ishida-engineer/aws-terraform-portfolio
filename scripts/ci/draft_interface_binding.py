@@ -48,8 +48,13 @@ def catalog():
     return _compile(*(strict_json((ROOT / path).read_text(encoding="utf-8")) for path in CATALOG_PATHS))
 
 
+_PRIMARY_SIGNAL = "cloudwatch.composite.primary"
+_SIGNAL_REGISTRY = {'cloudwatch.composite.primary': {'owner': 'observability', 'phase': 'observability:signals', 'fu': 'O2', 'kind': 'cloudwatch-composite', 'metric_resource_address': 'module.composition.module.observability_alarms.aws_cloudwatch_metric_alarm.this["candidate"]', 'composite_resource_address': 'module.composition.module.observability_alarms.aws_cloudwatch_composite_alarm.this["candidate"]', 'r5_refs': ['B194', 'B195', 'B198']}}
+
+
 def _compile(contracts, dependencies, inventory):
-    payloads = {**contracts["interface_payload_schemas"],
+    require(contracts.get("signal_contracts_v1") == _SIGNAL_REGISTRY, "primary-signal-registry")
+    payloads ={**contracts["interface_payload_schemas"],
                 "network-v1": contracts["network_v1_schema"], "network-v2": contracts["network_v2_schema"]}
     return (
         {row["edge_id"]: row for row in dependencies["phase_edges"]},
@@ -1508,6 +1513,7 @@ def _notification_inventory(profile, selection, inventory, context, evidence, co
             and inventory["notification_routes"] == routes == sorted(set(routes))
             and scope["account_id"] not in ("000000000000", "123456789012", "111122223333")
             and scope["project"] not in ("project", "myproj"), "notification-inventory")
+    require(set(routes) <= {"sns", "eventbridge"}, "notification-route-kind")
     roots = inventory["roots"]
     require(roots.keys() == {"observability", "ops-automation"}.intersection(profile["roots_selected"])
             and (not routes or "observability" in roots), "notification-roots")
@@ -1536,14 +1542,32 @@ def _notification_inventory(profile, selection, inventory, context, evidence, co
             require((topic is not None) == ("sns" in routes), "notification-topic")
             if topic is not None:
                 observed(topic, "topic_name signal_id")
-                require(topic["signal_id"] == "cloudwatch.composite.primary" and signal is not None
+                require(topic["signal_id"] == _PRIMARY_SIGNAL and signal is not None
+                        and type(topic["topic_name"]) is str and 1 <= len(topic["topic_name"]) <= 80
                         and topic["topic_name"] != scope["project"] + "-dev-eventbus-ops", "notification-topic-owner")
+                require(re.fullmatch(re.escape(scope["project"]) + r"-dev-[A-Za-z0-9_-]{1,220}",
+                                     topic["topic_name"]), "notification-topic-name")
                 purposes.add("obs.alarm-topic")
             if signal is not None:
                 observed(signal, "name namespace metric_name dimensions threshold suppressor_arn")
                 require(signal["name"].startswith(scope["project"] + "-dev-") and signal["namespace"]
                         and signal["metric_name"] and type(signal["dimensions"]) is dict
                         and type(signal["threshold"]) is int, "notification-metric")
+                dimensions = signal["dimensions"]
+                labels = [signal["namespace"], signal["metric_name"], *dimensions, *dimensions.values()]
+                alarm = "arn:aws:cloudwatch:ca-central-1:" + scope["account_id"] + ":alarm:"
+                require(len(dimensions) <= 30 and all(type(v) is str and re.fullmatch(r"[!-~][ -~]{0,254}", v)
+                                                      for v in labels)
+                        and re.fullmatch(re.escape(scope["project"]) + r"-dev-[A-Za-z0-9_-]{1,220}", signal["name"])
+                        and len(alarm + signal["name"] + "-composite") <= 255, "notification-signal-shape")
+                suppressor = signal["suppressor_arn"]
+                require(type(suppressor) is str
+                        and re.fullmatch(re.escape(alarm) + r"[A-Za-z0-9_.-]{1,255}", suppressor)
+                        and suppressor not in (alarm + signal["name"], alarm + signal["name"] + "-composite"),
+                        "notification-suppressor-design")
+                if helix:
+                    require(not set(_fault_sources(scope)).intersection({alarm + signal["name"],
+                                alarm + signal["name"] + "-composite", suppressor}), "signal-fault-publisher-overlap")
             adapters = conf["event_integration_adapter"]
             if adapters is None:
                 adapters = {}
@@ -1556,7 +1580,7 @@ def _notification_inventory(profile, selection, inventory, context, evidence, co
                 observed(adapter, "delivery_mode source_topic_arns source_event_rule_arns alarm_topic_arn queue_kms_key_arn "
                          "table_kms_key_arn log_kms_key_arn destination_host secret_metadata_sha256")
                 require(adapter["delivery_mode"] == "bmc_helix_v2" and adapter["source_topic_arns"] == []
-                        and len(adapter["source_event_rule_arns"]) == 1 and signal is not None, "helix-source")
+                        and adapter["source_event_rule_arns"] == [_helix_rules(scope)[1]] and signal is not None, "helix-source")
                 purposes.update(("obs.helix.events", "obs.helix.processing-dlq", "obs.helix.lifecycle", "obs.helix.function-logs"))
         else:
             _sec_shape(conf, "operations_design ssm_runbooks")
@@ -1586,6 +1610,9 @@ def _notification_inventory(profile, selection, inventory, context, evidence, co
             if profile["flags"]["kms_mode"] != "customer_managed" or "kms" not in profile["roots_selected"]:
                 return False
             consumers[name] = dict(source_inventory_sha256=digest(row), purposes=sorted(purposes))
+    if helix:
+        require("eventbridge" in routes and "ops.notification-topic" in consumers["ops-automation"]["purposes"]
+                and "obs.helix.events" in consumers["observability"]["purposes"], "helix-routing")
     _sec_exact(plan["key_consumers"], consumers)
     return True
 
@@ -2573,9 +2600,15 @@ def _o23_domains(data, selection, context, observation, now, expected="and.pager
                                   envelope["approval_ref"], *envelope["evidence_refs"]}
     domains, suffixes, routes = set(), set(), []
     complete = True
+    helix = "optional.bmc_helix=true"
+    require(1 <= len(payload["routes"]) <= 128, "egress-route-bound")
+    require(sum(r["selection_id"] == helix for r in payload["routes"].values()) == int(helix in selected),
+            "helix-route-count")
     for route_id, route in payload["routes"].items():
         selector = route["selection_id"]
         require(selector in selected, "egress-route-selection")
+        require(1 <= len(route["domains"]) <= 128 and (selector != helix or
+                (len(route["domains"]) == 1 and not next(iter(route["domains"])).startswith("."))), "route-host")
         if selector == expected:
             routes.append(route_id)
             if expected == "optional.bmc_helix=true":
@@ -2585,10 +2618,13 @@ def _o23_domains(data, selection, context, observation, now, expected="and.pager
         for domain, review in route["domains"].items():
             ref = review["evidence_ref"]
             suffix = domain.startswith(".")
+            require(type(ref) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}", ref)
+                    and len(domain.removeprefix(".")) <= 253, "domain-review-bound")
             require(domain not in domains and ref not in refs and review["suffix_approved"] is suffix
                     and re.fullmatch(r"[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}", domain),
                     "egress-domain")
             domains.add(domain)
+            require(len(domains) <= 256, "egress-domain-population")
             refs.add(ref)
             if suffix:
                 suffixes.add(domain)
@@ -2637,6 +2673,9 @@ def _o23_network(payload):
 
 def _o23_paths(paths, private, payload):
     require(type(paths) is dict and paths.keys() <= private.keys(), "egress-route-inventory")
+    if not private or not paths:
+        return False
+    owners, private_tables, gateways = {}, {}, set()
     by_zone = {}
     for subnet, path in paths.items():
         az = private[subnet]["availability_zone"]
@@ -2647,6 +2686,12 @@ def _o23_paths(paths, private, payload):
                               ("nat_gateway_id", "nat"), ("nat_ipv4_default_target", "igw")):
             observed[field] = path[field]
             require(re.fullmatch(prefix + "-([0-9a-f]{8}|[0-9a-f]{17})", path[field]), "egress-route-id")
+        require(private_tables.setdefault(az, path["private_route_table_id"]) == path["private_route_table_id"],
+                "zone-private-table")
+        gateways.add(path["nat_ipv4_default_target"])
+        require(len(gateways) == 1, "single-igw")
+        for field in ("private_route_table_id", "firewall_route_table_id", "nat_route_table_id"):
+            require(owners.setdefault(path[field], (az, field)) == (az, field), "route-table-owner")
         require(len({v for k, v in observed.items() if k.endswith("route_table_id")}) == 3
                 and observed["nat_subnet_id"] not in private
                 and observed["nat_subnet_id"] not in payload["firewall_subnet_ids_by_az"].values(), "egress-route-tables")
@@ -3491,6 +3536,7 @@ def _notification_documents(eid, info, data, bound, scope, now, context, invento
             "notification-documents")
     refs, documents = set(), {}
     for key, item in info["documents"].items():
+        require(type(key) is str and key, "notification-document-id")
         _sec_shape(item, "kind raw_sha256 evidence_ref document")
         doc, ref = item["document"], item["evidence_ref"]
         _sec_shape(doc, "schema_version scope owner_root source_commit source_tree state_identity observed_at valid_until kind body")
@@ -3549,25 +3595,137 @@ def _notification_bus_statements(bus):
              Action=["kms:DescribeKey"], Resource="*")]
 
 
+def _topic_contract(body, scope, primary, sources):
+    account = scope["account_id"]
+    topic = body["topic_arn"]
+    statements = []
+    if sources:
+        allow = dict(Effect="Allow", Principal={"Service": "cloudwatch.amazonaws.com"},
+                     Action="sns:Publish", Resource=topic,
+                     Condition={"ArnEquals": {"aws:SourceArn": sources[0] if primary else sources},
+                                "StringEquals": {"aws:SourceAccount": account}})
+        if not primary:
+            allow["Sid"] = "HelixDispatchOnly"
+        statements.append(allow)
+    deny = dict(Effect="Deny", Principal="*", Action="sns:*", Resource=topic,
+                Condition={"Bool": {"aws:SecureTransport": "false", "aws:PrincipalIsAWSService": "false"}})
+    if not primary:
+        deny["Sid"] = "DenyInsecureTransport"
+        _sec_exact(body["subscriptions"], [])
+    else:
+        require(len(sources) == 1 and type(body["subscriptions"]) is list, "primary-subscriptions")
+        # The caller keeps primary access unavailable without an independent subscriber population.
+    _sec_exact(body["policy"], dict(Version="2012-10-17", Statement=statements + [deny]))
+    _sec_exact(body["publishers"], sorted(sources))
+
+
+def _fault_sources(scope):
+    prefix = "arn:aws:cloudwatch:ca-central-1:" + scope["account_id"] + ":alarm:" + scope["project"]
+    return [prefix + "-dev-alarm-helix-" + name for name in ("dlq", "backlog", "errors", "permanent")]
+
+
+
+def _helix_forward_role(scope):
+    return ("arn:aws:iam::" + scope["account_id"] + ":role/" +
+            scope["project"] + "-dev-role-ops-helix-bus-forward")
+
+
+def _helix_rules(scope):
+    prefix = scope["project"] + "-dev"
+    rule = "arn:aws:events:ca-central-1:" + scope["account_id"] + ":rule/"
+    return (rule + prefix + "-rule-helix-forward",
+            rule + prefix + "-eventbus-ops/" + prefix + "-rule-helix-dispatch")
+
+
+def _queue_contract(body, scope, lane, helix=True):
+    prefix = scope["project"] + "-dev"
+    account = scope["account_id"]
+    name = prefix + {"Q": "-sqs-helix", "PD": "-sqs-helix-dlq", "TD": "-eventbus-ops-dlq"}[lane]
+    base = "arn:aws:sqs:ca-central-1:" + account + ":"
+    arn = base + name
+    require(body["queue_arn"] == arn and body["sqs_managed_sse_enabled"] is False
+            and body["queue_url"] == "https://sqs.ca-central-1.amazonaws.com/" + account + "/" + name,
+            "queue-identity")
+    forward, dispatch = _helix_rules(scope)
+    deny = dict(Sid="DenyInsecureTransport", Effect="Deny", Principal="*", Action="sqs:*",
+                Resource=arn, Condition={"Bool": {"aws:SecureTransport": "false"}})
+    statements = [deny]
+    q = base + prefix + "-sqs-helix"
+    if lane == "TD":
+        deny["Condition"]["Bool"]["aws:PrincipalIsAWSService"] = "false"
+        if helix:
+            statements.insert(0, dict(Sid="HelixDispatchOnly", Effect="Allow",
+                Principal={"Service": "events.amazonaws.com"}, Action="sqs:SendMessage", Resource=arn,
+                Condition={"ArnEquals": {"aws:SourceArn": [forward, dispatch]}}))
+    elif lane == "Q":
+        statements.insert(0, dict(Sid="HelixDispatchOnly", Effect="Allow",
+            Principal={"Service": "events.amazonaws.com"}, Action="sqs:SendMessage", Resource=arn,
+            Condition={"ArnEquals": {"aws:SourceArn": dispatch}}))
+        _sec_exact(body["redrive_policy"], dict(deadLetterTargetArn=q + "-dlq", maxReceiveCount=5))
+        _sec_exact([body[k] for k in ("visibility_timeout_seconds", "message_retention_seconds",
+                                     "receive_wait_time_seconds")], [185, 345600, 20])
+    else:
+        _sec_exact(body["message_retention_seconds"], 1209600)
+        _sec_exact(body["redrive_allow_policy"], dict(redrivePermission="byQueue", sourceQueueArns=[q]))
+    _sec_exact(body["policy"], dict(Version="2012-10-17", Statement=statements))
+    if helix and lane in ("PD", "TD"):
+        pending = ("visibility_timeout_seconds", "receive_wait_time_seconds")
+        if lane == "TD":
+            pending += ("message_retention_seconds",)
+        require(all(type(body[field]) is int for field in pending), "helix-queue-timer-type")
+    # X32-Q baseline (DUET-11B4-011..013): PD 30/20 s; TD 30 s, 14 days, 20 s; Q and TD are
+    # never dead-letter targets.
+    if helix and lane == "PD":
+        _sec_exact([body[k] for k in ("visibility_timeout_seconds", "receive_wait_time_seconds")], [30, 20])
+    if helix and lane == "TD":
+        _sec_exact([body[k] for k in ("visibility_timeout_seconds", "message_retention_seconds",
+                                     "receive_wait_time_seconds")], [30, 1209600, 20])
+    if lane == "Q" or (helix and lane == "TD"):
+        _sec_exact(body["redrive_allow_policy"], dict(redrivePermission="denyAll"))
+    elif lane == "TD":
+        require(body["redrive_allow_policy"] is None, "queue-additional-redrive")
+    # PD and TD carry no redrive policy (DUET-11B4-012/013). An absence is accepted only when
+    # the attribute was requested by name and not returned (DUET-11B4-014). The sqs-queue-v1
+    # body cannot tell that confirmed absence from an unrequested or unreadable attribute,
+    # so a null here is necessary but never sufficient, and the lane stays unavailable.
+    if lane != "Q":
+        require(body["redrive_policy"] is None, "queue-additional-redrive")
+    return False
+
+
+def _notification_table_name(purpose, prefix):
+    return prefix + "-dynamodb-helix" if purpose == "obs.helix.lifecycle" else "ops-" + purpose.rsplit(".", 1)[1]
+
+
 def _notification_keys(info, docs, data, inventory, scope):
     root = data["consumer"]["root"]
     row = inventory["roots"][root]
+    _source_keys(data["payload"], scope)
+    require(info["edge_id"] == {"observability": "E033", "ops-automation": "E035"}[root],
+            "notification-edge-owner")
+    require((data["consumer"]["root"] in ("observability", "ops-automation"))
+            and row["resource_purposes"] == sorted(set(row["resource_purposes"])), "notification-owner")
     require(info["producer_generation_sha256"] == digest(_subset(data, "source_commit source_tree state_identity payload_sha256"))
             and digest(info["consumer_state_identity"]) == digest(row["producer_state_identity"])
             and info["source_inventory_sha256"] == digest(row)
             and sorted(info["bindings"]) == row["resource_purposes"] and info["bindings"], "notification-key-set")
     used, resources, unavailable = set(), set(), set()
-    policies, additions, grant_sets, tables = {}, {}, {}, {}
+    shared_records = {}
+    policies, additions, grant_sets, consumer_tables = {}, {}, {}, {}
+    permission_records = set()
     selected = {purpose for owner in inventory["roots"].values()
                 for purpose in owner["resource_purposes"]}
     prefix = scope["project"] + "-dev"
     regional = "ca-central-1:" + scope["account_id"] + ":"
+    domain_tables = {"ops": {_notification_table_name(purpose, prefix) for purpose in selected
+                             if purpose == "obs.helix.lifecycle" or purpose.startswith("ops.table.")}}
     alarms = {}
     alarm_prefix = "arn:aws:cloudwatch:" + regional + "alarm:"
     if "obs.alarm-topic" in selected:
         signal = inventory["roots"]["observability"]["configuration_projection"]["observability_signal_design"]
         require(re.fullmatch(re.escape(prefix) + "-[A-Za-z0-9_-]+", signal["name"]), "alarm-name")
         alarms["obs.alarm-topic"] = [alarm_prefix + signal["name"] + "-composite"]
+        require(len(alarms["obs.alarm-topic"][0]) <= 255, "primary-alarm-size")
     if {"ops.notification-topic", "obs.helix.events"} <= selected:
         alarms["ops.notification-topic"] = sorted(alarm_prefix + prefix + "-alarm-helix-" + name
                                                    for name in ("dlq", "backlog", "errors", "permanent"))
@@ -3584,6 +3742,10 @@ def _notification_keys(info, docs, data, inventory, scope):
             ref = item[field + "_document"]
             record = docs[ref]
             require(record["kind"] == kind and record["owner_root"] == owner, "consumer-document-owner")
+            if field in ("key_metadata", "policy", "grants"):
+                _sec_exact(shared_records.setdefault((kind, key_arn), record), record)
+            elif field == "resource":
+                require(ref not in used, "consumer-resource-reuse")
             used.add(ref)
             return record["body"]
 
@@ -3594,10 +3756,15 @@ def _notification_keys(info, docs, data, inventory, scope):
         require(policy["key_arn"] == key_arn, "consumer-key")
         _sec_exact(policies.setdefault(domain, policy), policy)
         additions.setdefault(domain, {})
+        require(policy["base_policy"]["Version"] == "2012-10-17"
+                and type(policy["base_policy"]["Statement"]) is list
+                and type(policy["actual_policy"]["Statement"]) is list, "consumer-policy-format")
         grants = read("grants", "kms-grants-v1", "kms")
         require(grants["key_arn"] == key_arn and type(grants["grants"]) is list, "consumer-key-grants")
         _sec_exact(grant_sets.setdefault(domain, grants["grants"]), grants["grants"])
         base, actual = policy["base_policy"]["Statement"], policy["actual_policy"]["Statement"]
+        require(len(json.dumps(policy["actual_policy"], ensure_ascii=False, separators=(",", ":")).encode()) <= 32768,
+                "notification-policy-size")
         require(actual[:len(base)] == base and policy["statement_digests"] == sorted({digest(s) for s in actual[len(base):]}),
                 "consumer-key-statements")
         sids = [s["Sid"] for s in actual if "Sid" in s]
@@ -3605,12 +3772,12 @@ def _notification_keys(info, docs, data, inventory, scope):
         if purpose.startswith("ops.table.") or purpose == "obs.helix.lifecycle":
             table = read("resource", "dynamodb-table-v1", root)
             helix = root == "observability"
-            name = prefix + "-dynamodb-helix" if helix else "ops-" + purpose.split(".")[-1]
+            name = _notification_table_name(purpose, prefix)
             require(table["table_name"] == name and table["table_arn"] == arn == "arn:aws:dynamodb:" + regional + "table/" + name
                     and table["sse_type"] == "KMS" and table["sse_status"] == "ENABLED"
                     and table["ttl_enabled"] is helix and table["ttl_attribute"] == ("expires_at" if helix else None)
                     and table["deletion_protection_enabled"] is True and table["kms_key_arn"] == key_arn, "consumer-table")
-            tables.setdefault(domain, set()).add(name)
+            consumer_tables.setdefault(domain, set()).add(name)
             # No approved provisioner and operation set for the observed table grants.
             unavailable.add(purpose)
         elif purpose in ("ops.event-bus", "ops.event-archive"):
@@ -3644,6 +3811,9 @@ def _notification_keys(info, docs, data, inventory, scope):
                 "obs.helix.function-logs": ("logs-group-v1", "log_group_arn")}[purpose]
             body = read("resource", kind, root)
             require(body[field] == arn and body["kms_key_arn"] == key_arn, "consumer-resource-key")
+            if kind == "sqs-queue-v1":
+                _queue_contract(body, scope, {"obs.helix.events": "Q", "obs.helix.processing-dlq": "PD",
+                                              "ops.transport-dlq": "TD"}[purpose], "obs.helix.events" in selected)
             if kind == "logs-group-v1":
                 require(arn == "arn:aws:logs:" + regional + "log-group:/aws/lambda/" + prefix + "-lambda-helix", "consumer-logs")
                 statement = dict(Sid="B11BNotificationFunctionLogs", Effect="Allow",
@@ -3657,14 +3827,25 @@ def _notification_keys(info, docs, data, inventory, scope):
                              if purpose == "obs.alarm-topic" else prefix + "-eventbus-ops")
                     require(arn == "arn:aws:sns:" + regional + topic and body["publishers"] == alarms.get(purpose, []),
                             "notification-publishers")
+                    primary = purpose == "obs.alarm-topic"
+                    sources = alarms[purpose] if primary else (_fault_sources(scope) if purpose in alarms else [])
+                    _topic_contract(body, scope, primary, sources)
                     if purpose == "ops.notification-topic":
                         require(not body["subscriptions"], "notification-feedback")
                 # SNS/SQS resource policies do not establish KMS request conditions.
                 unavailable.add(purpose)
-        permission = docs[item["permission_document"]]
-        require(permission["kind"] == "iam-effective-v1" and permission["body"]["effective_allowance_receipts"],
-                "consumer-effective-permission")
-        used.add(item["permission_document"])
+        permission_ref = item["permission_document"]
+        require(type(permission_ref) is str and permission_ref and permission_ref not in used,
+                "consumer-permission-reuse")
+        permission = docs[permission_ref]
+        require(permission["kind"] == "iam-effective-v1" and permission["body"]["effective_allowance_receipts"]
+                and all(type(permission["body"][field]) is str and permission["body"][field]
+                        for field in ("role_arn", "role_id")), "consumer-effective-permission")
+        # The v1 body does not itself attest any grant of permission to this purpose.
+        identity = digest(permission)
+        require(identity not in permission_records, "consumer-permission-reuse")
+        permission_records.add(identity)
+        used.add(permission_ref)
     # A domain's policy is shared across consumers, even when the
     # current edge only supplies the local association documents.
     if "ops" in additions and "ops.event-bus" in selected and "ops.event-bus" not in info["bindings"]:
@@ -3680,22 +3861,30 @@ def _notification_keys(info, docs, data, inventory, scope):
         additions["ops"][statement["Sid"]] = statement
     for domain, policy in policies.items():
         base = policy["base_policy"]["Statement"]
+        actual = policy["actual_policy"]["Statement"]
         expected = dict(policy["base_policy"], Statement=base + list(additions[domain].values()))
+        require(len({digest(s) for s in actual}) == len(actual), "consumer-policy-duplicate")
         _sec_exact(policy["expected_policy"], expected)
         _sec_exact(policy["actual_policy"], expected)
         ids, covered = set(), set()
         for grant in grant_sets[domain]:
             _sec_shape(grant, "grant_id grantee_principal retiring_principal operations constraints")
-            require(grant["grant_id"] and grant["grant_id"] not in ids and grant["grantee_principal"]
-                    and grant["operations"], "consumer-grant")
+            require(all(type(grant[field]) is str and grant[field] for field in ("grant_id", "grantee_principal"))
+                    and grant["grant_id"] not in ids and (grant["retiring_principal"] is None or
+                    (type(grant["retiring_principal"]) is str and grant["retiring_principal"])), "consumer-grant")
+            operations = grant["operations"]
+            require(type(operations) is list and operations and all(type(op) is str and op for op in operations)
+                    and len(operations) == len(set(operations)), "consumer-grant-operations")
             ids.add(grant["grant_id"])
-            constraint, = grant["constraints"].values()
+            _sec_shape(grant["constraints"], "EncryptionContextSubset")
+            constraint = grant["constraints"]["EncryptionContextSubset"]
+            _sec_shape(constraint, "aws:dynamodb:tableName aws:dynamodb:subscriberId")
             name = constraint["aws:dynamodb:tableName"]
-            require(name in tables.get(domain, set()) and constraint == {
-                "aws:dynamodb:tableName": name, "aws:dynamodb:subscriberId": scope["account_id"]},
-                "consumer-table-grant")
+            require(type(name) is str and name in domain_tables.get(domain, set())
+                    and constraint["aws:dynamodb:subscriberId"] == scope["account_id"], "consumer-table-grant")
             covered.add(name)
-        require(covered == tables.get(domain, set()), "consumer-grant-coverage")
+        require(covered == domain_tables.get(domain, set()) and consumer_tables.get(domain, set()) <= covered,
+                "consumer-grant-coverage")
     require(used == docs.keys(), "unreferenced-key-document")
     return not unavailable
 
@@ -3733,6 +3922,45 @@ def _helix_egress(data, selection, context, review, now, fields, details, body):
     return fields
 
 
+def _helix_pattern(scope, resources):
+    require(type(resources) is list and len(resources) == 1 and
+            type(resources[0]) is str and resources[0], "helix-primary-singleton")
+    return {"source": ["aws.cloudwatch"], "detail-type": ["CloudWatch Alarm State Change"],
+            "account": [scope["account_id"]], "region": [scope["region"]], "resources": resources,
+            "detail": {"state": {"value": ["ALARM", "OK", "INSUFFICIENT_DATA"]}}}
+
+
+def _helix_transport(scope, transport):
+    """Compare the closed selection-scoped transport projection, not an account-wide inventory."""
+    prefix = scope["project"] + "-dev"
+    regional = "ca-central-1:" + scope["account_id"] + ":"
+    name = prefix + "-eventbus-ops"
+    bus = "arn:aws:events:" + regional + "event-bus/" + name
+    fault = "arn:aws:sns:" + regional + name
+    q, pd, td = ("arn:aws:sqs:" + regional + suffix for suffix in (
+        prefix + "-sqs-helix", prefix + "-sqs-helix-dlq", name + "-dlq"))
+    forward, dispatch = _helix_rules(scope)
+    consumers = transport["queue_consumers_by_arn"]
+    require(type(consumers) is dict and consumers.keys() == {q, pd, td}, "helix-consumer-population")
+    ids = consumers[q]
+    require(type(ids) is list and len(ids) == 1 and type(ids[0]) is str and
+            re.fullmatch("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", ids[0]), "helix-consumer-id")
+
+    def target(ident, arn, role):
+        return {ident: dict(id=ident, arn=arn, role_arn=role, dead_letter_arn=td,
+                           retry_policy=dict(maximum_event_age_in_seconds=86400, maximum_retry_attempts=185),
+                           input=None, input_path=None, input_transformer=None)}
+
+    role = _helix_forward_role(scope)
+    _sec_exact(transport, dict(
+        bus_rule_arns=[dispatch],
+        rule_targets_by_arn={forward: target("helix-bus", bus, role), dispatch: target("helix-queue", q, None)},
+        queue_consumers_by_arn={q: [ids[0]], pd: [], td: []},
+        sns_subscriptions_by_topic_arn={fault: []},
+        redrive_sources_by_queue_arn={q: [], pd: [q], td: []},
+        pipe_sources_by_arn={}, archive_replay_authorized=False))
+
+
 def _notification_source_input(eid, data, details, fields, inventory, scope, selection, context, review, now, docs):
     payload = data["payload"]
     routes = inventory["notification_routes"]
@@ -3753,6 +3981,8 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         require(payload["notification_routes"] == routes and _sec_hash(details["configuration_sha256"]) in hashes
                 and (topic is not None) == ("sns" in routes) == (details["topic_key_arn"] is not None), "alarm-topic")
         if topic is not None:
+            require(details["configuration_sha256"] == config["alarm_topic_design"]["configuration_sha256"],
+                    "alarm-topic-configuration")
             require(topic == "arn:aws:sns:ca-central-1:" + scope["account_id"] + ":" +
                     config["alarm_topic_design"]["topic_name"], "alarm-topic-owner")
         return payload
@@ -3762,7 +3992,7 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         design = config["observability_signal_design"]
         prefix = "arn:aws:cloudwatch:ca-central-1:" + scope["account_id"] + ":alarm:"
         metric, composite, suppressor = (details[k + "_alarm"] for k in ("metric", "composite", "suppressor"))
-        signal = "cloudwatch.composite.primary"
+        signal = _PRIMARY_SIGNAL
         require(details["signal_id"] == signal and details["notification_routes"] == routes
                 and details["configuration_sha256"] == design["configuration_sha256"]
                 and design["configuration_sha256"] in hashes, "notification-config")
@@ -3774,6 +4004,8 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
                    arn=prefix + name, period=60, evaluation_periods=3, comparison_operator="GreaterThanThreshold",
                    statistic="Sum", treat_missing_data="missing", actions_enabled=False))
         _sec_shape(suppressor, "arn name owner_receipt_sha256")
+        require(type(suppressor["name"]) is str and re.fullmatch(r"[A-Za-z0-9_.-]{1,255}", suppressor["name"]),
+                "signal-suppressor-name")
         require(suppressor["arn"] == prefix + suppressor["name"] == design["suppressor_arn"]
                 and _sec_hash(suppressor["owner_receipt_sha256"]) in hashes
                 and suppressor["name"] not in (name, name + "-composite"), "signal-suppressor")
@@ -3799,7 +4031,7 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         require(used == docs.keys() and value["allowed_hosts"] == [adapter["destination_host"]], "helix-host")
         return value
     transport = body("transport_inventory", "helix-transport-inventory-v1", "ops-automation")
-    require(transport["archive_replay_authorized"] is False, "helix-replay")
+    _helix_transport(scope, transport)
     _sec_exact(_subset(details, " ".join(payload)), payload)
     if eid == "E138":
         _sec_shape(details, " ".join(payload) + " bus_document archive_document transport_dlq_document "
@@ -3808,14 +4040,20 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         archive = body("archive", "event-archive-v1", "ops-automation")
         dlq = body("transport_dlq", "sqs-queue-v1", "ops-automation")
         fault = body("failure_topic", "sns-topic-v1", "ops-automation")
+        _topic_contract(fault, scope, False, _fault_sources(scope))
+        regional = "ca-central-1:" + scope["account_id"] + ":"
+        name = scope["project"] + "-dev-eventbus-ops"
+        suffix = regional + name
+        bus_arn = "arn:aws:events:" + regional + "event-bus/" + name
+        require(fault["topic_arn"] == "arn:aws:sns:" + suffix and bus["event_bus_arn"] == bus_arn
+                and archive["archive_arn"] == bus_arn.replace(":event-bus/", ":archive/")
+                and bus["rule_arns"] == [_helix_rules(scope)[1]], "helix-bus-identity")
+        queue_baselines_available = _queue_contract(dlq, scope, "TD")
         require(all(item["kms_key_arn"] == payload["ops_key_arn"] for item in (bus, archive, dlq, fault))
                 and bus["event_bus_arn"] == archive["source_bus_arn"] == payload["event_bus_arn"]
                 and bus["archive_arns"] == [archive["archive_arn"]] and archive["state"] == "ENABLED"
                 and dlq["queue_arn"] == payload["transport_dlq_arn"] and fault["topic_arn"] == payload["failure_topic_arn"]
-                and fault["topic_arn"] == adapter["alarm_topic_arn"]
-                and not transport["queue_consumers_by_arn"][dlq["queue_arn"]]
-                and not transport["sns_subscriptions_by_topic_arn"][fault["topic_arn"]]
-                and dlq["queue_arn"] not in transport["pipe_sources_by_arn"].values(), "helix-transport")
+                and fault["topic_arn"] == adapter["alarm_topic_arn"], "helix-transport")
     else:
         _sec_shape(details, " ".join(payload) + " events_queue_document processing_dlq_document table_document "
                    "log_group_document function_document mapping_document forwarder_role_document mutation_secret_document "
@@ -3827,6 +4065,26 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         table = body("table", "dynamodb-table-v1", "observability")
         logs = body("log_group", "logs-group-v1", "observability")
         role = body("forwarder_role", "iam-effective-v1", "observability")
+        prefix = scope["project"] + "-dev"
+        account = scope["account_id"]
+        region_account = "ca-central-1:" + account + ":"
+        name = prefix + "-lambda-helix"
+        require(function["function_arn"] == "arn:aws:lambda:" + region_account + "function:" + name
+                and role["role_arn"] == "arn:aws:iam::" + account + ":role/" + prefix + "-role-lambda-helix"
+                and logs["log_group_arn"] == "arn:aws:logs:" + region_account + "log-group:/aws/lambda/" + name
+                and table["table_arn"] == "arn:aws:dynamodb:" + region_account + "table/" + prefix + "-dynamodb-helix"
+                and type(role["role_id"]) is str and role["role_id"].strip()
+                and all(type(function[k]) is str and function[k]
+                        for k in ("artifact_bucket", "artifact_key", "artifact_version")),
+                "helix-processing-identity")
+        _sec_hash(function["artifact_sha256"])
+        _sec_hash(function["environment_config_sha256"])
+        for field in ("queue_kms_key_arn", "log_kms_key_arn"):
+            require(type(adapter[field]) is str, "helix-key-type")
+            _storage_key(adapter[field], account)
+        require(adapter["queue_kms_key_arn"] == adapter["table_kms_key_arn"]
+                and adapter["queue_kms_key_arn"] != adapter["log_kms_key_arn"],
+                "helix-adapter-key-domains")
         require(function["function_arn"] == payload["function_arn"] and function["runtime"] == "python3.13"
                 and function["architecture"] == "arm64" and function["timeout"] == 30 and function["artifact_version"]
                 and function["execution_role_arn"] == role["role_arn"] and function["log_group_arn"] == logs["log_group_arn"]
@@ -3839,6 +4097,9 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
                 and queue["visibility_timeout_seconds"] == 185 and queue["message_retention_seconds"] == 345600
                 and queue["receive_wait_time_seconds"] == 20 and dlq["message_retention_seconds"] == 1209600
                 and queue["redrive_policy"]["deadLetterTargetArn"] == dlq["queue_arn"], "helix-queue")
+        q_baseline_available = _queue_contract(queue, scope, "Q")
+        pd_baseline_available = _queue_contract(dlq, scope, "PD")
+        queue_baselines_available = q_baseline_available and pd_baseline_available
         _sec_exact(mapping, dict(uuid=mapping["uuid"], event_source_arn=queue["queue_arn"], function_arn=function["function_arn"],
                    state="Disabled", batch_size=10, maximum_batching_window_in_seconds=5,
                    function_response_types=["ReportBatchItemFailures"], maximum_concurrency=2))
@@ -3853,16 +4114,19 @@ def _notification_source_input(eid, data, details, fields, inventory, scope, sel
         require(secrets[0]["secret_arn"] != secrets[1]["secret_arn"]
                 and secrets[0]["credential_purpose"] != secrets[1]["credential_purpose"]
                 and secrets[0]["tenant_identity_sha256"] == secrets[1]["tenant_identity_sha256"], "helix-separation")
-        for lane in ("forward", "dispatch"):
+        regional = "ca-central-1:" + scope["account_id"] + ":"
+        bus_prefix = "arn:aws:events:" + regional + "event-bus/"
+        for lane, rule_arn in zip(("forward", "dispatch"), _helix_rules(scope)):
             rule = body(lane + "_rule", "helix-rule-v1", "ops-automation")
-            target, = rule["targets"].values()
-            _sec_shape(target, "id arn role_arn dead_letter_arn retry_policy input input_path input_transformer")
-            require(rule["state"] == "DISABLED" and target["id"] == ("helix-bus" if lane == "forward" else "helix-queue")
-                    and target["input"] is target["input_path"] is target["input_transformer"] is None
-                    and target["retry_policy"] == dict(maximum_event_age_in_seconds=86400, maximum_retry_attempts=185)
-                    and transport["rule_targets_by_arn"][rule["rule_arn"]] == rule["targets"], "helix-target")
+            bus_name = "default" if lane == "forward" else scope["project"] + "-dev-eventbus-ops"
+            require(rule["event_bus_arn"] == bus_prefix + bus_name and rule["rule_arn"] == rule_arn
+                    and rule["state"] == "DISABLED", "helix-rule-identity")
+            _sec_exact(transport["rule_targets_by_arn"][rule_arn], rule["targets"])
+            primary = ("arn:aws:cloudwatch:" + regional + "alarm:" +
+                       config["observability_signal_design"]["name"] + "-composite")
+            _sec_exact(rule["event_pattern"], _helix_pattern(scope, [primary]))
     require(used == docs.keys(), "unused-transport-document")
-    return payload
+    return payload if queue_baselines_available else None
 
 
 def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
@@ -3971,6 +4235,8 @@ def _source_leaf(eid, inputs, profile, scope, compiled, context, now):
         if eid in ("E034", "E036"):
             require(("ops_helix_bus_forward" in payload["roles"]) == selection["optional"]["bmc_helix"],
                     "helix-role-selection")
+            if eid == "E036" and selection["optional"]["bmc_helix"] is True:
+                _sec_exact(payload["roles"]["ops_helix_bus_forward"], _helix_forward_role(scope))
         if eid == "E066":
             ops = inventory["roots"]["ops-automation"]["configuration_projection"]["operations_design"]
             require(all(ops[k] is not None for k in ("events", "tables", "policy_store", "readback_workflow")),
@@ -4052,12 +4318,16 @@ def _source_consistency(leaves, scope):
         require(origins.setdefault(root, generation) == generation, "dependency-group-generation")
     if {"E033", "E035"} <= values.keys():
         _sec_exact(values["E033"]["keys"], values["E035"]["keys"])
-        shared = {}
+        shared, permissions = {}, set()
         for key in ("E033", "E035"):
             for proof in (leaves[key].get("proofs") or {}).values():
                 if proof["kind"] in ("kms-policy-v1", "kms-key-v1", "kms-grants-v1"):
                     identity = (proof["kind"], proof["body"]["key_arn"])
-                    _sec_exact(shared.setdefault(identity, proof["body"]), proof["body"])
+                    _sec_exact(shared.setdefault(identity, proof), proof)
+                elif proof["kind"] == "iam-effective-v1":
+                    identity = digest(proof)
+                    require(identity not in permissions, "consumer-permission-generation-reuse")
+                    permissions.add(identity)
     if "E065" in values:
         telemetry = values["E065"]
         logs = [arn for k in ("E136", "E137") if k in values for arn in values[k]["log_group_arns"]]
@@ -4069,6 +4339,11 @@ def _source_consistency(leaves, scope):
             require(leaves["E067"]["details"]["expected_sns_topic_arn"] == telemetry["alarm_topic_arn"], "signal-topic")
     if "E138" in values:
         bus = values["E138"]
+        for field in ("bus", "archive", "transport_dlq", "failure_topic"):
+            entry = leaves["E138"]
+            document = entry["proofs"][entry["details"][field + "_document"]]
+            require(sum(digest(record) == digest(document) for record in leaves["E035"]["proofs"].values()) == 1,
+                    "helix-operations-generation")
         require(bus["ops_key_arn"] == values["E035"]["keys"]["ops"]["key_arn"], "helix-bus-key")
         if "E066" in values:
             require(bus["event_bus_arn"] == values["E066"]["event_bus_arn"], "helix-bus")
@@ -4083,15 +4358,22 @@ def _source_consistency(leaves, scope):
         def proof(edge, field):
             entry = leaves[edge]
             return entry["proofs"][entry["details"][field + "_document"]]
+        for key_edge, edge, field in (
+                ("E033", "E139", "events_queue"),
+                ("E033", "E139", "processing_dlq"),
+                ("E033", "E139", "table"),
+                ("E033", "E139", "log_group")):
+            matching = [doc for doc in leaves[key_edge]["proofs"].values()
+                        if doc["kind"] == proof(edge, field)["kind"]
+                        and digest(doc) == digest(proof(edge, field))]
+            require(len(matching) == 1, "helix-resource-generation")
         _sec_exact(proof("E138", "transport_inventory"), proof("E139", "transport_inventory"))
         _sec_exact(proof("E140", "adapter_function"), proof("E139", "function"))
         for lane in ("forward", "dispatch"):
             rule = proof("E139", lane + "_rule")["body"]
             target, = rule["targets"].values()
             default = "arn:aws:events:ca-central-1:" + scope["account_id"] + ":event-bus/default"
-            _sec_exact(rule["event_pattern"], {"source": ["aws.cloudwatch"], "detail-type": ["CloudWatch Alarm State Change"],
-                       "account": [scope["account_id"]], "region": [scope["region"]], "resources": alarm["composite_alarm_arns"],
-                       "detail": {"state": {"value": ["ALARM", "OK", "INSUFFICIENT_DATA"]}}})
+            _sec_exact(rule["event_pattern"], _helix_pattern(scope, alarm["composite_alarm_arns"]))
             require(rule["event_bus_arn"] == (default if lane == "forward" else bus["event_bus_arn"])
                     and target["dead_letter_arn"] == bus["transport_dlq_arn"]
                     and target["arn"] == (bus["event_bus_arn"] if lane == "forward" else queue["events_queue_arn"])

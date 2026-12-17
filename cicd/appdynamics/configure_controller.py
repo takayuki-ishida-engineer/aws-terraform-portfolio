@@ -341,7 +341,7 @@ def equivalent(actual, wanted, path=""):
     require(type(actual) is type(wanted))
     if isinstance(wanted, dict):
         for key in actual.keys() - wanted.keys():
-            require(actual[key] in DEFAULTS.get(path, {}).get(key, ()))
+            require(any(type(actual[key]) is type(v) and actual[key] == v for v in DEFAULTS.get(path, {}).get(key, ())))
         same = True
         for key, value in wanted.items():
             field = f"{path}.{key}" if path else key
@@ -388,6 +388,11 @@ def reconcile(client, config):
                 if "anomalyEvents" in events:
                     fields["events"] = {k: v for k, v in events.items() if k != "anomalyEvents"}
                 require("anomalyEvents" not in payload["events"])
+                payload = dict(payload, events=dict(payload["events"]))
+                for key in ("otherEvents", "customEvents"):
+                    if key in events:
+                        require(type(events[key]) is list and not events[key])
+                        payload["events"][key] = []
             operation = "NOOP" if equivalent(fields, payload) else "UPDATE"
         pending.append((kind, payload, number, operation))
 

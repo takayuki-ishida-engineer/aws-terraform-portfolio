@@ -38,7 +38,7 @@ locals {
     local.weekdays == "MON,TUE,WED,THU,FRI"
   )
 
-  queue_sse = var.queue_kms_key_arn == null ? { sqs_managed_sse_enabled = true, kms_master_key_id = null } : { sqs_managed_sse_enabled = false, kms_master_key_id = var.queue_kms_key_arn }
+  queue_sse = var.queue_kms_key_arn == null ? { sqs_managed_sse_enabled = true, kms_master_key_id = null } : { sqs_managed_sse_enabled = null, kms_master_key_id = var.queue_kms_key_arn }
 
   tags = merge(var.tags, { service = "schedule" })
 }

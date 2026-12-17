@@ -14,7 +14,7 @@ Everything comes from the C3 contract files:
   times (manual sync allowed), orphaned-resource warnings;
 - scope: no cluster-scoped kind (empty clusterResourceWhitelist and a blacklist of all),
   Applications only in the Argo CD control namespace (sourceNamespaces), one exact
-  repository and one exact cluster URL;
+  HTTPS repository and one exact managed EKS cluster ARN (--server);
 - release lock: the Application source is the pre-rendered tree of the environment
   release lock (cicd/promotion/release_lock.py render), at an exact commit, and carries
   the lock's digest; an unreleased lock stops the render.
@@ -99,7 +99,9 @@ def allowed_namespaces(project, project_name):
     values = project.get("allowed_workload_namespaces")
     if values is None:
         raise ValueError("C3 contract BLOCKED: allowed_workload_namespaces is null (use --contract with a reviewed candidate)")
-    namespaces = [v.replace("${project}", project_name) for v in values]
+    if type(values) is not list or not values or not all(type(v) is str and v for v in values):
+        raise ValueError("allowed_workload_namespaces must be a nonempty array of strings")
+    namespaces =[v.replace("${project}", project_name) for v in values]
     if not namespaces or len(set(namespaces)) != len(namespaces) or not all(dns_label(n) and not n.startswith("kube-") and n != "default" for n in namespaces):
         raise ValueError("allowed_workload_namespaces must be exact namespace names")
     return namespaces
@@ -130,8 +132,8 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
     inventory, project, _, candidate, c3 = load_contract(contract, _identity=True)
     if not all(dns_label(value) for value in (name, argo_namespace, workload_namespace)) or workload_namespace in {"default", argo_namespace} or workload_namespace.startswith("kube-"):
         raise ValueError("An exact, dedicated workload namespace and valid resource names are required")
-    if not all(https_location(value) for value in (repository, server)):
-        raise ValueError("Use exact HTTPS repository and cluster URLs without user info or patterns")
+    if not https_location(repository) or "?" in repository or "#" in repository or server != sc._eks_destination(expected_scope) or argo_namespace != "argocd":
+        raise ValueError("Exact repository, namespace and cluster ARN required")
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or revision == "0" * 40:
         raise ValueError("An exact Git commit is required")
     parts = source_path.split("/")
@@ -149,7 +151,22 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
         raise ValueError("app is not a release unit of cicd/promotion/apps.json")
     if workload_namespace != project_name + "-" + apps[app]["namespace_suffix"]:
         raise ValueError("workload namespace does not belong to app " + app)
-    rendered_root = RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
+    project_ref = inventory["workloads_project"]
+    sc.check(project_ref == "workloads", "ARGO_PROJECT_REQUIRED")
+    # The shared project cannot depend on which release unit was rendered last.
+    # C01-D (DUET-11B4-040/041): one shared AppProject with exactly the two dedicated
+    # destinations, in the fixed order app -> data. Each Application keeps its own single
+    # destination; cross-unit rejection needs admission and separate sync rights, which
+    # the AppProject alone does not enforce.
+    units = ("sample-api", "data-workloads")
+    project_namespaces = [project_name + "-" + apps[unit]["namespace_suffix"] for unit in units]
+    sc.check(not candidate and set(apps) == set(units)
+             and len(set(project_namespaces)) == len(units)
+             and namespaces == project_namespaces
+             and argo_namespace not in project_namespaces
+             and workload_namespace == project_name + "-" + apps[app]["namespace_suffix"],
+             "SHARED_WORKLOAD_DESTINATION_CONTRACT_REQUIRED")
+    rendered_root =RELEASE_DIR.format(app=app) + "/rendered/" + environment + "/"
     if source_path != rendered_root.rstrip("/") + ("/overlays/" + environment if app == "sample-api" else ""):
         raise ValueError("source path must be the release lock's pre-rendered tree " + rendered_root)
     lock_path, lock_sha256, digest, lock = release_lock(app, environment, project_name, workload_namespace,
@@ -182,8 +199,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
             observation=apm_observation, now=now, evidence_documents=apm_documents,
         )
 
-    project_ref = inventory["workloads_project"]
-    status = "CANDIDATE" if candidate else project.get("status", "BLOCKED")
+    status ="CANDIDATE" if candidate else project.get("status", "BLOCKED")
     labels = {"app.kubernetes.io/part-of": project_name, "platform.c3/contract-status": status.lower()}
     app_project = {
         "apiVersion": "argoproj.io/v1alpha1",
@@ -194,7 +210,7 @@ def render(*, name, argo_namespace, workload_namespace, server, repository, revi
             "description": "Namespace-only workloads of " + project_name + "-" + environment + "; cluster scope is bootstrap-owned.",
             "sourceRepos": [repository],
             "sourceNamespaces": [argo_namespace],
-            "destinations": [{"server": server, "namespace": n} for n in namespaces],
+            "destinations": [{"server": server, "namespace": n} for n in project_namespaces],
             "clusterResourceWhitelist": [],
             "clusterResourceBlacklist": [{"group": "*", "kind": "*"}],
             "namespaceResourceWhitelist": kinds_of(inventory),

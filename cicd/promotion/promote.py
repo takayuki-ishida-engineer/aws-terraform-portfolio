@@ -171,19 +171,56 @@ def _requests(source_ref, context, source_observation, target_observation, now,
 def inspect_promotion(source_ref, *, source_observation=None, target_observation=None, now=None,
                       source_documents=None, target_documents=None, **context):
     """Compare each role independently without returning the commands or granting execution."""
-    _, requests = _requests(source_ref, context, source_observation, target_observation, now,
-              source_documents, target_documents)
-    comparisons = []
+    try:
+        _, requests = _requests(source_ref, context, source_observation, target_observation, now,
+                                source_documents, target_documents)
+        if [r["operation"] for r in requests] != ["promotion-source", "promotion-target"]:
+            raise ValueError
+    except Exception:
+        return dict(status="BLOCKED", activation_permitted=False, blockers=[])
+    comparisons, blockers = [], set()
     for request in requests:
         try:
-            comparisons.append(sc.inspect_operation(**request))
-        except ValueError:
-            comparisons.append(None)
-    if not all(row and row["status"] == "SELECTION_BOUND_OFFLINE" and row["activation_permitted"] is False
-               for row in comparisons):
-        return dict(status="BLOCKED", activation_permitted=False)
-    return dict(status="SELECTION_BOUND_OFFLINE", activation_permitted=False,
+            row = sc.inspect_operation(**request)
+            obs = request["observation"]
+            expected_fields = set(("status activation_permitted comparison_kind dependency_status "
+                                   "dependency_bundle_sha256 operation app purpose consumer_commit consumer_tree "
+                                   "profile_binding_sha256 profile_sha256 selection_payload_sha256 edges blockers").split())
+            if type(row) is not dict or set(row) != expected_fields:
+                continue
+            subject = json.loads(obs["context_bytes"].decode("utf-8"), object_pairs_hook=sc._unique,
+                                 parse_constant=sc._invalid_number, parse_float=sc._invalid_number)["approvals"][obs["operation_approval_ref"]]["subject"]
+            if not (subject["kind"] == row["comparison_kind"]
+                    and subject["scope"] == request["expected_scope"]
+                    and subject["inputs_sha256"] == sc.digest(request["operation_inputs"])
+                    and all(row[k] == subject[k] for k in ("profile_sha256", "profile_binding_sha256",
+                            "selection_payload_sha256", "dependency_bundle_sha256", "edges"))
+                    and row["selection_payload_sha256"] == sc.digest(request["reference"])):
+                continue
+            if not (row["status"] == "SELECTION_BOUND_OFFLINE" and row["activation_permitted"] is False
+                    and row["comparison_kind"] == "selection-operation-offline-v4"
+                    and row["dependency_status"] == "BUNDLE_BOUND_OFFLINE"
+                    and re.fullmatch("[0-9a-f]{64}", row["dependency_bundle_sha256"])
+                    and all(row[k] == request[k] for k in ("operation", "app", "purpose"))
+                    and all(row[k] == obs[k] for k in ("consumer_commit", "consumer_tree"))
+                    and all(re.fullmatch("[0-9a-f]{64}", row[k]) for k in
+                            ("profile_binding_sha256", "profile_sha256", "selection_payload_sha256"))
+                    and row["edges"] and type(row["blockers"]) is list and row["blockers"]
+                    and all(type(v) is str and re.fullmatch("[A-Z][A-Z0-9_]{0,127}", v)
+                            for v in row["blockers"])
+                    and row["blockers"] == sorted(set(row["blockers"]))
+                    and {"Q3_ACTIVATION_PENDING", "B10_OPERATION_AUTHORIZATION_PENDING",
+                         "B11_REGISTRY_AUTH_PENDING"} <= set(row["blockers"])):
+                continue
+            blockers.update(row["blockers"])
+            comparisons.append(row)
+        except Exception:
+            continue
+    if len(comparisons) != 2:
+        return dict(status="BLOCKED", activation_permitted=False, blockers=sorted(blockers))
+    return dict(status="SELECTION_BOUND_OFFLINE", activation_permitted=False, blockers=sorted(blockers),
                 source=comparisons[0], target=comparisons[1])
+
 
 
 def execute(source_ref, run=subprocess.run, *, source_observation=None, target_observation=None, now=None,

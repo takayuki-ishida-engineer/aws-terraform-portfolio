@@ -149,15 +149,24 @@ variable "saas_egress_contract" {
   validation {
     condition = var.saas_egress_contract == null ? true : try(
       length(local.saas_egress_routes) > 0 &&
+      length(local.saas_egress_routes) <= 128 &&
+      length(local.saas_egress_domain_entries) <= 256 &&
+      length(local.saas_egress_domain_entries) == length(distinct(local.saas_egress_domain_entries)) &&
+      length(local.saas_egress_review_entries) == length(distinct(local.saas_egress_review_entries)) &&
+      length([for r in values(local.saas_egress_routes) : r if r.selection_id == "optional.bmc_helix=true"]) ==
+      (contains(local.saas_egress_selected_ids, "optional.bmc_helix=true") ? 1 : 0) &&
       alltrue([for key, route in local.saas_egress_routes :
         can(regex("^[a-z0-9][a-z0-9._-]{0,127}$", key)) &&
         contains(local.saas_egress_associations, route.selection_id) &&
         contains(local.saas_egress_selected_ids, route.selection_id) &&
-        length(route.domains) > 0 &&
+        length(route.domains) > 0 && length(route.domains) <= 128 &&
+        (route.selection_id != "optional.bmc_helix=true" ||
+          (length(route.domains) == 1 && !startswith(keys(route.domains)[0], "."))) &&
+        (route.selection_id != "and.pagerduty=true" || (length(route.domains) == 1 && contains(keys(route.domains), "events.pagerduty.com"))) &&
         alltrue([for domain, review in route.domains :
           can(regex("^[.]?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$", domain)) &&
           length(trimprefix(domain, ".")) <= 253 &&
-          can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$", review.evidence_ref)) &&
+          can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$", review.evidence_ref)) &&
           review.suffix_approved == startswith(domain, ".")
         ])
       ]), false
@@ -216,9 +225,15 @@ locals {
     [for k, v in local.saas_egress_selection.and : "and.${k}=true" if v],
     [for k, v in local.saas_egress_selection.optional : "optional.${k}=true" if v]
   ))
-  saas_egress_domains = toset(flatten([
+  saas_egress_domain_entries = flatten([
     for route in local.saas_egress_routes : keys(route.domains)
-  ]))
+  ])
+  saas_egress_review_entries = flatten([
+    for route in local.saas_egress_routes : [
+      for review in values(route.domains) : review.evidence_ref
+    ]
+  ])
+  saas_egress_domains = toset(local.saas_egress_domain_entries)
   saas_egress_reviewed_suffixes = toset(flatten([
     for route in local.saas_egress_routes : [
       for domain, review in route.domains : domain if startswith(domain, ".") && review.suffix_approved

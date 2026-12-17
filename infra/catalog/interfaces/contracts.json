@@ -8189,5 +8189,20 @@
       "projection": "helix-egress-allowlist-ref",
       "input_name": "comparison_only"
     }
+  },
+  "signal_contracts_v1": {
+    "cloudwatch.composite.primary": {
+      "owner": "observability",
+      "phase": "observability:signals",
+      "fu": "O2",
+      "kind": "cloudwatch-composite",
+      "metric_resource_address": "module.composition.module.observability_alarms.aws_cloudwatch_metric_alarm.this[\"candidate\"]",
+      "composite_resource_address": "module.composition.module.observability_alarms.aws_cloudwatch_composite_alarm.this[\"candidate\"]",
+      "r5_refs": [
+        "B194",
+        "B195",
+        "B198"
+      ]
+    }
   }
 }

@@ -314,7 +314,36 @@ def _promotion_inputs(data, operation, scope, reference, purpose):
                                  artifactory_host=data["artifactory_host"])
 
 
-def _validate_inputs(data, reference, scope, op, app, purpose):
+def _eks_destination(scope):
+    check(scope["partition"] == "aws" and scope["region"] == "ca-central-1" and scope["environment"] == "dev"
+          and re.fullmatch(r"[0-9]{12}", scope["account_id"]) and scope["account_id"] != "0"*12)
+    return "arn:aws:eks:ca-central-1:{account_id}:cluster/{project}-dev-eks".format(**scope)
+
+
+def _bound_payload(binder, raw, bundle, edge):
+    value = raw["roots"]["platform-addons"]["envelopes"][edge]
+    identity = bundle["edges"][edge]
+    check(identity["status"] == "READY_OFFLINE" and sha(value) == identity["envelope_raw_sha256"])
+    obj = binder._strict(value, 4_000_000)
+    check(all(binder.digest(obj[k]) == binder.digest(identity[k]) for k in
+              ("source_commit", "source_tree", "state_identity", "producer", "consumer"))
+          and obj["deployment_scope"] == obj["resource_scope"] == bundle["scope"]
+          and obj["producer"]["root"] == ("platform" if edge == "E055" else "platform-addons"))
+    check(binder.digest(obj["payload"]) == identity["payload_sha256"])
+    return obj["payload"]
+
+
+def _historical_argo(operation, obs, evidence_documents):
+    if (operation != "argo-render" or type(obs) is not dict or evidence_documents is not None
+            or not _PROFILE_FIELDS.issubset(obs)
+            or obs.keys() & {"artifact_observation", "security_observation",
+                             "bootstrap_security_observation", "build_security_observation"}):
+        return False
+    _profile_refs(obs)
+    return True
+
+
+def _validate_inputs(data, reference, scope, op, app, purpose, *, current=True):
     _bounded(data)
     c3 = {"contract_sha256", "inventory_sha256", "boundary_sha256"}
     nullable = set()
@@ -351,7 +380,9 @@ def _validate_inputs(data, reference, scope, op, app, purpose):
                   and data["workload_namespace"] != data["argo_namespace"])
             for key in ("workload_namespace", "argo_namespace", "application_name"):
                 check(re.fullmatch("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", data[key]))
-            for key in ("repository_url", "cluster_url"):
+            if current:
+                check(data["cluster_url"] == _eks_destination(scope) and data["argo_namespace"] == "argocd")
+            for key in (("repository_url",) if current else ("repository_url", "cluster_url")):
                 check(re.fullmatch(r"https://[a-z0-9.-]+(?::[0-9]+)?(?:/[A-Za-z0-9._~-]+)*/?", data[key])
                       and not {"..", "."}.intersection(data[key].split("/")))
         else:
@@ -577,6 +608,10 @@ def _artifact_security(binder, doc, context, inputs, now, bundle, security, docu
     generation = doc["repository_generation"]
     root = _registry_generation(context, generation, doc["lane"], doc["purpose"], False)
     snapshot = documents[generation["snapshot_raw_sha256"]]
+    edge = bundle["edges"]["E056" if root == "registry" else "E135"]
+    check(edge["status"] == "READY_OFFLINE" and edge["producer"]["root"] == root
+          and all(digest(edge[k]) == digest(generation[k]) for k in ("source_commit", "source_tree", "state_identity"))
+          and generation["state_identity"]["scope"] == doc["scope"])
     if root == "registry":
         check(snapshot["repository_url"] == repository and "E135" not in bundle["comparisons"])
     else:
@@ -588,8 +623,9 @@ def _artifact_security(binder, doc, context, inputs, now, bundle, security, docu
           and documents[manifest["manifest_raw_sha256"]]["mediaType"] == manifest["media_type"])
     image_manifest = documents[manifest["manifest_raw_sha256"]]
     check(type(image_manifest["schemaVersion"]) is int and image_manifest["schemaVersion"] == 2)
-    if manifest["media_type"] in ("application/vnd.oci.image.manifest.v1+json",
-                                  "application/vnd.docker.distribution.manifest.v2+json"):
+    is_image_manifest = manifest["media_type"] in ("application/vnd.oci.image.manifest.v1+json",
+                                                   "application/vnd.docker.distribution.manifest.v2+json")
+    if is_image_manifest:
         check(type(image_manifest["layers"]) is list)
         descriptors = [image_manifest["config"], *image_manifest["layers"]]
     else:
@@ -598,9 +634,14 @@ def _artifact_security(binder, doc, context, inputs, now, bundle, security, docu
         descriptors = image_manifest["manifests"]
     check(type(descriptors) is list and descriptors)
     for descriptor in descriptors:
-        check(type(descriptor["size"]) is int and descriptor["size"] >= 0
+        check(type(descriptor) is dict and type(descriptor["size"]) is int and descriptor["size"] >= 0
+              and type(descriptor["digest"]) is str
               and re.fullmatch("sha256:[0-9a-f]{64}", descriptor["digest"])
-              and type(descriptor["mediaType"]) is str and descriptor["mediaType"])
+              and type(descriptor["mediaType"]) is str
+              and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*",
+                               descriptor["mediaType"]))
+    if not is_image_manifest:
+        check(len({_canonical(item) for item in descriptors}) == len(descriptors))
     exact(provenance, "repository_full_name build_commit build_tree artifact_digest build_identity_sha256 source_receipt_sha256".split())
     check(provenance["artifact_digest"] == artifact and provenance["build_commit"] in context["reviewed_commits"]
           and context["reviewed_commit_trees"][provenance["build_commit"]] == provenance["build_tree"])
@@ -632,7 +673,7 @@ def _artifact_security(binder, doc, context, inputs, now, bundle, security, docu
     return dict(repository_generation_sha256=digest(generation))
 
 
-def _bootstrap_security(binder, doc, inputs, now, bundle):
+def _bootstrap_security(binder, doc, inputs, now, bundle, raw):
     exact(doc, ("schema_version kind scope consumer_commit consumer_tree selection_payload_sha256 profile_binding_sha256 "
                 "bundle_sha256 parameters_sha256 contract_sha256 inventory_sha256 boundary_sha256 cluster_identity_document "
                 "locked_mirror_document namespace_inventory_document rbac_inventory_document policy_inventory_document "
@@ -643,17 +684,37 @@ def _bootstrap_security(binder, doc, inputs, now, bundle):
         check(doc[k] == inputs[k])
     cluster = doc["cluster_identity_document"]
     exact(cluster, "cluster_arn cluster_uid issuer api_endpoint_identity_sha256 owner_review_sha256".split())
-    check(cluster["cluster_arn"].startswith("arn:aws:eks:{region}:{account_id}:cluster/".format(**doc["scope"]))
-          and cluster["cluster_uid"] and cluster["issuer"].startswith("https://"))
+    platform = _bound_payload(binder, raw, bundle, "E055")
+    bootstrap = _bound_payload(binder, raw, bundle, "E057")
+    scope = doc["scope"]
+    prefix = "arn:aws:iam::" + scope["account_id"] + ":oidc-provider/"
+    provider = platform["oidc_provider_arn"]
+    check(cluster["cluster_arn"] == platform["cluster_arn"] == bootstrap["cluster_arn"] == _eks_destination(scope)
+          and platform["cluster_name"] == scope["project"] + "-dev-eks"
+          and re.fullmatch(re.escape(prefix) + r"oidc\.eks\.ca-central-1\.amazonaws\.com/id/[A-Za-z0-9]+", provider)
+          and cluster["issuer"] == "https://" + provider[len(prefix):]
+          and type(cluster["cluster_uid"]) is str and cluster["cluster_uid"].strip())
+    _hex(cluster["api_endpoint_identity_sha256"])
+    _hex(cluster["owner_review_sha256"])
     check(bundle["edges"]["E057"]["status"] == "READY_OFFLINE"
           and digest(doc["locked_mirror_document"]) == bundle["edges"]["E056"]["payload_sha256"])
     owned = {}
+    # C05-U (DUET-11B4-030): a null and an empty namespace share one slot per (gvk, name).
+    # The canonical GVK table and scope rules (C05-S, DUET-11B4-031) are not established here.
+    without_namespace = set()
     for key in ("namespace_inventory", "rbac_inventory", "policy_inventory", "protected_bootstrap"):
         inventory = doc[key + "_document"]
         check(type(inventory) is list and 0 < len(inventory) <= 1024)
         for item in inventory:
             exact(item, "gvk namespace name owner uid spec_sha256".split())
-            check(all(item[k] for k in ("gvk", "name", "owner", "uid")))
+            check(all(type(item[k]) is str and item[k].strip() for k in ("gvk", "name", "owner", "uid")))
+            namespace = item["namespace"]
+            if namespace is None or namespace == "":
+                slot = (item["gvk"], item["name"])
+                check(slot not in without_namespace)
+                without_namespace.add(slot)
+            else:
+                check(type(namespace) is str and namespace.strip())
             _hex(item["spec_sha256"])
             identity = digest([item[k] for k in ("gvk", "namespace", "name")])
             check(identity not in owned)
@@ -739,10 +800,11 @@ def _proof(binder, context, obs, subject, bundle, reference, inputs, now, docume
     if build:
         subject.update(_build_security(binder, doc, context, inputs, now, parsed))
     elif bootstrap:
-        _bootstrap_security(binder, doc, inputs, now, bundle)
+        _bootstrap_security(binder, doc, inputs, now, bundle, obs["dependency_bundle"]["observation"])
     else:
         repository = application_repository(reference=reference, expected_scope=subject["scope"],
                                             purpose=subject["purpose"], artifactory_host=inputs["artifactory_host"])
+        check(doc["operation"] == subject["operation"])
         subject.update(_artifact_security(binder, doc, context, inputs, now, bundle, security, parsed, repository))
     proof_subject = dict(subject, kind=doc["kind"], observation_sha256=binder.digest(doc))
     for record in [approval, *records.values()]:
@@ -854,6 +916,23 @@ def _operation_bundle(binder, obs, scope, reference, profile, operation, app, pu
                                                        repository=repo, image_ref=image))
         if operation == "promotion-source":
             check(image == repo + "@" + inputs["artifact_digest"])
+    if operation == "argo-render" and "artifact_observation" in obs:
+        platform, bootstrap, policy, ready, argo = [
+            _bound_payload(binder, raw, bundle, edge) for edge in ("E055", "E057", "E058", "E059", "E060")]
+        arn = _eks_destination(scope)
+        check(platform["cluster_arn"] == bootstrap["cluster_arn"] == inputs["cluster_url"] == arn
+              and platform["cluster_name"] == scope["project"] + "-dev-eks"
+              and ready["state"] == "READY" and policy["admission_policies"] and policy["bindings"]
+              and policy["evidence_refs"] and argo["evidence_refs"]
+              and argo["namespace"] == inputs["argo_namespace"]
+              and "workloads" in argo["projects"] and len(argo["projects"]) == len(set(argo["projects"]))
+              and re.fullmatch(re.escape(arn.replace(":cluster/", ":capability/"))
+                  + r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}", argo["capability_arn"]))
+        check(all(len(policy[k]) == len(set(policy[k])) for k in ("admission_policies", "bindings")))
+        _hex(policy["rbac_sha256"])
+        # The approved E060 inputs do not bind a serialized capability type to managed Argo.
+        # Structural validity, the namespace and the project alone cannot prove that binding.
+        raise ValueError("ARGO_CAPABILITY_TYPE_CONTRACT_REQUIRED")
     return bundle
 
 
@@ -901,7 +980,8 @@ def _compare(reference, scope, operation, app, purpose, inputs, obs, now, edges,
             generation = current
         check(_canonical(generation) == _canonical(current))
     actual = obs["observed_inputs"]
-    _validate_inputs(actual, reference, scope, operation, app, purpose)
+    _validate_inputs(actual, reference, scope, operation, app, purpose,
+                     current=not _historical_argo(operation, obs, evidence_documents))
     check(actual == inputs and binder.digest(actual) == binder.digest(inputs))
     if operation in _IMAGES:
         check((inputs["build_commit"], inputs["build_tree"]) == (commit, tree))
@@ -1004,7 +1084,8 @@ def inspect_operation(reference, *, expected_scope, operation, app=None, purpose
             check(operation not in ("image-static", "image-build"))
         if operation_inputs is None:
             return _blocked()
-        _validate_inputs(operation_inputs, reference, expected_scope, operation, app, purpose)
+        _validate_inputs(operation_inputs, reference, expected_scope, operation, app, purpose,
+                         current=not _historical_argo(operation, observation, evidence_documents))
         if observation is None or (type(observation) is dict and set(observation) == _OBSERVATION_FIELDS):
             return _profile_required()
         if now is None or expected_scope["environment"] != "dev":

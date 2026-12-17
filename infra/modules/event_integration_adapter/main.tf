@@ -13,7 +13,7 @@ locals {
   base     = "${var.name_prefix}-%s-${var.purpose}"
   function = format(local.base, "lambda")
 
-  queue_sse = var.queue_kms_key_arn == null ? { sqs_managed_sse_enabled = true, kms_master_key_id = null } : { sqs_managed_sse_enabled = false, kms_master_key_id = var.queue_kms_key_arn }
+  queue_sse = var.queue_kms_key_arn == null ? { sqs_managed_sse_enabled = true, kms_master_key_id = null } : { sqs_managed_sse_enabled = null, kms_master_key_id = var.queue_kms_key_arn }
 
   tags = merge(var.tags, { service = "lambda" })
 }
@@ -30,9 +30,12 @@ check "alarm_topic_is_not_a_source" {
 resource "aws_sqs_queue" "dlq" {
   name                      = "${format(local.base, "sqs")}-dlq"
   message_retention_seconds = 1209600 # 14 days for investigation and redrive
-  sqs_managed_sse_enabled   = local.queue_sse.sqs_managed_sse_enabled
-  kms_master_key_id         = local.queue_sse.kms_master_key_id
-  tags                      = merge(local.tags, { Name = "${format(local.base, "sqs")}-dlq", service = "sqs" })
+  # Helix processing DLQ baseline (DUET-11B4-012): explicit SQS default visibility and long polling.
+  visibility_timeout_seconds = 30
+  receive_wait_time_seconds  = var.helix_route != null ? 20 : 0
+  sqs_managed_sse_enabled    = local.queue_sse.sqs_managed_sse_enabled
+  kms_master_key_id          = local.queue_sse.kms_master_key_id
+  tags                       = merge(local.tags, { Name = "${format(local.base, "sqs")}-dlq", service = "sqs" })
 }
 
 resource "aws_sqs_queue" "events" {
@@ -47,7 +50,9 @@ resource "aws_sqs_queue" "events" {
     deadLetterTargetArn = aws_sqs_queue.dlq.arn
     maxReceiveCount     = var.max_receive_count
   })
-  tags = merge(local.tags, { Name = format(local.base, "sqs"), service = "sqs" })
+  # The Helix events queue is never a dead-letter target (DUET-11B4-011).
+  redrive_allow_policy = var.helix_route != null ? jsonencode({ redrivePermission = "denyAll" }) : null
+  tags                 = merge(local.tags, { Name = format(local.base, "sqs"), service = "sqs" })
 }
 
 resource "aws_sqs_queue_redrive_allow_policy" "dlq" {

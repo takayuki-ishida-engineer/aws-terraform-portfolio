@@ -66,15 +66,41 @@ jfrog_login() {
      "${audience}" == "${approved_audience}" && "${approved_username}" =~ ^[^[:space:][:cntrl:]]+$ ]] ||
     { echo "Independent JFrog mapping required" >&2; exit 1; }
   token="$(github_token "${audience}")"
-  response="$(jq -n --arg t "${token}" --arg p "${provider}" \
+  response="$(jq -n --arg t "$token" --arg p "$provider" \
       '{grant_type:"urn:ietf:params:oauth:grant-type:token-exchange", subject_token_type:"urn:ietf:params:oauth:token-type:id_token", subject_token:$t, provider_name:$p}' \
-    | curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-        -H 'Content-Type: application/json' --data @- "${url}/access/api/v1/oidc/token")"
-  local access_token username
-  access_token="$(jq -er '.access_token' <<<"${response}")"
-  username="$(jq -er '.username | select(type == "string" and length > 0) |
-    select(all(explode[]; . > 32 and . != 127))' <<<"${response}")"
-  [[ "${username}" == "${approved_username}" ]] || { echo "JFrog identity mismatch" >&2; exit 1; }
+    | curl -q --fail --silent --show-error --proto '=https' --tlsv1.2 --max-filesize 131072 \
+        -H 'Content-Type: application/json' --data @- --write-out '\n%{http_code}\n%{size_download}\n%{content_type}' \
+        "${url}/access/api/v1/oidc/token" | python3 -I -c '
+import json,re,sys
+def reject(*args):
+    raise ValueError
+def unique(items):
+    obj=dict(items)
+    return obj if len(obj)==len(items) else reject()
+try:
+    wire=sys.stdin.buffer.read(132098)
+    if len(wire)>132097:
+        reject()
+    raw,status,size,mime=wire.rsplit(b"\n",3)
+    if status!=b"200" or size!=str(len(raw)).encode() or len(raw)>131072 or len(mime)>512:
+        reject()
+    if mime.split(b";")[0].strip().lower()!=b"application/json":
+        reject()
+    doc=json.loads(raw.decode("utf-8"),object_pairs_hook=unique,parse_constant=reject)
+    if type(doc)!=dict or doc.keys()-{"username","access_token","expires_in","token_type"}:
+        reject()
+    ttl=doc.get("expires_in",1)
+    if type(ttl)!=int or not 0<ttl<=3600 or doc.get("token_type","Bearer")!="Bearer":
+        reject()
+    if not re.fullmatch("[A-Za-z0-9._@+-]{1,128}",doc["username"]) or doc["username"]!=sys.argv[1]:
+        reject()
+    if not re.fullmatch("[!-~]{1,65536}",doc["access_token"]):
+        reject()
+    print(doc["access_token"])
+except Exception:
+    sys.exit(1)
+' "$approved_username")" || exit 1
+  local access_token="$response" username="$approved_username"
   export_masked JFROG_ACCESS_TOKEN "${access_token}"
   export_masked JFROG_USERNAME "${username}"
 }

@@ -93,6 +93,7 @@ def validate(cfg):
     names = cfg["source_names"]
     require(type(names) is list and names and all(type(n) is str and n in SOURCES for n in names))
     require(len(names) == len(set(names)))
+    require("CLOUD_TRAIL_MGMT" in names)
     validators = {
         "site": lambda s: type(s) is str and s in HOSTS,
         "bucket_arn": lake_bucket,
@@ -409,6 +410,8 @@ def create_notification(securitylake, secrets, cfg, *, context):
     owned = cfg["owned_subscriber_id"]
     require(owned is not None)
     item = inspect_subscribers(securitylake, cfg, context=context)
+    require(role_in_account(item.get("roleArn"), cfg["scope"]["account_id"])
+            and item["roleArn"] != cfg["notification_role_arn"])
     if item.get("subscriberEndpoint") not in (None, "") or item.get("subscriberStatus") != "READY":
         return {"status": "EXISTING_NOTIFICATION_REVIEW_REQUIRED"}
     context.authority.require_fresh_notification_absence(owned)
