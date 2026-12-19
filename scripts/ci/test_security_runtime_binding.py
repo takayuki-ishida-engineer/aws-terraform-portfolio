@@ -1,19 +1,19 @@
-"""Batch 12A N06: security runtime comparison leaves (SA03; written, not run).
+"""Batch 12A N06: security runtime comparison (SA03; written, not run).
 
 Independent, test-local fixtures only (no N04 import). Scope orion / 204860975312 is
-synthetic. Each comparison leaf of scripts/ci/draft_interface_binding.py is called with a
-fixed source, review and current document built here; expected values are written from
-the SA03 rows and never recomputed from a mutated candidate. Nothing is mocked: the
-binder, strict decoder, digest and comparison run as they are. Every subprocess, socket
-and URL opener is a forbidden boundary.
+synthetic. Leaf rows call each comparison of scripts/ci/draft_interface_binding.py with a
+fixed source, review and current document. World() builds one complete bound handoff
+bundle (B:5002-5155: E113 external-services:lake-bound and E026 security-baseline:base
+active, E025/E082 NOT_SELECTED) from catalog anchors read here; the public
+bind_handoff_bundle, bind_security_runtime and bind_elastic_detection then run on it as
+they are. Every digest, subject and expected result is computed here from fixture bytes,
+never by calling the function under test and never recomputed from a mutated candidate
+(variants re-issue their own approval and evidence). Nothing is mocked except that every
+subprocess, socket and URL opener is a forbidden boundary.
 
-Not constructed (reported, not PASS): a complete bound handoff bundle, so the public
-bind_security_runtime positive (SECURITY_BOUND_OFFLINE) and the bind_elastic_detection
-positive and its elastic-index / elastic-expiry / elastic-owner rows are held; only the
-refusal contract of both public entries is asserted. SEC-03 role reuse across
-_sec_identities (security-role-generation) needs the identity-ref edge population and is
-held. SEC-02 and SEC-07: negative part only (policy body evaluation is the native side,
-A08/A09). Signer or reader identity, revocation delivery and live services are not proven.
+Still held (reported, not PASS): SEC-02 and SEC-07 policy-body evaluation (native side,
+A08/A09); native SIEM lanes other than Elastic (NAT-SPL/SUM/DD); vendor transport
+positives. Signer or reader identity, revocation delivery and live services are not proven.
 Tests: NOT EXECUTED / Runtime: NOT VERIFIED / Activation: BLOCKED.
 """
 from copy import deepcopy
@@ -148,6 +148,539 @@ def pod_fixture(purpose, suffix, association_id, key=None):
     return delivery, details
 
 
+# ---------------------------------------------------------------------------------------------
+# SEC-03 role generation population (_sec_identities B:5539-5590), fixed config / emr fixtures.
+# ---------------------------------------------------------------------------------------------
+PRINCIPALS = {"config_recorder": ["config.amazonaws.com"], "emr_serverless": ["emr-serverless.amazonaws.com"]}
+
+
+def identity_population(roles):
+    """(payloads, docs, selected) for _sec_identities: one shared identity-ref candidate (E026)."""
+    fixtures = {"config_recorder": config_fixture(),
+                "emr_serverless": service_fixture("emr_serverless", None, ["emr-serverless.amazonaws.com"])}
+    payload = {"permission_boundary_arn": BOUNDARY, "roles": roles}
+    candidate = {"schema_version": 1, "status": "BLOCKED", "scope": SCOPE, "activation_permitted": False,
+                 "identity_ref": payload,
+                 "role_metadata": {p: fixtures[p][1]["role_metadata"] for p in roles},
+                 "existing_role_requests": {}, "boundary_policy_version": "v1",
+                 "boundary_policy_sha256": H("boundary-policy"), "boundary_receipt_sha256": H("boundary-receipt"),
+                 "service_identity_expected_names": {
+                     p: {"role_name": fixtures[p][1]["role_metadata"]["role_name"], "principals": PRINCIPALS[p]}
+                     for p in roles}}
+    docs = {p: ({"service_identity_reference_candidate": deepcopy(candidate),
+                 "permissions": fixtures[p][1]["permissions"]}, fixtures[p][2]) for p in roles}
+    return {"E026": payload}, docs, {p: {} for p in roles}
+
+
+# ---------------------------------------------------------------------------------------------
+# Complete bound handoff bundle (SA03 S-fixture, B:5002-5155). Built here only; no N04 import.
+# ---------------------------------------------------------------------------------------------
+SRC_COMMIT = "0aee43f2f66ff8886e169af9e85a2919ceaed80f"
+SRC_TREE = "bc9f7d0bf7c1ad686bbdcffc18b0088075e8493b"
+ISSUED, RETRIEVED, RECORDED = "2026-12-01T12:00:00Z", "2026-12-01T12:05:00Z", "2026-12-01T12:06:00Z"
+READY = {"state": "READY", "open_gates": []}
+TS_PRODUCER = {"root": "technology-selection", "phase": "technology-selection:resolved"}
+CATALOG_FILES = ("infra/catalog/interfaces/contracts.json", "infra/catalog/dependencies.json",
+                 "scripts/local-workflow/root_catalog.json")
+PROFILE_FILES = ("infra/catalog/capabilities.json", "infra/catalog/profiles/contracts.json")
+ROOT_PHASES = {"external-services": ["external-services:lake-bound"],
+               "security-baseline": ["security-baseline:base"]}
+BLOCKERS = ["B10_OPERATION_AUTHORIZATION_PENDING", "B10_PROFILE_ACTIVATION_PENDING",
+            "DEPENDENT_INTERFACE_BINDING_PENDING", "M2A_PENDING", "O23_ROUTE_CONTEXT_REQUIRED",
+            "Q3_ACTIVATION_PENDING", "VPC_FIREWALL_DISABLED_ROUTE_BLOCKED"]
+STREAM = "logs-amazon_security_lake.event-orion_dev"
+SUBSCRIBER_ID = "5a1c0e2b-7d3f-4b6a-9c8d-0e1f2a3b4c5d"
+EXTERNAL_ID = "orion-dev-elastic-lake-external-id-0001"
+LAKE_PREFIX = "arn:aws:securitylake:ca-central-1:" + ACCOUNT + ":"
+SQS_ARN = "arn:aws:sqs:ca-central-1:" + ACCOUNT + ":orion-dev-sqs-security-lake"
+SQS_URL = "https://sqs.ca-central-1.amazonaws.com/" + ACCOUNT + "/orion-dev-sqs-security-lake"
+
+SELECTION = {"cloud_provider": "aws", "scope": SCOPE, "selection": {
+    "interface_version": 1, "environment": "dev",
+    "or": {"apm": "cloudwatch_application_signals", "log_analytics": "unselected",
+           "gitops": "eks_argocd_capability", "artifact_registry": "amazon_ecr", "event_streaming": "amazon_msk",
+           "metrics_storage": "self_managed_prometheus", "visualization": "self_managed_grafana",
+           "secrets_management": "aws_secrets_manager", "relational_database": "rds_postgresql",
+           "ai_search": "unselected", "siem": "elastic_security"},
+    "and": {"opentelemetry_adot": True, "prometheus_collector": True, "kustomize": False, "sonarqube": False,
+            "trivy": True, "pagerduty": False},
+    "optional": {"vault_dynamic_credentials": False, "solarwinds_observability": False, "bmc_helix": False},
+    "sha256": H("selection-design")}}
+
+PROFILE_FLAGS = {
+    "api.v7_backend": "none", "backup.air_gapped_vault": False, "backup.vault_lock_mode": "governance",
+    "certificate.origin_mtls_automation": False, "certificate.p0_02_exportable_public": False,
+    "certificate.p0_03_rotation": False, "compute.ec2_service": False, "data.glue_data_quality": False,
+    "data.opensearch": False, "database.backup_mode": "continuous", "database.engine": "rds",
+    "ebs_csi_persistence": False, "edge.cloudfront": False, "edge.origin_mtls": False,
+    "k8s.network_policy_mode": "np1", "k8s.vpc_cni_network_policy": False, "kms_mode": "aws_managed",
+    "observability.amp": False, "observability.investigations": False, "observability.profile": "aws_native",
+    "observability.scheduled_queries": False, "observability.synthetics": False,
+    "security.cluster_signature_verification": False, "security.exposure_findings_automation": False,
+    "security.macie": False, "security.network_firewall": False, "security.securityhub_unified": False,
+    "security.waf_bot_control": False}
+
+CAPS_FIELDS = ("data_stream.dataset", "data_stream.namespace", "ocsf.metadata.product.name",
+               "ocsf.metadata.product.vendor_name", "ocsf.class_uid", "event.kind", "cloud.region",
+               "ocsf.actor.user.type", "ocsf.api.operation", "ocsf.api.service.name",
+               "ocsf.metadata.product.feature.name", "cloud.account.id", "ocsf.unmapped.recipientAccountId")
+COMMON_KQL = ('data_stream.dataset:"amazon_security_lake.event" and data_stream.namespace:"orion_dev" and '
+              'ocsf.metadata.product.name:"CloudTrail" and ocsf.metadata.product.vendor_name:"AWS" and '
+              'ocsf.metadata.product.feature.name:"Management" and not event.kind:"pipeline_error" and '
+              'cloud.region:"ca-central-1" and (cloud.account.id:"204860975312" or (not cloud.account.id:* and '
+              'ocsf.unmapped.recipientAccountId:"204860975312"))')
+RULE_INTENTS = {
+    "root_usage": ("AWS root user activity",
+                   'ocsf.class_uid:("6003" or "3001" or "3002") and ocsf.actor.user.type:"Root" and '
+                   'ocsf.api.operation:* and not ocsf.api.operation:"ConsoleLogin"', "high", 73),
+    "trail_tamper": ("CloudTrail logging stopped or deleted",
+                     'ocsf.class_uid:"6003" and ocsf.api.service.name:"cloudtrail.amazonaws.com" and '
+                     'ocsf.api.operation:("StopLogging" or "DeleteTrail" or "UpdateTrail")', "critical", 99),
+    "kms_deletion": ("KMS key scheduled for deletion",
+                     'ocsf.class_uid:"6003" and ocsf.api.service.name:"kms.amazonaws.com" and '
+                     'ocsf.api.operation:"ScheduleKeyDeletion"', "high", 73)}
+SAMPLE_ROWS = (
+    {"cls": "6003", "name": "StopLogging", "source": "cloudtrail.amazonaws.com"},      # included 6003
+    {},                                                                                # included 3001
+    {"cls": "3002", "name": "GetSessionToken", "source": "sts.amazonaws.com",
+     "actor_account": "305971086423"},                                                 # included 3002, cross-account
+    {"recipient": "305971086423"},                                                     # only account
+    {"region": "us-east-1"},                                                           # only region
+    {"category": "Data"},                                                              # only category
+    {"kind": "pipeline_error"},                                                        # only pipeline
+    {"name": ""},                                                                      # only operation
+    {"cls": "3002", "name": "ConsoleLogin", "source": "signin.amazonaws.com"},         # only login
+    {"actor_type": "IAMUser"},                                                         # only actor
+)
+
+
+def raw_json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                      allow_nan=False).encode("utf-8")
+
+
+def RS(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def raw_identity(value):
+    """Observation identity of SA03 (bytes -> {"raw_sha256"}), written here from the contract."""
+    if type(value) is bytes:
+        return {"raw_sha256": RS(value)}
+    if type(value) is dict:
+        return {k: raw_identity(v) for k, v in value.items()}
+    if type(value) is list:
+        return [raw_identity(v) for v in value]
+    return value
+
+
+def file_anchor(path):
+    raw = (ROOT / path).read_bytes()
+    return {"raw_sha256": RS(raw), "canonical_sha256": HC(json.loads(raw.decode("utf-8")))}
+
+
+def pick(value, names):
+    return {k: value[k] for k in names.split()}
+
+
+def tf_state(root, serial, lineage):
+    return {"root": root, "backend_kind": "LOCAL", "state_key": "terraform.tfstate", "lineage": lineage,
+            "serial": serial, "scope": SCOPE,
+            "backend_identity": "local:/fixture/infra/services/dev/ca-central-1/" + root + "/terraform.tfstate"}
+
+
+STATE_TS = tf_state("technology-selection", 7, "12345678-1234-4123-8123-1234567890ab")
+STATE_SB = tf_state("security-baseline", 11, "22345678-1234-4123-8123-1234567890ab")
+STATE_AC = tf_state("access", 3, "32345678-1234-4123-8123-1234567890ab")
+
+
+def profile_fixture(selection_sha):
+    roots = ["technology-selection", "access", "security-baseline", "external-services"]
+    return {"schema_version": 1, "profile_id": "N06-SEC-01", "scope": SCOPE, "selection_payload_sha256": selection_sha,
+            "security_profile": "baseline", "roots_selected": roots,
+            "capabilities": {"automated_operations": False, "core": True, "data_platform": False, "edge": False,
+                             "pki": False, "search_analytics": False, "security_baseline": True,
+                             "streaming_platform": False},
+            "flags": dict(PROFILE_FLAGS),
+            "identity_sources": {r: ("access_root" if r == "security-baseline" else "existing_input") for r in roots},
+            "backend_modes": {r: "LOCAL" for r in roots}, "root_modes": {r: "create" for r in roots},
+            "selected_phases": ["technology-selection:resolved", "access:base", "external-services:selection-bound",
+                                "security-baseline:selection-bound", "security-baseline:base",
+                                "security-baseline:lake-ready", "external-services:lake-bound"],
+            "routes": []}
+
+
+def lake_candidate():
+    subscriber = {"vendor": "elastic_security", "data_lake_arn": LAKE_PREFIX + "data-lake/default",
+                  "subscriber_id": SUBSCRIBER_ID, "subscriber_arn": LAKE_PREFIX + "subscriber/" + SUBSCRIBER_ID,
+                  "role_arn": role("security-lake-subscriber"),
+                  "s3_bucket_arn": "arn:aws:s3:::aws-security-data-lake-ca-central-1-orion",
+                  "source_names": ["CLOUD_TRAIL_MGMT"], "source_version": "2.0", "notification_mode": "SQS",
+                  "subscriber_status": "ACTIVE", "notification_endpoint": {"sqs_arn": SQS_ARN, "sqs_url": SQS_URL},
+                  "access_type": "S3", "reader_account_id": ACCOUNT,
+                  "external_id_sha256": RS(EXTERNAL_ID.encode("utf-8"))}
+    lake = {"data_lake_arn": LAKE_PREFIX + "data-lake/default",
+            "organization_trail_arn": "arn:aws:cloudtrail:ca-central-1:" + ACCOUNT + ":trail/orion-dev-org-trail",
+            "native_sources": {"CLOUD_TRAIL_MGMT": {"source_name": "CLOUD_TRAIL_MGMT", "source_version": "2.0",
+                                                    "accounts": [ACCOUNT], "regions": ["ca-central-1"]}},
+            "subscriber": subscriber}
+    return {"schema_version": 1, "status": "BLOCKED", "activation_permitted": False, "scope": SCOPE, "lake": lake}
+
+
+def envelope(interface_id, producer, consumer, state, payload, approval_ref, evidence_refs, selection_sha=None):
+    value = {"schema_version": 2, "interface_id": interface_id, "interface_version": 1, "producer": producer,
+             "consumer": consumer, "deployment_scope": SCOPE, "resource_scope": SCOPE, "source_commit": SRC_COMMIT,
+             "source_tree": SRC_TREE, "payload_sha256": HC(payload), "state_identity": state, "issued_at": ISSUED,
+             "expires_at": EXPIRES, "approval_ref": approval_ref, "evidence_refs": evidence_refs,
+             "readiness": READY, "evidence_class": "OFFLINE", "payload": payload}
+    if selection_sha is not None:
+        value["selection_payload_sha256"] = selection_sha
+    return raw_json(value)
+
+
+def elastic_sample(n, recipient=ACCOUNT, actor_account=ACCOUNT, actor_type="Root", category="Management",
+                   name="CreateUser", source="iam.amazonaws.com", region="ca-central-1", cls="3001", kind="event"):
+    event_id = "n06-elastic-event-%02d" % n
+    src = {"event_id": event_id, "recipient_account_id": recipient, "actor_account_id": actor_account,
+           "actor_type": actor_type, "event_category": category, "event_name": name, "event_source": source,
+           "aws_region": region, "source_class": cls}
+    idx = {"event_id": event_id, "cloud_account_id": recipient, "unmapped_recipient_account_id": None,
+           "actor_account_id": actor_account, "actor_type": actor_type, "product_name": "CloudTrail",
+           "product_vendor": "AWS", "management_feature": category, "operation": name, "service_name": source,
+           "region": region, "class_uid": cls, "event_kind": kind, "dataset": "amazon_security_lake.event",
+           "namespace": "orion_dev"}
+    return {"sample_id": "N06-SAMPLE-%02d" % n,
+            "source_record_document": {"identity": src, "raw_sha256": H("elastic-sample-source-%02d" % n)},
+            "indexed_record_document": {"identity": idx, "raw_sha256": H("elastic-sample-indexed-%02d" % n)},
+            "source_identity": src, "normalized_identity": idx}
+
+
+def elastic_rules(stream):
+    rules = {}
+    for key, (title, clause, severity, risk) in RULE_INTENTS.items():
+        rules[key] = {"rule_id": "orion-dev-" + key.replace("_", "-"),
+                      "rule_owner_sha256": H("elastic-rule-owner-" + key), "index": [stream], "language": "kuery",
+                      "query_sha256": RS((COMMON_KQL + " and " + clause).encode()), "enabled": False,
+                      "interval": "5m", "from": "now-15m", "max_signals": 100, "severity": severity,
+                      "risk_score": risk, "type": "query", "to": "now", "name": title + " (orion-dev)",
+                      "description": "Security Lake OCSF CloudTrail detection for orion-dev (Terraform managed).",
+                      "author": ["orion platform team"],
+                      "tags": ["cloudtrail", "dev", "ocsf", "orion", "security-lake"]}
+    return rules
+
+
+class World:
+    """One complete bound bundle and its downstream security / elastic documents.
+
+    Parameters only change downstream documents; each variant issues its own approval and evidence.
+    """
+
+    def __init__(self, stream=STREAM, elastic_tag="ELA", elastic_expires=EXPIRES,
+                 security_review_ref="EV-SEC-REVIEW"):
+        self.approvals, self.evidence = {}, {}
+        self.selection_sha = HC(SELECTION)
+        self.profile = profile_fixture(self.selection_sha)
+        self.profile_bytes = raw_json(self.profile)
+        self.selection_snapshot = raw_json({"selection_reference_candidate": SELECTION})
+        self.profile_subject = {
+            "kind": "selection-profile-offline-v1", "scope": SCOPE, "profile_id": self.profile["profile_id"],
+            "profile_raw_sha256": RS(self.profile_bytes), "profile_sha256": HC(self.profile),
+            "selection_payload_sha256": self.selection_sha, "producer_commit": SRC_COMMIT,
+            "producer_tree": SRC_TREE, "state_identity": STATE_TS, "consumer_commit": SRC_COMMIT,
+            "consumer_tree": SRC_TREE, "catalog_anchors": {path: file_anchor(path) for path in PROFILE_FILES}}
+        self.profile_binding = HC(self.profile_subject)
+        self.issue("AP-PRF-N06", self.profile_subject)
+        self.issue("EV-PRF-N06", self.profile_subject, RS(self.profile_bytes))
+        self.reviews, self.anchors = {}, {}
+        self.add_selection("E097", "external-services")
+        self.add_selection("E105", "security-baseline")
+        self.add_lake()
+        self.add_identity()
+        self.add_bundle()
+        self.add_security(security_review_ref)
+        self.add_elastic(stream, elastic_tag, elastic_expires)
+        self.seal()
+
+    def issue(self, ref, subject, sha=None, expires=EXPIRES):
+        if sha is None:
+            self.approvals[ref] = {"status": "APPROVED", "scope": SCOPE, "subject": subject, "expires_at": expires}
+        else:
+            self.evidence[ref] = {"subject": subject, "scope": SCOPE, "class": "OFFLINE", "status": "VERIFIED",
+                                  "expires_at": expires, "sha256": sha}
+
+    def add_selection(self, edge_id, root):
+        tag = edge_id[1:]
+        consumer = {"root": root, "phase": root + ":selection-bound"}
+        approval_ref, evidence_ref = "AP-SEL-" + tag, "EV-SEL-" + tag
+        raw = envelope("selection-ref", TS_PRODUCER, consumer, STATE_TS, SELECTION, approval_ref, [evidence_ref])
+        subject = {"interface_id": "selection-ref", "producer": TS_PRODUCER, "consumer": consumer,
+                   "source_commit": SRC_COMMIT, "payload_sha256": self.selection_sha, "edge_id": edge_id,
+                   "interface_version": 1, "scope": SCOPE, "state_identity": STATE_TS, "source_tree": SRC_TREE}
+        self.issue(approval_ref, subject)
+        self.issue(evidence_ref, subject, RS(raw))
+        self.reviews[edge_id] = {"edge_id": edge_id, "envelope_bytes": raw,
+                                 "producer_snapshot_bytes": self.selection_snapshot,
+                                 "profile_bytes": self.profile_bytes, "profile_approval_ref": "AP-PRF-N06",
+                                 "profile_evidence_refs": ["EV-PRF-N06"], "consumer_commit": SRC_COMMIT,
+                                 "consumer_tree": SRC_TREE}
+        self.anchors[edge_id] = {"source_commit": SRC_COMMIT, "source_tree": SRC_TREE, "state_identity": STATE_TS,
+                                 "envelope_raw_sha256": RS(raw), "snapshot_raw_sha256": RS(self.selection_snapshot),
+                                 "observation_sha256": HC({}), "interface_id": "selection-ref",
+                                 "interface_version": 1, "producer": TS_PRODUCER, "consumer": consumer,
+                                 "payload_sha256": self.selection_sha, "approval_ref": approval_ref,
+                                 "evidence_refs": [evidence_ref]}
+
+    def add_lake(self):
+        candidate = lake_candidate()
+        lake, subscriber = candidate["lake"], candidate["lake"]["subscriber"]
+        producer = {"root": "security-baseline", "phase": "security-baseline:lake-ready"}
+        consumer = {"root": "external-services", "phase": "external-services:lake-bound"}
+        refs = ["EV-LAKE-113-INPUT", "EV-LAKE-113-READBACK"]
+        self.lake_envelope = envelope("security-lake-ref", producer, consumer, STATE_SB, candidate, "AP-LAKE-113",
+                                      refs, self.selection_sha)
+        self.lake_snapshot = raw_json({"security_lake_reference_candidate": candidate})
+        value = {"subscriber_id": SUBSCRIBER_ID, "subscriber_arn": subscriber["subscriber_arn"],
+                 "role_arn": subscriber["role_arn"], "source_names": ["CLOUD_TRAIL_MGMT"], "sqs_arn": SQS_ARN,
+                 "sqs_url": SQS_URL, "external_id": EXTERNAL_ID, "fleet_server_host_id": "orion-dev-fleet-server",
+                 "data_output_id": "orion-dev-security-lake-output"}
+        self.lake_input = {"elastic.security_lake": value}
+        source = {"source_commit": SRC_COMMIT, "source_tree": SRC_TREE, "state_identity": STATE_SB,
+                  "payload_sha256": HC(candidate)}
+        readback = dict(source, scope=SCOPE, data_lake_arn=lake["data_lake_arn"], bucket_owner_account_id=ACCOUNT,
+                        native_sources=lake["native_sources"], subscriber=subscriber,
+                        organization_trail={"trail_arn": lake["organization_trail_arn"],
+                                            "is_organization_trail": True, "logging_enabled": True})
+        input_bytes, readback_bytes = raw_json(self.lake_input), raw_json(readback)
+        self.lake_observation = {"consumer_input_bytes": input_bytes, "consumer_input_raw_sha256": RS(input_bytes),
+                                 "lake_readback_bytes": readback_bytes,
+                                 "lake_readback_raw_sha256": RS(readback_bytes)}
+        identity = dict(source, selection_payload_sha256=self.selection_sha,
+                        profile_binding_sha256=self.profile_binding, consumer_commit=SRC_COMMIT,
+                        consumer_tree=SRC_TREE, snapshot_raw_sha256=RS(self.lake_snapshot),
+                        input_name="elastic.security_lake", input_sha256=HC(value),
+                        consumer_input_raw_sha256=RS(input_bytes), lake_readback_raw_sha256=RS(readback_bytes))
+        subject = dict(kind="security-lake-input-offline-v1", edge_id="E113", interface_id="security-lake-ref",
+                       interface_version=1, producer=producer, consumer=consumer, scope=SCOPE, **identity)
+        self.issue("AP-LAKE-113", subject)
+        self.issue("EV-LAKE-113-INPUT", subject, RS(input_bytes))
+        self.issue("EV-LAKE-113-READBACK", subject, RS(readback_bytes))
+        self.e113 = dict(source, envelope_raw_sha256=RS(self.lake_envelope),
+                         observation_sha256=HC(raw_identity(self.lake_observation)),
+                         interface_id="security-lake-ref", interface_version=1, producer=producer,
+                         consumer=consumer, approval_ref="AP-LAKE-113", evidence_refs=sorted(refs))
+        self.e113.update({k: v for k, v in identity.items() if k.endswith("_sha256") or k == "input_name"})
+        self.e113.update(status="READY_OFFLINE", selection_anchor=self.anchors["E097"],
+                         profile_observation_sha256=HC(raw_identity(self.reviews["E097"])))
+
+    def add_identity(self):
+        payload = {"permission_boundary_arn": BOUNDARY, "roles": {"config_recorder": role("config-recorder")}}
+        self.identity_payload = payload
+        producer = {"root": "access", "phase": "access:base"}
+        consumer = {"root": "security-baseline", "phase": "security-baseline:base"}
+        refs = ["EV-ID-026-SNAPSHOT", "EV-ID-026-INPUT", "EV-ID-026-READBACK"]
+        self.identity_envelope = envelope("identity-ref", producer, consumer, STATE_AC, payload, "AP-ID-026", refs,
+                                          self.selection_sha)
+        self.identity_snapshot = raw_json({"service_identity_reference_candidate": {"identity_ref": payload}})
+        source = {"source_commit": SRC_COMMIT, "source_tree": SRC_TREE, "state_identity": STATE_AC,
+                  "payload_sha256": HC(payload)}
+        incoming = {"scope": SCOPE, "input_name": "comparison_only", "fields": payload,
+                    "consumer_commit": SRC_COMMIT, "consumer_tree": SRC_TREE}
+        readback = dict(source, scope=SCOPE, output_name="service_identity_reference_candidate",
+                        output_path=["identity_ref"], projection_sha256=HC(payload), details=payload)
+        input_bytes, readback_bytes = raw_json(incoming), raw_json(readback)
+        self.identity_observation = {"consumer_input_bytes": input_bytes,
+                                     "consumer_input_raw_sha256": RS(input_bytes),
+                                     "source_readback_bytes": readback_bytes,
+                                     "source_readback_raw_sha256": RS(readback_bytes)}
+        identity = dict(source, selection_payload_sha256=self.selection_sha,
+                        profile_binding_sha256=self.profile_binding, consumer_commit=SRC_COMMIT,
+                        consumer_tree=SRC_TREE, snapshot_raw_sha256=RS(self.identity_snapshot),
+                        input_name="comparison_only", input_sha256=HC(incoming),
+                        consumer_input_raw_sha256=RS(input_bytes), source_readback_raw_sha256=RS(readback_bytes),
+                        details_sha256=HC(payload), prerequisite_bindings_sha256=None)
+        subject = dict(kind="dependent-source-input-offline-v1", edge_id="E026", scope=SCOPE,
+                       interface_id="identity-ref", interface_version=1, producer=producer, consumer=consumer,
+                       **identity)
+        self.issue("AP-ID-026", subject)
+        self.issue("EV-ID-026-SNAPSHOT", subject, RS(self.identity_snapshot))
+        self.issue("EV-ID-026-INPUT", subject, RS(input_bytes))
+        self.issue("EV-ID-026-READBACK", subject, RS(readback_bytes))
+        self.e026 = dict(source, envelope_raw_sha256=RS(self.identity_envelope),
+                         observation_sha256=HC(raw_identity(self.identity_observation)),
+                         interface_id="identity-ref", interface_version=1, producer=producer, consumer=consumer,
+                         approval_ref="AP-ID-026", evidence_refs=sorted(refs))
+        self.e026.update({k: v for k, v in identity.items() if k.endswith("_sha256") or k == "input_name"})
+        self.e026.update(status="READY_OFFLINE", selection_anchor=self.anchors["E105"],
+                         profile_observation_sha256=HC(raw_identity(self.reviews["E105"])))
+
+    def add_bundle(self):
+        def inactive(interface_id, producer):
+            return {"status": "NOT_SELECTED", "interface_version": 1, "interface_id": interface_id,
+                    "producer": producer, "consumer": "security-baseline:base"}
+
+        self.bundle_body = {"kind": "dependent-handoff-bundle-offline-v1", "scope": SCOPE,
+                            "root_phases": deepcopy(ROOT_PHASES),
+                            "edges": {"E025": inactive("key-ref", "kms:base"), "E026": self.e026,
+                                      "E082": inactive("backend-ref", "tfstate:bootstrap"), "E113": self.e113},
+                            "blockers": list(BLOCKERS), "profile_binding_sha256": self.profile_binding,
+                            "profile_sha256": HC(self.profile), "selection_payload_sha256": self.selection_sha,
+                            "consumer_commit": SRC_COMMIT, "consumer_tree": SRC_TREE}
+        self.bundle_sha = HC(self.bundle_body)
+        self.bundle_refs = sorted(["AP-PRF-N06", "EV-PRF-N06", "AP-SEL-097", "EV-SEL-097", "AP-SEL-105",
+                                   "EV-SEL-105", "AP-LAKE-113", "EV-LAKE-113-INPUT", "EV-LAKE-113-READBACK",
+                                   "AP-ID-026", "EV-ID-026-SNAPSHOT", "EV-ID-026-INPUT", "EV-ID-026-READBACK"])
+        self.expected_bundle = dict(deepcopy(self.bundle_body), status="BUNDLE_BOUND_OFFLINE",
+                                    activation_permitted=False, bundle_sha256=self.bundle_sha, projections={},
+                                    comparisons={}, reserved_refs=self.bundle_refs)
+
+    def add_security(self, review_ref):
+        _, source, current = config_fixture()
+        meta = source["role_metadata"]
+        candidate = {"schema_version": 1, "status": "BLOCKED", "scope": SCOPE, "activation_permitted": False,
+                     "identity_ref": self.identity_payload, "role_metadata": {"config_recorder": meta},
+                     "existing_role_requests": {}, "boundary_policy_version": "v1",
+                     "boundary_policy_sha256": H("boundary-policy"), "boundary_receipt_sha256": H("boundary-receipt"),
+                     "service_identity_expected_names": {"config_recorder": {
+                         "role_name": meta["role_name"], "principals": ["config.amazonaws.com"]}}}
+        generations = {key: HC(pick(record, "source_commit source_tree state_identity payload_sha256"))
+                       for key, record in (("E026", self.e026), ("E105", self.anchors["E105"]),
+                                           ("E113", self.e113), ("E097", self.anchors["E097"]))}
+
+        def lane(kind, details, ref):
+            raw = json.dumps({"kind": kind, "purpose": "config_recorder", "producer_generation_sha256": generations,
+                              "details": details}, sort_keys=True, separators=(",", ":"))
+            return {"raw": raw, "raw_sha256": RS(raw.encode("utf-8")), "evidence_ref": ref}
+
+        lanes = {"source": lane("source", {"service_identity_reference_candidate": candidate,
+                                           "permissions": source["permissions"]}, "EV-SEC-SOURCE")}
+        lanes["review"] = lane("review", {"source_sha256": lanes["source"]["raw_sha256"], "expected": current},
+                               review_ref)
+        lanes["current"] = lane("current", current, "EV-SEC-CURRENT")
+        identity = {"scope": SCOPE, "consumer_commit": SRC_COMMIT, "consumer_tree": SRC_TREE,
+                    "bundle_sha256": self.bundle_sha, "profile_binding_sha256": self.profile_binding,
+                    "selection_payload_sha256": self.selection_sha}
+        self.security_doc = dict(identity, version=1, identity_readbacks={"config_recorder": lanes},
+                                 credential_readbacks={})
+        self.security_bytes = raw_json(self.security_doc)
+        self.security_sha = RS(self.security_bytes)
+        subject = dict(identity, kind="security-runtime-offline-v1", security_observation_raw_sha256=self.security_sha,
+                       security_observation_sha256=HC(self.security_doc), purpose_ids=["config_recorder"],
+                       producer_generation_sha256=generations)
+        self.issue("AP-SEC-1", subject)
+        self.issue("EV-SEC-COVER", subject, self.security_sha)
+        lane_refs = {}
+        for name in ("source", "review", "current"):
+            lane_refs.setdefault(lanes[name]["evidence_ref"], lanes[name]["raw_sha256"])
+        for ref, sha in lane_refs.items():
+            self.issue(ref, subject, sha)
+        self.security_evidence = ["EV-SEC-COVER", *lane_refs]
+        self.expected_security = dict(identity, purpose_ids=["config_recorder"],
+                                      security_observation_sha256=HC(self.security_doc),
+                                      status="SECURITY_BOUND_OFFLINE", activation_permitted=False,
+                                      blockers=list(BLOCKERS),
+                                      reserved_refs=sorted(["AP-SEC-1", *self.security_evidence]))
+
+    def add_elastic(self, stream_name, tag, expires):
+        lake = lake_candidate()["lake"]
+        caps = {field: {"type": "keyword", "searchable": True, "aggregatable": True} for field in CAPS_FIELDS}
+        pipeline = {"pipeline_id": "logs-amazon_security_lake.event-2.10.1",
+                    "processors_sha256": H("elastic-pipeline-processors")}
+        population = {"scope": SCOPE, "source_names": ["CLOUD_TRAIL_MGMT"], "native_sources": lake["native_sources"],
+                      "source_schema_version": "1.1.0"}
+        samples = [elastic_sample(n, **row) for n, row in enumerate(SAMPLE_ROWS, 1)]
+        review = {"population_sha256": HC(population), "samples_sha256": HC(samples),
+                  "coverage_basis": "three intents and seven single-exclusion negatives",
+                  "recipient_branches": ["primary"],
+                  "complete_primary_mapping_sha256": H("elastic-complete-primary-mapping")}
+        identity = {"scope": SCOPE, "consumer_commit": SRC_COMMIT, "consumer_tree": SRC_TREE,
+                    "selection_payload_sha256": self.selection_sha, "profile_binding_sha256": self.profile_binding,
+                    "lake_binding_sha256": HC(self.e113)}
+        mapping = {"schema_version": 1, "kind": "elastic-cloudtrail-mapping-observation-v1", "scope": SCOPE,
+                   "lake_binding_sha256": identity["lake_binding_sha256"], "package_version": "2.10.1",
+                   "source_schema_version": "1.1.0", "source_population_document": population,
+                   "field_caps_document": caps, "pipeline_document": pipeline, "mapping_samples": samples,
+                   "coverage_review_document": review,
+                   "management_feature_field": "ocsf.metadata.product.feature.name",
+                   "management_feature_value": "Management", "recipient_field": "cloud.account.id",
+                   "recipient_fallback_field": "ocsf.unmapped.recipientAccountId"}
+        tenant = {"deployment_id": "orion-dev-elastic-0001",
+                  "origin": "https://orion-dev.es.ca-central-1.aws.elastic-cloud.com", "space_id": "orion-dev"}
+        package = {"name": "amazon_security_lake", "version": "2.10.1",
+                   "installed_package_sha256": H("elastic-installed-package"),
+                   "default_pipeline_sha256": HC(pipeline), "template_sha256": H("elastic-index-template")}
+        stream = {"name": stream_name, "index_template_name": "logs-amazon_security_lake.event",
+                  "default_pipeline": "logs-amazon_security_lake.event-2.10.1", "field_caps_sha256": HC(caps)}
+        value = self.lake_input["elastic.security_lake"]
+        transport = {k: v for k, v in value.items() if k != "external_id"}
+        transport.update(external_id_sha256=RS(EXTERNAL_ID.encode("utf-8")), agent_policy_id="orion-dev-security-lake",
+                         integration_policy_id="orion-dev-security-lake-integration", namespace="orion_dev",
+                         parquet_decode=True, preserve_duplicate_custom_fields=True,
+                         parser_sha256=H("elastic-parquet-parser"))
+        rules = elastic_rules(STREAM)
+        expected_mapping = {"management_feature_field": "ocsf.metadata.product.feature.name",
+                            "management_feature_value": "Management", "recipient_field": "cloud.account.id",
+                            "recipient_fallback_field": "ocsf.unmapped.recipientAccountId",
+                            "source_schema_version": "1.1.0", "normalized_samples_sha256": HC(samples),
+                            "coverage_review_sha256": HC(review)}
+        self.detection_doc = dict(identity, tenant=tenant, package=package, transport=transport, stream=stream,
+                                  mapping=expected_mapping, rule_set=rules)
+        self.detection_bytes, self.mapping_bytes = raw_json(self.detection_doc), raw_json(mapping)
+        subject = dict(identity, kind="elastic-security-detection-offline-v1",
+                       mapping_raw_sha256=RS(self.mapping_bytes), mapping_sha256=HC(mapping),
+                       detection_raw_sha256=RS(self.detection_bytes), detection_sha256=HC(self.detection_doc))
+        hashes = {"DETECTION": RS(self.detection_bytes), "MAPPING": RS(self.mapping_bytes), "TENANT": HC(tenant),
+                  "TRANSPORT": HC(transport), "PACKAGE": package["installed_package_sha256"],
+                  "PIPELINE": HC(pipeline), "TEMPLATE": package["template_sha256"], "FIELD-CAPS": HC(caps),
+                  "PARSER": transport["parser_sha256"], "RULE-SET": HC(rules)}
+        for n, sample in enumerate(samples, 1):
+            hashes["SAMPLE-%02d-SOURCE" % n] = HC(sample["source_record_document"])
+            hashes["SAMPLE-%02d-INDEXED" % n] = HC(sample["indexed_record_document"])
+        hashes["COVERAGE-REVIEW"] = HC(review)
+        hashes["PRIMARY-MAPPING"] = review["complete_primary_mapping_sha256"]
+        for key in RULE_INTENTS:
+            hashes["OWNER-" + key.upper().replace("_", "-")] = rules[key]["rule_owner_sha256"]
+        self.elastic_approval = "AP-" + tag + "-1"
+        self.issue(self.elastic_approval, subject, expires=expires)
+        self.elastic_evidence = []
+        for name, sha in hashes.items():
+            self.issue("EV-" + tag + "-" + name, subject, sha)
+            self.elastic_evidence.append("EV-" + tag + "-" + name)
+        self.expected_elastic = dict(subject, status="SECURITY_BOUND_OFFLINE", activation_permitted=False,
+                                     blockers=list(BLOCKERS))
+
+    def seal(self):
+        context = {"context_id": "TC-N06-SECURITY", "source": "GIT_OBJECT_READBACK", "retrieved_at": RETRIEVED,
+                   "now": RECORDED, "evidence_catalog": self.evidence, "approvals": self.approvals,
+                   "gate_status": {"B-04": "CLOSED", "B-05": "CLOSED", "V-01": "CLOSED"},
+                   "state_registry": {"technology-selection": STATE_TS, "security-baseline": STATE_SB,
+                                      "access": STATE_AC},
+                   "reviewed_commits": [SRC_COMMIT], "reviewed_commit_trees": {SRC_COMMIT: SRC_TREE},
+                   "catalog_anchors": {path: file_anchor(path) for path in CATALOG_FILES},
+                   "selection_anchors": {HC(SCOPE): {"scope": SCOPE, "producer": TS_PRODUCER,
+                                                     "source_commit": SRC_COMMIT, "source_tree": SRC_TREE,
+                                                     "payload_sha256": self.selection_sha,
+                                                     "state_identity": STATE_TS}}}
+        context["context_sha256"] = HC(context)
+        raw = raw_json(context)
+
+        def section(review, envelopes, snapshots, **families):
+            value = {"profile_observation": review, "envelopes": envelopes, "producer_snapshots": snapshots,
+                     "security_observations": {}, "delivery_observations": {}, "egress_vault_observations": {},
+                     "dependency_observations": {}}
+            value.update(families)
+            return value
+
+        self.observation = {
+            "context_bytes": raw, "context_digest": RS(raw), "consumer_commit": SRC_COMMIT, "consumer_tree": SRC_TREE,
+            "roots": {
+                "external-services": section(self.reviews["E097"], {"E113": self.lake_envelope},
+                                             {"E113": self.lake_snapshot},
+                                             security_observations={"E113": self.lake_observation}),
+                "security-baseline": section(self.reviews["E105"], {"E026": self.identity_envelope},
+                                             {"E026": self.identity_snapshot},
+                                             dependency_observations={"E026": self.identity_observation})}}
+
+
 class SecurityRuntime(unittest.TestCase):
     def setUp(self):
         self.violations = []
@@ -230,6 +763,24 @@ class SecurityRuntime(unittest.TestCase):
             changed = deepcopy(emr[1])
             changed["role_metadata"]["resource_name"] = "orion-dev-emr"
             self.assertReason("security-resource", B._sec_service, SCOPE, "emr_serverless", emr[0], changed, emr[2])
+
+    def test_sec_03_role_generation(self):
+        """SEC-03 role half: _sec_identities (B:5539-5590) over the E026 identity-ref population."""
+        cfg_role, emr_role = role("config-recorder"), role("emr-serverless")
+        with self.subTest(case_id="SEC-03.identity_roles_distinct"):
+            payloads, docs, selected = identity_population({"config_recorder": cfg_role, "emr_serverless": emr_role})
+            before = deepcopy((payloads, docs, selected))
+            seen = set()
+            self.assertIsNone(B._sec_identities(payloads, docs, selected, SCOPE, {}, seen))
+            self.assertEqual(seen, {cfg_role.lower(), emr_role.lower()})
+            self.assertEqual((payloads, docs, selected), before)
+        with self.subTest(case_id="SEC-03.role_reuse"):
+            payloads, docs, selected = identity_population({"config_recorder": cfg_role, "emr_serverless": cfg_role})
+            before = deepcopy((payloads, docs, selected))
+            seen = set()
+            self.assertReason("security-role-generation", B._sec_identities, payloads, docs, selected, SCOPE, {}, seen)
+            self.assertEqual(seen, {cfg_role.lower()})
+            self.assertEqual((payloads, docs, selected), before)
 
     def test_sec_04(self):
         agent = pod_fixture("datadog-agent", "AbC123", "a-datadogagent1")
@@ -458,6 +1009,35 @@ class SecurityRuntime(unittest.TestCase):
             with self.subTest(case_id="SEC-08.public." + case):
                 self.assertEqual(B.bind_security_runtime(**dict(public, **changes)), REFUSED)
 
+    def test_sec_08_bound_bundle(self):
+        """Complete bound bundle (B:5002-5155) and the public SECURITY_BOUND_OFFLINE row (B:5627-5676)."""
+        world = World()
+        with self.subTest(case_id="SEC-08.bundle_leaf"):
+            before = deepcopy(world.observation)
+            self.assertEqual(B._bind_bundle(SCOPE, deepcopy(ROOT_PHASES), world.observation, NOW),
+                             world.expected_bundle)
+            self.assertEqual(world.observation, before)
+        with self.subTest(case_id="SEC-08.bundle_prerequisite"):
+            before = deepcopy(world.observation)
+            self.assertEqual(B.bind_handoff_bundle(expected_scope=SCOPE, root_phases=deepcopy(ROOT_PHASES),
+                                                   observation=world.observation, now=NOW), world.expected_bundle)
+            self.assertEqual(world.observation, before)
+        public = dict(expected_scope=SCOPE, root_phases=deepcopy(ROOT_PHASES), observation=world.observation, now=NOW,
+                      security_observation_bytes=world.security_bytes,
+                      security_observation_sha256=world.security_sha, approval_ref="AP-SEC-1",
+                      evidence_refs=list(world.security_evidence))
+        with self.subTest(case_id="SEC-08.public.bound_offline"):
+            before = deepcopy(world.observation)
+            self.assertEqual(B.bind_security_runtime(**public), world.expected_security)
+            self.assertEqual(world.observation, before)
+        with self.subTest(case_id="SEC-08.public.lane_ref_reuse"):
+            reuse = World(security_review_ref="EV-SEC-SOURCE")
+            self.assertEqual(reuse.security_evidence, ["EV-SEC-COVER", "EV-SEC-SOURCE", "EV-SEC-CURRENT"])
+            self.assertEqual(B.bind_security_runtime(**dict(
+                public, root_phases=deepcopy(ROOT_PHASES), observation=reuse.observation,
+                security_observation_bytes=reuse.security_bytes, security_observation_sha256=reuse.security_sha,
+                evidence_refs=list(reuse.security_evidence))), REFUSED)
+
     def domains_fixture(self, pagerduty=True, domain="events.pagerduty.com"):
         selection_sha = H("selection-payload")
         data = {"payload": {"scope": SCOPE, "allowed_domains": [domain], "reviewed_suffixes": [],
@@ -607,13 +1187,36 @@ class SecurityRuntime(unittest.TestCase):
             self.assertReason("security-mismatch", B._sec_registry, SCOPE, "amazon_ecr",
                               dict(ecr, public_fallback=True), ecr_bundle, ecr_payloads)
 
+    def elastic(self, world, evidence_refs=None):
+        return B.bind_elastic_detection(
+            expected_scope=SCOPE, root_phases=deepcopy(ROOT_PHASES), observation=world.observation, now=NOW,
+            detection_bytes=world.detection_bytes, mapping_bytes=world.mapping_bytes,
+            approval_ref=world.elastic_approval,
+            evidence_refs=list(world.elastic_evidence) if evidence_refs is None else evidence_refs)
+
     def test_native_elastic_e113(self):
-        """NAT-ELA: refusal before any comparison when E113 is not bound; positive rows are held."""
-        with self.assertRaises(B.BindingError) as caught:
-            B.bind_elastic_detection(expected_scope=SCOPE, root_phases={}, observation={}, now=NOW,
-                                     detection_bytes=b"{}", mapping_bytes=b"{}", approval_ref="AP-ELASTIC-1",
-                                     evidence_refs=["EV-ELASTIC-1"])
-        self.assertEqual(str(caught.exception), "elastic-transport")
+        """NAT-ELA (B:5852-5915): bound E113 positive and three single-difference refusals."""
+        with self.subTest(case_id="NAT-ELA.unbound_transport"):
+            with self.assertRaises(B.BindingError) as caught:
+                B.bind_elastic_detection(expected_scope=SCOPE, root_phases={}, observation={}, now=NOW,
+                                         detection_bytes=b"{}", mapping_bytes=b"{}", approval_ref="AP-ELASTIC-1",
+                                         evidence_refs=["EV-ELASTIC-1"])
+            self.assertEqual(str(caught.exception), "elastic-transport")
+        world = World()
+        with self.subTest(case_id="NAT-ELA.positive"):
+            before = deepcopy(world.observation)
+            self.assertEqual(self.elastic(world), world.expected_elastic)
+            self.assertEqual(world.observation, before)
+        with self.subTest(case_id="NAT-ELA.stream_namespace"):
+            variant = World(stream="logs-amazon_security_lake.event-orion_stg", elastic_tag="ELX")
+            self.assertReason("elastic-index", self.elastic, variant)
+        with self.subTest(case_id="NAT-ELA.review_expiry"):
+            expired = World(elastic_expires="2026-12-01T12:10:00Z")
+            self.assertReason("elastic-expiry", self.elastic, expired)
+        with self.subTest(case_id="NAT-ELA.rule_owner_missing"):
+            refs = [ref for ref in world.elastic_evidence if ref != "EV-ELA-OWNER-TRAIL-TAMPER"]
+            self.assertEqual(len(refs), len(world.elastic_evidence) - 1)
+            self.assertReason("elastic-owner", self.elastic, world, refs)
 
 
 if __name__ == "__main__":
