@@ -1964,7 +1964,8 @@ LF_TRAIL = {"trail_name": "unitpf-dev-audit-trail", "trail_arn": LF_TRAIL_ARN,
             "region": "ca-central-1", "trail_prefix": "AWSLogs/" + LF_ACCT + "/CloudTrail/", "logging_enabled": True,
             "is_organization_trail": False}
 LF_AUDIT_PHASES = ["external-services:selection-bound", "security-baseline:selection-bound", "storage:base",
-                   "security-baseline:storage-bound", "security-baseline:audit-ready", "external-services:audit-bound"]
+                   "security-baseline:storage-bound", "security-baseline:base", "security-baseline:audit-ready",
+                   "external-services:audit-bound"]
 
 
 def LF_dep04(trail_edit=None):
@@ -2002,7 +2003,8 @@ def LF_dep04(trail_edit=None):
 LF_LAKE_ARN = "arn:aws:securitylake:ca-central-1:" + LF_ACCT + ":data-lake/default"
 LF_SUB_ID = "33333333-3333-4333-8333-333333333301"
 LF_EXTERNAL_ID = "unit-elastic-external-01"
-LF_LAKE_PHASES = ["external-services:selection-bound", "security-baseline:lake-ready", "external-services:lake-bound"]
+LF_LAKE_PHASES = ["external-services:selection-bound", "security-baseline:selection-bound", "security-baseline:base",
+                  "security-baseline:lake-ready", "external-services:lake-bound"]
 
 
 def LF_subscriber():
@@ -2138,8 +2140,9 @@ def LF_delivery_leaf(eid, payload, snapshot, selection, pbh, fields, details, id
 
 LF_HEC = "https://hec.unit.example:8088"
 LF_SPL_SECRET = "arn:aws:secretsmanager:ca-central-1:" + LF_ACCT + ":secret:unitpf-dev/splunk-hec-token"
-LF_SPL_PHASES = ["external-services:configured", "storage:base", "observability:selection-bound",
-                 "observability:splunk-destination-bound", "observability:log-failure-bound"]
+LF_SPL_PHASES = ["external-services:selection-bound", "external-services:configured", "storage:base",
+                 "observability:selection-bound", "observability:log-failure-bound",
+                 "observability:splunk-destination-bound"]
 
 
 def LF_payload114():
@@ -2266,9 +2269,10 @@ def LF_egress_leaf(eid, payload, selection, pbh, fields, details, identity_extra
 LF_NFW = "arn:aws:network-firewall:ca-central-1:" + LF_ACCT + ":"
 LF_PD_URL = "https://events.pagerduty.com/v2/enqueue"
 LF_PD_SECRET = "arn:aws:secretsmanager:ca-central-1:" + LF_ACCT + ":secret:unitpf-dev/pagerduty-routing-key"
-LF_PD_PHASES = ["network-protection:selection-bound", "observability:selection-bound", "network:base",
-                "network-protection:firewall", "network-protection:ready", "network:protected-routes", "network:ready",
-                "external-services:configured", "observability:egress-bound", "observability:pagerduty-destination-bound"]
+LF_PD_PHASES = ["network-protection:selection-bound", "observability:selection-bound", "network:selection-bound",
+                "network:base", "network-protection:firewall", "network-protection:ready", "network:protected-routes",
+                "network:ready", "external-services:selection-bound", "external-services:configured",
+                "observability:pagerduty-destination-bound", "observability:egress-bound"]
 
 
 def LF_payload118(selection):
@@ -2356,8 +2360,9 @@ def LF_dep08(f117_edit=None, paths_edit=None):
 
 
 LF_VAULT_ADDRESS = "https://vault.vault.svc.cluster.local:8200"
-LF_VAULT_PHASES = ["vault-config:selection-bound", "platform-addons:selection-bound", "platform:base",
-                   "platform-addons:prerequisites", "vault-config:configured", "platform-addons:vault-bound"]
+LF_VAULT_PHASES = ["vault-config:selection-bound", "platform-addons:selection-bound", "platform:selection-bound",
+                   "platform:base", "platform-addons:prerequisites", "vault-config:configured",
+                   "platform-addons:vault-bound"]
 
 
 def LF_dep09(dynamic=False, fields_edit=None, details_edit=None, drop_connection_hash=False):
@@ -3156,10 +3161,12 @@ class DraftBindings(unittest.TestCase):
 # Batch 12A SA02 classes (written, not run). The legacy fixture L is DraftBindings' own setUp
 # and resolve, reused without inheriting its tests. Exits (subprocess, socket, URL opener) fail
 # on call; the binder, schema validators, digest and predicates run unmocked.
-# Held, not constructed in 12A: strict generation fixtures (BND-02, BND-05, BND-08 strict,
-# BND-13, BND-14 bundle, catalog-raw-identity of BND-01), BND-15/16 additions (BND-16 actor
-# proof is a SOURCE_GAP), PRF-01, PRF-02, PRF-03 public part, PRF-04, DEP-01..16, DEP-17 beyond
-# the witnesses, DEP-18..20, HX-01..04, HX-06..08.
+# Constructed (DUET-12A-R1..R4): case_ids BND-01..14, PRF-01..04, DEP-01..20 and HX-01..08.
+# BND-15/16 carry no case_id in this file. What stays held is listed in each class docstring
+# ("Held / not implemented"): BND-16 actor positive; DEP-04 normal audit route; DEP-17 full
+# traversal / teardown (12B); DEP-18 / DEP-20 helix-feedback (B:4593-4594); E033/E035 key-consumer
+# positive, DEP-18 signal-topic / telemetry-key and Helix E138/E139 group READY (B:4092);
+# DEP-20 p1_profile; HX-04 authenticity positive; HX-07 independent-authority positive.
 # Tests: NOT EXECUTED / Runtime: NOT VERIFIED / Activation: BLOCKED.
 class _Legacy:
     setUp_fixture = DraftBindings.setUp
@@ -4779,8 +4786,9 @@ class BinderLeafCases(_Legacy, unittest.TestCase):
              dict(own_edit=lambda o, d: o["owner_evidence_refs"].remove("EV-E071-OWN-RB")), None),
             ("owner_reuse", invalid, dict(own_edit=lambda o, d: o["owner_evidence_refs"].append("EV-E071-SNAP")),
              None),
-            ("owner_profile_reuse", invalid, dict(own_edit=lambda o, d: o.update(owner_approval_ref="AP-PRF-A01")),
-             None),
+            ("owner_profile_reuse", invalid,
+             dict(receipt_edit=lambda r: r.update(approval_ref="AP-PRF-A01"),
+                  own_edit=lambda o, d: o.update(owner_approval_ref="AP-PRF-A01")), None),
             ("hash_collision", invalid, dict(own_edit=lambda o, d: o.update(
                 owner_request_bytes=d["consumer_input_bytes"],
                 owner_request_raw_sha256=d["consumer_input_raw_sha256"])), None),
