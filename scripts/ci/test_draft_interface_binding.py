@@ -5666,3 +5666,659 @@ class BinderHelixCases(unittest.TestCase):
         with self.subTest(case_id="HX-01.public.E139.readback_missing"):
             call, inputs = run(strip_readback=True)
             self.assertEqual(_unchanged(self, call, *inputs), NT_pb("notification-readback-required"))
+
+
+# ---- Batch 12B: graph integration (DEP-17 full traversal and teardown, extended inventory, legacy roots) ----
+# Copied constants from the fixed source 6196d7c (infra/catalog/dependencies.json, interfaces/contracts.json,
+# directories.json, root_catalog.json). Expectations are never read back from catalog() or B.* for comparison.
+IG_REPO = Path(__file__).resolve().parents[2]
+IG_SCOPE = dict(project="sample", environment="dev", partition="aws", account_id="000000000000", region="ca-central-1")
+IG_NOW = datetime(2026, 12, 1, 12, 10, tzinfo=timezone.utc)
+IG_COMMIT = "a" * 40
+IG_LINEAGE = "00000000-0000-0000-0000-000000000000"
+IG_OTHER_LINEAGE = "11111111-1111-1111-1111-111111111111"
+IG_GATES = ("B-01", "B-02", "B-03", "B-04", "B-05", "B-06", "B-07", "V-01", "V-02")
+IG_TEARDOWN = "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+IG_SCOPE_BINDING = "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION"
+IG_INVENTORY_ONLY = ("artifactory", "cost-guardrails", "external-services", "storage", "technology-selection",
+                     "vault-config")
+IG_LEGACY_ROOTS = ("tfstate", "network", "platform", "api", "serverless-api", "registry", "developer-access")
+IG_INT00_BLOB = "dbb46086b6023eb4224d812080791d55cdc5b323"
+IG_REQUEST = {  # route -> (refusal for a wrong consumer phase, blocked reason when every input is None)
+    "DEPENDENT": ("dependency-request", "dependency-context-missing"),
+    "STORAGE": ("storage-request", "storage-observation-missing"),
+    "SECURITY": ("security-request", "security-observation-missing"),
+    "DELIVERY": ("delivery-request", "delivery-observation-missing"),
+    "EGRESS_VAULT": ("egress-vault-request", "egress-vault-observation-missing"),
+}
+IG_ROUTES = {
+    'LEGACY_BIND': (  # 90
+        'E001', 'E002', 'E003', 'E004', 'E005', 'E006', 'E007', 'E008', 'E009', 'E010',
+        'E011', 'E012', 'E013', 'E014', 'E015', 'E016', 'E017', 'E018', 'E019', 'E020',
+        'E021', 'E022', 'E023', 'E024', 'E025', 'E026', 'E027', 'E028', 'E029', 'E030',
+        'E031', 'E032', 'E033', 'E034', 'E035', 'E036', 'E037', 'E038', 'E039', 'E040',
+        'E041', 'E042', 'E043', 'E044', 'E045', 'E046', 'E047', 'E048', 'E049', 'E050',
+        'E051', 'E052', 'E053', 'E054', 'E055', 'E056', 'E057', 'E058', 'E059', 'E060',
+        'E061', 'E062', 'E063', 'E064', 'E066', 'E068', 'E069', 'E070', 'E071', 'E072',
+        'E073', 'E074', 'E075', 'E076', 'E077', 'E078', 'E079', 'E080', 'E081', 'E082',
+        'E083', 'E084', 'E085', 'E086', 'E087', 'E088', 'E089', 'E090', 'E091', 'E092',
+    ),
+    'DEPENDENT': (  # 23
+        'E065', 'E067', 'E120', 'E121', 'E122', 'E123', 'E124', 'E125', 'E126', 'E127',
+        'E128', 'E129', 'E130', 'E131', 'E132', 'E133', 'E134', 'E135', 'E136', 'E137',
+        'E138', 'E139', 'E140',
+    ),
+    'SELECTION': (  # 14
+        'E093', 'E094', 'E095', 'E096', 'E097', 'E098', 'E099', 'E100', 'E101', 'E102',
+        'E103', 'E104', 'E105', 'E106',
+    ),
+    'STORAGE': (  # 5
+        'E107', 'E108', 'E109', 'E110', 'E111',
+    ),
+    'DELIVERY': (  # 4
+        'E114', 'E115', 'E116', 'E117',
+    ),
+    'SECURITY': (  # 2
+        'E112', 'E113',
+    ),
+    'EGRESS_VAULT': (  # 2
+        'E118', 'E119',
+    ),
+}
+IG_NON_LEGACY_CONSUMERS = {  # 50 copied constants (dependencies.json at 6196d7c)
+    'E065': 'observability:signals', 'E067': 'ops-automation:dispatch', 'E093': 'artifactory:selection-bound',
+    'E094': 'data-streaming:selection-bound', 'E095': 'data-warehouse:selection-bound', 'E096': 'database:selection-bound',
+    'E097': 'external-services:selection-bound', 'E098': 'network-protection:selection-bound', 'E099': 'network:selection-bound',
+    'E100': 'observability:selection-bound', 'E101': 'ops-automation:selection-bound', 'E102': 'platform-addons:selection-bound',
+    'E103': 'platform:selection-bound', 'E104': 'registry:selection-bound', 'E105': 'security-baseline:selection-bound',
+    'E106': 'vault-config:selection-bound', 'E107': 'security-baseline:storage-bound', 'E108': 'security-baseline:storage-bound',
+    'E109': 'backup:storage-bound', 'E110': 'data-streaming:storage-bound', 'E111': 'data-warehouse:storage-bound',
+    'E112': 'external-services:audit-bound', 'E113': 'external-services:lake-bound', 'E114': 'observability:splunk-destination-bound',
+    'E115': 'observability:log-failure-bound', 'E116': 'external-services:metrics-failure-bound', 'E117': 'observability:pagerduty-destination-bound',
+    'E118': 'observability:egress-bound', 'E119': 'platform-addons:vault-bound', 'E120': 'api:waf-bound',
+    'E121': 'database:resource', 'E122': 'data-streaming:base', 'E123': 'data-warehouse:base',
+    'E124': 'data-warehouse:base', 'E125': 'database:compute-bound', 'E126': 'data-streaming:compute-bound',
+    'E127': 'data-warehouse:compute-bound', 'E128': 'platform:database-egress-bound', 'E129': 'platform:streaming-egress-bound',
+    'E130': 'platform:warehouse-egress-bound', 'E131': 'platform:search-egress-bound', 'E132': 'api:waf-bound',
+    'E133': 'api:backend-ready', 'E134': 'storage:base', 'E135': 'platform-addons:jfrog-app-bound',
+    'E136': 'observability:base', 'E137': 'observability:base', 'E138': 'observability:base',
+    'E139': 'ops-automation:dispatch', 'E140': 'observability:base',
+}
+IG_PURE_PHASES = {  # 29 consumer phases whose incoming edges are all legacy _bind edges (70 edges)
+    'access:base': ('E081',),
+    'api:base': ('E019', 'E020', 'E076'),
+    'backup:association': ('E062', 'E063'),
+    'backup:vault': ('E037', 'E038', 'E088'),
+    'data-streaming:delivery': ('E068', 'E069'),
+    'data-warehouse:dag': ('E071', 'E072', 'E073'),
+    'data-warehouse:mwaa-ready': ('E070',),
+    'database:protected': ('E061', 'E064'),
+    'developer-access:base': ('E010', 'E079'),
+    'ec2-service:base': ('E012', 'E045', 'E046', 'E092'),
+    'edge:base': ('E029', 'E030', 'E084'),
+    'edge:origin-ready': ('E052', 'E053', 'E054'),
+    'kms:base': ('E080',),
+    'network-protection:dns': ('E001', 'E083'),
+    'network-protection:firewall': ('E002', 'E003', 'E027', 'E028'),
+    'network-protection:ready': ('E004',),
+    'network:base': ('E015', 'E016', 'E074'),
+    'network:protected-routes': ('E005', 'E006'),
+    'network:ready': ('E007', 'E008'),
+    'ops-automation:base': ('E035', 'E036', 'E087'),
+    'platform-addons:argo-ready': ('E058',),
+    'platform-addons:prerequisites': ('E043', 'E044', 'E055', 'E056', 'E091'),
+    'platform-addons:protected-bootstrap': ('E057',),
+    'platform-addons:workloads': ('E059', 'E060'),
+    'platform:base': ('E009', 'E017', 'E018', 'E075'),
+    'registry:base': ('E023', 'E024', 'E078'),
+    'security-baseline:base': ('E025', 'E026', 'E082'),
+    'security-baseline:certificate-ready': ('E047',),
+    'serverless-api:base': ('E021', 'E022', 'E077'),
+}
+IG_PHASES = (  # 79
+    'access:base', 'api:backend-ready', 'api:base', 'api:waf-bound',
+    'artifactory:repositories-ready', 'artifactory:selection-bound', 'backup:association', 'backup:storage-bound',
+    'backup:vault', 'data-streaming:base', 'data-streaming:compute-bound', 'data-streaming:delivery',
+    'data-streaming:selection-bound', 'data-streaming:storage-bound', 'data-warehouse:base', 'data-warehouse:compute-bound',
+    'data-warehouse:dag', 'data-warehouse:mwaa-ready', 'data-warehouse:selection-bound', 'data-warehouse:storage-bound',
+    'database:compute-bound', 'database:protected', 'database:resource', 'database:selection-bound',
+    'developer-access:base', 'ec2-service:base', 'edge:base', 'edge:origin-ready',
+    'external-services:audit-bound', 'external-services:configured', 'external-services:lake-bound', 'external-services:metrics-failure-bound',
+    'external-services:selection-bound', 'kms:base', 'network-protection:dns', 'network-protection:firewall',
+    'network-protection:ready', 'network-protection:selection-bound', 'network:base', 'network:protected-routes',
+    'network:ready', 'network:selection-bound', 'observability:base', 'observability:egress-bound',
+    'observability:log-failure-bound', 'observability:pagerduty-destination-bound', 'observability:selection-bound', 'observability:signals',
+    'observability:splunk-destination-bound', 'ops-automation:base', 'ops-automation:dispatch', 'ops-automation:selection-bound',
+    'platform-addons:argo-ready', 'platform-addons:jfrog-app-bound', 'platform-addons:prerequisites', 'platform-addons:protected-bootstrap',
+    'platform-addons:selection-bound', 'platform-addons:vault-bound', 'platform-addons:workloads', 'platform:base',
+    'platform:database-egress-bound', 'platform:search-egress-bound', 'platform:selection-bound', 'platform:streaming-egress-bound',
+    'platform:warehouse-egress-bound', 'registry:base', 'registry:selection-bound', 'security-baseline:audit-ready',
+    'security-baseline:base', 'security-baseline:certificate-ready', 'security-baseline:lake-ready', 'security-baseline:selection-bound',
+    'security-baseline:storage-bound', 'serverless-api:base', 'storage:base', 'technology-selection:resolved',
+    'tfstate:bootstrap', 'vault-config:configured', 'vault-config:selection-bound',
+)
+IG_ADDED_PHASES = (  # 42 = IG_PHASES minus the 37 phases of directories.json
+    'api:waf-bound', 'artifactory:repositories-ready', 'artifactory:selection-bound', 'backup:storage-bound',
+    'data-streaming:compute-bound', 'data-streaming:selection-bound', 'data-streaming:storage-bound', 'data-warehouse:compute-bound',
+    'data-warehouse:selection-bound', 'data-warehouse:storage-bound', 'database:compute-bound', 'database:selection-bound',
+    'external-services:audit-bound', 'external-services:configured', 'external-services:lake-bound', 'external-services:metrics-failure-bound',
+    'external-services:selection-bound', 'network-protection:selection-bound', 'network:selection-bound', 'observability:egress-bound',
+    'observability:log-failure-bound', 'observability:pagerduty-destination-bound', 'observability:selection-bound', 'observability:splunk-destination-bound',
+    'ops-automation:selection-bound', 'platform-addons:jfrog-app-bound', 'platform-addons:selection-bound', 'platform-addons:vault-bound',
+    'platform:database-egress-bound', 'platform:search-egress-bound', 'platform:selection-bound', 'platform:streaming-egress-bound',
+    'platform:warehouse-egress-bound', 'registry:selection-bound', 'security-baseline:audit-ready', 'security-baseline:lake-ready',
+    'security-baseline:selection-bound', 'security-baseline:storage-bound', 'storage:base', 'technology-selection:resolved',
+    'vault-config:configured', 'vault-config:selection-bound',
+)
+IG_ROOT_TWO_CYCLES = frozenset({  # 8 root pairs with edges both ways (phase graph stays acyclic)
+    ('api', 'edge'), ('backup', 'database'), ('data-streaming', 'data-warehouse'),
+    ('data-streaming', 'platform'), ('data-warehouse', 'platform'), ('database', 'platform'),
+    ('network', 'network-protection'), ('observability', 'ops-automation'),
+})
+IG_SHARED_PREDICATES = {'api_eks_backend': 2, 'backup_database': 2, 'vpc_data_streaming': 2, 'vpc_data_warehouse': 3}
+IG_PAYLOADS = {  # 31 schema-valid synthetic payloads (DEV scope account 000000000000); inputs, not expectations
+    'api-ref':
+        {'rest_api_id': 'a1b2c3d4e5', 'stage_name': 'dev'},
+    'argo-readiness':
+        {'capability_arn': 'arn:aws:eks:ca-central-1:000000000000:capability/sample-dev-eks/argocd/unit',
+         'capability_generation': 1,
+         'capability_type': 'ARGOCD',
+         'evidence_refs': ['EV-INT-ARGO'],
+         'namespace': 'argocd',
+         'projects': ['sample-dev'],
+         'reader_id': 'unit-argo-reader'},
+    'artifact-ref':
+        {'inventory_sha256': '1111111111111111111111111111111111111111111111111111111111111111',
+         'repositories': {'argocd': {'repository_arn': 'arn:aws:ecr:ca-central-1:000000000000:repository/sample/argocd',
+                                     'repository_url': '000000000000.dkr.ecr.ca-central-1.amazonaws.com/sample/argocd'}}},
+    'backend-ref':
+        {'bucket_name': 'sample-dev-tfstate',
+         'expected_bucket_owner': '000000000000',
+         'key': 'sample/dev/ca-central-1/network/terraform.tfstate',
+         'region': 'ca-central-1',
+         'use_lockfile': True},
+    'backup-coverage':
+        {'plan_id': 'sample-dev-plan', 'selection_id': 'sample-dev-selection', 'state': 'COVERED'},
+    'backup-target-ref':
+        {'backup_mode': 'native', 'resource_arn': 'arn:aws:rds:ca-central-1:000000000000:db:sample-db'},
+    'bootstrap-input':
+        {'bundle_sha256': '2222222222222222222222222222222222222222222222222222222222222222',
+         'cluster_arn': 'arn:aws:eks:ca-central-1:000000000000:cluster/sample-dev-eks',
+         'inventory_sha256': '3333333333333333333333333333333333333333333333333333333333333333'},
+    'bootstrap-readiness':
+        {'evidence_refs': ['EV-INT-BOOT'], 'state': 'READY'},
+    'certificate-ref':
+        {'certificate_arn': 'arn:aws:acm:ca-central-1:000000000000:certificate/11111111-2222-4333-8444-555555555555',
+         'certificate_parameter_name': '/sample/dev/ca-central-1/pki/backend-client-certificate-arn',
+         'parameter_version': 1,
+         'state': 'READY'},
+    'data-route-ref':
+        {'catalog_sha256': '4444444444444444444444444444444444444444444444444444444444444444',
+         'route_ids': ['stream_to_warehouse']},
+    'data-sink-ref':
+        {'bucket_arn': 'arn:aws:s3:::sample-dev-stream-sink',
+         'copy_role_arn': 'arn:aws:iam::000000000000:role/sample-dev-copy',
+         'prefix': 'stream/'},
+    'database-ref':
+        {'db_identifier': 'sample-db',
+         'endpoint': 'example.rds.amazonaws.com',
+         'engine': 'rds_postgres',
+         'master_secret_arn': 'arn:aws:secretsmanager:ca-central-1:000000000000:secret:sample',
+         'port': 5432},
+    'dbt-execution-ref':
+        {'image_digest': 'sha256:5555555555555555555555555555555555555555555555555555555555555555',
+         'namespace': 'data-dbt',
+         'role_arn': 'arn:aws:iam::000000000000:role/sample-dev-dbt',
+         'service_account': 'dbt-runner'},
+    'dns-policy-ref':
+        {'association_mode': 'ENFORCE', 'rule_group_ids': ['rslvr-frg-0123456789abcdef0']},
+    'edge-ref':
+        {'distribution_arn': 'arn:aws:cloudfront::000000000000:distribution/E1ABCDEFGH2',
+         'distribution_id': 'E1ABCDEFGH2'},
+    'explicit-serverless-ref':
+        {'lambda_function_arn': 'arn:aws:lambda:ca-central-1:000000000000:function:sample-dev-api',
+         'lambda_function_name': 'sample-dev-api'},
+    'firewall-readiness':
+        {'firewall_arn': 'arn:aws:network-firewall:ca-central-1:000000000000:firewall/sample-dev-nfw',
+         'logging_ready': True,
+         'policy_sha256': '6666666666666666666666666666666666666666666666666666666666666666',
+         'ready_az_ids': ['cac1-az1']},
+    'firewall-ref':
+        {'endpoint_ids_by_az_id': {'cac1-az1': 'vpce-0123456789abcdef0'},
+         'firewall_arn': 'arn:aws:network-firewall:ca-central-1:000000000000:firewall/sample-dev-nfw',
+         'policy_arn': 'arn:aws:network-firewall:ca-central-1:000000000000:firewall-policy/sample-dev-policy',
+         'subnet_ids_by_az_id': {'cac1-az1': 'subnet-0123456789abcdef0'}},
+    'identity-ref':
+        {'permission_boundary_arn': 'arn:aws:iam::000000000000:policy/sample-dev-boundary',
+         'roles': {'consumer': 'arn:aws:iam::000000000000:role/sample-dev-consumer'}},
+    'key-ref':
+        {'keys': {'data': {'alias_name': 'alias/sample-dev-data',
+                           'key_arn': 'arn:aws:kms:ca-central-1:000000000000:key/11111111-2222-4333-8444-555555555555'}}},
+    'mwaa-ref':
+        {'dag_bucket_arn': 'arn:aws:s3:::sample-dev-dags',
+         'environment_arn': 'arn:aws:airflow:ca-central-1:000000000000:environment/sample-dev-mwaa',
+         'execution_role_arn': 'arn:aws:iam::000000000000:role/sample-dev-mwaa'},
+    'network-v1':
+        {'endpoint_ids': {},
+         'interface_version': 1,
+         'internet_gateway_id': None,
+         'nat_eips_by_az': {},
+         'nat_gateway_ids_by_az': {},
+         'private_route_table_id': None,
+         'private_route_table_ids_by_az': {},
+         'private_route_table_ids_by_subnet': {},
+         'private_subnet_ids': {'a': 'subnet-0123456789abcdef0'},
+         'public_route_table_id': None,
+         'public_subnet_ids': {'a': 'subnet-0123456789abcdef1'},
+         'routing_mode': 'per_az',
+         'scope': {'account_id': '000000000000', 'environment': 'dev', 'partition': 'aws', 'region': 'ca-central-1'},
+         'subnet_azs': {},
+         'vpc_cidr': '10.20.0.0/16',
+         'vpc_id': 'vpc-0123456789abcdef0'},
+    'network-v2':
+        {'endpoint_ids': {'gateway': {'s3': 'vpce-0123456789abcdef1'}, 'interface': {}},
+         'interface_version': 2,
+         'internet_gateway_id': 'igw-0123456789abcdef0',
+         'nat_eips_by_az': {},
+         'nat_gateway_ids_by_az': {'ca-central-1a': 'nat-0123456789abcdef0'},
+         'private_route_table_id': None,
+         'private_route_table_ids_by_az': {'ca-central-1a': 'rtb-0123456789abcdef0'},
+         'private_route_table_ids_by_subnet': {'a': 'rtb-0123456789abcdef0'},
+         'private_subnet_ids': {'a': 'subnet-0123456789abcdef0'},
+         'public_route_table_id': 'rtb-0123456789abcdef1',
+         'public_subnet_ids': {'a': 'subnet-0123456789abcdef1'},
+         'routing_mode': 'per_az',
+         'scope': {'account_id': '000000000000',
+                   'environment': 'dev',
+                   'partition': 'aws',
+                   'project': 'sample',
+                   'region': 'ca-central-1'},
+         'subnet_az_ids': {'private': {'a': 'cac1-az1'}, 'public': {'a': 'cac1-az1'}},
+         'subnet_azs': {'private': {'a': 'ca-central-1a'}, 'public': {'a': 'ca-central-1a'}},
+         'vpc_cidr': '10.20.0.0/16',
+         'vpc_id': 'vpc-0123456789abcdef0'},
+    'operations-ref':
+        {'event_bus_arn': 'arn:aws:events:ca-central-1:000000000000:event-bus/sample-dev-ops',
+         'state_machine_arns': ['arn:aws:states:ca-central-1:000000000000:stateMachine:sample-dev-readback'],
+         'tables': {'ops-findings': 'arn:aws:dynamodb:ca-central-1:000000000000:table/sample-dev-ops-findings'}},
+    'pki-ref':
+        {'certificate_parameter_name': '/sample/dev/ca-central-1/pki/backend-client-certificate-arn',
+         'root_ca_arn': 'arn:aws:acm-pca:ca-central-1:000000000000:certificate-authority/11111111-2222-4333-8444-555555555551',
+         'subordinate_ca_arn': 'arn:aws:acm-pca:ca-central-1:000000000000:certificate-authority/11111111-2222-4333-8444-555555555552'},
+    'platform-ref':
+        {'cluster_arn': 'arn:aws:eks:ca-central-1:000000000000:cluster/sample-dev-eks',
+         'cluster_name': 'sample-dev-eks',
+         'oidc_provider_arn': 'arn:aws:iam::000000000000:oidc-provider/oidc.eks.ca-central-1.amazonaws.com/id/UNIT',
+         'private_ingress': {}},
+    'protected-bootstrap-evidence':
+        {'admission_policies': ['sample-dev-admission'],
+         'bindings': ['sample-dev-binding'],
+         'evidence_refs': ['EV-INT-PBE'],
+         'rbac_sha256': '7777777777777777777777777777777777777777777777777777777777777777'},
+    'route-readiness':
+        {'activation_phase': 'VERIFIED',
+         'direct_nat_route_present': False,
+         'protected_route_table_ids_by_az_id': {'cac1-az1': 'rtb-0123456789abcdef0'}},
+    'stream-ref':
+        {'msk_cluster_arn': 'arn:aws:kafka:ca-central-1:000000000000:cluster/sample-dev-msk/11111111-2222-4333-8444-555555555555-1',
+         'topics': ['events']},
+    'vault-ref':
+        {'vault_arn': 'arn:aws:backup:ca-central-1:000000000000:backup-vault:sample-dev-vault',
+         'vault_lock_mode': 'governance'},
+    'warehouse-ref':
+        {'namespace_arn': 'arn:aws:redshift-serverless:ca-central-1:000000000000:namespace/11111111-2222-4333-8444-555555555555',
+         'workgroup_arn': 'arn:aws:redshift-serverless:ca-central-1:000000000000:workgroup/11111111-2222-4333-8444-555555555556',
+         'workgroup_name': 'sample-dev-wg'},
+}
+
+
+def IG_envelope(eid, payload=None):
+    interface, version, producer, consumer = LF_LEGACY_LEDGER[eid][:4]
+    payload = deepcopy(IG_PAYLOADS[interface] if payload is None else payload)
+    root = producer.split(":", 1)[0]
+    return dict(schema_version=2, interface_id=interface, interface_version=version,
+                producer={"root": root, "phase": producer},
+                consumer={"root": consumer.split(":", 1)[0], "phase": consumer},
+                deployment_scope=dict(IG_SCOPE), resource_scope=dict(IG_SCOPE), source_commit=IG_COMMIT,
+                payload_sha256=_canon(payload),
+                state_identity=dict(root=root, backend_kind="LOCAL", state_key=root + "/terraform.tfstate",
+                                    lineage=IG_LINEAGE),
+                issued_at="2026-12-01T12:00:00Z", expires_at="2026-12-01T12:20:00Z",
+                approval_ref="AP-INT-" + eid, evidence_refs=["EV-INT-" + eid],
+                readiness={"state": "READY", "open_gates": []}, evidence_class="OFFLINE", payload=payload)
+
+
+def IG_subject(envelope):
+    return {key: deepcopy(envelope[key])
+            for key in ("interface_id", "producer", "consumer", "source_commit", "payload_sha256")}
+
+
+def IG_context(envelopes):
+    approvals, evidence, states = {}, {}, {}
+    for eid in sorted(envelopes):
+        envelope = envelopes[eid]
+        valid = {"subject": IG_subject(envelope), "scope": dict(IG_SCOPE), "expires_at": "2026-12-01T12:20:00Z"}
+        approvals[envelope["approval_ref"]] = dict(deepcopy(valid), status="APPROVED")
+        evidence[envelope["evidence_refs"][0]] = dict(deepcopy(valid), status="VERIFIED", sha256="b" * 64,
+                                                      **{"class": "OFFLINE"})
+        states[envelope["state_identity"]["root"]] = deepcopy(envelope["state_identity"])
+    return dict(context_id="TC-INT-GRAPH", source="GIT_OBJECT_READBACK", retrieved_at="2026-12-01T12:05:00Z",
+                now="2026-12-01T12:06:00Z", approvals=approvals, evidence_catalog=evidence,
+                gate_status={gate: "CLOSED" for gate in IG_GATES}, state_registry=states,
+                reviewed_commits=[IG_COMMIT], catalog_anchors=deepcopy(CATALOG_ANCHORS12))
+
+
+def IG_raw(context):
+    raw = json.dumps(dict(context, context_sha256=_canon(context)), sort_keys=True).encode("utf-8")
+    return raw, _sha(raw)
+
+
+def IG_ready(eid):
+    return {"status": "READY_OFFLINE", "edge": eid, "payload": deepcopy(IG_PAYLOADS[LF_LEGACY_LEDGER[eid][0]])}
+
+
+def IG_call(eid, envelope, context, *, consumer=None, predicate="auto", scope=None):
+    raw, raw_sha = IG_raw(context)
+    if predicate == "auto":
+        predicate = True if LF_LEGACY_LEDGER[eid][4] else None
+    return lambda: bind_edge(eid, envelope, consumer_phase=LF_LEGACY_LEDGER[eid][3] if consumer is None else consumer,
+                             expected_scope=dict(IG_SCOPE) if scope is None else scope, context_bytes=raw,
+                             context_digest=raw_sha, predicate_value=predicate, now=IG_NOW)
+
+
+def IG_json(relative):
+    return json.loads((IG_REPO / relative).read_text(encoding="utf-8"))
+
+
+def IG_order(edges):
+    """Kahn order of the phase graph; returns None when a cycle remains (property check, not an expectation)."""
+    successors, indegree = {}, {}
+    for row in edges.values():
+        successors.setdefault(row["producer"], set()).add(row["consumer"])
+        indegree.setdefault(row["producer"], 0)
+        indegree[row["consumer"]] = indegree.get(row["consumer"], 0) + 1
+    ready, order = sorted(p for p, n in indegree.items() if n == 0), []
+    while ready:
+        phase = ready.pop(0)
+        order.append(phase)
+        for nxt in sorted(successors.get(phase, ())):
+            indegree[nxt] -= 1
+            if indegree[nxt] == 0:
+                ready.append(nxt)
+        ready.sort()
+    return order if len(order) == len(indegree) else None
+
+
+class BinderGraphIntegrationCases(_Legacy, unittest.TestCase):
+    """Batch 12B graph integration through the public binder entry points (bind_edge, bind_root).
+
+    Implemented: INT-G15 (whole graph: 140 edges, 79 phases, acyclic, predicates, constant edge contract),
+    INT-RT (route partition 90/23/14/5/4/2/2, 113-key register, request-shape refusals of the 50 dedicated
+    edges, unknown edge), DEP-17 full traversal of the 90 legacy _bind edges (positive READY_OFFLINE and
+    single mutations), DEP-17 teardown (constant teardown_rule and a reverse order that retires every consumer
+    before its producer), INT-R (29 legacy-only consumer phases through bind_root, edge independence),
+    INT-X (historic 20 roots / 37 phases kept separate from the current 26 roots / 79 phases; INT-00 bytes),
+    INT-I13 (Splunk ES / Sumo CSE / Datadog SIEM stay SECURITY_LAKE_VENDOR_ROUTE_PENDING; Elastic needs lake-bound).
+    Held / not implemented (decided, Batch 12B RC1): a teardown evaluator does not exist in Source (PC-1), so
+    no test asserts retention-before-retire behaviour; positives of the 50 dedicated edges stay with the 12A
+    cases DEP-01..DEP-20, PRF-01..04, HX-01..08 (no duplicate); 12A holds (B:4092, B:4593-4594, E073 route,
+    DEP-04 normal route, DEP-20 p1) are unchanged; native SIEM positives NAT-SPL/SUM/DD have no Source route
+    (PC-7) and vendor transport positives stay with the verification phase.
+    Tests: NOT EXECUTED (written without running; Runtime NOT VERIFIED; Activation BLOCKED)."""
+
+    def test_int_graph_inventory(self):
+        """INT-G15: the current graph as one inventory (copied literals, no expectation from catalog())."""
+        edges = catalog()[0]
+        dependencies = IG_json("infra/catalog/dependencies.json")
+        contracts = IG_json("infra/catalog/interfaces/contracts.json")
+        with self.subTest(case_id="INT-G15.edge_ids"):
+            self.assertEqual(set(edges), {"E%03d" % i for i in range(1, 141)})
+            self.assertEqual(len(dependencies["phase_edges"]), 140)
+        phases = sorted({row[role] for row in edges.values() for role in ("producer", "consumer")})
+        with self.subTest(case_id="INT-G15.phases"):
+            self.assertEqual(tuple(phases), IG_PHASES)
+            schema = contracts["interface_envelope_v2_schema"]["properties"]
+            for role in ("producer", "consumer"):
+                self.assertEqual(set(schema[role]["properties"]["phase"]["enum"]), set(IG_PHASES))
+        with self.subTest(case_id="INT-G15.acyclic"):
+            self.assertIsNotNone(IG_order(edges))
+            self.assertEqual([eid for eid, row in edges.items() if row["producer"] == row["consumer"]], [])
+        with self.subTest(case_id="INT-G15.root_two_cycles"):
+            pairs = {(row["producer"].split(":")[0], row["consumer"].split(":")[0]) for row in edges.values()}
+            self.assertEqual({(a, b) for a, b in pairs if a < b and (b, a) in pairs}, set(IG_ROOT_TWO_CYCLES))
+        with self.subTest(case_id="INT-G15.predicates"):
+            used = {}
+            for row in edges.values():
+                if row["required_when"] is not None:
+                    used[row["required_when"]] = used.get(row["required_when"], 0) + 1
+            self.assertEqual(len(dependencies["predicates"]), 71)
+            self.assertEqual(set(used), set(dependencies["predicates"]))
+            self.assertEqual({k: v for k, v in used.items() if v > 1}, IG_SHARED_PREDICATES)
+        for eid in sorted(edges):
+            with self.subTest(case_id="INT-G15.edge_contract", edge=eid):
+                row = edges[eid]
+                self.assertEqual((row["graph"], row["on_missing"], row["readiness"], row["scope_binding"]),
+                                 ("deploy", "BLOCK", "VERIFIED_FOR_EXECUTION_CLASS", IG_SCOPE_BINDING))
+
+    def test_dep_17_teardown(self):
+        """DEP-17 teardown: constant rule on all 140 edges and a reverse order retiring consumers first.
+
+        Retention-before-retire behaviour has no evaluator in Source (PC-1, held); only the static contract and
+        the existence of a reverse order are asserted."""
+        edges = catalog()[0]
+        for eid in sorted(edges):
+            with self.subTest(case_id="DEP-17.teardown_rule", edge=eid):
+                self.assertEqual(edges[eid]["teardown_rule"], IG_TEARDOWN)
+        order = IG_order(edges)
+        self.assertIsNotNone(order)
+        retire = {phase: index for index, phase in enumerate(reversed(order))}
+        for eid in sorted(edges):
+            with self.subTest(case_id="DEP-17.teardown_order", edge=eid):
+                self.assertLess(retire[edges[eid]["consumer"]], retire[edges[eid]["producer"]])
+
+    def test_int_route_partition(self):
+        """INT-RT: every edge has exactly one binder route; dedicated routes refuse a wrong request shape."""
+        routes = {
+            "LEGACY_BIND": set(B.LEGACY_SOURCE_REGISTER) - set(B._NOTIFICATION_ROWS),
+            "DEPENDENT": set(B.DEPENDENT_SOURCE_EDGES) | set(B._NOTIFICATION_ROWS),
+            "SELECTION": set(B.SELECTION_EDGES), "STORAGE": set(B.STORAGE_EDGES),
+            "DELIVERY": set(B.DELIVERY_EDGES), "SECURITY": set(B.SECURITY_EDGES),
+            "EGRESS_VAULT": set(B.EGRESS_VAULT_EDGES),
+        }
+        with self.subTest(case_id="INT-RT.partition"):
+            self.assertEqual({k: sorted(v) for k, v in routes.items()},
+                             {k: sorted(v) for k, v in IG_ROUTES.items()})
+            self.assertEqual(sum(len(v) for v in IG_ROUTES.values()), 140)
+            self.assertEqual(set().union(*map(set, IG_ROUTES.values())), {"E%03d" % i for i in range(1, 141)})
+        with self.subTest(case_id="INT-RT.register"):
+            register = IG_json("infra/catalog/interfaces/contracts.json")["source_binding_register"]
+            self.assertEqual(set(register), {"E%03d" % i for i in range(1, 141)} - {"E%03d" % i for i in range(93, 120)})
+            self.assertEqual(len(register), 113)
+        for eid in ("E000", "E141", "e001", "E01"):
+            with self.subTest(case_id="INT-RT.unknown_edge", edge=eid):
+                _refused(self, "unknown-edge", lambda: bind_edge(eid, None, consumer_phase="network:base",
+                         expected_scope=dict(IG_SCOPE), context_bytes=None, context_digest=None, now=IG_NOW))
+        for route, (wrong, missing) in sorted(IG_REQUEST.items()):
+            for eid in IG_ROUTES[route]:
+                consumer = IG_NON_LEGACY_CONSUMERS[eid]
+                common = dict(expected_scope=dict(IG_SCOPE), context_bytes=None, context_digest=None, now=IG_NOW)
+                with self.subTest(case_id="INT-RT.wrong_consumer", edge=eid):
+                    _refused(self, wrong, lambda: bind_edge(eid, None, consumer_phase="tfstate:bootstrap", **common))
+                with self.subTest(case_id="INT-RT.inputs_missing", edge=eid):
+                    self.assertEqual(bind_edge(eid, None, consumer_phase=consumer, **common),
+                                     {"status": "BLOCKED", "activation_permitted": False, "reason": missing})
+                if route == "DEPENDENT":
+                    with self.subTest(case_id="INT-RT.unexpected_dependency_argument", edge=eid):
+                        _refused(self, "unexpected-dependency-argument", lambda: bind_edge(
+                            eid, None, consumer_phase=consumer, security_observation={}, **common))
+                else:
+                    with self.subTest(case_id="INT-RT.unexpected_predicate", edge=eid):
+                        _refused(self, wrong, lambda: bind_edge(eid, None, consumer_phase=consumer,
+                                                                predicate_value=True, **common))
+        for eid in IG_ROUTES["SELECTION"]:
+            consumer = IG_NON_LEGACY_CONSUMERS[eid]
+            common = dict(consumer_phase=consumer, expected_scope=dict(IG_SCOPE), now=IG_NOW)
+            with self.subTest(case_id="INT-RT.selection_predicate", edge=eid):
+                _refused(self, "unexpected-predicate", lambda: bind_edge(
+                    eid, None, context_bytes=None, context_digest=None, predicate_value=True, **common))
+            with self.subTest(case_id="INT-RT.selection_envelope_missing", edge=eid):
+                self.assertEqual(bind_edge(eid, None, context_bytes=None, context_digest=None, **common),
+                                 {"status": "BLOCKED", "reason": "envelope-missing"})
+            with self.subTest(case_id="INT-RT.selection_context_missing", edge=eid):
+                self.assertEqual(bind_edge(eid, b"{}", context_bytes=None, context_digest=None, **common),
+                                 {"status": "BLOCKED", "reason": "independent-context-missing"})
+            with self.subTest(case_id="INT-RT.selection_snapshot_missing", edge=eid):
+                self.assertEqual(bind_edge(eid, b"{}", context_bytes=b"{}", context_digest="0" * 64, **common),
+                                 {"status": "BLOCKED", "reason": "producer-output-missing"})
+
+    def test_dep_17_traversal(self):
+        """DEP-17 full traversal of the 90 legacy _bind edges: READY_OFFLINE, then one mutation at a time."""
+        for eid in IG_ROUTES["LEGACY_BIND"]:
+            producer, predicate, gates = LF_LEGACY_LEDGER[eid][2], LF_LEGACY_LEDGER[eid][4], LF_LEGACY_LEDGER[eid][5]
+            root = producer.split(":", 1)[0]
+
+            def world():
+                envelope = IG_envelope(eid)
+                return envelope, IG_context({eid: envelope})
+
+            envelope, context = world()
+            with self.subTest(case_id="DEP-17.traverse.ready", edge=eid):
+                self.assertEqual(_unchanged(self, IG_call(eid, envelope, context), envelope, context), IG_ready(eid))
+            envelope, context = world()
+            with self.subTest(case_id="DEP-17.traverse.wrong_consumer", edge=eid):
+                _refused(self, "wrong-consumer-phase", IG_call(eid, envelope, context, consumer="tfstate:bootstrap"),
+                         envelope, context)
+            envelope, context = world()
+            envelope["producer"] = deepcopy(envelope["consumer"])
+            with self.subTest(case_id="DEP-17.traverse.wrong_producer", edge=eid):
+                _refused(self, "wrong-producer", IG_call(eid, envelope, context), envelope, context)
+            envelope, context = world()
+            with self.subTest(case_id="DEP-17.traverse.scope", edge=eid):
+                _refused(self, "scope-mismatch", IG_call(eid, envelope, context,
+                         scope=dict(IG_SCOPE, account_id="111111111111")), envelope, context)
+            envelope, context = world()
+            context["gate_status"][gates[0]] = "OPEN"
+            with self.subTest(case_id="DEP-17.traverse.gate_open", edge=eid):
+                self.assertEqual(_unchanged(self, IG_call(eid, envelope, context), envelope, context),
+                                 {"status": "BLOCKED", "reason": "readiness", "gates": [gates[0]]})
+            envelope, context = world()
+            context["state_registry"][root]["lineage"] = IG_OTHER_LINEAGE
+            with self.subTest(case_id="DEP-17.traverse.state_changed", edge=eid):
+                _refused(self, "state-identity-changed", IG_call(eid, envelope, context), envelope, context)
+            envelope, context = world()
+            del context["state_registry"][root]
+            with self.subTest(case_id="DEP-17.traverse.state_missing", edge=eid):
+                self.assertEqual(_unchanged(self, IG_call(eid, envelope, context), envelope, context),
+                                 {"status": "BLOCKED", "reason": "state-identity-missing"})
+            envelope, context = world()
+            envelope["payload_sha256"] = "0" * 64
+            with self.subTest(case_id="DEP-17.traverse.payload_digest", edge=eid):
+                _refused(self, "payload-digest", IG_call(eid, envelope, context), envelope, context)
+            envelope, context = world()
+            context["approvals"]["AP-INT-" + eid]["subject"]["payload_sha256"] = "0" * 64
+            with self.subTest(case_id="DEP-17.traverse.approval_subject", edge=eid):
+                _refused(self, "approval-scope-or-freshness", IG_call(eid, envelope, context), envelope, context)
+            envelope, context = world()
+            del context["approvals"]["AP-INT-" + eid]
+            with self.subTest(case_id="DEP-17.traverse.approval_missing", edge=eid):
+                self.assertEqual(_unchanged(self, IG_call(eid, envelope, context), envelope, context),
+                                 {"status": "BLOCKED", "reason": "approval-or-evidence-missing"})
+            envelope, context = world()
+            if predicate is None:
+                with self.subTest(case_id="DEP-17.traverse.unexpected_predicate", edge=eid):
+                    _refused(self, "unexpected-predicate", IG_call(eid, envelope, context, predicate=True),
+                             envelope, context)
+                continue
+            with self.subTest(case_id="DEP-17.traverse.predicate_unresolved", edge=eid):
+                self.assertEqual(_unchanged(self, IG_call(eid, envelope, context, predicate=None), envelope, context),
+                                 {"status": "BLOCKED", "reason": "predicate-unresolved"})
+            with self.subTest(case_id="DEP-17.traverse.not_selected", edge=eid):
+                self.assertEqual(_unchanged(self, IG_call(eid, None, context, predicate=False), context),
+                                 {"status": "NOT_SELECTED"})
+            with self.subTest(case_id="DEP-17.traverse.inactive_with_envelope", edge=eid):
+                _refused(self, "inactive-edge-has-envelope", IG_call(eid, envelope, context, predicate=False),
+                         envelope, context)
+            with self.subTest(case_id="DEP-17.traverse.predicate_type", edge=eid):
+                _refused(self, "invalid-predicate", IG_call(eid, envelope, context, predicate="true"),
+                         envelope, context)
+
+    def test_int_legacy_roots(self):
+        """INT-R: each legacy-only consumer phase binds all of its incoming edges in one bind_root call."""
+        for phase, eids in IG_PURE_PHASES.items():
+            root = phase.split(":", 1)[0]
+
+            def world(drop=(), off=()):
+                envelopes = {e: IG_envelope(e) for e in eids if e not in drop}
+                context = IG_context({e: IG_envelope(e) for e in eids})
+                predicates = {LF_LEGACY_LEDGER[e][4]: e not in off for e in eids if LF_LEGACY_LEDGER[e][4]}
+                raw, raw_sha = IG_raw(context)
+                call = lambda: bind_root(root, [phase], dict(IG_SCOPE), envelopes, predicates, context_bytes=raw,
+                                         context_digest=raw_sha, now=IG_NOW)
+                return call, envelopes, predicates
+
+            expected = {e: IG_ready(e) for e in eids}
+            call, envelopes, predicates = world()
+            with self.subTest(case_id="INT-R.ready", phase=phase):
+                self.assertEqual(_unchanged(self, call, envelopes, predicates), expected)
+            first = eids[0]
+            call, envelopes, predicates = world(drop=(first,))
+            with self.subTest(case_id="INT-R.independent", phase=phase):
+                self.assertEqual(_unchanged(self, call, envelopes, predicates),
+                                 dict(expected, **{first: {"status": "BLOCKED", "reason": "envelope-missing"}}))
+            conditional = [e for e in eids if LF_LEGACY_LEDGER[e][4]]
+            if conditional:
+                call, envelopes, predicates = world(drop=(conditional[0],), off=(conditional[0],))
+                with self.subTest(case_id="INT-R.not_selected", phase=phase):
+                    self.assertEqual(_unchanged(self, call, envelopes, predicates),
+                                     dict(expected, **{conditional[0]: {"status": "NOT_SELECTED"}}))
+            call, envelopes, predicates = world()
+            envelopes["E140"] = {}
+            with self.subTest(case_id="INT-R.unexpected_envelope", phase=phase):
+                _refused(self, "unexpected-root-envelope", call, envelopes, predicates)
+        raw, raw_sha = IG_raw(IG_context({}))
+        with self.subTest(case_id="INT-R.unknown_root_phase"):
+            _refused(self, "unknown-root-phase", lambda: bind_root("platform", ["network:base"], dict(IG_SCOPE), {}, {},
+                     context_bytes=raw, context_digest=raw_sha, now=IG_NOW))
+        with self.subTest(case_id="INT-R.duplicate_phase"):
+            _refused(self, "invalid-root-selection", lambda: bind_root("network", ["network:base", "network:base"],
+                     dict(IG_SCOPE), {}, {}, context_bytes=raw, context_digest=raw_sha, now=IG_NOW))
+
+    def test_int_inventory_split(self):
+        """INT-X: historic 20 roots / 37 phases (directories.json, INT-00) stay separate from 26 / 79."""
+        directories = IG_json("infra/catalog/directories.json")
+        roots = IG_json("scripts/local-workflow/root_catalog.json")["roots"]
+        historic_roots = {row["root_id"] for row in directories["roots"]}
+        historic_phases = {row["root_id"] + ":" + p for row in directories["roots"] for p in row.get("phases", [])}
+        with self.subTest(case_id="INT-X.roots"):
+            self.assertEqual(len(directories["roots"]), 20)
+            self.assertEqual({row["root_id"] for row in roots} - historic_roots, set(IG_INVENTORY_ONLY))
+            self.assertEqual(historic_roots - {row["root_id"] for row in roots}, set())
+            self.assertEqual({row["root_id"] for row in roots if row["legacy"] is True}, set(IG_LEGACY_ROOTS))
+            for row in roots:
+                if row["root_id"] in IG_INVENTORY_ONLY:
+                    self.assertEqual(row["backend_modes"], ["LOCAL"])
+        with self.subTest(case_id="INT-X.phases"):
+            self.assertEqual(len(historic_phases), 37)
+            self.assertEqual(historic_phases - set(IG_PHASES), set())
+            self.assertEqual(tuple(sorted(set(IG_PHASES) - historic_phases)), IG_ADDED_PHASES)
+            self.assertEqual([p for p in IG_PHASES if p.startswith("cost-guardrails:")], [])
+        with self.subTest(case_id="INT-X.int00_witness_bytes"):
+            raw = (IG_REPO / "infra/modules/context/tests/test_int00_contracts.py").read_bytes()
+            self.assertEqual(hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest(), IG_INT00_BLOB)
+
+    def test_int_siem_vendor_route_pending(self):
+        """INT-I13: SIEM lanes without a Source route stay fail-closed in the public profile binding."""
+        expected = {"unselected": (False, False), "elastic_security": (False, True),
+                    "splunk_enterprise_security": (True, False), "sumo_logic_cloud_siem": (True, False),
+                    "datadog_cloud_siem": (True, False)}
+        for siem, (vendor_pending, lake_phase) in expected.items():
+            selection = LF_selection(**{"or.siem": siem})
+            profile = _with_root(_p1(selection), "external-services", "external-services:selection-bound")
+            world = _profile_world(selection=selection, profile=profile)
+            kwargs, _ = _profile_kwargs(world)
+            with self.subTest(case_id="INT-I13.profile_blockers", siem=siem):
+                result = _unchanged(self, lambda: B.bind_selection_profile(**kwargs), world, kwargs)
+                self.assertEqual((result["status"], result["activation_permitted"]), ("PROFILE_BOUND_OFFLINE", False))
+                self.assertEqual("SECURITY_LAKE_VENDOR_ROUTE_PENDING" in result["blockers"], vendor_pending)
+                self.assertEqual("SECURITY_LAKE_BINDING_PHASE_REQUIRED" in result["blockers"], lake_phase)
+                self.assertEqual("O23_ROUTE_CONTEXT_REQUIRED" in result["blockers"], siem != "unselected")
