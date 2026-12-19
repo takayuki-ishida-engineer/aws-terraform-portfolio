@@ -1621,14 +1621,7 @@ def handoff_network(terraform="terraform", services=preflight.SERVICES, env=None
     try:
         roots = {name: preflight.root_directory(name, services) for name in ("network", *TARGETS)}
         with ExitStack() as stack:
-            require(type(trusted_host) is TrustedHandoffHost, "trusted_host_required")
-            trusted_host._begin(stack, read_observation, consume_authorization)
-            marker_check = _operations(stack, roots)
-
-            def check():
-                trusted_host._check()
-                marker_check()
-
+            check = _operations(stack, roots)
 
             def admit():
                 check()

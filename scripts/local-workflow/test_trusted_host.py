@@ -6,7 +6,7 @@ of preflight, handoff, run, the binder, its catalogs and the pinned vendor files
 asserted against the originals), loaded as the sys.modules preflight / handoff / run, with
 an isolated journal ledger and approval store. Git and the Terraform / AWS CLI are reached
 only through a read-only command port that returns a fixed commit, tree, blob and
-tracked / ignored answer (and, for ST-04, fixed CLI stdout); it never returns a target
+tracked / ignored answer (and, for ST-04 and HOF-17, fixed CLI stdout); it never returns a target
 check, binder, CAS, claim, clock comparison or OS lock result. Readers return
 independently built observations; N07Authority returns only pre-built raw approvals from
 a fixed table and never builds one for an unknown subject. The sandbox copies' `datetime`
@@ -21,16 +21,15 @@ skipped.
 Implemented: HOF-01..07 (HOF-05 including inactive_non_null), HOF-08 (negative part and
 positive; public_host_none reaches the trusted_host_required refusal, shown by side
 effects against a sentinel control), HOF-09 (non-issuer negatives), HOF-10..16, HOF-17
-(negative part only: non-null legacy selection or dependency, duplicate lower-precedence
-assignment, disallowed environment; null legacy inputs pass), HOF-18 (legacy and
+(negative part: non-null legacy selection or dependency, duplicate lower-precedence
+assignment, disallowed environment, null legacy inputs pass; public legacy network positive,
+CLI positive and refusals through handoff_network, PC-4), HOF-18 (legacy and
 inventory-only root table, CI marker rc 1), ST-01 (negative and positive readback through
 current_state), ST-02 (_initialized workspace and backend metadata), ST-03 (P._safe_bytes
 private readback), ST-04 (runtime binding, sealed plan and the apply_authorized_plan
 chain), ST-05 (two-worker location-keyed advisory lock), ST-06 (separate approval stores).
 
-Held / not implemented: HOF-17 positive is a SOURCE_GAP (handoff_network references
-unbound names trusted_host, read_observation and consume_authorization; its refusal is
-not fixed as correct here); HOF-09 real issuer verification (outside the host); ST-01
+Held / not implemented: HOF-09 real issuer verification (outside the host); ST-01
 serial upper bound; the HOF-07 owner (uid) variant needs chown, so only the mode half of
 H:298-299 is exercised (setuid bit) and the uid condition is unverified;
 R.read_owner_approval refusal (approval_unreadable) is not constructed. HOF-11 and ST-05
@@ -599,6 +598,21 @@ N07_INGREF = {"listener_arn": "arn:aws:elasticloadbalancing:ca-central-1:2468135
               "port": 443}
 N07_RPI_AFTER = dict(N07_RPI_BEFORE, key_ref=N07_KEYREF, private_ingress_ref=N07_INGREF)
 N07_LOCAL_REG = b'project = "unitpf"\naws_account_id = "246813579024"\n'
+# HOF-17 public legacy network path fixtures (PC-4): platform and developer-access legacy roots
+# beside the N07 network root, and the Terraform v1 output answered through the command port.
+N17_TARGETS = ("platform", "developer-access")
+N17_LOCALS = {"platform": b'project = "unitpf"\naws_account_id = "246813579024"\n'
+                          b'bootstrap_admin_role_arn = "arn:aws:iam::246813579024:role/unitpf-dev-bootstrap"\n',
+              "developer-access": b'# developer-access local (fixture)\nproject = "unitpf"\n'
+                                  b'aws_account_id = "246813579024"\n'}
+N17_OUTPUT = {"interface_version": 1, "routing_mode": "per_az", "vpc_id": "vpc-0a1b2c3d4e5f60718",
+              "scope": {"account_id": "246813579024", "environment": "dev", "partition": "aws",
+                        "region": "ca-central-1"}}
+N17_RENDER = ("network_reference = " + json.dumps(N17_OUTPUT, indent=2, sort_keys=True, allow_nan=False)
+              + "\n").encode()
+N17_WORKSTATION = "hand-off runs only on the operator's workstation."
+N17_SCOPE_REFUSED = "Refused: legacy network v1 scope or interface mismatch; v2 requires separate binding."
+N17_SELECTION = b'technology_selection_reference = {"interface_version": 1}\n'
 
 
 def n07_rpi(value):
@@ -894,7 +908,7 @@ class N07Sandbox:
 class TrustedHandoff(N07Sandbox, Offline):
     """HOF-01..18 (part 6 sections 2-3, part 9).
 
-    Held / not implemented: HOF-17 positive (SOURCE_GAP); HOF-09 real issuer verification
+    Held / not implemented: HOF-09 real issuer verification
     (outside the host); the HOF-07 owner (uid) variant (needs chown; only the mode half of
     H:298-299 is exercised through the setuid bit, the uid condition is unverified).
     """
@@ -1779,7 +1793,7 @@ class TrustedHandoff(N07Sandbox, Offline):
                 self.assertNotIn("EV-", json.dumps(value))
 
     def test_hof_17(self):
-        """Negative part only. The legacy network public positive is a SOURCE_GAP and is not asserted."""
+        """Negative part (preflight legacy guards). The public legacy network path is test_hof_17_network_public."""
         cases = {
             "selection_null": ("network", {"terraform.tfvars": "technology_selection_reference = null\n"}, None),
             "selection_object": ("network", {"terraform.tfvars":
@@ -1820,6 +1834,170 @@ class TrustedHandoff(N07Sandbox, Offline):
             self.write(root / "terraform.tfvars", "technology_selection_reference = null\n", 0o644)
             self.assertRejected("terraform_environment_override:AWS_PROFILE", P.require_legacy_selection_absent,
                                 "network", root, {"AWS_PROFILE": "operator"})
+
+    # -- HOF-17 public legacy network path (PC-4) -----------------------------------------------
+    def n17(self, *, locals_=None, tracked=None, output=None, code=0):
+        """N07 sandbox plus the platform and developer-access legacy roots.
+
+        locals_ / tracked replace one root's local.auto.tfvars / terraform.tfvars bytes
+        (False: no local file). Only `terraform -chdir=<network> output -json network`
+        is answered, through the command port; every other CLI call stays a violation.
+        """
+        fx = self.n07()
+        for name in N17_TARGETS:
+            root = fx.repo / N07_SERVICES / name
+            self.n07_tree(fx.repo, root)
+            fx.roots[name] = root
+            base = (tracked or {}).get(name, ("# " + name + " tracked baseline (fixture)\nfixture_label = \""
+                                              + name + "\"\n").encode())
+            self.n07_put(root / "terraform.tfvars", base)
+            rel = N07_SERVICES + name + "/terraform.tfvars"
+            fx.port.tracked.add(rel)
+            fx.port.blobs[rel] = base
+            raw = (locals_ or {}).get(name, N17_LOCALS[name])
+            if raw is not False:
+                self.n07_put(root / N07_LOCAL, raw)
+        calls, value = [], N17_OUTPUT if output is None else output
+        expected = ["terraform", "-chdir=" + str(fx.P.SERVICES / "network"), "output", "-json", "network"]
+
+        def terraform(argv, kwargs):
+            if argv != expected:
+                return None
+            calls.append(dict(kwargs["env"]))
+            if code:
+                return subprocess.CompletedProcess(argv, code, "", "Error: No outputs found")
+            return subprocess.CompletedProcess(argv, 0, json.dumps(value), "")
+        fx.port.terraform = terraform
+        return fx, calls
+
+    @staticmethod
+    def n17_env(extra=None):
+        return {"PATH": "/usr/bin:/bin", "HOME": os.environ["HOME"], "LANG": "C.UTF-8", **(extra or {})}
+
+    @staticmethod
+    def n17_call(fx, env, out):
+        # The public signature used by the GUARD-01 callers (test_local_workflow HandoffTests).
+        return fx.H.handoff_network("terraform", fx.P.SERVICES, env, out)
+
+    @staticmethod
+    def n17_locals(fx):
+        return {name: (fx.roots[name] / N07_LOCAL).read_bytes() for name in N17_TARGETS}
+
+    def test_hof_17_network_public(self):
+        """HOF-17 positive and refusals through the public legacy handoff_network (PC-4).
+
+        No trusted host, approval or journal takes part in the legacy network path: it keeps
+        the workstation refusal, the guarded plan markers of network, platform and
+        developer-access, the legacy selection / dependency guards before the read and before
+        every write, the v1 scope and account checks of every target before any write, the
+        unchanged-source check and the preimage CAS write.
+        """
+        with self.subTest(case_id="HOF-17.network_public_positive"):
+            fx, calls = self.n17()
+            pre = self.n17_locals(fx)
+            network = {n: (fx.roots["network"] / n).read_bytes() for n in (N07_LOCAL, "terraform.tfvars")}
+            messages = []
+            self.assertEqual(self.n17_call(fx, self.n17_env(), messages.append), 0)
+            self.assertEqual(messages, ["Wrote network_reference for platform",
+                                        "Wrote network_reference for developer-access"])
+            self.assertEqual(self.n17_locals(fx), {name: pre[name] + N17_RENDER for name in N17_TARGETS})
+            for name in N17_TARGETS:
+                info = (fx.roots[name] / N07_LOCAL).lstat()
+                self.assertEqual((stat.S_IMODE(info.st_mode), info.st_nlink, info.st_uid), (0o600, 1, os.getuid()))
+            self.assertEqual({n: (fx.roots["network"] / n).read_bytes() for n in (N07_LOCAL, "terraform.tfvars")},
+                             network)
+            self.assertEqual(calls, [{"PATH": "/usr/bin:/bin", "HOME": os.environ["HOME"], "LANG": "C.UTF-8",
+                                      "TF_INPUT": "false"}])
+            self.assertEqual((fx.ledger_names(), sorted(os.listdir(fx.approvals))), ([], []))
+            self.assertNoOperationFiles(fx)
+        with self.subTest(case_id="HOF-17.network_cli_positive"):
+            fx, calls = self.n17()
+            pre = self.n17_locals(fx)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(fx.H.main(["network"]), 0)
+            self.assertEqual(stdout.getvalue(), "Wrote network_reference for platform\n"
+                                                "Wrote network_reference for developer-access\n")
+            self.assertEqual(self.n17_locals(fx), {name: pre[name] + N17_RENDER for name in N17_TARGETS})
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(fx.ledger_names(), [])
+            self.assertNoOperationFiles(fx)
+        workstation = {
+            "ci": ({"CI": "true"}, "live_refused_in_ci"),
+            "github_actions": ({"GITHUB_ACTIONS": "true"}, "live_refused_in_ci"),
+            "cloud_session": ({"CLAUDE_CODE_REMOTE": "true"}, "live_refused_in_cloud_session"),
+            "placeholder_credentials": ({"AWS_ACCESS_KEY_ID": "proxy-injected"},
+                                        "live_refused_placeholder_credentials"),
+            "endpoint_override": ({"AWS_ENDPOINT_URL": "http://127.0.0.1:4566"}, "live_refused_endpoint_override"),
+        }
+        for case, (extra, code) in workstation.items():
+            with self.subTest(case_id="HOF-17.network_" + case):
+                fx, calls = self.n17()
+                before, log = fx.snapshot_tree(), list(fx.port.log)
+                messages = []
+                self.assertEqual(self.n17_call(fx, self.n17_env(extra), messages.append), 1)
+                self.assertEqual(messages, ["Refused (" + code + "): " + N17_WORKSTATION])
+                self.assertEqual((calls, fx.port.log), ([], log))      # refused before any Git or CLI read
+                self.assertUntouched(fx, before)
+        other = b'project = "unitpf"\naws_account_id = "135792468024"\n'
+        refused = {
+            "routing_mode": ({"output": dict(N17_OUTPUT, routing_mode="single")}, N17_SCOPE_REFUSED),
+            "interface_version": ({"output": dict(N17_OUTPUT, interface_version=2)}, N17_SCOPE_REFUSED),
+            "placeholder_account": ({"output": dict(N17_OUTPUT, scope=dict(N17_OUTPUT["scope"],
+                                                                           account_id="123456789012"))},
+                                    N17_SCOPE_REFUSED),
+            "other_account": ({"locals_": {"developer-access": other}},
+                              "Refused for developer-access: the network output belongs to another account than "
+                              "aws_account_id"),
+            "local_missing": ({"locals_": {"developer-access": False}},
+                              "Refused for developer-access: local_tfvars_missing (copy local.auto.tfvars.example "
+                              "first)"),
+            "local_not_ignored": ({}, "Refused for platform: local_tfvars_not_ignored (copy local.auto.tfvars.example "
+                                      "first)"),
+        }
+        for case, (kwargs, line) in refused.items():
+            with self.subTest(case_id="HOF-17.network_" + case):
+                fx, calls = self.n17(**kwargs)
+                if case == "local_not_ignored":
+                    fx.port.not_ignored.add(N07_SERVICES + "platform/" + N07_LOCAL)
+                before = fx.snapshot_tree()
+                messages = []
+                self.assertEqual(self.n17_call(fx, self.n17_env(), messages.append), 1)
+                self.assertEqual(messages, [line])      # every target is checked before any write
+                self.assertEqual(len(calls), 1)
+                self.assertUntouched(fx, before)
+        blocked = {
+            "selection_platform": ({"tracked": {"platform": N17_SELECTION}}, 0),
+            "dependency_platform": ({"tracked": {"platform": b'database_egress_reference = "unitpf-dev-db"\n'}}, 0),
+            "terraform_output_failed": ({"code": 1}, 1),
+        }
+        for case, (kwargs, reads) in blocked.items():
+            with self.subTest(case_id="HOF-17.network_" + case):
+                fx, calls = self.n17(**kwargs)
+                before = fx.snapshot_tree()
+                messages = []
+                self.assertSandboxRejected(fx, "network_handoff_blocked", self.n17_call, fx, self.n17_env(),
+                                           messages.append)
+                self.assertEqual((messages, len(calls)), ([], reads))
+                self.assertUntouched(fx, before)
+        with self.subTest(case_id="HOF-17.network_guard_before_each_write"):
+            fx, calls = self.n17()
+            pre = self.n17_locals(fx)
+            messages = []
+
+            def out(line):
+                # Test-side change through the public out callback: a non-null legacy selection
+                # appears in platform after its write and before the developer-access write.
+                messages.append(line)
+                if line == "Wrote network_reference for platform":
+                    self.n07_put(fx.roots["platform"] / "terraform.tfvars", N17_SELECTION)
+            self.assertSandboxRejected(fx, "network_handoff_blocked", self.n17_call, fx, self.n17_env(), out)
+            self.assertEqual(messages, ["Wrote network_reference for platform"])
+            self.assertEqual(self.n17_locals(fx), {"platform": pre["platform"] + N17_RENDER,
+                                                   "developer-access": pre["developer-access"]})
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(fx.ledger_names(), [])
+            self.assertNoOperationFiles(fx)
 
     def test_hof_18(self):
         services = self.temporary()
