@@ -348,7 +348,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-V18-DOC-CLOSURE-REQUALIFICATION-01",
+      "decision": "OD-GOV-SEC-20261219-01",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -1404,8 +1404,8 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-05T01:41:55+00:00",
-        "valid_until": "2026-12-07T13:57:44+00:00",
+        "checked_at": "2026-12-19T23:19:22+00:00",
+        "valid_until": "2026-12-22T23:19:22+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
           "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
@@ -1441,12 +1441,17 @@
           "OD-V17-A1A-SECURITY-03 replaces OD-V17-A1A-SECURITY-02 and is limited to the independently reviewed replacement of directory-wide unittest discovery with explicit GUARD endpoint test module invocation in the two existing workflows. The historical security readback, approval time window, dependencies, downloads, locks and other approved source pins remain unchanged.",
           "OD-V17-A1A-SECURITY-04 replaces OD-V17-A1A-SECURITY-03 and is limited to the independently reviewed four-path correction: isolated backend-free committed-values console preparation, one exact GUARD-01 Writer Bootstrap pin, exact T76 impact expectations, and the corresponding Closure inventory. The Exact PR Delta is now 62 paths; the prior 61-path approval is superseded only for this reviewed delta. The historical readback, approval time window, other source pins, actions, downloads and locks remain unchanged. Local execution evidence is reported by Codex; final Hosted FULL CI and actual Runner GPG verification remain required.",
           "OD-V17-A2-RECOVERY-SECURITY-01 supersedes OD-V17-A1A-SECURITY-04 only for the independently reviewed 18-path Recovery delta, six checker corrections, finite unconsumed-anchor replacement, two exact 120-minute Terraform job budgets and corresponding Closure inventory. Historical readback and expiry are unchanged; the new checked_at binds this scoped review, not a fresh advisory scan. OD-V17-A2-RECOVERY-WRITER-01 is a one-shot externally approved exact checker manifest under OD-DELEGATION-01, not an existing protected-base FU registration. No general MANIFEST_GATED permission or product, dependency, download, lock, real AWS or runtime authorization is granted. Hosted FULL CI and independent merge readback remain required.",
-          "OD-V18-DOC-CLOSURE-REQUALIFICATION-01: Owner-authorized, conditionally independently reviewed documentation-only scope (PR #129, six unchanged candidate Markdown blobs). Only scripts/ci/README.md is a changed Closure source pin. Existing security readback, 88 historical dispositions, expiry, registry, anchors, writer rules, executable sources, workflows, locks, downloads and dependencies are retained. checked_at binds the actual limited scope review and public advisory checks, not a complete advisory rescan or renewed historical qualification. CISA KEV 2026.12.04 delta reviewed; no direct product match in three additions. Terraform 1.17.3 and AWS provider 6.75.0 already recognized; checkout v7.0.1 SHA confirmed. PyYAML 6.0.3 CVE-2026-142207 (MEDIUM CPU DoS) remains a known availability residual risk in bounded credential-free offline CI; not a claim of non-applicability. Owner accepts this limited residual risk for documentation reconciliation; no deployment or general risk waiver. Advisory API completeness and hosted GPG binary recheck remain unverified before CI. Exact candidate record review and successful required FULL/Offline Contracts CI before protected merge; no extension of expiry."
+          "OD-V18-DOC-CLOSURE-REQUALIFICATION-01: Owner-authorized, conditionally independently reviewed documentation-only scope (PR #129, six unchanged candidate Markdown blobs). Only scripts/ci/README.md is a changed Closure source pin. Existing security readback, 88 historical dispositions, expiry, registry, anchors, writer rules, executable sources, workflows, locks, downloads and dependencies are retained. checked_at binds the actual limited scope review and public advisory checks, not a complete advisory rescan or renewed historical qualification. CISA KEV 2026.12.04 delta reviewed; no direct product match in three additions. Terraform 1.17.3 and AWS provider 6.75.0 already recognized; checkout v7.0.1 SHA confirmed. PyYAML 6.0.3 CVE-2026-142207 (MEDIUM CPU DoS) remains a known availability residual risk in bounded credential-free offline CI; not a claim of non-applicability. Owner accepts this limited residual risk for documentation reconciliation; no deployment or general risk waiver. Advisory API completeness and hosted GPG binary recheck remain unverified before CI. Exact candidate record review and successful required FULL/Offline Contracts CI before protected merge; no extension of expiry.",
+          "OD-GOV-SEC-20261219-01: Owner-authorized, independently assessed scoped renewal for the unchanged CI inputs at the protected base. Only the security record and its enclosing decision change. Historical limits remain attached to their original decisions. The new time window applies solely to this reviewed scope. No general waiver, infrastructure execution authority, activation or Phase 04 approval.",
+          "Stable Closure, Known_81_Component_Index and M1/M2 hashes match the original readback. Preserve all 33 scoped non-applicability and 55 residual dispositions. CISA KEV 2026.12.18 (blob c74f4c64874ba29b1c55ae2caff7549de368554f): 49 additions since Dec 4, no direct CVE match to those 88. CVE-2026-52910 assessed against Ubuntu 24.04 hosted image kernel fixes. This is a delta review, not a complete rescan.",
+          "actions/checkout 3d3c42e5aac5ba805825da76410c181273ba90b1, undici 6.27.0: reviewed CVE-2026-141996, CVE-2026-141997, CVE-2026-139849 and CVE-2026-144348. Same-repository opened PR and associated main push only. Default event ref and full SHA, standard ubuntu-24.04 with Git, no custom proxy or redirect handling. Normal Git fetch avoids the affected REST path. Prior runs 47463265272 and 47463265291 corroborate Git use. Require actual checkout log review. Stop acceptance on Git initialization failure, REST fallback, synchronize, changed trust, inputs or runner outside the reviewed boundary.",
+          "HCSEC-2026-64 and official Linux amd64 hashes reviewed for Terraform 1.17.0 and AWS provider 6.72.0. Keep signature, GPG, lock, archive and binary checks. Go Dec 8 fixes assessed for fixed HTTPS and ASCII hosts, bounded repository inputs, offline mocks and no untrusted proxy, reverse proxy or multipart service. Helm 3.22.1 Dec advisories assessed for local template only: four pinned chart hashes matched, no nested archives, only a local gateway schema reference, no registry credentials, dependency build or repository update. High cache issue applies to Helm 4.",
+          "No new applicable Critical, High or KEV identified within these conditions. New findings, exploitation, fixed releases, version, source, inventory, trust or use changes require reassessment. Require exact candidate review, successful FULL PR Safety and Offline Contracts, tested tree and protected squash readback. Preserve independent review and separate Owner authorization for subsequent changes."
         ],
         "requalification": {
-          "protected_base": "87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1",
-          "decision": "OD-V18-DOC-CLOSURE-REQUALIFICATION-01",
-          "scope_sha256": "203bd5abb2712c82da3c8b05af84d16f08bf69ac1da3c54daf81ce3dbc0e522b"
+          "protected_base": "06a7e3eafe1bbe3db772e9522d9c883bc021a438",
+          "decision": "OD-GOV-SEC-20261219-01",
+          "scope_sha256": "a9538bda26d332c5b8fa86b0cb929113126a152e53b8f2bec1d5d9bb8640ab5f"
         }
       },
       "qualified_terraform_lock_blobs": [
