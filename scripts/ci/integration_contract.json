@@ -354,7 +354,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-GOV-SEC-20261220-CTRL04",
+      "decision": "OD-GOV-SEC-20261220-CTRL07",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -1464,7 +1464,7 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-20T20:46:25+00:00",
+        "checked_at": "2026-12-20T21:42:46+00:00",
         "valid_until": "2026-12-22T23:19:22+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
@@ -1512,12 +1512,13 @@
           "All six PR Safety jobs plus the separate Offline Contracts workflow require the pinned checkout, standard ubuntu-24.04, default event ref and SHA, same-repository opened pull request and ordinary Git fetch. Retain the prior limitations for undici, PyYAML, Linux, Go, Helm and signed HashiCorp releases, including the corresponding Offline Contracts main push. Reject REST fallback, custom proxy, untrusted input, synchronize and changes to source, pins, releases, advisories, KEV, runner, expiry or use until reassessed.",
           "No new external provider, Action, binary origin, credential, or network destination. The reviewed shell and Python runner share the runner uid. No process isolation guarantee against hostile same-user code. Require reviewed inputs, serial cache writes, valid evidence and cleanup. GPG, archive, locks, actual provider sharing, paired generation and regression outcomes remain unverified until authorized verification.",
           "Before acceptance require fresh independent exact-HEAD and tested-tree review, six successful PR Safety FULL jobs and separate Offline Contracts with distinct run and suite, verified job logs, trusted PR association, preserved protection and Owner merge authority. No acceptance by inference from a missing association or a draft-only reader.",
-          "OD-GOV-SEC-20261220-CTRL04: Owner-delegated ChatGPT assessment of the inactive CTRL candidate only. Limited to isolated offline X1-X4 on the five named CI files. No new external dependencies or acquisition paths. Retain historical dispositions and readback. This is not independent protected-main approval, hosted runner qualification, or authority to push, merge, register writers or activate. Stop on changed inputs, new exposure or expiry."
+          "OD-GOV-SEC-20261220-CTRL04: Owner-delegated ChatGPT assessment of the inactive CTRL candidate only. Limited to isolated offline X1-X4 on the five named CI files. No new external dependencies or acquisition paths. Retain historical dispositions and readback. This is not independent protected-main approval, hosted runner qualification, or authority to push, merge, register writers or activate. Stop on changed inputs, new exposure or expiry.",
+          "OD-GOV-SEC-20261220-CTRL07: ChatGPT scoped pre-CI review of inactive CTRL for protected-main consideration. Offline local X1-X4 only. Independent authorized non-author certification outstanding. Prior limits, readback and expiry retained. No hosted qualification, push, PR, CI, merge, registration or activation authority. Stop on changed inputs, exposure or expiry."
         ],
         "requalification": {
           "protected_base": "ac09f14f930dd5d710507a54c1eec519fd03911d",
-          "decision": "OD-GOV-SEC-20261220-CTRL04",
-          "scope_sha256": "310f9d510485d0bb9b39031c240dbefa6e138c2878764b2bb85a65923e7565aa"
+          "decision": "OD-GOV-SEC-20261220-CTRL07",
+          "scope_sha256": "2340ac3199ace2e6e4dbd0f5eafe7675c86ddb3f2ea9bb7e7290e00096327ad6"
         }
       },
       "qualified_terraform_lock_blobs": [
