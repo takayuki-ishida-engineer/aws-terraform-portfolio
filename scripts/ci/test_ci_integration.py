@@ -360,6 +360,20 @@ class CatalogTests(unittest.TestCase):
                                   self.paths, ["iam"], {"ci_policy"})
 
     def test_T01_valid_catalog_and_count_fragments(self):
+        from integration_catalog import require_inactive_writer_transition
+        key = "prod_writer_transition"
+        inactive = {"schema": "prod-writer-transition-v1", "active_epoch": 0,
+                    "pending": None, "consumed": []}
+        current = {key: inactive}
+        require_inactive_writer_transition({}, {})
+        require_inactive_writer_transition({}, current)
+        require_inactive_writer_transition(current, current)
+        with self.assertRaises(CatalogError):
+            require_inactive_writer_transition(current, {})
+        for patch in ({"active_epoch": False}, {"active_epoch": 1}, {"pending": {}},
+                      {"consumed": ["id"]}, {"extra": 0}, {"schema": "unknown"}):
+            with self.assertRaises(CatalogError):
+                require_inactive_writer_transition(current, {key: dict(inactive, **patch)})
         report = self.validate()
         self.assertEqual(report["counts"], self.counts["suites"])
         self.assertEqual(report["path_steps"], {self.paths[0]: ["iam"]})

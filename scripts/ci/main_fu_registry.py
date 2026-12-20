@@ -433,6 +433,30 @@ def source_full_anchor(base):
     return anchor.get("schema") == "main-fu-source-full-v1"
 
 
+def require_two_writer_edits(entries, registered):
+    names = {"infra/catalog/ownership.json",
+             "infra/modules/context/tests/test_int00_contracts.py"}
+    need(type(entries) is list and len(entries) == 2, "writer_delta_size")
+    need(type(registered) is dict and set(registered) == names, "writer_scope")
+    seen = set()
+    for entry in entries:
+        need(type(entry) in (list, tuple) and len(entry) == 3, "writer_entry")
+        name, before, after = entry
+        need(type(name) is str and name in names and name not in seen, "writer_path")
+        seen.add(name)
+        pair = registered[name]
+        need(type(pair) is dict and set(pair) == {"old", "new"}, "writer_pair")
+        for key, item in (("old", before), ("new", after)):
+            need(type(item) in (list, tuple) and len(item) == 3
+                 and tuple(item[:2]) == ("100644", "blob")
+                 and type(item[2]) is str and len(item[2]) == 40
+                 and all(c in "0123456789abcdef" for c in item[2]), "writer_identity")
+            need(type(pair[key]) in (list, tuple) and tuple(item) == tuple(pair[key]),
+                 "writer_mismatch")
+        need(before[2] != after[2], "writer_modify_only")
+    need(seen == names, "writer_incomplete")
+
+
 def permanent_registry(base, head):
     """Retain FU registration after an exact squash in verified protected-main history."""
     if not source_full_anchor(base) or not all_paths().intersection(base.fileset):
