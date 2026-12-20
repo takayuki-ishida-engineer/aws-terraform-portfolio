@@ -354,7 +354,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-GOV-SEC-20261220-CTRL10",
+      "decision": "OD-GOV-SEC-20261220-CTRL11",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -494,7 +494,7 @@
         "scripts/ci/test_b_close_b05.py": "3b99d211c417a7b85d250407e1f25730beea91cc",
         "scripts/ci/test_b_close_partials.py": "015c1eaf1cf8084cff332d79d136ea1164930c1b",
         "scripts/ci/test_ci.py": "3b5d9b682822a75887296aec6850546526cb43b1",
-        "scripts/ci/test_ci_integration.py": "2295bfad519ce07f6046307997ad31f4134275aa",
+        "scripts/ci/test_ci_integration.py": "460f40ea407e551e7552797b9a60928898ec6c80",
         "scripts/ci/test_draft_ci_route.py": "6a5073134e58a2cac6dda179c35ff4b473c514aa",
         "scripts/ci/test_draft_interface_binding.py": "f72f690017637e66ac470912ec4bf5e7f083be8a",
         "scripts/ci/test_draft_large_change.py": "343a90e8ae50af7ede7bff3c5ef3a4c14334032c",
@@ -1067,7 +1067,7 @@
           "scripts/ci/test_ci_integration.py:2098:import safety_checks",
           "scripts/ci/test_ci_integration.py:2135:import draft_ci_route",
           "scripts/ci/test_ci_integration.py:2136:from draft_trusted_manifest import Rejected",
-          "scripts/ci/test_ci_integration.py:2209:from expected_counts import load",
+          "scripts/ci/test_ci_integration.py:2233:from expected_counts import load",
           "scripts/ci/test_ci_integration.py:281:import impact",
           "scripts/ci/test_ci_integration.py:293:import impact",
           "scripts/ci/test_ci_integration.py:29:from unittest.mock import patch",
@@ -1420,7 +1420,7 @@
           "scripts/ci/test_b_close_b05.py=3b99d211c417a7b85d250407e1f25730beea91cc",
           "scripts/ci/test_b_close_partials.py=015c1eaf1cf8084cff332d79d136ea1164930c1b",
           "scripts/ci/test_ci.py=3b5d9b682822a75887296aec6850546526cb43b1",
-          "scripts/ci/test_ci_integration.py=2295bfad519ce07f6046307997ad31f4134275aa",
+          "scripts/ci/test_ci_integration.py=460f40ea407e551e7552797b9a60928898ec6c80",
           "scripts/ci/test_draft_ci_route.py=6a5073134e58a2cac6dda179c35ff4b473c514aa",
           "scripts/ci/test_draft_interface_binding.py=f72f690017637e66ac470912ec4bf5e7f083be8a",
           "scripts/ci/test_draft_large_change.py=343a90e8ae50af7ede7bff3c5ef3a4c14334032c",
@@ -1464,7 +1464,7 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-20T22:31:25+00:00",
+        "checked_at": "2026-12-20T22:43:30+00:00",
         "valid_until": "2026-12-22T23:19:22+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
@@ -1514,12 +1514,13 @@
           "Before acceptance require fresh independent exact-HEAD and tested-tree review, six successful PR Safety FULL jobs and separate Offline Contracts with distinct run and suite, verified job logs, trusted PR association, preserved protection and Owner merge authority. No acceptance by inference from a missing association or a draft-only reader.",
           "OD-GOV-SEC-20261220-CTRL04: Owner-delegated ChatGPT assessment of the inactive CTRL candidate only. Limited to isolated offline X1-X4 on the five named CI files. No new external dependencies or acquisition paths. Retain historical dispositions and readback. This is not independent protected-main approval, hosted runner qualification, or authority to push, merge, register writers or activate. Stop on changed inputs, new exposure or expiry.",
           "OD-GOV-SEC-20261220-CTRL07: ChatGPT scoped pre-CI review of inactive CTRL for protected-main consideration. Offline local X1-X4 only. Independent authorized non-author certification outstanding. Prior limits, readback and expiry retained. No hosted qualification, push, PR, CI, merge, registration or activation authority. Stop on changed inputs, exposure or expiry.",
-          "OD-GOV-SEC-20261220-CTRL10: Scoped offline evaluation of the new runner admission control in PR Safety and Emulator contracts. Preserve CTRL04/07 records for their prior bytes. Require an Ubuntu 24.04 hosted x64 Azure/AWS kernel above the affected ABI boundary, event SHA, Git and no proxy before checkout. This gate does not remove the pinned checkout internal REST fallback. No hosted execution or protected-main certification pending independent review of the expanded change, fallback disposition and explicit authority. No push, merge, writer registration, activation or expiry extension."
+          "OD-GOV-SEC-20261220-CTRL10: Scoped offline evaluation of the new runner admission control in PR Safety and Emulator contracts. Preserve CTRL04/07 records for their prior bytes. Require an Ubuntu 24.04 hosted x64 Azure/AWS kernel above the affected ABI boundary, event SHA, Git and no proxy before checkout. This gate does not remove the pinned checkout internal REST fallback. No hosted execution or protected-main certification pending independent review of the expanded change, fallback disposition and explicit authority. No push, merge, writer registration, activation or expiry extension.",
+          "OD-GOV-SEC-20261220-CTRL11: Offline CTRL10 regression correction only. Project the pinned runner gate in memory for T74 and T76 after verifying rejection of the original historical fixtures. No change to production validation, workflow, dependency or hosted permissions. Preserve prior limits, readback and expiry. Independent review and checkout REST disposition remain outstanding."
         ],
         "requalification": {
           "protected_base": "ac09f14f930dd5d710507a54c1eec519fd03911d",
-          "decision": "OD-GOV-SEC-20261220-CTRL10",
-          "scope_sha256": "b52fc8e07940249dfb2a1d12e0761c67804a1c7475311de435324fb8e0d2fc1c"
+          "decision": "OD-GOV-SEC-20261220-CTRL11",
+          "scope_sha256": "7784d3bb11c727389c55f37b7bc91b86e39196917102c224b20dfcea54bbb40c"
         }
       },
       "qualified_terraform_lock_blobs": [
