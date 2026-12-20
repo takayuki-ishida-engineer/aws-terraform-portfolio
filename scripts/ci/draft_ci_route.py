@@ -17,11 +17,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from draft_large_change import full_coverage, independent_tree, local_tree
 from draft_trusted_manifest import FUS, identity, require, safe_path, verify_manifest
 from integration_catalog import strict_json
-from integration_premerge import EVENTS, latest_ci_run
+from integration_premerge import EVENTS, SAFETY_SHARDS, exact_safety_jobs, latest_ci_run
 
 SAFETY = ".github/workflows/pr-safety-ci.yml"
 OFFLINE = ".github/workflows/aws-emulator-contracts.yml"
-SHARDS = ("PR Safety plan", "PR Safety contracts", "PR Safety Terraform")
+SHARDS = SAFETY_SHARDS
 MAX_CHANGED_FILES = 300
 REPOSITORY = "takayuki-ishida-engineer/aws-terraform-portfolio"
 _MAIN_READ_PATHS = tuple(re.compile(pattern) for pattern in (
@@ -232,7 +232,8 @@ def bind_main_pull(api, event, base, repo):
         require(local_root == commit["tree"]["sha"] and local_tree(repo, local_root) == rows, "main-tree-disagreement")
     delta = complete_delta(base_files, head_files)
     require(type(pr["changed_files"]) is int and pr["changed_files"] == len(delta), "pull-diff-count")
-    return ({"head": head, "base": base, "tree": tree, "branch": pr["head"]["ref"], "repo_id": repo_id}, delta)
+    return ({"head": head, "base": base, "tree": tree, "branch": pr["head"]["ref"], "repo_id": repo_id,
+             "number": number, "base_ref": "main", "merge": merge, "parents": [base, head]}, delta)
 
 
 def read_blob(api, path, oid, mode, repo):
@@ -291,11 +292,14 @@ def full_and_offline(api, pr):
     safety = latest_ci_run(api, pr, "PR Safety CI", SAFETY)
     shards = [latest_ci_run(api, pr, name, SAFETY) for name in SHARDS]
     offline = latest_ci_run(api, pr, "static-contracts", OFFLINE)
-    fields = ("run", "attempt", "suite", "app", "workflow", "head", "current_base", "tree")
+    fields = ("run", "attempt", "suite", "app", "workflow", "head", "current_base", "tree", "pr", "merge")
     require(all(all(row[k] == safety[k] for k in fields) for row in shards), "full-shard-origin")
-    require(len({row["job"] for row in [safety, *shards]}) == 4, "full-shard-duplicate")
-    require(offline["run"] != safety["run"] and all(offline[k] == safety[k] for k in
-            ("app", "head", "current_base", "tree")), "offline-origin")
+    require(safety["attempt"] == 1 and exact_safety_jobs(safety.get("job_names")), "full-shard-inventory")
+    require(len({row["job"] for row in [safety, *shards]}) == 6, "full-shard-duplicate")
+    require(offline["run"] != safety["run"] and offline["suite"] != safety["suite"]
+            and offline["job"] not in {r["job"] for r in [safety, *shards]}
+            and safety["workflow"] == SAFETY and offline["workflow"] == OFFLINE and offline["attempt"] == 1
+            and all(offline[k] == safety[k] for k in ("app", "head", "current_base", "tree", "pr", "merge")), "offline-origin")
     return {"safety": safety, "full_shards": shards, "offline_contracts": offline}
 
 

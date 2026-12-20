@@ -1,10 +1,56 @@
 # CI policy tooling — PR Safety CI and Full CI (Owner decision 2026-11-23)
 
-## Current integrated source baseline (MASTER POLICY v18.0)
+## CI-PERF-02 candidate and acceptance evidence
+
+PR Safety keeps its protected check name. On a FULL run, the planner checks
+changed files once, authenticates Terraform and runs format, hygiene and CI
+policy before four bounded jobs. Each runner checks its own checkout and
+closure. The aggregate independently reconstructs the plan, rejects unexpected
+outcomes and accounts for 44 logical checks. The separate Offline Contracts
+run remains mandatory. IMPACT retains its selective Terraform and contracts
+paths. Direct Full and its integration wrapper retain their own job layouts.
+
+The generated workflow and terraform_lane_tasks.sh share the same source in
+terraform-offline-ci.yml. Use the generator's paired write/check operations
+only within their authorized stages. The lane runner performs 19 serial
+preparations after DEV and Cognito. Both lanes meet before Lambda initialization.
+The second lane resumes after that initialization succeeds. Both lanes must
+finish before committed values, the 22/22/1 storage assertion and toolkit.
+A missing receipt, orphan, masked failure or unsafe launch stops acceptance.
+Never retry with a smaller test set or reduce the existing runtime guards.
+
+Each of the two validation lanes owns specific configurations, locks and
+outputs. DEV and Cognito are prepared ahead of them. Only the Lambda step
+initializes a provider in the parallel stage, while the other lane is idle.
+The runner binds handoffs to the producing file and uses private directories
+for the artifact and HTTP fixtures. These same-user checks do not sandbox
+untrusted code. Inspect failure records by task and phase. The original exit
+code, trap exit, signal and receipt status are separate. Do not forward raw
+child output. Check the independent PR and Offline Contracts run and suite
+identities. If both run and check associations are empty, keep the subject
+unverified. A workflow-changing PR requires separate protected readback of
+the merge parents, tree and aggregate log on the exact attempt.
+
+Record the completion forecast against the final candidate HEAD and tree
+before the first measurement or CI trigger. Retain assumptions and distinguish
+runner admission, concurrent work and critical-path delays. Measure from
+the earlier required run creation to the later successful completion and
+also record PR Safety separately. Twenty minutes is an optimization target.
+Exceeding it alone never fails a check, blocks merge or triggers a retry.
+Three normal HEADs are descriptive evidence only. Timing-only gaps leave
+the performance result unknown. Missing required tests or proof still block
+acceptance. No measurement-only run is permitted.
+
+For a defect, stop and retain the original failure evidence. Keep main intact
+before merge. A post-merge correction or revert must update the generator,
+both outputs, verifier and qualified closure together, with independent
+review, required CI and the usual protected merge procedure.
+
+## Historical integration baseline (MASTER POLICY v18.0)
 
 PR #128 merged as `87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1`. PR Safety CI
 47427685490 passed in FULL mode on tested tree
-`107729a67799aba5440c30c6dfe13ed71ba8af34`. The current generated workflow has
+`107729a67799aba5440c30c6dfe13ed71ba8af34`. At that revision the generated workflow had
 plan, contracts, Terraform and aggregate jobs. A normal PR uses the checked-in
 impact/full selection and protected-main required check. Do not reduce coverage,
 change triggers, bypass checks or dispatch duplicate Full CI just for evidence.
@@ -127,7 +173,7 @@ OD-PERF-02 adopted the runner.
 
 ## PR Safety CI
 
-Historical single-job description; the current sharded workflow and limited
+Historical single-job description. The current sharded design and limited
 120-minute Terraform exception are described above. Check name: **`PR Safety CI`**.
 Keep the credential-free job environment, least privilege, and required checks.
 Historical steps:

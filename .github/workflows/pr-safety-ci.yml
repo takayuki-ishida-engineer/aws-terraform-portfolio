@@ -26,11 +26,14 @@ jobs:
   plan:
     name: PR Safety plan
     outputs:
-      selected: ${{ steps.impact.outputs.selected }}
-      selected_shards: ${{ steps.impact.outputs.selected_shards }}
-      base: ${{ steps.impact.outputs.base }}
-      head: ${{ steps.impact.outputs.head }}
-      tested_tree: ${{ steps.impact.outputs.tested_tree }}
+      selected: ${{ steps.certify.outputs.selected }}
+      selected_shards: ${{ steps.certify.outputs.selected_shards }}
+      base: ${{ steps.certify.outputs.base }}
+      head: ${{ steps.certify.outputs.head }}
+      tested_tree: ${{ steps.certify.outputs.tested_tree }}
+      mode: ${{ steps.certify.outputs.mode }}
+      plan_sha256: ${{ steps.certify.outputs.plan_sha256 }}
+      receipt: ${{ steps.certify.outputs.receipt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -66,11 +69,95 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
+
+      - name: Install Terraform
+        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
+        id: terraform
+        run: |
+          set -euo pipefail
+          umask 077
+          # Method (b): independent signed manifest and release bytes, before first Terraform invocation.
+          provenance_dir=$(mktemp -d "$RUNNER_TEMP/terraform-provenance.XXXXXX")
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://www.hashicorp.com/.well-known/pgp-key.txt \
+            --output "$provenance_dir/hashicorp_pgp_public.asc"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS.72D7468F.sig \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS.72D7468F.sig"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip \
+            --output "$provenance_dir/terraform_1.17.0_linux_amd64.zip"
+          python3 scripts/ci/integration_provenance.py --install "$provenance_dir"
+          printf 'binary=%s/bin/terraform\n' "$provenance_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Check repository formatting
+        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
+        id: format
+        run: |
+          set -euo pipefail
+          terraform version
+          terraform fmt -check -recursive
+
+      - name: Check that local-only configuration files are not tracked
+        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
+        id: hygiene
+        run: |
+          set -euo pipefail
+          python3 scripts/repository-hygiene/check_tracked_files.py --self-test
+          python3 scripts/repository-hygiene/check_tracked_files.py
+
+      - name: Verify the CI policy tooling, workflow safety, secret scan and real-operation guards
+        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
+        id: ci_policy
+        env:
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          # Offline only. The PR Safety impact map, its generated workflow, the Full CI
+          # trigger and merge checks are tested (unit, negative and mutation); every
+          # workflow keeps its safety invariants; no tracked file holds a credential;
+          # and every real AWS/EKS operation entry point is refused under CI markers.
+          # The tests run behind a clean descriptor boundary (close_fds): the hosted
+          # step shell can hold an inherited descriptor that the fork guard refuses.
+          python3 scripts/ci/runtime_test_runner.py --clean-python-stdin <<'PYCI'
+          import sys, unittest
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_ci
+          expected = load("ci_policy")
+          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_ci))
+          if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
+              raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
+          print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
+          import test_ci_integration
+          test_ci_integration.run_contract(load("ci_int_contract"))
+          PYCI
+          python3 scripts/ci/p1_trust_tests.py
+          python3 scripts/ci/pr_safety_workflow.py --check
+          python3 scripts/ci/impact.py check
+          python3 scripts/ci/safety_checks.py workflows
+          python3 scripts/ci/safety_checks.py secrets
+          python3 scripts/ci/safety_checks.py guards
+
+      - name: Verify that exactly the selected and always-on steps ran and passed
+        id: certify
+        if: ${{ always() }}
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job plan
 
   shard_contracts:
     name: PR Safety contracts
     needs: [plan]
     if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_contracts') }}
+    outputs:
+      receipt: ${{ steps.certify.outputs.receipt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -101,11 +188,13 @@ jobs:
           python3 scripts/ci/integration_evidence.py closure
           python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
 
-      - name: Check changed files parse and add no whitespace errors
-        id: changed_files
+      - name: Bind local selection to successful plan
+        id: bind_plan
+        env:
+          PLAN_OUTPUTS: ${{ toJSON(needs.plan.outputs) }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
+          python3 scripts/ci/impact.py bind-plan --report "$RUNNER_TEMP/pr-safety-impact.json"
 
       - name: Offline unit negative and mutation contracts only
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_unit') }}
@@ -128,6 +217,7 @@ jobs:
         run: python3 scripts/emulator-evidence/harvest.py check docs/evidence/emulator-runs
 
       - name: Verify that exactly the selected and always-on steps ran and passed
+        id: certify
         if: ${{ always() }}
         env:
           STEP_RESULTS: ${{ toJSON(steps) }}
@@ -135,10 +225,313 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_contracts
 
+  shard_registry:
+    name: PR Safety Registry
+    needs: [plan]
+    if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_registry') }}
+    outputs:
+      receipt: ${{ steps.certify.outputs.receipt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check out the pull request merge commit with full history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Map changed files to the impacted Full CI steps (fail closed)
+        id: impact
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
+
+      - name: Bind local selection to successful plan
+        id: bind_plan
+        env:
+          PLAN_OUTPUTS: ${{ toJSON(needs.plan.outputs) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py bind-plan --report "$RUNNER_TEMP/pr-safety-impact.json"
+
+      - name: Install Terraform
+        id: terraform
+        run: |
+          set -euo pipefail
+          umask 077
+          # Method (b): independent signed manifest and release bytes, before first Terraform invocation.
+          provenance_dir=$(mktemp -d "$RUNNER_TEMP/terraform-provenance.XXXXXX")
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://www.hashicorp.com/.well-known/pgp-key.txt \
+            --output "$provenance_dir/hashicorp_pgp_public.asc"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS.72D7468F.sig \
+            --output "$provenance_dir/terraform_1.17.0_SHA256SUMS.72D7468F.sig"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 \
+            https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_linux_amd64.zip \
+            --output "$provenance_dir/terraform_1.17.0_linux_amd64.zip"
+          python3 scripts/ci/integration_provenance.py --install "$provenance_dir"
+          printf 'binary=%s/bin/terraform\n' "$provenance_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Execute registered integration contracts (offline)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'integration_contracts') }}
+        id: integration_contracts
+        env:
+          MAIN_FU_TERRAFORM_BINARY: ${{ steps.terraform.outputs.binary }}
+          MAIN_FU_PROVIDER_ARCHIVE_URL: https://releases.hashicorp.com/terraform-provider-aws/6.72.0/terraform-provider-aws_6.72.0_linux_amd64.zip
+        run: |
+          set -euo pipefail
+          export MAIN_FU_PROVIDER_MIRROR
+          MAIN_FU_PROVIDER_MIRROR=$(mktemp -d "$RUNNER_TEMP/main-fu-provider-mirror.XXXXXX")
+          trap 'rm -rf -- "$MAIN_FU_PROVIDER_MIRROR"' EXIT
+          python3 scripts/ci/integration_catalog.py run-contracts
+
+      - name: Verify that exactly the selected and always-on steps ran and passed
+        id: certify
+        if: ${{ always() }}
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_registry
+
+  shard_runtime:
+    name: PR Safety Runtime
+    needs: [plan]
+    if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_runtime') }}
+    outputs:
+      receipt: ${{ steps.certify.outputs.receipt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check out the pull request merge commit with full history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Map changed files to the impacted Full CI steps (fail closed)
+        id: impact
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
+
+      - name: Bind local selection to successful plan
+        id: bind_plan
+        env:
+          PLAN_OUTPUTS: ${{ toJSON(needs.plan.outputs) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py bind-plan --report "$RUNNER_TEMP/pr-safety-impact.json"
+
+      - name: Verify pinned Kubernetes runtime rendering and security
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime') }}
+        id: kubernetes_runtime
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 kubernetes/tools/install_helm.py --destination "$RUNNER_TEMP/v5-tools/helm"
+          python3 kubernetes/tests/check_runtime.py --helm "$RUNNER_TEMP/v5-tools/helm" --report "$RUNNER_TEMP/runtime-verification.json"
+          python3 - <<'PYRUNTIME'
+          import json, os
+          from pathlib import Path
+          report=json.loads(Path(os.environ["RUNNER_TEMP"], "runtime-verification.json").read_text())
+          import sys; sys.path.insert(0, os.environ["GITHUB_WORKSPACE"] + "/scripts/ci"); from expected_counts import load
+          expected={**load("kubernetes_render"),"runtime_contract_version":5}
+          if report.get("status")!="passed" or report.get("complete_runtime") is not True or report.get("aws_api_calls")!=0 or report.get("kubernetes_api_calls")!=0 or any(report.get(k)!=v for k,v in expected.items()):
+              raise SystemExit("Actual Helm/schema/TLS/RBAC/mutation/evidence validation failed")
+          print("Observed Kubernetes runtime checks (not Terraform native cases):", report)
+          PYRUNTIME
+          python3 kubernetes/tests/check_runtime.py --np2b-offline --helm "$RUNNER_TEMP/v5-tools/helm"
+          python3 -m unittest discover -s kubernetes/tools -p test_rotation_receipts.py
+
+      - name: Verify the Kubernetes runtime input builder, offline plan, read-only status, receipt safety foundation and fake apply engine (items 6c-A, 6c-B1, 6c-B3a, 6c-B3b-Apply-A)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_plan') }}
+        id: kubernetes_runtime_plan
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          # Fake terraform, synthetic public.json and the pinned Helm installed above only:
+          # no cluster, no kubectl and no AWS API. The input builder is refused in CI; the
+          # plan may start no process but the pinned Helm, and a source mutation removing
+          # each guard must be detected. status reads only a fake kubectl's synthetic cluster here
+          # and is refused in CI. The 6c-B3a receipt, journal and transport-contract tests use
+          # temporary local stores and fakes only; apply and destroy are refused before any input is read.
+          # The 6c-B3b-Apply-A engine runs only against an in-memory fake adapter and fake clock.
+          export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools/helm"
+          python3 - <<'PYRUNTIMEPLAN'
+          import sys, unittest
+          sys.path.insert(0, "scripts/local-workflow")
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_k8s_runtime
+          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime))
+          if not result.wasSuccessful() or result.skipped or result.testsRun != load("k8s_runtime_plan_tests")["tests"] or len(test_k8s_runtime.MUTATIONS) != load("k8s_runtime_plan_tests")["mutations"]:
+              raise SystemExit("Kubernetes runtime input/plan tests failed, skipped or changed the reviewed counts.")
+          print("Kubernetes runtime input/plan tests passed:", result.testsRun, "- guard mutations detected:", len(test_k8s_runtime.MUTATIONS))
+          import test_k8s_runtime_status
+          status_result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime_status))
+          if not status_result.wasSuccessful() or status_result.skipped or status_result.testsRun != load("k8s_runtime_status_tests")["tests"] or len(test_k8s_runtime_status.MUTATIONS) != load("k8s_runtime_status_tests")["mutations"]:
+              raise SystemExit("Kubernetes runtime status tests failed, skipped or changed the reviewed counts.")
+          print("Kubernetes runtime status tests passed (fake kubectl only):", status_result.testsRun, "- guard mutations detected:", len(test_k8s_runtime_status.MUTATIONS))
+          PYRUNTIMEPLAN
+          # CI-PERF-01B candidate: bounded, independent offline receipt/apply processes.
+          # A passing candidate run does not authorize adoption or merge. The runner
+          # relaunches its coordinator behind the same clean descriptor boundary.
+          python3 scripts/ci/runtime_test_runner.py --workers auto | tee "$RUNNER_TEMP/runtime-runner.jsonl"
+          python3 - "$RUNNER_TEMP/runtime-runner.jsonl" <<'PYRUNTIMECOUNTS'
+          import sys
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          from runtime_test_runner import read_evidence
+          # Keep executable load calls in the Step: impact.py binds these suites to it.
+          suites = read_evidence(sys.argv[1], receipt_expected=load("k8s_runtime_receipt_tests"),
+                                 apply_expected=load("k8s_runtime_apply_tests"))
+          print("Kubernetes runtime receipt/apply reviewed counts and evidence verified:",
+                [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
+          PYRUNTIMECOUNTS
+          python3 scripts/local-workflow/k8s_runtime.py plan --input kubernetes/tests/fixtures/runtime.json --helm "$K8S_RUNTIME_HELM" --fixture --format json > "$RUNNER_TEMP/runtime-plan.json"
+          python3 - <<'PYPLANREPORT'
+          import json, os
+          from pathlib import Path
+          report = json.loads(Path(os.environ["RUNNER_TEMP"], "runtime-plan.json").read_text())
+          stages = [(s["name"], s["count"]) for s in report["stages"]]
+          expected = [("namespaces", 2), ("base", 16), ("controller", 13), ("istiod", 12), ("gateway", 5), ("mesh_security", 5), ("admission", 4), ("binding_writer", 3), ("ingress", 2)]
+          if report.get("status") != "planned" or report.get("executed") is not False or report.get("kubernetes_api_calls") != 0 or report.get("aws_api_calls") != 0 \
+                  or report.get("resource_count") != 62 or stages != expected or report["stages"][-1]["execution"] != "BLOCKED (binding-writer method not approved)" \
+                  or report.get("not_implemented") != ["apply", "destroy"]:
+              raise SystemExit("Kubernetes runtime offline plan evidence changed; independent review required.")
+          print("Kubernetes runtime offline plan (fixture, nothing executed):", stages)
+          PYPLANREPORT
+          if python3 scripts/local-workflow/k8s_runtime_input.py --project acme --account-id 444455556666 --material /nonexistent --selections /nonexistent --out-dir /nonexistent --terraform /nonexistent; then
+            echo "k8s_runtime_input.py must be refused in CI" >&2
+            exit 1
+          fi
+          if python3 scripts/local-workflow/k8s_runtime.py status --input /nonexistent --helm /nonexistent --kubectl /nonexistent --terraform /nonexistent; then
+            echo "k8s_runtime.py status must be refused in CI" >&2
+            exit 1
+          fi
+          for operation in apply destroy; do
+            set +e
+            python3 scripts/local-workflow/k8s_runtime.py "$operation" --input /nonexistent 2> "$RUNNER_TEMP/refusal.txt"
+            refused=$?
+            set -e
+            if [ "$refused" -ne 1 ] || ! grep -q "operation_not_approved:$operation" "$RUNNER_TEMP/refusal.txt"; then
+              echo "k8s_runtime.py $operation must be refused (operation_not_approved)" >&2
+              exit 1
+            fi
+          done
+          if python3 scripts/local-workflow/k8s_runtime.py receipt verify --cluster --input /nonexistent --helm /nonexistent --receipt-dir /nonexistent --expect-manifest-sha256 0 --expect-input-sha256 0 --kubectl /nonexistent --terraform /nonexistent; then
+            echo "k8s_runtime.py receipt verify must not succeed in CI" >&2
+            exit 1
+          fi
+
+      - name: Verify the DEV Kubernetes certificate script offline (finding F4)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_certificates') }}
+        id: kubernetes_certificates
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          # Real OpenSSL in temporary directories and a fake kubectl only: no cluster
+          # and no AWS API. register and delete are refused in CI, and the tests check
+          # that no key or certificate material reaches arguments or output.
+          python3 - <<'PYCERTS'
+          import os, sys, unittest
+          sys.path.insert(0, "scripts/local-workflow")
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_k8s_certs
+          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_certs))
+          if not result.wasSuccessful() or result.skipped or result.testsRun != load("k8s_certificates_tests")["tests"]:
+              raise SystemExit("Kubernetes certificate script tests failed, skipped or changed the reviewed count.")
+          print("Kubernetes certificate script tests passed:", result.testsRun)
+          PYCERTS
+
+      - name: Verify the private ECR image mirror script offline (finding F18)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'image_mirror') }}
+        id: image_mirror
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          umask 077
+          # Fake aws, skopeo and terraform only: no registry, image pull or push and no
+          # AWS API. plan runs with process creation and sockets disabled, mirror is
+          # refused in CI, and a source mutation removing each guard must be detected.
+          python3 - <<'PYMIRROR'
+          import sys, unittest
+          sys.path.insert(0, "scripts/local-workflow")
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_mirror_images
+          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_mirror_images))
+          if not result.wasSuccessful() or result.skipped or result.testsRun != load("image_mirror_tests")["tests"] or len(test_mirror_images.MUTATIONS) != load("image_mirror_tests")["mutations"]:
+              raise SystemExit("Image mirror script tests failed, skipped or changed the reviewed counts.")
+          print("Image mirror script tests passed:", result.testsRun, "- guard mutations detected:", len(test_mirror_images.MUTATIONS))
+          PYMIRROR
+          python3 scripts/local-workflow/mirror_images.py plan
+          if python3 scripts/local-workflow/mirror_images.py mirror --project acme --account-id 444455556666 --aws /nonexistent --skopeo /nonexistent; then
+            echo "mirror must be refused in CI" >&2
+            exit 1
+          fi
+
+      - name: Verify that exactly the selected and always-on steps ran and passed
+        id: certify
+        if: ${{ always() }}
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_runtime
+
   shard_terraform:
     name: PR Safety Terraform
     needs: [plan]
     if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_terraform') }}
+    outputs:
+      receipt: ${{ steps.certify.outputs.receipt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     defaults:
@@ -169,11 +562,13 @@ jobs:
           python3 scripts/ci/integration_evidence.py closure
           python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
 
-      - name: Check changed files parse and add no whitespace errors
-        id: changed_files
+      - name: Bind local selection to successful plan
+        id: bind_plan
+        env:
+          PLAN_OUTPUTS: ${{ toJSON(needs.plan.outputs) }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
+          python3 scripts/ci/impact.py bind-plan --report "$RUNNER_TEMP/pr-safety-impact.json"
 
       - name: Prepare job-local provider cache and disk measurements
         id: provider_cache
@@ -394,6 +789,7 @@ jobs:
           printf 'binary=%s/bin/terraform\n' "$provenance_dir" >> "$GITHUB_OUTPUT"
 
       - name: Check repository formatting
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' }}
         id: format
         run: |
           set -euo pipefail
@@ -401,6 +797,7 @@ jobs:
           terraform fmt -check -recursive
 
       - name: Check that local-only configuration files are not tracked
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' }}
         id: hygiene
         run: |
           set -euo pipefail
@@ -408,6 +805,7 @@ jobs:
           python3 scripts/repository-hygiene/check_tracked_files.py
 
       - name: Verify the CI policy tooling, workflow safety, secret scan and real-operation guards
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' }}
         id: ci_policy
         env:
           KUBECONFIG: /dev/null
@@ -458,7 +856,7 @@ jobs:
           python3 "$RUNNER_TEMP/provider-storage.py" after_first_init
 
       - name: Verify development serverless API root integration
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'root_integration') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'root_integration') }}
         id: root_integration
         working-directory: infra/services/dev/ca-central-1/serverless-api
         run: |
@@ -489,7 +887,7 @@ jobs:
           PY
 
       - name: Validate DEV network root and actual routing contracts
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'network') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'network') }}
         id: network
         working-directory: infra/services/dev/ca-central-1/network
         run: |
@@ -537,7 +935,7 @@ jobs:
           PY
 
       - name: Verify EKS root actual plans and security contracts
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'platform') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'platform') }}
         id: platform
         working-directory: infra/services/dev/ca-central-1/platform
         run: |
@@ -597,7 +995,7 @@ jobs:
           PYCODE
 
       - name: Verify EKS child actual plans and security contracts
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'eks_platform') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'eks_platform') }}
         id: eks_platform
         working-directory: infra/modules/eks_platform
         run: |
@@ -643,7 +1041,7 @@ jobs:
           PY
 
       - name: Verify private ingress actual plans and source mutations
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'private_ingress') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'private_ingress') }}
         id: private_ingress
         working-directory: infra/modules/private_ingress
         run: |
@@ -678,7 +1076,7 @@ jobs:
           PYCODE
 
       - name: Validate VPC legacy and extension actual mock plans
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'vpc') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'vpc') }}
         id: vpc
         working-directory: infra/modules/vpc
         run: |
@@ -714,7 +1112,7 @@ jobs:
           PY
 
       - name: Validate Secrets Manager module and mock inventory
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'secrets') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'secrets') }}
         id: secrets
         working-directory: infra/modules/secrets_manager
         run: |
@@ -771,7 +1169,7 @@ jobs:
           PY
 
       - name: Validate per-account managed policy and mock inventory
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'account_policies') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'account_policies') }}
         id: account_policies
         working-directory: infra/modules/iam_account_policies
         run: |
@@ -828,7 +1226,7 @@ jobs:
           PY
 
       - name: Validate IAM module and capture unmodified mock plans
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'iam') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'iam') }}
         id: iam
         working-directory: infra/modules/iam_access
         run: |
@@ -874,7 +1272,7 @@ jobs:
           PY
 
       - name: Validate CloudWatch Logs module and lifecycle configuration
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'cloudwatch_logs') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'cloudwatch_logs') }}
         id: cloudwatch_logs
         working-directory: infra/modules/cloudwatch_logs
         run: |
@@ -954,7 +1352,7 @@ jobs:
           PY
 
       - name: Check generated IAM policies against current official references
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'reference') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'reference') }}
         id: reference
         working-directory: infra/modules/iam_access
         run: |
@@ -991,7 +1389,7 @@ jobs:
             --self-test
 
       - name: Run authorization checker negative self-tests
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'self_tests') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'self_tests') }}
         id: self_tests
         working-directory: infra/modules/iam_access
         run: |
@@ -999,7 +1397,7 @@ jobs:
           python3 tests/check_authorization_reference.py --self-test
 
       - name: Validate integrated Lambda workload and actual security policies
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'lambda_workload') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'lambda_workload') }}
         id: lambda_workload
         working-directory: infra/modules/lambda_workload
         run: |
@@ -1048,7 +1446,7 @@ jobs:
           PY
 
       - name: Validate S3 artifact bucket and actual security configuration
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'artifact_bucket') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'artifact_bucket') }}
         id: artifact_bucket
         working-directory: infra/modules/s3_artifact_bucket
         run: |
@@ -1100,7 +1498,7 @@ jobs:
           PY
 
       - name: Validate API Gateway HTTP API and actual permission fields
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'http_api') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'http_api') }}
         id: http_api
         working-directory: infra/modules/api_gateway_http
         run: |
@@ -1172,7 +1570,7 @@ jobs:
           PY
 
       - name: Verify retained R1 and R2 ownership and move guards
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'r1_r2_guards') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'r1_r2_guards') }}
         id: r1_r2_guards
         working-directory: infra/modules/api_gateway_http
         run: |
@@ -1180,7 +1578,7 @@ jobs:
           python3 tests/check_r2_migration.py --self-test
 
       - name: Verify pinned Kubernetes runtime rendering and security
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime') }}
         id: kubernetes_runtime
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -1204,7 +1602,7 @@ jobs:
           python3 -m unittest discover -s kubernetes/tools -p test_rotation_receipts.py
 
       - name: Verify the Kubernetes runtime input builder, offline plan, read-only status, receipt safety foundation and fake apply engine (items 6c-A, 6c-B1, 6c-B3a, 6c-B3b-Apply-A)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_plan') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_plan') }}
         id: kubernetes_runtime_plan
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -1288,7 +1686,7 @@ jobs:
           fi
 
       - name: Verify the DEV Kubernetes certificate script offline (finding F4)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_certificates') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_certificates') }}
         id: kubernetes_certificates
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -1312,7 +1710,7 @@ jobs:
           PYCERTS
 
       - name: Verify the private ECR image mirror script offline (finding F18)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'image_mirror') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'image_mirror') }}
         id: image_mirror
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -1363,8 +1761,16 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write(f"passed={r['native_tests']}\n")
           PYAUTH
 
+      - name: Run isolated Terraform checks after serial provider preparation
+        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
+        id: lane_batch
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 scripts/ci/terraform_lane_runner.py
+
       - name: Verify V6 api actual Cognito plans and security
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'api') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'api') }}
         id: api
         working-directory: infra/services/dev/ca-central-1/api
         run: |
@@ -1384,7 +1790,7 @@ jobs:
           PYAUTH
 
       - name: Verify V7-A REST core and expanded API contracts
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'rest_core') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'rest_core') }}
         id: rest_core
         working-directory: infra/modules/api_gateway_rest
         run: |
@@ -1413,7 +1819,7 @@ jobs:
           PYREST
 
       - name: Verify DEV State bucket module and bootstrap root
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'tfstate') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'tfstate') }}
         id: tfstate
         run: |
           set -euo pipefail
@@ -1465,7 +1871,7 @@ jobs:
           PY
 
       - name: Verify DEV private ECR registry module and root (finding F18)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'registry') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'registry') }}
         id: registry
         run: |
           set -euo pipefail
@@ -1519,7 +1925,7 @@ jobs:
           PY
 
       - name: Verify developer access module and root
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'developer_access') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'developer_access') }}
         id: developer_access
         run: |
           set -euo pipefail
@@ -1642,7 +2048,7 @@ jobs:
             --output-dir "$RUNNER_TEMP/policy-validation-results"
 
       - name: Execute registered integration contracts (offline)
-        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'integration_contracts') }}
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'integration_contracts') }}
         id: integration_contracts
         env:
           MAIN_FU_TERRAFORM_BINARY: ${{ steps.terraform.outputs.binary }}
@@ -1674,6 +2080,7 @@ jobs:
           fi
 
       - name: Verify that exactly the selected and always-on steps ran and passed
+        id: certify
         if: ${{ always() }}
         env:
           STEP_RESULTS: ${{ toJSON(steps) }}
@@ -1683,7 +2090,7 @@ jobs:
 
   pr-safety:
     name: PR Safety CI
-    needs: [plan, shard_contracts, shard_terraform]
+    needs: [plan, shard_contracts, shard_registry, shard_runtime, shard_terraform]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -1714,12 +2121,6 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/integration_evidence.py closure
           python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
-
-      - name: Check changed files parse and add no whitespace errors
-        id: changed_files
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/safety_checks.py changed --base HEAD^1 --head HEAD
 
       - name: Verify planner and exact selected shard results (fail closed)
         env:

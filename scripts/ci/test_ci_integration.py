@@ -284,7 +284,7 @@ class ShardTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "unknown_impacted_step"):
             impact.sharded_report(mapping, {"selected": ["ci_policy", "foreign"], "changed": [{}], "full_ci_required": True})
         self.assertEqual(set(current["selected"]), set(mapping["steps"]["selectable"]))
-        self.assertEqual(set(current["selected_shards"]), set(mapping["shard_partition"]))
+        self.assertEqual(set(current["selected_shards"]), set(mapping["full_partition"]))
         with self.assertRaisesRegex(CatalogError, "incomplete_impact_requires_verified_full"):
             select_shards(self.mapping, [], changed_count=301, enumerated_count=300, complete=False, full=True)
 
@@ -295,10 +295,11 @@ class ShardTests(unittest.TestCase):
         report = impact.sharded_report(mapping, {"selected": ["ci_policy"], "changed": [{}], "full_ci_required": False,
                     "base": "a" * 40, "head": "b" * 40, "tested_tree": "c" * 40})
         self.assertEqual(report["selected_shards"], ["shard_terraform"])
-        outputs = {key: json.dumps(report[key]) for key in ("selected", "selected_shards")}
-        outputs.update({key: report[key] for key in ("base", "head", "tested_tree")})
-        needs = {"plan": {"result": "success", "outputs": outputs},
-                 "shard_terraform": {"result": "success"}, "shard_contracts": {"result": "skipped"}}
+        report.update(always=mapping["steps"]["always"], changed=[{"status":"M", "path":"README.md"}],
+                      identity={"pr": 1}, artifacts={})
+        report["plan_sha256"] = impact.plan_hash(report, mapping)
+        needs = fixture_jobs(report, mapping)
+        outputs = needs["plan"]["outputs"]
         self.assertEqual(impact.verify_job_results(report, needs, mapping)["status"], "passed")
         for name, outcome in (("shard_terraform", "skipped"), ("shard_contracts", "success"),
                               ("shard_terraform", "cancelled")):
@@ -419,12 +420,14 @@ class CatalogTests(unittest.TestCase):
         import impact
         workflow = impact.yaml.safe_load(observed)
         jobs = workflow["jobs"]
-        self.assertEqual(set(jobs), {"plan", "shard_terraform", "shard_contracts", "pr-safety"})
+        self.assertEqual(set(jobs), {"plan", "shard_terraform", "shard_contracts", "shard_registry", "shard_runtime", "pr-safety"})
         self.assertEqual(jobs["pr-safety"]["name"], "PR Safety CI")
-        self.assertEqual(jobs["pr-safety"]["needs"], ["plan", "shard_contracts", "shard_terraform"])
+        self.assertEqual(jobs["pr-safety"]["needs"], ["plan", "shard_contracts", "shard_registry", "shard_runtime", "shard_terraform"])
         self.assertEqual(jobs["pr-safety"]["if"], "$" + "{{ always() }}")
         self.assertNotIn("if", jobs["plan"])
-        for shard in ("shard_terraform", "shard_contracts"):
+        self.assertEqual(pr_safety_workflow.generate_lane_tasks().encode(),
+                         (root / "scripts/ci/terraform_lane_tasks.sh").read_bytes())
+        for shard in ("shard_terraform", "shard_contracts", "shard_registry", "shard_runtime"):
             self.assertEqual(jobs[shard]["needs"], ["plan"])
             self.assertEqual(jobs[shard]["if"], "$" + "{{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + shard + "') }}")
 
@@ -444,6 +447,17 @@ class CatalogTests(unittest.TestCase):
             self.assertLess(proof, text.index("        id: format"))
             self.assertLess(text.index("        id: format"), invocation)
             self.assertNotIn("hashicorp/setup-terraform@", text)
+            if name == "pr-safety-ci.yml":
+                import impact
+                jobs = impact.yaml.safe_load(text)["jobs"]
+                for jid, first in (("plan", "format"), ("shard_registry", "integration_contracts"),
+                                   ("shard_terraform", "format")):
+                    sequence = jobs[jid]["steps"]
+                    install = next(i for i,s in enumerate(sequence) if s.get("id") == "terraform")
+                    self.assertIn("integration_provenance.py --install", sequence[install]["run"])
+                    self.assertLess(install, next(i for i,s in enumerate(sequence) if s.get("id") == first))
+                    for entry in sequence[:install]:
+                        self.assertNotRegex(entry.get("run", ""), r"(?m)^\s*terraform\s+")
             self.assertNotRegex(text[:proof], r"(?m)^\s*terraform\s+(?:version|init|fmt|validate|test|plan|apply)\b")
 
 
@@ -620,6 +634,7 @@ class CIFixAPI:
             run = {"id":rid,"run_attempt":1,"path":wf,"event":"pull_request","head_sha":self.head,"head_branch":self.branch,"repository":self.repo_data,"head_repository":self.repo_data,"status":"completed","conclusion":"success","check_suite_id":suite,"created_at":"2026-11-29T10:00:00Z","pull_requests":[]}
             job = {"id":jid,"name":name,"run_id":rid,"run_attempt":1,"head_sha":self.head,"status":"completed","conclusion":"success","check_run_url":f"https://api.github.com/repos/{self.repo}/check-runs/{jid}"}
             check = {"id":jid,"name":name,"app":{"id":15368},"check_suite":{"id":suite},"head_sha":self.head,"status":"completed","conclusion":"success","details_url":f"https://github.com/{self.repo}/actions/runs/{rid}/job/{jid}"}
+            check["pull_requests"] = [copy.deepcopy(self.raw)]
             self.runs[name],self.jobs[name],self.checks[name] = run,[job],[check]
             self.rows[f"/actions/runs/{rid}"]=copy.deepcopy(run)
         self.statuses=[]
@@ -978,16 +993,16 @@ class FullRouteTests(unittest.TestCase):
         with patch.object(premerge,'latest_ci_run',side_effect=lambda api,pr,name,path:copy.deepcopy(receipts[name])) as latest, patch.object(premerge,'latest_wrapper_readback',return_value=row) as wrapper:
             result=premerge.required_route_runs(API(),self.pr,{'mode':'FULL'})
             self.assertEqual(result[2],row)
-            self.assertEqual(result[0]['full_shards'],[receipts[name] for name in ('PR Safety plan','PR Safety contracts','PR Safety Terraform')])
+            self.assertEqual(result[0]['full_shards'],[receipts[name] for name in ('PR Safety plan','PR Safety contracts','PR Safety Terraform','PR Safety Runtime','PR Safety Registry')])
             self.assertEqual({call.args[2] for call in latest.call_args_list},set(receipts))
             wrapper.assert_called_once_with(unittest.mock.ANY,self.pr,'FULL',{100,101})
 
     def safety_receipts(self):
-        names=('PR Safety CI','static-contracts','PR Safety plan','PR Safety contracts','PR Safety Terraform')
-        return {name:{'run':101 if name=='static-contracts' else 100,'attempt':1,'job':200+i,'check':200+i,
+        names=('PR Safety CI','static-contracts','PR Safety plan','PR Safety contracts','PR Safety Terraform','PR Safety Runtime','PR Safety Registry')
+        return {name:{'run':101 if name=='static-contracts' else 100,'attempt':1,'job':200+i,'check':200+i, 'job_names':[n for n in names if n!='static-contracts'],
                       'suite':301 if name=='static-contracts' else 300,'app':15368,
                       'workflow':premerge.CHECKS['static-contracts' if name=='static-contracts' else 'PR Safety CI'][0],
-                      'head':self.head,'current_base':self.base,'tree':self.tree} for i,name in enumerate(names)}
+                      'head':self.head,'current_base':self.base,'tree':self.tree,'pr':7,'merge':'f'*40} for i,name in enumerate(names)}
 
     def test_T83_wrong_subject(self):
         for field,value in (('head_sha','e'*40),('event','workflow_dispatch'),('head_branch','impl/other')):
@@ -1350,9 +1365,784 @@ class RegRemediationTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError,'fu_release_digest'):
             validate_anchor_record(self.contract,anchor,raw,initial_tree=self.initial_tree,reg_tree={},initial_commit=self.initial,now=self.now)
 
+def fixture_jobs(report, mapping):
+    import impact
+    import integration_catalog as cat
+    plan = impact.pack_plan(report, impact.receipt(report, mapping, "plan"))
+    needs = {"plan": {"result": "success", "outputs": plan}}
+    for name in cat.PHYSICAL:
+        if name not in report["selected_shards"]:
+            needs[name] = {"result": "skipped", "outputs": {}}
+            continue
+        lane = "7" * 64 if name == "shard_terraform" and report["mode"] == "FULL" else None
+        record = impact.receipt(report, mapping, name, lane)
+        needs[name] = {"result": "success", "outputs": {"receipt": impact.compact(record)}}
+    return needs
+
+
+class ParallelPolicyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import impact
+        import terraform_lane_runner as runner
+        import integration_catalog as cat
+        from integration_full_route import SUCCESSORS
+        cls.successors = SUCCESSORS
+        cls.head, cls.base, cls.tree = "a"*40, "b"*40, "c"*40
+        cls.i, cls.r, cls.cat = impact, runner, cat
+        tree = impact.Tree()
+        cls.mapping = impact.load_map(tree)
+        cls.blocks = impact.Steps(tree, cls.mapping).by_id
+        cls.workflow = impact.yaml.safe_load((impact.REPO/impact.GEN_FILES[0]).read_text())["jobs"]
+
+    def setUp(self):
+        self.root = patch.object(self.r,"root_report",return_value=dict(status="passed",aws_api_calls=0,native_tests=1))
+        self.root.start()
+        self.addCleanup(self.root.stop)
+
+    def fixture(self, full=True, selected=()):
+        report = self.i.sharded_report(self.mapping, {
+            "base":"a"*40, "head":"b"*40, "tested_tree":"c"*40, "full_ci_required":full,
+            "changed":[{"status":"M","path":"README.md","steps":list(selected),"reasons":["fixture"],"high_risk":[]}],
+            "changed_step_definitions":[], "notes":[], "artifacts":{p:"e"*64 for p in self.i.GEN_FILES},
+            "high_risk":{}, "owner_dispatch_required":False, "full_ci_automatic":full,
+            "expected_counts":{"changed_suites":[], "approved_reductions":[]},
+            "identity":{"event_head":"f"*40, "pr":3, "GITHUB_RUN_ATTEMPT":"1",
+                        "GITHUB_REPOSITORY":"fixture/portfolio","GITHUB_RUN_ID":"21"},
+            "selected":list(selected), "always":self.mapping["steps"]["always"]})
+        report["plan_sha256"] = self.i.plan_hash(report, self.mapping)
+        self.i.bound_report(report)
+        return report, fixture_jobs(report, self.mapping)
+
+    def trace(self, reverse=False):
+        rows = []
+        values = dict(zip(self.r.A + self.r.B, [1,31,24,39,None,None,189,37,100,None,15,40,55,36,84,48,20,20,23,21,57]))
+        def add(phase, task, lane, start, end):
+            rows.append(dict(phase=phase, id=task, lane=lane, slot=self.r.slot(phase,task),
+                             rc=0, signal=None, cleanup_ok=True, start_ns=start, end_ns=end,
+                             output_count=values[task] if phase=="run" else None,
+                             finished=task in ("reference", "lambda_workload")))
+        for pos,(phase,name) in enumerate(self.r.schedule()):
+            add(phase, name, "prep", pos*2+1, pos*2+2)
+        for i,name in enumerate(self.r.A):
+            start = 50 + i*3 if i < 6 else 90 + (i-6)*10
+            add("run", name, "A", start, start+8 if i >= 6 else start+2)
+        for i,name in enumerate(self.r.B):
+            start = 51+i*3 if i<2 else 95+(i-2)*(2 if reverse else 6)
+            add("run",name,"B",start,start+1)
+        return rows
+
+    def test_T146_full_inventory(self):
+        r,n = self.fixture()
+        expected = {
+            "plan":"format hygiene ci_policy",
+            "shard_registry":"integration_contracts",
+            "shard_runtime":"kubernetes_runtime kubernetes_runtime_plan kubernetes_certificates image_mirror",
+            "shard_contracts":"emulator_contracts_unit emulator_contracts_rehearsal emulator_contracts_ledger_tests emulator_contracts_ledger_check",
+            "shard_terraform":("provider_cache disk_cleanup storage_after_cleanup terraform storage_final "
+                 "dev storage_after_first_init cognito committed_values toolkit storage_after_modules "
+                 "root_integration secrets account_policies iam reference self_tests lambda_workload artifact_bucket "
+                 "http_api r1_r2_guards network platform eks_platform private_ingress vpc api rest_core tfstate registry "
+                 "developer_access cloudwatch_logs")}
+        for job, identifiers in expected.items():
+            actual = strict_json(n[job]["outputs"]["receipt"])
+            self.assertEqual(actual["logical_ids"],sorted(identifiers.split()))
+        self.assertEqual((len(r["selected"]), len(r["selected_shards"])), (35,4))
+        self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],44)
+        self.assertEqual([len(self.i.inventory(r,self.mapping,j)[2]) for j in
+                          ("plan","shard_contracts","shard_registry","shard_runtime","shard_terraform")], [3,4,1,4,32])
+
+    def test_T147_valid_partial(self):
+        r,n = self.fixture(False)
+        self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],8)
+        self.assertEqual(sum(v["result"]=="skipped" for v in n.values()),3)
+        n["shard_registry"]["outputs"]={"receipt":""}
+        self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],8)
+        import test_ci
+        docs = test_ci.analysis().select([("M","README.md")])
+        self.assertEqual(self.i.sharded_report(self.mapping,docs)["selected"],[])
+
+    def test_T148_impact_in_place(self):
+        import test_ci
+        analysis = test_ci.analysis()
+        real = analysis.select([("M","infra/modules/vpc/"+"main.tf")])
+        self.assertTrue({"dev","storage_after_first_init","vpc","network"} <= set(real["selected"]))
+        self.assertEqual(self.i.sharded_report(self.mapping,real)["mode"],"FULL")
+        items=(("infra/modules/vpc/"+"outputs.tf", {"dev","storage_after_first_init","vpc","network"}),
+               ("scripts/local-workflow/"+"k8s_runtime_apply.py", {"kubernetes_runtime","kubernetes_runtime_plan"}))
+        for path,expected in items:
+            with self.subTest(path=path):
+                report=analysis.select([("M",path)])
+                partial=self.i.sharded_report(self.mapping,report)
+                self.assertEqual(partial["mode"],"IMPACT")
+                _,live,owned=self.i.inventory(partial,self.mapping,"shard_terraform")
+                self.assertTrue(expected <= live and expected <= set(owned))
+                self.assertNotIn("lane_batch",live)
+        for key in ("network","secrets","integration_contracts","kubernetes_runtime"):
+            with self.subTest(key=key):
+                selected = analysis.expand(["dev",key,"emulator_contracts_unit"])
+                self.assertEqual(set(selected),{"dev","storage_after_first_init",key,"emulator_contracts_unit"})
+                r,n = self.fixture(False,selected)
+                self.assertEqual(r["selected_shards"], ["shard_contracts","shard_terraform"])
+                _,live,owned = self.i.inventory(r,self.mapping,"shard_terraform")
+                self.assertIn(key,live)
+                self.assertIn(key,owned)
+                self.assertNotIn("lane_batch",live)
+                self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],12)
+
+    def test_T149_reconstruction(self):
+        self.assertEqual(len(self.r.schedule()),19)
+        tasks=self.r.TASKS.read_bytes().decode("utf-8")
+        self.assertTrue(tasks.startswith(self.r.HEADER+"\n") and tasks.endswith(self.r.TRAILER))
+        cases=tasks[len(self.r.HEADER)+1:-len(self.r.TRAILER)].split("\n;;\n")
+        self.assertEqual(cases.pop(),"")
+        stored={}
+        for case in cases:
+            key,sep,fragment=case.partition(")\n")
+            self.assertTrue(sep)
+            self.assertNotIn(key,stored)
+            stored[key]=fragment+"\n"
+        expected={phase+"/"+name for phase,name in self.r.schedule()}|{"run/"+name for name in self.r.A+self.r.B}
+        self.assertEqual(len(stored),40)
+        self.assertEqual(set(stored),expected)
+        for name in self.r.A+self.r.B:
+            block = self.blocks[name]
+            prep=[stored[phase+"/"+name] for phase,item in self.r.schedule() if item==name]
+            body=stored["run/"+name]
+            self.assertEqual((prep,body),self.r.split_step(block))
+            original=block["run"]
+            self.assertEqual(self.r.reconstruct(name,prep,body),original)
+            self.assertEqual(block["wd"] or ".", self.r.WD[name])
+            self.assertEqual(body.count(self.r.NOTICE),int(name=="lambda_workload"))
+            if name=="lambda_workload":
+                self.assertIn(self.r.init_line(name)+self.r.NOTICE+"\n",body)
+            if name in self.r.DOUBLE:
+                self.assertEqual(prep[1],prep[0].split('cp "$root/')[0]+'cd "$root"\n'+self.r.init_line(name))
+            if not prep:
+                self.assertEqual(body.replace(self.r.NOTICE+"\n",""), original)
+            else:
+                lines = original.splitlines(keepends=True)
+                cuts = [i for i,l in enumerate(lines) if l.startswith("terraform init ")]
+                self.assertEqual(len(prep), len(cuts))
+                self.assertEqual(prep[0], "".join(lines[:cuts[0]+1]))
+                for i in reversed(cuts):
+                    lines.pop(i)
+                    if lines[i-1].startswith('cp "'):
+                        lines.pop(i-1)
+                self.assertEqual(body,"".join(lines))
+                self.assertEqual(block["wd"] or ".", self.r.WD[name])
+
+    def drive(self, reverse=False, fault=None):
+        """Mock OS process boundaries only. Use real start, tick, slots, claims, log and shutdown."""
+        from contextlib import ExitStack, redirect_stdout
+        from types import SimpleNamespace
+        r = self.r
+        self.events, self.killed, self.reaped, self.started = [], [], [], []
+        self.console = io.StringIO()
+        fixed = dict(cpus=4, available=12*1024**3, free=10*1024**3, peak=None, oom=0)
+        with ExitStack() as stack:
+            root = Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve()
+            work, temp = root/"repo", root/"temp"
+            temp.mkdir()
+            home = temp/"batch"
+            home.mkdir()
+            (temp/"terraform-plugin-cache").mkdir(mode=0o700)
+            stack.enter_context(patch.object(r, "ROOT", work))
+            stack.enter_context(patch.object(r, "resources", return_value=fixed))
+            stack.enter_context(patch.object(r.time, "sleep"))
+            stack.enter_context(redirect_stdout(self.console))
+            env = {k:"fixture" for k in (*r.evidence.IDENTITY, "CI", "GITHUB_ACTIONS", "PATH")}
+            env.update(RUNNER_TEMP=str(temp), TF_PLUGIN_CACHE_DIR=str(temp/"terraform-plugin-cache"),
+                       GITHUB_WORKSPACE=str(work), GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1",
+                       GITHUB_ENV="blocked", GITHUB_PATH="blocked", GITHUB_STATE="blocked",
+                       GITHUB_STEP_SUMMARY="blocked", PYTHONPATH="blocked", GITHUB_TOKEN="blocked")
+            stack.enter_context(patch.dict(os.environ, env, clear=True))
+            for config in {p for n in r.A+r.B for p in r.configs(n)} | {"infra/modules/cognito_auth"}:
+                path = work / config
+                path.mkdir(parents=True, exist_ok=True, mode=0o700)
+                if config.startswith(r.REGION):
+                    (path/r.LOCK).touch(mode=0o600)
+            (work/r.WD["root_integration"]/".terraform").mkdir(mode=0o700)
+            providers = set()
+
+            def identity(path):
+                providers.add(path)
+                return 2 if fault == "provider" and path.name == "cognito_auth" else 1
+
+            stack.enter_context(patch.object(r, "provider_identity", side_effect=identity))
+            supervisor = r.Supervisor(home)
+            if fault=="occupied":
+                (temp/"network-tests.jsonl").touch(mode=0o600)
+            if fault=="collision":
+                supervisor.owner.reserved["fixture"]=({work/r.WD["network"]},{work/r.WD["network"]})
+            values = {row["id"]: row["output_count"] for row in self.trace() if row["phase"] == "run"}
+            by_pid = {}
+
+            def spawn(cmd, **options):
+                phase, name = cmd[-2:]
+                pid = 200 + len(self.started)
+                self.started.append((phase,name))
+                self.events.append(("start",phase,name))
+                by_pid[pid] = (phase,name)
+                e = options["env"]
+                self.assertFalse({"GITHUB_ENV","GITHUB_PATH","GITHUB_STATE","GITHUB_STEP_SUMMARY",
+                                  "GITHUB_TOKEN","PYTHONPATH"} & e.keys())
+                self.assertTrue(options["close_fds"] and options["start_new_session"])
+                self.assertEqual(Path(e["HOME"]).parent, Path(e["TMPDIR"]).parent)
+                self.assertEqual(Path(e["GITHUB_OUTPUT"]).parent, Path(e["TMPDIR"]).parent)
+                if phase != "run" or name == "lambda_workload":
+                    config = work / r.configs(name)[int(phase=="init1")]
+                    (config/".terraform").mkdir(mode=0o700)
+                    if config.is_relative_to(work/"infra/modules"):
+                        (config/r.LOCK).touch(mode=0o600)
+                if name == "lambda_workload" and fault != "notice":
+                    self.assertIn(("end","run","reference"), self.events)
+                    self.assertIn(("end","run","platform"), self.events)
+                    Path(e["LANE_READY"]).touch(mode=0o600)
+                    Path(e["LANE_READY"]).write_bytes(b"initialized\n")
+                    self.events.append(("notice",phase,name))
+                if name == "eks_platform" and phase == "run":
+                    self.assertIn(("notice","run","lambda_workload"), self.events)
+                    if fault == "replace":
+                        replacement = temp/"replacement"
+                        replacement.touch(mode=0o600)
+                        replacement.write_bytes(b"initialized\n")
+                        replacement.replace(supervisor.marker)
+                if phase == "run":
+                    for leaf in r.WRITES[name].split():
+                        dest = Path(e["RUNNER_TEMP"])/leaf
+                        if dest.parent != temp/r.REFDIR:
+                            dest.touch(mode=0o600)
+                    if values[name] is not None:
+                        Path(e["GITHUB_OUTPUT"]).write_text("passed=%d\n" % values[name])
+                    if name in r.evidence.CONSUMERS:
+                        for service in r.evidence.SOURCES[name]:
+                            r.evidence.target(temp,service).write_bytes(b"fixture")
+                            r.evidence.capture(temp,name,service,e)
+                            r.evidence.receipt_path(temp,service).chmod(0o600)
+                        refs = r.evidence.verify(temp,name,e)
+                        if fault=="tamper" and name=="reference":
+                            r.evidence.target(temp,"ec2").write_bytes(b"other")
+                        obj = dict(schema=1, identity=r.evidence.identity(e), references=refs, consumer_step=name,
+                                   step_exit_code=0, outcome="success", error=None)
+                        options["stdout"].write((r.MARKER+json.dumps(obj)+"\n").encode())
+                    if name == "lambda_workload" and fault == "lambda_cancel":
+                        supervisor.request_stop(15,None)
+                    if name == "root_integration":
+                        if fault == "cancel":
+                            supervisor.request_stop(15,None)
+                            supervisor.request_stop(2,None)
+                        elif fault == "deadline":
+                            supervisor.deadline = 0
+                return SimpleNamespace(pid=pid,returncode=None)
+
+            def exited(pid):
+                phase,name = by_pid[pid]
+                if phase == "run" and name == "lambda_workload" and fault=="peer":
+                    return False
+                if phase == "run" and name == ("network" if reverse else "root_integration"):
+                    other = "self_tests" if reverse else "platform"
+                    return ("end","run",other) in self.events
+                return True
+
+            def kill(pid):
+                self.assertNotIn(pid,self.reaped)
+                self.killed.append(pid)
+                supervisor.request_stop(15,None)
+
+            def reap(pid, end):
+                phase,name = by_pid[pid]
+                self.assertNotIn(pid,self.reaped)
+                self.reaped.append(pid)
+                self.events.append(("end",phase,name))
+                if phase=="run" and name=="eks_platform" and fault=="peer":
+                    return pid,set(),2 << 8
+                if phase=="run" and name=="network":
+                    if fault=="reap_timeout":
+                        self.reaped.pop()
+                        raise r.lifecycle.RunnerError("child_reap_timeout")
+                    if fault=="residual":
+                        return pid,{999},0
+                    if fault in ("exit","signal"):
+                        return pid,set(),(2 << 8) if fault=="exit" else 9
+                return pid,set(),9 if pid in self.killed else 0
+
+            def children():
+                if ("end","run","network") in self.events and not supervisor.stopping:
+                    if fault=="permission":
+                        raise r.lifecycle.RunnerError("child_inventory_unobservable")
+                    if fault=="orphan":
+                        return {999}
+                return set()
+
+            stack.enter_context(patch.object(r.subprocess,"Popen",side_effect=spawn))
+            for attr, fn in (("exited",exited),("reap",reap),("direct_children",children),("kill_owned",kill)):
+                stack.enter_context(patch.object(r.lifecycle,attr,side_effect=fn))
+            reclaim = stack.enter_context(patch.object(r.lifecycle,"reclaim_adopted",return_value=fault=="orphan"))
+            try:
+                supervisor.execute()
+            finally:
+                self.assertEqual(reclaim.call_count,1)
+                self.assertEqual(len(self.killed),len(set(self.killed)))
+                if fault != "reap_timeout":
+                    self.assertEqual(len(self.reaped),len(self.started))
+            self.assertEqual(len(providers),22)
+            self.assertEqual(len(supervisor.rows),40)
+            self.assertEqual(len(supervisor.drained),40)
+            self.assertFalse(supervisor.owned or supervisor.active or self.killed)
+
+    def test_T150_completion_order(self):
+        for reverse in (False,True):
+            self.drive(reverse)
+            self.assertEqual(self.started[:19],self.r.schedule())
+            self.assertEqual(sorted(self.started[19:]),sorted(("run",n) for n in self.r.A+self.r.B))
+            a = self.events.index(("end","run","self_tests"))
+            b = self.events.index(("end","run","platform"))
+            self.assertEqual(a < b,reverse)
+            self.assertLess(max(a,b),self.events.index(("start","run","lambda_workload")))
+        import safety_checks
+        steps = self.workflow["shard_terraform"]["steps"]
+        self.assertIsNone(safety_checks.local_order("shard_terraform",steps))
+        self.assertEqual([s["id"] for s in steps if s["id"] in {
+            "lane_batch","committed_values","storage_after_modules","toolkit","storage_final"}],
+            ["lane_batch","committed_values","storage_after_modules","toolkit","storage_final"])
+
+    def test_T151_full_receipts(self):
+        import draft_ci_route
+        def case(api,pr,name,path):
+            names = ["PR Safety CI", *premerge.SAFETY_SHARDS]
+            return dict(run=10 if name in names else 20,attempt=1,app=15368,head="a"*40,tree="b"*40,
+                        current_base="c"*40,pr=7,merge="f"*40,suite=30 if name in names else 31,workflow=path,job_names=names,
+                        job=1+(names+["static-contracts"]).index(name))
+        with patch.object(draft_ci_route,"latest_ci_run",side_effect=case):
+            value = draft_ci_route.full_and_offline(None,{})
+        self.assertEqual(len(value["full_shards"]),5)
+        self.assertEqual(value["offline_contracts"]["run"],20)
+        api=CIFixAPI()
+        pr,_=premerge.bind_pull(api,api.event,api.base)
+        for name,(path,_) in premerge.CHECKS.items():
+            self.assertEqual(api.runs[name]["pull_requests"],[])
+            self.assertEqual(premerge.latest_ci_run(api,pr,name,path)["pr"],7)
+
+    def test_T152_bad_partitions(self):
+        for selected, reason in ((["dev"],"companions"),(["reference"],"prerequisites")):
+            report,_=self.fixture(False,("dev","storage_after_first_init"))
+            report["selected"]=selected
+            report["skipped"]=[s for s in self.mapping["steps"]["selectable"] if s not in selected]
+            report["plan_sha256"]=self.i.plan_hash(report,self.mapping)
+            with patch.object(self.i,"selection_closed"):
+                coherent=fixture_jobs(report,self.mapping)
+            with self.assertRaisesRegex(self.i.ImpactError,"incomplete_"+reason):
+                self.i.verify_job_results(report,coherent,self.mapping)
+            with self.assertRaisesRegex(self.i.ImpactError,"incomplete_"+reason):
+                self.i.sharded_report(self.mapping,report)
+        for bad in ("missing","duplicate","unknown","cycle","cross"):
+            m = copy.deepcopy(self.mapping)
+            group = m["full_partition"]["shard_terraform"]
+            if bad=="missing":
+                group.pop()
+            elif bad=="duplicate":
+                group.append("dev")
+            elif bad=="unknown":
+                group.append("foreign")
+            elif bad=="cycle":
+                m["prerequisites"]["dev"]=["root_integration"]
+            else:
+                m["prerequisites"]["dev"]=["kubernetes_runtime"]
+            with self.subTest(bad=bad), self.assertRaises(CatalogError):
+                self.cat.require_layout(m)
+
+    def test_T153_wrong_skip(self):
+        import safety_checks
+        text=(self.i.REPO/self.i.GEN_FILES[0]).read_text()
+        change=text.replace("steps.impact.outputs.full_ci_required == 'true'", "steps.impact.outputs.full_ci_required == 'false'",1)
+        self.assertIn("pr-safety-ci.yml:generated-policy-drift",safety_checks.check_workflow("pr-safety-ci.yml",change,self.mapping))
+        r,n=self.fixture(False)
+        n["shard_registry"]["outputs"]={"receipt":"unexpected"}
+        with self.assertRaisesRegex(self.i.ImpactError,"unexpected_skipped_outputs"):
+            self.i.verify_job_results(r,n,self.mapping)
+        for full,name,outcome in ((False,"shard_registry","success"),(True,"shard_runtime","skipped")):
+            r,n = self.fixture(full)
+            n[name]["result"]=outcome
+            with self.assertRaisesRegex(CatalogError,"wrong_shard_outcome"):
+                self.i.verify_job_results(r,n,self.mapping)
+
+    def test_T154_foreign_identity(self):
+        for key in ("base","head","tested_tree","event_head","pr","GITHUB_RUN_ATTEMPT"):
+            r,n=self.fixture()
+            (r if key in r else r["identity"])[key]="9"*40
+            with self.assertRaisesRegex(self.i.ImpactError,"local_plan_changed"):
+                self.i.verify_job_results(r,n,self.mapping)
+
+    def test_T155_tampered_plan(self):
+        for key in ("changed","artifacts","selected"):
+            r,n=self.fixture()
+            if key=="changed":
+                r[key][0]["path"]="elsewhere"
+            elif key=="artifacts":
+                r[key][self.i.GEN_FILES[0]]="9"*64
+            else:
+                r[key].reverse()
+            with self.assertRaisesRegex(self.i.ImpactError,"local_plan_changed"):
+                self.i.verify_job_results(r,n,self.mapping)
+
+    def test_T156_bad_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/"report"
+            p.write_text('{"mode":"IMPACT","mode":"FULL"}')
+            with self.assertRaisesRegex(CatalogError,"duplicate_json_key"):
+                self.i.read_report(p)
+            p.write_text('{"extra":true}')
+            with self.assertRaisesRegex(self.i.ImpactError,"report_fields"):
+                self.i.read_report(p)
+        r,n=self.fixture()
+        for field,invalid in (("integration_mode",False),("integration_mode","ANY"),
+                              ("expected_counts",{"changed_suites":[],"approved_reductions":False}),
+                              ("notes",[1]),("selected",False)):
+            with self.assertRaisesRegex(self.i.ImpactError,"report_types"):
+                self.i.bound_report({**r,field:invalid})
+        n["shard_contracts"]["extra"]=True
+        with self.assertRaisesRegex(self.i.ImpactError,"needs_record_fields"):
+            self.i.verify_job_results(r,n,self.mapping)
+        for value in ({},{"receipt":""},{"receipt":"{}","x":1},{"receipt":"0"*4097},
+                      {"receipt":False},{"receipt":'{"schema":1,"schema":1}'}):
+            r,n=self.fixture()
+            n["shard_runtime"]["outputs"]=value
+            with self.assertRaises((CatalogError,self.i.ImpactError)):
+                self.i.verify_job_results(r,n,self.mapping)
+
+    def test_T157_logical_mismatch(self):
+        for extra in ([],["dev"],["image_mirror"]*4):
+            r,n=self.fixture()
+            o=n["shard_runtime"]["outputs"]
+            o["receipt"]=self.i.compact({**json.loads(o["receipt"]), "logical_ids":extra})
+            with self.assertRaisesRegex(self.i.ImpactError,"shard_receipt_mismatch"):
+                self.i.verify_job_results(r,n,self.mapping)
+
+    def test_T158_dual_or_missing_execution(self):
+        report,_=self.fixture()
+        ids,live,_=self.i.inventory(report,self.mapping,"shard_terraform")
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder,"report.json")
+            path.write_text(json.dumps(report))
+            for key,outcome in (("network","success"),("lane_batch","skipped"),("ci_policy","success")):
+                results={k:dict.fromkeys(("outcome","conclusion"),"success" if k in live else "skipped") for k in ids}
+                results[key]=dict.fromkeys(("outcome","conclusion"),outcome)
+                with self.assertRaisesRegex(self.i.ImpactError,key):
+                    self.i.verify(path,self.i.REPO/self.i.GEN_FILES[0],results,"shard_terraform")
+
+            partial,_=self.fixture(False)
+            ids,live,_=self.i.inventory(partial,self.mapping,"shard_terraform")
+            path.write_text(json.dumps(partial))
+            results={k:dict.fromkeys(("outcome","conclusion"),"success" if k in live else "skipped") for k in ids}
+            results["lane_batch"]["outputs"]={"lane_sha256":"a"*64}
+            with self.assertRaisesRegex(self.i.ImpactError,"unexpected_skipped_step_outputs:lane_batch"):
+                self.i.verify(path,self.i.REPO/self.i.GEN_FILES[0],results,"shard_terraform")
+
+    def test_T159_unreviewed_extraction(self):
+        for name in self.r.DOUBLE:
+            parts,body=self.r.split_step(self.blocks[name])
+            for first,second in ((parts[0].replace("cp ","mv "),parts[1]),
+                                 (parts[0].replace("$root/","$other/"),parts[1]),
+                                 (parts[0],parts[1].replace('$root','$other'))):
+                with self.assertRaises(self.r.LaneError):
+                    self.r.reconstruct(name,[first,second],body)
+        parts,body=self.r.split_step(self.blocks["lambda_workload"])
+        tag=self.r.NOTICE+"\n"
+        for altered in (body.replace(tag,""),tag+body.replace(tag,""),body+tag):
+            with self.assertRaises(self.r.LaneError):
+                self.r.reconstruct("lambda_workload",parts,altered)
+        block=self.blocks["network"]
+        with self.assertRaisesRegex(self.r.LaneError,"setup_boundary"):
+            self.r.split_step({**block,"run":block["run"].replace("terraform init ",'cd "$root"\nterraform init ')})
+        for update in ({"run":block["run"]+"terraform init -input=false\n"},
+                       {"raw":block["raw"].replace("run: |","run: >")},{"wd":"infra/other"},
+                       {"run":block["run"].replace("-backend=false","-backend=true")}):
+            with self.assertRaises(self.r.LaneError):
+                self.r.split_step({**block,**update})
+        with self.assertRaises(CatalogError):
+            check_generated(self.r.TASKS.read_text(),self.r.TASKS.read_text()+"# drift\n")
+
+    def test_T160_bad_preparation(self):
+        with self.assertRaisesRegex(self.r.LaneError,"provider_inventory"):
+            self.drive(fault="provider")
+        rows=self.trace()
+        rows[0]=rows[1].copy()
+        with self.assertRaisesRegex(self.r.LaneError,"lane_inventory"):
+            self.r.assert_log(rows,94)
+        import safety_checks
+        steps=copy.deepcopy(self.workflow["shard_terraform"]["steps"])
+        a,b=[next(i for i,s in enumerate(steps) if s["id"]==name) for name in ("lane_batch","committed_values")]
+        steps[a],steps[b]=steps[b],steps[a]
+        self.assertEqual(safety_checks.local_order("shard_terraform",steps),"lane-order")
+        holder=self.r.Supervisor.__new__(self.r.Supervisor)
+        holder.active,holder.cancel,holder.stopping,holder.deadline={},None,False,float("inf")
+        holder.rows,holder.ready=[],None
+        with self.assertRaisesRegex(self.r.LaneError,"incomplete_setup"):
+            holder.start("A","root_integration")
+        holder.rows=[dict(id="network",phase="init0")]
+        with self.assertRaisesRegex(self.r.LaneError,"setup_order"):
+            holder.start("prep","network","init0")
+        holder.active={"prep":object()}
+        with self.assertRaisesRegex(self.r.LaneError,"unauthorized_task"):
+            holder.start("prep","platform","init0")
+        with self.assertRaisesRegex(self.r.LaneError,"missing_barrier"):
+            self.r.check_barrier("run","eks_platform",None)
+        with self.assertRaisesRegex(self.r.LaneError,"late_initialization"):
+            self.r.check_barrier("init0","eks_platform",94)
+        for index in (0,1,18):
+            rows=self.trace()
+            rows[index]["end_ns"]=51
+            with self.assertRaisesRegex(self.r.LaneError,"lane_order"):
+                self.r.assert_log(rows,94)
+        for ready in (0,89,100):
+            with self.assertRaises(self.r.LaneError):
+                self.r.assert_log(self.trace(),ready)
+
+    def test_T161_unsafe_paths(self):
+        for key in ("TF_DATA_DIR","TF_CLI_ARGS_test","TF_VAR_override","PYTHONOPTIMIZE","AWS_PROFILE"):
+            with self.assertRaisesRegex(self.r.LaneError,"unexpected_environment"):
+                self.r.environment({key:"1"},Path("/tmp"),Path("/tmp/out"))
+        with self.assertRaisesRegex(self.r.LaneError,"unauthorized_task"):
+            holder=self.r.Supervisor.__new__(self.r.Supervisor)
+            holder.active,holder.cancel,holder.stopping,holder.deadline={},None,False,float("inf")
+            holder.start("A","foreign")
+        with self.assertRaisesRegex(self.r.LaneError,"working_directory_collision"):
+            self.drive(fault="collision")
+        with self.assertRaisesRegex(self.r.LaneError,"unsafe_local_path"):
+            self.drive(fault="occupied")
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            p=root/"marker"
+            p.touch(mode=0o600)
+            os.link(p,root/"alias")
+            with self.assertRaisesRegex(self.r.LaneError,"unsafe_owner_or_type"):
+                self.r.stamp(p)
+            (root/"alias").unlink()
+            p.chmod(0o666)
+            with self.assertRaisesRegex(self.r.LaneError,"unsafe_owner_or_type"):
+                self.r.stamp(p)
+            with self.assertRaises(self.r.LaneError):
+                self.r.safe(p,root,new=True)
+            p.unlink()
+            p.symlink_to(root/"unknown")
+            with self.assertRaises(self.r.LaneError):
+                self.r.safe(p,root)
+            with self.assertRaises(self.r.LaneError):
+                self.r.safe(root.parent,root)
+
+    def test_T162_abnormal_exit(self):
+        for fault,reason in (("exit","child_failed"),("signal","child_failed"),("deadline","lane_deadline"),
+                             ("cancel","cancelled")):
+            with self.assertRaisesRegex(self.r.LaneError,reason):
+                self.drive(fault=fault)
+            self.assertEqual([name for phase,name in self.started if phase=="run"],
+                             ["root_integration"] if fault in ("deadline","cancel") else ["root_integration","network"])
+            self.assertEqual(self.killed,[219])
+        for key,val in (("rc",1),("rc",False),("rc",0.0),("signal",9),("end_ns",0),("start_ns",True),
+                        ("end_ns",999.0),("slot","foreign")):
+            rows=self.trace()
+            rows[-1][key]=val
+            with self.assertRaisesRegex(self.r.LaneError,"lane_outcome"):
+                self.r.assert_log(rows,94)
+        s=self.r.Supervisor.__new__(self.r.Supervisor)
+        s.deadline=0
+        with self.assertRaisesRegex(self.r.LaneError,"lane_deadline"):
+            s.tick()
+
+    def test_T163_cleanup_missing_or_partial(self):
+        for fault,reason in (("orphan","orphan_child"),("permission","child_inventory_unobservable"),
+                             ("residual","descendant_survived"),("reap_timeout","child_reap_timeout")):
+            with self.assertRaisesRegex((self.r.LaneError,self.r.lifecycle.RunnerError),reason):
+                self.drive(fault=fault)
+            self.assertEqual(len(self.started),21)
+            self.assertEqual(self.killed,[219,220] if fault=="reap_timeout" else [219])
+            if fault in ("orphan","reap_timeout"):
+                self.assertIn("CI_LANE_CLEANUP_FAILED",self.console.getvalue())
+        rows=self.trace()
+        rows[0]["cleanup_ok"]=False
+        with self.assertRaisesRegex(self.r.LaneError,"lane_outcome"):
+            self.r.assert_log(rows,94)
+        with self.assertRaisesRegex(self.r.LaneError,"lane_count"):
+            self.r.assert_log(rows[:-1],94)
+        with self.assertRaisesRegex(self.r.LaneError,"lane_inventory"):
+            self.r.assert_log(rows[:-1]+[rows[1]],94)
+
+    def test_T164_bad_child_output(self):
+        with self.assertRaisesRegex(self.r.LaneError,"root_report_count"):
+            self.r.parse_count("root_integration",b"passed=2\n")
+        for data in (b"",b"passed=15\nbad=x\n",b"passed=15\npassed=15\n",b"passed=14\n"):
+            with self.assertRaises(self.r.LaneError):
+                self.r.parse_count("network",data)
+        with self.assertRaises(self.r.LaneError):
+            self.r.parse_count("self_tests",b"passed=15\n")
+
+    def test_T165_lifecycle(self):
+        from contextlib import redirect_stdout
+        r=self.r
+        for name in ("lambda_workload","reference"):
+            payload = dict(schema=1,identity={"run":"test"},references=[],consumer_step=name,step_exit_code=0,
+                           outcome="success",error=None)
+            row=r.MARKER+json.dumps(payload)
+            def unreadable():
+                yield row
+                raise OSError("private child detail")
+            def record(**kw):
+                return r.MARKER+json.dumps(dict(payload,**kw))
+            cases = (([],1,"missing"),([row,row],0,"duplicate"),([record(step_exit_code=False)],0,"invalid"),
+                     ([r.MARKER+json.dumps({k:v for k,v in payload.items() if k!="error"})],0,"invalid"),
+                     ([record(identity={})],0,"unverified"),([record(references=[{}])],0,"unverified"),
+                     ([record(step_exit_code=2,outcome="failure")],1,"failed"),
+                     ([record(step_exit_code=2,outcome="failure")],2,"trap_mismatch"),
+                     ([record(error="private child detail",outcome="failure")],1,"unverified"),
+                     ([row],-15,"trap_mismatch"),([], -9,"missing"),(unreadable(),0,"read_error"))
+            with patch.object(r.evidence,"identity",return_value=payload["identity"]), \
+                 patch.object(r.evidence,"verify",return_value=[]),patch.dict(os.environ,{"RUNNER_TEMP":"/tmp"}):
+                out=io.StringIO()
+                with redirect_stdout(out):
+                    self.assertTrue(r.consume(["Actual private child detail",row],name,0))
+                self.assertNotIn("private child detail",out.getvalue())
+                self.assertEqual(out.getvalue().count("CI_LANE_REFERENCE_CLOSE="),1)
+                self.assertEqual(out.getvalue().count(r.MARKER),1)
+                for output,status,state in cases:
+                    out=io.StringIO()
+                    with redirect_stdout(out), self.assertRaisesRegex(r.LaneError,"finish_record:"+state):
+                        r.consume(output,name,status)
+                    self.assertEqual(out.getvalue().count("CI_LANE_REFERENCE_CLOSE="),1)
+                    self.assertNotIn("private child detail",out.getvalue())
+                    self.assertNotIn(r.MARKER,out.getvalue())
+                    diagnostic=strict_json(out.getvalue().split("=",1)[1])
+                    self.assertEqual(diagnostic["state"],state)
+                    if state=="failed":
+                        self.assertEqual((diagnostic["original_rc"],diagnostic["rc"]),(2,1))
+                    if status<0:
+                        self.assertEqual(diagnostic["signal"],-status)
+        with self.assertRaisesRegex(r.LaneError,"finish_record:unverified"):
+            self.drive(fault="tamper")
+        self.assertNotIn(("run","lambda_workload"),self.started)
+        self.assertEqual(self.console.getvalue().count("CI_LANE_REFERENCE_CLOSE="),1)
+        self.assertNotIn(r.MARKER,self.console.getvalue())
+        for fault,reason in (("notice","missing_barrier"),("replace","barrier_changed"),
+                             ("peer","child_failed"),("lambda_cancel","cancelled")):
+            with self.assertRaisesRegex(r.LaneError,reason):
+                self.drive(fault=fault)
+            self.assertEqual(self.console.getvalue().count("CI_LANE_REFERENCE_CLOSE="),2)
+            if fault in ("peer","lambda_cancel","notice"):
+                self.assertIn("CI_LANE_FINALIZATION_INCOMPLETE",self.console.getvalue())
+                self.assertNotIn(("run","artifact_bucket"),self.started)
+        tasks=r.TASKS.read_text()
+        self.assertEqual(tasks.count(r.NOTICE),1)
+        self.assertLess(tasks.index("run/reference)"),tasks.index(r.NOTICE))
+
+    def test_T166_local_installation(self):
+        import safety_checks
+        text=(self.i.REPO/self.i.GEN_FILES[0]).read_text()
+        for name in ("plan","shard_terraform","shard_registry"):
+            steps=copy.deepcopy(self.workflow[name]["steps"])
+            install=next(s for s in steps if s["id"]=="terraform")
+            install["run"]="terraform version\n"+install["run"]
+            self.assertEqual(safety_checks.local_order(name,steps),"early-terraform")
+            install["run"]=install["run"].replace("integration_provenance.py --install","other.py --install")
+            self.assertEqual(safety_checks.local_order(name,steps),"local-signature")
+            with tempfile.TemporaryDirectory() as t:
+                local=Path(t).resolve()/name
+                binary=local/"terraform-provenance.F1xT00/bin/terraform"
+                binary.parent.mkdir(parents=True)
+                binary.touch(mode=0o700)
+                self.i.local_binary(str(binary),local,str(binary))
+                for root,active in ((local.parent/"foreign",str(binary)),(local,"/other/terraform")):
+                    with self.assertRaisesRegex(self.i.ImpactError,"terraform_binary_missing"):
+                        self.i.local_binary(str(binary),root,active)
+            base,tail=text.split("\n  "+name+":\n",1)
+            edited=tail.replace("integration_provenance.py --install", "unverified.py --install",1)
+            self.assertNotEqual(edited,tail)
+            self.assertIn("pr-safety-ci.yml:generated-policy-drift",safety_checks.check_workflow(
+                "pr-safety-ci.yml",base+"\n  "+name+":\n"+edited,self.mapping))
+
+    def test_T167_missing_safety(self):
+        import safety_checks
+        text=(self.i.REPO/self.i.GEN_FILES[0]).read_text()
+        for name,job in self.workflow.items():
+            steps=copy.deepcopy(job["steps"])
+            self.assertIsNone(safety_checks.local_order(name,steps))
+            impact=next(s for s in steps if s["id"]=="impact")
+            impact["run"]=impact["run"].replace("integration_evidence.py closure","omitted")
+            self.assertEqual(safety_checks.local_order(name,steps),"local-closure")
+        for source in ("id: changed_files","id: ci_policy","integration_evidence.py closure"):
+            self.assertIn(source,text)
+            self.assertIn("pr-safety-ci.yml:generated-policy-drift",safety_checks.check_workflow(
+                "pr-safety-ci.yml",text.replace(source,"misplaced",1),self.mapping)
+                if not source.startswith("id:") else safety_checks.check_workflow(
+                    "pr-safety-ci.yml",text.replace(source,"id: missing",1),self.mapping))
+
+    def test_T168_foreign_jobs(self):
+        names=["PR Safety CI",*premerge.SAFETY_SHARDS]
+        for bad in (names[:-1],names+["other"],names[:-1]+[names[1]]):
+            self.assertFalse(premerge.exact_safety_jobs(bad))
+        for state in ("cancelled","pending"):
+            api=CIFixAPI()
+            pr,_=premerge.bind_pull(api,api.event,api.base)
+            api.jobs["PR Safety CI"][0]["conclusion"]=state
+            with self.assertRaisesRegex(premerge.Refusal,"job_identity_or_outcome"):
+                premerge.latest_ci_run(api,pr,"PR Safety CI",premerge.CHECKS["PR Safety CI"][0])
+        for field in ("attempt","suite","run","app","tree","pr","merge"):
+            receipts=FullRouteTests.safety_receipts(self)
+            receipts["PR Safety Runtime"][field]=999
+            with patch.object(premerge,"latest_ci_run",side_effect=lambda api,pr,name,path:receipts[name]):
+                with self.assertRaisesRegex(premerge.Refusal,"full_pr_safety_shard_identity"):
+                    premerge.required_route_runs(None,{"base_ref":next(iter(self.successors))},{"mode":"FULL"})
+
+    def test_T169_false_full_and_offline(self):
+        r,n=self.fixture()
+        r["full_ci_required"]=False
+        with self.assertRaisesRegex(self.i.ImpactError,"mode_mismatch"):
+            self.i.verify_job_results(r,n,self.mapping)
+        import draft_ci_route
+        from draft_trusted_manifest import Rejected
+        receipts=FullRouteTests.safety_receipts(self)
+        for field,value in (("suite",300),("tree","f"*40),("pr",9),("head","f"*40),("current_base","e"*40),
+                            ("app",1),("attempt",2),("merge","a"*40)):
+            wrong=copy.deepcopy(receipts)
+            wrong["static-contracts"][field]=value
+            with patch.object(draft_ci_route,"latest_ci_run",side_effect=lambda api,pr,name,path:wrong[name]), \
+                 self.assertRaisesRegex(Rejected,"offline-origin"):
+                draft_ci_route.full_and_offline(None,{})
+            with patch.object(premerge,"latest_ci_run",side_effect=lambda api,pr,name,path:wrong[name]), \
+                 self.assertRaises(premerge.Refusal):
+                premerge.required_route_runs(None,{"base_ref":next(iter(self.successors))},{"mode":"FULL"})
+        for point in ("number","base","head","check","tree"):
+            api=CIFixAPI()
+            pr,_=premerge.bind_pull(api,api.event,api.base)
+            name="static-contracts"
+            link=copy.deepcopy(api.raw)
+            reason="run_pr_"+point
+            if point=="check":
+                api.checks[name][0]["pull_requests"]=[]
+                reason="run_pr_unverified"
+            elif point=="tree":
+                api.rows["/git/commits/"+api.merge]["tree"]["sha"]="f"*40
+            else:
+                if point=="number":
+                    link["number"]=8
+                else:
+                    link[point]["sha"]="f"*40
+                api.rows["/actions/runs/102"]["pull_requests"]=[link]
+            with self.assertRaisesRegex(premerge.Refusal,reason):
+                premerge.latest_ci_run(api,pr,name,premerge.CHECKS[name][0])
+        downgraded,_=self.fixture(False)
+        downgraded["changed"][0]["path"]="CLAUDE"+".md"
+        with self.assertRaisesRegex(self.i.ImpactError,"full_downgrade"):
+            self.i.sharded_report(self.mapping,downgraded)
+        receipts["static-contracts"]["run"]=100
+        with patch.object(draft_ci_route,"latest_ci_run",side_effect=lambda api,pr,name,path:receipts[name]):
+            with self.assertRaisesRegex(Rejected,"offline-origin"):
+                draft_ci_route.full_and_offline(None,{})
+
+
 # Fixed, predeclared mutation-case identities from the approved manifest.
 MUTATION_IDS = frozenset(("T02", "T03", "T04", "T05", "T07", "T09", "T11", "T12", "T15",
-                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136', "T137", "T138", "T140", "T142", "T144", "T145"))
+                          "T16", "T17", "T20", "T21", "T22", "T25", "T27", "T29", "T34", "T36", 'T38', 'T39', 'T40', 'T41', 'T42', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50', 'T51', 'T52', 'T53', 'T54', 'T55', 'T56', 'T58', 'T59', 'T60', 'T61', 'T62', 'T63', 'T64', 'T66', 'T67', 'T68', 'T70', 'T72', 'T73', 'T75', 'T77', 'T79', 'T80', 'T83', 'T84', 'T85', 'T86', 'T87', 'T88', 'T89', 'T90', 'T95', 'T96', 'T97', 'T98', 'T99', 'T100', 'T103', 'T104', 'T106', 'T107', 'T109', 'T110', 'T111', 'T112', 'T113', 'T115', 'T116', 'T117', 'T118', 'T119', 'T120', 'T121', 'T123', 'T124', 'T125', 'T126', 'T127', 'T128', 'T129', 'T130', 'T131', 'T132', 'T135', 'T136', "T137", "T138", "T140", "T142", "T144", "T145",
+                          "T152", "T153", "T154", "T155", "T156", "T157", "T158", "T159", "T160", "T161", "T162", "T163", "T164", "T165", "T166", "T167", "T168", "T169"))
 
 
 class IntegrationResult(unittest.TextTestResult):
@@ -1371,7 +2161,7 @@ class IntegrationResult(unittest.TextTestResult):
 def run_contract(expected):
     suite = unittest.defaultTestLoader.loadTestsFromModule(__import__(__name__))
     result = unittest.TextTestRunner(verbosity=2, resultclass=IntegrationResult).run(suite)
-    expected_ids = {"T%02d" % i for i in range(1, 146)}
+    expected_ids = {"T%02d" % i for i in range(1, 170)}
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses
             or result.testsRun != expected["tests"] or result.passed_ids != expected_ids
             or len(result.passed_ids & MUTATION_IDS) != expected["mutations"]):

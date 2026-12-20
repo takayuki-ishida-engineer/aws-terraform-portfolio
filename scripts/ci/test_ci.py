@@ -1690,8 +1690,15 @@ def probe_syntax(module):
 
 def probe_generator_condition(module):
     text = module.generate()
+    cat = impact.integration_catalog
+    lanes = set(cat.FULL_LANES["A"] + cat.FULL_LANES["B"])
+    moved = lanes | set(cat.RUNTIME + cat.REGISTRY)
     for step_id in analysis().selectable:
-        assert f"if: ${{{{ contains(fromJSON(steps.impact.outputs.selected), '{step_id}') }}}}" in text, step_id + " not gated"
+        selected = f"contains(fromJSON(steps.impact.outputs.selected), '{step_id}')"
+        prefix = "steps.impact.outputs.full_ci_required == 'false' && " if step_id in moved else ""
+        assert "if: $" + "{{ " + prefix + selected + " }}" in text, step_id + " not gated"
+        if step_id in cat.RUNTIME + cat.REGISTRY:
+            assert "if: $" + "{{ " + selected + " }}" in text, step_id + " missing FULL gate"
 
 
 def probe_generator_full_only(module):
@@ -1715,12 +1722,14 @@ def probe_verify_full_mode(module):
     mapping = impact.load_map(impact.Tree())
     workflow = impact.REPO / ".github/workflows/pr-safety-ci.yml"
     report = {"selected": list(mapping["steps"]["selectable"]), "always": list(mapping["steps"]["always"]),
-              "mode": "FULL", "shards": impact.integration_catalog.shard_catalog(mapping),
-              "selected_shards": ["shard_contracts", "shard_terraform"]}
+              "mode": "FULL", "full_ci_required": True, "shards": impact.integration_catalog.shard_catalog(mapping, full=True),
+              "selected_shards": list(impact.integration_catalog.PHYSICAL)}
     data = impact.yaml.safe_load(workflow.read_text(encoding="utf-8"))
     ids = [step["id"] for step in data["jobs"]["shard_terraform"]["steps"] if step.get("id")]
-    results = {step_id: {"outcome": "success"} for step_id in ids}
-    results["storage_after_modules"] = {"outcome": "skipped"}
+    _, active, _ = impact.inventory(report, mapping, "shard_terraform")
+    results = {k: dict.fromkeys(("outcome", "conclusion"), "success" if k in active else "skipped")
+               for k in ids if k != "certify"}
+    results["storage_after_modules"] = {"outcome": "skipped", "conclusion": "skipped"}
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "report.json"
         path.write_text(json.dumps(report), encoding="utf-8")
