@@ -753,6 +753,8 @@ class Supervisor:
             self.owner.finish()
             self.sample()
             assert_log(self.rows, self.ready)
+            # Parent observation on the same monotonic clock as CI_LANE_END.
+            print("CI_LANE_READY_NS=" + str(self.ready), flush=True)
             print("CI_LANE_RESOURCES=" + json.dumps(self.minimum), flush=True)
         finally:
             clean = self.shutdown()

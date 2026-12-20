@@ -31,9 +31,8 @@ identities. If both run and check associations are empty, keep the subject
 unverified. A workflow-changing PR requires separate protected readback of
 the merge parents, tree and aggregate log on the exact attempt.
 
-Record the completion forecast against the final candidate HEAD and tree
-before the first measurement or CI trigger. Retain assumptions and distinguish
-runner admission, concurrent work and critical-path delays. Measure from
+Measure actual runs without a pre-run forecast. Distinguish runner admission,
+concurrent work and critical-path delays. Measure from
 the earlier required run creation to the later successful completion and
 also record PR Safety separately. Twenty minutes is an optimization target.
 Exceeding it alone never fails a check, blocks merge or triggers a retry.
@@ -45,6 +44,25 @@ For a defect, stop and retain the original failure evidence. Keep main intact
 before merge. A post-merge correction or revert must update the generator,
 both outputs, verifier and qualified closure together, with independent
 review, required CI and the usual protected merge procedure.
+
+## CI-PERF-03 impact analysis and timing
+
+The planner reuses Python syntax facts by path and complete source text
+within one process (256 entries). Workflow YAML uses the complete text
+(8 entries) and callers receive deep copies. Inputs over 192 Ki characters
+follow the uncached path. Every distinct tree resolves its own imports,
+relative packages and path literals, even when two overlays have the same
+revision. The planner never caches selections, approvals or test results.
+There is no shared storage or cross-run reuse.
+
+For the next authorized FULL run compare the plan job, CI policy unit and
+integration suite timings, and end-to-end duration with run 50575347029.
+Check counts, mutations, logical coverage and both required runs first.
+Use the Terraform job's CI_LANE_READY_NS value with CI_LANE_END timestamps
+to separate the wait for both lanes, the time from Lambda start to observed
+readiness, and the delay until eks_platform starts. The timestamp records
+the parent's observation on the runner's monotonic clock. It is diagnostic
+only. The local receipt, barrier checks and job gates remain authoritative.
 
 ## Historical integration baseline (MASTER POLICY v18.0)
 

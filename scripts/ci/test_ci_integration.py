@@ -1692,6 +1692,9 @@ class ParallelPolicyTests(unittest.TestCase):
             self.assertEqual(len(providers),22)
             self.assertEqual(len(supervisor.rows),40)
             self.assertEqual(len(supervisor.drained),40)
+            observations = [line for line in self.console.getvalue().splitlines()
+                            if line.startswith("CI_LANE_READY_NS=")]
+            self.assertEqual(observations, ["CI_LANE_READY_NS=" + str(supervisor.ready)])
             self.assertFalse(supervisor.owned or supervisor.active or self.killed)
 
     def test_T150_completion_order(self):
@@ -1883,6 +1886,7 @@ class ParallelPolicyTests(unittest.TestCase):
     def test_T160_bad_preparation(self):
         with self.assertRaisesRegex(self.r.LaneError,"provider_inventory"):
             self.drive(fault="provider")
+        self.assertNotIn("CI_LANE_READY_NS=", self.console.getvalue())
         rows=self.trace()
         rows[0]=rows[1].copy()
         with self.assertRaisesRegex(self.r.LaneError,"lane_inventory"):

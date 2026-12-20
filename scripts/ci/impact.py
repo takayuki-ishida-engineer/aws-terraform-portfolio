@@ -25,6 +25,7 @@ required. Nothing here calls AWS, Kubernetes or any network service.
 import argparse
 import ast
 import collections
+import copy
 import difflib
 import functools
 import hashlib
@@ -185,10 +186,22 @@ def raw_step_blocks(text, job):
     return ["\n".join(block).rstrip("\n").rstrip() for block in blocks]
 
 
+# Process-local, exact-source keys. Large inputs take the same uncached path.
+# Never share a Tree, a resolved dependency, a selection or a verdict.
+_CACHEABLE_CHARS = 192 * 1024
+
+
+@functools.lru_cache(maxsize=8)
+def _workflow_document(text):
+    return yaml.safe_load(text)
+
+
 def workflow_steps(tree, path, job):
     text = tree.read(path)
     try:
-        data = yaml.safe_load(text)
+        # Callers can edit nested step data. Keep the cached parse private.
+        data = (copy.deepcopy(_workflow_document(text)) if len(text) <= _CACHEABLE_CHARS
+                else yaml.safe_load(text))
     except yaml.YAMLError as error:
         raise ImpactError("workflow_unparsable:" + path) from error
     require(isinstance(data, dict) and job in (data.get("jobs") or {}), "workflow_job_missing:" + path + ":" + job)
@@ -223,6 +236,45 @@ class Steps:
         self.contracts = runs
         self.by_id = {step["id"]: step for step in full + runs}
         self.order = [step["id"] for step in full] + [step["id"] for step in runs]
+
+
+_Import = collections.namedtuple("_Import", "name")
+
+
+def _python_facts(path, text):
+    """Extract immutable syntax only. Import and literal targets depend on the tree."""
+    try:
+        module = ast.parse(text, filename=path)
+    except SyntaxError as error:
+        raise ImpactError("python_unparsable:" + path + ":" + str(error.lineno)) from error
+    skip = set()
+    imports, modules, levels, literals = set(), set(), set(), {}
+    # Filter by node identity after traversal. The same string can occur
+    # both in a docstring or sys.path call and in executable code.
+    for node in ast.walk(module):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                skip.add(id(first.value))
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("insert", "append", "extend")
+              and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "path"
+              and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "sys"):
+            for argument in node.args:
+                skip.update(id(child) for child in ast.walk(argument))
+        elif isinstance(node, ast.Import):
+            imports.update(_Import(alias.name) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                levels.add(node.level)
+            elif node.module:
+                modules.add(node.module)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            literals[id(node)] = node.value
+    values = frozenset(value for key, value in literals.items() if key not in skip)
+    return frozenset(imports), frozenset(modules), frozenset(levels), values
+
+
+_cached_python_facts = functools.lru_cache(maxsize=256)(_python_facts)
 
 
 class PythonIndex:
@@ -277,39 +329,23 @@ class PythonIndex:
         """(code, data): imported or literally named Python files, and data files."""
         if path in self._deps:
             return self._deps[path]
-        try:
-            module = ast.parse(self.tree.read(path), filename=path)
-        except SyntaxError as error:
-            raise ImpactError("python_unparsable:" + path + ":" + str(error.lineno)) from error
-        skip = set()
-        for node in ast.walk(module):
-            body = getattr(node, "body", None)
-            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and body:
-                first = body[0]
-                if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
-                    skip.add(id(first.value))
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("insert", "append", "extend")
-                    and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "path"
-                    and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "sys"):
-                for argument in node.args:
-                    skip.update(id(child) for child in ast.walk(argument))
+        text = self.tree.read(path)
+        extract = _cached_python_facts if len(text) <= _CACHEABLE_CHARS else _python_facts
+        imports, modules, levels, literals = extract(path, text)
         code, data = set(), set()
-        for node in ast.walk(module):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    code |= self.by_stem.get(alias.name.split(".")[0], set())
-            elif isinstance(node, ast.ImportFrom):
-                if node.level:
-                    package = posixpath.dirname(path)
-                    for _ in range(node.level - 1):
-                        package = posixpath.dirname(package)
-                    code |= {name for name in self.tree.under(package) if name.endswith(".py")} if package else set()
-                elif node.module:
-                    code |= self.by_stem.get(node.module.split(".")[0], set())
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
-                named_code, named_data = self.literal_files(path, node.value)
-                code |= named_code
-                data |= named_data
+        for alias in imports:
+            code |= self.by_stem.get(alias.name.split(".")[0], set())
+        for module in modules:
+            code |= self.by_stem.get(module.split(".")[0], set())
+        for level in levels:
+            package = posixpath.dirname(path)
+            for _ in range(level - 1):
+                package = posixpath.dirname(package)
+            code |= {name for name in self.tree.under(package) if name.endswith(".py")} if package else set()
+        for value in literals:
+            named_code, named_data = self.literal_files(path, value)
+            code |= named_code
+            data |= named_data
         code.discard(path)
         self._deps[path] = (code, data - code)
         return self._deps[path]
@@ -467,7 +503,10 @@ class Analysis:
         self.terraform = Terraform(head_tree, self.mapping)
         self.check_map()
         self.inputs = {}
-        for tree in [tree for tree in (head_tree, base_tree) if tree is not None]:
+        # A union with the exact same snapshot is idempotent. Distinct trees
+        # can have the same revision and different overlays, even at one path.
+        trees = (head_tree,) if base_tree is None or base_tree is head_tree else (head_tree, base_tree)
+        for tree in trees:
             index = PythonIndex(tree)
             for step_id in self.selectable:
                 self.inputs.setdefault(step_id, set()).update(step_inputs(tree, index, self.steps.by_id[step_id]))
