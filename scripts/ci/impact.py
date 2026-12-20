@@ -918,14 +918,14 @@ def check_plan(report, mapping, outputs):
     return expected["logical_ids"]
 
 
-def certify(report, mapping, job, results):
+def certify(report, mapping, job, results, *, lane_reader=None):
     bound_report(report)
     require(os.environ["GITHUB_JOB"] == job and plan_hash(report, mapping) == report["plan_sha256"],
             "local_plan_changed")
     lane = None
     if job == "shard_terraform" and report["mode"] == "FULL":
-        import terraform_lane_runner as runner
-        lane = runner.readback(report["plan_sha256"])
+        require(callable(lane_reader), "lane_reader_missing")
+        lane = lane_reader(report["plan_sha256"])
         require(results["lane_batch"]["outputs"] == {"lane_sha256": lane}, "lane_receipt_mismatch")
     if results.get("terraform", {}).get("outcome") == "success":
         import shutil
@@ -1100,7 +1100,7 @@ def repository_analysis():
     return Analysis(Tree())
 
 
-def main(argv=None):
+def main(argv=None, *, lane_reader=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     select = commands.add_parser("select", help="map the changed files of a pull request (fail closed)")
@@ -1194,7 +1194,7 @@ def main(argv=None):
             results = integration_catalog.strict_json(os.environ["STEP_RESULTS"])
             generated, report = verify(args.report, args.workflow, results, args.job)
             if args.job:
-                certify(report, load_map(Tree()), args.job, results)
+                certify(report, load_map(Tree()), args.job, results, lane_reader=lane_reader)
             print(json.dumps({"status": "passed", "verified_steps": len(generated), "base": report["base"], "head": report["head"],
                               "tested_tree": report.get("tested_tree"), "full_ci_required": report["full_ci_required"],
                               "owner_dispatch_required": report["owner_dispatch_required"]}))

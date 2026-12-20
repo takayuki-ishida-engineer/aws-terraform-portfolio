@@ -90,7 +90,8 @@ CERTIFY = '''      - name: Verify that exactly the selected and always-on steps 
           STEP_RESULTS: ${{ toJSON(steps) }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json"'''
+          python3 scripts/ci/'''
+VERIFY_JOB = 'impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job '
 AGGREGATE = '''      - name: Verify planner and exact selected shard results (fail closed)
         env:
           NEEDS_RESULTS: ${{ toJSON(needs) }}
@@ -202,7 +203,8 @@ def generate(tree=None):
                 blocks.insert(0, BIND)
             extra += "    outputs:\n" + "".join(
                 "      " + key + ": ${{ steps.certify.outputs." + key + " }}\n" for key in keys)
-            blocks.append(CERTIFY + " --job " + name)
+            command = "terraform_lane_runner.py --certify" if name == "shard_terraform" else VERIFY_JOB + name
+            blocks.append(CERTIFY + command)
         job = job.replace("    runs-on:", extra + "    runs-on:", 1)
         result.append("\n\n".join([job, *blocks]))
     return result[0] + "\n" + "\n\n".join(result[1:]) + "\n"

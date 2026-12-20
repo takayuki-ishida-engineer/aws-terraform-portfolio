@@ -2086,7 +2086,7 @@ jobs:
           STEP_RESULTS: ${{ toJSON(steps) }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_terraform
+          python3 scripts/ci/terraform_lane_runner.py --certify
 
   pr-safety:
     name: PR Safety CI

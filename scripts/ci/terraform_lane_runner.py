@@ -795,5 +795,18 @@ def run():
     require(runner.cancel is None, "cancelled")
 
 
+def certify_job():
+    # Keep the lane executor outside the dependency graph of ordinary IMPACT
+    # consumers. Only this fixed entry point supplies the local result reader.
+    import impact
+    report = Path(os.environ["RUNNER_TEMP"]) / "pr-safety-impact.json"
+    return impact.main(["verify", "--report", str(report), "--job", "shard_terraform"],
+                       lane_reader=readback)
+
+
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--certify"]:
+        sys.exit(certify_job())
+    require(len(sys.argv) == 1, "unexpected_lane_arguments")
     run()

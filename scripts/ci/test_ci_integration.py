@@ -1475,6 +1475,9 @@ class ParallelPolicyTests(unittest.TestCase):
                 report=analysis.select([("M",path)])
                 partial=self.i.sharded_report(self.mapping,report)
                 self.assertEqual(partial["mode"],"IMPACT")
+                if path.endswith("k8s_runtime_apply.py"):
+                    self.assertEqual(report["selected"], ["kubernetes_runtime", "kubernetes_runtime_plan"])
+                    self.assertEqual(partial["selected"], report["selected"])
                 _,live,owned=self.i.inventory(partial,self.mapping,"shard_terraform")
                 self.assertTrue(expected <= live and expected <= set(owned))
                 self.assertNotIn("lane_batch",live)
@@ -1822,6 +1825,20 @@ class ParallelPolicyTests(unittest.TestCase):
     def test_T158_dual_or_missing_execution(self):
         report,_=self.fixture()
         ids,live,_=self.i.inventory(report,self.mapping,"shard_terraform")
+        step = self.workflow["shard_terraform"]["steps"][-1]
+        self.assertEqual(step["id"], "certify")
+        self.assertEqual(step["run"].splitlines()[-1], "python3 scripts/ci/terraform_lane_runner.py --certify")
+        with patch.dict(os.environ, GITHUB_JOB="shard_terraform", RUNNER_TEMP="/tmp/fixture"):
+            with patch.object(self.i, "main", return_value=0) as verify_job:
+                self.assertEqual(self.r.certify_job(), 0)
+                verify_job.assert_called_once_with(
+                    ["verify", "--report", "/tmp/fixture/pr-safety-impact.json", "--job", "shard_terraform"],
+                    lane_reader=self.r.readback)
+            with self.assertRaisesRegex(self.i.ImpactError, "lane_reader_missing"):
+                self.i.certify(report,self.mapping,"shard_terraform",{})
+            wrong = {"lane_batch": {"outputs": {"lane_sha256": "1" * 64}}}
+            with self.assertRaisesRegex(self.i.ImpactError, "lane_receipt_mismatch"):
+                self.i.certify(report,self.mapping,"shard_terraform",wrong,lane_reader=lambda _: "2" * 64)
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder,"report.json")
             path.write_text(json.dumps(report))
