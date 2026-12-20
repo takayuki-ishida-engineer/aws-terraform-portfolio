@@ -2175,7 +2175,7 @@ class ParallelPolicyTests(unittest.TestCase):
 
 
 def historical_runner_fixture(case, impact, revision):
-    """Project only the admission step onto two immutable pre-gate test inputs."""
+    """Project the admission and public Git preamble onto two pinned pre-gate fixtures."""
     pins = {
         REVIEWED_MAIN: "8c3831bfd84dc3c4be0f54058a3ee2c38c019c50173398c103430fe5c1697f1f",
         "947ef4090332deb6f05cfc8ba52d3aa222723e1b": "cba9ba2573f1a27aea1c188bc44aa0edac7e0e66a1aee0aff4890b194ddda059",
@@ -2195,6 +2195,16 @@ def historical_runner_fixture(case, impact, revision):
     marker = "    steps:\n"
     case.assertEqual(original.count(marker), 1)
     projected = original.replace(marker, marker + gate + "\n", 1)
+    with case.assertRaisesRegex(impact.ImpactError, "^contracts_public_git$"):
+        prior = historical.with_files({path: projected})
+        impact.Steps(prior, impact.load_map(prior))
+    _, legacy = impact.workflow_steps(historical, path, "static-contracts")
+    case.assertEqual(len(legacy), 5)
+    case.assertEqual(legacy[0]["uses"], "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1")
+    case.assertEqual(hashlib.sha256(steps[1]["raw"].encode()).hexdigest(),
+                     "25155818b146f52bfd9e2e4c7f6d2a7cacc98655ccbe318d0a8fe0166c6084bb")
+    case.assertEqual(projected.count(legacy[0]["raw"]), 1)
+    projected = projected.replace(legacy[0]["raw"], steps[1]["raw"], 1)
     return historical.with_files({path: projected})
 
 

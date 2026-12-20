@@ -308,8 +308,15 @@ def check_workflow(name, text, impact_map):
         pull = on.get("pull_request") or {}
         if pull != {"branches": ["main", "integration/**"]}:
             problems.append(name + ":pr-safety-must-run-on-every-pull-request")
+    if name in ("pr-safety-ci.yml", "aws-emulator-contracts.yml"):
+        for job_id, job in jobs.items():
+            entries = job.get("steps", []) if isinstance(job, dict) else []
+            if (not isinstance(entries, list) or len(entries) < 2
+                    or not all(isinstance(row, dict) and "uses" not in row for row in entries)
+                    or entries[1].get("id") != "checkout" or not entries[1].get("run")):
+                problems.append(name + ":public-git-only:" + str(job_id))
     if name == "aws-emulator-contracts.yml":
-        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "0bf62579d34534690e3663efdc8f88e0412781b88fa547372b8987029e4cf0ec":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "cb89c1790fbbff82f31a696faeb81f6af49196de693c8fc88f23b252118e5b25":
             problems.append(name + ":offline-contracts-exact-policy")
         if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
             problems.append(name + ":offline-contracts-triggers")

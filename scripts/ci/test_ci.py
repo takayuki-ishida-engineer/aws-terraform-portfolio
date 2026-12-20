@@ -1650,7 +1650,7 @@ def probe_permissions(module):
 
 
 def probe_pinned(module):
-    probe_workflow(module, "aws-emulator-contracts.yml", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", ":unpinned:")
+    probe_workflow(module, "terraform-offline-ci.yml", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", ":unpinned:")
 
 
 def probe_triggers(module):
@@ -1671,7 +1671,7 @@ def probe_every_pr(module):
 
 
 def probe_persist(module):
-    probe_workflow(module, "aws-emulator-contracts.yml", "persist-credentials: false", "persist-credentials: true", "checkout-persists-credentials")
+    probe_workflow(module, "terraform-offline-ci.yml", "persist-credentials: false", "persist-credentials: true", "checkout-persists-credentials")
 
 
 def probe_forbidden(module):
@@ -2352,6 +2352,12 @@ class SafetyCheckTests(unittest.TestCase):
         self.assertEqual(safety_checks.check_guards(REPO, safety_checks.GUARD_COMMANDS[:2] + safety_checks.GUARD_COMMANDS[-3:]), [])
 
     def test_workflow_refusals(self):
+        for filename in ("aws-emulator-contracts.yml", "pr-safety-ci.yml"):
+            probe_workflow(safety_checks, filename, "        id: checkout",
+                           "        id: checkout\n        uses: actions/checkout@" + "a" * 40,
+                           ":public-git-only:")
+            probe_workflow(safety_checks, filename, "http.followRedirects=false", "http.followRedirects=true",
+                           ":offline-contracts-exact-policy" if filename.startswith("aws-") else ":generated-policy-drift")
         for probe in (probe_permissions, probe_pinned, probe_triggers, probe_rehearsal, probe_high_risk_paths, probe_every_pr,
                       probe_persist, probe_forbidden, probe_timeout, probe_check_name):
             probe(safety_checks)

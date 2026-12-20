@@ -48,11 +48,33 @@ jobs:
           [[ "$version" =~ ^git[[:space:]]version[[:space:]]([0-9]+[.][0-9]+[.][0-9]+)$ ]]
           dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.18.0
           printf 'Image=%s kernel=%s git=%s %s\n' "$ImageVersion" "$release" "$git_path" "$version"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          submodules: false
-          lfs: false
+      - name: Fetch the exact public event commit with Git
+        id: checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = takayuki-ishida-engineer/aws-terraform-portfolio
+          test "$PWD" = "$GITHUB_WORKSPACE"
+          entries=$(ls -A .)
+          test -z "$entries"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) [[ "$GITHUB_REF" =~ ^refs/pull/[1-9][0-9]*/merge$ ]] ;;
+            push) test "$GITHUB_REF" = refs/heads/main ;;
+            *) exit 1 ;;
+          esac
+          git_bin=$(type -P git)
+          public_git() {
+            env -i PATH=/usr/bin:/bin HOME=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https GIT_LFS_SKIP_SMUDGE=1 "$git_bin" -c credential.helper= -c http.followRedirects=false -c core.hooksPath=/dev/null "$@"
+          }
+          public_git init -q --template=
+          public_git remote add origin https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio.git
+          public_git fetch --no-recurse-submodules --no-tags origin '+refs/heads/*:refs/remotes/origin/*' "+$GITHUB_REF:refs/ci/event"
+          test "$(public_git rev-parse --verify refs/ci/event)" = "$GITHUB_SHA"
+          public_git checkout --detach --no-recurse-submodules "$GITHUB_SHA"
+          test "$(public_git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          test "$(public_git rev-parse --is-shallow-repository)" = false
+          printf 'Git event %s %s\n' "$GITHUB_REF" "$GITHUB_SHA"
       - name: Offline unit negative and mutation contracts only
         run: python3 scripts/emulator-verification/tests/test_verification.py
       - name: Step 2 rehearsal gate tests (offline; never starts the emulator)

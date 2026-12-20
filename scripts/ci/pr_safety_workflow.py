@@ -77,12 +77,7 @@ jobs:
           [[ "$version" =~ ^git[[:space:]]version[[:space:]]([0-9]+[.][0-9]+[.][0-9]+)$ ]]
           dpkg --compare-versions "${{BASH_REMATCH[1]}}" ge 2.18.0
           printf 'Image=%s kernel=%s git=%s %s\\n' "$ImageVersion" "$release" "$git_path" "$version"
-      - name: Check out the pull request merge commit with full history
-        id: checkout
-        uses: {checkout}
-        with:
-          persist-credentials: false
-          fetch-depth: 0
+{checkout}
 
       - name: Map changed files to the impacted Full CI steps (fail closed)
         id: impact
@@ -151,7 +146,9 @@ def generate(tree=None):
     checkout = steps.by_id["checkout"]["uses"]
     impact.require(checkout and checkout.startswith("actions/checkout@"), "full_ci_checkout_missing")
     full_text = tree.read(mapping["full_ci"]["workflow"])
-    pin = next(line.split("uses: ", 1)[1] for line in full_text.split("\n") if line.strip().startswith("uses: " + checkout))
+    contracts = mapping["contracts"]
+    _, admission = impact.workflow_steps(tree, contracts["workflow"], contracts["job"])
+    public_checkout = admission[1]["raw"]
     always, full_only = set(mapping["steps"]["always"]), set(mapping["steps"]["full_only"])
     full_mode = set(mapping["steps"]["full_mode"])
     catalog.require_layout(mapping)
@@ -203,7 +200,7 @@ def generate(tree=None):
     env = "\n".join(env_lines)
     header = HEADER.format(full=mapping["full_ci"]["workflow"], contracts=mapping["contracts"]["workflow"],
                            job=mapping["pr_safety"]["job"], job_name=mapping["pr_safety"]["job_name"],
-                           timeout=mapping["pr_safety"]["timeout_minutes"], env=env, checkout=pin)
+                           timeout=mapping["pr_safety"]["timeout_minutes"], env=env, checkout=public_checkout)
     prefix, template = header.rstrip().split("jobs:\n", 1)
     common, changed = template.split("\n\n      - name: Check changed files", 1)
     common = common.replace("--github", "--github --sharded").replace(

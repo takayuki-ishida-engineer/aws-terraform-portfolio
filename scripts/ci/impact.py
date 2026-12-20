@@ -230,8 +230,10 @@ class Steps:
         # The shared admission step is mandatory, not a selectable contract.
         require(len(contracts) == len(named) + 2 and contracts[0]["id"] == "runner_gate"
                 and hashlib.sha256(contracts[0]["raw"].encode()).hexdigest()
-                == "1d970eb5c321850f47cfc4dc454d92d6afd05a35ded3d88fc4181c8d998b0107"
-                and contracts[1]["uses"] and not contracts[1]["run"], "contracts_runner_gate")
+                == "1d970eb5c321850f47cfc4dc454d92d6afd05a35ded3d88fc4181c8d998b0107", "contracts_runner_gate")
+        require(contracts[1]["id"] == "checkout" and not contracts[1]["uses"]
+                and hashlib.sha256(contracts[1]["raw"].encode()).hexdigest()
+                == "25155818b146f52bfd9e2e4c7f6d2a7cacc98655ccbe318d0a8fe0166c6084bb", "contracts_public_git")
         runs = [step for step in contracts[2:] if step["run"]]
         require([step["name"] for step in runs] == list(named), "contracts_steps_do_not_match_map")
         require(all(step["uses"] for step in contracts if not step["run"]), "contracts_step_without_run_or_uses")
