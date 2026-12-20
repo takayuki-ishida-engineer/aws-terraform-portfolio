@@ -342,6 +342,34 @@ def trusted_fu_release(api, contract, pr, binding, *, now=None):
         raise Refusal("fu_release_invalid:"+str(exc)) from exc
 
 
+def bind_run_subject(api, pr, run, current, check):
+    """No PR guessed from a branch or head shared between pull requests."""
+    links = 0
+    for source in (run, current, check):
+        rows = source.get("pull_requests", [])
+        require(type(rows) is list and len(rows) <= 1, "ambiguous_run_pr")
+        for item in rows:
+            require(isinstance(item, dict) and type(item.get("number")) is int and
+                    item["number"] == pr["number"], "run_pr_number")
+            for side, ref in (("head", "branch"), ("base", "base_ref")):
+                part = item.get(side)
+                require(isinstance(part, dict) and part.get("sha") == pr[side] and
+                        part.get("ref") == pr[ref] and part.get("repo", {}).get("id") == pr["repo_id"],
+                        "run_pr_" + side)
+            links += 1
+    # Even if both workflow listings are empty, a matching App check may establish the link.
+    # An empty check as well means the historical subject remains unknown.
+    if not links:
+        raise NotReady("run_pr_unverified")
+    head = api.get("/git/commits/" + run["head_sha"])
+    merge = api.get("/git/commits/" + pr["merge"])
+    require(head["sha"] == pr["head"] and merge["sha"] == pr["merge"] and
+            [p["sha"] for p in merge["parents"]] == pr["parents"] == [pr["base"], head["sha"]]
+            and head["tree"]["sha"] == merge["tree"]["sha"] == pr["tree"], "run_pr_tree")
+    return {"pr": pr["number"], "merge": merge["sha"], "current_base": merge["parents"][0]["sha"],
+            "tree": head["tree"]["sha"], "tree_basis": "bound_pr_strict_ancestor_equal_tree_and_trusted_workflow"}
+
+
 def latest_ci_run(api, pr, name, path):
     workflow = path.rsplit("/", 1)[1]
     runs = pages(api, f"/actions/workflows/{workflow}/runs?head_sha={pr['head']}&event=pull_request", "workflow_runs")
@@ -351,24 +379,29 @@ def latest_ci_run(api, pr, name, path):
     if run["status"] != "completed": raise NotReady("ci_running")
     require(run["conclusion"] == "success", "ci_not_success")
     rid, attempt = run["id"], run["run_attempt"]
-    require(type(attempt) is int and attempt > 0, "run_attempt_identity")
+    require(all(type(v) is int and v > 0 for v in (rid, attempt, run["check_suite_id"])), "run_attempt_identity")
     # The latest attempt must be verified by the run endpoint, not merely an arbitrary job.
     current = api.get(f"/actions/runs/{rid}")
     require(current["id"] == rid and current["run_attempt"] == attempt and current["check_suite_id"] == run["check_suite_id"] and current["status"] == "completed" and current["conclusion"] == "success", "stale_attempt")
+    require(all(current[k] == run[k] for k in ("path", "event", "head_sha", "head_branch")) and
+            all(current[k]["id"] == pr["repo_id"] for k in ("repository", "head_repository"))
+            and type(current["run_attempt"]) is int, "run_readback_identity")
     jobs = pages(api, f"/actions/runs/{rid}/attempts/{attempt}/jobs", "jobs")
     candidates = [j for j in jobs if j["name"] == name]
     require(len(candidates) == 1, "job_inventory")
     job = candidates[0]; jid = job["id"]
-    require(job["run_id"] == rid and job["run_attempt"] == attempt and job["head_sha"] == pr["head"] and job["status"] == "completed" and job["conclusion"] == "success" and job["check_run_url"] == f"https://api.github.com/repos/{api.repo}/check-runs/{jid}", "job_identity_or_outcome")
+    require(type(job["run_attempt"]) is int and type(jid) is int and jid > 0 and job["run_id"] == rid and job["run_attempt"] == attempt and job["head_sha"] == pr["head"] and job["status"] == "completed" and job["conclusion"] == "success" and job["check_run_url"] == f"https://api.github.com/repos/{api.repo}/check-runs/{jid}", "job_identity_or_outcome")
     checks = pages(api, f"/commits/{pr['head']}/check-runs?check_name={urllib.parse.quote(name,safe='')}&filter=all", "check_runs")
     require(checks and all(c["name"] == name and c["app"]["id"] == 15368 and c["check_suite"]["id"] == run["check_suite_id"] for c in checks), "foreign_check_suite_or_app")
     matches = [c for c in checks if c["id"] == jid]
     require(len(matches) == 1, "missing_required_check")
     check = matches[0]
     require(check["head_sha"] == pr["head"] and check["status"] == "completed" and check["conclusion"] == "success" and check["details_url"] == f"https://github.com/{api.repo}/actions/runs/{rid}/job/{jid}", "check_identity_or_outcome")
-    # Tested tree inference is justified by strict ancestor + equal current merge/head tree and unchanged workflow blobs.
-    # Do not claim historical merge SHA from an empty run.pull_requests array.
-    return {"run": rid, "attempt": attempt, "job": jid, "check": jid, "suite": run["check_suite_id"], "app": 15368, "workflow": path, "head": pr["head"], "current_base": pr["base"], "tree": pr["tree"], "tree_basis": "strict_ancestor_equal_tree_and_trusted_workflow"}
+    row = {"run": rid, "attempt": attempt, "job": jid, "check": jid, "suite": run["check_suite_id"],
+           "app": 15368, "workflow": path, "head": pr["head"], **bind_run_subject(api, pr, run, current, check)}
+    if name == "PR Safety CI":
+        row["job_names"] = [j["name"] for j in jobs]
+    return row
 
 
 def latest_wrapper_readback(api, pr, mode, other_run_ids):
@@ -403,11 +436,24 @@ def latest_wrapper_readback(api, pr, mode, other_run_ids):
         raise Refusal(str(exc)) from exc
 
 
+SAFETY_SHARDS = ("PR Safety plan", "PR Safety contracts", "PR Safety Terraform",
+                 "PR Safety Runtime", "PR Safety Registry")
+
+
+def exact_safety_jobs(names):
+    return isinstance(names, list) and all(isinstance(n, str) for n in names) and (
+        sorted(names) == sorted(["PR Safety CI", *SAFETY_SHARDS]))
+
+
 def required_route_runs(api, pr, binding):
     """Existing two checks are mandatory for all; successor has a separate wrapper receipt."""
     from integration_full_route import SUCCESSORS
     runs = [latest_ci_run(api, pr, name, path) for name, (path, _) in CHECKS.items()]
     require(len({r['run'] for r in runs}) == len(runs), 'duplicate_required_run')
+    require(runs[0]["suite"] != runs[1]["suite"] and runs[0]["job"] != runs[1]["job"]
+            and [r["workflow"] for r in runs] == [pair[0] for pair in CHECKS.values()]
+            and all(runs[0][k] == runs[1][k] for k in ("app", "head", "current_base", "tree", "pr", "merge")),
+            "offline_identity")
     if pr['base_ref'] in SUCCESSORS:
         mode = binding['mode']
         if mode == 'FULL':
@@ -415,10 +461,12 @@ def required_route_runs(api, pr, binding):
             # shards ran. Bind each successful job to the same latest attempt.
             safety = runs[0]
             shards = [latest_ci_run(api, pr, name, CHECKS['PR Safety CI'][0])
-                      for name in ('PR Safety plan', 'PR Safety contracts', 'PR Safety Terraform')]
-            identity = ('run', 'attempt', 'suite', 'app', 'workflow', 'head', 'current_base', 'tree')
+                      for name in SAFETY_SHARDS]
+            identity = ('run', 'attempt', 'suite', 'app', 'workflow', 'head', 'current_base', 'tree', 'pr', 'merge')
             require(all(all(row[k] == safety[k] for k in identity) for row in shards)
-                    and len({row['job'] for row in [safety, *shards]}) == 4,
+                    and len({row['job'] for row in [safety, *shards]}) == 6
+                    and runs[1]["job"] not in {r["job"] for r in shards}
+                    and safety["attempt"] == 1 and runs[1]["attempt"] == 1 and exact_safety_jobs(safety.get("job_names")),
                     'full_pr_safety_shard_identity')
             safety = {**safety, 'full_shards': shards}
             runs[0] = safety

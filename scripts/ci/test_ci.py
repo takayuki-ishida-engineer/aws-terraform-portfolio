@@ -1464,6 +1464,38 @@ def probe_imports(module):
     assert "scripts/local-workflow/preflight.py" in inputs, "imported module not an input"
 
 
+def check_dependency_overlays(case):
+    """Identical source still resolves against each tree's own file inventory."""
+    path = "fixture/entry.py"
+    source = ('"ignored.txt"\nimport perf_alias.sub as sub\nfrom perf_abs import x\n'
+              'sys.path.append("also_ignored.txt")\nsys.path.insert(0, "used.txt")\n'
+              'a = "used.txt"\nb = "nested/resource.bin"\nc = "local.py"\n')
+    files = {path: source, "fixture/ignored.txt": "", "fixture/also_ignored.txt": "",
+             "fixture/local.py": "", "fixture/used.txt": "", "old/perf_alias.py": "",
+             "old/perf_abs.py": "", "old/nested/resource.bin": ""}
+    base = impact.Tree(names=files, overrides=files)
+    head = base.with_files({"old/perf_alias.py": None, "new/perf_alias.py": "",
+                            "old/perf_abs.py": None, "old/nested/resource.bin": None,
+                            "new/nested/resource.bin": "", "fixture/used.txt": None})
+
+    def deps(snapshot):
+        return impact.PythonIndex(snapshot).deps(path)
+
+    original = ({"old/perf_alias.py", "old/perf_abs.py", "fixture/local.py"},
+                {"fixture/used.txt", "old/nested/resource.bin"})
+    case.assertEqual(deps(base), original)
+    hits = impact._cached_python_facts.cache_info().hits
+    case.assertEqual(deps(head), ({"new/perf_alias.py", "fixture/local.py"}, {"new/nested/resource.bin"}))
+    case.assertGreater(impact._cached_python_facts.cache_info().hits, hits)
+    case.assertEqual(deps(base.with_files({path: "from . import sibling\n"})), ({"fixture/local.py"}, set()))
+    case.assertEqual(deps(base.with_files({path: "pass\n"})), (set(), set()))
+    with case.assertRaisesRegex(impact.ImpactError, "python_unparsable:fixture/entry.py:1"):
+        deps(base.with_files({path: "def broken("}))
+    with mock.patch.object(impact, "_CACHEABLE_CHARS", 0):
+        case.assertEqual(deps(base), original)
+    case.assertEqual(deps(base), original)
+
+
 def probe_high_risk(module):
     analysis = fixture_analysis(module, module.Tree())
     report = analysis.select(changes("scripts/local-workflow/preflight.py"))
@@ -1690,8 +1722,15 @@ def probe_syntax(module):
 
 def probe_generator_condition(module):
     text = module.generate()
+    cat = impact.integration_catalog
+    lanes = set(cat.FULL_LANES["A"] + cat.FULL_LANES["B"])
+    moved = lanes | set(cat.RUNTIME + cat.REGISTRY)
     for step_id in analysis().selectable:
-        assert f"if: ${{{{ contains(fromJSON(steps.impact.outputs.selected), '{step_id}') }}}}" in text, step_id + " not gated"
+        selected = f"contains(fromJSON(steps.impact.outputs.selected), '{step_id}')"
+        prefix = "steps.impact.outputs.full_ci_required == 'false' && " if step_id in moved else ""
+        assert "if: $" + "{{ " + prefix + selected + " }}" in text, step_id + " not gated"
+        if step_id in cat.RUNTIME + cat.REGISTRY:
+            assert "if: $" + "{{ " + selected + " }}" in text, step_id + " missing FULL gate"
 
 
 def probe_generator_full_only(module):
@@ -1715,12 +1754,14 @@ def probe_verify_full_mode(module):
     mapping = impact.load_map(impact.Tree())
     workflow = impact.REPO / ".github/workflows/pr-safety-ci.yml"
     report = {"selected": list(mapping["steps"]["selectable"]), "always": list(mapping["steps"]["always"]),
-              "mode": "FULL", "shards": impact.integration_catalog.shard_catalog(mapping),
-              "selected_shards": ["shard_contracts", "shard_terraform"]}
+              "mode": "FULL", "full_ci_required": True, "shards": impact.integration_catalog.shard_catalog(mapping, full=True),
+              "selected_shards": list(impact.integration_catalog.PHYSICAL)}
     data = impact.yaml.safe_load(workflow.read_text(encoding="utf-8"))
     ids = [step["id"] for step in data["jobs"]["shard_terraform"]["steps"] if step.get("id")]
-    results = {step_id: {"outcome": "success"} for step_id in ids}
-    results["storage_after_modules"] = {"outcome": "skipped"}
+    _, active, _ = impact.inventory(report, mapping, "shard_terraform")
+    results = {k: dict.fromkeys(("outcome", "conclusion"), "success" if k in active else "skipped")
+               for k in ids if k != "certify"}
+    results["storage_after_modules"] = {"outcome": "skipped", "conclusion": "skipped"}
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "report.json"
         path.write_text(json.dumps(report), encoding="utf-8")
@@ -2195,6 +2236,7 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(analysis().select(changes("scripts/local-workflow/mirror_images.py"))["selected"], ["image_mirror"])
         probe_imports(impact)
         probe_dir_inputs(impact)
+        check_dependency_overlays(self)
 
     def test_high_risk_paths_require_full_ci(self):
         guard = "scripts/local-workflow/preflight.py"
@@ -2228,6 +2270,21 @@ class ImpactTests(unittest.TestCase):
 
     def test_changed_step_definitions_are_selected(self):
         probe_definitions(impact)
+        path = "fixture/steps.yml"
+        text = "jobs:\n  probe:\n    steps:\n      - id: one\n        run: first\n"
+        base = impact.Tree(names=[path], overrides={path: text})
+        data, steps = impact.workflow_steps(base, path, "probe")
+        data["jobs"]["probe"]["steps"][0]["run"] = "poisoned"
+        steps[0]["run"] = "poisoned"
+        clean, fresh = impact.workflow_steps(base, path, "probe")
+        self.assertEqual(clean["jobs"]["probe"]["steps"][0]["run"], "first")
+        self.assertEqual(fresh[0]["run"], "first")
+        head = base.with_files({path: text.replace("first", "second")})
+        self.assertEqual(impact.workflow_steps(head, path, "probe")[1][0]["run"], "second")
+        with self.assertRaisesRegex(impact.ImpactError, "workflow_unparsable"):
+            impact.workflow_steps(base.with_files({path: "jobs: ["}), path, "probe")
+        with mock.patch.object(impact, "_CACHEABLE_CHARS", 0):
+            self.assertEqual(impact.workflow_steps(base, path, "probe"), (clean, fresh))
 
     def test_merge_commit_is_verified(self):
         probe_merge(impact)

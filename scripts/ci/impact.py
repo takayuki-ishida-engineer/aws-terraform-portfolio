@@ -25,8 +25,10 @@ required. Nothing here calls AWS, Kubernetes or any network service.
 import argparse
 import ast
 import collections
+import copy
 import difflib
 import functools
+import hashlib
 import json
 import os
 import posixpath
@@ -184,10 +186,22 @@ def raw_step_blocks(text, job):
     return ["\n".join(block).rstrip("\n").rstrip() for block in blocks]
 
 
+# Process-local, exact-source keys. Large inputs take the same uncached path.
+# Never share a Tree, a resolved dependency, a selection or a verdict.
+_CACHEABLE_CHARS = 192 * 1024
+
+
+@functools.lru_cache(maxsize=8)
+def _workflow_document(text):
+    return yaml.safe_load(text)
+
+
 def workflow_steps(tree, path, job):
     text = tree.read(path)
     try:
-        data = yaml.safe_load(text)
+        # Callers can edit nested step data. Keep the cached parse private.
+        data = (copy.deepcopy(_workflow_document(text)) if len(text) <= _CACHEABLE_CHARS
+                else yaml.safe_load(text))
     except yaml.YAMLError as error:
         raise ImpactError("workflow_unparsable:" + path) from error
     require(isinstance(data, dict) and job in (data.get("jobs") or {}), "workflow_job_missing:" + path + ":" + job)
@@ -222,6 +236,45 @@ class Steps:
         self.contracts = runs
         self.by_id = {step["id"]: step for step in full + runs}
         self.order = [step["id"] for step in full] + [step["id"] for step in runs]
+
+
+_Import = collections.namedtuple("_Import", "name")
+
+
+def _python_facts(path, text):
+    """Extract immutable syntax only. Import and literal targets depend on the tree."""
+    try:
+        module = ast.parse(text, filename=path)
+    except SyntaxError as error:
+        raise ImpactError("python_unparsable:" + path + ":" + str(error.lineno)) from error
+    skip = set()
+    imports, modules, levels, literals = set(), set(), set(), {}
+    # Filter by node identity after traversal. The same string can occur
+    # both in a docstring or sys.path call and in executable code.
+    for node in ast.walk(module):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                skip.add(id(first.value))
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("insert", "append", "extend")
+              and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "path"
+              and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "sys"):
+            for argument in node.args:
+                skip.update(id(child) for child in ast.walk(argument))
+        elif isinstance(node, ast.Import):
+            imports.update(_Import(alias.name) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                levels.add(node.level)
+            elif node.module:
+                modules.add(node.module)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            literals[id(node)] = node.value
+    values = frozenset(value for key, value in literals.items() if key not in skip)
+    return frozenset(imports), frozenset(modules), frozenset(levels), values
+
+
+_cached_python_facts = functools.lru_cache(maxsize=256)(_python_facts)
 
 
 class PythonIndex:
@@ -276,39 +329,23 @@ class PythonIndex:
         """(code, data): imported or literally named Python files, and data files."""
         if path in self._deps:
             return self._deps[path]
-        try:
-            module = ast.parse(self.tree.read(path), filename=path)
-        except SyntaxError as error:
-            raise ImpactError("python_unparsable:" + path + ":" + str(error.lineno)) from error
-        skip = set()
-        for node in ast.walk(module):
-            body = getattr(node, "body", None)
-            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and body:
-                first = body[0]
-                if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
-                    skip.add(id(first.value))
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("insert", "append", "extend")
-                    and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "path"
-                    and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "sys"):
-                for argument in node.args:
-                    skip.update(id(child) for child in ast.walk(argument))
+        text = self.tree.read(path)
+        extract = _cached_python_facts if len(text) <= _CACHEABLE_CHARS else _python_facts
+        imports, modules, levels, literals = extract(path, text)
         code, data = set(), set()
-        for node in ast.walk(module):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    code |= self.by_stem.get(alias.name.split(".")[0], set())
-            elif isinstance(node, ast.ImportFrom):
-                if node.level:
-                    package = posixpath.dirname(path)
-                    for _ in range(node.level - 1):
-                        package = posixpath.dirname(package)
-                    code |= {name for name in self.tree.under(package) if name.endswith(".py")} if package else set()
-                elif node.module:
-                    code |= self.by_stem.get(node.module.split(".")[0], set())
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
-                named_code, named_data = self.literal_files(path, node.value)
-                code |= named_code
-                data |= named_data
+        for alias in imports:
+            code |= self.by_stem.get(alias.name.split(".")[0], set())
+        for module in modules:
+            code |= self.by_stem.get(module.split(".")[0], set())
+        for level in levels:
+            package = posixpath.dirname(path)
+            for _ in range(level - 1):
+                package = posixpath.dirname(package)
+            code |= {name for name in self.tree.under(package) if name.endswith(".py")} if package else set()
+        for value in literals:
+            named_code, named_data = self.literal_files(path, value)
+            code |= named_code
+            data |= named_data
         code.discard(path)
         self._deps[path] = (code, data - code)
         return self._deps[path]
@@ -466,7 +503,10 @@ class Analysis:
         self.terraform = Terraform(head_tree, self.mapping)
         self.check_map()
         self.inputs = {}
-        for tree in [tree for tree in (head_tree, base_tree) if tree is not None]:
+        # A union with the exact same snapshot is idempotent. Distinct trees
+        # can have the same revision and different overlays, even at one path.
+        trees = (head_tree,) if base_tree is None or base_tree is head_tree else (head_tree, base_tree)
+        for tree in trees:
             index = PythonIndex(tree)
             for step_id in self.selectable:
                 self.inputs.setdefault(step_id, set()).update(step_inputs(tree, index, self.steps.by_id[step_id]))
@@ -732,10 +772,215 @@ def verdict(report):
             "every selectable and FULL-mode step; its PASS on this exact HEAD is the Full CI PASS (OD-CI-CONS-01).")
 
 
+PLAN_KEYS = ("selected", "selected_shards", "base", "head", "tested_tree", "mode", "plan_sha256")
+TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene ci_policy dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards kubernetes_runtime kubernetes_runtime_plan kubernetes_certificates image_mirror cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit integration_contracts storage_final".split()
+GEN_FILES = (".github/workflows/pr-safety-ci.yml", "scripts/ci/terraform_lane_tasks.sh")
+
+
+def compact(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+
+
+def digest(value):
+    return integration_catalog.sha256_text(compact(value))
+
+
+def bind_identity(report, mapping, event_head):
+    identity = {key: os.environ[key] for key in ("GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")}
+    pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["pull_request"]
+    require(pull["head"]["sha"] == event_head and pull["base"]["sha"] == report["base"]
+            and os.environ["GITHUB_SHA"] == report["head"], "plan_event_identity")
+    identity.update(pr=pull["number"], event_head=event_head)
+    report["identity"] = identity
+    report["artifacts"] = {p: hashlib.sha256((REPO / p).read_bytes()).hexdigest() for p in GEN_FILES}
+    report["plan_sha256"] = plan_hash(report, mapping)
+
+
+def plan_hash(report, mapping):
+    keys = ("base", "head", "tested_tree", "identity", "mode", "selected", "selected_shards", "artifacts")
+    return digest({"schema": 1, **{k: report[k] for k in keys},
+                   "map": digest(mapping), "changes": sorted((row["status"], row["path"]) for row in report["changed"]),
+                   "selection_context": {k: report[k] for k in (
+                       "high_risk", "changed", "expected_counts", "integration_mode", "owner_dispatch_required",
+                       "full_ci_automatic", "changed_step_definitions", "notes") if k in report}})
+
+
+REPORT_FIELDS = set("""base head tested_tree selected always skipped changed changed_step_definitions notes
+expected_counts high_risk full_ci_required full_ci_automatic owner_dispatch_required integration_mode
+shards selected_shards mode identity artifacts plan_sha256""".split())
+
+
+def read_report(path):
+    value = integration_catalog.strict_json(Path(path).read_text(encoding="utf-8"))
+    require(type(value) is dict and value.keys() <= REPORT_FIELDS, "report_fields")
+    return value
+
+
+def selection_closed(report, mapping, selected, full):
+    require(not (report.keys() - REPORT_FIELDS), "report_fields")
+    for key in selected:
+        for relation in ("prerequisites", "companions"):
+            require(set(mapping[relation].get(key, ())) <= selected, "incomplete_" + relation + ":" + key)
+    if not full:
+        require(not report.get("high_risk") and not report.get("owner_dispatch_required")
+                and not report.get("expected_counts", {}).get("approved_reductions")
+                and not report.get("full_ci_automatic") and report.get("integration_mode") != "FULL",
+                "full_downgrade")
+        for change in report.get("changed", ()):
+            require(not change.get("high_risk") and not any(
+                matches(change.get("path", ""), patterns) for patterns in mapping["high_risk"].values()),
+                "full_downgrade")
+            require(set(change.get("steps", ())) <= selected.union(mapping["steps"]["always"]), "missing_changed_steps")
+        require(set(report.get("changed_step_definitions", ())) <= selected.union(mapping["steps"]["always"]),
+                "missing_definition_steps")
+
+
+def bound_report(report):
+    require(REPORT_FIELDS - {"integration_mode"} <= report.keys() <= REPORT_FIELDS, "report_fields")
+    def strings(values):
+        return type(values) is list and all(type(value) is str for value in values)
+
+    require(report["mode"] in ("IMPACT", "FULL") and
+            ("integration_mode" not in report or report["integration_mode"] == report["mode"]) and
+            all(strings(report[key]) for key in ("selected", "selected_shards", "always", "skipped", "notes",
+                                                  "changed_step_definitions")) and
+            all(type(report[k]) is dict and all(strings(v) for v in report[k].values())
+                for k in ("high_risk", "shards", "expected_counts")), "report_types")
+    identity = report["identity"]
+    require(type(identity) is dict and set(identity) == {"pr", "event_head", "GITHUB_RUN_ATTEMPT",
+            "GITHUB_REPOSITORY", "GITHUB_RUN_ID"} and type(identity["pr"]) is int and identity["pr"] > 0 and
+            all(type(identity[k]) is str and re.fullmatch("[1-9][0-9]*", identity[k])
+                for k in ("GITHUB_RUN_ATTEMPT", "GITHUB_RUN_ID")) and
+            type(identity["GITHUB_REPOSITORY"]) is str and bool(identity["GITHUB_REPOSITORY"]) and
+            all(type(x) is str and re.fullmatch("[0-9a-f]{40}", x)
+                for x in (identity["event_head"], report["base"], report["head"], report["tested_tree"])),
+            "report_subject")
+    require(type(report["artifacts"]) is dict and set(report["artifacts"]) == set(GEN_FILES) and
+            all(type(x) is str and re.fullmatch("[0-9a-f]{64}", x)
+                for x in [report["plan_sha256"], *report["artifacts"].values()]), "report_artifacts")
+    require(all(type(report[k]) is bool for k in ("full_ci_automatic", "full_ci_required", "owner_dispatch_required"))
+            and type(report["changed"]) is list and report["changed"] and type(report["high_risk"]) is dict
+            and type(report["notes"]) is list and type(report["changed_step_definitions"]) is list
+            and all(type(c) is dict and set(c) == {"status", "path", "steps", "reasons", "high_risk"}
+                    and type(c["path"]) is str and c["status"] in ("A", "M", "D", "T")
+                    and all(type(c[k]) is list and all(type(v) is str for v in c[k])
+                            for k in ("steps", "reasons", "high_risk")) for c in report["changed"])
+            and type(report["expected_counts"]) is dict and
+            set(report["expected_counts"]) == {"changed_suites", "approved_reductions"}, "report_types")
+
+
+def local_binary(path, temp, active):
+    binary = Path(path)
+    require(binary.is_absolute() and binary.is_file() and binary.resolve() == binary
+            and binary.parent.parent.parent == Path(temp).resolve()
+            and re.fullmatch(r"terraform-provenance\.[a-zA-Z0-9]{6}", binary.parent.parent.name)
+            and binary.parts[-2:] == ("bin", "terraform") and os.access(binary, os.X_OK)
+            and binary.stat().st_nlink == 1 and active == str(binary), "terraform_binary_missing")
+
+
+def inventory(report, mapping, job):
+    cat = integration_catalog
+    full = report["mode"] == "FULL"
+    require(report["mode"] in ("FULL", "IMPACT") and report["full_ci_required"] is full, "mode_mismatch")
+    cat.require_layout(mapping)
+    groups = cat.shard_catalog(mapping, full=full)
+    require(report["shards"] == groups and report["always"] == mapping["steps"]["always"], "foreign_shard_catalog")
+    selected = cat.identifiers(report["selected"], "selected")
+    require(selected <= set(mapping["steps"]["selectable"]) and
+            (not full or report["selected"] == mapping["steps"]["selectable"]), "incomplete_selection")
+    selection_closed(report, mapping, selected, full)
+    if "skipped" in report:
+        require(report["skipped"] == [s for s in mapping["steps"]["selectable"] if s not in selected],
+                "skipped_inventory")
+    expected_jobs = sorted(k for k, group in groups.items() if full or k == "shard_terraform" or selected.intersection(group))
+    require(report["selected_shards"] == expected_jobs, "selected_shard_identity")
+    common = ["checkout", "impact"]
+    if job == "plan":
+        common.append("changed_files")
+        ids = ["terraform", *cat.PLAN_CHECKS]
+        owned = set(cat.PLAN_CHECKS) if full else set()
+        active = set(ids) if full else set()
+    else:
+        require(job in expected_jobs, "unexpected_shard_execution")
+        common.append("bind_plan")
+        owned = selected.intersection(groups[job])
+        if job == "shard_terraform":
+            ids = TF_ORDER
+            owned.update(report["always"])
+            if full:
+                owned.difference_update(cat.PLAN_CHECKS)
+                owned.update(mapping["steps"]["full_mode"])
+            active = set(owned)
+            if full:
+                active.difference_update(cat.FULL_LANES["A"] + cat.FULL_LANES["B"])
+                active.add("lane_batch")
+        else:
+            ids = list(groups[job])
+            active = set(owned)
+            if job == "shard_registry":
+                ids.insert(0, "terraform")
+                active.add("terraform")
+    return common + ids, active.union(common), sorted(owned)
+
+
+def receipt(report, mapping, job, lane=None, observed=None):
+    ids, active, logical = inventory(report, mapping, job)
+    batch = "lane_batch" in active
+    require((batch and isinstance(lane, str) and bool(re.fullmatch("[0-9a-f]{64}", lane)))
+            or (not batch and lane is None), "lane_receipt")
+    rows = []
+    for key in ids:
+        state = "success" if key in active else "skipped"
+        rows.append([key, state, state] if observed is None else
+                    [key, observed[key]["outcome"], observed[key]["conclusion"]])
+    return {"schema": 1, "job": job, "mode": report["mode"], "plan_sha256": report["plan_sha256"],
+            "logical_ids": logical, "physical_sha256": digest(rows),
+            "lane_sha256": lane, "changed_files_ok": True if job == "plan" else None}
+
+
+def pack_plan(report, value):
+    return {**{k: compact(report[k]) if k in ("selected", "selected_shards") else report[k] for k in PLAN_KEYS},
+            "receipt": compact(value)}
+
+
+def bounded(outputs):
+    require(isinstance(outputs, dict) and len(compact(outputs).encode("utf-16-le")) <= 4096, "invalid_output_budget")
+    return outputs
+
+
+def check_plan(report, mapping, outputs):
+    require(report["plan_sha256"] == plan_hash(report, mapping), "local_plan_changed")
+    require(set(bounded(outputs)) == {*PLAN_KEYS, "receipt"}, "planner_output_inventory")
+    require(all(outputs[k] == report[k] for k in ("base", "head", "tested_tree")), "planner_commit_identity_mismatch")
+    expected = receipt(report, mapping, "plan")
+    require(outputs == pack_plan(report, expected), "planner_selection_mismatch")
+    return expected["logical_ids"]
+
+
+def certify(report, mapping, job, results, *, lane_reader=None):
+    bound_report(report)
+    require(os.environ["GITHUB_JOB"] == job and plan_hash(report, mapping) == report["plan_sha256"],
+            "local_plan_changed")
+    lane = None
+    if job == "shard_terraform" and report["mode"] == "FULL":
+        require(callable(lane_reader), "lane_reader_missing")
+        lane = lane_reader(report["plan_sha256"])
+        require(results["lane_batch"]["outputs"] == {"lane_sha256": lane}, "lane_receipt_mismatch")
+    if results.get("terraform", {}).get("outcome") == "success":
+        import shutil
+        local_binary(results["terraform"]["outputs"]["binary"], os.environ["RUNNER_TEMP"], shutil.which("terraform"))
+    value = receipt(report, mapping, job, lane, results)
+    data = pack_plan(report, value) if job == "plan" else {"receipt": compact(value)}
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+        for key, val in bounded(data).items():
+            require(not any(x in val for x in ("\r", "\n")), "invalid_job_output")
+            stream.write(key + "=" + val + "\n")
+
+
 def verify(report_path, workflow_path, results, job_id=None):
     """Every selected and always-on step succeeded and every other generated step was skipped."""
     require(Path(report_path).is_file(), "impact_report_missing (the impact step did not complete)")
-    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    report = read_report(report_path)
     data = yaml.safe_load(Path(workflow_path).read_text(encoding="utf-8"))
     expected = set(report["selected"]) | set(report["always"]) | set(PR_SAFETY_OWN_STEPS)
     full_mode = set(load_map(Tree())["steps"]["full_mode"])
@@ -745,20 +990,23 @@ def verify(report_path, workflow_path, results, job_id=None):
         require("shards" not in report, "shard_job_identity_missing")
         generated = [step.get("id") for step in data["jobs"]["pr-safety"]["steps"] if step.get("id")]
     else:
-        require(job_id in report["shards"] and job_id in report["selected_shards"], "unexpected_shard_execution")
         mapping = load_map(Tree())
-        require(report["shards"] == integration_catalog.shard_catalog(mapping), "foreign_shard_catalog")
-        own = set(report["shards"][job_id]) | set(PR_SAFETY_OWN_STEPS)
-        if job_id in mapping["required_shards"]:
-            own |= set(report["always"]) | full_mode
-        generated = [step.get("id") for step in data["jobs"][job_id]["steps"] if step.get("id")]
-        require(set(generated) == own and len(generated) == len(own), "shard_step_inventory_mismatch")
-        expected &= own
+        generated, required, _ = inventory(report, mapping, job_id)
+        steps = data["jobs"][job_id]["steps"]
+        require([step.get("id") for step in steps] == [*generated, "certify"] and
+                set(results) == set(generated), "shard_step_inventory_mismatch")
+        expected = (required - full_mode) | (expected & full_mode & set(generated))
     problems = []
     for step_id in generated:
         outcome = (results.get(step_id) or {}).get("outcome")
         wanted = "success" if step_id in expected else "skipped"
-        if outcome != wanted:
+        if job_id is not None:
+            row = results[step_id]
+            require(type(row) is dict and set(row) <= {"outcome", "conclusion", "outputs"}
+                    and type(row.get("outputs", {})) is dict, "step_result_shape")
+            if wanted == "skipped":
+                require(not row.get("outputs"), "unexpected_skipped_step_outputs:" + step_id)
+        if outcome != wanted or (job_id is not None and results[step_id].get("conclusion") != wanted):
             problems.append(f"{step_id}: {outcome} (expected {wanted})")
     missing = sorted(expected - set(generated))
     require(not missing, "selected_steps_missing_from_workflow:" + ",".join(missing))
@@ -771,13 +1019,16 @@ def sharded_report(mapping, report):
     # Count-suite changes may select an always-on step (not a shard member).
     # Exclude only explicitly classified always-on IDs; foreign IDs still fail closed.
     selected = [step for step in report["selected"] if step not in mapping["steps"]["always"]]
-    mode = bool(report["full_ci_required"])
+    mode = report["full_ci_required"]
+    require(type(mode) is bool, "mode_mismatch")
     count = len(report["changed"])
+    integration_catalog.require_layout(mapping)
     plan = integration_catalog.select_shards(mapping, selected, changed_count=count,
                                              enumerated_count=count, complete=True,
                                              full=mode, full_catalog_complete=True)
     if mode:
         selected = list(mapping["steps"]["selectable"])
+    selection_closed(report, mapping, set(selected), mode)
     return {**report, "selected": selected,
             "skipped": [step for step in mapping["steps"]["selectable"] if step not in selected],
             "shards": plan["shards"], "selected_shards": plan["selected"],
@@ -786,28 +1037,34 @@ def sharded_report(mapping, report):
 
 def verify_job_results(report, needs, mapping):
     """Independent aggregate readback of the planner outputs and shard results."""
-    groups = integration_catalog.shard_catalog(mapping)
-    require(report["shards"] == groups, "aggregate_catalog_mismatch")
+    groups = dict.fromkeys(integration_catalog.PHYSICAL)
     require(isinstance(needs, dict) and set(needs) == {"plan", *groups}, "aggregate_job_inventory")
     planner = needs["plan"]
     require(isinstance(planner, dict) and planner.get("result") == "success", "plan_not_successful")
-    outputs = planner.get("outputs")
-    require(isinstance(outputs, dict) and set(outputs) == {"selected", "selected_shards", "base", "head", "tested_tree"},
-            "planner_output_inventory")
-    try:
-        require(json.loads(outputs["selected"]) == report["selected"] and
-                json.loads(outputs["selected_shards"]) == report["selected_shards"],
-                "planner_selection_mismatch")
-    except (TypeError, ValueError) as exc:
-        raise ImpactError("invalid_planner_outputs") from exc
-    require(all(outputs[key] == report[key] for key in ("base", "head", "tested_tree")),
-            "planner_commit_identity_mismatch")
+    verified = list(check_plan(report, mapping, planner.get("outputs")))
     require(all(isinstance(needs[name], dict) for name in groups), "aggregate_result_shape")
     integration_catalog.verify_shards(groups, report["selected_shards"],
                                       {name: needs[name].get("result") for name in groups})
+    require(all(set(v) == {"result", "outputs"} for v in needs.values()), "needs_record_fields")
+    for name in groups:
+        outputs = needs[name].get("outputs")
+        if name not in report["selected_shards"]:
+            require(outputs in ({}, {"receipt": ""}), "unexpected_skipped_outputs")
+            continue
+        require(set(bounded(outputs)) == {"receipt"} and isinstance(outputs["receipt"], str), "shard_output_inventory")
+        obj = integration_catalog.strict_json(outputs["receipt"])
+        require(isinstance(obj, dict), "shard_output_shape")
+        required = receipt(report, mapping, name, obj.get("lane_sha256"))
+        require(outputs["receipt"] == compact(required), "shard_receipt_mismatch")
+        verified.extend(required["logical_ids"])
+    target = set(report["always"]) | set(report["selected"])
+    if report["mode"] == "FULL":
+        target.update(mapping["steps"]["full_mode"])
+        require(len(target) == 44, "full_step_inventory")
+    require(sorted(verified) == sorted(target), "logical_coverage")
     return {"status": "passed", "mode": report["mode"], "selected_shards": report["selected_shards"],
             "base": report["base"], "head": report["head"], "tested_tree": report["tested_tree"],
-            "outcomes": {name: needs[name]["result"] for name in groups}}
+            "logical_count": len(verified), "outcomes": {name: needs[name]["result"] for name in groups}}
 
 
 def integration_selection_gate(base_ref, head_ref, base_tree, changes, report):
@@ -882,7 +1139,7 @@ def repository_analysis():
     return Analysis(Tree())
 
 
-def main(argv=None):
+def main(argv=None, *, lane_reader=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     select = commands.add_parser("select", help="map the changed files of a pull request (fail closed)")
@@ -901,6 +1158,7 @@ def main(argv=None):
     verify_parser.add_argument("--report", required=True)
     verify_parser.add_argument("--workflow", default=".github/workflows/pr-safety-ci.yml")
     verify_parser.add_argument("--job")
+    commands.add_parser("bind-plan").add_argument("--report", required=True)
     aggregate = commands.add_parser("verify-shard-jobs")
     aggregate.add_argument("--report", required=True)
     args = parser.parse_args(argv)
@@ -934,6 +1192,8 @@ def main(argv=None):
                 integration_selection_gate(args.base_ref, args.head_ref, base_tree, changes, report)
             if args.sharded:
                 report = sharded_report(analysis.mapping, report)
+                if args.github:
+                    bind_identity(report, analysis.mapping, args.event_head)
             Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             text = summary(report)
             print(text)
@@ -959,13 +1219,21 @@ def main(argv=None):
                 steps, reasons = analysis.map_file(path)
                 print(json.dumps({"path": path, "steps": analysis.expand(steps), "reasons": reasons or ["UNMAPPED"],
                                   "high_risk": analysis.high_risk(path)}))
+        elif args.command == "bind-plan":
+            report = read_report(args.report)
+            bound_report(report)
+            check_plan(report, load_map(Tree()), integration_catalog.strict_json(os.environ["PLAN_OUTPUTS"]))
+            inventory(report, load_map(Tree()), os.environ["GITHUB_JOB"])
         elif args.command == "verify-shard-jobs":
-            report = json.loads(Path(args.report).read_text(encoding="utf-8"))
-            needs = json.loads(os.environ.get("NEEDS_RESULTS") or "{}")
+            report = read_report(args.report)
+            bound_report(report)
+            needs = integration_catalog.strict_json(os.environ["NEEDS_RESULTS"])
             print("CI_SHARD_AGGREGATE=" + json.dumps(verify_job_results(report, needs, load_map(Tree())), sort_keys=True))
         else:
-            results = json.loads(os.environ.get("STEP_RESULTS") or "{}")
+            results = integration_catalog.strict_json(os.environ["STEP_RESULTS"])
             generated, report = verify(args.report, args.workflow, results, args.job)
+            if args.job:
+                certify(report, load_map(Tree()), args.job, results, lane_reader=lane_reader)
             print(json.dumps({"status": "passed", "verified_steps": len(generated), "base": report["base"], "head": report["head"],
                               "tested_tree": report.get("tested_tree"), "full_ci_required": report["full_ci_required"],
                               "owner_dispatch_required": report["owner_dispatch_required"]}))

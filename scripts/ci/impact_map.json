@@ -41,6 +41,78 @@
       "emulator_contracts_ledger_check"
     ]
   },
+  "full_partition": {
+    "shard_contracts": [
+      "emulator_contracts_unit",
+      "emulator_contracts_rehearsal",
+      "emulator_contracts_ledger_tests",
+      "emulator_contracts_ledger_check"
+    ],
+    "shard_registry": [
+      "integration_contracts"
+    ],
+    "shard_runtime": [
+      "kubernetes_runtime",
+      "kubernetes_runtime_plan",
+      "kubernetes_certificates",
+      "image_mirror"
+    ],
+    "shard_terraform": [
+      "dev",
+      "storage_after_first_init",
+      "root_integration",
+      "network",
+      "platform",
+      "eks_platform",
+      "private_ingress",
+      "vpc",
+      "secrets",
+      "account_policies",
+      "iam",
+      "cloudwatch_logs",
+      "reference",
+      "self_tests",
+      "lambda_workload",
+      "artifact_bucket",
+      "http_api",
+      "r1_r2_guards",
+      "cognito",
+      "api",
+      "rest_core",
+      "tfstate",
+      "registry",
+      "developer_access",
+      "committed_values",
+      "toolkit"
+    ]
+  },
+  "full_lanes": {
+    "A": [
+      "root_integration",
+      "secrets",
+      "account_policies",
+      "iam",
+      "reference",
+      "self_tests",
+      "lambda_workload",
+      "artifact_bucket",
+      "http_api",
+      "r1_r2_guards"
+    ],
+    "B": [
+      "network",
+      "platform",
+      "eks_platform",
+      "private_ingress",
+      "vpc",
+      "api",
+      "rest_core",
+      "tfstate",
+      "registry",
+      "developer_access",
+      "cloudwatch_logs"
+    ]
+  },
   "required_shards": [
     "shard_terraform"
   ],

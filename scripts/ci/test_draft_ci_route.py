@@ -255,17 +255,24 @@ class ExactRoute(unittest.TestCase):
 
     def test_full_mode_requires_every_shard_plus_independent_offline_run(self):
         def case(_api, _pr, name, path):
-            return {"run": 4 if name == "static-contracts" else 3, "attempt": 2, "suite": 5,
+            return {"run": 4 if name == "static-contracts" else 3, "attempt": 1,
+                    "suite": 6 if name == "static-contracts" else 5, "pr": 7, "merge": "f"*40,
+                    "job_names": ["PR Safety CI", *SHARDS],
                     "app": 15368, "head": "a"*40, "current_base": "b"*40, "tree": "c"*40,
-                    "workflow": path, "job": ("PR Safety CI", *SHARDS, "static-contracts").index(name)}
+                    "workflow": path, "job": 1 + ("PR Safety CI", *SHARDS, "static-contracts").index(name)}
         with patch("draft_ci_route.latest_ci_run", side_effect=case):
             result = full_and_offline(None, {})
-            self.assertEqual(len(result["full_shards"]), 3)
+            self.assertEqual(len(result["full_shards"]), 5)
             self.assertEqual(result["offline_contracts"]["run"], 4)
 
         def wrong_attempt(*args):
-            return dict(case(*args), attempt=1) if args[2] == SHARDS[-1] else case(*args)
+            return dict(case(*args), attempt=2) if args[2] == SHARDS[-1] else case(*args)
         with patch("draft_ci_route.latest_ci_run", side_effect=wrong_attempt), self.assertRaisesRegex(Rejected, "full-shard-origin"):
+            full_and_offline(None, {})
+
+        def same_suite(*args):
+            return dict(case(*args), suite=5)
+        with patch("draft_ci_route.latest_ci_run", side_effect=same_suite), self.assertRaisesRegex(Rejected, "offline-origin"):
             full_and_offline(None, {})
 
         def stale_offline(*args):

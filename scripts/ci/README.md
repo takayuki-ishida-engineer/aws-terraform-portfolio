@@ -1,10 +1,74 @@
 # CI policy tooling — PR Safety CI and Full CI (Owner decision 2026-11-23)
 
-## Current integrated source baseline (MASTER POLICY v18.0)
+## CI-PERF-02 candidate and acceptance evidence
+
+PR Safety keeps its protected check name. On a FULL run, the planner checks
+changed files once, authenticates Terraform and runs format, hygiene and CI
+policy before four bounded jobs. Each runner checks its own checkout and
+closure. The aggregate independently reconstructs the plan, rejects unexpected
+outcomes and accounts for 44 logical checks. The separate Offline Contracts
+run remains mandatory. IMPACT retains its selective Terraform and contracts
+paths. Direct Full and its integration wrapper retain their own job layouts.
+
+The generated workflow and terraform_lane_tasks.sh share the same source in
+terraform-offline-ci.yml. Use the generator's paired write/check operations
+only within their authorized stages. The lane runner performs 19 serial
+preparations after DEV and Cognito. Both lanes meet before Lambda initialization.
+The second lane resumes after that initialization succeeds. Both lanes must
+finish before committed values, the 22/22/1 storage assertion and toolkit.
+A missing receipt, orphan, masked failure or unsafe launch stops acceptance.
+Never retry with a smaller test set or reduce the existing runtime guards.
+
+Each of the two validation lanes owns specific configurations, locks and
+outputs. DEV and Cognito are prepared ahead of them. Only the Lambda step
+initializes a provider in the parallel stage, while the other lane is idle.
+The runner binds handoffs to the producing file and uses private directories
+for the artifact and HTTP fixtures. These same-user checks do not sandbox
+untrusted code. Inspect failure records by task and phase. The original exit
+code, trap exit, signal and receipt status are separate. Do not forward raw
+child output. Check the independent PR and Offline Contracts run and suite
+identities. If both run and check associations are empty, keep the subject
+unverified. A workflow-changing PR requires separate protected readback of
+the merge parents, tree and aggregate log on the exact attempt.
+
+Measure actual runs without a pre-run forecast. Distinguish runner admission,
+concurrent work and critical-path delays. Measure from
+the earlier required run creation to the later successful completion and
+also record PR Safety separately. Twenty minutes is an optimization target.
+Exceeding it alone never fails a check, blocks merge or triggers a retry.
+Three normal HEADs are descriptive evidence only. Timing-only gaps leave
+the performance result unknown. Missing required tests or proof still block
+acceptance. No measurement-only run is permitted.
+
+For a defect, stop and retain the original failure evidence. Keep main intact
+before merge. A post-merge correction or revert must update the generator,
+both outputs, verifier and qualified closure together, with independent
+review, required CI and the usual protected merge procedure.
+
+## CI-PERF-03 impact analysis and timing
+
+The planner reuses Python syntax facts by path and complete source text
+within one process (256 entries). Workflow YAML uses the complete text
+(8 entries) and callers receive deep copies. Inputs over 192 Ki characters
+follow the uncached path. Every distinct tree resolves its own imports,
+relative packages and path literals, even when two overlays have the same
+revision. The planner never caches selections, approvals or test results.
+There is no shared storage or cross-run reuse.
+
+For the next authorized FULL run compare the plan job, CI policy unit and
+integration suite timings, and end-to-end duration with run 50575347029.
+Check counts, mutations, logical coverage and both required runs first.
+Use the Terraform job's CI_LANE_READY_NS value with CI_LANE_END timestamps
+to separate the wait for both lanes, the time from Lambda start to observed
+readiness, and the delay until eks_platform starts. The timestamp records
+the parent's observation on the runner's monotonic clock. It is diagnostic
+only. The local receipt, barrier checks and job gates remain authoritative.
+
+## Historical integration baseline (MASTER POLICY v18.0)
 
 PR #128 merged as `87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1`. PR Safety CI
 47427685490 passed in FULL mode on tested tree
-`107729a67799aba5440c30c6dfe13ed71ba8af34`. The current generated workflow has
+`107729a67799aba5440c30c6dfe13ed71ba8af34`. At that revision the generated workflow had
 plan, contracts, Terraform and aggregate jobs. A normal PR uses the checked-in
 impact/full selection and protected-main required check. Do not reduce coverage,
 change triggers, bypass checks or dispatch duplicate Full CI just for evidence.
@@ -127,7 +191,7 @@ OD-PERF-02 adopted the runner.
 
 ## PR Safety CI
 
-Historical single-job description; the current sharded workflow and limited
+Historical single-job description. The current sharded design and limited
 120-minute Terraform exception are described above. Check name: **`PR Safety CI`**.
 Keep the credential-free job environment, least privilege, and required checks.
 Historical steps:

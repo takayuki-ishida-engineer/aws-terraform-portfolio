@@ -152,6 +152,39 @@ def trusted_premerge_problems(data, text):
     return [] if data == expected and text == TRUSTED_PREMERGE_WORKFLOW else ["integration-premerge.yml:trusted-publisher-exact-contract"]
 
 
+def local_order(key, steps):
+    ids = [step.get("id") for step in steps]
+    blocks = [str(step.get("run", "")) for step in steps]
+    joined = "\n".join(blocks)
+    closure = "python3 scripts/ci/integration_evidence.py closure"
+    select = "python3 scripts/ci/impact.py select "
+    if (ids[:2] != ["checkout", "impact"] or joined.count(closure) != 1 or
+            closure not in blocks[1] or select not in blocks[1] or
+            blocks[1].index(closure) > blocks[1].index(select) or steps[1].get("if")):
+        return "local-closure"
+    if key in {"plan", "shard_terraform", "shard_registry"}:
+        install = 'python3 scripts/ci/integration_provenance.py --install "$provenance_dir"'
+        publish = "printf 'binary=%s/bin/terraform"
+        if ids.count("terraform") != 1 or joined.count(install) != 1:
+            return "local-signature"
+        pos = ids.index("terraform")
+        source = blocks[pos]
+        if (install not in source or publish not in source or source.index(install) > source.index(publish)
+                or "certify" not in ids or pos >= ids.index("certify")):
+            return "local-signature"
+        prefix = "\n".join([*blocks[:pos], source.partition(install)[0]])
+        consumers = {"format", "ci_policy", "dev", "integration_contracts", "lane_batch"}
+        if (consumers.intersection(ids[:pos]) or
+                re.search(r"(?m)^\s*(?:\S*/)?terraform\s+", prefix)):
+            return "early-terraform"
+    if key == "shard_terraform":
+        required = ["dev", "storage_after_first_init", "cognito", "lane_batch", "committed_values",
+                    "storage_after_modules", "toolkit", "storage_final", "certify"]
+        if [x for x in ids if x in required] != required:
+            return "lane-order"
+    return None
+
+
 def check_workflow(name, text, impact_map):
     """Problems in one workflow file (an empty list means it is safe)."""
     problems = []
@@ -202,7 +235,7 @@ def check_workflow(name, text, impact_map):
             problems.append(prefix + ":timeout")
         allowed_if = None
         if name == Path(impact_map["pr_safety"]["workflow"]).name:
-            if job_id in impact_map.get("shard_partition", {}):
+            if job_id in impact_map.get("full_partition", {}):
                 allowed_if = "${{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + job_id + "') }}"
             elif job_id == impact_map["pr_safety"]["job"]:
                 allowed_if = "${{ always() }}"
@@ -245,7 +278,22 @@ def check_workflow(name, text, impact_map):
             problems.append(name + ":pr-safety-check-name-or-timeout")
         if job.get("env") != EXPECTED_JOB_ENV:
             problems.append(name + ":job-env")
-        groups = set(impact_map.get("shard_partition", {}))
+        from integration_catalog import PHYSICAL, JOB_NAMES
+        import pr_safety_workflow
+        groups = set(PHYSICAL)
+        if text != pr_safety_workflow.generate():
+            problems.append(name + ":generated-policy-drift")
+        for key, value in jobs.items():
+            if not isinstance(value, dict) or key not in JOB_NAMES or value.get("name") != JOB_NAMES[key]:
+                problems.append(name + ":job-identity:" + str(key))
+                continue
+            entries = value.get("steps", [])
+            if isinstance(entries, list) and all(isinstance(s, dict) for s in entries):
+                failure = local_order(key, entries)
+                if failure:
+                    problems.append(name + ":" + failure + ":" + key)
+            if any("continue-on-error" in s for s in value.get("steps", []) if isinstance(s, dict)):
+                problems.append(name + ":masked-outcome")
         if set(jobs) != {"plan", safety["job"], *groups}:
             problems.append(name + ":shard-job-inventory")
         if job.get("needs") != ["plan", *sorted(groups)]:
