@@ -227,7 +227,12 @@ class Steps:
         require(len(set(ids)) == len(ids), "full_ci_duplicate_step_id")
         _data, contracts = workflow_steps(tree, mapping["contracts"]["workflow"], mapping["contracts"]["job"])
         named = mapping["contracts"]["steps"]
-        runs = [step for step in contracts if step["run"]]
+        # The shared admission step is mandatory, not a selectable contract.
+        require(len(contracts) == len(named) + 2 and contracts[0]["id"] == "runner_gate"
+                and hashlib.sha256(contracts[0]["raw"].encode()).hexdigest()
+                == "1d970eb5c321850f47cfc4dc454d92d6afd05a35ded3d88fc4181c8d998b0107"
+                and contracts[1]["uses"] and not contracts[1]["run"], "contracts_runner_gate")
+        runs = [step for step in contracts[2:] if step["run"]]
         require([step["name"] for step in runs] == list(named), "contracts_steps_do_not_match_map")
         require(all(step["uses"] for step in contracts if not step["run"]), "contracts_step_without_run_or_uses")
         for step in runs:
@@ -894,7 +899,7 @@ def inventory(report, mapping, job):
                 "skipped_inventory")
     expected_jobs = sorted(k for k, group in groups.items() if full or k == "shard_terraform" or selected.intersection(group))
     require(report["selected_shards"] == expected_jobs, "selected_shard_identity")
-    common = ["checkout", "impact"]
+    common = ["runner_gate", "checkout", "impact"]
     if job == "plan":
         common.append("changed_files")
         ids = ["terraform", *cat.PLAN_CHECKS]

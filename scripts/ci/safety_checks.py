@@ -158,9 +158,9 @@ def local_order(key, steps):
     joined = "\n".join(blocks)
     closure = "python3 scripts/ci/integration_evidence.py closure"
     select = "python3 scripts/ci/impact.py select "
-    if (ids[:2] != ["checkout", "impact"] or joined.count(closure) != 1 or
-            closure not in blocks[1] or select not in blocks[1] or
-            blocks[1].index(closure) > blocks[1].index(select) or steps[1].get("if")):
+    if (ids[:3] != ["runner_gate", "checkout", "impact"] or joined.count(closure) != 1 or
+            closure not in blocks[2] or select not in blocks[2] or
+            blocks[2].index(closure) > blocks[2].index(select) or steps[2].get("if")):
         return "local-closure"
     if key in {"plan", "shard_terraform", "shard_registry"}:
         install = 'python3 scripts/ci/integration_provenance.py --install "$provenance_dir"'
@@ -309,6 +309,8 @@ def check_workflow(name, text, impact_map):
         if pull != {"branches": ["main", "integration/**"]}:
             problems.append(name + ":pr-safety-must-run-on-every-pull-request")
     if name == "aws-emulator-contracts.yml":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "0bf62579d34534690e3663efdc8f88e0412781b88fa547372b8987029e4cf0ec":
+            problems.append(name + ":offline-contracts-exact-policy")
         if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
             problems.append(name + ":offline-contracts-triggers")
     if name == "aws-emulator-rehearsal.yml":

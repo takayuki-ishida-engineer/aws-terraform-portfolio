@@ -47,6 +47,36 @@ jobs:
     env:
 {env}
     steps:
+      - name: Check hosted kernel and Git before checkout
+        id: runner_gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          grep -Fxq 'ID=ubuntu' /etc/os-release
+          grep -Fxq 'VERSION_ID="24.04"' /etc/os-release
+          test -n "$ImageVersion"
+          test "$(uname -m)" = x86_64
+          release=$(uname -r)
+          case "$release" in
+            7.0.0-*-azure) minimum=1014 ;;
+            7.0.0-*-aws) minimum=1012 ;;
+            *) echo 'Unexpected kernel family' >&2; exit 1 ;;
+          esac
+          [[ "$release" =~ ^7[.]0[.]0-([1-9][0-9][0-9][0-9])-(azure|aws)$ ]]
+          abi=${{BASH_REMATCH[1]}}
+          (( abi > minimum ))
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{{40}}$ ]]
+          test -n "$GITHUB_REF"
+          test -z "${{HTTP_PROXY:-}}${{HTTPS_PROXY:-}}${{ALL_PROXY:-}}${{http_proxy:-}}${{https_proxy:-}}${{all_proxy:-}}"
+          git_path=$(type -P git)
+          test -x "$git_path"
+          version=$("$git_path" version)
+          [[ "$version" =~ ^git[[:space:]]version[[:space:]]([0-9]+[.][0-9]+[.][0-9]+)$ ]]
+          dpkg --compare-versions "${{BASH_REMATCH[1]}}" ge 2.18.0
+          printf 'Image=%s kernel=%s git=%s %s\\n' "$ImageVersion" "$release" "$git_path" "$version"
       - name: Check out the pull request merge commit with full history
         id: checkout
         uses: {checkout}
