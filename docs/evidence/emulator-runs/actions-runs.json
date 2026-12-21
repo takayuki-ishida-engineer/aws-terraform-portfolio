@@ -1,8 +1,51 @@
 {
-  "retrieved_at": "2026-11-22T07:38:44Z",
-  "source": "GitHub Actions REST API list workflow runs, read through the session GitHub connector",
+  "source": "GitHub Actions REST API list workflow runs for both Emulator workflows via gh",
   "workflows": {
     ".github/workflows/aws-emulator-rehearsal.yml": [
+      {
+        "id": 47521545392,
+        "attempt": 1,
+        "number": 10,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "06a7e3eafe1bbe3db772e9522d9c883bc021a438",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-05T12:47:46Z"
+      },
+      {
+        "id": 47434977967,
+        "attempt": 1,
+        "number": 9,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-04T22:06:16Z"
+      },
+      {
+        "id": 47425244252,
+        "attempt": 1,
+        "number": 8,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "f6eee7a9e984747939201f40c7fe43c7ed4cfe85",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-04T21:06:11Z"
+      },
+      {
+        "id": 47373894083,
+        "attempt": 1,
+        "number": 7,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "9b5b1da935df77667f361d821092901cd5a0747e",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-04T16:15:30Z"
+      },
       {
         "id": 44988721098,
         "attempt": 1,
@@ -204,5 +247,6 @@
         "created_at": "2026-11-15T07:08:48Z"
       }
     ]
-  }
+  },
+  "retrieved_at": "2026-12-21T01:27:35Z"
 }
