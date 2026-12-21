@@ -316,7 +316,7 @@ def check_workflow(name, text, impact_map):
                     or entries[1].get("id") != "checkout" or not entries[1].get("run")):
                 problems.append(name + ":public-git-only:" + str(job_id))
     if name == "aws-emulator-contracts.yml":
-        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "cb89c1790fbbff82f31a696faeb81f6af49196de693c8fc88f23b252118e5b25":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "63ac5d025dfe833c00625b957d81ecbd2c7a3dc05d9b7e53f8519873dfaaa2de":
             problems.append(name + ":offline-contracts-exact-policy")
         if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
             problems.append(name + ":offline-contracts-triggers")

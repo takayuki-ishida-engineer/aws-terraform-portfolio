@@ -46,7 +46,26 @@ jobs:
           test -x "$git_path"
           version=$("$git_path" version)
           [[ "$version" =~ ^git[[:space:]]version[[:space:]]([0-9]+[.][0-9]+[.][0-9]+)$ ]]
-          dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.18.0
+          dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.56.1
+          test "$git_path" = /usr/bin/git
+          helper=$(env -i PATH=/usr/bin:/bin "$git_path" --exec-path)/git-remote-https
+          test -x "$helper"
+          deps=$(env -i PATH=/usr/bin:/bin ldd "$helper")
+          library=$(awk '$1 ~ /^libcurl(-gnutls)?[.]so[.]4$/ && $2 == "=>" {print $3}' <<< "$deps")
+          [[ "$library" =~ ^/(usr/)?lib/x86_64-linux-gnu/libcurl(-gnutls)?[.]so[.]4$ ]]
+          library=$(realpath -e "$library")
+          owner=$(dpkg-query -S "$library")
+          package=${owner%%: *}
+          case "$package" in
+            libcurl3t64-gnutls:amd64|libcurl4t64:amd64) ;;
+            *) exit 1 ;;
+          esac
+          revision=$(dpkg-query -W -f='${Version}' "$package")
+          # USN-9886-1: .16 is scoped to this isolated public HTTPS fetch only.
+          if test "$revision" != 8.5.0-2ubuntu10.16; then
+            dpkg --compare-versions "$revision" ge 8.5.0-2ubuntu10.17
+          fi
+          printf 'helper=%s libcurl=%s package=%s revision=%s\n' "$helper" "$library" "$package" "$revision"
           printf 'Image=%s kernel=%s git=%s %s\n' "$ImageVersion" "$release" "$git_path" "$version"
       - name: Fetch the exact public event commit with Git
         id: checkout

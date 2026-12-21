@@ -2191,7 +2191,7 @@ def historical_runner_fixture(case, impact, revision):
     case.assertEqual(steps[0]["id"], "runner_gate")
     gate = steps[0]["raw"]
     case.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),
-                     "1d970eb5c321850f47cfc4dc454d92d6afd05a35ded3d88fc4181c8d998b0107")
+                     "c18b84afe49ea83e15f0cbf61c7e36523970e5e5ea9aa64a6fcdd3ed31835b05")
     marker = "    steps:\n"
     case.assertEqual(original.count(marker), 1)
     projected = original.replace(marker, marker + gate + "\n", 1)
