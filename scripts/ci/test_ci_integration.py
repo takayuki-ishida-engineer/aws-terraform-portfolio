@@ -374,6 +374,22 @@ class CatalogTests(unittest.TestCase):
                       {"consumed": ["id"]}, {"extra": 0}, {"schema": "unknown"}):
             with self.assertRaises(CatalogError):
                 require_inactive_writer_transition(current, {key: dict(inactive, **patch)})
+        from main_fu_registry import writer_edge
+        from test_main_fu_registry import writer_fixture
+        a, b, c, control, delta, now = writer_fixture()
+        with self.subTest(stage="CTRL"):
+            require_inactive_writer_transition(a, a)
+        with self.subTest(stage="REG"):
+            self.assertEqual(writer_edge(a, b, "a" * 40, control, now), "B")
+        with self.subTest(stage="ACCEPT"):
+            self.assertEqual(writer_edge(b, c, "b" * 40, delta, now), "C")
+        for case, first, last, parent, entries in (
+                ("self-authorization", a, c, "a", delta), ("mixed", a, b, "a", delta),
+                ("third", b, c, "b", delta + [("third", *delta[1][1:])]),
+                ("unrelated", b, dict(c, extra=1), "b", delta),
+                ("readback", b, c, "a", delta), ("consume-only", b, c, "b", control)):
+            with self.subTest(case=case), self.assertRaises((EvidenceError, CatalogError)):
+                writer_edge(first, last, parent * 40, entries, now)
         report = self.validate()
         self.assertEqual(report["counts"], self.counts["suites"])
         self.assertEqual(report["path_steps"], {self.paths[0]: ["iam"]})
