@@ -2262,6 +2262,36 @@ class ImpactTests(unittest.TestCase):
                 self.assertEqual(evaluate(event(index))[0], "deny")
                 (root / "second-name").unlink()
                 self.assertEqual(evaluate(event(index, new_string=current[index].decode() + "x"))[0], "deny")
+                original = ledger / manifest[0].split("=")[0]
+                linked = root / "linked"
+                os.link(original, linked)
+                self.assertEqual(evaluate(event(index, file_path=str(linked)))[0], "deny")
+                self.assertEqual(evaluate(json.dumps({"tool_name": "Bash",
+                    "tool_input": {"command": "tee " + str(linked)}}))[0], "deny")
+                linked.unlink()
+
+                # Reconstruct the last historical insertion as a single-row fixture.
+                full = json.loads(current[snapshot])
+                rows = full["workflows"][hook["REHEARSAL"]]
+                latest = rows.pop(0)
+                stamp = "2026-11-22T00:00:00Z"
+                full["retrieved_at"] = stamp
+                previous[snapshot] = hook["serialize_snapshot"](full)
+                (ledger / snapshot).write_bytes(previous[snapshot])
+                single = {name: ("", digest(previous[name])) for name in current}
+                retained = "".join(v for v in manifest if not v.startswith(str(latest["id"]) + "-"))
+                with patch.dict(evaluate.__globals__, PROJECTIONS=single, RECOVERY_TIME=stamp,
+                                RECOVERED=digest(retained.encode()), EXPECTED_FILES=len(manifest),
+                                NEXT_RUN=latest["number"]):
+                    self.assertEqual(evaluate(event(snapshot))[0], "ask")
+                    for key, value in (("attempt", True), ("number", float(latest["number"])),
+                                       ("id", latest["id"] + 1)):
+                        invalid = json.loads(current[snapshot])
+                        invalid["workflows"][hook["REHEARSAL"]][0][key] = value
+                        self.assertEqual(evaluate(event(snapshot, new_string=json.dumps(invalid, indent=2)
+                                                        + "\n"))[0], "deny")
+                    (ledger / snapshot).write_bytes(current[snapshot])
+                    self.assertEqual(evaluate(event(index))[0], "ask")
                 pin = ledger / manifest[0].split("=")[0]
                 pin.write_bytes(pin.read_bytes() + b" ")
                 self.assertEqual(evaluate(event(index))[0], "deny")

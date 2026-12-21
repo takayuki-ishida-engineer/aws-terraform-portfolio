@@ -493,7 +493,7 @@
         "scripts/ci/test_a_close_expected_counts.py": "20b919e02173fe9653a5c70e907779f995cfa391",
         "scripts/ci/test_b_close_b05.py": "3b99d211c417a7b85d250407e1f25730beea91cc",
         "scripts/ci/test_b_close_partials.py": "015c1eaf1cf8084cff332d79d136ea1164930c1b",
-        "scripts/ci/test_ci.py": "056a2f56adcc84578a0145d045453763d2bb06b3",
+        "scripts/ci/test_ci.py": "e603c37ff476561ccfe365b2bd7aca0e2b391d3d",
         "scripts/ci/test_ci_integration.py": "a2735fea559c714ad47fe925c2b7a89a7f35315e",
         "scripts/ci/test_draft_ci_route.py": "6a5073134e58a2cac6dda179c35ff4b473c514aa",
         "scripts/ci/test_draft_interface_binding.py": "f72f690017637e66ac470912ec4bf5e7f083be8a",
@@ -519,7 +519,7 @@
         "infra/services/dev/ca-central-1/serverless-api/tests/check_root_integration.py": "64e7644978cd22627899869ba3556ed7f6b5d5a0",
         "scripts/ci/terraform_lane_tasks.sh": "df617e972c342dd3142d658f6e2eddf5b6a8daf9",
         "scripts/ci/terraform_lane_runner.py": "d6acd5fa24da670e84bab869bdfd0c6456c99c84",
-        ".claude/hooks/pre_tool_guard.py": "719a626711498fa3acd7c201bff7a6c2e89f1be1"
+        ".claude/hooks/pre_tool_guard.py": "b0d209a535f047e32cf4a713b9b6fd2d77ee9296"
       },
       "inventory": {
         "executables": [
@@ -578,7 +578,7 @@
           "scripts/ci/test_ci.py:2036:(RUNNER, 'process = subprocess.Popen(argv, close_fds=True)', 'process = subprocess.Popen(argv, close_fds=False)',",
           "scripts/ci/test_ci.py:2171:run = subprocess.run([sys.executable, *flags, str(guard), \"--self-test\"], capture_output=True, text=True,",
           "scripts/ci/test_ci.py:2192:run = subprocess.run([sys.executable, *flags, str(guard)], input=stdin, capture_output=True, text=True,",
-          "scripts/ci/test_ci.py:2457:subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True)",
+          "scripts/ci/test_ci.py:2487:subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True)",
           "scripts/ci/test_ci.py:315:assert subprocess.run(argv, close_fds=False, check=False).returncode == 3, \"synthetic descriptor not inherited\"",
           "scripts/ci/test_ci.py:595:return subprocess.run([sys.executable, str(HERE / RUNNER), *args], input=script, text=True,",
           "scripts/ci/test_ci.py:603:dirty = subprocess.run([sys.executable, \"-\"], input=script, text=True, capture_output=True, cwd=REPO,",
@@ -1335,7 +1335,7 @@
           "kubernetes/images.lock.json=dcd7e9d5a355bc809b773fd70604ced3f2b8f871"
         ],
         "repository_paths": [
-          ".claude/hooks/pre_tool_guard.py=719a626711498fa3acd7c201bff7a6c2e89f1be1",
+          ".claude/hooks/pre_tool_guard.py=b0d209a535f047e32cf4a713b9b6fd2d77ee9296",
           ".github/workflows/aws-emulator-contracts.yml=c80a25db65488b10987048d76f81ee534cc2d594",
           ".github/workflows/integration-full-ci.yml=0ad43e569a4266a1b2929d65e997a138529546ac",
           ".github/workflows/integration-premerge.yml=3fbdcb00c7854d3607018efe7745af510d4696cb",
@@ -1433,7 +1433,7 @@
           "scripts/ci/test_a_close_expected_counts.py=20b919e02173fe9653a5c70e907779f995cfa391",
           "scripts/ci/test_b_close_b05.py=3b99d211c417a7b85d250407e1f25730beea91cc",
           "scripts/ci/test_b_close_partials.py=015c1eaf1cf8084cff332d79d136ea1164930c1b",
-          "scripts/ci/test_ci.py=056a2f56adcc84578a0145d045453763d2bb06b3",
+          "scripts/ci/test_ci.py=e603c37ff476561ccfe365b2bd7aca0e2b391d3d",
           "scripts/ci/test_ci_integration.py=a2735fea559c714ad47fe925c2b7a89a7f35315e",
           "scripts/ci/test_draft_ci_route.py=6a5073134e58a2cac6dda179c35ff4b473c514aa",
           "scripts/ci/test_draft_interface_binding.py=f72f690017637e66ac470912ec4bf5e7f083be8a",
@@ -1478,7 +1478,7 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-21T01:44:17+00:00",
+        "checked_at": "2026-12-21T01:45:51+00:00",
         "valid_until": "2026-12-22T23:19:22+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
@@ -1538,7 +1538,7 @@
         "requalification": {
           "protected_base": "d6962771adc43603a94df5fdb58cb9083469c482",
           "decision": "OD-GOV-SEC-20261221-G320G",
-          "scope_sha256": "c2fe16487d45c9173ff833fabed460c89afd539be4b41bbf142f6290b23940b0"
+          "scope_sha256": "52d08e8664a9c4c82f9604cb5e0ff928c598e09616e0709a467ae1d2d8aedaae"
         }
       },
       "qualified_terraform_lock_blobs": [

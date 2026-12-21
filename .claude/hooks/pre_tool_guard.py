@@ -130,6 +130,7 @@ def resolve_paths(raw, cwd):
 
 EXPECTED_FILES = 23
 NEXT_RUN = 11
+RECOVERY_TIME = "2026-12-21T01:27:35Z"
 LEDGER = "docs/evidence/emulator-runs/"
 SNAPSHOT = "actions-runs.json"
 INDEX = "index.md"
@@ -170,6 +171,8 @@ def ledger_projection(name, data):
     if old != data["old_string"].encode() or not new or len(new) > 65536:
         return False
     phase = PROJECTIONS[name].index(sha256(old).hexdigest())
+    if name == SNAPSHOT and sha256(pinned_read(LEDGER + INDEX)).hexdigest() != PROJECTIONS[INDEX][phase]:
+        return False
     if phase == 0 and sha256(new).hexdigest() != PROJECTIONS[name][1]:
         return False
 
@@ -193,6 +196,8 @@ def ledger_projection(name, data):
         entry = json.loads(raw, object_pairs_hook=unique_pairs)
         tool["validate"](entry, path.name)
         run = entry["run"]
+        if any(type(run[k]) is not int for k in ("id", "attempt", "number")):
+            return False
         key = run["id"], run["attempt"]
         if key in entries:
             return False
@@ -215,19 +220,20 @@ def ledger_projection(name, data):
     else:
         run, = additions
         stamp = snapshot["retrieved_at"]
-        if not (run["updated_at"] <= stamp <= datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if not (RECOVERY_TIME < run["created_at"] <= run["updated_at"] <= stamp <= datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                 and datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ") == stamp):
             return False
         rows = snapshot["workflows"][REHEARSAL]
         item = {k: run[k] for k in ("id", "attempt", "number", "event", "head_branch", "head_sha",
                                     "status", "conclusion", "created_at")}
-        if rows[0] != item or len(rows) != 11 or raw != serialize_snapshot(snapshot):
+        rows[0] = item
+        if len(rows) != NEXT_RUN or raw != serialize_snapshot(snapshot):
             return False
         # Removing the sole new row and restoring the previous retrieval time
         # must reproduce the entire approved snapshot byte for byte.
         previous = json.loads(raw)
         previous["workflows"][REHEARSAL].pop(0)
-        previous["retrieved_at"] = "2026-12-21T01:27:35Z"
+        previous["retrieved_at"] = RECOVERY_TIME
         if sha256(serialize_snapshot(previous)).hexdigest() != PROJECTIONS[SNAPSHOT][1]:
             return False
     problems = tool["reconcile"](snapshot, entries)
@@ -279,9 +285,17 @@ def shell_paths(words, cwds):
             yield from resolve_paths(word, cwd)
 
 
+def ledger_alias(path):
+    if not os.path.isfile(path) or os.stat(path).st_nlink <= 1:
+        return False
+    return any(os.path.samefile(path, entry) for entry in (REPO / LEDGER).iterdir())
+
+
 def protected_path(paths):
     for path in paths:
         rel = repo_relative(path)
+        if ledger_alias(path):
+            return LEDGER
         if rel is not None and protected(rel):
             return rel
     return None
@@ -409,9 +423,8 @@ def decide(event):
     if tool in EDIT_TOOLS:
         raw = data.get(EDIT_TOOLS[tool])
         lexical, resolved = resolve_paths(raw, cwd)
-        if os.path.exists(lexical) and os.stat(lexical).st_nlink > 1:
-            if any(os.path.samefile(lexical, REPO / (LEDGER + name)) for name in PROJECTIONS):
-                return decision("deny", "ledger alias")
+        if ledger_alias(lexical) or ledger_alias(resolved):
+            return decision("deny", "ledger alias")
         return classify_path(tool, raw, cwd, data)
     if tool == "Read":
         return classify_path(tool, data.get("file_path"), cwd)
