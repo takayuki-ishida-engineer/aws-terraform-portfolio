@@ -360,9 +360,50 @@ class INT00Contracts(unittest.TestCase):
 
     def test_owner_single_writer(self):
         rules = self.data['ownership.json']['writer_catalog']['rules']
-        self.assertEqual(len(rules), 431)
-        self.assertEqual(digest(self.data['ownership.json']['writer_catalog']),
+        expected = [
+            ('technology-selection', 'PR-C', None, []),
+            ('tfstate', 'PR-C', 'LR-TFSTATE', []),
+            ('access', 'PR-S', 'S2', []),
+            ('backup', 'PR-O', 'O6', []),
+            ('cost-guardrails', 'PR-O', None, []),
+            ('developer-access', 'PR-O', 'LR-DEV', []),
+            ('kms', 'PR-S', 'S1', []),
+            ('network', 'PR-C', 'C1', []),
+            ('network-protection', 'PR-S', 'S7', []),
+            ('security-baseline', 'PR-S', 'S3', ['S4', 'S5', 'S6']),
+            ('external-services', 'PR-O', None, []),
+            ('vault-config', 'PR-S', None, []),
+            ('artifactory', 'PR-C', None, []),
+            ('platform', 'PR-C', 'C2', ['C6']),
+            ('platform-addons', 'PR-C', 'C2', ['C3']),
+            ('registry', 'PR-A', 'A6', []),
+            ('api', 'PR-C', 'C4', []),
+            ('edge', 'PR-C', 'C4', []),
+            ('ec2-service', 'PR-A', 'A5', ['O5']),
+            ('serverless-api', 'PR-O', 'LR-SAPI', []),
+            ('storage', 'PR-C', None, []),
+            ('data-streaming', 'PR-A', 'A1', []),
+            ('data-warehouse', 'PR-A', 'A3', ['A2', 'A4']),
+            ('database', 'PR-C', 'C5', []),
+            ('observability', 'PR-O', 'O1', ['O2']),
+            ('ops-automation', 'PR-O', 'O4', ['O3', 'O5', 'O7']),
+        ]
+        catalog = self.data['ownership.json']['writer_catalog']
+        self.assertEqual(len(rules), 457)
+        original = dict(catalog, rules=rules[:431])
+        self.assertEqual(digest(original),
                          'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')
+        for i, (root, team, fu, contributors) in enumerate(expected, 431):
+            path = 'infra/services/prod/ca-central-1/' + root
+            want = dict(path=path, match='DIRECTORY', branch='integration',
+                        owner=team, fu=fu, status='CANDIDATE', allow_delete=False,
+                        write_mode='EXCLUSIVE', contributing_fus_via_manifest=contributors)
+            self.assertEqual(rules[i], want)
+            self.assertIs(rules[i]['allow_delete'], False)
+            probe = path + '/__writer_probe__.tf'
+            self.assertEqual(owner_for(probe, rules), want)
+            with self.assertRaisesRegex(ValueError, 'ambiguous_writer'):
+                owner_for(probe, rules + [dict(want)])
         self.assertEqual(len({(r['path'],r['match']) for r in rules}), len(rules))
         paths = ['infra/catalog/' + p for p in PATHS] + ['infra/modules/context/' + p for p in
                 ('main.tf','variables.tf','outputs.tf','tests/context.tftest.hcl','tests/test_int00_contracts.py')]

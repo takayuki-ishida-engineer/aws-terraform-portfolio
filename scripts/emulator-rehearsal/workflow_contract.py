@@ -8,12 +8,13 @@ credential-free checkout, no secrets/artifacts/caches/registry writes, and an
 isolated container with exact flags and tmpfs bounds. Also used on unsafe
 mutations in test_rehearse.py.
 """
+from hashlib import sha256
 import re
 import shlex
 
 from gates import require
 
-CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+PUBLIC_GIT_SHA256 = '1f6634f25fc3d9beb4f51eae669dfa61748db12443ad7c7323dcf05dfea637c7'
 PATHS = ['infra/**', 'scripts/emulator-rehearsal/**', 'scripts/emulator-verification/gates.py',
          'scripts/emulator-verification/runtime_contracts.py', 'scripts/emulator-verification/prepare.py',
          'scripts/emulator-verification/versions.json', 'scripts/emulator-verification/awscli-publisher.asc',
@@ -43,10 +44,11 @@ def workflow_gate(w):
     require(j.get('env') == JOB_ENV, 'job-env-contract')
     steps = j['steps']
     require(len(steps) == 5 and steps[0].get('id') == 'consent', 'consent-before-checkout')
-    actions = [s for s in steps if 'uses' in s]
-    require(len(actions) == 1 and actions[0]['uses'] == CHECKOUT and steps[1] is actions[0], 'pinned-approved-checkout-only')
-    require(actions[0]['with'] == {'ref': '${{ github.sha }}', 'persist-credentials': 'false', 'submodules': 'false', 'lfs': 'false'},
-            'checkout-no-auth-lfs')
+    checkout = steps[1]
+    require(all('uses' not in s for s in steps), 'pinned-approved-checkout-only')
+    require(set(checkout) == {'name', 'shell', 'run'} and checkout['shell'] == 'bash'
+            and checkout['name'] == 'Checkout reviewed target without credentials'
+            and sha256(checkout['run'].encode()).hexdigest() == PUBLIC_GIT_SHA256, 'checkout-no-auth-lfs')
     require(steps[2].get('env') == {'RUNNER_KIND': '${{ runner.environment }}'}
             and steps[2]['run'].strip() == 'STEP2_BASE="$RUNNER_TEMP/step2" python3 scripts/emulator-rehearsal/prepare.py --docker-context',
             'verified-preparation-step')

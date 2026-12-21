@@ -4548,6 +4548,311 @@
         "path": "scripts/emulator-evidence/README.md",
         "status": "R3_OWNER_APPROVED_FOR_PLAN",
         "write_mode": "EXCLUSIVE_MAIN_ONLY"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/technology-selection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "LR-TFSTATE",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/tfstate",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "S2",
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/services/prod/ca-central-1/access",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "O6",
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/backup",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/cost-guardrails",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "LR-DEV",
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/developer-access",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "S1",
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/services/prod/ca-central-1/kms",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "C1",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/network",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "S7",
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/services/prod/ca-central-1/network-protection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "fu": "S3",
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/services/prod/ca-central-1/security-baseline",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/external-services",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/services/prod/ca-central-1/vault-config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/artifactory",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "C6"
+        ],
+        "fu": "C2",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/platform",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "C3"
+        ],
+        "fu": "C2",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/platform-addons",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "A6",
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/services/prod/ca-central-1/registry",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "C4",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/api",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "C4",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/edge",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "O5"
+        ],
+        "fu": "A5",
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/services/prod/ca-central-1/ec2-service",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "LR-SAPI",
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/serverless-api",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/storage",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "A1",
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/services/prod/ca-central-1/data-streaming",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "A2",
+          "A4"
+        ],
+        "fu": "A3",
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/services/prod/ca-central-1/data-warehouse",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [],
+        "fu": "C5",
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/services/prod/ca-central-1/database",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "O2"
+        ],
+        "fu": "O1",
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/observability",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "contributing_fus_via_manifest": [
+          "O3",
+          "O5",
+          "O7"
+        ],
+        "fu": "O4",
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/services/prod/ca-central-1/ops-automation",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
       }
     ]
   },
