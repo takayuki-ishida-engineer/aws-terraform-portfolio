@@ -3,7 +3,83 @@
   "prod_writer_transition": {
     "schema": "prod-writer-transition-v1",
     "active_epoch": 0,
-    "pending": null,
+    "pending": {
+      "id": "W0-G3-20-REG-1",
+      "generation": 1,
+      "parent_generation": 0,
+      "protected_base": "bc0eda36c7b82ed60530b2052ee077d2bec77a93",
+      "issuer": "/root/registrar",
+      "mandate_sha256": "cf387d1eb697a7c8e362e9aa860ecddcabbe520889990ff0b30ffa6bb9b0da32",
+      "basis": "W0-G3-20 sections 1, 6, 9, 12 / independent G2 readback",
+      "candidate_diff_sha256": "61476bf67268cd791a69f123321da32f6c4efe59fb1739d036cc2b674976e2c6",
+      "issued_at": "2026-12-21T02:34:56Z",
+      "expires_at": "2026-12-22T02:33:42Z",
+      "control": "scripts/ci/integration_contract.json",
+      "safety_controls": {
+        ".github/workflows/aws-emulator-rehearsal.yml": {
+          "old": [
+            "100644",
+            "blob",
+            "c9f800326a0ca3a093e0deb8067fc986cc1aa613"
+          ],
+          "new": [
+            "100644",
+            "blob",
+            "b0a4cbc7496553dc17da034e7e4de77f9f102599"
+          ]
+        },
+        "scripts/emulator-rehearsal/workflow_contract.py": {
+          "old": [
+            "100644",
+            "blob",
+            "c04831d2e51a98ab2886d766e5e18b76088d788b"
+          ],
+          "new": [
+            "100644",
+            "blob",
+            "2749b13a960e6cabbcf0eb565b4d5acdbc531dc9"
+          ]
+        },
+        "scripts/emulator-rehearsal/test_rehearse.py": {
+          "old": [
+            "100644",
+            "blob",
+            "44afd7ddcb577224e729dea48da5911d75a8af72"
+          ],
+          "new": [
+            "100644",
+            "blob",
+            "8384bbfcc6a6cee2247f01181565c546eda018bd"
+          ]
+        }
+      },
+      "edits": {
+        "infra/catalog/ownership.json": {
+          "old": [
+            "100644",
+            "blob",
+            "6699e321f6fa61de519726fad7dc782f547cbba2"
+          ],
+          "new": [
+            "100644",
+            "blob",
+            "cda5023e7f77527b2e06607e10807e5a0901ecc0"
+          ]
+        },
+        "infra/modules/context/tests/test_int00_contracts.py": {
+          "old": [
+            "100644",
+            "blob",
+            "dbb46086b6023eb4224d812080791d55cdc5b323"
+          ],
+          "new": [
+            "100644",
+            "blob",
+            "7dfd1a43d817e7ab595c591293975d805ebcaadf"
+          ]
+        }
+      }
+    },
     "consumed": []
   },
   "decision": "OD-CI-INT-01-START-20261128",
@@ -354,7 +430,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-GOV-SEC-20261221-G320A",
+      "decision": "OD-GOV-SEC-20261221-G320B",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -1497,7 +1573,7 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-21T02:14:46+00:00",
+        "checked_at": "2026-12-21T02:35:09+00:00",
         "valid_until": "2026-12-22T23:19:22+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
@@ -1553,12 +1629,13 @@
           "OD-GOV-SEC-20261221-CTRL16: Conditional protected-main review for the fixed 11-path delta only. Prior decisions retain their original scope. Local verification permitted. Hosted use remains on hold until the external CTRL16 Decision prerequisites are evidenced for the final commit and separately released. No claim of hosted or transport verification. No push, PR, CI, merge, registration, activation or expiry extension by this record.",
           "OD-GOV-SEC-20261221-CTRL18: Owner-delegated assessment for the reviewed 11-path delta and formal main PR CI only. Require independent final-byte review, local checks and preflight of the same-repository Owner event, reserved branch and unchanged protected base before release. Require hosted Ubuntu 24.04 kernel gate, Git >= 2.56.1 and resolved HTTPS helper libcurl. USN-9886-1 noble .16 is limited to the fixed anonymous HTTPS path without URL user, mail, curl CLI, proxy or redirects. Otherwise require at least .17. Preserve prior dispositions. Stop on drift, new applicable findings or expiry. Require seven VM records, exact merge parents and tested tree, FULL attempt 1 and separate offline contracts. No merge, registration or activation.",
           "OD-GOV-SEC-20261221-G320G | Owner W0-G3-20 dedicated ledger guard correction only. Immutable entries, exact projections and independent review required. Same-repository Owner PR FULL, isolated offline checks and protected squash with main readback. Preserve existing public Git, libcurl and runner restrictions. Stop on drift or expiry. No registration or activation.",
-          "OD-GOV-SEC-20261221-G320A | W0-G3-20 Owner mandate for the six reviewed control and test files only. Inactive epoch zero. No registration. Require independent final-byte approval, unchanged Owner repository and protected base, FULL, offline contracts, seven public Git runner records, exact squash and readback. Preserve USN-9886-1 restrictions, stop on drift, expiry or new exposure. No live activation."
+          "OD-GOV-SEC-20261221-G320A | W0-G3-20 Owner mandate for the six reviewed control and test files only. Inactive epoch zero. No registration. Require independent final-byte approval, unchanged Owner repository and protected base, FULL, offline contracts, seven public Git runner records, exact squash and readback. Preserve USN-9886-1 restrictions, stop on drift, expiry or new exposure. No live activation.",
+          "OD-GOV-SEC-20261221-G320B | Owner W0-G3-20. Only the independently reviewed pinned transition on protected main. Require same-repository Owner PR, FULL, offline contracts, seven runner gates, exact squash and readback. Preserve the public Git and libcurl constraints. Stop on drift or new exposure. Only C permits the existing isolated automatic rehearsal with all controls. No live activation."
         ],
         "requalification": {
-          "protected_base": "7cef4e5bfe0a5bf4a0f9fc72cdae6ab0fb2b9eb6",
-          "decision": "OD-GOV-SEC-20261221-G320A",
-          "scope_sha256": "854a660c185e0b5cc40b2fb9062f41e0f5eaf5c63a042353c52b3fa7176abe76"
+          "protected_base": "bc0eda36c7b82ed60530b2052ee077d2bec77a93",
+          "decision": "OD-GOV-SEC-20261221-G320B",
+          "scope_sha256": "cbc57aa5facb9c65e9517380e4ac4efb326c34e676c28a5825d258a01df92775"
         }
       },
       "qualified_terraform_lock_blobs": [
