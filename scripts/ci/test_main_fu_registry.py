@@ -74,7 +74,106 @@ def p1_fixture():
     return heads
 
 
+def writer_fixture():
+    """Isolated epochs and independent receipt inputs. No registration authority."""
+    import main_fu_registry as registry
+    from integration_evidence import requalification_scope_sha256
+
+    record = {
+        "id": "W0-G3-20-REG-1", "generation": 1, "parent_generation": 0, "protected_base": "a" * 40,
+        "issuer": "/root/registrar", "mandate_sha256": registry.WRITER_MANDATE,
+        "basis": "W0-G3-20 sections 1, 6, 9, 12 / independent G2 readback",
+        "candidate_diff_sha256": "61476bf67268cd791a69f123321da32f6c4efe59fb1739d036cc2b674976e2c6",
+        "issued_at": "2026-12-21T01:00:00Z", "expires_at": "2026-12-21T04:00:00Z",
+        "control": registry.RECOVERY_CONTRACT,
+        "edits": {p: {"old": ["100644", "blob", old], "new": ["100644", "blob", new]}
+                  for p, (old, new) in registry.WRITER_PAIRS.items()}}
+    catalog = registry.WRITER_CATALOG
+    old, new = registry.WRITER_PAIRS[catalog]
+    a = {registry.WRITER_STATE: {"schema": "prod-writer-transition-v1", "active_epoch": 0,
+                                "pending": None, "consumed": []},
+         "core": {key: {} for key in ("dispositions", "closure_zip_sha256", "finding_index_sha256", "m1_m2_zip_sha256")}}
+    a["core"]["closure"] = {"decision": "OD-A", "delta_blobs": {catalog: old},
+                            "inventory": {"repository_paths": [catalog + "=" + old]},
+                            "security_record": {"checked_at": "2026-12-21T00:00:00Z", "limits": [],
+                                                "valid_until": "2026-12-22T23:19:22Z", "readback": {}}}
+
+    def qualify(doc, stage, parent, hour):
+        scope = doc["core"]["closure"]
+        scope["decision"] = "OD-GOV-SEC-20261221-G320" + stage
+        risk = scope["security_record"]
+        risk["checked_at"] = f"2026-12-21T0{hour}:00:00Z"
+        risk["limits"].append(scope["decision"] + registry.WRITER_LIMIT)
+        risk["requalification"] = {"protected_base": parent, "decision": scope["decision"],
+                                   "scope_sha256": requalification_scope_sha256(scope, parent)}
+
+    b = json.loads(json.dumps(a))
+    b[registry.WRITER_STATE]["pending"] = record
+    qualify(b, "B", "a" * 40, 1)
+    c = json.loads(json.dumps(b))
+    c[registry.WRITER_STATE].update(active_epoch=1, pending=None, consumed=[
+        {"registration": json.loads(json.dumps(record)), "registration_commit": "b" * 40}])
+    c["core"]["closure"]["delta_blobs"][catalog] = new
+    c["core"]["closure"]["inventory"]["repository_paths"] = [catalog + "=" + new]
+    qualify(c, "C", "b" * 40, 2)
+    control = [(registry.RECOVERY_CONTRACT, ("100644", "blob", "1" * 40), ("100644", "blob", "2" * 40))]
+    delta = control + [(name, tuple(row["old"]), tuple(row["new"])) for name, row in record["edits"].items()]
+    return a, b, c, control, delta, datetime.fromisoformat("2026-12-21T03:00:00Z")
+
+
 class MainRegistry(unittest.TestCase):
+    def test_writer_registration_boundary_and_authority(self):
+        from main_fu_registry import WRITER_STATE, writer_registration
+        a, b, c, control, delta, now = writer_fixture()
+        record = b[WRITER_STATE]["pending"]
+        start = datetime.fromisoformat(record["issued_at"])
+        self.assertEqual(writer_registration(record, HEAD, start), start)
+        for stamp in ("2026-12-21T00:59:59Z", record["expires_at"], "2026-12-21T04:00:01Z"):
+            with self.subTest(stamp=stamp), self.assertRaises(CatalogError):
+                writer_registration(record, HEAD, datetime.fromisoformat(stamp))
+        for key, value in (("parent_generation", False), ("parent_generation", 1), ("generation", 2),
+                           ("generation", True), ("issuer", "/root"), ("mandate_sha256", "0" * 64),
+                           ("protected_base", TREE), ("edits", {}), ("issued_at", "2026-12-99T00:00:00Z"),
+                           ("expires_at", "2027-01-01T00:00:00Z"), ("extra", True)):
+            with self.subTest(key=key, value=value), self.assertRaises(CatalogError):
+                writer_registration(dict(record, **{key: value}), HEAD, now)
+
+    def test_writer_atomic_delta(self):
+        from main_fu_registry import writer_edge
+        a, b, c, control, delta, now = writer_fixture()
+        for bad in (delta[:1], delta[1:], delta[:-1], delta[:2] + delta[1:2],
+                    delta + [("third", *delta[1][1:])]):
+            with self.subTest(bad=bad), self.assertRaises(CatalogError):
+                writer_edge(b, c, TREE, bad, now)
+        for index in (1, 2):
+            for side in (1, 2):
+                for bad in (None, ("100755", *delta[index][side][1:]), ("100644", "blob", "0" * 40)):
+                    broken = [list(entry) for entry in delta]
+                    broken[index][side] = bad
+                    with self.subTest(index=index, side=side, bad=bad), self.assertRaises(CatalogError):
+                        writer_edge(b, c, TREE, broken, now)
+
+    def test_writer_replay_and_tampering(self):
+        from main_fu_registry import WRITER_STATE, writer_edge
+        a, b, c, control, delta, now = writer_fixture()
+        for before, after, edits in ((a, c, delta), (b, b, control), (c, c, delta), (c, b, control)):
+            with self.assertRaises(CatalogError):
+                writer_edge(before, after, TREE, edits, now)
+        for target in ("double", "changed", "reset", "wrong_parent"):
+            damaged = json.loads(json.dumps(c))
+            state = damaged[WRITER_STATE]
+            if target == "double":
+                state["consumed"] *= 2
+            if target == "changed":
+                state["consumed"][0]["registration"]["issuer"] = "/root"
+            if target == "reset":
+                state["active_epoch"] = 0
+            if target == "wrong_parent":
+                state["consumed"][0]["registration_commit"] = HEAD
+            with self.subTest(target=target), self.assertRaises(CatalogError):
+                writer_edge(b, damaged, TREE, delta, now)
+
+
     @classmethod
     def setUpClass(cls):
         present = {name for name in all_paths() if (ROOT / name).is_file()}
