@@ -354,7 +354,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-GOV-SEC-20261221-CTRL18",
+      "decision": "OD-GOV-SEC-20261221-G320G",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -493,7 +493,7 @@
         "scripts/ci/test_a_close_expected_counts.py": "20b919e02173fe9653a5c70e907779f995cfa391",
         "scripts/ci/test_b_close_b05.py": "3b99d211c417a7b85d250407e1f25730beea91cc",
         "scripts/ci/test_b_close_partials.py": "015c1eaf1cf8084cff332d79d136ea1164930c1b",
-        "scripts/ci/test_ci.py": "fe25cafeb9cab464c73be5ee9867f01545e3a943",
+        "scripts/ci/test_ci.py": "056a2f56adcc84578a0145d045453763d2bb06b3",
         "scripts/ci/test_ci_integration.py": "a2735fea559c714ad47fe925c2b7a89a7f35315e",
         "scripts/ci/test_draft_ci_route.py": "6a5073134e58a2cac6dda179c35ff4b473c514aa",
         "scripts/ci/test_draft_interface_binding.py": "f72f690017637e66ac470912ec4bf5e7f083be8a",
@@ -518,7 +518,8 @@
         "infra/modules/vpc/tests/check_network_configuration.py": "1c60143844239859fb791335658af30565cf4e2d",
         "infra/services/dev/ca-central-1/serverless-api/tests/check_root_integration.py": "64e7644978cd22627899869ba3556ed7f6b5d5a0",
         "scripts/ci/terraform_lane_tasks.sh": "df617e972c342dd3142d658f6e2eddf5b6a8daf9",
-        "scripts/ci/terraform_lane_runner.py": "d6acd5fa24da670e84bab869bdfd0c6456c99c84"
+        "scripts/ci/terraform_lane_runner.py": "d6acd5fa24da670e84bab869bdfd0c6456c99c84",
+        ".claude/hooks/pre_tool_guard.py": "719a626711498fa3acd7c201bff7a6c2e89f1be1"
       },
       "inventory": {
         "executables": [
@@ -577,7 +578,7 @@
           "scripts/ci/test_ci.py:2036:(RUNNER, 'process = subprocess.Popen(argv, close_fds=True)', 'process = subprocess.Popen(argv, close_fds=False)',",
           "scripts/ci/test_ci.py:2171:run = subprocess.run([sys.executable, *flags, str(guard), \"--self-test\"], capture_output=True, text=True,",
           "scripts/ci/test_ci.py:2192:run = subprocess.run([sys.executable, *flags, str(guard)], input=stdin, capture_output=True, text=True,",
-          "scripts/ci/test_ci.py:2396:subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True)",
+          "scripts/ci/test_ci.py:2457:subprocess.run([\"git\", *args], cwd=root, check=True, capture_output=True)",
           "scripts/ci/test_ci.py:315:assert subprocess.run(argv, close_fds=False, check=False).returncode == 3, \"synthetic descriptor not inherited\"",
           "scripts/ci/test_ci.py:595:return subprocess.run([sys.executable, str(HERE / RUNNER), *args], input=script, text=True,",
           "scripts/ci/test_ci.py:603:dirty = subprocess.run([sys.executable, \"-\"], input=script, text=True, capture_output=True, cwd=REPO,",
@@ -653,6 +654,16 @@
           "https://www.hashicorp.com/.well-known/pgp-key.txt"
         ],
         "imports": [
+          ".claude/hooks/pre_tool_guard.py:17:from datetime import datetime, timezone",
+          ".claude/hooks/pre_tool_guard.py:18:from hashlib import sha256",
+          ".claude/hooks/pre_tool_guard.py:19:import stat",
+          ".claude/hooks/pre_tool_guard.py:20:import fnmatch",
+          ".claude/hooks/pre_tool_guard.py:21:import json",
+          ".claude/hooks/pre_tool_guard.py:22:import os",
+          ".claude/hooks/pre_tool_guard.py:23:import re",
+          ".claude/hooks/pre_tool_guard.py:24:import shlex",
+          ".claude/hooks/pre_tool_guard.py:25:import sys",
+          ".claude/hooks/pre_tool_guard.py:26:from pathlib import Path, PurePosixPath",
           "infra/modules/cognito_auth/tests/check_rejections.py:3:import argparse,json,os,re,shutil,subprocess,tempfile,sys",
           "infra/modules/cognito_auth/tests/check_rejections.py:4:from pathlib import Path",
           "infra/modules/cognito_auth/tests/check_rejections.py:6:from verify import parse,verify,source_guard,need,HERE",
@@ -1001,6 +1012,8 @@
           "scripts/ci/test_ci.py:19:import unittest",
           "scripts/ci/test_ci.py:20:from pathlib import Path",
           "scripts/ci/test_ci.py:21:from unittest import mock",
+          "scripts/ci/test_ci.py:2214:import runpy",
+          "scripts/ci/test_ci.py:2215:from unittest.mock import patch",
           "scripts/ci/test_ci.py:27:import expected_counts  # noqa: E402",
           "scripts/ci/test_ci.py:28:import full_ci_trigger  # noqa: E402",
           "scripts/ci/test_ci.py:29:import impact  # noqa: E402",
@@ -1322,7 +1335,7 @@
           "kubernetes/images.lock.json=dcd7e9d5a355bc809b773fd70604ced3f2b8f871"
         ],
         "repository_paths": [
-          ".claude/hooks/pre_tool_guard.py=27e9921da8bccebedcdfeed9db4df7db01b1c4ab",
+          ".claude/hooks/pre_tool_guard.py=719a626711498fa3acd7c201bff7a6c2e89f1be1",
           ".github/workflows/aws-emulator-contracts.yml=c80a25db65488b10987048d76f81ee534cc2d594",
           ".github/workflows/integration-full-ci.yml=0ad43e569a4266a1b2929d65e997a138529546ac",
           ".github/workflows/integration-premerge.yml=3fbdcb00c7854d3607018efe7745af510d4696cb",
@@ -1420,7 +1433,7 @@
           "scripts/ci/test_a_close_expected_counts.py=20b919e02173fe9653a5c70e907779f995cfa391",
           "scripts/ci/test_b_close_b05.py=3b99d211c417a7b85d250407e1f25730beea91cc",
           "scripts/ci/test_b_close_partials.py=015c1eaf1cf8084cff332d79d136ea1164930c1b",
-          "scripts/ci/test_ci.py=fe25cafeb9cab464c73be5ee9867f01545e3a943",
+          "scripts/ci/test_ci.py=056a2f56adcc84578a0145d045453763d2bb06b3",
           "scripts/ci/test_ci_integration.py=a2735fea559c714ad47fe925c2b7a89a7f35315e",
           "scripts/ci/test_draft_ci_route.py=6a5073134e58a2cac6dda179c35ff4b473c514aa",
           "scripts/ci/test_draft_interface_binding.py=f72f690017637e66ac470912ec4bf5e7f083be8a",
@@ -1465,7 +1478,7 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-21T00:25:12+00:00",
+        "checked_at": "2026-12-21T01:44:17+00:00",
         "valid_until": "2026-12-22T23:19:22+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
@@ -1519,12 +1532,13 @@
           "OD-GOV-SEC-20261220-CTRL11: Offline CTRL10 regression correction only. Project the pinned runner gate in memory for T74 and T76 after verifying rejection of the original historical fixtures. No change to production validation, workflow, dependency or hosted permissions. Preserve prior limits, readback and expiry. Independent review and checkout REST disposition remain outstanding.",
           "OD-GOV-SEC-20261220-CTRL13: Review candidate for protected-main public Git acquisition. Six PR Safety jobs and the standalone emulator contracts job use only fixed public Git HTTPS and verify the event object before checkout. No Action, REST fallback, credential, proxy, redirect, shallow clone or submodule fetch in that step. Preserve earlier records for their own objects. Other workflows retain their existing Action and are outside this assessment. Offline verification only pending non-author review of the expanded scope and separate protected-main approval. No push, CI, merge, registration, activation or extension.",
           "OD-GOV-SEC-20261221-CTRL16: Conditional protected-main review for the fixed 11-path delta only. Prior decisions retain their original scope. Local verification permitted. Hosted use remains on hold until the external CTRL16 Decision prerequisites are evidenced for the final commit and separately released. No claim of hosted or transport verification. No push, PR, CI, merge, registration, activation or expiry extension by this record.",
-          "OD-GOV-SEC-20261221-CTRL18: Owner-delegated assessment for the reviewed 11-path delta and formal main PR CI only. Require independent final-byte review, local checks and preflight of the same-repository Owner event, reserved branch and unchanged protected base before release. Require hosted Ubuntu 24.04 kernel gate, Git >= 2.56.1 and resolved HTTPS helper libcurl. USN-9886-1 noble .16 is limited to the fixed anonymous HTTPS path without URL user, mail, curl CLI, proxy or redirects. Otherwise require at least .17. Preserve prior dispositions. Stop on drift, new applicable findings or expiry. Require seven VM records, exact merge parents and tested tree, FULL attempt 1 and separate offline contracts. No merge, registration or activation."
+          "OD-GOV-SEC-20261221-CTRL18: Owner-delegated assessment for the reviewed 11-path delta and formal main PR CI only. Require independent final-byte review, local checks and preflight of the same-repository Owner event, reserved branch and unchanged protected base before release. Require hosted Ubuntu 24.04 kernel gate, Git >= 2.56.1 and resolved HTTPS helper libcurl. USN-9886-1 noble .16 is limited to the fixed anonymous HTTPS path without URL user, mail, curl CLI, proxy or redirects. Otherwise require at least .17. Preserve prior dispositions. Stop on drift, new applicable findings or expiry. Require seven VM records, exact merge parents and tested tree, FULL attempt 1 and separate offline contracts. No merge, registration or activation.",
+          "OD-GOV-SEC-20261221-G320G | Owner W0-G3-20 dedicated ledger guard correction only. Immutable entries, exact projections and independent review required. Same-repository Owner PR FULL, isolated offline checks and protected squash with main readback. Preserve existing public Git, libcurl and runner restrictions. Stop on drift or expiry. No registration or activation."
         ],
         "requalification": {
-          "protected_base": "ac09f14f930dd5d710507a54c1eec519fd03911d",
-          "decision": "OD-GOV-SEC-20261221-CTRL18",
-          "scope_sha256": "e804ec9214aa78170884c8c75723e172d1eaf90506e9bf6ee7da2cc4d77ea13b"
+          "protected_base": "d6962771adc43603a94df5fdb58cb9083469c482",
+          "decision": "OD-GOV-SEC-20261221-G320G",
+          "scope_sha256": "c2fe16487d45c9173ff833fabed460c89afd539be4b41bbf142f6290b23940b0"
         }
       },
       "qualified_terraform_lock_blobs": [

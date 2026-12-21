@@ -9,11 +9,14 @@ Owner-approved scope. It never prints "allow", so it never overrides native perm
 
 The repository root comes from this file's location, never from the event. The event cwd
 is used only to resolve relative tool paths. Standard library only; no network, no LLM
-call and no reading of file contents. This is defense in depth, not a sandbox: the
+call. Only bounded public ledger inputs are read for exact projection edits. This is defense in depth, not a sandbox: the
 Bash checks are conservative text rules, not a shell parser.
 
     python3 .claude/hooks/pre_tool_guard.py --self-test
 """
+from datetime import datetime, timezone
+from hashlib import sha256
+import stat
 import fnmatch
 import json
 import os
@@ -125,7 +128,125 @@ def resolve_paths(raw, cwd):
     return lexical, resolved
 
 
-def classify_path(tool, raw, cwd):
+EXPECTED_FILES = 23
+NEXT_RUN = 11
+LEDGER = "docs/evidence/emulator-runs/"
+SNAPSHOT = "actions-runs.json"
+INDEX = "index.md"
+REHEARSAL = ".github/workflows/aws-emulator-rehearsal.yml"
+# W0-G3-20 only. The two columns identify the pre-recovery and recovered
+# projections. The second transition is limited to one subsequent main push.
+PROJECTIONS = {
+    SNAPSHOT: ("e8d1b4503a169e0f97daae0408e040aa9116b43281306f9270193a25ea5c9a84",
+               "a668bb5b5059e905f4386b605d3c8f9b4846d1eb498df9a2bb687f9f87e71cd5"),
+    INDEX: ("2fce7eda23e22d867fe66d280440390e2b69c18f01b0adc0855ad391cb29ab9b",
+            "d3478e2611011d006b0044592aa0379b62ed514513f79ec0dcfee9337fc28c09"),
+}
+RECOVERED = "2b2fdbd4fd46736c4082d06b8f5c17192a78bbcccd9d4fd82492921327f5f033"
+HARVEST = "fc1a1cc40504933b5ab193b3933cb6c548b9383e78fd2129c5cedff80aa6d0a3"
+
+
+def pinned_read(relative):
+    """Read bounded public ledger inputs only, without following aliases."""
+    path = REPO / relative
+    if path.resolve(strict=True) != path or any(p.is_symlink() for p in path.parents):
+        raise ValueError("ledger alias")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 131072:
+            raise ValueError("unsafe ledger input")
+        data = source.read(131073)
+        if len(data) != info.st_size:
+            raise ValueError("ledger size")
+        return data
+
+
+def ledger_projection(name, data):
+    """Only full-file Edit proposals. Independent review still verifies GitHub provenance."""
+    if set(data) != {"file_path", "old_string", "new_string"} or data["file_path"] != str(REPO / (LEDGER + name)):
+        return False
+    old = pinned_read(LEDGER + name)
+    new = data["new_string"].encode()
+    if old != data["old_string"].encode() or not new or len(new) > 65536:
+        return False
+    phase = PROJECTIONS[name].index(sha256(old).hexdigest())
+    if phase == 0 and sha256(new).hexdigest() != PROJECTIONS[name][1]:
+        return False
+
+    # Execute only the exact reviewed validator bytes, never candidate modules
+    # from the import path. No log harvesting or Git subprocess is invoked.
+    code = pinned_read("scripts/emulator-evidence/harvest.py")
+    if sha256(code).hexdigest() != HARVEST:
+        return False
+    tool = {"__name__": "ledger_validator"}
+    exec(compile(code, "harvest.py", "exec"), tool)
+    entries, manifest, additions = {}, [], []
+    files = sorted((REPO / LEDGER).glob("*.json"))
+    if len(files) != EXPECTED_FILES + phase:
+        return False
+    for path in files:
+        if path.name == SNAPSHOT:
+            continue
+        if not re.fullmatch(r"[1-9][0-9]*-attempt-[1-9][0-9]*[.]json", path.name):
+            return False
+        raw = pinned_read(LEDGER + path.name)
+        entry = json.loads(raw, object_pairs_hook=unique_pairs)
+        tool["validate"](entry, path.name)
+        run = entry["run"]
+        key = run["id"], run["attempt"]
+        if key in entries:
+            return False
+        entries[key] = entry
+        if entry["workflow"]["file"] == REHEARSAL and run["number"] == NEXT_RUN:
+            if (run["event"] != "push" or run["head_branch"] != "main" or run["attempt"] != 1
+                    or not run["actor_is_repository_owner"] or not run["triggering_actor_is_repository_owner"]
+                    or entry["harvest"]["registration"] != "regular"):
+                return False
+            additions.append(run)
+        else:
+            manifest.append(path.name + "=" + sha256(raw).hexdigest() + "\n")
+    if len(additions) != phase or sha256("".join(manifest).encode()).hexdigest() != RECOVERED:
+        return False
+    raw = new if name == SNAPSHOT else pinned_read(LEDGER + SNAPSHOT)
+    snapshot = json.loads(raw, object_pairs_hook=unique_pairs)
+    if not phase:
+        if sha256(raw).hexdigest() != PROJECTIONS[SNAPSHOT][1]:
+            return False
+    else:
+        run, = additions
+        stamp = snapshot["retrieved_at"]
+        if not (run["updated_at"] <= stamp <= datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                and datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ") == stamp):
+            return False
+        rows = snapshot["workflows"][REHEARSAL]
+        item = {k: run[k] for k in ("id", "attempt", "number", "event", "head_branch", "head_sha",
+                                    "status", "conclusion", "created_at")}
+        if rows[0] != item or len(rows) != 11 or raw != serialize_snapshot(snapshot):
+            return False
+        # Removing the sole new row and restoring the previous retrieval time
+        # must reproduce the entire approved snapshot byte for byte.
+        previous = json.loads(raw)
+        previous["workflows"][REHEARSAL].pop(0)
+        previous["retrieved_at"] = "2026-12-21T01:27:35Z"
+        if sha256(serialize_snapshot(previous)).hexdigest() != PROJECTIONS[SNAPSHOT][1]:
+            return False
+    problems = tool["reconcile"](snapshot, entries)
+    if any(v for k, v in problems.items() if k != "log_unavailable"):
+        return False
+    return name == SNAPSHOT or new == tool["render_index"](entries, snapshot, problems).encode()
+
+
+def unique_pairs(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("duplicate field")
+    return dict(pairs)
+
+
+def serialize_snapshot(snapshot):
+    return (json.dumps(snapshot, indent=2) + "\n").encode()
+
+
+def classify_path(tool, raw, cwd, data=None):
     lexical, resolved = resolve_paths(raw, cwd)
     if is_sensitive(lexical) or is_sensitive(resolved):
         return decision("deny", "state, plan, key, credential or local value file: " + PurePosixPath(raw).name)
@@ -135,6 +256,10 @@ def classify_path(tool, raw, cwd):
         rel = repo_relative(candidate)
         if rel is None:
             continue
+        if tool == "Edit" and rel in (LEDGER + SNAPSHOT, LEDGER + INDEX):
+            if lexical == resolved == raw and ledger_projection(Path(rel).name, data):
+                return decision("ask", "protected governance file " + rel + "; reviewed ledger projection only")
+            return decision("deny", "unverified ledger projection")
         if fnmatch.fnmatchcase(rel, EVIDENCE) and os.path.lexists(candidate):
             return decision("deny", "existing evidence is append-only: " + rel)
     for candidate in (lexical, resolved):
@@ -282,7 +407,12 @@ def decide(event):
     if tool == "Bash":
         return classify_bash(data.get("command"), cwd)
     if tool in EDIT_TOOLS:
-        return classify_path(tool, data.get(EDIT_TOOLS[tool]), cwd)
+        raw = data.get(EDIT_TOOLS[tool])
+        lexical, resolved = resolve_paths(raw, cwd)
+        if os.path.exists(lexical) and os.stat(lexical).st_nlink > 1:
+            if any(os.path.samefile(lexical, REPO / (LEDGER + name)) for name in PROJECTIONS):
+                return decision("deny", "ledger alias")
+        return classify_path(tool, raw, cwd, data)
     if tool == "Read":
         return classify_path(tool, data.get("file_path"), cwd)
     if tool == "Grep":
@@ -301,7 +431,7 @@ def decide(event):
 
 def evaluate(text):
     try:
-        return decide(json.loads(text))
+        return decide(json.loads(text, object_pairs_hook=unique_pairs))
     except Exception as error:  # malformed, ambiguous or unexpected input never falls through
         return decision("deny", "invalid or unverifiable hook input (" + type(error).__name__ + ")")
 
