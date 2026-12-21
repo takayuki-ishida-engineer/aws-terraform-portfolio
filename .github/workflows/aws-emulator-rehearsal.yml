@@ -66,12 +66,75 @@ jobs:
           with open(e['GITHUB_OUTPUT'],'a') as out: out.write('accepted=true\n')
           PY
       - name: Checkout reviewed target without credentials
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          submodules: false
-          lfs: false
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          grep -Fxq 'ID=ubuntu' /etc/os-release
+          grep -Fxq 'VERSION_ID="24.04"' /etc/os-release
+          test -n "$ImageVersion"
+          test "$(uname -m)" = x86_64
+          release=$(uname -r)
+          case "$release" in
+            7.0.0-*-azure) minimum=1014 ;;
+            7.0.0-*-aws) minimum=1012 ;;
+            *) echo 'Unexpected kernel family' >&2; exit 1 ;;
+          esac
+          [[ "$release" =~ ^7[.]0[.]0-([1-9][0-9][0-9][0-9])-(azure|aws)$ ]]
+          abi=${BASH_REMATCH[1]}
+          (( abi > minimum ))
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -n "$GITHUB_REF"
+          test -z "${HTTP_PROXY:-}${HTTPS_PROXY:-}${ALL_PROXY:-}${http_proxy:-}${https_proxy:-}${all_proxy:-}"
+          git_path=$(type -P git)
+          test -x "$git_path"
+          version=$("$git_path" version)
+          [[ "$version" =~ ^git[[:space:]]version[[:space:]]([0-9]+[.][0-9]+[.][0-9]+)$ ]]
+          dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.56.1
+          test "$git_path" = /usr/bin/git
+          helper=$(env -i PATH=/usr/bin:/bin "$git_path" --exec-path)/git-remote-https
+          test -x "$helper"
+          deps=$(env -i PATH=/usr/bin:/bin ldd "$helper")
+          library=$(awk '$1 ~ /^libcurl(-gnutls)?[.]so[.]4$/ && $2 == "=>" {print $3}' <<< "$deps")
+          [[ "$library" =~ ^/(usr/)?lib/x86_64-linux-gnu/libcurl(-gnutls)?[.]so[.]4$ ]]
+          library=$(realpath -e "$library")
+          owner=$(dpkg-query -S "$library")
+          package=${owner%%: *}
+          case "$package" in
+            libcurl3t64-gnutls:amd64|libcurl4t64:amd64) ;;
+            *) exit 1 ;;
+          esac
+          revision=$(dpkg-query -W -f='${Version}' "$package")
+          # USN-9886-1: .16 is scoped to this isolated public HTTPS fetch only.
+          if test "$revision" != 8.5.0-2ubuntu10.16; then
+            dpkg --compare-versions "$revision" ge 8.5.0-2ubuntu10.17
+          fi
+          printf 'helper=%s libcurl=%s package=%s revision=%s\n' "$helper" "$library" "$package" "$revision"
+          printf 'Image=%s kernel=%s git=%s %s\n' "$ImageVersion" "$release" "$git_path" "$version"
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = takayuki-ishida-engineer/aws-terraform-portfolio
+          test "$PWD" = "$GITHUB_WORKSPACE"
+          entries=$(ls -A .)
+          test -z "$entries"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          case "$GITHUB_EVENT_NAME" in
+            push|workflow_dispatch) test "$GITHUB_REF" = refs/heads/main ;;
+            *) exit 1 ;;
+          esac
+          git_bin=$(type -P git)
+          public_git() {
+            env -i PATH=/usr/bin:/bin HOME=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https GIT_LFS_SKIP_SMUDGE=1 "$git_bin" -c credential.helper= -c http.followRedirects=false -c core.hooksPath=/dev/null "$@"
+          }
+          public_git init -q --template=
+          public_git remote add origin https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio.git
+          public_git fetch --no-recurse-submodules --no-tags origin '+refs/heads/*:refs/remotes/origin/*' "+$GITHUB_REF:refs/ci/event"
+          test "$(public_git rev-parse --verify refs/ci/event)" = "$GITHUB_SHA"
+          public_git checkout --detach --no-recurse-submodules "$GITHUB_SHA"
+          test "$(public_git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          test "$(public_git rev-parse --is-shallow-repository)" = false
+          printf 'Git event %s %s\n' "$GITHUB_REF" "$GITHUB_SHA"
       - name: Prepare verified packages, provider mirror and image context
         env:
           RUNNER_KIND: ${{ runner.environment }}

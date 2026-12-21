@@ -306,6 +306,11 @@ class WorkflowTests(Quiet):
         def steps(w):
             return w['jobs']['rehearsal']['steps']
 
+        def checkout(w, old, new):
+            step = steps(w)[1]
+            self.assertIn(old, step['run'])
+            step['run'] = step['run'].replace(old, new, 1)
+
         def docker(w, old, new):
             s = steps(w)[3]
             assert old in s['run'], old
@@ -326,7 +331,14 @@ class WorkflowTests(Quiet):
             ('dispatch-contract', lambda w: w['on']['workflow_dispatch']['inputs'].update(extra={'required': 'true'})),
             ('scenario-choice', lambda w: w['on']['workflow_dispatch']['inputs']['scenario'].update(options=['anything'])),
             ('consent-before-checkout', lambda w: steps(w).insert(0, steps(w).pop(1))),
-            ('checkout-no-auth-lfs', lambda w: steps(w)[1]['with'].update({'persist-credentials': 'true'})),
+            ('checkout-no-auth-lfs', lambda w: steps(w)[1].update({'with': {'persist-credentials': 'true'}})),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'ge 2.56.1', 'ge 2.18.0')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'abi > minimum', 'abi >= minimum')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'ldd "$helper"', 'true')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'http.followRedirects=false', 'http.followRedirects=true')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'push|workflow_dispatch)', '*)')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'refs/ci/event)', 'HEAD)')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, '--no-recurse-submodules', '--recurse-submodules')),
             ('pinned-approved-checkout-only', lambda w: steps(w)[1].update(uses='actions/checkout@v4')),
             ('no-external-writes-or-host-network', lambda w: steps(w)[4].update(run=steps(w)[4]['run'] + '\n# actions/upload-artifact')),
             ('run-gate-e[\'ACTOR\']==e[\'OWNER\']', lambda w: steps(w)[0].update(
