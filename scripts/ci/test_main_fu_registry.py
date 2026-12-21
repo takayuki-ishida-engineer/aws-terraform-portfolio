@@ -173,6 +173,97 @@ class MainRegistry(unittest.TestCase):
             with self.subTest(target=target), self.assertRaises(CatalogError):
                 writer_edge(b, damaged, TREE, delta, now)
 
+    def test_writer_protected_history(self):
+        import os
+        import main_fu_registry as registry
+        from impact import Tree as GitTree
+        from integration_evidence import requalification_scope_sha256
+        from draft_large_change import local_tree
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args, data=None, hour=0):
+                stamp = f"2026-12-21T0{hour}:00:00Z"
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args],
+                    cwd=root, input=data, text=True,
+                    env=dict(os.environ, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)).strip()
+
+            def tree(doc, files):
+                for name, text in {**files, registry.RECOVERY_CONTRACT: json.dumps(doc)}.items():
+                    dest = root / name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_text(text)
+                git("add", ".")
+                return git("write-tree")
+
+            def read(base, head=None):
+                head = head or base
+                registry.writer_history(root, initial, GitTree(base, cwd=root), GitTree(head, cwd=root),
+                                        original, local_tree(root, base), local_tree(root, head))
+
+            def bind(doc, parent):
+                scope = doc["core"]["closure"]
+                scope["security_record"]["requalification"] = {
+                    "decision": scope["decision"], "protected_base": parent,
+                    "scope_sha256": requalification_scope_sha256(scope, parent)}
+
+            git("init", "-q")
+            pairs = {p: tuple(git("hash-object", "-w", "--stdin", data=p + v) for v in ("0", "1"))
+                     for p in registry.WRITER_PATHS}
+            with patch.object(registry, "WRITER_PAIRS", pairs):
+                a, b, c, _, _, _ = writer_fixture()
+                sources = registry.WRITER_CONTROL - {registry.RECOVERY_CONTRACT}
+                old = {p: p + "0" for p in pairs}
+                initial = git("commit-tree", tree({}, old | dict.fromkeys(sources, "old")), "-m", "legacy")
+                original = local_tree(root, initial)
+                prior = json.loads(json.dumps(a))
+                prior["core"]["closure"]["security_record"]["checked_at"] = "2026-12-20T23:00:00Z"
+                origin = git("commit-tree", tree(prior, {}), "-p", initial, "-m", "inactive")
+                for doc in (a, b, c):
+                    doc["core"]["closure"]["delta_blobs"].update(dict.fromkeys(
+                        sources, git("hash-object", "--stdin", data="new")))
+                a["core"]["closure"]["decision"] = "OD-GOV-SEC-20261221-G320A"
+                bind(a, origin)
+                adopted = git("commit-tree", tree(a, dict.fromkeys(sources, "new")), "-p", origin, "-m", "A")
+                read(adopted)
+                record = b[registry.WRITER_STATE]["pending"]
+                record["protected_base"] = adopted
+                bind(b, adopted)
+                proposal = tree(b, {})
+                receipt = "Writer-Registration-SHA256: " + registry.digest(registry.canonical(record))
+                with patch.object(registry, "WRITER_ORIGIN", origin):
+                    for message in ("missing", receipt + "\nWriter-Registration-SHA256: wrong"):
+                        bad = git("commit-tree", proposal, "-p", adopted, "-m", message, hour=1)
+                        with self.assertRaisesRegex(CatalogError, "issuer_receipt"):
+                            read(bad)
+                    reg = git("commit-tree", proposal, "-p", adopted, "-m", receipt, hour=1)
+                    read(reg)
+                    ordinary = git("commit-tree", tree(b, {"other": "ok"}), "-p", reg, "-m", "ordinary", hour=2)
+                    read(reg, ordinary)
+                    read(ordinary)
+                    new = {p: p + "1" for p in pairs}
+                    unauthorized = git("commit-tree", tree(b, new), "-p", ordinary, "-m", "2M", hour=2)
+                    with self.assertRaisesRegex(CatalogError, "epoch_identity"):
+                        read(ordinary, unauthorized)
+                    with self.assertRaisesRegex(CatalogError, "unregistered_history"):
+                        read(unauthorized)
+                    for parent in (ordinary, reg):
+                        if parent == reg:
+                            (root / "other").unlink()
+                        c[registry.WRITER_STATE]["consumed"] = [
+                            {"registration": record, "registration_commit": parent}]
+                        bind(c, parent)
+                        accept = git("commit-tree", tree(c, new), "-p", parent, "-m", "C", hour=3)
+                        if parent == ordinary:
+                            with self.assertRaisesRegex(CatalogError, "registration_parent"):
+                                read(accept)
+                        else:
+                            read(accept)
+                            reset = git("commit-tree", proposal, "-p", accept, "-m", "reset", hour=5)
+                            with self.assertRaisesRegex(CatalogError, "history_reset"):
+                                read(reset)
+
 
     @classmethod
     def setUpClass(cls):

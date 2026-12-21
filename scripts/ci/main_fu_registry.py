@@ -460,6 +460,9 @@ def require_two_writer_edits(entries, registered):
 WRITER_STATE = "prod_writer_transition"
 WRITER_TEST = "infra/modules/context/tests/test_int00_contracts.py"
 WRITER_PATHS = {WRITER_CATALOG, WRITER_TEST}
+WRITER_CONTROL = {"scripts/ci/" + name for name in (
+    "main_fu_registry.py", "integration_catalog.py", "test_main_fu_registry.py",
+    "test_ci_integration.py", "p1-trust-expected.json", "integration_contract.json")}
 WRITER_ORIGIN = "d6962771adc43603a94df5fdb58cb9083469c482"
 WRITER_MANDATE = "cf387d1eb697a7c8e362e9aa860ecddcabbe520889990ff0b30ffa6bb9b0da32"
 WRITER_PAIRS = {
@@ -566,9 +569,19 @@ def writer_history(repo, accepted, base, head, original, current, proposed):
 
     def check_parent(stage, parent, reg, record):
         if stage == "B":
+            from integration_evidence import require_current_requalification
             need(reg is None and show(parent, "%P") == WRITER_ORIGIN and
                  datetime.fromisoformat(show(parent, "%cI")) <= datetime.fromisoformat(record["issued_at"]),
                  "writer_control_parent")
+            origin, control = contract(WRITER_ORIGIN), contract(parent)
+            require_inactive_writer_transition(origin, control)
+            require_current_requalification(origin, control, protected_base=WRITER_ORIGIN)
+            scope = control["core"]["closure"]
+            changes = entries(WRITER_ORIGIN, parent)
+            need(scope["decision"] == "OD-GOV-SEC-20261221-G320A" and
+                 {name for name, _, _ in changes} == WRITER_CONTROL and
+                 all(old and (name == RECOVERY_CONTRACT or scope["delta_blobs"].get(name) == new[2])
+                     for name, old, new in changes), "writer_control_adoption")
         else:
             need(reg == parent, "writer_registration_parent")
 
@@ -607,7 +620,9 @@ def writer_history(repo, accepted, base, head, original, current, proposed):
             if stage == "B":
                 # The protected squash must independently record the issuer's exact receipt.
                 receipt = "Writer-Registration-SHA256: " + digest(canonical(state["pending"]))
-                need(show(rev, "%B").splitlines().count(receipt) == 1, "writer_issuer_receipt")
+                trailers = [line for line in show(rev, "%B").splitlines()
+                            if line.strip().lower().startswith("writer-registration-sha256")]
+                need(trailers == [receipt], "writer_issuer_receipt")
                 reg = rev
             else:
                 active = True
@@ -626,6 +641,10 @@ def writer_history(repo, accepted, base, head, original, current, proposed):
     need(not active and type(after.get(WRITER_STATE)) is dict, "writer_replay")
     parents = show(head.rev, "%P").split()
     need(len(parents) == 2 and main_pull(base.rev, parents[1]), "writer_main_pr")
+    event = strict_json(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    need(event["action"] in ("opened", "synchronize") and
+         event["sender"]["login"] == event["pull_request"]["user"]["login"] == "takayuki-ishida-engineer",
+         "writer_owner_pr")
     delta = candidate_entries(base, head, parents[1], show(head.rev, "%T"))
     stage = writer_edge(before, after, base.rev, delta, datetime.now(timezone.utc))
     check_parent(stage, base.rev, reg, after[WRITER_STATE]["pending"])
