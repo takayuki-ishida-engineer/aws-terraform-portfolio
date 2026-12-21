@@ -125,6 +125,23 @@ class MainRegistry(unittest.TestCase):
             self.verify(proposal, base_ref="integration/step3-v4")
 
     def test_writer_catalog_bootstrap_isolated_and_closure_pinned(self):
+        from main_fu_registry import require_two_writer_edits
+        old = ("100644", "blob", "a" * 40)
+        new = ("100644", "blob", "b" * 40)
+        paths = ("infra/catalog/ownership.json", "infra/modules/context/tests/test_int00_contracts.py")
+        registered = {p: {"old": old, "new": new} for p in paths}
+        edits = [(p, old, new) for p in paths]
+        require_two_writer_edits(edits, registered)
+        for bad in (edits[:1], edits + edits[:1], edits[:1] * 2,
+                    [edits[0], ("other", old, new)]):
+            with self.assertRaises(CatalogError):
+                require_two_writer_edits(bad, registered)
+        for bad in (None, old, ("100755", "blob", new[2]), ("100644", "tree", new[2]),
+                    ("100644", "blob", "c" * 40)):
+            with self.assertRaises(CatalogError):
+                require_two_writer_edits([edits[0], (paths[1], old, bad)], registered)
+        with self.assertRaises(CatalogError):
+            require_two_writer_edits(edits, {})
         from integration_catalog import CONTRACT_PATH, writer_catalog_bootstrap
         from main_fu_registry import LARGE_FULL_ANCHOR, WRITER_CATALOG
 

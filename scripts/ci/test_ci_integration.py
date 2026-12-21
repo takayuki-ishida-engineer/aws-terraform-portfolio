@@ -360,6 +360,20 @@ class CatalogTests(unittest.TestCase):
                                   self.paths, ["iam"], {"ci_policy"})
 
     def test_T01_valid_catalog_and_count_fragments(self):
+        from integration_catalog import require_inactive_writer_transition
+        key = "prod_writer_transition"
+        inactive = {"schema": "prod-writer-transition-v1", "active_epoch": 0,
+                    "pending": None, "consumed": []}
+        current = {key: inactive}
+        require_inactive_writer_transition({}, {})
+        require_inactive_writer_transition({}, current)
+        require_inactive_writer_transition(current, current)
+        with self.assertRaises(CatalogError):
+            require_inactive_writer_transition(current, {})
+        for patch in ({"active_epoch": False}, {"active_epoch": 1}, {"pending": {}},
+                      {"consumed": ["id"]}, {"extra": 0}, {"schema": "unknown"}):
+            with self.assertRaises(CatalogError):
+                require_inactive_writer_transition(current, {key: dict(inactive, **patch)})
         report = self.validate()
         self.assertEqual(report["counts"], self.counts["suites"])
         self.assertEqual(report["path_steps"], {self.paths[0]: ["iam"]})
@@ -792,7 +806,7 @@ class CIFixTests(unittest.TestCase):
         current, base = registered_impact_inputs(cover_candidate=True)
         with registered_impact_fixture(cover_candidate=True):
             a = impact.Analysis(current, base, main_proposal=("a" * 40, "b" * 40))
-        stable = impact.Tree(REVIEWED_MAIN)
+        stable = historical_runner_fixture(self, impact, REVIEWED_MAIN)
         self.assertGreater(impact.Analysis(stable, stable).coverage(), 0)
         self.assertIn("integration_contracts", a.map_file("tests/verification.d/A3.json")[0])
         for path in ("infra/modules/context/main.tf","infra/catalog/dependencies.json","docs/step3/pr-c/C1/test_contract.py","tests/verification.d/C1.json","scripts/ci/integration_catalog.py"):
@@ -805,7 +819,7 @@ class CIFixTests(unittest.TestCase):
         # Map/selection regression: each side is analysed against its own content,
         # so a later approved change to a probed file cannot masquerade as a
         # selection regression (no dependency on the fixed tree's file bytes).
-        old=impact.Tree("947ef4090332deb6f05cfc8ba52d3aa222723e1b");cur=impact.Tree()
+        old=historical_runner_fixture(self, impact, "947ef4090332deb6f05cfc8ba52d3aa222723e1b");cur=impact.Tree()
         # OD-CI-CONS-01 schema projection: the fixed tree predates steps.full_mode. The strict
         # current validator still refuses it unprojected; only storage_after_modules (full_only
         # there, never selectable) moves, so selection inputs are unchanged and compared below.
@@ -844,7 +858,7 @@ class CIFixTests(unittest.TestCase):
         proposal = ("a" * 40, "b" * 40)
         with registered_impact_fixture():
             b = impact.Analysis(cur, protected, main_proposal=proposal)
-        stable = impact.Tree(REVIEWED_MAIN)
+        stable = historical_runner_fixture(self, impact, REVIEWED_MAIN)
         readback = impact.Analysis(stable, stable)
         for path in ("README.md","infra/modules/vpc/main.tf","infra/services/dev/ca-central-1/registry/main.tf","scripts/local-workflow/preflight.py"):
             x = a.select([("M", path)])
@@ -2158,6 +2172,40 @@ class ParallelPolicyTests(unittest.TestCase):
         with patch.object(draft_ci_route,"latest_ci_run",side_effect=lambda api,pr,name,path:receipts[name]):
             with self.assertRaisesRegex(Rejected,"offline-origin"):
                 draft_ci_route.full_and_offline(None,{})
+
+
+def historical_runner_fixture(case, impact, revision):
+    """Project the admission and public Git preamble onto two pinned pre-gate fixtures."""
+    pins = {
+        REVIEWED_MAIN: "8c3831bfd84dc3c4be0f54058a3ee2c38c019c50173398c103430fe5c1697f1f",
+        "947ef4090332deb6f05cfc8ba52d3aa222723e1b": "cba9ba2573f1a27aea1c188bc44aa0edac7e0e66a1aee0aff4890b194ddda059",
+    }
+    path = ".github/workflows/aws-emulator-contracts.yml"
+    historical = impact.Tree(revision)
+    original = historical.read(path)
+    case.assertEqual(hashlib.sha256(original.encode()).hexdigest(), pins[revision])
+    with case.assertRaisesRegex(impact.ImpactError, "^contracts_runner_gate$"):
+        impact.Steps(historical, impact.load_map(historical))
+    current = impact.Tree()
+    _, steps = impact.workflow_steps(current, path, "static-contracts")
+    case.assertEqual(steps[0]["id"], "runner_gate")
+    gate = steps[0]["raw"]
+    case.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),
+                     "c18b84afe49ea83e15f0cbf61c7e36523970e5e5ea9aa64a6fcdd3ed31835b05")
+    marker = "    steps:\n"
+    case.assertEqual(original.count(marker), 1)
+    projected = original.replace(marker, marker + gate + "\n", 1)
+    with case.assertRaisesRegex(impact.ImpactError, "^contracts_public_git$"):
+        prior = historical.with_files({path: projected})
+        impact.Steps(prior, impact.load_map(prior))
+    _, legacy = impact.workflow_steps(historical, path, "static-contracts")
+    case.assertEqual(len(legacy), 5)
+    case.assertEqual(legacy[0]["uses"], "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1")
+    case.assertEqual(hashlib.sha256(steps[1]["raw"].encode()).hexdigest(),
+                     "25155818b146f52bfd9e2e4c7f6d2a7cacc98655ccbe318d0a8fe0166c6084bb")
+    case.assertEqual(projected.count(legacy[0]["raw"]), 1)
+    projected = projected.replace(legacy[0]["raw"], steps[1]["raw"], 1)
+    return historical.with_files({path: projected})
 
 
 # Fixed, predeclared mutation-case identities from the approved manifest.

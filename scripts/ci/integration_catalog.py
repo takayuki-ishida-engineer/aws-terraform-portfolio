@@ -734,6 +734,21 @@ def writer_catalog_bootstrap(root, base, head, changes):
     return True
 
 
+def require_inactive_writer_transition(before, after):
+    key = "prod_writer_transition"
+    require(type(before) is dict and type(after) is dict, "writer_contract")
+    if key not in before and key not in after:
+        return
+    require(key in after, "writer_transition_removed")
+    for contract in (before, after):
+        if key in contract:
+            value = contract[key]
+            require(type(value) is dict and type(value.get("active_epoch")) is int
+                    and value == {"schema": "prod-writer-transition-v1",
+                                  "active_epoch": 0, "pending": None, "consumed": []},
+                    "writer_transition_not_inactive")
+
+
 def run_contracts():
     """Execute the exact INT witness, only when authorized by reviewed base.
     Ordinary main CI-FIX/GUARD with no INT/FU target performs a no-target inventory check.
@@ -758,6 +773,9 @@ def run_contracts():
         pr_main = event_head and main_pull(base, event_head)
         if pr_main or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
             head_tree = impact.Tree("HEAD")
+            require_inactive_writer_transition(
+                strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {},
+                strict_json(head_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in head_tree.fileset else {})
             rows = permanent_registry(base_tree, head_tree)
             if rows is None and pr_main and any(path in head_tree.fileset and path in base_tree.fileset
                     and base_tree.read(path) != head_tree.read(path) for path in (ANCHOR, LARGE_FULL_ANCHOR)):

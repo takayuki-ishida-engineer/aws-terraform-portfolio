@@ -158,9 +158,9 @@ def local_order(key, steps):
     joined = "\n".join(blocks)
     closure = "python3 scripts/ci/integration_evidence.py closure"
     select = "python3 scripts/ci/impact.py select "
-    if (ids[:2] != ["checkout", "impact"] or joined.count(closure) != 1 or
-            closure not in blocks[1] or select not in blocks[1] or
-            blocks[1].index(closure) > blocks[1].index(select) or steps[1].get("if")):
+    if (ids[:3] != ["runner_gate", "checkout", "impact"] or joined.count(closure) != 1 or
+            closure not in blocks[2] or select not in blocks[2] or
+            blocks[2].index(closure) > blocks[2].index(select) or steps[2].get("if")):
         return "local-closure"
     if key in {"plan", "shard_terraform", "shard_registry"}:
         install = 'python3 scripts/ci/integration_provenance.py --install "$provenance_dir"'
@@ -308,7 +308,16 @@ def check_workflow(name, text, impact_map):
         pull = on.get("pull_request") or {}
         if pull != {"branches": ["main", "integration/**"]}:
             problems.append(name + ":pr-safety-must-run-on-every-pull-request")
+    if name in ("pr-safety-ci.yml", "aws-emulator-contracts.yml"):
+        for job_id, job in jobs.items():
+            entries = job.get("steps", []) if isinstance(job, dict) else []
+            if (not isinstance(entries, list) or len(entries) < 2
+                    or not all(isinstance(row, dict) and "uses" not in row for row in entries)
+                    or entries[1].get("id") != "checkout" or not entries[1].get("run")):
+                problems.append(name + ":public-git-only:" + str(job_id))
     if name == "aws-emulator-contracts.yml":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "63ac5d025dfe833c00625b957d81ecbd2c7a3dc05d9b7e53f8519873dfaaa2de":
+            problems.append(name + ":offline-contracts-exact-policy")
         if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
             problems.append(name + ":offline-contracts-triggers")
     if name == "aws-emulator-rehearsal.yml":
