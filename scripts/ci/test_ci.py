@@ -2207,6 +2207,97 @@ class ImpactTests(unittest.TestCase):
                 for case in GUARD_FIXTURES["malformed"]:
                     self.assertEqual(decide(case["stdin"], flags), case["expect"], (case["id"], flags))
 
+        self.check_generated_ledger_edits(guard)
+
+    def check_generated_ledger_edits(self, guard):
+        """Exercise full Edit payloads against an isolated copy of public, validated inputs."""
+        import runpy
+        from unittest.mock import patch
+
+        hook = runpy.run_path(str(guard))
+        evaluate = hook["evaluate"]
+        snapshot, index = hook["SNAPSHOT"], hook["INDEX"]
+        digest = lambda data: hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ledger = root / hook["LEDGER"]
+            ledger.mkdir(parents=True)
+            source = REPO / hook["LEDGER"]
+            validator = Path("scripts") / "emulator-evidence" / "harvest.py"
+            (root / validator).parent.mkdir(parents=True)
+            (root / validator).write_bytes((REPO / validator).read_bytes())
+            manifest = []
+            for path in sorted(source.glob("*-attempt-*.json")):
+                raw = path.read_bytes()
+                (ledger / path.name).write_bytes(raw)
+                manifest.append(path.name + "=" + digest(raw) + "\n")
+            current = {name: (source / name).read_bytes() for name in (snapshot, index)}
+            # Substitute a smaller historical fixture for the exact recovery pins.
+            previous = {name: b"fixture-old" for name in current}
+            pins = {name: (digest(previous[name]), digest(current[name])) for name in current}
+            for name, raw in previous.items():
+                (ledger / name).write_bytes(raw)
+
+            def event(name, **updates):
+                fields = dict(file_path=str(ledger / name), old_string=previous[name].decode(),
+                              new_string=current[name].decode())
+                fields.update(updates)
+                return json.dumps({"tool_name": "Edit", "tool_input": fields})
+
+            with patch.dict(evaluate.__globals__, REPO=root, PROJECTIONS=pins,
+                            RECOVERED=digest("".join(manifest).encode()), EXPECTED_FILES=len(manifest) + 1,
+                            NEXT_RUN=999):
+                self.assertEqual(evaluate(event(snapshot))[0], "ask")
+                self.assertEqual(evaluate(event(index))[0], "deny")
+                for bad in ({"old_string": ""}, {"new_string": "{}"}, {"replace_all": True},
+                            {"file_path": str(ledger) + "/./" + snapshot},
+                            {"file_path": str(ledger / manifest[0].split("=")[0])}):
+                    self.assertEqual(evaluate(event(snapshot, **bad))[0], "deny")
+                (ledger / snapshot).write_bytes(current[snapshot])
+                self.assertEqual(evaluate(event(index))[0], "ask")
+                alias = root / "alias"
+                alias.symlink_to(ledger / index)
+                self.assertEqual(evaluate(event(index, file_path=str(alias)))[0], "deny")
+                os.link(ledger / index, root / "second-name")
+                self.assertEqual(evaluate(event(index))[0], "deny")
+                (root / "second-name").unlink()
+                self.assertEqual(evaluate(event(index, new_string=current[index].decode() + "x"))[0], "deny")
+                original = ledger / manifest[0].split("=")[0]
+                linked = root / "linked"
+                os.link(original, linked)
+                self.assertEqual(evaluate(event(index, file_path=str(linked)))[0], "deny")
+                self.assertEqual(evaluate(json.dumps({"tool_name": "Bash",
+                    "tool_input": {"command": "tee " + str(linked)}}))[0], "deny")
+                linked.unlink()
+
+                # Reconstruct the last historical insertion as a single-row fixture.
+                full = json.loads(current[snapshot])
+                rows = full["workflows"][hook["REHEARSAL"]]
+                latest = rows.pop(0)
+                stamp = "2026-11-22T00:00:00Z"
+                full["retrieved_at"] = stamp
+                previous[snapshot] = hook["serialize_snapshot"](full)
+                (ledger / snapshot).write_bytes(previous[snapshot])
+                single = {name: ("", digest(previous[name])) for name in current}
+                retained = "".join(v for v in manifest if not v.startswith(str(latest["id"]) + "-"))
+                with patch.dict(evaluate.__globals__, PROJECTIONS=single, RECOVERY_TIME=stamp,
+                                RECOVERED=digest(retained.encode()), EXPECTED_FILES=len(manifest),
+                                NEXT_RUN=latest["number"]):
+                    self.assertEqual(evaluate(event(snapshot))[0], "ask")
+                    for key, value in (("attempt", True), ("number", float(latest["number"])),
+                                       ("id", latest["id"] + 1)):
+                        invalid = json.loads(current[snapshot])
+                        invalid["workflows"][hook["REHEARSAL"]][0][key] = value
+                        self.assertEqual(evaluate(event(snapshot, new_string=json.dumps(invalid, indent=2)
+                                                        + "\n"))[0], "deny")
+                    (ledger / snapshot).write_bytes(current[snapshot])
+                    self.assertEqual(evaluate(event(index))[0], "ask")
+                pin = ledger / manifest[0].split("=")[0]
+                pin.write_bytes(pin.read_bytes() + b" ")
+                self.assertEqual(evaluate(event(index))[0], "deny")
+                pin.unlink()
+                self.assertEqual(evaluate(event(index))[0], "deny")
+
     def test_unmapped_and_oversized_changes_fail_closed(self):
         self.assertIn("unmapped_paths", fails(analysis().select, changes("new-top-level/file.txt", "docs/a.md")))
         self.assertIn("too_many_changed_files", fails(analysis().select, changes(*["docs/x%d.md" % index for index in range(301)])))
