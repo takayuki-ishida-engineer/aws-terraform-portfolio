@@ -457,6 +457,233 @@ def require_two_writer_edits(entries, registered):
     need(seen == names, "writer_incomplete")
 
 
+WRITER_STATE = "prod_writer_transition"
+WRITER_TEST = "infra/modules/context/tests/test_int00_contracts.py"
+WRITER_PATHS = {WRITER_CATALOG, WRITER_TEST}
+# As in RECOVERY_PATHS, compare Git names without importing the test suites.
+WRITER_CONTROL = {
+    RECOVERY_CONTRACT, "scripts/ci/p1-trust-expected.json",
+    *("/".join(("scripts", "ci", stem + ".py")) for stem in (
+        "main_fu_registry", "integration_catalog", "test_main_fu_registry", "test_ci_integration")),
+}
+WRITER_ORIGIN = "7cef4e5bfe0a5bf4a0f9fc72cdae6ab0fb2b9eb6"
+WRITER_MANDATE = "cf387d1eb697a7c8e362e9aa860ecddcabbe520889990ff0b30ffa6bb9b0da32"
+# The automatic push workflow fires on the two business edits. Its acquisition
+# guard and the two offline contracts must land in the same exact squash.
+REHEARSAL = ".github/workflows/aws-emulator-rehearsal.yml"
+SAFETY_PAIRS = {
+    REHEARSAL:
+        ("c9f800326a0ca3a093e0deb8067fc986cc1aa613", "b0a4cbc7496553dc17da034e7e4de77f9f102599"),
+    "scripts/emulator-rehearsal/workflow_contract.py":
+        ("c04831d2e51a98ab2886d766e5e18b76088d788b", "2749b13a960e6cabbcf0eb565b4d5acdbc531dc9"),
+    "scripts/emulator-rehearsal/test_rehearse.py":
+        ("44afd7ddcb577224e729dea48da5911d75a8af72", "8384bbfcc6a6cee2247f01181565c546eda018bd"),
+}
+
+
+def safety_delta():
+    return {name: {"old": ["100644", "blob", old], "new": ["100644", "blob", new]}
+            for name, (old, new) in SAFETY_PAIRS.items()}
+
+
+WRITER_PAIRS = {
+    WRITER_CATALOG: ("6699e321f6fa61de519726fad7dc782f547cbba2", "cda5023e7f77527b2e06607e10807e5a0901ecc0"),
+    WRITER_TEST: ("dbb46086b6023eb4224d812080791d55cdc5b323", "7dfd1a43d817e7ab595c591293975d805ebcaadf"),
+}
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def writer_registration(record, parent, now):
+    """Protected policy for the one reviewed generation. Issuance is external."""
+    need(type(record) is dict, "writer_registration")
+    issued, expiry = (record.get(key) for key in ("issued_at", "expires_at"))
+    for stamp in (issued, expiry):
+        need(type(stamp) is str and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", stamp), "writer_utc")
+    try:
+        start, end = map(datetime.fromisoformat, (issued, expiry))
+    except ValueError as exc:
+        raise CatalogError("writer_utc") from exc
+    need(start <= now < end <= datetime.fromisoformat("2026-12-22T23:19:22Z"), "writer_expiry")
+    expected = {
+        "id": "W0-G3-20-REG-1", "generation": 1, "parent_generation": 0, "protected_base": parent,
+        "issuer": "/root/registrar", "mandate_sha256": WRITER_MANDATE,
+        "basis": "W0-G3-20 sections 1, 6, 9, 12 / independent G2 readback",
+        "candidate_diff_sha256": "61476bf67268cd791a69f123321da32f6c4efe59fb1739d036cc2b674976e2c6",
+        "issued_at": issued, "expires_at": expiry, "control": RECOVERY_CONTRACT,
+        "safety_controls": safety_delta(),
+        "edits": {name: {"old": ["100644", "blob", old], "new": ["100644", "blob", new]}
+                  for name, (old, new) in WRITER_PAIRS.items()},
+    }
+    need(canonical(record) == canonical(expected), "writer_authority_or_scope")
+    return start
+
+
+def writer_edge(before, after, parent, entries, now):
+    """Validate the entire REG or ACCEPT edge, including the bounded control edit."""
+    from integration_evidence import require_current_requalification
+    from integration_catalog import require_inactive_writer_transition
+
+    old, new = before[WRITER_STATE], after[WRITER_STATE]
+    control = [(a, b) for name, a, b in entries if name == RECOVERY_CONTRACT]
+    edits = [e for e in entries if e[0] != RECOVERY_CONTRACT]
+    need(len(control) == 1 and all(item and item[:2] == ("100644", "blob") for item in control[0]),
+         "writer_control")
+    expected = json.loads(canonical(before))
+    state = expected[WRITER_STATE]
+    scope = expected["core"]["closure"]
+    if old["pending"] is None:
+        require_inactive_writer_transition(before, before)
+        need(not edits, "writer_reg_only")
+        writer_registration(new.get("pending"), parent, now)
+        state["pending"] = new["pending"]
+        stage = "B"
+    else:
+        record = old["pending"]
+        writer_registration(record, record["protected_base"], now)
+        need(canonical(old) == canonical({"schema": "prod-writer-transition-v1", "active_epoch": 0,
+                                         "pending": record, "consumed": []}), "writer_already_consumed")
+        controls = [(name, old, new) for name, old, new in edits if name in SAFETY_PAIRS]
+        need(len(controls) == len(SAFETY_PAIRS) and
+             canonical({name: {"old": old, "new": new} for name, old, new in controls})
+             == canonical(record["safety_controls"]), "writer_rehearsal_delta")
+        require_two_writer_edits([e for e in edits if e[0] not in SAFETY_PAIRS], record["edits"])
+        state.update(active_epoch=1, pending=None,
+                     consumed=[{"registration": record, "registration_commit": parent}])
+        source, target = WRITER_PAIRS[WRITER_CATALOG]
+        pins = scope["inventory"]["repository_paths"]
+        need(scope["delta_blobs"][WRITER_CATALOG] == source and WRITER_CATALOG + "=" + source in pins,
+             "writer_old_pin")
+        pins[pins.index(WRITER_CATALOG + "=" + source)] = WRITER_CATALOG + "=" + target
+        scope["delta_blobs"][WRITER_CATALOG] = target
+        need(REHEARSAL not in scope["delta_blobs"], "writer_rehearsal_pin")
+        scope["delta_blobs"][REHEARSAL] = SAFETY_PAIRS[REHEARSAL][1]
+        pins.append(REHEARSAL + "=" + SAFETY_PAIRS[REHEARSAL][1])
+        pins.sort()
+        stage = "C"
+
+    require_current_requalification(before, after, protected_base=parent)
+    candidate = after["core"]["closure"]
+    risk, updated = scope["security_record"], candidate["security_record"]
+    scope["decision"] = "OD-GOV-SEC-20261221-G320" + stage
+    need(datetime.fromisoformat(updated["checked_at"]) <= now < datetime.fromisoformat(risk["valid_until"]),
+         "writer_review_expiry")
+    risk.update(checked_at=updated["checked_at"], requalification=updated["requalification"])
+    risk["limits"].append(scope["decision"] + WRITER_LIMIT)
+    need(canonical(expected) == canonical(after), "writer_contract_substitution")
+    return stage
+
+
+WRITER_LIMIT = (" | Owner W0-G3-20. Only the independently reviewed pinned transition on protected main. "
+                "Require same-repository Owner PR, FULL, offline contracts, seven runner gates, exact squash "
+                "and readback. Preserve the public Git and libcurl constraints. Stop on drift or new exposure. "
+                "Only C permits the existing isolated automatic rehearsal with all controls. No live activation.")
+
+
+def writer_history(repo, accepted, base, head, original, current, proposed):
+    """Replay protected edges at squash time, then validate a proposal without granting it authority."""
+    from datetime import timezone
+    from draft_large_change import git
+    from integration_catalog import require_inactive_writer_transition
+
+    def show(rev, fmt):
+        return git(repo, "show", "-s", "--format=" + fmt, rev).decode().strip()
+
+    def contract(rev):
+        return strict_json(git(repo, "show", rev + ":" + RECOVERY_CONTRACT).decode())
+
+    def entries(parent, child):
+        return exact_entries(repo, show(parent, "%T"), show(child, "%T"))
+
+    def check_parent(stage, parent, reg, record):
+        if stage == "B":
+            from integration_evidence import require_current_requalification
+            need(reg is None and show(parent, "%P") == WRITER_ORIGIN and
+                 datetime.fromisoformat(show(parent, "%cI")) <= datetime.fromisoformat(record["issued_at"]),
+                 "writer_control_parent")
+            origin, control = contract(WRITER_ORIGIN), contract(parent)
+            require_inactive_writer_transition(origin, control)
+            require_current_requalification(origin, control, protected_base=WRITER_ORIGIN)
+            scope = control["core"]["closure"]
+            changes = entries(WRITER_ORIGIN, parent)
+            need(scope["decision"] == "OD-GOV-SEC-20261221-G320A" and
+                 {name for name, _, _ in changes} == WRITER_CONTROL and
+                 all(old and (name == RECOVERY_CONTRACT or scope["delta_blobs"].get(name) == new[2])
+                     for name, old, new in changes), "writer_control_adoption")
+        else:
+            need(reg == parent, "writer_registration_parent")
+
+    def check_files(tree, epoch):
+        for name, pair in WRITER_PAIRS.items():
+            need(original.get(name) == ("100644", "blob", pair[0]) and
+                 tree.get(name) == ("100644", "blob", pair[epoch]), "writer_epoch_identity")
+
+    # Legacy fixtures predate the transition field. Retain their original freeze.
+    before, after = [strict_json(t.read(RECOVERY_CONTRACT)) if RECOVERY_CONTRACT in t.fileset else {}
+                     for t in (base, head)]
+    commits = git(repo, "log", "--first-parent", "--reverse", "--format=%H", accepted + ".." + base.rev,
+                  "--", RECOVERY_CONTRACT, *sorted(WRITER_PATHS)).decode().split()
+    reg = None
+    active = False
+    previous = None
+    for rev in commits:
+        doc = contract(rev)
+        state = doc.get(WRITER_STATE)
+        if canonical(previous) == canonical(state):
+            need(not git(repo, "diff", "--name-only", rev + "^", rev, "--", *sorted(WRITER_PATHS)),
+                 "writer_unregistered_history")
+            continue
+        parent = show(rev, "%P")
+        need(re.fullmatch("[0-9a-f]{40}", parent), "writer_squash_parent")
+        prior = contract(parent)
+        if previous is None:
+            require_inactive_writer_transition(prior, doc)
+            need(not git(repo, "diff", "--name-only", parent, rev, "--", *sorted(WRITER_PATHS)),
+                 "writer_bootstrap_changed")
+        else:
+            need(type(state) is dict and not active, "writer_history_reset")
+            when = datetime.fromisoformat(show(rev, "%cI"))
+            stage = writer_edge(prior, doc, parent, entries(parent, rev), when)
+            check_parent(stage, parent, reg, state["pending"])
+            if stage == "B":
+                # The protected squash must independently record the issuer's exact receipt.
+                receipt = "Writer-Registration-SHA256: " + digest(canonical(state["pending"]))
+                trailers = [line for line in show(rev, "%B").splitlines()
+                            if line.strip().lower().startswith("writer-registration-sha256")]
+                need(trailers == [receipt], "writer_issuer_receipt")
+                reg = rev
+            else:
+                active = True
+        previous = state
+
+    need(canonical(before.get(WRITER_STATE)) == canonical(previous), "writer_base_history")
+    if previous is None:
+        require_inactive_writer_transition(before, after)
+        need(all(original.get(p) == current.get(p) == proposed.get(p) for p in WRITER_PATHS),
+             "writer_legacy_freeze")
+        return
+    check_files(current, int(active))
+    if canonical(previous) == canonical(after.get(WRITER_STATE)):
+        check_files(proposed, int(active))
+        return
+    need(not active and type(after.get(WRITER_STATE)) is dict, "writer_replay")
+    parents = show(head.rev, "%P").split()
+    need(len(parents) == 2 and main_pull(base.rev, parents[1]), "writer_main_pr")
+    event = strict_json(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    need(event["action"] in ("opened", "synchronize") and
+         event["sender"]["login"] == event["pull_request"]["user"]["login"] == "takayuki-ishida-engineer",
+         "writer_owner_pr")
+    delta = candidate_entries(base, head, parents[1], show(head.rev, "%T"))
+    stage = writer_edge(before, after, base.rev, delta, datetime.now(timezone.utc))
+    check_parent(stage, base.rev, reg, after[WRITER_STATE]["pending"])
+    if stage == "B":
+        need(all(current.get(name) == ("100644", "blob", pair[0]) for name, pair in SAFETY_PAIRS.items()),
+             "writer_safety_preimage")
+    check_files(proposed, int(stage == "C"))
+
+
 def permanent_registry(base, head):
     """Retain FU registration after an exact squash in verified protected-main history."""
     if not source_full_anchor(base) or not all_paths().intersection(base.fileset):
@@ -496,6 +723,8 @@ def permanent_registry(base, head):
     inventories = [local_tree(repo, git(repo, "rev-parse", rev + "^{tree}").decode().strip())
                    for rev in (accepted, base.rev, head.rev)]
     original, current, proposed = inventories
+    writer_history(repo, accepted, base, head, original, current, proposed)
+    frozen -= WRITER_PATHS
     need(all(name in original and original[name] == current.get(name) == proposed.get(name) for name in frozen),
          "main_fu_permanent_registration_changed")
     need(all_paths() == {name for name in head.fileset

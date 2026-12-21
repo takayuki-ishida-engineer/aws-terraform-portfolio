@@ -24,7 +24,11 @@
     "test_selectable_regular_main_pr_context_only",
     "test_static_map_dispatches_only_with_main_merge_parent_anchor",
     "test_unregistered_or_non_main_never_uses_proposal_anchor",
-    "test_writer_catalog_bootstrap_isolated_and_closure_pinned"
+    "test_writer_atomic_delta",
+    "test_writer_catalog_bootstrap_isolated_and_closure_pinned",
+    "test_writer_protected_history",
+    "test_writer_registration_boundary_and_authority",
+    "test_writer_replay_and_tampering"
   ],
   "test_draft_large_change.LargeChange": [
     "test_302_exact_entries_with_last_path_and_intermediate_tree_proofs",

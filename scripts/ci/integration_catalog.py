@@ -773,10 +773,12 @@ def run_contracts():
         pr_main = event_head and main_pull(base, event_head)
         if pr_main or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
             head_tree = impact.Tree("HEAD")
-            require_inactive_writer_transition(
-                strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {},
-                strict_json(head_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in head_tree.fileset else {})
+            # The permanent registry authenticates Writer history for both Impact and contracts.
             rows = permanent_registry(base_tree, head_tree)
+            if rows is None:
+                require_inactive_writer_transition(
+                    strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {},
+                    strict_json(head_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in head_tree.fileset else {})
             if rows is None and pr_main and any(path in head_tree.fileset and path in base_tree.fileset
                     and base_tree.read(path) != head_tree.read(path) for path in (ANCHOR, LARGE_FULL_ANCHOR)):
                 tested_tree = impact.git("rev-parse", "HEAD^{tree}").strip()
