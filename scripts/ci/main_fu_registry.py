@@ -460,9 +460,12 @@ def require_two_writer_edits(entries, registered):
 WRITER_STATE = "prod_writer_transition"
 WRITER_TEST = "infra/modules/context/tests/test_int00_contracts.py"
 WRITER_PATHS = {WRITER_CATALOG, WRITER_TEST}
-WRITER_CONTROL = {"scripts/ci/" + name for name in (
-    "main_fu_registry.py", "integration_catalog.py", "test_main_fu_registry.py",
-    "test_ci_integration.py", "p1-trust-expected.json", "integration_contract.json")}
+# As in RECOVERY_PATHS, compare Git names without importing the test suites.
+WRITER_CONTROL = {
+    RECOVERY_CONTRACT, "scripts/ci/p1-trust-expected.json",
+    *("/".join(("scripts", "ci", stem + ".py")) for stem in (
+        "main_fu_registry", "integration_catalog", "test_main_fu_registry", "test_ci_integration")),
+}
 WRITER_ORIGIN = "d6962771adc43603a94df5fdb58cb9083469c482"
 WRITER_MANDATE = "cf387d1eb697a7c8e362e9aa860ecddcabbe520889990ff0b30ffa6bb9b0da32"
 WRITER_PAIRS = {
