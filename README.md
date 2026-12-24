@@ -89,6 +89,9 @@ or future work. There is no deployed end-to-end path between these scenarios.
 
 ## Engineering Highlights
 
+- **AI-assisted infrastructure changes.** A Python guard stopped a legitimate
+  evidence update. [See how the rule was narrowed](docs/AI_Assisted_Platform_Engineering.md)
+  while preserving human approval, regression checks and the original run records.
 - **Reusable infrastructure with explicit owners.** DEV Roots own provider,
   account and State configuration. Child Modules own resource behavior and
   validation. Terraform owns static load-balancer resources. The controller
