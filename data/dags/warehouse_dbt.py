@@ -98,6 +98,14 @@ def build_warehouse_dbt_dag(
             execution_timeout=timedelta(seconds=timeout_seconds),
             retries=0,
             on_finish_action="delete_pod",
+            # The namespace accepts only restricted Pods, and its NetworkPolicy selects this label.
+            labels={"app.kubernetes.io/name": "dbt"},
+            automount_service_account_token=False,
+            security_context={"runAsNonRoot": True, "runAsUser": 65532, "runAsGroup": 65532, "fsGroup": 65532, "seccompProfile": {"type": "RuntimeDefault"}},
+            container_security_context={"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}},
+            env_vars={"DBT_TARGET_PATH": "/tmp/target", "DBT_LOG_PATH": "/tmp/logs", "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
+            volumes=[{"name": "scratch", "emptyDir": {"sizeLimit": "1Gi"}}],
+            volume_mounts=[{"name": "scratch", "mountPath": "/tmp"}],
             do_xcom_push=False,
             get_logs=True,
         )

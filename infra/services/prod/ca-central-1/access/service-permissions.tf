@@ -83,6 +83,7 @@ variable "service_permission_design" {
     log_group_names  = optional(set(string), [])
     mwaa_queue_arns  = optional(set(string), [])
     config_inventory = optional(bool, false)
+    schema_registry  = optional(bool, false)
   }))
   default = null
 
@@ -97,7 +98,7 @@ variable "service_permission_design" {
       local.service_scope_valid && length(var.service_permission_design) > 0 &&
       alltrue([for k, d in var.service_permission_design :
         contains(keys(local.service_identity_roles), k) &&
-        d.config_inventory == (k == "config_recorder") &&
+        d.config_inventory == (k == "config_recorder") && (!d.schema_registry || k == "flink_application") &&
         (d.kafka != null) == contains(["msk_connect", "flink_application", "firehose_msk_source"], k) &&
         (length(d.s3) > 0) == contains(keys(local.service_s3_matrix), k) &&
         (k == "firehose_msk_destination" ? length(d.s3) == 1 && length(d.s3[0].write_prefixes) == 2 : true) &&
@@ -109,7 +110,7 @@ variable "service_permission_design" {
         alltrue([for name in d.log_group_names : can(regex("^[A-Za-z0-9_./#-]{1,512}$", name))]) &&
         (k == "mwaa_execution" ? (
           d.log_group_names == local.service_mwaa_logs && length(d.mwaa_queue_arns) > 0 &&
-          var.service_permission_key_ref.keys.ops.key_arn != null &&
+          var.service_permission_key_ref.keys.data.key_arn != null &&
           alltrue([for arn in d.mwaa_queue_arns : can(regex("^arn:aws:sqs:${local.service_region_account}:airflow-celery-[A-Za-z0-9_-]{1,65}$", arn))])
         ) : length(d.mwaa_queue_arns) == 0) &&
         (k == "glue_data_quality" ? (
@@ -282,6 +283,12 @@ locals {
       ))
     },
     {
+      # These two reads support no resource-level permission.
+      Sid      = "Schemas"
+      Action   = ["glue:GetSchemaByDefinition", "glue:GetSchemaVersion"]
+      Resource = d.schema_registry ? ["*"] : []
+    },
+    {
       Sid      = "Quality"
       Action   = ["glue:GetDataQualityRuleset", "glue:GetDataQualityRulesetEvaluationRun", "glue:PublishDataQuality"]
       Resource = [for n in sort(tolist(d.dq_ruleset_names)) : "${local.service_glue}:dataQualityRuleset/${n}"]
@@ -322,9 +329,9 @@ locals {
     },
     {
       Sid       = "CeleryKey"
-      Action    = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"]
-      Resource  = [var.service_permission_key_ref.keys.ops.key_arn]
-      Condition = { StringEquals = { "kms:ViaService" = "sqs.${var.scope.region}.amazonaws.com" } }
+      Action    = ["kms:Decrypt", "kms:DescribeKey", "kms:Encrypt", "kms:GenerateDataKey"]
+      Resource  = [local.service_data_key]
+      Condition = { StringEquals = { "kms:ViaService" = ["s3.${var.scope.region}.amazonaws.com", "sqs.${var.scope.region}.amazonaws.com"] } }
     }
   ] if k == "mwaa_execution" }
 

@@ -110,7 +110,7 @@
       "firehose_private": {
         "for_each": "${try(var.prepared_configuration.firehose_private, false) ? { candidate = true } : {}}",
         "cluster_arn": "${aws_msk_cluster.this[\"candidate\"].arn}",
-        "policy": "${jsonencode({ Version = \"2012-10-17\", Statement = [{ Effect = \"Allow\", Principal = { Service = \"firehose.amazonaws.com\" }, Action = \"kafka:CreateVpcConnection\", Resource = aws_msk_cluster.this[\"candidate\"].arn }] })}"
+        "policy": "${jsonencode({ Version = \"2012-10-17\", Statement = [{ Effect = \"Allow\", Principal = { Service = \"firehose.amazonaws.com\" }, Action = \"kafka:CreateVpcConnection\", Resource = aws_msk_cluster.this[\"candidate\"].arn, Condition = { StringEquals = { \"aws:SourceAccount\" = var.scope.account_id } } }] })}"
       }
     },
     "aws_glue_schema": {

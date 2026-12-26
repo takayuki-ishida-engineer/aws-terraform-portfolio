@@ -74,6 +74,19 @@ variable "workload_identity" {
       resource_id = string
       db_users    = set(string)
     }))
+    # Checked by the module: exact objects, topics, queues and notification topics.
+    data_access = optional(object({
+      objects = optional(map(object({ bucket_arn = string, prefix = string, access = string, kms_key_arn = string })), {})
+      stream = optional(object({
+        cluster_arn  = string
+        write_topics = optional(set(string), [])
+        read_topics  = optional(set(string), [])
+        group_names  = optional(set(string), [])
+        schemas      = optional(bool, false)
+      }))
+      queues = optional(map(object({ arn = string, kms_key_arn = string })), {})
+      topics = optional(map(object({ arn = string, kms_key_arn = string })), {})
+    }))
   }))
   default = null
   validation {
@@ -223,6 +236,7 @@ module "workload_identity" {
   secret_kms_key_arns = each.value.secret_kms_key_arns
   secret_kms_bindings = each.value.secret_kms_bindings
   database_iam_auth   = each.value.database_iam_auth
+  data_access         = each.value.data_access
 }
 
 module "vendor_secret_sync_identity" {

@@ -23,6 +23,12 @@ def findings(name, row, read, flows):
     for link in row["callers"] + row["egress"]:
         if link["flow"] not in flows:
             found.append(f"{name}: unknown flow {link['flow']}")
+    # A connection that an application may add. No overlay uses it before the application needs it.
+    for kind, link in sorted(row.get("optional", {}).items()):
+        if link["flow"] not in flows:
+            found.append(f"{name}: unknown flow {link['flow']}")
+        if link["network_policy"] and ports(network_policy(read(link["network_policy"]))[1]) != link["ports"]:
+            found.append(f"{name}: ports of {kind}")
     if sorted(ports(inbound)) != sorted(link["port"] for link in row["callers"]):
         found.append(f"{name}: ingress ports {sorted(ports(inbound))}")
     wanted = sorted(port for link in row["egress"] for port in link["ports"])

@@ -106,7 +106,7 @@ output "effective_selection_candidate" {
     functions            = local.selection_functions
     legacy               = local.selection_legacy
     input_status = {
-      database = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (try(var.configuration.rds_postgres, null) != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      database = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (var.postgres_design != null || try(var.configuration.rds_postgres, null) != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
       access   = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (var.database_access != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
     }
     blockers = sort(distinct(compact([

@@ -386,7 +386,7 @@ variable "warehouse_processing_design" {
         for wh_emr in [try(var.warehouse_processing_design.emr, null)] : (
           try(var.warehouse_processing_design.emr, null) == null ? true : try(
             can(regex("^[A-Za-z0-9_-]{1,64}$", wh_emr.name)) &&
-            can(regex("^emr-[0-9][A-Za-z0-9._-]{0,60}$", wh_emr.approved_release_label)) &&
+            can(regex("^emr-(spark-)?[0-9][A-Za-z0-9._-]{0,60}$", wh_emr.approved_release_label)) &&
             wh_emr.cpu_vcpu > 0 &&
             floor(wh_emr.cpu_vcpu) == wh_emr.cpu_vcpu &&
             wh_emr.memory_gb > 0 &&

@@ -1,0 +1,76 @@
+{
+  "schema": "data-contracts-v1",
+  "status": "REVIEWED_SOURCE_DESIGN_NOT_OBSERVED",
+  "about": "Fixed rules between the data services. cicd/contracts/data_contracts.py checks the Source and every readback against them. null means not confirmed yet: the check then refuses, it never assumes.",
+  "zones": {
+    "rule": "A subnet outside the confirmed zones is refused. No zone is dropped or replaced automatically.",
+    "confirmed": {"emr": null, "mwaa": null, "firehose": null, "msk": null, "redshift_serverless": null},
+    "readback": "Zone IDs of the own account from ec2:DescribeSubnets, compared with the answer of each service when a candidate is validated in the technical verification or in an authorized account. Prerequisite B-04."
+  },
+  "firehose_from_msk": {
+    "minimum_kafka_version": "2.7.1",
+    "refused_instance_types": ["kafka.t3.small"],
+    "client_authentication": "IAM",
+    "connectivity": "PRIVATE",
+    "cluster_policy": {"principal": "firehose.amazonaws.com", "action": "kafka:CreateVpcConnection", "condition": "aws:SourceAccount"},
+    "topic_change": "REPLACE",
+    "source": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-msk.html",
+    "note": "A stream cannot change its topic after creation. The condition on the source account is a design choice against a confused deputy; the public example shows none, so the first connection proves it. Without that proof the route stays closed."
+  },
+  "flink": {
+    "delivery": "AT_LEAST_ONCE",
+    "duplicate_key": "event_id",
+    "restore_types": {"first_start": "SKIP_RESTORE_FROM_SNAPSHOT", "later_start": "RESTORE_FROM_LATEST_SNAPSHOT", "roll_back": "RESTORE_FROM_CUSTOM_SNAPSHOT"},
+    "allow_non_restored_state": false,
+    "source": "https://docs.aws.amazon.com/managed-flink/latest/java/how-snapshots.html",
+    "note": "The sink writes files on checkpoints, a restart can write rows again. Readers remove duplicates by event_id. Exactly once is never claimed."
+  },
+  "schemas": {
+    "serializer": {"library": "software.amazon.glue:schema-registry-serde", "version": null},
+    "wire_header_bytes": 18,
+    "firehose_topics": "Topics that Firehose reads carry plain JSON lines. Topics with the registry format are read by Flink only, because Firehose does not decode the registry header.",
+    "consumers": {"registry": ["flink"], "plain_json": ["firehose", "flink"]},
+    "transactions": "No producer uses a transactional ID. A role with kafka-cluster:*TransactionalId is refused.",
+    "source": "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html"
+  },
+  "emr_serverless": {
+    "release_label": "emr-spark-8.2.0",
+    "image": "DEFAULT_RUNTIME",
+    "submitter": "mwaa_execution",
+    "passed_role": "emr_serverless",
+    "execution_timeout_minutes": 120,
+    "cleanup": "cancel on timeout, automatic stop of the idle application",
+    "source": "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/release-versions.html"
+  },
+  "redshift_serverless": {
+    "namespace_key": {"domain": "data", "service": "redshift-serverless", "change": "reviewed update, no other action runs meanwhile, never back to a key of AWS"},
+    "admin_secret_key": {"domain": "security", "service": "secretsmanager", "change": "separate change after the namespace key was read back"},
+    "caller_actions": ["kms:CreateGrant", "kms:Decrypt", "kms:DescribeKey", "kms:Encrypt", "kms:GenerateDataKey"],
+    "expected_findings": {"RedshiftServerless.4": "PASSED: customer managed key of the namespace", "RedshiftServerless.1": "PASSED: enhanced VPC routing"},
+    "source": "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-workgroups-and-namespaces-rotate-kms-key.html"
+  },
+  "s3_event_integration": {
+    "owner": "runbook of the warehouse migration, not Terraform",
+    "reason": "Redshift writes the bucket notification itself. A Terraform notification on the same bucket would replace it.",
+    "bucket": "data-raw",
+    "copy_job": "AUTO OFF until the integration, its bucket policy and one test file were read back",
+    "source": "https://docs.aws.amazon.com/redshift/latest/dg/loading-data-copy-job.html"
+  },
+  "opensearch": {
+    "roles": {
+      "application": {"index_permissions": ["read"], "indexes": "application_index_names"},
+      "emr_writer": {"index_permissions": ["create_index", "write"], "indexes": "emr_index_names"}
+    },
+    "applied_by": "master role, one operator, data/search-roles/render_roles.py",
+    "restore": "New index name in the same domain or an empty domain. Never over an existing index, never the security index.",
+    "source": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/fgac.html"
+  },
+  "mwaa": {
+    "environment_key": "data",
+    "key_services": ["s3", "sqs"],
+    "required_endpoints": ["kms", "logs", "monitoring", "sqs"],
+    "job_endpoints": {"quality": ["glue"], "migration": ["redshift-data", "sts"], "spark": ["emr-serverless"], "dbt": ["eks", "sts"]},
+    "constraints": null,
+    "source": "https://docs.aws.amazon.com/mwaa/latest/userguide/vpc-vpe-create-access.html"
+  }
+}

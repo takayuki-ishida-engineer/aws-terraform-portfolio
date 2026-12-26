@@ -1,0 +1,13 @@
+# Component for an application that writes or reads topics of the MSK cluster. No overlay uses
+# it: the sample application has no Kafka client. An application that needs it gets the input
+# data_access.stream of its identity (platform-addons), this component and an entry in its
+# release settings. The client signs in with IAM (port 9098); there is no password.
+#
+# Placeholders (outputs of the data-streaming root, non-secret): kafka_bootstrap_iam,
+# schema_registry_name.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - networkpolicy.yaml
+patches:
+  - path: deployment-patch.yaml

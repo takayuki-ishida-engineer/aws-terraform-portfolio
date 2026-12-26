@@ -64,7 +64,8 @@ locals {
       Effect   = "Allow"
       Action   = ["rds-db:connect"]
       Resource = local.db_user_arns
-    }]
+    }],
+    local.data_statements
   )
 }
 
@@ -114,7 +115,7 @@ resource "aws_iam_role" "workload" {
     }
     precondition {
       condition = var.identity_kind != "vendor_secret_sync" ? true : (
-        length(var.secret_arns) == 1 && var.database_iam_auth == null &&
+        length(var.secret_arns) == 1 && var.database_iam_auth == null && var.data_access == null &&
         length(var.secret_kms_key_arns) == 0 &&
         (length(var.secret_kms_bindings) == 0 || toset(keys(var.secret_kms_bindings)) == var.secret_arns) &&
         can(regex("^vendor-[a-z][a-z0-9-]*[a-z0-9]$", var.application)) &&
@@ -126,7 +127,7 @@ resource "aws_iam_role" "workload" {
     }
     precondition {
       condition     = length(local.statements) > 0
-      error_message = "A workload identity needs at least one secret ARN or database user."
+      error_message = "A workload identity needs at least one secret ARN, database user or data service."
     }
   }
 }

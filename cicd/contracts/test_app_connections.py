@@ -23,6 +23,9 @@ class ConnectionTests(unittest.TestCase):
         self.assertTrue(self.changed(MESH, "- \"${project}-ingress/${project}-backend\"", "- mesh"))
         self.assertTrue(self.changed(MESH, "- \"8080\"", "- \"*\""))
 
+    def test_an_optional_connection_opens_its_port_only(self):
+        self.assertTrue(self.changed("kubernetes/apps/sample-api/components/streaming/networkpolicy.yaml", "port: 9098", "port: 9092"))
+
     def test_contract_is_separate_and_closed(self):
         data = json.loads((connections.ROOT / "infra/catalog/app-connections.json").read_text(encoding="utf-8"))
         self.assertEqual((data["schema"], data["status"]), ("app-connection-v1", "BLOCKED"))

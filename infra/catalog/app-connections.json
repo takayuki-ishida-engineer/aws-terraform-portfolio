@@ -15,6 +15,12 @@
         {"to": "cidr: \"${vpc_cidr}\"", "ports": [443, 5432], "flow": "FL-DB-01", "limit": "A NetworkPolicy knows no security group. The groups of the endpoints and of the database restrict the target."}
       ],
       "database": {"identity": "one of components/database-iam and components/database-vault, never both", "role": "dbuser of this application", "flow": "FL-DB-01"},
+      "optional": {
+        "streaming": {"network_policy": "kubernetes/apps/sample-api/components/streaming/networkpolicy.yaml", "ports": [9098], "flow": "FL-DATA-01", "right": "data_access.stream"},
+        "messaging": {"network_policy": null, "ports": [], "flow": "FL-AWS-01", "right": "data_access.queues and data_access.topics"},
+        "objects": {"network_policy": null, "ports": [], "flow": "FL-AWS-02", "right": "data_access.objects", "limit": "The base policy admits HTTPS inside the VPC only. With policy enforcement the reviewed S3 prefix list is needed as well."},
+        "search": {"network_policy": null, "ports": [], "flow": "FL-DATA-05", "right": "domain policy of the module opensearch and role mapping (data/search-roles)"}
+      },
       "aws_identity": "Pod Identity role of the service account ${project}-sample-api",
       "not_tested_live": ["mutual TLS of the stage", "policy enforcement of the VPC CNI", "database token"]
     },
