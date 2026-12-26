@@ -1,0 +1,29 @@
+{
+  "exposure-closure": [
+    {"Sid": "ReadRules", "Effect": "Allow", "Action": ["ec2:DescribeSecurityGroupRules"], "Resource": "*"},
+    {"Sid": "RemoveOneRule", "Effect": "Allow", "Action": ["ec2:RevokeSecurityGroupIngress"], "Resource": [
+      "arn:aws:ec2:${region}:${account}:security-group-rule/*", "arn:aws:ec2:${region}:${account}:security-group/*"]},
+    {"Sid": "NeverAGroupOfTerraform", "Effect": "Deny", "Action": ["ec2:RevokeSecurityGroupIngress"], "Resource": "arn:aws:ec2:${region}:${account}:security-group/*",
+      "Condition": {"StringEquals": {"aws:ResourceTag/managed": "terraform"}}}
+  ],
+  "lambda-rollback": [
+    {"Sid": "MoveAliasLive", "Effect": "Allow", "Action": ["lambda:GetAlias", "lambda:GetFunctionConfiguration", "lambda:UpdateAlias"], "Resource": ${jsonencode(rollback_functions)}}
+  ],
+  "db-restore": [
+    {"Sid": "ReadRestore", "Effect": "Allow", "Action": ["rds:DescribeDBClusters", "rds:DescribeDBInstances"], "Resource": "*"},
+    {"Sid": "RestoreBesideTheSource", "Effect": "Allow", "Action": ["rds:RestoreDBClusterToPointInTime"], "Resource": [
+      "${database_cluster}", "arn:aws:rds:${region}:${account}:cluster:*-restore*", "arn:aws:rds:${region}:${account}:cluster-pg:*",
+      "arn:aws:rds:${region}:${account}:og:*", "arn:aws:rds:${region}:${account}:subgrp:${database_subnet_group}"]},
+    {"Sid": "OneInstanceInTheNewCluster", "Effect": "Allow", "Action": ["rds:CreateDBInstance"], "Resource": [
+      "arn:aws:rds:${region}:${account}:cluster:*-restore*", "arn:aws:rds:${region}:${account}:db:*-restore*", "arn:aws:rds:${region}:${account}:pg:*",
+      "arn:aws:rds:${region}:${account}:subgrp:${database_subnet_group}"]},
+    {"Sid": "MarkTheNewCluster", "Effect": "Allow", "Action": ["rds:AddTagsToResource"], "Resource": [
+      "arn:aws:rds:${region}:${account}:cluster:*-restore*", "arn:aws:rds:${region}:${account}:db:*-restore*"]},
+    {"Sid": "KeyThroughService", "Effect": "Allow", "Action": ["kms:CreateGrant", "kms:Decrypt", "kms:DescribeKey", "kms:GenerateDataKey"], "Resource": "${database_key}",
+      "Condition": {"StringEquals": {"kms:ViaService": "rds.${region}.amazonaws.com"}}}
+  ],
+  "event-replay": [
+    {"Sid": "ReplayOneArchive", "Effect": "Allow", "Action": ["events:DescribeReplay", "events:StartReplay"], "Resource": [
+      "arn:aws:events:${region}:${account}:replay/*", "${archive}", "${bus}"]}
+  ]
+}

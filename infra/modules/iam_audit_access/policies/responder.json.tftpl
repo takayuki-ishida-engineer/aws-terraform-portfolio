@@ -1,0 +1,18 @@
+[
+  {"Sid": "ReadResponseRecords", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Query"], "Resource": "${table_arn}"},
+  {"Sid": "ApproveOnlyAsMyself", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": "${table_arn}",
+    "Condition": {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["APPROVER#$${aws:userid}"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+  {"Sid": "SteerAutomationAndNoteChanges", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": "${table_arn}",
+    "Condition": {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["CHANGE", "CONTROL"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+  {"Sid": "ClearLockAfterReconciliation", "Effect": "Allow", "Action": ["dynamodb:DeleteItem"], "Resource": "${table_arn}",
+    "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["HOLD", "TARGET#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+  {"Sid": "StartApprovedOperation", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": ["${action_queue_arn}", "${intake_queue_arn}"]},
+  {"Sid": "StartAndReadOperations", "Effect": "Allow", "Action": ["states:DescribeExecution", "states:GetExecutionHistory", "states:StartExecution"],
+    "Resource": ${jsonencode(operation_workflows)}},
+  {"Sid": "SendBackFailedMessages", "Effect": "Allow", "Resource": ${jsonencode(dead_letter_queue_arns)}, "Action": [
+    "sqs:CancelMessageMoveTask", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ListMessageMoveTasks", "sqs:ReceiveMessage", "sqs:StartMessageMoveTask"]},
+  {"Sid": "KeyThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${key_arn}",
+    "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sqs.${region}.amazonaws.com", "states.${region}.amazonaws.com"]}}},
+  {"Sid": "NoTargetByHand", "Effect": "Deny", "Resource": "*", "Action": ["dynamodb:BatchWriteItem", "dynamodb:PartiQL*", "dynamodb:UpdateItem", "ec2:Modify*",
+    "iam:*AccessKey*", "iam:Attach*", "iam:Create*", "iam:Detach*", "iam:Put*", "lambda:InvokeFunction", "sts:AssumeRole"]}
+]

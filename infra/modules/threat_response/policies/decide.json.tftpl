@@ -1,0 +1,19 @@
+[
+  {"Sid": "ReceiveSignals", "Effect": "Allow", "Resource": "${intake_queue}",
+    "Action": ["sqs:ChangeMessageVisibility", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ReceiveMessage"]},
+  {"Sid": "HandOver", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": "${action_queue}"},
+  {"Sid": "TellPeople", "Effect": "Allow", "Action": ["sns:Publish"], "Resource": ${jsonencode(topics)}},
+  {"Sid": "ReadRecords", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Query"], "Resource": "${table}"},
+  {"Sid": "WriteOwnRecords", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": "${table}",
+    "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["APPROVAL#*", "BEAT", "INC#*", "LIMIT#*", "OP#*", "OPEN", "SUBJECT#*"]},
+      "Null": {"dynamodb:LeadingKeys": "false"}}},
+  {"Sid": "ReadTargets", "Effect": "Allow", "Resource": "*", "Action": [
+    "autoscaling:DescribeAutoScalingGroups", "autoscaling:DescribeAutoScalingInstances", "ec2:DescribeInstances", "iam:GetAccessKeyLastUsed",
+    "iam:GetInstanceProfile", "iam:GetRole", "iam:ListAccessKeys", "iam:ListAttachedRolePolicies"]},
+  {"Sid": "PrepareDenyPolicy", "Effect": "Allow", "Action": ["iam:CreatePolicy", "iam:TagPolicy"],
+    "Resource": "arn:aws:iam::${account}:policy${policy_path}${prefix}-deny-*"},
+  {"Sid": "OwnMetrics", "Effect": "Allow", "Action": ["cloudwatch:PutMetricData"], "Resource": "*",
+    "Condition": {"StringEquals": {"cloudwatch:namespace": "${namespace}"}}},
+  {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ${jsonencode(keys)},
+    "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sns.${region}.amazonaws.com", "sqs.${region}.amazonaws.com"]}}}
+]

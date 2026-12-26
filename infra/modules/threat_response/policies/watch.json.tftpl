@@ -1,0 +1,14 @@
+[
+  {"Sid": "SendHeartbeat", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": "${intake_queue}"},
+  {"Sid": "TellPeople", "Effect": "Allow", "Action": ["sns:Publish"], "Resource": ${jsonencode(topics)}},
+  {"Sid": "ReadRecords", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Query"], "Resource": "${table}"},
+  {"Sid": "NoteReminders", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": "${table}",
+    "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["BEAT", "INC#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+  {"Sid": "EndTheWatch", "Effect": "Allow", "Action": ["dynamodb:DeleteItem"], "Resource": "${table}",
+    "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["OPEN"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+  {"Sid": "ReadForwarding", "Effect": "Allow", "Action": ["cloudwatch:GetMetricData"], "Resource": "*"},
+  {"Sid": "OwnMetrics", "Effect": "Allow", "Action": ["cloudwatch:PutMetricData"], "Resource": "*",
+    "Condition": {"StringEquals": {"cloudwatch:namespace": "${namespace}"}}},
+  {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ${jsonencode(keys)},
+    "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sns.${region}.amazonaws.com", "sqs.${region}.amazonaws.com"]}}}
+]

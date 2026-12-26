@@ -34,9 +34,21 @@ variable "identity_center_attestation" {
 }
 
 variable "audit_access" {
-  description = "Read-only profiles for auditors and incident investigators, and the optional profile for port forwarding through the access host (its Name tag)."
-  type        = object({ evidence_bucket_arns = set(string), evidence_key_arns = set(string), access_host_name = optional(string) })
-  default     = null
+  description = "Profiles for auditors, incident investigators, port forwarding through the access host (its Name tag) and, with response, for the people who approve a containment."
+  type = object({
+    evidence_bucket_arns = set(string)
+    evidence_key_arns    = set(string)
+    access_host_name     = optional(string)
+    response = optional(object({
+      table_arn              = string
+      action_queue_arn       = string
+      intake_queue_arn       = string
+      dead_letter_queue_arns = list(string)
+      key_arn                = string
+      operation_workflow_arn = optional(string)
+    }))
+  })
+  default = null
 
   validation {
     condition     = var.audit_access == null
@@ -58,6 +70,7 @@ module "iam_audit_access" {
   target_region        = var.scope.region
   evidence_bucket_arns = each.value.evidence_bucket_arns
   evidence_key_arns    = each.value.evidence_key_arns
+  response             = each.value.response
   host_access          = each.value.access_host_name == null ? null : { account_id = var.scope.account_id, host_name = each.value.access_host_name }
 }
 

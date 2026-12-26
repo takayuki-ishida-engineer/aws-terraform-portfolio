@@ -255,6 +255,19 @@
         "unsupported_az_refused"
       ]
     },
+    "infra/modules/approved_operations/tests/approved_operations_mock.tftest.hcl": {
+      "sha256": "0fed7f3864d05a8f0743a8a82717777cf16265a6aa6fd5d99e2d4a9b62e8e1b3",
+      "tests": [
+        "decision_needs_its_id",
+        "definitions_name_the_functions_of_this_module",
+        "documents_pin_what_people_must_not_choose",
+        "foreign_table_is_refused",
+        "nothing_runs_before_activation",
+        "one_role_per_step",
+        "response_functions_are_no_target",
+        "without_a_database_there_is_no_restore"
+      ]
+    },
     "infra/modules/audit_log_delivery/tests/audit_log_delivery_mock.tftest.hcl": {
       "sha256": "26dcfe38a03c0312ae787deeda7c5594d2724f0c3508dd5941f3403f51d48b64",
       "tests": [
@@ -422,6 +435,15 @@
         "read_only_without_secrets"
       ]
     },
+    "infra/modules/iam_audit_access/tests/responder_mock.tftest.hcl": {
+      "sha256": "25b4f47c0aa26d278a256a8b253f2dfd696782169cf7387a501dc73677103cbf",
+      "tests": [
+        "approval_only_under_the_own_user_id",
+        "no_response_no_profile",
+        "only_the_operation_workflow_can_be_started",
+        "other_table_is_refused"
+      ]
+    },
     "infra/modules/instance_schedule_controller/tests/instance_schedule_controller_mock.tftest.hcl": {
       "sha256": "c3d4c1e981fe2eed8e24b90c73e425a425196ba17afcaa06973fb8ef979fb074",
       "tests": [
@@ -559,6 +581,14 @@
       "tests": [
         "rejects_foreign_ca",
         "roles_and_bindings"
+      ]
+    },
+    "infra/modules/protected_functions/tests/protected_functions_mock.tftest.hcl": {
+      "sha256": "35cb1a27f7911bfc8fac7ed2bf7d771bca7b57e2c6060915ee5d4f91a1ebca4b",
+      "tests": [
+        "a_complete_service_is_refused",
+        "boundary_is_the_own_list_plus_the_own_log",
+        "foreign_function_name_is_refused"
       ]
     },
     "infra/modules/redshift_serverless_warehouse/tests/redshift_serverless_warehouse_mock.tftest.hcl": {
@@ -776,6 +806,22 @@
         "x13_sumo_only",
         "x14_no_firewall_selector",
         "x15_unselected_bindings_empty"
+      ]
+    },
+    "infra/modules/threat_response/tests/threat_response_mock.tftest.hcl": {
+      "sha256": "644b873a0a3759f0b967d6f9d32c8db5cbc8e30559c668f5ff5246e168fb6acd",
+      "tests": [
+        "an_operation_does_not_outlive_its_approval",
+        "deny_reaches_bounded_roles_only",
+        "foreign_evidence_bucket_is_refused",
+        "isolation_group_has_no_rule",
+        "issuing_and_executing_are_separate",
+        "long_approval_is_refused",
+        "nothing_runs_before_activation",
+        "revoking_a_shared_role_is_never_automatic",
+        "the_response_reports_its_own_failures",
+        "unbounded_boundary_name_is_refused",
+        "wrong_rule_name_is_refused"
       ]
     },
     "infra/modules/vault_aws_dependencies/tests/vault_aws_dependencies_mock.tftest.hcl": {
@@ -1518,6 +1564,19 @@
         "wrong_environment_refused"
       ]
     },
+    "infra/services/prod/ca-central-1/ops-automation/tests/gated/approved_operations.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.approved_operations_design == null",
+          "path": "infra/services/prod/ca-central-1/ops-automation/approved-operations.tf"
+        }
+      ],
+      "sha256": "937051d79084be69bded8567e0bd186fe073d1241643e43c6610c35127365d25",
+      "tests": [
+        "operations_are_wired_and_switched_off",
+        "switching_on_here_is_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/ops-automation/tests/gated/operations.tftest.hcl": {
       "gates": [
         {
@@ -1831,6 +1890,19 @@
         "the_selected_service_reads_the_lake"
       ]
     },
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/threat_response.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.threat_response_design == null",
+          "path": "infra/services/prod/ca-central-1/security-baseline/threat-response.tf"
+        }
+      ],
+      "sha256": "937595d40cfab14b2137c2b81f60900065667b4c65dbff29554e108f6eeb6ad7",
+      "tests": [
+        "signals_reach_the_response_and_nothing_is_on",
+        "switching_on_here_is_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/security-baseline/tests/gated/workload_pki.tftest.hcl": {
       "gates": [
         {
@@ -2002,6 +2074,53 @@
         "CredentialProjection.test_rt_07"
       ]
     },
+    "ops/lambdas/approved_operations/test_approved_operations.py": {
+      "sha256": "e4cc22fa0b8cb400b941d5f9d896748ac0d317dde22902a361202feb7afa86bc",
+      "tests": [
+        "ContractTests.test_a_cluster_snapshot_has_a_name_that_the_service_accepts",
+        "ContractTests.test_document_and_catalog_accept_the_same_values",
+        "ContractTests.test_documents_check_before_they_change",
+        "ContractTests.test_every_runbook_has_a_complete_contract",
+        "ContractTests.test_key_retirement_refuses_every_doubt",
+        "ContractTests.test_no_document_touches_a_group_of_terraform",
+        "ContractTests.test_steps_are_separated",
+        "OperationTests.test_approval_binds_the_exact_request",
+        "OperationTests.test_approval_is_short_and_used_once",
+        "OperationTests.test_circuit_breaker",
+        "OperationTests.test_emergency_stop",
+        "OperationTests.test_failed_notice_does_not_hide_the_result",
+        "OperationTests.test_late_start_changes_nothing",
+        "OperationTests.test_limits_of_the_catalog_and_of_the_policy",
+        "OperationTests.test_longer_approval_than_the_policy_is_refused",
+        "OperationTests.test_lost_answer_of_the_claim",
+        "OperationTests.test_people",
+        "OperationTests.test_records_of_exceptions_and_overrides",
+        "OperationTests.test_regular_operation_ends_with_an_independent_check",
+        "OperationTests.test_results_of_the_automation",
+        "OperationTests.test_success_message_without_the_expected_state_is_not_verified",
+        "OperationTests.test_unclear_result_keeps_the_target_locked_until_people_settle_it",
+        "PolicyTests.test_committed_baseline_enables_nothing",
+        "PolicyTests.test_exposure_closure_needs_the_owner_decision",
+        "PolicyTests.test_impossible_limits",
+        "PolicyTests.test_override_stays_inside_the_range",
+        "PolicyTests.test_rolled_back_version_stays_refused",
+        "PolicyTests.test_schema_and_code_know_the_same_fields",
+        "PolicyTests.test_validator_function",
+        "RedriveTests.test_a_new_failure_during_the_run_stops_it",
+        "RedriveTests.test_a_returned_message_stops_the_run",
+        "RedriveTests.test_every_message_is_acknowledged_before_it_is_deleted",
+        "RedriveTests.test_function_without_a_claim_refuses",
+        "RedriveTests.test_the_cap_holds",
+        "RedriveTests.test_unclear_send_keeps_the_original",
+        "ReportAndExportTests.test_unused_access_is_reported_and_never_changed",
+        "ReportAndExportTests.test_window_stays_open_after_a_problem",
+        "ReportAndExportTests.test_windows_follow_each_other",
+        "SignalTests.test_alarm_opens_one_finding",
+        "SignalTests.test_event_without_an_alarm",
+        "SignalTests.test_intake_can_start_nothing",
+        "SignalTests.test_other_signals_are_recorded_only"
+      ]
+    },
     "ops/lambdas/event_forwarder/test_forwarder.py": {
       "sha256": "28ba71b22fec6c9521b1de0f498fd4d99a3531b66d6550cfda7d0ff61bc6b411",
       "tests": [
@@ -2071,6 +2190,80 @@
         "W6AtomicReadbackTests.test_partial_or_stale_snapshot_never_confirms",
         "W6AtomicReadbackTests.test_term_boundaries_and_stale_request",
         "W6AtomicReadbackTests.test_unknown_before_and_after_commit_read_only"
+      ]
+    },
+    "ops/lambdas/threat_response/test_threat_response.py": {
+      "sha256": "0d809b2252cf12478df51cf0c7f473fabf488b49feab1f1fe390050cccc0dd11",
+      "tests": [
+        "ResponseTests.test_a_change_after_the_decision_stops_before_the_effect",
+        "ResponseTests.test_a_change_between_two_steps_stops_the_rest",
+        "ResponseTests.test_a_changed_run_record_keeps_the_hold",
+        "ResponseTests.test_a_condition_that_ends_before_the_last_write_keeps_the_hold",
+        "ResponseTests.test_a_containment_policy_can_only_deny",
+        "ResponseTests.test_a_flush_without_a_good_end_is_no_containment",
+        "ResponseTests.test_a_full_group_takes_no_instance_back",
+        "ResponseTests.test_a_hold_that_changes_during_a_release_stops_it",
+        "ResponseTests.test_a_key_of_a_known_process_waits_for_a_person",
+        "ResponseTests.test_a_lock_that_stays_changes_no_result",
+        "ResponseTests.test_a_lost_answer_of_the_last_write_is_looked_up",
+        "ResponseTests.test_a_missing_control_record_stops_everything",
+        "ResponseTests.test_a_name_alone_is_investigated_first",
+        "ResponseTests.test_a_person_dismisses_a_false_alarm",
+        "ResponseTests.test_a_person_settles_an_unknown_result",
+        "ResponseTests.test_a_read_that_fails_between_two_steps_stops_the_rest",
+        "ResponseTests.test_a_recovery_runs_once",
+        "ResponseTests.test_a_refused_operation_is_decided_again_with_the_new_facts",
+        "ResponseTests.test_a_release_ends_only_its_own_hold",
+        "ResponseTests.test_a_release_without_a_confirmed_effect_keeps_lock_and_hold",
+        "ResponseTests.test_a_signal_out_of_the_dead_letter_queue_goes_to_people",
+        "ResponseTests.test_a_target_that_does_not_come_back_stays_on_hold",
+        "ResponseTests.test_a_withdrawn_approval_of_a_person",
+        "ResponseTests.test_an_approval_that_ends_between_two_steps_stops_the_rest",
+        "ResponseTests.test_an_approval_without_a_reserved_place_in_the_hour",
+        "ResponseTests.test_an_approval_works_once",
+        "ResponseTests.test_an_attack_sequence_is_not_added_to_its_parts",
+        "ResponseTests.test_an_incident_with_a_hold_is_never_closed",
+        "ResponseTests.test_an_incomplete_statement_prepares_no_release",
+        "ResponseTests.test_an_old_message_starts_no_new_round",
+        "ResponseTests.test_an_unsafe_end_state_is_never_restored",
+        "ResponseTests.test_announced_administration_is_recorded_only",
+        "ResponseTests.test_changed_operation_or_policy_is_refused",
+        "ResponseTests.test_cluster_node_is_left_to_people",
+        "ResponseTests.test_duplicate_and_late_events_change_nothing",
+        "ResponseTests.test_expired_approval_is_reviewed_again_once",
+        "ResponseTests.test_exposed_key_is_switched_off_and_never_back_on",
+        "ResponseTests.test_failed_forwarding_from_the_other_region_is_noticed",
+        "ResponseTests.test_hourly_limit",
+        "ResponseTests.test_last_healthy_instance",
+        "ResponseTests.test_lost_notice_is_sent_again",
+        "ResponseTests.test_missing_facts_block_the_automation",
+        "ResponseTests.test_missing_right_ends_in_reconciliation",
+        "ResponseTests.test_no_answer_goes_to_the_second_contact_and_never_acts",
+        "ResponseTests.test_no_evidence_no_effect",
+        "ResponseTests.test_observing_leaves_every_action_to_people",
+        "ResponseTests.test_partial_failure_is_kept_and_not_rolled_back",
+        "ResponseTests.test_records_of_another_operation_are_never_touched",
+        "ResponseTests.test_recovery_needs_a_statement_another_person_and_a_last_check",
+        "ResponseTests.test_response_and_deployment_roles_are_never_a_target",
+        "ResponseTests.test_role_without_boundary",
+        "ResponseTests.test_running_terraform_apply",
+        "ResponseTests.test_scheduled_instance",
+        "ResponseTests.test_settings_alone_are_no_containment",
+        "ResponseTests.test_silent_intake_is_noticed",
+        "ResponseTests.test_standby_that_is_not_reached_stops_the_isolation",
+        "ResponseTests.test_strength_of_a_single_signal",
+        "ResponseTests.test_target_that_was_not_approved_before",
+        "ResponseTests.test_the_end_of_a_release_and_the_end_of_its_hold_are_one_write",
+        "ResponseTests.test_the_evidence_of_a_waiting_incident_stays",
+        "ResponseTests.test_the_helper_prepares_a_valid_approval",
+        "ResponseTests.test_the_hold_outlives_a_lost_record_of_the_end",
+        "ResponseTests.test_the_isolation_keeps_its_order",
+        "ResponseTests.test_the_sides_cannot_do_each_others_work",
+        "ResponseTests.test_two_independent_signals_contain_step_by_step",
+        "ResponseTests.test_unfinished_operation_is_reported",
+        "ResponseTests.test_weak_and_sample_findings_stay_records",
+        "ResponseTests.test_wrong_approvals",
+        "ResponseTests.test_wrong_limits_stop_the_function"
       ]
     },
     "scripts/ci/test_dev_inventory.py": {

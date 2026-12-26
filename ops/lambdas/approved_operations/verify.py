@@ -1,0 +1,81 @@
+"""Independent check after an approved operation. This role reads live facts and writes one evidence object. It changes nothing.
+
+VERIFIED needs the expected state in the service itself, not the success message of the automation. The raw facts go to the
+locked evidence bucket; the workflow gets only the pointer (bucket, key, version, digest).
+"""
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+
+import claim
+
+
+def redrive(clients, config, operation):
+    """A run that stopped early waits for a person, also when every message so far was acknowledged."""
+    run, _ = claim.read(clients, config["lock_table"], f"REDRIVE#{operation['operation']}#{operation['attempt']}")
+    states = sorted((run or {"messages": {}})["messages"].values())
+    facts = {"messages": len(states), "states": sorted(set(states)), "stopped": (run or {}).get("stopped")}
+    return facts, facts["stopped"] == "END" and facts["states"] in ([], ["SENT"])
+
+
+def database(clients, config, operation):
+    rows = clients["rds"].describe_db_clusters(DBClusterIdentifier=operation["parameters"]["NewIdentifier"])["DBClusters"]
+    facts = {name: rows[0].get(name) for name in ("Status", "StorageEncrypted", "DeletionProtection", "DBSubnetGroup")}
+    open_to_all = [m["DBInstanceIdentifier"] for m in clients["rds"].describe_db_instances(
+        Filters=[{"Name": "db-cluster-id", "Values": [operation["parameters"]["NewIdentifier"]]}])["DBInstances"] if m["PubliclyAccessible"]]
+    return {**facts, "public": open_to_all}, facts["Status"] == "available" and facts["StorageEncrypted"] is True and not open_to_all
+
+
+def snapshot(clients, config, operation):
+    # the name of a cluster snapshot has at most 63 characters (module ssm_automation_runbooks)
+    name = f"{operation['target']}-pc-{operation['execution']}"
+    row = clients["rds"].describe_db_cluster_snapshots(DBClusterSnapshotIdentifier=name)["DBClusterSnapshots"][0]
+    return {"Status": row["Status"], "StorageEncrypted": row["StorageEncrypted"]}, row["Status"] == "available" and row["StorageEncrypted"] is True
+
+
+def alias(clients, config, operation):
+    row = clients["lambda"].get_alias(FunctionName=operation["target"], Name="live")
+    return {"FunctionVersion": row["FunctionVersion"]}, row["FunctionVersion"] == operation["parameters"]["Version"]
+
+
+def fleet(clients, config, operation):
+    group = clients["autoscaling"].describe_auto_scaling_groups(AutoScalingGroupNames=[operation["target"]])["AutoScalingGroups"][0]
+    wanted = (group.get("LaunchTemplate") or group["MixedInstancesPolicy"]["LaunchTemplate"]["LaunchTemplateSpecification"])["Version"]
+    versions = sorted({row.get("LaunchTemplate", {}).get("Version", "none") for row in group["Instances"]})
+    healthy = all(row["HealthStatus"] == "Healthy" and row["LifecycleState"] == "InService" for row in group["Instances"])
+    return {"wanted": wanted, "versions": versions, "healthy": healthy, "instances": len(group["Instances"])}, healthy and versions == [wanted] and wanted.isdigit()
+
+
+def rule_gone(clients, config, operation):
+    try:
+        found = clients["ec2"].describe_security_group_rules(SecurityGroupRuleIds=[operation["parameters"]["RuleId"]])["SecurityGroupRules"]
+    except Exception as error:
+        if claim.code(error) != "InvalidSecurityGroupRuleId.NotFound":
+            raise
+        found = []
+    return {"rules": len(found)}, not found
+
+
+def replayed(clients, config, operation):
+    row = clients["events"].describe_replay(ReplayName=operation["target"])
+    return {"State": row["State"]}, row["State"] == "COMPLETED"
+
+
+CHECKS = {"RB-07": redrive, "RB-13": database, "RB-14": alias, "RB-16": fleet, "DB-SNAPSHOT": snapshot, "EXPOSURE-CLOSURE": rule_gone, "EVENT-REPLAY": replayed}
+
+
+def verify(clients, config, message, moment):
+    operation = {**message["operation"], "execution": message.get("execution"), "outputs": message.get("outputs")}
+    facts, passed = CHECKS[operation["runbook"]](clients, config, operation)
+    result = "VERIFIED" if passed else "RECONCILE"
+    body = json.dumps({"schema": "operation-evidence-v1", "operation": operation, "checked_at": moment.isoformat(), "facts": facts, "result": result},
+                      sort_keys=True, separators=(",", ":"), default=str).encode()
+    key = f"operations/{operation['incident']}/{operation['operation']}/{operation['attempt']}.json"
+    version = clients["s3"].put_object(Bucket=config["evidence_bucket"], Key=key, IfNoneMatch="*", ContentType="application/json", Body=body)["VersionId"]
+    return {"result": result, "reason": "postcondition", "evidence": {"bucket": config["evidence_bucket"], "key": key, "version": version, "sha256": hashlib.sha256(body).hexdigest()}}
+
+
+def handler(event, context):
+    config = {"lock_table": os.environ["LOCK_TABLE"], "evidence_bucket": os.environ["EVIDENCE_BUCKET"]}
+    return verify(claim.CLIENTS, config, event, datetime.now(timezone.utc))

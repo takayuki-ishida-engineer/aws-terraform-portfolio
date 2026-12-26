@@ -38,6 +38,28 @@ variable "target_region" {
   }
 }
 
+variable "response" {
+  description = "Table, queues and key of the threat response (output responder_access of the security-baseline root). Null creates no responder profile."
+  type = object({
+    table_arn              = string
+    action_queue_arn       = string
+    intake_queue_arn       = string
+    dead_letter_queue_arns = list(string)
+    key_arn                = string
+    operation_workflow_arn = optional(string)
+  })
+  default = null
+  validation {
+    condition = var.response == null ? true : (
+      can(regex("^arn:aws:dynamodb:${var.target_region}:[0-9]{12}:table/[a-z0-9-]+-ddb-response$", var.response.table_arn)) &&
+      alltrue([for a in concat([var.response.action_queue_arn, var.response.intake_queue_arn], var.response.dead_letter_queue_arns) : can(regex("^arn:aws:sqs:${var.target_region}:[0-9]{12}:[a-z0-9-]+-sqs-response[a-z-]*$", a))]) &&
+      can(regex("^arn:aws:kms:${var.target_region}:[0-9]{12}:key/[0-9a-f-]{36}$", var.response.key_arn)) &&
+      (var.response.operation_workflow_arn == null || can(regex("^arn:aws:states:${var.target_region}:[0-9]{12}:stateMachine:[a-z0-9-]+-sfn-operations$", var.response.operation_workflow_arn)))
+    )
+    error_message = "response accepts only the table, the queues, the key and the operation workflow of the target Region."
+  }
+}
+
 variable "evidence_bucket_arns" {
   description = "Evidence, audit and network log buckets."
   type        = set(string)

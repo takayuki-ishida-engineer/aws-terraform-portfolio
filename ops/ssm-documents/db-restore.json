@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "0.3",
+  "description": "Restore a database cluster to a point in time as a new cluster beside the running one. The running cluster, its endpoint and its traffic stay unchanged.",
+  "parameters": {
+    "SourceIdentifier": {"type": "String", "description": "Running cluster", "allowedPattern": "^[a-z][a-z0-9-]{0,62}$"},
+    "NewIdentifier": {"type": "String", "description": "Name of the restored cluster", "allowedPattern": "^[a-z][a-z0-9-]{0,54}-restore[0-9]{0,3}$"},
+    "RestoreTime": {"type": "String", "description": "Point in time in UTC", "allowedPattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "SubnetGroup": {"type": "String", "description": "Fixed by Terraform: isolated database subnets"},
+    "SecurityGroupId": {"type": "String", "description": "Fixed by Terraform: group of the restored cluster"},
+    "Engine": {"type": "String", "description": "Fixed by Terraform"},
+    "InstanceClass": {"type": "String", "description": "Fixed by Terraform"}
+  },
+  "mainSteps": [
+    {
+      "name": "restore",
+      "action": "aws:executeAwsApi",
+      "inputs": {
+        "Service": "rds", "Api": "RestoreDBClusterToPointInTime", "SourceDBClusterIdentifier": "{{ SourceIdentifier }}", "DBClusterIdentifier": "{{ NewIdentifier }}",
+        "RestoreToTime": "{{ RestoreTime }}", "DBSubnetGroupName": "{{ SubnetGroup }}", "VpcSecurityGroupIds": ["{{ SecurityGroupId }}"],
+        "CopyTagsToSnapshot": true, "DeletionProtection": true, "Tags": [{"Key": "restored-from", "Value": "{{ SourceIdentifier }}"}, {"Key": "managed", "Value": "ssm-automation"}]
+      },
+      "onFailure": "Abort"
+    },
+    {
+      "name": "waitForCluster",
+      "action": "aws:waitForAwsResourceProperty",
+      "timeoutSeconds": 7200,
+      "inputs": {"Service": "rds", "Api": "DescribeDBClusters", "DBClusterIdentifier": "{{ NewIdentifier }}", "PropertySelector": "$.DBClusters[0].Status", "DesiredValues": ["available"]},
+      "onFailure": "Abort"
+    },
+    {
+      "name": "addInstance",
+      "action": "aws:executeAwsApi",
+      "inputs": {
+        "Service": "rds", "Api": "CreateDBInstance", "DBInstanceIdentifier": "{{ NewIdentifier }}-1", "DBClusterIdentifier": "{{ NewIdentifier }}", "Engine": "{{ Engine }}",
+        "DBInstanceClass": "{{ InstanceClass }}", "PubliclyAccessible": false, "Tags": [{"Key": "managed", "Value": "ssm-automation"}]
+      },
+      "onFailure": "Abort"
+    },
+    {
+      "name": "waitForInstance",
+      "action": "aws:waitForAwsResourceProperty",
+      "timeoutSeconds": 3600,
+      "inputs": {"Service": "rds", "Api": "DescribeDBInstances", "DBInstanceIdentifier": "{{ NewIdentifier }}-1", "PropertySelector": "$.DBInstances[0].DBInstanceStatus", "DesiredValues": ["available"]},
+      "onFailure": "Abort",
+      "isEnd": true
+    }
+  ]
+}

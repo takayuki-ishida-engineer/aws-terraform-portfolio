@@ -4,6 +4,9 @@ output "host_access_permission_set_arn" {
 }
 
 output "permission_set_arns" {
-  description = "Auditor and investigator permission sets. No assignment is created here."
-  value       = { auditor = aws_ssoadmin_permission_set.auditor.arn, investigator = aws_ssoadmin_permission_set.investigator.arn }
+  description = "Permission sets by profile. No assignment is created here."
+  value = merge(
+    { auditor = aws_ssoadmin_permission_set.auditor.arn, investigator = aws_ssoadmin_permission_set.investigator.arn },
+    { for k, p in aws_ssoadmin_permission_set.responder : "responder" => p.arn },
+  )
 }

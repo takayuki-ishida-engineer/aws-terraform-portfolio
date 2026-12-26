@@ -1,0 +1,40 @@
+{
+  "ops-claim": [
+    {"Sid": "ReadPeopleRecordsAndStopFlag", "Effect": "Allow", "Action": ["dynamodb:ConditionCheckItem", "dynamodb:GetItem"], "Resource": "${request_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["APPROVER#*", "CONTROL"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "OperationRecords", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "${record_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["INC#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "LocksUseAndCircuit", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "${lock_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["CIRCUIT#*", "CONSUMED#*", "LEASE#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "ReadDeployedPolicy", "Effect": "Allow", "Action": ["appconfig:GetLatestConfiguration", "appconfig:StartConfigurationSession"],
+      "Resource": "arn:aws:appconfig:${region}:${account}:application/*/environment/*/configuration/*"},
+    {"Sid": "TellPeople", "Effect": "Allow", "Action": ["sns:Publish"], "Resource": "${topic}"},
+    {"Sid": "KeyThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sns.${region}.amazonaws.com"]}}}
+  ],
+  "ops-verify": [
+    {"Sid": "ReadLiveState", "Effect": "Allow", "Resource": "*", "Action": [
+      "autoscaling:DescribeAutoScalingGroups", "ec2:DescribeSecurityGroupRules", "events:DescribeReplay", "rds:DescribeDBClusterSnapshots", "rds:DescribeDBClusters",
+      "rds:DescribeDBInstances"]},
+    {"Sid": "ReadAliases", "Effect": "Allow", "Action": ["lambda:GetAlias"], "Resource": "arn:aws:lambda:${region}:${account}:function:${prefix}-*"},
+    {"Sid": "ReadRedriveNotes", "Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": "${lock_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["REDRIVE#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "WriteEvidenceOnce", "Effect": "Allow", "Action": ["s3:PutObject"], "Resource": "arn:aws:s3:::${evidence_bucket}/operations/*",
+      "Condition": {"Null": {"s3:if-none-match": "false"}}},
+    {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ["${evidence_key}", "${operations_key}"],
+      "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "s3.${region}.amazonaws.com"]}}}
+  ],
+  "ops-redrive": [
+    {"Sid": "TakeFromDeadLetters", "Effect": "Allow", "Action": ["sqs:DeleteMessage", "sqs:ReceiveMessage"], "Resource": ${jsonencode(dead_letter_queues)}},
+    {"Sid": "SendToSource", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": ${jsonencode(source_queues)}},
+    {"Sid": "ReadClaim", "Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": "${record_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["INC#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "OwnNotes", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "${lock_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["REDRIVE#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ${jsonencode(queue_keys)},
+      "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sqs.${region}.amazonaws.com"]}}}
+  ],
+  "ops-policy": [
+    {"Sid": "NeedsNoRight", "Effect": "Deny", "Action": ["iam:PassRole", "sts:AssumeRole"], "Resource": "*"}
+  ]
+}
