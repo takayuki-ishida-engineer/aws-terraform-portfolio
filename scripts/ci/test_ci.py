@@ -1655,10 +1655,21 @@ def probe_pinned(module):
 
 def probe_triggers(module):
     probe_workflow(module, "terraform-offline-ci.yml", "  workflow_dispatch:\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n", ":triggers:")
+    for event in ("  push:\n    branches: [main]\n", "  push:\n    branches: [main]\n    paths: [infra/**]\n",
+                  "  pull_request:\n    branches: [main]\n", "  schedule:\n    - cron: 0 3 * * 1\n", "  workflow_call:\n"):
+        probe_workflow(module, "aws-emulator-rehearsal.yml", "  workflow_dispatch:\n", event + "  workflow_dispatch:\n", ":triggers:")
 
 
 def probe_rehearsal(module):
-    probe_workflow(module, "aws-emulator-rehearsal.yml", "      - infra/**\n", "      - infra/**\n      - docs/**\n", "rehearsal-trigger-paths-changed")
+    name, label = "aws-emulator-rehearsal.yml", "rehearsal-dispatch-inputs-changed"
+    text = workflow_text(name)
+    assert module.check_workflow(name, text, impact_map()) == [], "the committed dispatch is refused"
+    for old, new in (("        default: all\n", "        default: api\n"), ("        default: all\n", ""),
+                     ("        required: true\n", "        required: false\n"), ("        type: choice\n", "        type: string\n"),
+                     ("          - api\n", ""), ("          - api\n", "          - api\n          - platform\n"),
+                     ("      scenario:\n", "      root:\n"),
+                     (text[text.index("    inputs:\n"):text.index("permissions:\n")], "")):
+        probe_workflow(module, name, old, new, label)
 
 
 def probe_high_risk_paths(module):
@@ -1972,7 +1983,7 @@ MUTATIONS = [
     (SAFETY_CHECKS, 'if data.get("permissions") != {"contents": "read"}:', 'if False:', probe_permissions),
     (SAFETY_CHECKS, 'if not PINNED.match(uses):', 'if False:', probe_pinned),
     (SAFETY_CHECKS, 'elif set(on) != ALLOWED_TRIGGERS[name]:', 'elif False:', probe_triggers),
-    (SAFETY_CHECKS, 'if push.get("branches") != ["main"] or push.get("paths") != REHEARSAL_PATHS:', 'if False:', probe_rehearsal),
+    (SAFETY_CHECKS, 'if on.get("workflow_dispatch") != REHEARSAL_DISPATCH:', 'if False:', probe_rehearsal),
     (SAFETY_CHECKS, 'if "pull_request" in on:', 'if False:', probe_high_risk_paths),
     (SAFETY_CHECKS, 'if pull != {"branches": ["main", "integration/**"]}:', 'if False:', probe_every_pr),
     (SAFETY_CHECKS, '.get("persist-credentials") is not False:', '.get("persist-credentials") is None and False:', probe_persist),
@@ -2271,8 +2282,25 @@ class ImpactTests(unittest.TestCase):
                 linked.unlink()
 
                 # Reconstruct the last historical insertion as a single-row fixture.
+                # The guard admits one push run only, so runs dispatched after the
+                # newest push run are left out of this isolated copy.
                 full = json.loads(current[snapshot])
                 rows = full["workflows"][hook["REHEARSAL"]]
+                later = set()
+                while rows[0]["event"] != "push":
+                    row = rows.pop(0)
+                    later |= {f'{row["id"]}-attempt-{n}.json' for n in range(1, row["attempt"] + 1)}
+                if later:
+                    for name in later:
+                        (ledger / name).unlink()
+                    manifest = [v for v in manifest if v.split("=")[0] not in later]
+                    tool = runpy.run_path(str(root / validator))
+                    entries = {}
+                    for path in ledger.glob("*-attempt-*.json"):
+                        entry = json.loads(path.read_bytes())
+                        entries[entry["run"]["id"], entry["run"]["attempt"]] = entry
+                    current[snapshot] = hook["serialize_snapshot"](full)
+                    current[index] = tool["render_index"](entries, full, tool["reconcile"](full, entries)).encode()
                 latest = rows.pop(0)
                 stamp = "2026-11-22T00:00:00Z"
                 full["retrieved_at"] = stamp

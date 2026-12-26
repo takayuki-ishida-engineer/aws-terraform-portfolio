@@ -7,12 +7,9 @@ The original plan also named an end-to-end apply and destroy. That was not
 demonstrated and stays NOT_TESTED. **Step 2 is closed** with accepted, explicitly
 limited evidence ([closure](#closure-owner-decision-2026-11-24)).
 
-Automatic runs on `main` stay within the limited standing authorization of the
-controlling MASTER_POLICY §13.2 (first set in v14.4 §13.2); the closure does not
-disable it. Only the reviewed
-scenarios in `all` of an Owner merge-approved pull request. Every other run (manual
-dispatch, local or cloud run, unapproved scenario) needs the Owner's approval each
-time ([AGENTS.md](../AGENTS.md#emulator-verification-workflow-and-evidence)).
+The automatic runs on `main` that the records below mention have ended. The workflow
+starts only on the Owner's dispatch, and every run needs the Owner's approval
+([AGENTS.md](../AGENTS.md#emulator-verification-workflow-and-evidence)).
 The harness and its controls are described in
 [`scripts/emulator-rehearsal`](../scripts/emulator-rehearsal/README.md).
 
@@ -39,8 +36,9 @@ evidence:
 | Step 2 full end-to-end apply and destroy | NOT_TESTED |
 
 No additional Emulator demonstration runs before the Codex handover (OD-12). The
-fourteen isolation controls, the evidence ledger, the limited standing authorization
-and independent cleanup stay in force. The closure does not disable the existing
+fourteen isolation controls, the evidence ledger and independent cleanup stay in
+force. The limited standing authorization of that time has since been closed. The
+closure does not disable the existing
 Emulator workflows and changes no run, attempt or ledger entry. A future scenario or
 root needs its own Owner approval. The closure is not a resource-wide Emulator
 result, Live evidence or CORE PORTFOLIO COMPLETE.
@@ -50,7 +48,7 @@ result, Live evidence or CORE PORTFOLIO COMPLETE.
 | Where | What it shows |
 | --- | --- |
 | [`aws-emulator-rehearsal.yml`](../.github/workflows/aws-emulator-rehearsal.yml) | The exact steps every formal run executes: the run gate (main, the Owner, a public repository), verified downloads, an isolated `--network none` container, strict host cleanup and the job summary |
-| [Workflow runs](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/workflows/aws-emulator-rehearsal.yml) and the README badge | Every formal run's log, with every gate row, and its job summary. GitHub deletes logs, job summaries and run records after its retention period: at most 90 days on a public repository, with the actual setting confirmed by the Owner. The badge shows only the latest automatic run. Neither the badge, a run URL nor a job summary is permanent evidence |
+| [Workflow runs](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/workflows/aws-emulator-rehearsal.yml) | Every formal run's log, with every gate row, and its job summary. GitHub deletes logs, job summaries and run records after its retention period: at most 90 days on a public repository, with the actual setting confirmed by the Owner. Neither a run URL nor a job summary is permanent evidence |
 | [Evidence ledger](evidence/emulator-runs/index.md) (MASTER_POLICY §13.4) | Every formal run of this workflow and of the representative workflow has a sanitized entry per Run ID and Attempt, whether it passed, failed or stopped early. Each entry records the SHA, versions, roots and resource addresses, the 14 controls, per-operation results, independent API checks, cleanup, failure cause, untested scope and residual risk. The index compares the ledger with `actions-runs.json`, a static snapshot of the Actions run list committed with the entries. That comparison is only as current as the snapshot and is not a live GitHub API query. The ledger is a third-party-traceable audit record, not a copy of the full logs. It is maintained with [`harvest.py`](../scripts/emulator-evidence/README.md) through reviewed pull requests |
 | This page | The human-readable narrative: the formal run list, per-root status, emulator gaps, untested items and residual risk. Local container runs are recorded here as LOCAL PRELIMINARY, separately from formal runs |
 

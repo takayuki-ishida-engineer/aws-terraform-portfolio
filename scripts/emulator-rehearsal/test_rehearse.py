@@ -317,11 +317,11 @@ class WorkflowTests(Quiet):
             s['run'] = s['run'].replace(old, new, 1)
 
         cases = [
-            ('push-or-dispatch-only', lambda w: w['on'].update(pull_request={'branches': ['main']})),
-            ('push-or-dispatch-only', lambda w: w['on'].update(pull_request_target={})),
-            ('push-main-exact-paths', lambda w: w['on']['push'].update(branches=['**'])),
-            ('push-main-exact-paths', lambda w: w['on']['push'].pop('paths')),
-            ('push-main-exact-paths', lambda w: w['on']['push']['paths'].append('docs/**')),
+            ('dispatch-only', lambda w: w['on'].update(pull_request={'branches': ['main']})),
+            ('dispatch-only', lambda w: w['on'].update(pull_request_target={})),
+            ('dispatch-only', lambda w: w['on'].update(push={'branches': ['main']})),
+            ('dispatch-only', lambda w: w['on'].update(push={'branches': ['main'], 'paths': ['infra/**']})),
+            ('dispatch-only', lambda w: w['on'].update(schedule=[{'cron': '0 0 * * 0'}])),
             ('permissions-concurrency', lambda w: w.update(permissions={'contents': 'write'})),
             ('permissions-concurrency', lambda w: w['concurrency'].update({'cancel-in-progress': 'true'})),
             ('standard-free-runner', lambda w: w['jobs']['rehearsal'].update({'runs-on': 'ubuntu-latest-8-cores'})),
@@ -336,13 +336,17 @@ class WorkflowTests(Quiet):
             ('checkout-no-auth-lfs', lambda w: checkout(w, 'abi > minimum', 'abi >= minimum')),
             ('checkout-no-auth-lfs', lambda w: checkout(w, 'ldd "$helper"', 'true')),
             ('checkout-no-auth-lfs', lambda w: checkout(w, 'http.followRedirects=false', 'http.followRedirects=true')),
-            ('checkout-no-auth-lfs', lambda w: checkout(w, 'push|workflow_dispatch)', '*)')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'workflow_dispatch)', 'push|workflow_dispatch)')),
+            ('checkout-no-auth-lfs', lambda w: checkout(w, 'workflow_dispatch)', '*)')),
             ('checkout-no-auth-lfs', lambda w: checkout(w, 'refs/ci/event)', 'HEAD)')),
             ('checkout-no-auth-lfs', lambda w: checkout(w, '--no-recurse-submodules', '--recurse-submodules')),
             ('pinned-approved-checkout-only', lambda w: steps(w)[1].update(uses='actions/checkout@v4')),
             ('no-external-writes-or-host-network', lambda w: steps(w)[4].update(run=steps(w)[4]['run'] + '\n# actions/upload-artifact')),
             ('run-gate-e[\'ACTOR\']==e[\'OWNER\']', lambda w: steps(w)[0].update(
                 run=steps(w)[0]['run'].replace("e['ACTOR']==e['OWNER']", 'True'))),
+            ('run-gate-e[\'GITHUB_EVENT_NAME\']==\'workflow_dispatch\'', lambda w: steps(w)[0].update(
+                run=steps(w)[0]['run'].replace("e['GITHUB_EVENT_NAME']=='workflow_dispatch'",
+                                               "e['GITHUB_EVENT_NAME'] in ('push','workflow_dispatch')"))),
             ('run-gate-e[\'GITHUB_RUN_ATTEMPT\']==\'1\'', lambda w: steps(w)[0].update(
                 run=steps(w)[0]['run'].replace("e['GITHUB_RUN_ATTEMPT']=='1'", 'True'))),
             ('run-gate-e[\'VISIBILITY\']==\'public\'', lambda w: steps(w)[0].update(
@@ -365,18 +369,18 @@ class WorkflowTests(Quiet):
                 self.rejects(label, workflow_contract.workflow_gate, w)
 
 
-GITHUB = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_REF': 'refs/heads/main', 'GITHUB_REPOSITORY': 'owner/repo',
+GITHUB = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_REF': 'refs/heads/main',
+          'GITHUB_REPOSITORY': 'owner/repo',
           'GITHUB_WORKFLOW_REF': 'owner/repo/.github/workflows/aws-emulator-rehearsal.yml@refs/heads/main'}
 
 
 class ContextTests(Quiet):
     def test_allowed_contexts(self):
         self.assertEqual(step2_prepare.execution_context(GITHUB), 'github-actions')
-        self.assertEqual(step2_prepare.execution_context(dict(GITHUB, GITHUB_EVENT_NAME='workflow_dispatch')), 'github-actions')
         self.assertEqual(step2_prepare.execution_context({}), 'local')
 
     def test_refused_contexts(self):
-        for change in [{'GITHUB_EVENT_NAME': 'pull_request'}, {'GITHUB_EVENT_NAME': 'schedule'},
+        for change in [{'GITHUB_EVENT_NAME': 'push'}, {'GITHUB_EVENT_NAME': 'pull_request'}, {'GITHUB_EVENT_NAME': 'schedule'},
                        {'GITHUB_REF': 'refs/heads/feature'}, {'GITHUB_REF': 'refs/pull/1/merge'},
                        {'GITHUB_WORKFLOW_REF': 'owner/repo/.github/workflows/terraform-offline-ci.yml@refs/heads/main'},
                        {'GITHUB_WORKFLOW_REF': 'owner/repo/.github/workflows/aws-emulator-rehearsal.yml@refs/heads/feature'},
@@ -401,7 +405,8 @@ class ContextTests(Quiet):
 
 def root_record(**override):
     base = {'description': 'network root', 'resources': 16, 'status': 'PASS',
-            'operations': dict.fromkeys(summarize.REQUIRED_OPERATIONS, 'PASS'), 'controls': {}, 'resource_cleanup': 'PASS',
+            'operations': dict.fromkeys(summarize.REQUIRED_OPERATIONS, 'PASS'),
+            'controls': {'9': 'PASS', '10': 'PASS', '11': 'PASS', '12': 'PASS', '13': 'PASS'}, 'resource_cleanup': 'PASS',
             'unsupported_apis': [], 'failure': None}
     base.update(override)
     return base
@@ -411,7 +416,8 @@ def record(roots=None, **override):
     base = {'run_id': '123-1', 'tested_sha': 'a' * 40, 'harness_sha256': 'b' * 64, 'scenario': 'all supported roots: network, api',
             'scenario_id': 'all',
             'versions': {'emulator': '1.0.385', 'terraform': '1.17.0', 'awscli': '2.35.0', 'provider': '6.72.0'},
-            'execution': {'kind': 'github-actions', 'repository': 'owner/repo', 'run_id': '123', 'run_attempt': '1', 'event': 'push',
+            'execution': {'kind': 'github-actions', 'repository': 'owner/repo', 'run_id': '123', 'run_attempt': '1',
+                          'event': 'workflow_dispatch',
                           'run_url': 'https://github.com/owner/repo/actions/runs/123',
                           'workflow_ref': 'owner/repo/.github/workflows/aws-emulator-rehearsal.yml@refs/heads/main',
                           'runner': 'ubuntu-24.04 (GitHub-hosted)'},
@@ -427,7 +433,7 @@ def record(roots=None, **override):
 
 
 SUMMARY_ENV = dict(GITHUB, GITHUB_RUN_ID='123', GITHUB_RUN_ATTEMPT='1', TARGET_SHA='a' * 40,
-                   EXECUTION_STATUS='success', CONSENT_ACCEPTED='true')
+                   EXECUTION_STATUS='success', CONSENT_ACCEPTED='true', SCENARIO='all')
 
 
 def report(rows):
@@ -462,11 +468,18 @@ class SummaryTests(Quiet):
         self.assertIn('**Result: PASS**', text)
         self.assertIn('https://github.com/owner/repo/actions/runs/123', text)
         self.assertIn('aws-emulator-rehearsal.yml@refs/heads/main', text)
-        self.assertIn('automatic on push to main', text)
+        self.assertIn('manual dispatch by the Owner', text)
         self.assertIn('Owner decision 2026-11-20', text)
         self.assertEqual(sum(1 for line in text.splitlines() if re.fullmatch(r'\| \d+ \| .+ \| PASS \|', line)), 14)
         self.assertIn('| teardown | n/a | PASS |', text)
         self.assertIn('tfstate: S3 Control gap', text)
+        self.assertEqual(summarize.SCOPES, {'all': set(rehearse.ALL), **{name: {name} for name in rehearse.SCENARIOS}})
+        self.assertEqual(summarize.TEARDOWN_ROOTS, {n for n, spec in rehearse.SCENARIOS.items() if 'teardown' in spec})
+        self.assertEqual(summarize.REQUIRED_OPERATIONS, rehearse.OPERATIONS)
+        for name in rehearse.SCENARIOS:
+            with self.subTest(scenario=name):
+                rows = self.good(roots={name: record()['roots'].get(name, root_record())}, scenario_id=name, known_gaps={})
+                self.assertEqual(self.run_summary(rows, dict(SUMMARY_ENV, SCENARIO=name))[0], 0)
 
     def test_incomplete_or_missing_evidence_fails(self):
         def roots(**over):
@@ -488,6 +501,18 @@ class SummaryTests(Quiet):
             ('run identity mismatch', self.good(run_id='999-1')),
             ('run identity mismatch', self.good(tested_sha='c' * 40)),
             ('failure recorded', self.good(failure={'operation': 'setup', 'label': 'x', 'api': None})),
+            ('summary gate failed', [dict(r, status='FAIL') if r['gate'] == 'summary-record' else r for r in self.good()]),
+            ('host cleanup duplicated', self.good() + [{'gate': 'host-cleanup', 'status': 'PASS'}]),
+            ('scenario roots mismatch', self.good(roots={'network': root_record()})),
+            ('scenario roots mismatch', self.good(roots=dict(record()['roots'], tfstate=root_record()))),
+            ('scenario roots mismatch', self.good(scenario_id='network')),
+            ('run identity mismatch', self.good(execution=dict(record()['execution'], run_attempt='2'))),
+            ('run identity mismatch', self.good(execution=dict(record()['execution'], repository='another/repo'))),
+            ('run identity mismatch', self.good(execution=dict(record()['execution'], event='push'))),
+            ('root api operation set mismatch', self.good(roots=dict(record()['roots'], api=root_record()))),
+            ('root network controls incomplete', self.good(roots=dict(record()['roots'], network=root_record(controls={})))),
+            ('root network failure recorded', self.good(roots=dict(record()['roots'], network=root_record(
+                failure={'operation': 'plan', 'label': 'x', 'api': None})))),
         ]
         for problem, rows in cases:
             with self.subTest(problem=problem):
@@ -495,6 +520,19 @@ class SummaryTests(Quiet):
                 self.assertEqual(code, 1)
                 self.assertNotIn('**Result: PASS**', text)
                 self.assertIn(problem, text)
+        for scenario in ('', 'unknown', 'network'):
+            code, text = self.run_summary(self.good(), dict(SUMMARY_ENV, SCENARIO=scenario))
+            self.assertEqual(code, 1)
+            self.assertIn('scenario roots mismatch', text)
+        code, text = self.run_summary(self.good(), dict(SUMMARY_ENV, GITHUB_ACTIONS='false'))
+        self.assertEqual(code, 1)
+        self.assertIn('execution context mismatch', text)
+        # Two failed roots still give the full list of problems and the tables.
+        broken = root_record(status='FAIL', operations={}, controls={}, resource_cleanup='NOT_TESTED', failure={'operation': 'plan'})
+        code, text = self.run_summary(self.good(roots={'network': broken, 'api': broken}))
+        self.assertEqual(code, 1)
+        self.assertIn('**Result: INCOMPLETE** (', text)
+        self.assertIn('root api resource cleanup NOT_TESTED; root network operation set mismatch', text)
         code, text = self.run_summary(self.good(), dict(SUMMARY_ENV, EXECUTION_STATUS='failure'))
         self.assertEqual(code, 1)
         code, text = self.run_summary(self.good(), dict(SUMMARY_ENV, CONSENT_ACCEPTED=''))
@@ -503,9 +541,15 @@ class SummaryTests(Quiet):
         self.assertEqual(code, 1)
 
     def test_unsafe_text_blocks(self):
-        code, text = self.run_summary(self.good(scenario='<script>'))
-        self.assertEqual(code, 1)
-        self.assertIn('**Result: BLOCKED**', text)
+        for rows in (self.good(scenario='<script>'), self.good(roots=['network', 'api'])):
+            code, text = self.run_summary(rows)
+            self.assertEqual(code, 1)
+            self.assertIn('**Result: BLOCKED**', text)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'rows.jsonl'
+            path.write_text('{"gate":"summary-record","status":"PASS","record":{"scenario_id":"all","scenario_id":"api"}}\n')
+            with self.assertRaisesRegex(summarize.Invalid, '^duplicate-json-key$'):
+                summarize.load(path)
 
 
 if __name__ == '__main__':

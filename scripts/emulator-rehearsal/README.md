@@ -5,13 +5,14 @@ Rehearses a real DEV root in the official AWS Emulator under all fourteen
 Step 2 of the [step plan](../../docs/deployment-configuration.md#8-step-plan);
 recorded runs are in [Step 2 emulator rehearsals](../../docs/step2-emulator-rehearsals.md).
 
-Nothing here touches real AWS, an operational root or its State. Since the Owner
-decision of 2026-11-20 the GitHub Actions workflow runs automatically on merged
-`main`; local runs still need the Owner's authorization.
+Nothing here touches real AWS, an operational root or its State. The GitHub Actions
+workflow runs only when the Owner dispatches it on `main`. Every run, there or
+local, needs the Owner's own approval. The automatic runs on merged `main` that
+began with the Owner decision of 2026-11-20 have ended.
 
 ## Scenarios
 
-One run rehearses every root in `all` (the default, and what automatic runs use),
+One run rehearses every root in `all` (the default),
 one after another in the same emulator. Each root goes through its own plan,
 create, independent API checks, refresh, tag-only update, no-op plan, destroy,
 absence and baseline checks, with recovery if it fails, before the next root
@@ -38,7 +39,7 @@ only the provider's reviewed tag transition as drift.
 
 | Mode | Use | Evidence |
 | --- | --- | --- |
-| **GitHub Actions** ([`aws-emulator-rehearsal.yml`](../../.github/workflows/aws-emulator-rehearsal.yml)): automatic on a push to `main` that changes the trigger paths (limited standing authorization, v14.4 §13.2), or dispatched by the Owner with the Owner's own approval each time | Formal runs | Each run's log (gate rows) and job summary stay on GitHub for its retention period, at most 90 days. Every formal run, whatever its result, is registered per run and attempt in the [evidence ledger](../../docs/evidence/emulator-runs/index.md) through a reviewed pull request, using [`harvest.py`](../emulator-evidence/README.md). The README badge is not evidence |
+| **GitHub Actions** ([`aws-emulator-rehearsal.yml`](../../.github/workflows/aws-emulator-rehearsal.yml)): dispatched by the Owner on `main`, with the Owner's own approval each time | Formal runs | Each run's log (gate rows) and job summary stay on GitHub for its retention period, at most 90 days. Every formal run, whatever its result, is registered per run and attempt in the [evidence ledger](../../docs/evidence/emulator-runs/index.md) through a reviewed pull request, using [`harvest.py`](../emulator-evidence/README.md). The README badge is not evidence |
 | Local (`launch.sh`) | LOCAL PRELIMINARY or diagnostic runs, with the Owner's approval each time | Only the narrative in `docs/step2-emulator-rehearsals.md`; never a formal run or a ledger entry |
 
 Every push and pull request runs `test_rehearse.py` offline in the
@@ -49,12 +50,12 @@ emulator.
 
 | File | Role |
 | --- | --- |
-| `prepare.py` | Host step with network. Runs only locally or in the rehearsal workflow on `main` (push or the Owner's dispatch); in Actions it first checks the run (main, the Owner, public visibility, first attempt, checked-out SHA), a standard runner with enough CPU, memory and disk, and a local Docker daemon. It then: downloads the artifacts pinned in [`versions.json`](../emulator-verification/versions.json); checks SHA-256 and the publisher GPG fingerprints with the repository's own verifier; extracts them into `STEP2_BASE` (no system install); builds the locked AWS provider mirror; records the public STS and EC2 probe addresses. With `--docker-context` it also assembles the image context and hashes every file in it |
+| `prepare.py` | Host step with network. Runs only locally or in the rehearsal workflow on `main` (the Owner's dispatch); in Actions it first checks the run (main, the Owner, public visibility, first attempt, checked-out SHA), a standard runner with enough CPU, memory and disk, and a local Docker daemon. It then: downloads the artifacts pinned in [`versions.json`](../emulator-verification/versions.json); checks SHA-256 and the publisher GPG fingerprints with the repository's own verifier; extracts them into `STEP2_BASE` (no system install); builds the locked AWS provider mirror; records the public STS and EC2 probe addresses. With `--docker-context` it also assembles the image context and hashes every file in it |
 | `Dockerfile` | Temporary local image on the same digest-pinned Ubuntu as the representative workflow. It checks the context hashes, installs the tools under `/opt/step2-tools` and runs `rehearse.py` as uid 1000. Never pushed |
 | `launch.sh` | Local mode. Stages the tools and the network root and `vpc` module from `TESTED_SHA` (`git archive`). Starts `rehearse.py` in a fresh network and mount namespace on a private tmpfs, as uid 1000 with no capabilities and `no_new_privs`. Refused in CI |
 | `rehearse.py` | The run inside the isolated environment: isolation, startup, authentication, the disposable root, the lifecycle, independent API checks, recovery and cleanup. stdout carries only non-secret gate rows, ending with a `summary-record` row |
-| `summarize.py` | Turns the gate rows into the job summary: the CI run link, tested SHA, versions, the 14 controls, the lifecycle operations and the cleanup receipts. Exits non-zero unless everything is PASS |
-| `workflow_contract.py` | Static contract of the workflow (push to `main` on exact paths or the Owner's dispatch only, read-only token, standard runner, run gate before checkout, pinned credential-free checkout, no secrets, artifacts, caches or pushes, exact container isolation flags) |
+| `summarize.py` | Turns the gate rows into the job summary: the CI run link, tested SHA, versions, the 14 controls, the lifecycle operations and the cleanup receipts. Exits non-zero unless everything is PASS and the roots, operations and controls are exactly those of the scenario |
+| `workflow_contract.py` | Static contract of the workflow (the Owner's dispatch only, read-only token, standard runner, run gate before checkout, pinned credential-free checkout, no secrets, artifacts, caches or pushes, exact container isolation flags) |
 | `test_rehearse.py` | Offline negative and mutation tests of the plan, refresh, context, summary and workflow gates |
 
 ## Controls
@@ -78,14 +79,13 @@ emulator.
 
 ## Formal runs in GitHub Actions
 
-Automatic runs need no action: merging a change to `infra/` or the rehearsal code
-into `main` starts one (Owner decision 2026-11-20, no per-run billing attestation).
-The run gate still requires `main`, the Owner as actor, a public repository, the
-first attempt, a standard runner with enough capacity and a local Docker daemon.
-
-The Owner can also start a run manually: Actions → **AWS Emulator Step 2
+Merging starts no run. The Owner starts one: Actions → **AWS Emulator Step 2
 rehearsal** → Run workflow on `main`, choosing `scenario` `all` or one root. The
 known-gap scenarios (`network-full`, `tfstate`) stop where the gap is and recover.
+[AGENTS.md](../../AGENTS.md#emulator-verification-workflow-and-evidence) says when a
+pull request needs a run. The run gate requires `main`, the Owner as actor, a public
+repository, the first attempt, a standard runner with enough capacity and a local
+Docker daemon.
 
 Read the job summary. Then register the run in the
 [evidence ledger](../../docs/evidence/emulator-runs/index.md) with

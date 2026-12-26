@@ -1,12 +1,11 @@
 """Static contract of the Step 2 rehearsal workflow.
 
-Mirrors scripts/emulator-verification/contracts.py where it applies: push to main
-on exact paths or the Owner's manual dispatch only (Owner decision 2026-11-20, no
-per-run billing attestation), read-only token, one standard free runner, a run
-gate (main, the Owner, a public repository, attempt 1) before a pinned
-credential-free checkout, no secrets/artifacts/caches/registry writes, and an
-isolated container with exact flags and tmpfs bounds. Also used on unsafe
-mutations in test_rehearse.py.
+Mirrors scripts/emulator-verification/contracts.py where it applies: the Owner's
+manual dispatch only (no per-run billing attestation), read-only token, one
+standard free runner, a run gate (main, the Owner, a public repository, attempt 1)
+before a pinned credential-free checkout, no secrets/artifacts/caches/registry
+writes, and an isolated container with exact flags and tmpfs bounds. Also used on
+unsafe mutations in test_rehearse.py.
 """
 from hashlib import sha256
 import re
@@ -14,11 +13,7 @@ import shlex
 
 from gates import require
 
-PUBLIC_GIT_SHA256 = '1f6634f25fc3d9beb4f51eae669dfa61748db12443ad7c7323dcf05dfea637c7'
-PATHS = ['infra/**', 'scripts/emulator-rehearsal/**', 'scripts/emulator-verification/gates.py',
-         'scripts/emulator-verification/runtime_contracts.py', 'scripts/emulator-verification/prepare.py',
-         'scripts/emulator-verification/versions.json', 'scripts/emulator-verification/awscli-publisher.asc',
-         '.github/workflows/aws-emulator-rehearsal.yml']
+PUBLIC_GIT_SHA256 = 'ce98551a892d2a626b8fb5300df78a08b3b2adef0d236a97a0498ca8f04ae7c9'
 JOB_ENV = {'ACTOR': '${{ github.actor }}', 'TRIGGERING_ACTOR': '${{ github.triggering_actor }}',
            'OWNER': '${{ github.repository_owner }}', 'VISIBILITY': '${{ github.event.repository.visibility }}',
            'TARGET_SHA': '${{ github.sha }}', 'SCENARIO': "${{ inputs.scenario || 'all' }}"}
@@ -29,8 +24,7 @@ TMPFS = sorted(['/opt/step2-work:rw,exec,nosuid,nodev,size=3g,uid=1000,gid=1000,
 
 
 def workflow_gate(w):
-    require(set(w['on']) == {'push', 'workflow_dispatch'}, 'push-or-dispatch-only')
-    require(w['on']['push'] == {'branches': ['main'], 'paths': PATHS}, 'push-main-exact-paths')
+    require(set(w['on']) == {'workflow_dispatch'}, 'dispatch-only')
     require(w['permissions'] == {'contents': 'read'}
             and w['concurrency'] == {'group': 'aws-emulator-rehearsal', 'cancel-in-progress': 'false'}, 'permissions-concurrency')
     require(set(w['jobs']) == {'rehearsal'}, 'one-standard-job')
@@ -58,7 +52,7 @@ def workflow_gate(w):
             'no-external-writes-or-host-network')
     for token in ["e['ACTOR']==e['OWNER']", "e['TRIGGERING_ACTOR']==e['OWNER']", "e['GITHUB_REF']=='refs/heads/main'",
                   "e['TARGET_SHA']==e['GITHUB_SHA']", "e['GITHUB_RUN_ATTEMPT']=='1'", "e['VISIBILITY']=='public'",
-                  "e['GITHUB_EVENT_NAME'] in ('push','workflow_dispatch')", "e['SCENARIO'] in ('all','network','network-full','tfstate','api')"]:
+                  "e['GITHUB_EVENT_NAME']=='workflow_dispatch'", "e['SCENARIO'] in ('all','network','network-full','tfstate','api')"]:
         require(token in steps[0]['run'], 'run-gate-' + token)
     run = steps[3]['run']
     require(steps[3].get('id') == 'execution', 'execution-step')

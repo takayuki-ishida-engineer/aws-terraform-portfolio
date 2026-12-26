@@ -165,19 +165,18 @@ Verify public GitHub Free, standard hosted ubuntu-24.04, capacity and $0 Budgets
 Git LFS, AI Credits) before each run. Unknowns block. Owner reports cannot prove Billing. No artifacts, persistent
 cache, registry push, LFS or Packages. Preserve checks and protection. Docker isolation needs proof. No docs replay.
 
-**HOLD: limited standing authorization (Owner decision 2026-11-20, PR #74).** Its current effect awaits Owner
-confirmation against the controlling policy; until then it is retained unchanged and not invoked, and no Push or merge
-may trigger it outside an authorized verification phase. Original terms: `.github/workflows/aws-emulator-rehearsal.yml`
-may run without per-run approval on a push to `main` changing its exact trigger paths (`infra/**`,
-`scripts/emulator-rehearsal/**`, the named shared `scripts/emulator-verification` inputs, the workflow), only for the
-independently reviewed scenarios in `all`, in a PR whose exact HEAD the Owner approved for Squash Merge. `all` is the
-selected set, not every DEV root or resource; merge approval waives no control or gate. A new path, trigger, root or
-scenario needs its own PR with workflow contract and offline tests, independent review and Owner merge approval. Every
-other run (manual dispatch, local or cloud runs, `aws-emulator-verification.yml` with per-run attestation, unapproved
-scenarios, extra API trials) needs separate Owner approval. Real AWS is never covered. The Step 2 closure was recorded
-as not disabling it. Billing basis: the Owner's
-standing configuration (public repository, GitHub Free, standard runners, $0 Budgets with usage blocking),
-Owner-reported, not a run-time audit; if a premise fails or is uncertain, the Owner stops automatic runs. At run time it
+**Rehearsal: the Owner's dispatch only.** The limited standing authorization (Owner decision 2026-11-20, PR #74) is
+closed and grants nothing. `.github/workflows/aws-emulator-rehearsal.yml` has no push trigger: only the Owner starts it,
+on `main`, after approving that run with its scenario, reason and exact SHA. Assess every PR against three needs and
+record the answer with its reason, also when no run is needed: the related functionality is complete; the change
+materially affects function, safety, verification assurance or the trust in results; a scheduled full verification is
+due. A changed path alone requires no run. Combine runs under the same conditions. The evidence registration route must
+be ready before a run. `all` is the selected set, not every DEV root or resource. A new trigger, root or scenario needs
+its own PR with workflow contract and offline tests, independent review and Owner merge approval. Local or cloud runs,
+`aws-emulator-verification.yml` with per-run attestation, unapproved scenarios and extra API trials also need separate
+Owner approval. Real AWS is never covered. Billing basis: the Owner's standing configuration (public repository, GitHub
+Free, standard runners, $0 Budgets with usage blocking), Owner-reported, not a run-time audit; if a premise fails or is
+uncertain, the Owner starts no run. At run time the workflow
 fails closed before any resource operation unless `main` is at the exact SHA with the Owner as actor and triggering
 actor, the repository is public, it is attempt 1, a standard `ubuntu-24.04` runner has capacity and a local Docker
 daemon, packages and CA are verified, the namespace is isolated and real-AWS unreachability is proven. PASS needs
@@ -195,8 +194,27 @@ required checks never gain an Emulator lifecycle.
   Reject unknown fields, oversize, newline/control characters, sensitive or personal data, State, plan, tokens,
   private keys and root/account mismatches. Keep negative, mutation, tamper and harvest checks in Offline Contracts.
   No raw logs. Neither tests nor harvesting trigger rehearsal.
+- For ledger registration only, the preflight classification of a hypothetical manual Edit must return
+  `deny` for both `docs/evidence/emulator-runs/actions-runs.json` and `docs/evidence/emulator-runs/index.md`,
+  and `ask` for each new entry in the approved set. Only those two expected denials are accepted despite
+  the general stop-on-denial rule. They grant no write access. Any other denial, any unexpected result,
+  or any refusal of an actual action (including generation) stops the operation. Never hand-edit or
+  substitute another method. Use only the authorized generation procedure below.
+- For any unexpected attempt or run, stop and preserve the evidence privately. A new Owner decision must identify
+  the complete outstanding scope before recovery. It does not authorize the event or override separate registration.
+- Register a run only by the [harvester procedure](scripts/emulator-evidence/README.md#registering-a-run), as the
+  Writer named in the decision: `ledger_run_list.py` writes the entry and actions-runs.json from saved API answers,
+  `harvest.py index` writes the index, first in a copy outside the repository. The reviewer fetches the answers again and
+  must get the same bytes. Nobody edits the two generated files by hand: the Guard keeps refusing that, and its one
+  exception (2026-12-21) is spent. PR Safety accepts only new entries and exactly the generated bytes. Preserve every
+  original entry byte for byte. For a later attempt, only the latest snapshot fields allowed by the ledger contract may change. Start no run before this route, its Writer and its permissions are settled, and never repeat a run to
+  replace a result.
 - Reconcile actions-runs.json as of its snapshot for missing runs/attempts, duplicates and fetch errors.
-  Each entry needs its own reviewed PR, required CI and Owner merge before next main change or within 7 days,
+  Use one separately reviewed PR per run ID. Include every outstanding attempt of that run in order, keeping
+  existing entries unchanged. Review each entry and both generated files. Never combine distinct runs under
+  this rule. If full reconciliation prevents separate registration, preserve all evidence and stop for a new review.
+  Past approvals do not apply. Do not schedule another execution to use this recovery procedure.
+  Required CI and Owner merge must finish before the next main change or within seven days of the earliest run,
   whichever comes first. Late or unrecoverable means EVIDENCE_GAP. Append corrections with reasons and history.
   Never edit evidence. Workflows never push or open PRs. Confirm retention with Owner (max 90 days).
   Badges, links and summaries are transient. Local containers give LOCAL PRELIMINARY evidence only.
@@ -266,9 +284,9 @@ Decreases need approved_reductions and high-risk review.
 - `main` is protected with `PR Safety CI` as required check; a past confirmation is not a current guarantee, so read
   protection back before relying on it. Full CI is not a required check but stays mandatory where required here. Only
   the Owner changes Branch Protection; never use admin bypass, force merge or disabled protection.
-- Changing the map, the generator or a workflow is a high-risk CI change needing Full CI. Emulator trigger paths, the
-  fourteen controls, the evidence ledger, Offline Contracts, credential-free CI, SHA-pinned least-privilege Actions,
-  non-cancelling runs and $0 cost stay unchanged.
+- Changing the map, the generator or a workflow is a high-risk CI change needing Full CI. The dispatch-only Emulator
+  trigger, the fourteen controls, the evidence ledger, Offline Contracts, credential-free CI, SHA-pinned least-privilege
+  Actions, non-cancelling runs and $0 cost stay unchanged.
 
 ### CI-PERF-01 adopted runtime contract
 <a id="ci-perf-01-full-ci-performance-master_policy-1251"></a>

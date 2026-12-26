@@ -1,8 +1,8 @@
 """Step 2 host preparation (network on, never starts the emulator).
 
 Allowed in two contexts only: an operator's local run, or the
-``aws-emulator-rehearsal.yml`` workflow on main (a push to main or the Owner's
-manual dispatch). Any other CI is refused. In Actions it first checks the run
+``aws-emulator-rehearsal.yml`` workflow on main (the Owner's manual dispatch).
+Any other event or CI is refused. In Actions it first checks the run
 (main, the Owner, a public repository, the checked-out SHA), a standard
 GitHub-hosted runner with enough CPU, memory and disk, and a local Docker daemon.
 Per the Owner decision of 2026-11-20 there is no per-run billing attestation; the
@@ -40,10 +40,10 @@ def gate(name, status='PASS', **extra):
 
 
 def execution_context(env):
-    """'github-actions' only for the rehearsal workflow on main (push or dispatch), else 'local' or None."""
+    """'github-actions' only for the dispatched rehearsal workflow on main, else 'local' or None."""
     if env.get('GITHUB_ACTIONS') == 'true':
         expected = env.get('GITHUB_REPOSITORY', '') + '/' + WORKFLOW + '@refs/heads/main'
-        if (env.get('GITHUB_EVENT_NAME') in ('push', 'workflow_dispatch') and env.get('GITHUB_REF') == 'refs/heads/main'
+        if (env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and env.get('GITHUB_REF') == 'refs/heads/main'
                 and env.get('GITHUB_REPOSITORY') and env.get('GITHUB_WORKFLOW_REF') == expected):
             return 'github-actions'
         return None

@@ -549,8 +549,7 @@ on it.
   dispatch) and cannot see a security effect expressed without any listed keyword.
 - The pull request binding uses the unauthenticated public API; when it is rate-limited
   the binding is NOT_VERIFIED_BY_WORKFLOW and depends on the manual GitHub check.
-- `infra/README.md` still describes the old Full CI triggers. It was not edited here,
-  because any `infra/**` change starts the Emulator rehearsal on merge.
+- `infra/README.md` still describes the old Full CI triggers.
 
 ## Registered Integration Full route
 
