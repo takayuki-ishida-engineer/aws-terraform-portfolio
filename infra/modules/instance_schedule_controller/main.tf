@@ -103,7 +103,8 @@ resource "aws_scheduler_schedule_group" "this" {
 }
 
 resource "aws_iam_role" "scheduler" {
-  name = "${var.name_prefix}-role-schedule-instance"
+  name                 = "${var.name_prefix}-role-schedule-instance"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -152,7 +153,8 @@ resource "aws_iam_role_policy" "scheduler" {
 # --- Controller -------------------------------------------------------------------
 
 module "controller" {
-  source = "../lambda_workload"
+  source                   = "../lambda_workload"
+  permissions_boundary_arn = var.permissions_boundary_arn
 
   function_name     = "${var.name_prefix}-lambda-schedule-controller"
   description       = "Developer-access instance schedule controller (SQS to EC2 Start/Stop)."
@@ -250,7 +252,8 @@ resource "aws_lambda_event_source_mapping" "commands" {
 # --- Watchdog ---------------------------------------------------------------------
 
 module "watchdog" {
-  source = "../lambda_workload"
+  source                   = "../lambda_workload"
+  permissions_boundary_arn = var.permissions_boundary_arn
 
   function_name     = "${var.name_prefix}-lambda-schedule-watchdog"
   description       = "Developer-access instance schedule watchdog (expected vs actual)."

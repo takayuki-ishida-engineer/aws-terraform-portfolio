@@ -236,6 +236,7 @@ data "aws_iam_policy_document" "permissions" {
 resource "aws_iam_role" "this" {
   count                = length(local.documents) == 0 ? 0 : 1
   name                 = local.role_name
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy   = data.aws_iam_policy_document.trust.json
   max_session_duration = 3600
 

@@ -14,6 +14,7 @@ locals {
 
 resource "aws_iam_role" "this" {
   name                 = local.name.role
+  permissions_boundary = var.permissions_boundary_arn
   description          = "Session Manager access for the developer access host only."
   max_session_duration = 3600
   assume_role_policy = jsonencode({

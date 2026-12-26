@@ -64,8 +64,9 @@ locals {
 }
 
 module "ssm_automation_runbooks" {
-  source   = "../../../../modules/ssm_automation_runbooks"
-  for_each = var.ssm_runbooks == null ? {} : { ops = var.ssm_runbooks }
+  source                   = "../../../../modules/ssm_automation_runbooks"
+  for_each                 = var.ssm_runbooks == null ? {} : { ops = var.ssm_runbooks }
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
 
   expected_scope = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix    = "${var.scope.project}-${var.scope.environment}"

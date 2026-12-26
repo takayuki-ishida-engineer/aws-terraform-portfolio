@@ -1,0 +1,21 @@
+[
+  {"Sid": "RequireTokenAtLaunch", "Effect": "Deny", "Action": "ec2:RunInstances", "Resource": "arn:aws:ec2:*:*:instance/*",
+    "Condition": {"StringNotEquals": {"ec2:MetadataHttpTokens": "required"}}},
+  {"Sid": "RequireShortTokenPath", "Effect": "Deny", "Action": "ec2:RunInstances", "Resource": "arn:aws:ec2:*:*:instance/*",
+    "Condition": {"NumericGreaterThan": {"ec2:MetadataHttpPutResponseHopLimit": "1"}}},
+  {"Sid": "RefuseTokenlessRoleDelivery", "Effect": "Deny", "Action": "*", "Resource": "*",
+    "Condition": {"NumericLessThan": {"ec2:RoleDelivery": "2.0"}}},
+  {"Sid": "KeepAccountDefaults", "Effect": "Deny", "Resource": "*", "Action": [
+    "ec2:CreateVpcBlockPublicAccessExclusion", "ec2:DisableEbsEncryptionByDefault", "ec2:DisableImageBlockPublicAccess",
+    "ec2:DisableSnapshotBlockPublicAccess", "ec2:EnableSerialConsoleAccess", "ec2:ModifyInstanceMetadataDefaults", "ec2:ModifyInstanceMetadataOptions",
+    "ec2:ModifyVpcBlockPublicAccessExclusion", "ec2:ModifyVpcBlockPublicAccessOptions", "ec2:ResetEbsDefaultKmsKeyId",
+    "rds:ModifyDBClusterSnapshotAttribute", "rds:ModifyDBSnapshotAttribute", "s3:PutAccountPublicAccessBlock"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "NoAnonymousFunctionUrl", "Effect": "Deny", "Resource": "*",
+    "Action": ["lambda:AddPermission", "lambda:CreateFunctionUrlConfig", "lambda:UpdateFunctionUrlConfig"],
+    "Condition": {"StringEquals": {"lambda:FunctionUrlAuthType": "NONE"}}},
+  {"Sid": "EncryptedVolumes", "Effect": "Deny", "Action": ["ec2:CreateVolume", "ec2:RunInstances"], "Resource": "arn:aws:ec2:*:*:volume/*",
+    "Condition": {"Bool": {"ec2:Encrypted": "false"}}},
+  {"Sid": "EncryptedDatabases", "Effect": "Deny", "Action": ["rds:CreateDBCluster", "rds:CreateDBInstance"], "Resource": "*",
+    "Condition": {"Bool": {"rds:StorageEncrypted": "false"}}}
+]

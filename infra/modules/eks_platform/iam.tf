@@ -14,9 +14,10 @@ resource "aws_iam_role_policy" "cluster" {
   ], var.cluster_kms_key_arn == null ? [] : [{ Sid = "ExplicitClusterKeyMetadata", Effect = "Allow", Action = ["kms:DescribeKey"], Resource = var.cluster_kms_key_arn }]) })
 }
 resource "aws_iam_role" "nodes" {
-  name               = local.role_name.nodes
-  assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ec2.amazonaws.com" } }] })
-  tags               = merge(var.tags, { Name = local.role_name.nodes, service = "role" })
+  name                 = local.role_name.nodes
+  permissions_boundary = var.node_permissions_boundary_arn
+  assume_role_policy   = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ec2.amazonaws.com" } }] })
+  tags                 = merge(var.tags, { Name = local.role_name.nodes, service = "role" })
 }
 resource "aws_iam_role_policy_attachment" "nodes" {
   for_each   = toset(["AmazonEKSWorkerNodePolicy", "AmazonEC2ContainerRegistryPullOnly"])
@@ -31,7 +32,8 @@ resource "aws_iam_openid_connect_provider" "cluster" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-oidc", service = "oidc" })
 }
 resource "aws_iam_role" "cni" {
-  name = local.role_name.cni
+  name                 = local.role_name.cni
+  permissions_boundary = var.cni_permissions_boundary_arn
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect = "Allow", Action = "sts:AssumeRoleWithWebIdentity", Principal = { Federated = aws_iam_openid_connect_provider.cluster.arn },
     Condition = { StringEquals = {

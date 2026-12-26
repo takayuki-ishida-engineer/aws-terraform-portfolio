@@ -83,3 +83,13 @@ variable "tags" {
     error_message = "tags must not set Name, service or an aws: key and, with Name and service, hold at most 50 entries with 1-128-character keys and values up to 256 characters."
   }
 }
+
+variable "permissions_boundary_arn" {
+  description = "Permissions boundary of the instance role (class workload of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.permissions_boundary_arn))
+    error_message = "permissions_boundary_arn must be a customer managed policy ARN."
+  }
+}

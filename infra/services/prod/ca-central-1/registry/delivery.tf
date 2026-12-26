@@ -109,8 +109,9 @@ locals {
 }
 
 module "delivery" {
-  source   = "../../../../modules/delivery_pipeline"
-  for_each = var.delivery == null ? {} : { this = var.delivery }
+  source                   = "../../../../modules/delivery_pipeline"
+  for_each                 = var.delivery == null ? {} : { this = var.delivery }
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
 
   expected_scope       = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
   name_prefix          = local.name_prefix

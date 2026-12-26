@@ -97,8 +97,9 @@ variable "platform_addon_identities" {
 }
 
 module "platform_addon_identities" {
-  source   = "../../../../modules/platform_addon_identities"
-  for_each = var.platform_addon_identities == null ? {} : { candidate = var.platform_addon_identities }
+  source                   = "../../../../modules/platform_addon_identities"
+  for_each                 = var.platform_addon_identities == null ? {} : { candidate = var.platform_addon_identities }
+  permissions_boundary_arn = try(var.role_boundaries.controller, null)
 
   expected_scope    = local.preimpl_expected_scope
   name_prefix       = local.preimpl_name_prefix

@@ -1,0 +1,9 @@
+[
+  {"Sid": "OwnPrincipalsOnly", "Effect": "Deny", "Principal": "*", "Resource": "*", "Action": ["kms:*", "s3:*", "secretsmanager:*", "sqs:*"],
+    "Condition": {"StringNotEqualsIfExists": {"aws:PrincipalOrgID": "${organization}"}, "BoolIfExists": {"aws:PrincipalIsAWSService": "false"}}},
+  {"Sid": "ServicesActForThisOrganization", "Effect": "Deny", "Principal": "*", "Resource": "*", "Action": ["kms:*", "s3:*", "secretsmanager:*", "sqs:*"],
+    "Condition": {"StringNotEqualsIfExists": {"aws:SourceOrgID": "${organization}"}, "Null": {"aws:SourceAccount": "false"},
+      "Bool": {"aws:PrincipalIsAWSService": "true"}}},
+  {"Sid": "EncryptedTransport", "Effect": "Deny", "Principal": "*", "Resource": "*", "Action": ["kms:*", "s3:*", "secretsmanager:*", "sqs:*", "sts:*"],
+    "Condition": {"BoolIfExists": {"aws:SecureTransport": "false"}}}
+]

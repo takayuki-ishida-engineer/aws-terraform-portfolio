@@ -72,7 +72,8 @@ resource "aws_cloudwatch_log_stream" "backup" {
 # ------------------------------------------------------------------- Firehose role
 
 resource "aws_iam_role" "firehose" {
-  name = local.names.firehose_role
+  name                 = local.names.firehose_role
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect    = "Allow"
     Principal = { Service = "firehose.amazonaws.com" }
@@ -417,8 +418,9 @@ resource "aws_kinesis_firehose_delivery_stream" "this" {
 # ------------------------------------------------- CloudWatch Logs subscription sources
 
 resource "aws_iam_role" "logs" {
-  count = length(var.log_group_subscriptions) > 0 ? 1 : 0
-  name  = local.names.logs_role
+  count                = length(var.log_group_subscriptions) > 0 ? 1 : 0
+  name                 = local.names.logs_role
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect    = "Allow"
     Principal = { Service = "logs.amazonaws.com" }

@@ -1,0 +1,8 @@
+[
+  {"Sid": "OnlyFromTheWorkloadNetwork", "Effect": "Deny", "Resource": "*",
+    "NotAction": ["aoss:APIAccessAll", "es:ESHttp*", "kafka-cluster:*", "rds-db:connect"],
+    "Condition": {
+      "BoolIfExists": {"aws:ViaAWSService": "false"},
+      "NotIpAddressIfExists": {"aws:SourceIp": ${jsonencode(nat_cidrs)}},
+      "StringNotEqualsIfExists": {"aws:SourceVpc": "${vpc_id}"}}}
+]

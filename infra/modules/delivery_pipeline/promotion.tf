@@ -79,6 +79,7 @@ locals {
 resource "aws_iam_role" "promote" {
   for_each             = var.promotion == null ? {} : { this = var.promotion }
   name                 = "${var.name_prefix}-role-github-promote"
+  permissions_boundary = var.permissions_boundary_arn
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

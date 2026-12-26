@@ -30,7 +30,8 @@ locals {
 }
 
 resource "aws_iam_role" "agent" {
-  name = local.role_name
+  name                 = local.role_name
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "pods.eks.amazonaws.com" }, Action = ["sts:AssumeRole", "sts:TagSession"] }]

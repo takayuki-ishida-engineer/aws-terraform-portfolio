@@ -191,8 +191,9 @@ variable "zonal_node_groups" {
 }
 
 module "eks_cluster_addons" {
-  source   = "../../../../modules/eks_cluster_addons"
-  for_each = var.eks_cluster_addons == null ? {} : { candidate = var.eks_cluster_addons }
+  source                   = "../../../../modules/eks_cluster_addons"
+  for_each                 = var.eks_cluster_addons == null ? {} : { candidate = var.eks_cluster_addons }
+  permissions_boundary_arn = try(var.role_boundaries.controller, null)
 
   expected_scope                   = local.preimpl_expected_scope
   name_prefix                      = local.preimpl_name_prefix

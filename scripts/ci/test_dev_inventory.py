@@ -21,6 +21,7 @@ PROD_ONLY = {
         "module.network.aws_route_table_association.firewall", "module.network.aws_subnet.firewall",
         "module.network.aws_vpc_security_group_ingress_rule.endpoints_https_scoped",
     ],
+    "api": ["module.cognito_auth.aws_cognito_risk_configuration.this"],
 }
 
 

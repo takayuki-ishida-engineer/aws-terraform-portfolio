@@ -319,8 +319,9 @@ variable "log_stream_forwarder" {
 }
 
 module "cloudwatch_observability_addon" {
-  source   = "../../../../modules/cloudwatch_observability_addon"
-  for_each = var.cloudwatch_observability_addon == null ? {} : { candidate = var.cloudwatch_observability_addon }
+  source                   = "../../../../modules/cloudwatch_observability_addon"
+  for_each                 = var.cloudwatch_observability_addon == null ? {} : { candidate = var.cloudwatch_observability_addon }
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   name_prefix   = local.preimpl_name_prefix
   cluster_name  = local.preimpl_cluster_name
@@ -331,8 +332,9 @@ module "cloudwatch_observability_addon" {
 }
 
 module "amp_ingest_identity" {
-  source   = "../../../../modules/amp_ingest_identity"
-  for_each = var.amp_ingest_identity == null ? {} : { candidate = var.amp_ingest_identity }
+  source                   = "../../../../modules/amp_ingest_identity"
+  for_each                 = var.amp_ingest_identity == null ? {} : { candidate = var.amp_ingest_identity }
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   expected_scope = {
     project     = var.scope.project
@@ -348,8 +350,9 @@ module "amp_ingest_identity" {
 }
 
 module "amp_query_identity" {
-  source   = "../../../../modules/amp_query_identity"
-  for_each = var.amp_query_identity == null ? {} : { candidate = var.amp_query_identity }
+  source                   = "../../../../modules/amp_query_identity"
+  for_each                 = var.amp_query_identity == null ? {} : { candidate = var.amp_query_identity }
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   expected_scope = {
     project     = var.scope.project
@@ -365,8 +368,9 @@ module "amp_query_identity" {
 }
 
 module "managed_grafana" {
-  source   = "../../../../modules/managed_grafana"
-  for_each = var.managed_grafana == null ? {} : { candidate = var.managed_grafana }
+  source                   = "../../../../modules/managed_grafana"
+  for_each                 = var.managed_grafana == null ? {} : { candidate = var.managed_grafana }
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
 
   expected_scope           = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix              = local.preimpl_name_prefix
@@ -383,8 +387,9 @@ module "managed_grafana" {
 }
 
 module "log_stream_forwarder" {
-  source   = "../../../../modules/log_stream_forwarder"
-  for_each = var.log_stream_forwarder == null ? {} : var.log_stream_forwarder
+  source                   = "../../../../modules/log_stream_forwarder"
+  for_each                 = var.log_stream_forwarder == null ? {} : var.log_stream_forwarder
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
 
   name_prefix            = local.preimpl_name_prefix
   purpose                = each.key

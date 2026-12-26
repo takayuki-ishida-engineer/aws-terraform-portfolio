@@ -25,8 +25,9 @@ variable "prod_host_image" {
 }
 
 module "developer_access" {
-  source    = "../../../../modules/developer_access"
-  providers = { aws = aws }
+  source                   = "../../../../modules/developer_access"
+  providers                = { aws = aws }
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   name_prefix   = local.name_prefix
   vpc_id        = var.network_reference.vpc_id

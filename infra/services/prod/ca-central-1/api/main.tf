@@ -25,6 +25,7 @@ module "cognito_auth" {
   name_prefix                = local.name_prefix
   deletion_protection        = var.deletion_protection ? "ACTIVE" : "INACTIVE"
   feature_plan               = var.feature_plan
+  threat_protection          = var.feature_plan == "PLUS"
   allow_dev_loopback         = false
   callback_urls              = var.callback_urls
   logout_urls                = var.logout_urls

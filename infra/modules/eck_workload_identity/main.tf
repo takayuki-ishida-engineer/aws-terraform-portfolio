@@ -15,6 +15,7 @@ locals {
 
 resource "aws_iam_role" "snapshot" {
   name                 = local.snapshot_role
+  permissions_boundary = var.permissions_boundary_arn
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -79,6 +80,7 @@ resource "aws_iam_role_policy" "snapshot" {
 resource "aws_iam_role" "security_lake_agent" {
   for_each             = var.security_lake_agent == null ? {} : { candidate = var.security_lake_agent }
   name                 = local.agent_role
+  permissions_boundary = var.permissions_boundary_arn
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

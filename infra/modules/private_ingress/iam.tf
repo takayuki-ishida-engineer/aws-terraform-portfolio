@@ -1,5 +1,6 @@
 resource "aws_iam_role" "controller" {
-  name = "${var.name_prefix}-role-lbc"
+  name                 = "${var.name_prefix}-role-lbc"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect    = "Allow", Action = "sts:AssumeRoleWithWebIdentity",
     Principal = { Federated = var.controller_oidc.provider_arn },

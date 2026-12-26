@@ -34,6 +34,27 @@
         "TransportFence.test_origin_and_closed_entry"
       ]
     },
+    "cicd/contracts/test_iam_boundary.py": {
+      "sha256": "a714b142be682c83a74a6922377e2b2c35a07c0f977c55cb9279d72e00cede8c",
+      "tests": [
+        "BoundaryTests.test_a_session_named_by_a_resource_policy_meets_an_explicit_deny",
+        "BoundaryTests.test_audit_cannot_be_stopped_and_region_stays",
+        "BoundaryTests.test_credentials_work_only_from_the_workload_network",
+        "BoundaryTests.test_database_login_is_not_broken_by_the_network_rule",
+        "BoundaryTests.test_no_role_change_chain_or_open_pass_role",
+        "BoundaryTests.test_ownership_tags_cannot_be_forged",
+        "BoundaryTests.test_people_cannot_change_a_protected_route",
+        "EndpointTests.test_only_principals_of_the_account_use_the_endpoint",
+        "OrganizationTests.test_audit_and_detection",
+        "OrganizationTests.test_data_belongs_to_the_organization",
+        "OrganizationTests.test_identity",
+        "OrganizationTests.test_instances_need_tokens",
+        "OrganizationTests.test_regions_and_unused_services",
+        "OrganizationTests.test_the_agent_exclusion_tag_is_protected",
+        "ReaderTests.test_missing_keys_follow_the_published_rule",
+        "ReaderTests.test_unknown_syntax_is_refused"
+      ]
+    },
     "cicd/contracts/test_network_flows.py": {
       "sha256": "3605f9aee5c8034fa39bb284d6daf4372a52058e912e507d715b15e57230d73e",
       "tests": [
@@ -42,6 +63,24 @@
         "NetworkFlowTests.test_inline_and_legacy_rules_are_refused",
         "NetworkFlowTests.test_new_and_stale_rules_are_refused",
         "NetworkFlowTests.test_open_rules_need_the_inspected_path"
+      ]
+    },
+    "cicd/contracts/test_role_boundaries.py": {
+      "sha256": "33d22cdd41e8e3d79a6cffc5580f3222677c0234b2866790055e64bc33ce21c4",
+      "tests": [
+        "RoleBoundaryTests.test_a_missing_boundary_is_found",
+        "RoleBoundaryTests.test_every_prod_call_passes_the_boundary",
+        "RoleBoundaryTests.test_every_role_is_bounded_or_listed"
+      ]
+    },
+    "cicd/contracts/test_source_prevention.py": {
+      "sha256": "4cebf93eca2fc5769015614d673c753d40fbd83d4d082c94d071a522c63b3f80",
+      "tests": [
+        "SourcePreventionTests.test_bucket_public_access_block",
+        "SourcePreventionTests.test_committed_source_keeps_every_rule",
+        "SourcePreventionTests.test_long_term_credentials_and_secret_values",
+        "SourcePreventionTests.test_metadata_service_on_every_creation_path",
+        "SourcePreventionTests.test_public_entrances"
       ]
     },
     "cicd/promotion/test_promote.py": {
@@ -161,6 +200,13 @@
         "ProdProjectionTests.test_reviewed_prod_package",
         "ProdProjectionTests.test_shape_and_identifier_boundaries",
         "ProdProjectionTests.test_short_quality_window_caps_package"
+      ]
+    },
+    "infra/modules/account_security_defaults/tests/account_security_defaults_mock.tftest.hcl": {
+      "sha256": "4df9e9e03bf7b1265fa966adab60834381d2de9a5c804a4cb834410e35850673",
+      "tests": [
+        "foreign_key_is_refused",
+        "nothing_is_public_or_unencrypted_by_default"
       ]
     },
     "infra/modules/amp_ingest_identity/tests/amp_ingest_identity_mock.tftest.hcl": {
@@ -316,6 +362,15 @@
         "rejects_unlisted_host"
       ]
     },
+    "infra/modules/iam_audit_access/tests/iam_audit_access_mock.tftest.hcl": {
+      "sha256": "0464b0e4032794d3cca1979ecbd2071cd23a48452dd3354d8b9cf54d9d34fefd",
+      "tests": [
+        "another_host_is_refused",
+        "data_bucket_is_refused",
+        "port_forwarding_without_a_shell",
+        "read_only_without_secrets"
+      ]
+    },
     "infra/modules/instance_schedule_controller/tests/instance_schedule_controller_mock.tftest.hcl": {
       "sha256": "c3d4c1e981fe2eed8e24b90c73e425a425196ba17afcaa06973fb8ef979fb074",
       "tests": [
@@ -337,6 +392,20 @@
         "rejects_foreign_queue_key",
         "rejects_unexpected_region",
         "zonal_shift_adds_one_policy"
+      ]
+    },
+    "infra/modules/kms_domain_keys/tests/kms_domain_keys_mock.tftest.hcl": {
+      "sha256": "d2250b7450221765c1502a423ff76b540d6be0498cd7582c4e81247fee4dd70d",
+      "tests": [
+        "administrator_as_user_is_refused",
+        "named_roles_only_where_needed",
+        "nobody_deletes_and_administrators_do_not_use",
+        "other_service_role_is_refused",
+        "root_user_is_refused",
+        "single_administrator_is_refused",
+        "six_rotated_keys_with_aliases",
+        "use_only_through_the_services_of_the_domain",
+        "workflow_service_uses_the_data_key"
       ]
     },
     "infra/modules/log_stream_forwarder/tests/log_stream_forwarder_mock.tftest.hcl": {
@@ -409,6 +478,29 @@
         "rejects_single_subnet",
         "rejects_unknown_purpose",
         "vector_collection"
+      ]
+    },
+    "infra/modules/org_security_guardrails/tests/org_security_guardrails_mock.tftest.hcl": {
+      "sha256": "686864248942fcf213202768d3bc271a964fd512c35ba900f410dcfc249d01ef",
+      "tests": [
+        "detection_cannot_be_stopped",
+        "documents_without_attachment",
+        "enabling_ai_needs_a_design_change",
+        "metadata_needs_a_token_everywhere",
+        "open_exemption_is_refused",
+        "own_account_is_refused",
+        "regions_and_unused_services",
+        "root_target_is_refused",
+        "targets_attach_every_policy"
+      ]
+    },
+    "infra/modules/permissions_boundaries/tests/permissions_boundaries_mock.tftest.hcl": {
+      "sha256": "f5a82e55727895bc688ff136d5bdf2d8c7b99b28464fd8225e074a7b12eae2d8",
+      "tests": [
+        "ceilings_per_role_class",
+        "pass_role_is_closed_by_default",
+        "private_nat_address_is_refused",
+        "wildcard_pass_role_is_refused"
       ]
     },
     "infra/modules/platform_addon_identities/tests/platform_addon_identities_mock.tftest.hcl": {
@@ -662,6 +754,44 @@
         "vendor_wrong_dedicated_sa"
       ]
     },
+    "infra/services/prod/ca-central-1/access/tests/gated/audit_access.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.audit_access == null",
+          "path": "infra/services/prod/ca-central-1/access/identity-center.tf"
+        }
+      ],
+      "sha256": "a4330d44b7d55cf1bff645add34671ff201de9d4f26d4238314f2de17c0447f5",
+      "tests": [
+        "two_read_only_profiles",
+        "unattested_instance_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/access/tests/gated/organization_guardrails.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.organization_guardrails == null",
+          "path": "infra/services/prod/ca-central-1/access/permission-ceilings.tf"
+        }
+      ],
+      "sha256": "437adf9358b922f683fce0a1a0cbd1d0c2298c269d5c7008a37fbd9309dda8cf",
+      "tests": [
+        "policies_exist_without_a_target",
+        "workload_account_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/access/tests/gated/permissions_boundaries.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.permissions_boundaries == null",
+          "path": "infra/services/prod/ca-central-1/access/permission-ceilings.tf"
+        }
+      ],
+      "sha256": "d7ec304f08d89eca1005c31f09de2ac93fc8a73a7b9926dd7e1457d5e63832d9",
+      "tests": [
+        "digests_for_the_boundary_reference"
+      ]
+    },
     "infra/services/prod/ca-central-1/access/tests/gated/workforce_access.tftest.hcl": {
       "gates": [
         {
@@ -672,6 +802,14 @@
       "sha256": "88b43fdfff7137d303fb73e2a76f4c38c49706341a31775312567f824bf95f20",
       "tests": [
         "three_roles_with_their_own_policies"
+      ]
+    },
+    "infra/services/prod/ca-central-1/access/tests/identity_center_attestation.tftest.hcl": {
+      "sha256": "7e681da2861dddb393aa791dbd6ca4779e03161a2f3831dcef60bb00b1430f88",
+      "tests": [
+        "account_instance_is_refused",
+        "optional_second_factor_is_refused",
+        "organization_instance_is_accepted"
       ]
     },
     "infra/services/prod/ca-central-1/access/tests/q1g_draft_contract.tftest.hcl": {
@@ -748,6 +886,14 @@
         "expiry_boundary_is_exclusive",
         "input_required",
         "synthetic_matching_projection_still_blocked"
+      ]
+    },
+    "infra/services/prod/ca-central-1/api/tests/threat_protection.tftest.hcl": {
+      "sha256": "77af44061487e9f58cc31ace9e3491ba2ab12d21a26f34aaabb78bcf89f4c0cd",
+      "tests": [
+        "essentials_plan_has_no_threat_protection",
+        "leaked_passwords_are_blocked",
+        "threat_protection_needs_the_plan"
       ]
     },
     "infra/services/prod/ca-central-1/backup/tests/gated/backup_protection.tftest.hcl": {
@@ -1080,6 +1226,20 @@
       "tests": [
         "canonical_local_draft_scope",
         "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/kms/tests/gated/domain_keys.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.domain_keys == null",
+          "path": "infra/services/prod/ca-central-1/kms/domain-keys.tf"
+        }
+      ],
+      "sha256": "a53e6b6391219bd59e5b25217a810e32be678972454db61633fe58c84897bfb0",
+      "tests": [
+        "keys_reach_the_consumers",
+        "no_input_creates_no_key",
+        "the_synthetic_account_is_refused"
       ]
     },
     "infra/services/prod/ca-central-1/kms/tests/q1g_draft_contract.tftest.hcl": {
@@ -1515,6 +1675,19 @@
         "rejects_reserved_tag"
       ]
     },
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/account_security_defaults.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.account_security_defaults == null",
+          "path": "infra/services/prod/ca-central-1/security-baseline/account-defaults.tf"
+        }
+      ],
+      "sha256": "616b13454a31b6846992be47df4f2dfddcfd75b7520bb98413a3f447e72ab8fe",
+      "tests": [
+        "defaults_are_planned_once",
+        "shared_account_is_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/security-baseline/tests/gated/workload_pki.tftest.hcl": {
       "gates": [
         {
@@ -1749,7 +1922,7 @@
       ]
     },
     "scripts/ci/test_dev_inventory.py": {
-      "sha256": "e147495a3bbd06d7b00c5ecb993bdb799d1ea5b6ab9665d6614094f190d7f0ed",
+      "sha256": "1c57704482ed9cc336edb6f5f3678564175341ef7d81efe4c780944d3ba12a1a",
       "tests": [
         "DevInventoryTests.test_other_plans_are_refused",
         "DevInventoryTests.test_prod_only_declarations_are_listed_and_never_planned",

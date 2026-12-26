@@ -32,4 +32,6 @@ module "eks_platform" {
   deletion_protection               = var.deletion_protection
   tags                              = var.tags
   default_tags                      = local.default_tags
+  node_permissions_boundary_arn     = try(var.role_boundaries.workload, null)
+  cni_permissions_boundary_arn      = try(var.role_boundaries.controller, null)
 }

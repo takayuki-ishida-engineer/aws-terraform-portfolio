@@ -1,0 +1,23 @@
+[
+  {"Sid": "CeilingWithoutGrant", "Effect": "Allow", "Action": "*", "Resource": "*"},
+  {"Sid": "NoIdentityChange", "Effect": "Deny", "Resource": "*", "Action": [
+    "account:*", "iam:Add*", "iam:Attach*", "iam:Create*", "iam:Deactivate*", "iam:Delete*", "iam:Detach*", "iam:Put*", "iam:Remove*", "iam:Reset*",
+    "iam:Set*", "iam:Tag*", "iam:Untag*", "iam:Update*", "iam:Upload*", "identitystore:*", "organizations:*", "rolesanywhere:*", "sso:*",
+    "sts:AssumeRoot", "sts:GetFederationToken", "sts:GetSessionToken"]},
+  {"Sid": "NoControlChange", "Effect": "Deny", "Resource": "*", "Action": [
+    "access-analyzer:Delete*", "backup:DeleteBackupVault*", "backup:DeleteRecoveryPoint", "backup:PutBackupVault*", "cloudtrail:Delete*", "cloudtrail:Put*",
+    "cloudtrail:Stop*", "cloudtrail:Update*", "config:Delete*", "config:Stop*", "events:StartReplay", "guardduty:Archive*", "guardduty:Create*", "guardduty:Delete*", "guardduty:Update*",
+    "inspector2:Disable", "logs:DeleteLog*", "logs:DeleteRetentionPolicy", "logs:DisassociateKmsKey", "macie2:Disable*", "s3:BypassGovernanceRetention",
+    "securityhub:BatchUpdate*", "securityhub:Disable*", "securityhub:Update*", "securitylake:Delete*", "securitylake:Update*"]},
+  {"Sid": "NamedPassRoleOnly", "Effect": "Deny", "Action": "iam:PassRole", "NotResource": ${jsonencode(passable)}},
+  {"Sid": "NoRoleChaining", "Effect": "Deny", "Resource": "*", "Action": ["sts:AssumeRole", "sts:SetSourceIdentity", "sts:TagSession"]},
+  {"Sid": "HomeRegionOnly", "Effect": "Deny", "Resource": "*",
+    "NotAction": ["cloudfront:*", "iam:*", "route53:*", "s3:GetBucketLocation", "s3:ListAllMyBuckets", "sts:*", "wafv2:*"],
+    "Condition": {"StringNotEquals": {"aws:RequestedRegion": "${region}"}}},
+  {"Sid": "NoOwnershipTagChange", "Effect": "Deny", "Resource": "*", "Action": [
+    "dynamodb:TagResource", "dynamodb:UntagResource", "ec2:CreateTags", "ec2:DeleteTags", "ecr:TagResource", "ecr:UntagResource", "eks:TagResource",
+    "eks:UntagResource", "kms:TagResource", "kms:UntagResource", "lambda:TagResource", "lambda:UntagResource", "logs:TagResource", "logs:UntagResource",
+    "rds:AddTagsToResource", "rds:RemoveTagsFromResource", "secretsmanager:TagResource", "secretsmanager:UntagResource", "sns:TagResource",
+    "sns:UntagResource", "sqs:TagQueue", "sqs:UntagQueue"],
+    "Condition": {"ForAnyValue:StringEquals": {"aws:TagKeys": ["GuardDutyManaged", "env", "managed", "project", "response", "service"]}}}
+]

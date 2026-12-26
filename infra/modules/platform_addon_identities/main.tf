@@ -68,6 +68,7 @@ locals {
 resource "aws_iam_role" "this" {
   for_each             = local.identities
   name                 = "${var.name_prefix}-role-${each.key}"
+  permissions_boundary = var.permissions_boundary_arn
   description          = "EKS Pod Identity role for ${each.value.namespace}/${each.value.service_account}"
   max_session_duration = 3600
   assume_role_policy = jsonencode({

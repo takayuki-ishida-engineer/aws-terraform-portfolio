@@ -58,8 +58,9 @@ variable "instance_schedule" {
 }
 
 module "instance_schedule" {
-  source   = "../../../../modules/instance_schedule_controller"
-  for_each = var.instance_schedule == null ? {} : { this = var.instance_schedule }
+  source                   = "../../../../modules/instance_schedule_controller"
+  for_each                 = var.instance_schedule == null ? {} : { this = var.instance_schedule }
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
 
   expected_scope                 = { environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }
   name_prefix                    = local.name_prefix

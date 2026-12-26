@@ -198,8 +198,9 @@ module "karpenter_controller" {
 }
 
 module "vault_aws_dependencies" {
-  source   = "../../../../modules/vault_aws_dependencies"
-  for_each = var.vault_aws_dependencies == null ? {} : { candidate = var.vault_aws_dependencies }
+  source                   = "../../../../modules/vault_aws_dependencies"
+  for_each                 = var.vault_aws_dependencies == null ? {} : { candidate = var.vault_aws_dependencies }
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   expected_scope           = { account_id = var.scope.account_id, region = var.scope.region }
   name_prefix              = local.preimpl_name_prefix
@@ -208,8 +209,9 @@ module "vault_aws_dependencies" {
 }
 
 module "workload_identity" {
-  source   = "../../../../modules/workload_identity"
-  for_each = var.workload_identity == null ? {} : var.workload_identity
+  source                   = "../../../../modules/workload_identity"
+  for_each                 = var.workload_identity == null ? {} : var.workload_identity
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   expected_scope      = local.preimpl_expected_scope
   name_prefix         = local.preimpl_name_prefix
@@ -224,8 +226,9 @@ module "workload_identity" {
 }
 
 module "vendor_secret_sync_identity" {
-  source   = "../../../../modules/workload_identity"
-  for_each = var.vendor_secret_sync_identity == null ? {} : var.vendor_secret_sync_identity
+  source                   = "../../../../modules/workload_identity"
+  for_each                 = var.vendor_secret_sync_identity == null ? {} : var.vendor_secret_sync_identity
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   expected_scope      = local.preimpl_expected_scope
   name_prefix         = local.preimpl_name_prefix
@@ -335,8 +338,9 @@ variable "eck_workload_identity" {
 }
 
 module "eck_workload_identity" {
-  source   = "../../../../modules/eck_workload_identity"
-  for_each = var.eck_workload_identity == null ? {} : { candidate = var.eck_workload_identity }
+  source                   = "../../../../modules/eck_workload_identity"
+  for_each                 = var.eck_workload_identity == null ? {} : { candidate = var.eck_workload_identity }
+  permissions_boundary_arn = try(var.role_boundaries.workload, null)
 
   expected_scope = {
     project     = var.scope.project

@@ -177,7 +177,8 @@ resource "aws_vpc_security_group_egress_rule" "https" {
 # --- Forwarder -----------------------------------------------------------------------
 
 module "forwarder" {
-  source = "../lambda_workload"
+  source                   = "../lambda_workload"
+  permissions_boundary_arn = var.permissions_boundary_arn
 
   function_name     = local.function
   description       = "Vendor-neutral event forwarder (${var.purpose})."

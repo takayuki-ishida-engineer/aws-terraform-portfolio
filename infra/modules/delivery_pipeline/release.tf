@@ -23,6 +23,7 @@ variable "release_verify_subjects" {
 resource "aws_iam_role" "release_verify" {
   for_each             = var.release_verify_subjects == null ? {} : { this = var.release_verify_subjects }
   name                 = "${var.name_prefix}-role-github-release"
+  permissions_boundary = var.permissions_boundary_arn
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

@@ -88,6 +88,7 @@ LEGACY_DECLARATIONS = {'api': ['module.api_gateway_rest.aws_api_gateway_authoriz
          'module.api_gateway_rest.aws_api_gateway_rest_api.this',
          'module.cognito_auth.aws_cognito_managed_login_branding.this',
          'module.cognito_auth.aws_cognito_resource_server.this',
+         'module.cognito_auth.aws_cognito_risk_configuration.this',
          'module.cognito_auth.aws_cognito_user_pool.this',
          'module.cognito_auth.aws_cognito_user_pool_client.this',
          'module.cognito_auth.aws_cognito_user_pool_domain.this'],
@@ -681,9 +682,9 @@ def main():
                "declared_address_count": sum(x["declared_address_count"] for x in source_reports.values()),
                "planned_instance_count": sum(x["planned_instance_count"] for x in reports)}
     if complete:
-        # 101 historical declarations plus the six optional inspection declarations of the network
-        # module; LEGACY_INSTANCES stays unchanged, so the DEV plan itself must not change.
-        require(witness["declared_address_count"] == 107 and
+        # 101 historical declarations, the six optional inspection declarations of the network module and the optional
+        # risk configuration of the sign-in module. LEGACY_INSTANCES stays unchanged, so the DEV plan itself must not change.
+        require(witness["declared_address_count"] == 108 and
                 sum(len(x["historical_moved_blocks"]) for x in source_reports.values()) == 6,
                 "legacy_complete_inventory")
         witness["addresses_sha256"] = canonical_digest({x["root"]: x["instance_addresses"] for x in reports})

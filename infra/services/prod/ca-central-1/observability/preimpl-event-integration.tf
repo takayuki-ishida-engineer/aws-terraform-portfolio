@@ -46,8 +46,9 @@ variable "event_integration_adapter" {
 }
 
 module "event_integration_adapter" {
-  source   = "../../../../modules/event_integration_adapter"
-  for_each = var.event_integration_adapter == null ? {} : var.event_integration_adapter
+  source                   = "../../../../modules/event_integration_adapter"
+  for_each                 = var.event_integration_adapter == null ? {} : var.event_integration_adapter
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
 
   expected_scope    = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix       = local.preimpl_name_prefix

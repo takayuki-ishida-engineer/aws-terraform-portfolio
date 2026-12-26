@@ -198,3 +198,23 @@ variable "default_tags" {
   default     = {}
   nullable    = false
 }
+
+variable "node_permissions_boundary_arn" {
+  description = "Permissions boundary of the node role (class workload of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.node_permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.node_permissions_boundary_arn))
+    error_message = "node_permissions_boundary_arn must be a customer managed policy ARN."
+  }
+}
+
+variable "cni_permissions_boundary_arn" {
+  description = "Permissions boundary of the network plugin role (class controller of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.cni_permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.cni_permissions_boundary_arn))
+    error_message = "cni_permissions_boundary_arn must be a customer managed policy ARN."
+  }
+}

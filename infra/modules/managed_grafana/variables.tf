@@ -195,3 +195,13 @@ variable "logs_key_arn" {
     error_message = "Use the scoped logs key ARN."
   }
 }
+
+variable "permissions_boundary_arn" {
+  description = "Permissions boundary of the workspace role (class service of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.permissions_boundary_arn))
+    error_message = "permissions_boundary_arn must be a customer managed policy ARN."
+  }
+}

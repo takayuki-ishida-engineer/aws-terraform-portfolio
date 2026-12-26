@@ -40,6 +40,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 resource "aws_iam_role" "publish" {
   name                 = "${var.name_prefix}-role-github-publish"
+  permissions_boundary = var.permissions_boundary_arn
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -101,7 +102,8 @@ resource "aws_iam_role_policy" "publish" {
 # --- CodeBuild deploy role ---------------------------------------------------------
 
 resource "aws_iam_role" "deploy" {
-  name = "${var.name_prefix}-role-codebuild-deploy"
+  name                 = "${var.name_prefix}-role-codebuild-deploy"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

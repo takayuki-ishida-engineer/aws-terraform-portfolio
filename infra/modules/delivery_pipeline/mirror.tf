@@ -32,6 +32,7 @@ variable "mirror" {
 resource "aws_iam_role" "mirror" {
   for_each             = var.mirror == null ? {} : { this = var.mirror }
   name                 = "${var.name_prefix}-role-github-mirror"
+  permissions_boundary = var.permissions_boundary_arn
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

@@ -36,8 +36,9 @@ resource "aws_eks_addon" "pod_identity_agent" {
 }
 
 resource "aws_iam_role" "ebs_csi" {
-  count = local.ebs_csi_enabled ? 1 : 0
-  name  = local.ebs_csi_role_name
+  count                = local.ebs_csi_enabled ? 1 : 0
+  name                 = local.ebs_csi_role_name
+  permissions_boundary = var.permissions_boundary_arn
   # Pod Identity trust (EKS User Guide "Create the Amazon EKS Pod Identity role"),
   # narrowed to this account and this cluster's associations.
   assume_role_policy = jsonencode({

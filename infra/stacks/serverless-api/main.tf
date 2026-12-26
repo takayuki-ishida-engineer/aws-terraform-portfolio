@@ -29,7 +29,8 @@ module "secret_metadata" {
 }
 
 module "lambda_workload" {
-  source = "../../modules/lambda_workload"
+  source                   = "../../modules/lambda_workload"
+  permissions_boundary_arn = var.permissions_boundary_arn
 
   function_name  = "${local.name_prefix}-lambda"
   role_name      = "${local.name_prefix}-role-lambda"

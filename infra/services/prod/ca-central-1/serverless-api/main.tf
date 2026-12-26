@@ -78,18 +78,19 @@ output "artifact_candidate" {
 
 # The operational stack has no instance until the reviewed ZIP and key references are both supplied.
 module "serverless_api" {
-  count                   = var.artifact_receipt != null && var.artifact_key_ref != null ? 1 : 0
-  source                  = "../../../../stacks/serverless-api"
-  environment             = local.environment
-  artifact_key_ref        = var.artifact_key_ref
-  aws_account_id          = var.aws_account_id
-  project                 = var.project
-  artifact_key            = var.artifact_key
-  artifact_object_version = var.artifact_object_version
-  lambda_runtime          = var.lambda_runtime
-  lambda_handler          = var.lambda_handler
-  enable_secret_read      = var.enable_secret_read
-  log_deletion_protection = var.log_deletion_protection
+  count                    = var.artifact_receipt != null && var.artifact_key_ref != null ? 1 : 0
+  source                   = "../../../../stacks/serverless-api"
+  permissions_boundary_arn = try(var.role_boundaries.service, null)
+  environment              = local.environment
+  artifact_key_ref         = var.artifact_key_ref
+  aws_account_id           = var.aws_account_id
+  project                  = var.project
+  artifact_key             = var.artifact_key
+  artifact_object_version  = var.artifact_object_version
+  lambda_runtime           = var.lambda_runtime
+  lambda_handler           = var.lambda_handler
+  enable_secret_read       = var.enable_secret_read
+  log_deletion_protection  = var.log_deletion_protection
 }
 
 output "deployment_binding_check" {

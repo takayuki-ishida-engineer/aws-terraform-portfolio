@@ -61,7 +61,8 @@ resource "aws_kms_alias" "unseal" {
 }
 
 resource "aws_iam_role" "server" {
-  name = local.names.role
+  name                 = local.names.role
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "pods.eks.amazonaws.com" }, Action = ["sts:AssumeRole", "sts:TagSession"] }]
