@@ -11,6 +11,31 @@
         "scoped_gateway_endpoint"
       ]
     },
+    "infra/modules/network_firewall_policy/tests/network_firewall_policy_mock.tftest.hcl": {
+      "sha256": "26765907ddfc4d4055394f89ce1ce3131726022cad081088b8881cfeccccdb72",
+      "tests": [
+        "managed_groups_follow_customer_groups",
+        "rejects_duplicate_priority",
+        "rejects_pass_by_default",
+        "rejects_stateless_group_arn",
+        "rejects_unknown_managed_group",
+        "strict_order_deny_by_default"
+      ]
+    },
+    "infra/modules/network_firewall_rule_group/tests/network_firewall_rule_group_mock.tftest.hcl": {
+      "sha256": "d176d99759402f94d1424d37849542e03ad3dae5c6209e197afd725ef5dd763e",
+      "tests": [
+        "customer_managed_key",
+        "default_allowlist",
+        "rejects_any_home_net",
+        "rejects_empty_allowlist",
+        "rejects_unknown_rule_order",
+        "rejects_unknown_target_type",
+        "rejects_url",
+        "rejects_wildcard_domain",
+        "strict_order_for_policy_candidate"
+      ]
+    },
     "infra/modules/technology_selection/tests/technology_selection.tftest.hcl": {
       "sha256": "f8e8f14d70c486f0ed5cfcdaf2101b935b0839285096aeb23e7c1a98a8b402f9",
       "tests": [
@@ -147,6 +172,87 @@
         "rejects_wider_than_vpc"
       ]
     },
+    "infra/services/prod/ca-central-1/access/tests/gated/workforce_access.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.configuration == null",
+          "path": "infra/services/prod/ca-central-1/access/main.tf.json"
+        }
+      ],
+      "sha256": "88b43fdfff7137d303fb73e2a76f4c38c49706341a31775312567f824bf95f20",
+      "tests": [
+        "three_roles_with_their_own_policies"
+      ]
+    },
+    "infra/services/prod/ca-central-1/access/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "347717a1264c18495252917da9c83d395955ffd08ea7557cf98138092e3fb68c",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/access/tests/w2_no_runtime_roles.tftest.hcl": {
+      "sha256": "d30f832fe000168e9bbec3f63399bfcf8f1d7b6d5195444a4a97124ae0b393e1",
+      "tests": [
+        "w2_empty_runtime_roles_not_ready",
+        "w2_no_identity_in_absence_of_producer",
+        "w2_refuse_unapproved_service_role"
+      ]
+    },
+    "infra/services/prod/ca-central-1/kms/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "db40cd7951ce82a42c7910de0ce8abbae9f948c5b9ac157c702f4755cbf51771",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/kms/tests/w2_notification_offline.tftest.hcl": {
+      "sha256": "85c3650d690b687dd7d7579f4244b9d43a4b61b7e729a9cd7405b134792efbf8",
+      "tests": [
+        "w2_no_real_key_from_synthetic_design",
+        "w2_notification_identity_and_domain_are_not_interchangeable",
+        "w2_notifications_are_inert",
+        "w2_refuse_nonnull_notification_contract"
+      ]
+    },
+    "infra/services/prod/ca-central-1/network-protection/tests/gated/saas_egress.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.network_firewall_rule_group == null",
+          "path": "infra/services/prod/ca-central-1/network-protection/network-firewall-rule-group.tf"
+        },
+        {
+          "condition": "var.network_firewall_policy == null",
+          "path": "infra/services/prod/ca-central-1/network-protection/network-firewall-rule-group.tf"
+        },
+        {
+          "condition": "var.saas_egress_contract == null",
+          "path": "infra/services/prod/ca-central-1/network-protection/network-firewall-rule-group.tf"
+        }
+      ],
+      "sha256": "c5b70ca89d72482cbb4381423bd4b1f26fe28408061e31a1600076ae8ded1442",
+      "tests": [
+        "a_name_without_a_route_is_refused",
+        "a_service_that_is_not_selected_is_refused",
+        "only_the_reviewed_names_leave"
+      ]
+    },
+    "infra/services/prod/ca-central-1/network-protection/tests/preimpl_rule_group_wiring.tftest.hcl": {
+      "sha256": "a86c67eacffe3abd4957cffc0aa043145a41e7ba97e7762604b59c2aedf33316",
+      "tests": [
+        "firewall_policy_inert_by_default",
+        "firewall_policy_input_refused",
+        "rule_group_inert_by_default",
+        "rule_group_input_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/network-protection/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "fe10cc6568aef0a259dab82615e68fc5ec6e8dcea2a3b872ae74f97d91b60fdd",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/network/tests/inspection_routes.tftest.hcl": {
       "sha256": "273075adf0191d17df46c2bee1f14e0a7ab4e6772fbd080bf88ce5ba129132dd",
       "tests": [
@@ -169,6 +275,46 @@
         "w2_route_projection_rejects_unmatched_policy_and_missing_az",
         "w2_route_projection_without_independent_observation",
         "w2_s3_without_ecr_layers"
+      ]
+    },
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/workload_pki.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.pki_design == null",
+          "path": "infra/services/prod/ca-central-1/security-baseline/pki-boundary.tf"
+        },
+        {
+          "condition": "var.pki_prepared_configuration == null",
+          "path": "infra/stacks/security/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/private_ca/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/certificate_automation/main.tf.json"
+        }
+      ],
+      "sha256": "ac0826f22b3909ffc622e2bc1a90f81eba5e96b72a77c1e8b590163c7126fee3",
+      "tests": [
+        "another_lifetime_of_the_root_is_refused",
+        "two_authorities_and_one_parameter"
+      ]
+    },
+    "infra/services/prod/ca-central-1/security-baseline/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "2c20bd4f944c755bc390088d10cd801692d136f245c099850e677dc346c34849",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/security-baseline/tests/w2_rotation.tftest.hcl": {
+      "sha256": "fec4350a1b603355a8e45377738aa14faf168720e550bf0ce9666e1e8f42f9c1",
+      "tests": [
+        "w2_rotation_empty",
+        "w2_rotation_reject_same_generation",
+        "w2_rotation_trust_profiles_remain_separate"
       ]
     },
     "infra/services/prod/ca-central-1/technology-selection/tests/technology_selection_root.tftest.hcl": {

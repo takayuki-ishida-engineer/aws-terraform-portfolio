@@ -33,6 +33,21 @@ variable "technology_selection_reference" {
   default = null
 }
 
+module "selection_binding" {
+  count               = local.w1_expected_scope == null ? 0 : 1
+  source              = "../../../../modules/technology_selection_binding"
+  expected_scope      = local.w1_expected_scope
+  selection_reference = var.technology_selection_reference
+}
+
+locals {
+  selection_functions = local.w1_expected_scope == null ? tomap({}) : module.selection_binding[0].functions
+  selection_legacy    = local.w1_expected_scope == null ? null : module.selection_binding[0].legacy
+  selection_bound     = var.technology_selection_reference != null && local.prod_receipt_matches
+  selection_v1        = try(module.selection_binding[0].reference.selection, null)
+}
+
+
 variable "selection_receipt_candidate" {
   type = object({
     edge             = string
@@ -43,13 +58,6 @@ variable "selection_receipt_candidate" {
     expires_at       = string
   })
   default = null
-}
-
-module "selection_binding" {
-  count               = local.w1_expected_scope == null ? 0 : 1
-  source              = "../../../../modules/technology_selection_binding"
-  expected_scope      = local.w1_expected_scope
-  selection_reference = var.technology_selection_reference
 }
 
 locals {
@@ -66,6 +74,73 @@ locals {
     can(regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", var.selection_receipt_candidate.expires_at)) &&
     timecmp(plantimestamp(), var.selection_receipt_candidate.expires_at) < 0, false
   )
+}
+
+# O-07/O-08: private ECK and Security Lake ingestion are not SaaS routes.
+# These are candidate classifications only, not a route or an authorization.
+locals {
+  selection_external_siem = local.selection_bound ? try(
+    local.selection_functions.siem_splunk ||
+    local.selection_functions.siem_sumo ||
+    local.selection_functions.siem_datadog,
+    false
+  ) : false
+
+  selection_saas_route_required = local.selection_bound ? try(
+    !local.selection_functions.apm_cloudwatch ||
+    local.selection_functions.logs_splunk ||
+    local.selection_external_siem ||
+    local.selection_functions.registry_artifactory_app ||
+    local.selection_functions.pagerduty ||
+    local.selection_functions.bmc_helix ||
+    local.selection_functions.solarwinds,
+    false
+  ) : false
+}
+
+output "effective_selection_candidate" {
+  precondition {
+    condition = var.technology_selection_reference == null ? true : try(
+      (var.scope) == local.w1_expected_scope, false
+    )
+    error_message = "The independent W1 recipient scope must also match the final business root scope."
+  }
+  precondition {
+    condition = (
+      var.technology_selection_reference == null ?
+      var.selection_receipt_candidate == null : local.prod_receipt_matches
+    )
+    error_message = "Selection and scoped receipt must be supplied as one reviewed generation."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    reference            = try(module.selection_binding[0].reference, null)
+    functions            = local.selection_functions
+    legacy               = local.selection_legacy
+    input_status = {
+      saas     = !local.selection_bound ? "SELECTION_REQUIRED" : (!local.selection_saas_route_required ? "NOT_SELECTED" : (var.saas_egress_contract != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      firewall = "INDEPENDENT_CONTEXT"
+    }
+    blockers = sort(distinct(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+      local.selection_saas_route_required ? "O23_FIREWALL_READBACK_PENDING" : null,
+    ])))
+  }
+  precondition {
+    condition = var.saas_egress_contract == null ? true : try(
+      local.selection_saas_route_required &&
+      jsonencode(var.saas_egress_contract.selection_reference) == jsonencode(local.selection_v1) &&
+      alltrue([
+        for route in values(var.saas_egress_contract.routes) :
+        route.selection_id != "or.siem=elastic_security"
+      ]),
+      false
+    )
+    error_message = "SaaS egress requires an independently selected SaaS capability and matching scoped selection. Private Elastic Security is not a SaaS route."
+  }
 }
 
 output "w1_selection_boundary_candidate" {

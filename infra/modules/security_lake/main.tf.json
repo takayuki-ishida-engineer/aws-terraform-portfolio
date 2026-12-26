@@ -13,12 +13,18 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ key_arn = optional(string), registration_role_arn = optional(string), retention_days = optional(number), mode = optional(string), org_trail_arn = optional(string), existing_ref = optional(string) })",
+      "type": "object({ key_arn = optional(string), registration_role_arn = optional(string), retention_days = optional(number), mode = optional(string), org_trail_arn = optional(string), existing_ref = optional(string), native_source_names = optional(set(string), []), subscriber = optional(object({ vendor = string, subscriber_account_id = string, external_id = string, source_names = set(string) })) })",
       "default": null,
-      "validation": {
-        "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (((var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.registration_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-security-lake\" && var.configuration.retention_days == 30 && var.configuration.mode == \"create\" && var.configuration.org_trail_arn == \"arn:aws:cloudtrail:ca-central-1:000000000000:trail/fixture-org-trail\" && var.configuration.existing_ref == null) || (var.configuration.mode == \"existing\" && var.configuration.existing_ref == \"fixture-existing-security-lake\" && var.configuration.key_arn == null && var.configuration.registration_role_arn == null && var.configuration.retention_days == null && var.configuration.org_trail_arn == null) || (var.configuration.mode == \"disabled\" && var.configuration.existing_ref == null && var.configuration.key_arn == null && var.configuration.registration_role_arn == null && var.configuration.retention_days == null && var.configuration.org_trail_arn == null))))}",
-        "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
-      }
+      "validation": [
+        {
+          "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && var.scope.account_id == \"000000000000\" && (((var.configuration.key_arn == \"arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001\" && var.configuration.registration_role_arn == \"arn:aws:iam::000000000000:role/fixture-dev-security-lake\" && var.configuration.retention_days == 30 && var.configuration.mode == \"create\" && var.configuration.org_trail_arn == \"arn:aws:cloudtrail:ca-central-1:000000000000:trail/fixture-org-trail\" && var.configuration.existing_ref == null) || (var.configuration.mode == \"existing\" && var.configuration.existing_ref == \"fixture-existing-security-lake\" && var.configuration.key_arn == null && var.configuration.registration_role_arn == null && var.configuration.retention_days == null && var.configuration.org_trail_arn == null) || (var.configuration.mode == \"disabled\" && var.configuration.existing_ref == null && var.configuration.key_arn == null && var.configuration.registration_role_arn == null && var.configuration.retention_days == null && var.configuration.org_trail_arn == null))))}",
+          "error_message": "Only scoped synthetic plan fixtures are admitted. Operational activation remains blocked."
+        },
+        {
+          "condition": "${var.configuration == null ? true : try( alltrue([for n in var.configuration.native_source_names : contains([\"CLOUD_TRAIL_MGMT\", \"VPC_FLOW\", \"ROUTE53\", \"SH_FINDINGS\"], n) ]) && (var.configuration.mode == \"create\" ? ( var.configuration.subscriber == null ? true : ( contains([\"elastic_security\", \"splunk_enterprise_security\"], var.configuration.subscriber.vendor) && var.configuration.subscriber.subscriber_account_id == \"000000000000\" && var.configuration.subscriber.external_id == \"fixture-security-lake-subscriber\" && length(var.configuration.subscriber.source_names) > 0 && length(setsubtract(var.configuration.subscriber.source_names, var.configuration.native_source_names)) == 0 ) ) : ( length(var.configuration.native_source_names) == 0 && var.configuration.subscriber == null )), false)}",
+          "error_message": "Only synthetic create fixtures may enable approved native sources and an explicit fixture subscriber with a nonempty subset of those sources."
+        }
+      ]
     }
   },
   "resource": {
@@ -44,11 +50,52 @@
           "service": "securitylake"
         }
       }
+    },
+    "aws_securitylake_aws_log_source": {
+      "native": {
+        "for_each": "${var.configuration == null ? toset([]) : (var.configuration.mode == \"create\" ? var.configuration.native_source_names : toset([]))}",
+        "region": "${var.scope.region}",
+        "source": {
+          "accounts": [
+            "${var.scope.account_id}"
+          ],
+          "regions": [
+            "${var.scope.region}"
+          ],
+          "source_name": "${each.key}",
+          "source_version": "2.0"
+        },
+        "depends_on": [
+          "aws_securitylake_data_lake.this"
+        ],
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    }
+  },
+  "module": {
+    "security_lake_subscriber": {
+      "source": "../security_lake_subscriber",
+      "scope": "${var.scope}",
+      "configuration": "${var.configuration == null ? null : ( var.configuration.mode != \"create\" || var.configuration.subscriber == null ? null : { vendor = var.configuration.subscriber.vendor, data_lake_arn = aws_securitylake_data_lake.this[\"candidate\"].arn, subscriber_account_id = var.configuration.subscriber.subscriber_account_id, external_id = var.configuration.subscriber.external_id, source_names = var.configuration.subscriber.source_names } )}",
+      "depends_on": [
+        "aws_securitylake_data_lake.this",
+        "aws_securitylake_aws_log_source.native"
+      ]
     }
   },
   "output": {
     "data_lake_arn": {
       "value": "${try(aws_securitylake_data_lake.this[\"candidate\"].arn, null)}"
+    },
+    "native_sources_candidate": {
+      "description": "Configured native source metadata only. Collection and readiness remain unverified.",
+      "value": "${{ for name, source in aws_securitylake_aws_log_source.native : name => { source_name = name, source_version = \"2.0\", accounts = [var.scope.account_id], regions = [var.scope.region] } }}"
+    },
+    "subscriber_candidate": {
+      "description": "Candidate S3 subscriber and scoped SQS notification metadata only.",
+      "value": "${module.security_lake_subscriber.subscriber_candidate}"
     }
   }
 }

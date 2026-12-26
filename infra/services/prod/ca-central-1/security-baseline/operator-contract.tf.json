@@ -1,0 +1,69 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ service_modes = optional(map(string)), securityhub_standards = optional(set(string)), notification_email = optional(string), pca_subjects_and_validity = optional(map(object({ common_name = string, validity_days = number }))), certificate_parameter_name = optional(string) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "service_modes": {
+          "design_type": "object cloudtrail|config|securityhub_cspm|securityhub_unified|guardduty|inspector|access_analyzer|macie|security_lake -> create|existing|disabled",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.service_modes, null) != null}",
+          "status": "${try(var.operator_inputs.service_modes, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "description": "Exactly cloudtrail, config, securityhub_cspm, securityhub_unified, guardduty, inspector, access_analyzer, macie and security_lake use create, existing or disabled. Supplied modes grant no authority. Existing evidence is separate."
+        },
+        "securityhub_standards": {
+          "design_type": "array of standard/control ids",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "notification_email": {
+          "design_type": "string (local.auto.tfvars, non-secret)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.notification_email, null) != null}",
+          "status": "${try(var.operator_inputs.notification_email, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "pca_subjects_and_validity": {
+          "design_type": "root/subordinate common_name and validity days; organization supplied in pki_design",
+          "design_status": "BLOCKED_PENDING_APPROVAL_AND_REVOCATION",
+          "bound": "${try(var.operator_inputs.pca_subjects_and_validity, null) != null}",
+          "status": "${try(var.operator_inputs.pca_subjects_and_validity, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        },
+        "certificate_parameter_name": {
+          "design_type": "pattern /<project>/<env>/<region>/pki/backend-client-certificate-arn",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.certificate_parameter_name, null) != null}",
+          "status": "${try(var.operator_inputs.certificate_parameter_name, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "description": "Exact path /<project>/<env>/<region>/pki/backend-client-certificate-arn. Nonsecret metadata only, granting no authority."
+        },
+        "audit_delivery": {
+          "design_type": "scoped configured storage and logs key references",
+          "design_status": "BLOCKED_PENDING_POLICY_READBACK",
+          "bound": "${local.at_audit != null && local.at_logs != null}",
+          "status": "${(local.at_audit != null && local.at_logs != null) ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}",
+          "activation": "BLOCKED"
+        },
+        "audit_threat_design": {
+          "design_type": "explicit audit and native detection service design",
+          "design_status": "BLOCKED_PENDING_POLICY_READBACK",
+          "bound": "${var.audit_threat_design != null}",
+          "status": "${(var.audit_threat_design != null) ? \"BOUND_OFFLINE\" : \"INPUT_REQUIRED\"}",
+          "activation": "BLOCKED"
+        },
+        "pki_design": {
+          "design_type": "workload root and subordinate organizations, common names and validity days",
+          "design_status": "BLOCKED_PENDING_APPROVAL_AND_REVOCATION",
+          "bound": "${var.pki_design != null}",
+          "status": "${var.pki_design == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        }
+      }
+    }
+  }
+}
