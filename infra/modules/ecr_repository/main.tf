@@ -18,9 +18,10 @@ resource "aws_ecr_repository" "this" {
   # root's teardown switch is set.
   force_delete = var.force_delete
 
-  # Amazon ECR managed AES-256 encryption: no customer managed KMS key or cost.
+  # Existing repositories retain AES256. Encryption changes require separate migration authority.
   encryption_configuration {
-    encryption_type = "AES256"
+    encryption_type = var.kms_key_arn == null ? "AES256" : "KMS"
+    kms_key         = var.kms_key_arn
   }
 
   # Repository-level scan on push only. It does not decide the effective scanning:

@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "status": "SOURCE_CANDIDATE_INCOMPLETE",
+  "install": false,
+  "chart": {
+    "name": "kube-prometheus-stack",
+    "version": "96.2.1",
+    "operator_version": "v0.95.2",
+    "kubeVersion": ">=1.25",
+    "kube_state_metrics_version": "9.2.0",
+    "embedded_grafana": {
+      "version": "15.0.0",
+      "enabled": false
+    },
+    "source": "https://github.com/prometheus-community/helm-charts/tree/kube-prometheus-stack-96.2.1/charts/kube-prometheus-stack",
+    "archive_sha256": null,
+    "source_blobs": {
+      "Chart.yaml": "35e7b617478f410e2c38850e2107863587af0457",
+      "values.yaml": "09d91c5e14fba8b4fcf29db787b228291ab8ac73",
+      "templates/_helpers.tpl": "894c497974ad2750d11b784a436c3f76c8d8b1c7",
+      "templates/prometheus/prometheus.yaml": "9486ab98eaeead496af6a4eb1676a4d9a6e41333",
+      "templates/prometheus/serviceaccount.yaml": "558d84af51def52dfd24abb74e59684907234d10"
+    }
+  },
+  "operator_api": {
+    "source": "https://github.com/prometheus-operator/prometheus-operator/blob/v0.95.2/pkg/apis/monitoring/v1/prometheus_types.go",
+    "blob": "87a01462bc1c971559e901a2dbbaf9fb6c03da60"
+  },
+  "source_evidence": [
+    "https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-onboard-ingest-metrics.html",
+    "https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html",
+    "https://docs.aws.amazon.com/eks/latest/best-practices/multi-account-strategy.html",
+    "https://docs.aws.amazon.com/eks/latest/userguide/pod-id-abac.html",
+    "https://github.com/hashicorp/terraform-provider-aws/blob/v6.72.0/website/docs/r/eks_pod_identity_association.html.markdown"
+  ],
+  "source_limits": "Git blobs identify source only. Archive, schema, images, render, selectors, runtime and signer compatibility remain unverified.",
+  "prometheus_default_image_tag": "v3.17.0-distroless",
+  "image_digests": null,
+  "rendered_manifest_sha256": null,
+  "base_values": "kubernetes/addons/prometheus/values.yaml",
+  "amp_overlay": "kubernetes/addons/prometheus/values-amp-remote-write.template.yaml",
+  "namespace": "monitoring",
+  "release_name": "${project}-prometheus",
+  "service_account": "${project}-prometheus",
+  "selection_fields": [
+    "technology_selection_reference.or.metrics_storage",
+    "technology_selection_reference.and.prometheus_collector",
+    "technology_selection_reference.and.opentelemetry_adot"
+  ],
+  "selection_matrix": [
+    {
+      "metrics_storage": "self_managed_prometheus",
+      "prometheus_collector": true,
+      "opentelemetry_adot": false,
+      "outcome": "LOCAL_TSDB"
+    },
+    {
+      "metrics_storage": "self_managed_prometheus",
+      "prometheus_collector": true,
+      "opentelemetry_adot": true,
+      "outcome": "LOCAL_TSDB"
+    },
+    {
+      "metrics_storage": "self_managed_prometheus",
+      "prometheus_collector": false,
+      "opentelemetry_adot": false,
+      "outcome": "INVALID"
+    },
+    {
+      "metrics_storage": "self_managed_prometheus",
+      "prometheus_collector": false,
+      "opentelemetry_adot": true,
+      "outcome": "INVALID"
+    },
+    {
+      "metrics_storage": "amazon_managed_prometheus",
+      "prometheus_collector": true,
+      "opentelemetry_adot": false,
+      "outcome": "PROMETHEUS_REMOTE_WRITE"
+    },
+    {
+      "metrics_storage": "amazon_managed_prometheus",
+      "prometheus_collector": true,
+      "opentelemetry_adot": true,
+      "outcome": "PROMETHEUS_REMOTE_WRITE"
+    },
+    {
+      "metrics_storage": "amazon_managed_prometheus",
+      "prometheus_collector": false,
+      "opentelemetry_adot": true,
+      "outcome": "BLOCKED_ADOT_ONLY"
+    },
+    {
+      "metrics_storage": "amazon_managed_prometheus",
+      "prometheus_collector": false,
+      "opentelemetry_adot": false,
+      "outcome": "INVALID"
+    }
+  ],
+  "ownership": [
+    "Existing Technology Selection only. No local switches, defaults, arbitrary YAML or automatic fallback. Require exclusive operator and CRD ownership within the C3/Bootstrap boundary. No chart CRD installation, admission jobs or ClusterRoles authorized.",
+    "Prometheus owns approved Kubernetes, Istio and application scrapes when selected. ADOT traces and independent CloudWatch and vendor signals remain separate. Require explicit nonoverlap for additional series. No duplicate writes.",
+    "Local TSDB uses base alone without AMP permission. For Prometheus AMP delivery layer the overlay once after base. AMP alone owns queries and storage. Local TSDB and WAL serve buffering only. Never query the buffer as fallback."
+  ],
+  "required_inputs": {
+    "project": "Approved scope project string. Use exact release and ServiceAccount names without truncation.",
+    "prometheus_retention": "Positive supported duration string",
+    "prometheus_retention_size": "Positive supported size string below usable disk after WAL and headroom",
+    "prometheus_storage_class": "Approved encrypted CSI storage class name string",
+    "prometheus_storage_size": "Positive approved Kubernetes storage quantity string",
+    "amp_remote_write_url": "Overlay only. Exact producer URL https://aps-workspaces.ca-central-1.amazonaws.com/workspaces/<id>/api/v1/remote_write without userinfo, query, fragment, redirects or alternate hosts.",
+    "aws_region": "Overlay only. Scope string ca-central-1"
+  },
+  "ingest_contract": {
+    "producer": "observability_units_candidate.amp_ingest_identity[candidate]",
+    "selection_reference": "V1 integrity only. Require same environment, explicit collector booleans and matching Terraform document SHA-256.",
+    "service_accounts": "One stable map key for monitoring/${project}-prometheus",
+    "outputs": {
+      "workspace_arn": "string",
+      "remote_write_url": "string",
+      "ingest_role_arn": "string",
+      "bindings": {
+        "key": "original service_accounts map key",
+        "fields": [
+          "namespace",
+          "service_account",
+          "association_id",
+          "role_arn",
+          "cluster_name",
+          "workspace_arn"
+        ]
+      }
+    }
+  },
+  "blockers": {
+    "B09": [
+      "Require effective selection and remove stale overlays. Reject unresolved placeholders, duplicate keys, unapproved values, namespaces and unknown targets. Bypass no M2a gate.",
+      "Require pinned rendered query Service FQDN and port via trusted handoff. Match actual release selectors to the sample API PodMonitor in ${project}-app, Istio port 15020 and NetworkPolicy. Kustomize remains false pending O-05. No automatic PodMonitor activation.",
+      "ADOT-only AMP remains blocked pending actual pinned collector, receiver, discovery RBAC, exporter, SigV4 extension, identity, targets and network contract with B11."
+    ],
+    "B10": [
+      "Verify independent trusted V2 digest, selection, scope, cluster, workspace producer, URL, identity association, encrypted storage and readiness generation. Reject stale or foreign receipts and global association collisions with Grafana, applications, vendors and ADOT."
+    ],
+    "B11": [
+      "Pin and review archive and all rendered images including hooks, operator, Prometheus, Alertmanager, config-reloader and kube-state-metrics. Require approved private mirrors, signatures and digest evidence without public fallback.",
+      "Restrict ServiceMonitor, PodMonitor, Probe, ScrapeConfig, Prometheus and ScrapeClass writers. Enforce target and namespace allowlists, admission, least privilege discovery and kube-state-metrics RBAC regardless of selector defaults. No broad cluster grant.",
+      "Deny monitor-authored filesystem references. Limit administrator bearer ScrapeClass to trusted control-plane endpoints. Verify EKS API, kubelet and monitor availability, auth, CA and names. Reject TLS bypass, token exfiltration and unauthenticated scraping. Explicitly report unsupported targets.",
+      "Keep projected API tokens separate from Pod Identity. Require credential-chain and signer proof, agent and EKS Auth access, private AMP endpoints, DNS and endpoint security policies. No NAT or public fallback.",
+      "Approve environment retention, encrypted RWO storage, PVC ownership, scheduling, backup and restore. Retain on scale and deletion without deletion approval. No emptyDir fallback. Alertmanager private routing and storage lifecycle require owner review.",
+      "One replica and shard do not establish HA or capacity. Require separate AMP buffer and WAL sizing, bounded retry and backpressure/drop monitoring. Example queue settings cannot ensure exactly-once delivery or unlimited outage tolerance."
+    ],
+    "B12": [
+      "Pending test source for all selection combinations, negative scope, tuple and endpoint cases, selectors, null gates and updated ingest callers. Rendering, schema and runtime verification require separate authorization."
+    ]
+  }
+}

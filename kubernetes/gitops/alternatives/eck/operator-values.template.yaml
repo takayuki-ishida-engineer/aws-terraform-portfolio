@@ -1,0 +1,13 @@
+# Inactive ECK 3.6.0 candidate. Upstream docker.elastic.co/eck/eck-operator.
+# Require a matching approved private mirror and signed image evidence.
+# CRDs and cluster resources require C3/Bootstrap review and one exclusive writer.
+# The operator needs Kubernetes API access. No operator AWS identity.
+image:
+  repository: '${eck_operator_private_repository}'
+  tag: "3.6.0"
+  digest: "sha256:1090615b10ed356ec8094ef03fe6acb468be7ed2c7e9ce35e6776697ad7ed64f"
+  pullPolicy: IfNotPresent
+installCRDs: true
+managedNamespaces: ["elastic"] # namespace of elastic.template.yaml
+telemetry:
+  disabled: true

@@ -1,0 +1,23 @@
+# Inactive Strimzi 1.3.1 candidate. Release in kafka with exact watch scope.
+# Bootstrap owns CRDs and global prerequisites. Block on rendered RBAC,
+# ClusterRole ownership, webhooks, helper differences and private image pins.
+# Require restricted operator ingress and DNS/API/operand egress before use.
+# The mirrored operator index digest does not pin any generated operand.
+watchNamespaces: ["kafka"] # namespace of kafka.template.yaml, besides the release namespace
+watchAnyNamespace: false
+defaultImageRegistry: '${strimzi_private_registry}'
+defaultImageRepository: '${strimzi_private_repository}'
+defaultImageTag: 1.3.1
+image:
+  registry: '${strimzi_private_registry}'
+  repository: '${strimzi_private_repository}'
+  name: operator
+  digest: "sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926"
+createGlobalResources: false
+createAggregateRoles: false
+generateNetworkPolicy: true
+generatePodDisruptionBudget: true
+dashboards:
+  enabled: false
+leaderElection:
+  enable: true

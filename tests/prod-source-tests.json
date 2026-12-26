@@ -1,6 +1,7 @@
 {
   "schema": "prod-source-tests-v1",
   "static_only": [
+    "infra/modules/artifactory_repositories/tests/artifactory_repositories_mock.tftest.hcl",
     "infra/modules/datadog_config/tests/datadog_config_mock.tftest.hcl",
     "infra/modules/datadog_integration/tests/datadog_integration_mock.tftest.hcl",
     "infra/modules/dynatrace_config/tests/dynatrace_config_mock.tftest.hcl",
@@ -8,6 +9,7 @@
     "infra/modules/elastic_stack_config/tests/elastic_stack_config_mock.tftest.hcl",
     "infra/modules/grafana_alerting/tests/grafana_alerting_mock.tftest.hcl",
     "infra/modules/grafana_slo_config/tests/grafana_slo_config_mock.tftest.hcl",
+    "infra/modules/jfrog_platform_oidc/tests/jfrog_platform_oidc_mock.tftest.hcl",
     "infra/modules/newrelic_config/tests/newrelic_config_mock.tftest.hcl",
     "infra/modules/newrelic_integration/tests/newrelic_integration_mock.tftest.hcl",
     "infra/modules/pagerduty_service/tests/pagerduty_service_mock.tftest.hcl",
@@ -18,6 +20,7 @@
     "infra/modules/sumologic_config/tests/sumologic_config_mock.tftest.hcl",
     "infra/modules/sumologic_integration/tests/sumologic_integration_mock.tftest.hcl",
     "infra/modules/vault_platform_config/tests/vault_platform_config_mock.tftest.hcl",
+    "infra/services/prod/ca-central-1/artifactory/tests/preimpl_wiring.tftest.hcl",
     "infra/services/prod/ca-central-1/external-services/tests/preimpl_wiring.tftest.hcl",
     "infra/services/prod/ca-central-1/vault-config/tests/preimpl_wiring.tftest.hcl"
   ],
@@ -31,6 +34,80 @@
         "TransportFence.test_origin_and_closed_entry"
       ]
     },
+    "cicd/promotion/test_promote.py": {
+      "sha256": "837f8ea6b640a62f6a419df4aa2b4972eaffbad68687ee9354f24cc4eb2ed6b6",
+      "tests": [
+        "Promote.test_dev_to_stg_keeps_digest",
+        "Promote.test_execute_stops_on_failed_verification",
+        "Promote.test_refusals",
+        "Promote.test_stg_to_prod",
+        "PromoteArtifactory.test_dev_to_stg_same_host",
+        "PromoteArtifactory.test_ecr_result_names_registry",
+        "PromoteArtifactory.test_refusals",
+        "ScopedPromotion.test_exact_signature_steps",
+        "ScopedPromotion.test_execute_denies_before_runner",
+        "ScopedPromotion.test_order_and_disjoint_roles"
+      ]
+    },
+    "cicd/promotion/test_release_lock.py": {
+      "sha256": "64d62988f380a3d51c7d335c1308b6e83e00c3a60c0b1399893cc0b72df07db7",
+      "tests": [
+        "GuardedRelease.test_candidate_and_inputs",
+        "GuardedRelease.test_refuses_before_write",
+        "ReleaseChain.test_dev_needs_source",
+        "ReleaseChain.test_dev_stg_prod_chain",
+        "ReleaseChain.test_empty_locks_are_valid",
+        "ReleaseChain.test_history_keeps_previous_release_for_rollback",
+        "ReleaseChain.test_prod_cannot_skip_stg",
+        "ReleaseChain.test_same_digest_twice_refused",
+        "ReleaseChain.test_stg_refuses_unreleased_digest",
+        "ReleaseChain.test_tampered_lock_detected",
+        "ReleaseChain.test_wrong_repository_and_tag_refused",
+        "ReleaseUnits.test_check_paths_per_app",
+        "ReleaseUnits.test_committed_dbt_locks_are_valid",
+        "ReleaseUnits.test_dbt_chain_and_purpose_isolation",
+        "ReleaseUnits.test_dbt_substitutions_and_templates",
+        "Rendering.test_missing_or_secret_like_settings_refused",
+        "Rendering.test_render_overlay_tree",
+        "Rendering.test_selected_settings_and_projection",
+        "Rendering.test_substitute_keeps_comments_and_stops_on_unknown",
+        "Rendering.test_substitutions_configmap",
+        "Rendering.test_unreleased_lock_refused",
+        "RollbackAndPaths.test_check_paths",
+        "RollbackAndPaths.test_dev_rollback_restores_digest_and_source",
+        "RollbackAndPaths.test_prod_older_than_previous_is_refused",
+        "RollbackAndPaths.test_rollback_refuses_current_digest",
+        "RollbackAndPaths.test_rollback_refuses_unknown_digest",
+        "RollbackAndPaths.test_stg_rollback_needs_lower_release"
+      ]
+    },
+    "cicd/promotion/test_selection_contract.py": {
+      "sha256": "724be02045eca63d3b798de911604ba1b00dd058b9b38559f2fd987241746bb6",
+      "tests": [
+        "ArgoAdmission.test_exact_policy_binding",
+        "ArgoReadback.test_capability_reader_contract",
+        "ArgoReadback.test_e060_reader_binding",
+        "ArgoReadback.test_fixed_destination_and_contract",
+        "FluxOwnership.test_gvk_and_scope_table",
+        "FluxOwnership.test_reader_and_bootstrap_receipts",
+        "FluxOwnership.test_renderer_restrictions",
+        "FluxOwnership.test_template_ownership_exact_both_directions",
+        "OperationEvidence.test_artifact_receipts",
+        "OperationEvidence.test_exact_versions_and_independent_refs",
+        "OperationEvidence.test_inspect_never_activates",
+        "OperationEvidence.test_prebuild_identity",
+        "OperationEvidence.test_selected_phase_closure",
+        "OperationInputs.test_inactive_and_route",
+        "OperationInputs.test_prebuild_has_no_future_evidence",
+        "OperationInputs.test_roles_and_selection",
+        "OperationInputs.test_routes_and_render_inputs",
+        "ProdRegistryWitness.test_w4_registry_engine_matrix",
+        "SelectionCross.test_pairwise_projection",
+        "SelectionShape.test_literal_axes",
+        "SelectionShape.test_repository_purpose_registry",
+        "SelectionShape.test_strict_document"
+      ]
+    },
     "cicd/security-lake/test_configure_datadog_subscriber.py": {
       "sha256": "3eeafe0e02387ad4a9342c932c2aa0bb7ac3f9c28c6d41f3e8fd9fc5c4bcf850",
       "tests": [
@@ -38,6 +115,21 @@
         "Config.test_preview_and_stage_list",
         "Guard.test_no_sdk_before_authorization",
         "Inventory.test_subscriber_and_source_pairs"
+      ]
+    },
+    "cicd/sonarqube/test_configure_project.py": {
+      "sha256": "19c4a0bd912de1da8825314e96346a36f6ab6ea200caa9252c826d4328af587d",
+      "tests": [
+        "Ownership.test_selected_assignment_pages",
+        "Plan.test_drifted_condition_is_updated",
+        "Plan.test_idempotent_when_state_matches",
+        "Plan.test_names",
+        "Plan.test_plan_mode_writes_everything",
+        "Plan.test_project_drift_is_local",
+        "Plan.test_refusals",
+        "Plan.test_state_and_ownership_refusals",
+        "ReadState.test_complete_normalized_and_get_only",
+        "TransportFence.test_apply_precedes_io"
       ]
     },
     "cicd/sumologic/test_configure_source.py": {
@@ -60,6 +152,14 @@
         "rejects_wildcard_resource_arn"
       ]
     },
+    "infra/modules/cloudwatch_observability_addon/tests/cloudwatch_observability_mock.tftest.hcl": {
+      "sha256": "a2a63278216a67185ef72f373d17d04b363c69d2fdd2d63f5ea529285825dfd1",
+      "tests": [
+        "application_signals_default",
+        "container_insights_only",
+        "rejects_pre_pod_identity_version"
+      ]
+    },
     "infra/modules/cost_guardrails/tests/cost_guardrails_mock.tftest.hcl": {
       "sha256": "de0a7007fcbfba7fabee7fcd5c3bb86c51c2bd9d005bd6eedddbf3b80aaae5b9",
       "tests": [
@@ -72,6 +172,39 @@
         "sns_channel"
       ]
     },
+    "infra/modules/delivery_pipeline/tests/delivery_pipeline_mock.tftest.hcl": {
+      "sha256": "a9e1eeecbc5ca76708a6d98dc7e7b91474fd402f923d81b6f22a190da9e805b1",
+      "tests": [
+        "artifactory_token_is_a_secret_reference",
+        "dev_has_no_promote_role",
+        "dev_refuses_promotion",
+        "ecr_explicit_no_artifactory_grant",
+        "ecr_with_jfrog_material_refused",
+        "existing_provider_reused",
+        "gitops_mode_is_read_only_and_namespaced",
+        "jfrog_bad_prefix_refused",
+        "jfrog_cross_registry_refused",
+        "jfrog_explicit_cmk_policy",
+        "jfrog_foreign_secret_account",
+        "jfrog_foreign_secret_region",
+        "jfrog_incomplete_secret_suffix",
+        "jfrog_master_secret_refused",
+        "jfrog_no_cmk_no_decrypt",
+        "jfrog_private_codebuild_trust",
+        "jfrog_public_https_refused",
+        "jfrog_publish_sids_without_push",
+        "jfrog_separate_s3_artifact_key",
+        "jfrog_token_and_purpose_only",
+        "jfrog_wrong_key_account",
+        "jfrog_wrong_key_region",
+        "jfrog_zero_key_refused",
+        "prod_refuses_dev_sources",
+        "stg_promotes_from_dev_only",
+        "system_namespace_refused",
+        "trust_is_exact_subject",
+        "wildcard_subject_refused"
+      ]
+    },
     "infra/modules/dynamodb_gateway_endpoint/tests/dynamodb_gateway_endpoint_mock.tftest.hcl": {
       "sha256": "73509f25d23c83b63e9f133ee68a541e53a1758589b25dae869c4b78a3f6be53",
       "tests": [
@@ -79,6 +212,40 @@
         "rejects_missing_condition",
         "rejects_wildcard_action",
         "scoped_gateway_endpoint"
+      ]
+    },
+    "infra/modules/eks_cluster_addons/tests/eks_cluster_addons_mock.tftest.hcl": {
+      "sha256": "c155f10f23fc368f507a55828d967c865bc58926f342d0c7efe530d1fdcca708",
+      "tests": [
+        "agent_only_by_default",
+        "ebs_csi_with_customer_managed_key",
+        "ebs_csi_without_customer_key",
+        "rejects_foreign_kms_key",
+        "rejects_snapshot_controller_without_ebs_csi",
+        "rejects_unverified_version",
+        "snapshot_controller_with_ebs_csi"
+      ]
+    },
+    "infra/modules/eks_zonal_node_groups/tests/eks_zonal_node_groups_mock.tftest.hcl": {
+      "sha256": "a0c4ee366debf28093e4961836c1d73ae62774d434ce7e762326f62887398b48",
+      "tests": [
+        "hardened_launch_template",
+        "one_group_per_az",
+        "rejects_bad_sizing",
+        "rejects_foreign_region_az",
+        "rejects_reserved_label",
+        "rejects_shared_subnet"
+      ]
+    },
+    "infra/modules/karpenter_controller/tests/karpenter_controller_mock.tftest.hcl": {
+      "sha256": "bf630e07500a433e9fabfef9baf800e8e529df69b147272a9f4c6688aa82ba1b",
+      "tests": [
+        "customer_managed_queue_key",
+        "default_controller_identity",
+        "rejects_foreign_node_role",
+        "rejects_foreign_queue_key",
+        "rejects_unexpected_region",
+        "zonal_shift_adds_one_policy"
       ]
     },
     "infra/modules/log_stream_forwarder/tests/log_stream_forwarder_mock.tftest.hcl": {
@@ -116,6 +283,13 @@
         "rejects_url",
         "rejects_wildcard_domain",
         "strict_order_for_policy_candidate"
+      ]
+    },
+    "infra/modules/platform_addon_identities/tests/platform_addon_identities_mock.tftest.hcl": {
+      "sha256": "d5b5f67c16d0ad1daff4a685ffc29fbd62d92382ae79b3557f6dc3aa7317342f",
+      "tests": [
+        "rejects_foreign_ca",
+        "roles_and_bindings"
       ]
     },
     "infra/modules/saas_integration_role/tests/saas_integration_role_mock.tftest.hcl": {
@@ -259,6 +433,13 @@
         "x15_unselected_bindings_empty"
       ]
     },
+    "infra/modules/vault_aws_dependencies/tests/vault_aws_dependencies_mock.tftest.hcl": {
+      "sha256": "4bb9643898a3a2c003817b49e1f0fd62afd8309b61eab73b38560fbc5c6c6e0e",
+      "tests": [
+        "rejects_short_deletion_window",
+        "seal_key_and_identity"
+      ]
+    },
     "infra/modules/vpc_database_tier/tests/vpc_database_tier_mock.tftest.hcl": {
       "sha256": "b4610ce01102739d283378a4080cd189dd25c188a0557879336ef0def1d3b0f9",
       "tests": [
@@ -266,6 +447,35 @@
         "rejects_cidr_outside_vpc",
         "rejects_single_az",
         "rejects_wider_than_vpc"
+      ]
+    },
+    "infra/modules/workload_identity/tests/workload_identity_mock.tftest.hcl": {
+      "sha256": "74820ecfd81ced747068f5c59298e455fb23203dc698a4c61ec017ec5f294150",
+      "tests": [
+        "app_explicit_pairs_override_legacy",
+        "app_legacy_explicit_conflict",
+        "app_per_key_encryption_context",
+        "app_shared_key_exact_two_secrets",
+        "application_db_only_no_secret",
+        "binding_is_least_privilege",
+        "rejects_admin_db_user",
+        "rejects_empty_binding",
+        "rejects_foreign_account_secret",
+        "rejects_rds_master_secret",
+        "rejects_system_namespace",
+        "rejects_wildcard_secret",
+        "secrets_only",
+        "vendor_cmk_exact_pair",
+        "vendor_database_refused",
+        "vendor_extra_secret_refused",
+        "vendor_foreign_cmk_refused",
+        "vendor_legacy_keys_refused",
+        "vendor_policy_no_db_or_peer_secret",
+        "vendor_secret_suffix_refused",
+        "vendor_single_role_isolation",
+        "vendor_unlisted_map_key_refused",
+        "vendor_without_cmk_no_decrypt",
+        "vendor_wrong_dedicated_sa"
       ]
     },
     "infra/services/prod/ca-central-1/access/tests/gated/workforce_access.tftest.hcl": {
@@ -445,6 +655,193 @@
         "w2_s3_without_ecr_layers"
       ]
     },
+    "infra/services/prod/ca-central-1/platform-addons/tests/gated/addon_identities.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.eks_cluster_addons == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-eks-addons.tf"
+        },
+        {
+          "condition": "var.karpenter_controller == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-identities.tf"
+        },
+        {
+          "condition": "var.workload_identity == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-identities.tf"
+        },
+        {
+          "condition": "var.vendor_secret_sync_identity == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-identities.tf"
+        },
+        {
+          "condition": "var.eck_workload_identity == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-identities.tf"
+        },
+        {
+          "condition": "var.platform_addon_identities == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-addon-identities.tf"
+        }
+      ],
+      "sha256": "ff0184e76f3a7bbdee547fc889416951484bc17246173db4cb8a295fc2f646ce",
+      "tests": [
+        "a_controller_for_other_nodes_is_refused",
+        "a_vendor_cannot_share_the_secret_of_the_application",
+        "database_users_of_another_engine_are_refused",
+        "every_component_has_its_own_identity"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform-addons/tests/gated/vault_unseal.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.vault_aws_dependencies == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-identities.tf"
+        }
+      ],
+      "sha256": "2075d91ed935783d07766aa34a94a667ecb3d49f2e6a004bbaf18e2199561e8c",
+      "tests": [
+        "vault_has_its_own_key_and_role",
+        "vault_that_is_not_selected_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform-addons/tests/preimpl_identities_wiring.tftest.hcl": {
+      "sha256": "0b40ffc1e61dcf35c183d19e238fc1ad7999181a307dbb7cb61f18544804a181",
+      "tests": [
+        "eks_addons_inert_by_default",
+        "eks_cluster_addons_refused",
+        "identities_inert_by_default",
+        "karpenter_controller_refused",
+        "vault_dependencies_refused",
+        "workload_identity_refused",
+        "zonal_node_groups_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform-addons/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "e6117d0a444d24e4ccc9957ce2a51609304dd7dbc6125c14a0cdc64143dc20c7",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform/tests/gated/data_exits.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.database_egress_reference == null",
+          "path": "infra/services/prod/ca-central-1/platform/database-egress.tf"
+        },
+        {
+          "condition": "var.search_egress_reference == null",
+          "path": "infra/services/prod/ca-central-1/platform/search-egress.tf"
+        },
+        {
+          "condition": "var.streaming_egress_reference == null",
+          "path": "infra/services/prod/ca-central-1/platform/streaming-egress.tf"
+        },
+        {
+          "condition": "var.warehouse_egress_reference == null",
+          "path": "infra/services/prod/ca-central-1/platform/warehouse-egress.tf"
+        }
+      ],
+      "sha256": "f81e3c17e7f561199cb1952d34fc8820144d15f00c6d819688300aa13cd6b7bc",
+      "tests": [
+        "a_boundary_for_other_nodes_is_refused",
+        "a_vector_search_that_is_not_selected_is_refused",
+        "each_data_service_has_one_exit"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform/tests/platform.tftest.hcl": {
+      "sha256": "7e215ee2ab47f671b3642d369ccbc318979cab18a1d83564de5581c7fea7a35f",
+      "tests": [
+        "alternate_computed_values",
+        "arm_nodes",
+        "backend_443",
+        "customer_kms",
+        "duplicate_private_subnet",
+        "foreign_bootstrap",
+        "fractional_capacity",
+        "ingress_additional_same_az",
+        "ingress_empty",
+        "ingress_fractional_port",
+        "ingress_large_port",
+        "ingress_public",
+        "ingress_two_azs",
+        "ingress_unknown",
+        "ingress_wrong_az",
+        "ingress_zero_port",
+        "invalid_active_az",
+        "invalid_project",
+        "invalid_root_account",
+        "machine_role_as_admin",
+        "missing_active_nat",
+        "namespace_access",
+        "namespace_admin_policy",
+        "namespace_wildcard",
+        "node_s3_prefix_list",
+        "one_cluster_subnet",
+        "private_prod",
+        "public_cluster_selection",
+        "public_node_selection",
+        "public_subnet_masquerade",
+        "public_table_masquerade",
+        "reserved_tag_keys",
+        "single_node_az",
+        "wildcard_bootstrap",
+        "world_api_ingress",
+        "world_https_egress",
+        "wrong_network_account",
+        "wrong_network_environment",
+        "wrong_network_partition",
+        "wrong_network_region",
+        "wrong_network_version",
+        "zero_minimum"
+      ]
+    },
+    "infra/services/prod/ca-central-1/registry/tests/gated/artifactory_delivery.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.delivery == null",
+          "path": "infra/services/prod/ca-central-1/registry/delivery.tf"
+        }
+      ],
+      "sha256": "fbf4ae19f7eef5b871061f0abd28243b2125811cfb383fa29267994a097d8f3f",
+      "tests": [
+        "another_repository_of_the_vendor_is_refused",
+        "the_deploy_role_reads_one_token"
+      ]
+    },
+    "infra/services/prod/ca-central-1/registry/tests/registry.tftest.hcl": {
+      "reader": {
+        "path": "infra/services/prod/ca-central-1/registry/tests/check_root.py",
+        "report": {
+          "status": "passed",
+          "evidence_type": "actual_mock_plan_verification",
+          "aws_api_calls": 0,
+          "native_tests": 9,
+          "positive_plans": 2,
+          "negative_cases": 7,
+          "image_lock_purposes": [
+            "istio-pilot",
+            "istio-proxy",
+            "lbc"
+          ],
+          "required_input_rejections": 2,
+          "semantic_mutations": 12,
+          "capture_failure_injections": 4
+        },
+        "sha256": "897ce33d9823c6708abe050a2d91f5cfc60a91ac6649ccbb2790eace102c8d4e"
+      },
+      "sha256": "ff829bb49d9ec35e241d9feb6bbedb7be208e5fa417bc16773332af4e836845e",
+      "tests": [
+        "prod_locked_and_app_sets_are_disjoint",
+        "prod_rejects_repository_deletion",
+        "prod_requires_a6_for_new_purposes",
+        "registry_from_image_lock",
+        "rejects_invalid_account",
+        "rejects_invalid_project",
+        "rejects_long_project",
+        "rejects_name_tag",
+        "rejects_reserved_tag"
+      ]
+    },
     "infra/services/prod/ca-central-1/security-baseline/tests/gated/workload_pki.tftest.hcl": {
       "gates": [
         {
@@ -532,6 +929,35 @@
         "rejects_reserved_tag",
         "rejects_too_many_tags",
         "rejects_zero_account"
+      ]
+    },
+    "kubernetes/tests/check_environment_lock.py": {
+      "sha256": "115626523afe4cd919a2082a2382556155424680c9c70927be9d8f2b8d518862",
+      "tests": [
+        "EnvironmentLock.test_an_add_on_image_never_enters_the_runtime_lock",
+        "EnvironmentLock.test_digests_are_unchanged_between_environments",
+        "EnvironmentLock.test_fixture_refuses_an_environment_lock",
+        "EnvironmentLock.test_fixture_stays_dev",
+        "EnvironmentLock.test_lock_accepted_only_for_its_environment",
+        "EnvironmentLock.test_references_name_the_input_environment",
+        "EnvironmentLock.test_templates"
+      ]
+    },
+    "kubernetes/tests/test_credential_delivery.py": {
+      "sha256": "95f95c7457cd9a3c8923e0ff123117659b22de8de91df087b08fa5c461888e00",
+      "tests": [
+        "CredentialProjection.test_crd_01",
+        "CredentialProjection.test_crd_02",
+        "CredentialProjection.test_crd_03",
+        "CredentialProjection.test_crd_04",
+        "CredentialProjection.test_crd_05",
+        "CredentialProjection.test_crd_06",
+        "CredentialProjection.test_crd_07",
+        "CredentialProjection.test_crd_08",
+        "CredentialProjection.test_crd_09",
+        "CredentialProjection.test_crd_10",
+        "CredentialProjection.test_rt_06",
+        "CredentialProjection.test_rt_07"
       ]
     },
     "scripts/ci/test_dev_inventory.py": {

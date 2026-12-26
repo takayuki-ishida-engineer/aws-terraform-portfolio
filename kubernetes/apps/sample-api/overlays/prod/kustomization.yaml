@@ -1,0 +1,52 @@
+# PROD: Active-Active across two AZs, 3-12 replicas, zone spread enforced,
+# at least two replicas available during voluntary disruption.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+components:
+  - ../../components/secrets-aws
+  - ../../components/metrics
+  # Traces through the OpenTelemetry operator (pass 7: all environments).
+  - ../../components/tracing
+  # Aurora PostgreSQL with IAM database authentication (relational_database default).
+  - ../../components/database-iam
+patches:
+  # deployment.environment.name for traces (components/tracing), merged by name.
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: "${project}-sample-api"
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: DEPLOYMENT_ENVIRONMENT
+                    value: prod
+  - target:
+      kind: Deployment
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: DoNotSchedule
+  - target:
+      kind: HorizontalPodAutoscaler
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+      - op: replace
+        path: /spec/maxReplicas
+        value: 12
+  - target:
+      kind: PodDisruptionBudget
+    patch: |
+      - op: replace
+        path: /spec/minAvailable
+        value: 2

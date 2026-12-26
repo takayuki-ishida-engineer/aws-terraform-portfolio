@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "${project}-sample-api"
+spec:
+  template:
+    metadata:
+      annotations:
+        # Common projection only, never a settings override. AWS native uses true,
+        # Dynatrace false and the four external ADOT routes a named Instrumentation.
+        instrumentation.opentelemetry.io/inject-java: "${apm_java_injection}"
+    spec:
+      containers:
+        - name: app
+          env:
+            # Defined first: OTEL_RESOURCE_ATTRIBUTES expands it with $(...).
+            - name: DEPLOYMENT_ENVIRONMENT
+              value: unset
+            - name: OTEL_SERVICE_NAME
+              value: sample-api
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.namespace=${project}-app,deployment.environment.name=$(DEPLOYMENT_ENVIRONMENT)"

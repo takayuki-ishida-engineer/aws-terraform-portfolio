@@ -1,0 +1,10 @@
+# Keeps at least one replica during Karpenter consolidation, drift and expiry.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: "${project}-sample-api"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: "${project}-sample-api"

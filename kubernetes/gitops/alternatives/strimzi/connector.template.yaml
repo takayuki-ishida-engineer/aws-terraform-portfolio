@@ -1,0 +1,12 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnector
+metadata:
+  name: '${kafka_connector_name}'
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: '${kafka_connect_name}'
+spec:
+  class: '${kafka_connector_class}'
+  tasksMax: ${kafka_connector_tasks_max}
+  state: stopped
+  config: ${kafka_connector_config_json}

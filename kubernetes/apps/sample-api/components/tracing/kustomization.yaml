@@ -1,0 +1,13 @@
+# Component for opentelemetry_adot = true (pass 7; all environments). The ADOT /
+# OpenTelemetry operator injects the Java agent into the app container
+# (annotation inject-java "true": the single Instrumentation of the namespace; name it
+# "<namespace>/<name>" when the APM route adds a second one, for example
+# ${project}-appdynamics). Traces go to the Instrumentation endpoint (ADOT collector or
+# the AppDynamics export collector); Prometheus metrics stay on /metrics.
+# Resource attributes: service.name sample-api, service.namespace ${project}-app (the
+# AppDynamics application) and deployment.environment.name from DEPLOYMENT_ENVIRONMENT,
+# which every overlay sets (dev / stg / prod).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: deployment-patch.yaml

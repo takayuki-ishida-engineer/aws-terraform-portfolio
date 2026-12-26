@@ -1,0 +1,56 @@
+# Inactive Elastic Security candidate. ECK owns the standard agent-data mount.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: '${project}-fleet-server'
+  namespace: elastic
+automountServiceAccountToken: false
+---
+apiVersion: agent.k8s.elastic.co/v1alpha1
+kind: Agent
+metadata:
+  name: '${project}-fleet-server'
+  namespace: elastic
+spec:
+  version: '${elastic_stack_version}'
+  image: '${elastic_agent_private_image_ref}'
+  mode: fleet
+  fleetServerEnabled: true
+  policyID: '${fleet_server_policy_id}'
+  kibanaRef:
+    name: '${project}-kibana'
+  elasticsearchRefs:
+    - name: '${project}-es'
+  http:
+    service:
+      spec:
+        type: ClusterIP
+    tls:
+      selfSignedCertificate:
+        disabled: false
+  deployment:
+    replicas: 1
+    strategy:
+      type: Recreate
+    podTemplate:
+      spec:
+        serviceAccountName: '${project}-fleet-server'
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+        volumes:
+          - name: agent-data
+            persistentVolumeClaim:
+              claimName: '${fleet_server_state_pvc}'
+        containers:
+          - name: agent
+            securityContext:
+              allowPrivilegeEscalation: false
+              privileged: false
+              capabilities:
+                drop: [ALL]

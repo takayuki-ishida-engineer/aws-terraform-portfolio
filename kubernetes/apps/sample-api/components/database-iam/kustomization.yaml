@@ -1,0 +1,13 @@
+# Component for the relational database (rds_postgresql or aurora_postgresql) with IAM
+# database authentication (pass 6, unverified). It only passes non-secret connection
+# settings to apps/sample-api: the Pod Identity role of ${project}-application signs a
+# short-lived token, and TLS is verify-full against the RDS CA bundle baked into the
+# image. No password or master secret reaches the Pod.
+#
+# Placeholders (from the database root's client hand-off, non-secret): db_host,
+# db_name, db_user. Include it in an overlay once the database root is applied; the
+# DEV overlay leaves it out because the DEV database stays null.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: deployment-patch.yaml

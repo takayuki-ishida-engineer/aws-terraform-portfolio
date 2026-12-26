@@ -1,0 +1,208 @@
+# Pre-implementation integration interface for apm = splunk_appdynamics (pass 6,
+# unverified: never rendered, validated or applied).
+#
+# Official route (help.splunk.com, AppDynamics SaaS "OTIS to OTIG migration guide",
+# read 2026-12-12): direct OTLP ingestion into the controller (OTIS) is being retired,
+# and the replacement is the OpenTelemetry Ingestion Gateway (OTIG), a CUSTOMER-HOSTED
+# gateway built on OpenTelemetry Collector technology. Its package comes from an
+# account-specific Splunk download location; the guide says not to assume default ports
+# or endpoints and points to the package README. No public Helm chart, endpoint form,
+# header name or required resource attribute could be confirmed, so none is invented.
+#
+# Only sample-api traces enter over OTLP/HTTP. The collector forwards them
+# using OTLP/gRPC with server TLS and an independently supplied CA. Require
+# an approved private receiver CIDR and matching endpoint port. No fallback.
+# Gateway deployment, authentication and Controller egress remain open.
+# The vendor gateway version does not establish ADOT compatibility.
+# Read sampling, replica count and queue size from appdynamics.parameters.json.
+# appdynamics_service_namespace carries the approved application name.
+# Other owners retain metrics and logs. Custom metric mapping remains open.
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+spec:
+  mode: deployment
+  replicas: ${appdynamics_collector_replicas}
+  serviceAccount: "${project}-appdynamics-export"
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  volumes:
+    - name: otig-ca
+      configMap:
+        # Non-secret CA bundle of the OTIG server certificate (operator supplied).
+        name: "${project}-appdynamics-otig-ca"
+  volumeMounts:
+    - name: otig-ca
+      mountPath: /etc/otig-ca
+      readOnly: true
+  config:
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: "$${env:MY_POD_IP}:4318"
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      resource:
+        attributes:
+          - key: appd.app.name
+            value: "${appdynamics_service_namespace}"
+            action: upsert
+          - key: service.namespace
+            value: "${appdynamics_service_namespace}"
+            action: upsert
+          - key: deployment.environment.name
+            value: "${environment}"
+            action: upsert
+      probabilistic_sampler:
+        sampling_percentage: ${appdynamics_sampling_percentage}
+      batch:
+        send_batch_size: 512
+        send_batch_max_size: 1024
+        timeout: 5s
+    exporters:
+      otlp/otig:
+        endpoint: "${appdynamics_otig_endpoint}"
+        compression: gzip
+        timeout: 10s
+        tls:
+          insecure: false
+          ca_file: /etc/otig-ca/ca.crt
+        sending_queue:
+          enabled: true
+          num_consumers: 4
+          queue_size: ${appdynamics_queue_size}
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 30s
+          max_elapsed_time: 300s
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, resource, probabilistic_sampler, batch]
+          exporters: [otlp/otig]
+  env:
+    - name: MY_POD_IP
+      valueFrom:
+        fieldRef:
+          fieldPath: status.podIP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+automountServiceAccountToken: false
+---
+# OTLP in from the application namespace only; out to DNS and to the gateway inside
+# the VPC (the OTIG receiver is never exposed to the internet).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-appdynamics-export"
+  namespace: "${project}-observability"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "${project}-appdynamics-export-collector"
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-app"
+          podSelector:
+            matchLabels:
+              app: "${project}-sample-api"
+      ports:
+        - protocol: TCP
+          port: 4318
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "${appdynamics_otig_receiver_cidr}"
+      ports:
+        - protocol: TCP
+          port: ${appdynamics_otig_receiver_port}
+---
+# Future selection must bind this exact Instrumentation to sample-api only.
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: "${project}-appdynamics"
+  namespace: "${project}-app"
+spec:
+  exporter:
+    endpoint: "http://${project}-appdynamics-export-collector.${project}-observability.svc:4318"
+  env:
+    - name: OTEL_EXPORTER_OTLP_PROTOCOL
+      value: "http/protobuf"
+    - name: OTEL_TRACES_EXPORTER
+      value: "otlp"
+    - name: OTEL_METRICS_EXPORTER
+      value: "none"
+    - name: OTEL_LOGS_EXPORTER
+      value: "none"
+  propagators:
+    - tracecontext
+    - baggage
+  sampler:
+    # Parent decisions and collector sampling determine effective coverage.
+    type: parentbased_always_on
+---
+# Candidate only. Require verified generated labels, mesh and policy binding.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-appdynamics-trace-egress"
+  namespace: "${project}-app"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-observability"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "${project}-appdynamics-export-collector"
+      ports:
+        - protocol: TCP
+          port: 4318

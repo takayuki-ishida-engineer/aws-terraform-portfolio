@@ -68,6 +68,60 @@ locals {
   )
 }
 
+locals {
+  selection_functions = local.w1_expected_scope == null ? tomap({}) : module.selection_binding[0].functions
+  selection_legacy    = local.w1_expected_scope == null ? null : module.selection_binding[0].legacy
+  selection_bound     = var.technology_selection_reference != null && local.prod_receipt_matches
+  selection_v1        = try(module.selection_binding[0].reference.selection, null)
+}
+
+output "effective_selection_candidate" {
+  precondition {
+    condition = var.technology_selection_reference == null ? true : try(
+      ({ project = var.project, environment = local.environment, partition = "aws", region = local.region, account_id = var.aws_account_id }) == local.w1_expected_scope, false
+    )
+    error_message = "The independent W1 recipient scope must also match the final business root scope."
+  }
+  precondition {
+    condition = (
+      var.technology_selection_reference == null ?
+      var.selection_receipt_candidate == null : local.prod_receipt_matches
+    )
+    error_message = "Selection and scoped receipt must be supplied as one reviewed generation."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    reference            = try(module.selection_binding[0].reference, null)
+    functions            = local.selection_functions
+    legacy               = local.selection_legacy
+    input_status = {
+      database  = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (var.database_egress_reference != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      streaming = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.stream_msk) ? "NOT_SELECTED" : (var.streaming_egress_reference != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      ai        = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.ai_aoss) ? "NOT_SELECTED" : (try(var.search_egress_reference.boundaries["ai-vector"], null) != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      a4        = "INDEPENDENT_CONTEXT"
+      warehouse = "INDEPENDENT_CONTEXT"
+    }
+    blockers = sort(distinct(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+    ])))
+  }
+  precondition {
+    condition     = var.database_egress_reference == null ? true : try(local.selection_bound && (var.database_egress_reference.engine == local.selection_v1.or["relational_database"]), false)
+    error_message = "Require compatible scoped settings for database_egress_reference."
+  }
+  precondition {
+    condition     = var.streaming_egress_reference == null ? true : try(local.selection_bound && (local.selection_functions.stream_msk), false)
+    error_message = "Require compatible scoped settings for streaming_egress_reference."
+  }
+  precondition {
+    condition     = var.search_egress_reference == null ? true : try(!contains(keys(var.search_egress_reference.boundaries), "ai-vector") || (local.selection_bound ? local.selection_functions.ai_aoss : false), false)
+    error_message = "Require compatible scoped settings for search_egress_reference."
+  }
+}
+
 output "w1_selection_boundary_candidate" {
   precondition {
     condition = (

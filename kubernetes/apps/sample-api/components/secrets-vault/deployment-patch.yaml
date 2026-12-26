@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "${project}-sample-api"
+spec:
+  template:
+    spec:
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: app
+          volumeMounts:
+            - name: app-secrets
+              mountPath: /mnt/secrets
+              readOnly: true
+      volumes:
+        - name: app-secrets
+          secret:
+            secretName: app-config
+            optional: false
+            defaultMode: 0440

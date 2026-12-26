@@ -1,0 +1,30 @@
+# Native Elasticsearch repository and daily SLM metadata. No registration or deletion.
+# All ES nodes mount the projected STS token under config/repository-s3.
+# Require a dedicated versioned snapshots bucket and restricted operator registration.
+# Review feature states and system indices before restore. EBS is not an ES restore.
+# This IRSA binding is separate from the OpenSearch manual snapshot role.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-es-snapshot"
+  namespace: elastic
+  annotations:
+    eks.amazonaws.com/role-arn: '${es_snapshot_role_arn}'
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "${project}-es-snapshot-policy"
+  namespace: elastic
+data:
+  repository.json: |
+    {"type": "s3", "settings": {"bucket": "${es_snapshot_bucket}", "base_path": "elasticsearch", "region": "ca-central-1"}}
+  slm-daily.json: |
+    {
+      "schedule": "0 30 5 * * ?",
+      "name": "<daily-{now/d}>",
+      "repository": "s3",
+      "config": {"indices": ["*"], "include_global_state": true},
+      "retention": {"expire_after": "${snapshot_retention}", "min_count": 5, "max_count": 60}
+    }

@@ -52,7 +52,8 @@ def only(items, code):
     return items[0]
 
 
-def check_plan(run, plan, expected):
+def check_plan(run, plan, expected, *, fixture_environment="dev"):
+    require(fixture_environment in ("dev", "prod"), "fixture_environment")
     changes = plan.get("resource_changes") or []
     # Exactly the three locked repositories: no repository or registry policy, lifecycle
     # policy, pull through cache rule, secret, KMS key, IAM role or endpoint.
@@ -62,7 +63,7 @@ def check_plan(run, plan, expected):
         require(change.get("mode") == "managed" and change.get("type") == "aws_ecr_repository"
                 and change["change"].get("actions") == ["create"], "create_only:" + run)
         purpose = change["address"].split('"')[1]
-        name = "test-dev-ecr-" + purpose
+        name = "test-" + fixture_environment + "-ecr-" + purpose
         after = change["change"].get("after") or {}
         require(set(after) <= REPOSITORY_KEYS, "unexpected_attribute:" + run)
         require(after.get("name") == name, "name:" + run)

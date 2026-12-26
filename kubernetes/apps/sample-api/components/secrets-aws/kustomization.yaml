@@ -1,0 +1,11 @@
+# Component for secrets_management = aws_secrets_manager (all environment defaults).
+# The AWS provider for the Secrets Store CSI driver (kubernetes/addons/secrets-store-csi)
+# reads the listed secret with the Pod's EKS Pod Identity (infra/modules/workload_identity
+# binds ${project}-app/${project}-application) and mounts it as a read-only file. No
+# Kubernetes Secret object is created (syncSecret disabled).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - secretproviderclass.yaml
+patches:
+  - path: deployment-patch.yaml

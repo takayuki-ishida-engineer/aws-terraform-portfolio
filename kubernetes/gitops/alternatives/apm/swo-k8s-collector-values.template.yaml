@@ -1,0 +1,49 @@
+# Pre-implementation values (local branch asset): solarwinds_observability = true
+# (OPTIONAL). Chart swo-k8s-collector 5.3.1 (app 0.161.5) from
+# https://helm.solarwinds.com, archive sha256 pinned in
+# kubernetes/gitops/pins.preimplementation.json. Installs nothing by itself.
+#
+# Credentials: otel.api_token stays empty, so the chart creates no Secret and the
+# collectors read the existing Secret "solarwinds-api-token" (key
+# SOLARWINDS_API_TOKEN) in the release namespace. That Secret is synced from the
+# selected secrets backend (AWS Secrets Manager through the Secrets Store CSI driver,
+# or Vault); the token is never in Git, Helm values or Terraform.
+#
+# Evidence (read 2026-12-12 from the pinned 5.3.1 archive): README "Mandatory
+# configuration" (secret solarwinds-api-token, otel.endpoint, cluster.name);
+# templates/_helpers.tpl "common.secret" (falls back to solarwinds-api-token when
+# otel.api_token is empty); templates/secret.yaml (created only when api_token is
+# set); values.yaml (otel.windows.enabled, cluster.uid, ebpfNetworkMonitoring,
+# swoagent, aws_fargate).
+#
+# Placeholders: ${solarwinds_otel_endpoint} is the SWO OTEL ingestion endpoint of the
+# contracted data center, for example otel.collector.na-01.cloud.solarwinds.com:443;
+# ${cluster_name} is the EKS cluster name. Both are environment inputs.
+#
+# Images: every rendered image is pinned by its index digest (anonymous registry HEAD,
+# 2026-12-12); the chart renders repository:tag, so the tag carries tag@digest. Verified
+# with helm template 3.22.1: no tag-only image remains.
+# network_topology (OpenTelemetry eBPF instrumentation, privileged with host PID) is off:
+# the selection asks for metrics, logs and events only; enable it with its own review.
+otel:
+  endpoint: "${solarwinds_otel_endpoint}"
+  tls_insecure: false
+  api_token: ""
+  https_proxy_url: ""
+  image:
+    tag: "0.161.5-k8s@sha256:16e0e8cf0c1f969e725b42ad7a02263e15e633b485470f0c4ea98e64d098ee10"
+  windows:
+    enabled: false # EKS node pools are Linux only
+cluster:
+  name: "${cluster_name}"
+  uid: "" # empty: the chart derives the UID from the cluster
+swoagent:
+  enabled: false # the SWO agent for integrations is a separate decision
+aws_fargate:
+  enabled: false # no Fargate profiles in the platform design
+network_topology:
+  enabled: false
+kube-state-metrics:
+  image:
+    tag: v2.19.0
+    sha: "sha256:6b2f0b6f2f86ac5b1aa883a033a8dd55bb96c16d191ec973393bdaadaddac914"

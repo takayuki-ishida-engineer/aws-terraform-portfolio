@@ -1,0 +1,51 @@
+# Candidate for apm = datadog only. No rendering or installation is authorized.
+# Effective selection is gated elsewhere. SIEM alone uses B06C without this
+# Agent or operator. Combined selections keep independent signal routes.
+# ADOT direct OTLP traces only. CF-46 and secret delivery must bind the
+# collector, endpoint and authentication before use. No native APM or injection.
+# DogStatsD socket delivery still requires a reviewed application binding.
+# Container logs require separate approval for disjoint coverage.
+# datadog-secret is supplied outside this manifest.
+# Reference: https://github.com/DataDog/datadog-operator/blob/v1.32.0/docs/configuration.v2alpha1.md
+apiVersion: datadoghq.com/v2alpha1
+kind: DatadogAgent
+metadata:
+  name: datadog
+  namespace: datadog
+spec:
+  global:
+    clusterName: "${cluster_name}"
+    site: "${datadog_site}"
+    credentials:
+      apiSecret:
+        secretName: datadog-secret
+        keyName: api-key
+      appSecret:
+        secretName: datadog-secret
+        keyName: app-key
+  features:
+    apm:
+      enabled: false
+      instrumentation:
+        enabled: false
+    admissionController:
+      enabled: false
+    otlp:
+      receiver:
+        protocols:
+          grpc:
+            enabled: false
+          http:
+            enabled: false
+    logCollection:
+      enabled: false
+      containerCollectAll: false
+    dogstatsd:
+      unixDomainSocketConfig:
+        enabled: true
+      hostPortConfig:
+        enabled: false
+  override:
+    nodeAgent:
+      tolerations:
+        - operator: Exists

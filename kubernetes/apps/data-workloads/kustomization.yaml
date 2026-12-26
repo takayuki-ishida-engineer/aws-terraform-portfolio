@@ -1,0 +1,9 @@
+# Pre-implementation (pass 11). Explicit resource list for the Flux
+# "<project>-data-workloads" Kustomization: without it kustomize-controller would
+# generate a kustomization from every YAML file below this directory, including the
+# release trees under releases/ (Argo CD rendered/ and Flux generated/). Placeholders
+# are substituted by postBuild from <project>-data-substitutions.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - dbt-cronjob.template.yaml

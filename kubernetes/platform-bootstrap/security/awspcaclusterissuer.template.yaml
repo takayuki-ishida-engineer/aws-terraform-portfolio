@@ -1,0 +1,17 @@
+# Pre-implementation manifest (local branch asset, pass 9). Owner: protected bootstrap
+# (cluster-scoped; kubernetes/addons/cert-manager/values.yaml leaves ClusterIssuer
+# objects to the bootstrap). Design page 1: cert-manager + AWS PCA Issuer frame,
+# "PCA Issuer / ClusterIssuer" -> AWS Private CA*.
+#
+# The aws-privateca-issuer controller authenticates with EKS Pod Identity
+# (<project>-<env>-role-privateca-issuer, infra/modules/platform_addon_identities);
+# ambient credentials are disabled for ClusterIssuers in the add-on values, so the
+# issuer names no secretRef and the controller identity is the only credential path.
+# ${pca_arn}: the private_ca module output (same account and Region). Never invented.
+apiVersion: awspca.cert-manager.io/v1beta1
+kind: AWSPCAClusterIssuer
+metadata:
+  name: "${project}-pca"
+spec:
+  arn: "${pca_arn}"
+  region: "${aws_region}"

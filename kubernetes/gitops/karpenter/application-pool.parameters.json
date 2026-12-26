@@ -1,0 +1,53 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "note": "Design candidates for the application NodePool / EC2NodeClass templates. Not rendered, not installed; m2a-selection.json stays BLOCKED.",
+  "environments": {
+    "dev": {
+      "zones": ["ca-central-1a"],
+      "capacity_type": "on-demand",
+      "cpu_architecture": "amd64",
+      "cpu_limit": "16",
+      "memory_limit": "64Gi",
+      "expire_after": "720h",
+      "consolidate_after": "5m",
+      "disruption_budget_nodes": "1",
+      "root_volume_size": "30Gi"
+    },
+    "stg": {
+      "zones": ["ca-central-1a", "ca-central-1b"],
+      "capacity_type": "on-demand",
+      "cpu_architecture": "amd64",
+      "cpu_limit": "64",
+      "memory_limit": "256Gi",
+      "expire_after": "720h",
+      "consolidate_after": "10m",
+      "disruption_budget_nodes": "10%",
+      "root_volume_size": "50Gi"
+    },
+    "prod": {
+      "zones": ["ca-central-1a", "ca-central-1b"],
+      "capacity_type": "on-demand",
+      "cpu_architecture": "amd64",
+      "cpu_limit": "128",
+      "memory_limit": "512Gi",
+      "expire_after": "720h",
+      "consolidate_after": "15m",
+      "disruption_budget_nodes": "10%",
+      "root_volume_size": "50Gi"
+    }
+  },
+  "bindings": {
+    "node_role_name": "existing EKS node role (eks_platform role_arns.nodes; karpenter_prereqs node_profile.existing_node_role_name)",
+    "node_security_group_id": "eks_platform security_group_ids.nodes",
+    "private_subnet_id_az1": "network_reference.private_subnet_ids for the first active AZ",
+    "private_subnet_id_az2": "network_reference.private_subnet_ids for the second active AZ (STG/PROD; DEV renders one term)",
+    "ami_release_alias": "pinned AL2023 release alias matching node_group.release_version (for example v20261112)"
+  },
+  "open_items": [
+    "Limits and consolidation timings are sizing candidates, not approved capacity.",
+    "Spot capacity is not selected; on-demand only until interruption handling (SQS queue in karpenter_prereqs) is approved.",
+    "DEV single-zone rendering removes the az2 subnet and zone entries; the renderer is not implemented.",
+    "Reusing the managed node role keeps one EC2_LINUX access entry; a separate Karpenter node role needs its own access entry."
+  ]
+}

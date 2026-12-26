@@ -68,6 +68,55 @@ locals {
   )
 }
 
+locals {
+  selection_functions = local.w1_expected_scope == null ? tomap({}) : module.selection_binding[0].functions
+  selection_legacy    = local.w1_expected_scope == null ? null : module.selection_binding[0].legacy
+  selection_bound     = var.technology_selection_reference != null && local.prod_receipt_matches
+  selection_v1        = try(module.selection_binding[0].reference.selection, null)
+}
+
+output "effective_selection_candidate" {
+  precondition {
+    condition = var.technology_selection_reference == null ? true : try(
+      local.w1_expected_scope.project == var.project &&
+      local.w1_expected_scope.environment == local.environment, false
+    )
+    error_message = "The independent W1 recipient scope must also match the final business root scope."
+  }
+  precondition {
+    condition = (
+      var.technology_selection_reference == null ?
+      var.selection_receipt_candidate == null : local.prod_receipt_matches
+    )
+    error_message = "Selection and scoped receipt must be supplied as one reviewed generation."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    reference            = try(module.selection_binding[0].reference, null)
+    functions            = local.selection_functions
+    legacy               = local.selection_legacy
+    input_status = {
+      repositories = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.registry_artifactory_app) ? "NOT_SELECTED" : (var.artifactory_repositories != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      oidc         = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.registry_artifactory_app) ? "NOT_SELECTED" : (var.artifactory_oidc != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+    }
+    blockers = sort(distinct(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+      try(local.selection_functions.registry_artifactory_app, false) ? "O23_FIREWALL_READBACK_PENDING" : null,
+    ])))
+  }
+  precondition {
+    condition     = var.artifactory_repositories == null ? true : try(local.selection_bound && (local.selection_functions.registry_artifactory_app), false)
+    error_message = "Require compatible scoped settings for artifactory_repositories."
+  }
+  precondition {
+    condition     = var.artifactory_oidc == null ? true : try(local.selection_bound && (local.selection_functions.registry_artifactory_app && var.artifactory_repositories != null), false)
+    error_message = "Require compatible scoped settings for artifactory_oidc."
+  }
+}
+
 output "w1_selection_boundary_candidate" {
   precondition {
     condition = (
