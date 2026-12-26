@@ -75,7 +75,15 @@ def same_scope_arns(value, scope):
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
               context_digest, predicate_value=None, now):
     """Return a preflight status; READY_OFFLINE does not activate an interface."""
-    edges, versions, roots, check_envelope, check_context, payloads = catalog()
+    return _bind_edge_using(catalog(), edge_id, envelope, consumer_phase=consumer_phase,
+                            expected_scope=expected_scope, context_bytes=context_bytes,
+                            context_digest=context_digest, predicate_value=predicate_value, now=now)
+
+
+def _bind_edge_using(registered_view, edge_id, envelope, *, consumer_phase, expected_scope,
+                     context_bytes, context_digest, predicate_value=None, now):
+    """Validate using the private registered view; the result never authorizes receipt."""
+    edges, versions, roots, check_envelope, check_context, payloads = registered_view
     require(edge_id in edges, "unknown-edge")
     edge = edges[edge_id]
     require(edge["consumer"] == consumer_phase, "wrong-consumer-phase")

@@ -113,6 +113,10 @@ def check_catalog(catalog, expected_digest):
     require(len(roots)==20 and sum(r['legacy'] is True for r in roots.values())==7,'catalog_inventory')
     return roots
 
+def _valid_state_serial(value):
+    return type(value) is int and 0 <= value <= 9007199254740991
+
+
 def verify_plan_binding(*, catalog, catalog_digest, approval, expected_approval_digest, observed, now):
     """Exact saved-plan and state readback equality. No apply/destroy invocation."""
     roots=check_catalog(catalog,catalog_digest)
@@ -140,7 +144,7 @@ def verify_plan_binding(*, catalog, catalog_digest, approval, expected_approval_
         require(re.fullmatch(r'local:[A-Za-z0-9._/-]{1,240}',approval['backend_identity']) and '..' not in approval['backend_identity'].split('/'), 'local_backend')
     require(approval['state_presence'] in ('PRESENT','ABSENT'), 'state_presence')
     if approval['state_presence']=='PRESENT':
-        require(isinstance(approval['state_lineage'],str) and bool(approval['state_lineage']) and type(approval['state_serial']) is int and approval['state_serial']>=0,'state_metadata')
+        require(isinstance(approval['state_lineage'],str) and bool(approval['state_lineage']) and _valid_state_serial(approval['state_serial']) and _valid_state_serial(observed['state_serial']),'state_metadata')
     else:
         require(approval['state_lineage'] is None and approval['state_serial'] is None,'absent_state_metadata')
     require(observed['plan_verification']=='PASS','plan_not_verified')
@@ -249,7 +253,7 @@ def current_state(root, terraform, env, backend):
         lineage, serial = state["lineage"], state["serial"]
     except (TypeError, KeyError, ValueError):
         raise Rejected("state_metadata") from None
-    require(isinstance(lineage, str) and bool(lineage) and type(serial) is int and serial >= 0,
+    require(isinstance(lineage, str) and bool(lineage) and _valid_state_serial(serial),
                       "state_metadata")
     return ("PRESENT", lineage, serial)
 
