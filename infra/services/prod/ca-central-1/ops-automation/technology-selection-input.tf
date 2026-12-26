@@ -68,6 +68,48 @@ locals {
   )
 }
 
+locals {
+  selection_functions = local.w1_expected_scope == null ? tomap({}) : module.selection_binding[0].functions
+  selection_legacy    = local.w1_expected_scope == null ? null : module.selection_binding[0].legacy
+  selection_bound     = var.technology_selection_reference != null && local.prod_receipt_matches
+  selection_v1        = try(module.selection_binding[0].reference.selection, null)
+}
+
+output "effective_selection_candidate" {
+  precondition {
+    condition = var.technology_selection_reference == null ? true : try(
+      (var.scope) == local.w1_expected_scope, false
+    )
+    error_message = "The independent W1 recipient scope must also match the final business root scope."
+  }
+  precondition {
+    condition = (
+      var.technology_selection_reference == null ?
+      var.selection_receipt_candidate == null : local.prod_receipt_matches
+    )
+    error_message = "Selection and scoped receipt must be supplied as one reviewed generation."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    reference            = try(module.selection_binding[0].reference, null)
+    functions            = local.selection_functions
+    legacy               = local.selection_legacy
+    input_status = {
+      pagerduty          = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.pagerduty) ? "NOT_SELECTED" : "BLOCKED_CONTEXT")
+      helix              = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.bmc_helix) ? "NOT_SELECTED" : "BLOCKED_CONTEXT")
+      operations_sources = "INDEPENDENT_CONTEXT"
+      topics             = "INDEPENDENT_CONTEXT"
+    }
+    blockers = sort(distinct(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+      try(local.selection_functions.pagerduty || local.selection_functions.bmc_helix, false) ? "EVENT_ROUTE_OWNERSHIP_PENDING" : null,
+    ])))
+  }
+}
+
 output "w1_selection_boundary_candidate" {
   precondition {
     condition = (

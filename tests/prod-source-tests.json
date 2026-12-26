@@ -153,6 +153,14 @@
         "ProdProjectionTests.test_short_quality_window_caps_package"
       ]
     },
+    "infra/modules/amp_ingest_identity/tests/amp_ingest_identity_mock.tftest.hcl": {
+      "sha256": "df88cb34b9963ae5d7ccda7ab43aa8ebe7ad8ab7160b725add53d8d1a3eee0bf",
+      "tests": [
+        "rejects_empty_service_accounts",
+        "rejects_non_amp_arn",
+        "remote_write_only"
+      ]
+    },
     "infra/modules/api_gateway_rest_private/tests/api_gateway_rest_private_mock.tftest.hcl": {
       "sha256": "82fef4e0bc357ad3ca0addb1ee86f0754000f52467852988e95ba6fa4a5630ef",
       "tests": [
@@ -270,6 +278,15 @@
         "rejects_shared_subnet"
       ]
     },
+    "infra/modules/event_integration_adapter/tests/event_integration_adapter_mock.tftest.hcl": {
+      "sha256": "8226eff0951e558f919efa10a72fd1bd422d250200d7556104cab8b70b8b4c90",
+      "tests": [
+        "plans_queue_table_and_forwarder",
+        "rejects_foreign_topic",
+        "rejects_plain_http_destination",
+        "rejects_unlisted_host"
+      ]
+    },
     "infra/modules/instance_schedule_controller/tests/instance_schedule_controller_mock.tftest.hcl": {
       "sha256": "c3d4c1e981fe2eed8e24b90c73e425a425196ba17afcaa06973fb8ef979fb074",
       "tests": [
@@ -303,6 +320,17 @@
         "rejects_query_string_credentials",
         "rejects_secret_with_opensearch_serverless",
         "splunk_destination"
+      ]
+    },
+    "infra/modules/managed_grafana/tests/managed_grafana_mock.tftest.hcl": {
+      "sha256": "f3ac8a8798edb035f6673b4246a362a81303ae97404951f7c1aa2c1da484d4a3",
+      "tests": [
+        "no_data_source_no_policy",
+        "private_workspace",
+        "rejects_cross_account_workspace",
+        "rejects_public_access",
+        "rejects_single_subnet",
+        "rejects_unknown_auth_provider"
       ]
     },
     "infra/modules/network_firewall_policy/tests/network_firewall_policy_mock.tftest.hcl": {
@@ -390,6 +418,15 @@
         "rejects_wildcard_principal",
         "rejects_write_action",
         "role_with_external_id"
+      ]
+    },
+    "infra/modules/ssm_automation_runbooks/tests/ssm_automation_runbooks_mock.tftest.hcl": {
+      "sha256": "623c4134d41e4710bea79e7a9def5f4e072e726526a0d69b4c010b0da25633a5",
+      "tests": [
+        "dev_without_approval",
+        "documents_and_approval",
+        "rejects_low_min_healthy",
+        "rejects_reserved_prefix"
       ]
     },
     "infra/modules/technology_selection/tests/technology_selection.tftest.hcl": {
@@ -1032,6 +1069,159 @@
         "w2_s3_without_ecr_layers"
       ]
     },
+    "infra/services/prod/ca-central-1/observability/tests/gated/helix_route.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.event_integration_adapter == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-event-integration.tf"
+        },
+        {
+          "condition": "var.observability_signal_design == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.telemetry_sources == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.helix_route == null",
+          "path": "infra/modules/event_integration_adapter/variables.tf"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/stacks/observability/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/observability_alarms/main.tf.json"
+        }
+      ],
+      "sha256": "c8991b09d845c96e7db8429ed91ffb715e79d6f864eea21964f11a09b1a72626",
+      "tests": [
+        "another_alarm_is_refused",
+        "the_primary_alarm_has_one_route"
+      ]
+    },
+    "infra/services/prod/ca-central-1/observability/tests/gated/logs_and_events.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.cloudwatch_observability_addon == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.log_analytics_collection == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-log-analytics.tf"
+        },
+        {
+          "condition": "var.event_integration_adapter == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-event-integration.tf"
+        },
+        {
+          "condition": "var.observability_signal_design == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.log_stream_forwarder == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.telemetry_sources == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/stacks/observability/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/observability_alarms/main.tf.json"
+        }
+      ],
+      "sha256": "3318c9503270cbd6d19b0240b82dabd7820f853a2731e320814e964f2c30ae3f",
+      "tests": [
+        "a_destination_that_is_not_selected_is_refused",
+        "a_topic_without_its_design_is_refused",
+        "logs_events_and_the_primary_alarm_are_wired"
+      ]
+    },
+    "infra/services/prod/ca-central-1/observability/tests/preimpl_observability_wiring.tftest.hcl": {
+      "sha256": "b1b452ebb5db7f26c85c833cc7c47fcc1bda6f12ddb6cd484f93858dd85cd8d0",
+      "tests": [
+        "cloudwatch_addon_refused",
+        "log_analytics_collection_refused",
+        "log_forwarder_refused",
+        "units_inert_by_default",
+        "w6_refuse_duplicate_siem_classes",
+        "w6_unbound_no_dispatch"
+      ]
+    },
+    "infra/services/prod/ca-central-1/observability/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "628aab3d50757b7bd1cf8f280bc0257639aa560b9d0a9628701bca717f63e210",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/ops-automation/tests/gated/operations.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.operations_design == null",
+          "path": "infra/services/prod/ca-central-1/ops-automation/operations-boundary.tf"
+        },
+        {
+          "condition": "var.helix_dispatch == null",
+          "path": "infra/services/prod/ca-central-1/ops-automation/operations-boundary.tf"
+        },
+        {
+          "condition": "var.ssm_runbooks == null",
+          "path": "infra/services/prod/ca-central-1/ops-automation/preimpl-ssm-runbooks.tf"
+        },
+        {
+          "condition": "!var.prepared_mode",
+          "path": "infra/modules/ssm_automation_runbooks/variables.tf"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/stacks/ops-automation/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/dynamodb_table/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/eventing/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/ops_automation/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/ssm_operations/main.tf.json"
+        }
+      ],
+      "sha256": "37fefad17a5ba8d65be1414394b6158234dff8ae95cee74276c44da49d74248c",
+      "tests": [
+        "another_database_is_refused",
+        "operations_exist_and_dispatch_nothing"
+      ]
+    },
+    "infra/services/prod/ca-central-1/ops-automation/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "4958375221f1d8f3ff0ca0d78a95cfb931f0cc94c86e8c425e6511827edac639",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/ops-automation/tests/w6_notification_design.tftest.hcl": {
+      "sha256": "05dec18e73231878cf88d38221290d12822a4c56f7454ea204b55406a80e9408",
+      "tests": [
+        "refuse_logs_key_domain",
+        "unbound_is_not_authority",
+        "valid_offline_is_still_inert"
+      ]
+    },
     "infra/services/prod/ca-central-1/platform-addons/tests/gated/addon_identities.tftest.hcl": {
       "gates": [
         {
@@ -1381,6 +1571,36 @@
         "CredentialProjection.test_rt_07"
       ]
     },
+    "ops/lambdas/event_forwarder/test_forwarder.py": {
+      "sha256": "28ba71b22fec6c9521b1de0f498fd4d99a3531b66d6550cfda7d0ff61bc6b411",
+      "tests": [
+        "ForwarderTest.test_alarm_is_delivered_with_the_secret_header",
+        "ForwarderTest.test_alertmanager_resolved",
+        "ForwarderTest.test_ambiguous_request_not_resent",
+        "ForwarderTest.test_auth_failure_drops_cached_secret",
+        "ForwarderTest.test_batch_limits_and_sanitized_failure",
+        "ForwarderTest.test_cloudwatch_normalization",
+        "ForwarderTest.test_conditional_winner",
+        "ForwarderTest.test_duplicate_is_suppressed",
+        "ForwarderTest.test_expiry_and_status_dimension",
+        "ForwarderTest.test_finish_claim_owner_and_error",
+        "ForwarderTest.test_mapping_and_alertmanager_shape",
+        "ForwarderTest.test_pagerduty_trigger_resolve",
+        "ForwarderTest.test_refuses_plain_http_and_unlisted_host",
+        "ForwarderTest.test_retryable_and_permanent_failures_are_returned",
+        "ForwarderTest.test_status_classes",
+        "ForwarderTest.test_unknown_mapping_field_is_permanent",
+        "HelixLifecycle.test_batch_budget_and_message_ids",
+        "HelixLifecycle.test_bound_origin",
+        "HelixLifecycle.test_ingress_and_current_authority",
+        "HelixLifecycle.test_open_close_generation_and_readback",
+        "HelixLifecycle.test_pending_reconciles_without_second_mutation",
+        "RedirectRefused.test_redirects_are_not_followed",
+        "W6ProdDesignTests.test_incident_and_delivery_identity",
+        "W6ProdDesignTests.test_mismatch_refused",
+        "W6ProdDesignTests.test_prod_stops_before_any_client"
+      ]
+    },
     "ops/lambdas/instance_schedule/test_instance_schedule.py": {
       "sha256": "02c5dd69f3b42490cae71594af19caa9afe8f5bf1bb289adc5d227c3e34060d6",
       "tests": [
@@ -1396,6 +1616,30 @@
         "ScheduleTests.test_weekday_window",
         "ScheduleTests.test_weekend_stopped",
         "WatchdogTests.test_drift_detection"
+      ]
+    },
+    "ops/lambdas/test_w6_approval_intent.py": {
+      "sha256": "aba58b93bcb8fcdc620aa38d2e6ffff058d3dea31509181e3bbe6fbdb3a5d85a",
+      "tests": [
+        "W6ConsumeTests.test_bounds",
+        "W6ConsumeTests.test_closed_interval_end_and_future_issue",
+        "W6ConsumeTests.test_reject_stale_fence_or_wrong_receipt",
+        "W6ConsumeTests.test_single_operation_across_approvals"
+      ]
+    },
+    "ops/lambdas/test_w6_atomic_readback.py": {
+      "sha256": "fd989f932ebd4dffdf40a83849c53e59833b06c5db19590a4f25aec434ec35db",
+      "tests": [
+        "W6AtomicReadbackTests.test_binding_fence_and_incomplete_pair",
+        "W6AtomicReadbackTests.test_closed_first_or_unknown_is_quarantined",
+        "W6AtomicReadbackTests.test_concurrent_two_claimants_one_winner",
+        "W6AtomicReadbackTests.test_delivery_id_independent_of_transport",
+        "W6AtomicReadbackTests.test_duplicate_retry_no_second_consumption",
+        "W6AtomicReadbackTests.test_other_approval_same_operation_rolls_back",
+        "W6AtomicReadbackTests.test_pair_and_independent_read",
+        "W6AtomicReadbackTests.test_partial_or_stale_snapshot_never_confirms",
+        "W6AtomicReadbackTests.test_term_boundaries_and_stale_request",
+        "W6AtomicReadbackTests.test_unknown_before_and_after_commit_read_only"
       ]
     },
     "scripts/ci/test_dev_inventory.py": {

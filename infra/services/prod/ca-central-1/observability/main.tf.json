@@ -1,0 +1,154 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"prod\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && can(regex(\"^[0-9]{12}$\", var.scope.account_id))}",
+        "error_message": "Require prod, aws, ca-central-1 and a twelve-digit account ID; this shape check is not account attestation."
+      }
+    },
+    "configuration": {
+      "type": "object({ amp_workspace = optional(object({ alias = string, kms_key_arn = string })), observability_alarms = optional(object({ name = string, namespace = string, metric_name = string, dimensions = map(string), threshold = number, action_arns = list(string), suppressor_arn = string })), log_detection = optional(object({ log_group_arn = string, detector_name = string, kms_key_arn = string })), synthetics_canary = optional(object({ name = string, bucket_location = string, code_bucket = string, code_key = string, code_version = string, execution_role_arn = string, runtime_version = string, private_subnet_ids = set(string), security_group_ids = set(string), endpoint = optional(string) })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/observability/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "composition": {
+      "source": "../../../../stacks/observability",
+      "scope": "${module.context.scope}",
+      "configuration": "${var.configuration}",
+      "prepared_configuration": "${local.prepared_signal}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E033",
+            "source_phase": "kms:base",
+            "consumer_phase": "observability:base",
+            "predicate": "cmk_observability_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E034",
+            "source_phase": "access:base",
+            "consumer_phase": "observability:base",
+            "predicate": "access_observability_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E086",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "observability:base",
+            "predicate": "s3_observability",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "telemetry-ref-v2@observability:base": {
+            "interface": "telemetry-ref-v2",
+            "edge": "E065",
+            "source_phase": "observability:base",
+            "consumer_phase": "observability:signals",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "telemetry-log-source-ref@platform:base": {
+            "interface": "telemetry-log-source-ref",
+            "edge": "E136",
+            "source_phase": "platform:base",
+            "consumer_phase": "observability:base",
+            "predicate": "platform_observability_logs",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "telemetry-log-source-ref@serverless-api:base": {
+            "interface": "telemetry-log-source-ref",
+            "edge": "E137",
+            "source_phase": "serverless-api:base",
+            "consumer_phase": "observability:base",
+            "predicate": "serverless_observability_logs",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "operations-helix-transport-ref@ops-automation:base": {
+            "interface": "operations-helix-transport-ref",
+            "edge": "E138",
+            "source_phase": "ops-automation:base",
+            "consumer_phase": "observability:base",
+            "predicate": "helix_operations_transport",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "helix-egress-allowlist-ref@network-protection:firewall": {
+            "interface": "helix-egress-allowlist-ref",
+            "edge": "E140",
+            "source_phase": "network-protection:firewall",
+            "consumer_phase": "observability:base",
+            "predicate": "helix_o23_route",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "telemetry-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "signal-ref": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "telemetry-ref-v2": {
+            "status": "BLOCKED",
+            "value": null
+          },
+          "helix-queue-ref": {
+            "status": "BLOCKED",
+            "value": null
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": "${module.composition.candidate_resources}"
+    }
+  }
+}

@@ -95,3 +95,40 @@ def first_effect(*, approval, approved_scope, policy_digest, request_digest, tar
                               receipt.fence, receipt.claim_version, receipt.state_version) != expected_consumption:
         raise Refused("consumption-readback-mismatch")
     return {"eligibility": "DRAFT_ONLY", "side_effect": "PROHIBITED"}
+
+
+def consume_intent(approval, *, binding, now, receipt_id, expected):
+    """Return an offline transaction description. No SDK, call, grant or execution."""
+    token = re.compile(r"[A-Za-z0-9_.:-]{1,160}")
+    sha = re.compile(r"[0-9a-f]{64}")
+    if not isinstance(approval, Approval) or not isinstance(expected, ConsumptionExpectation):
+        raise Refused("wrong-contract")
+    ids = (approval.operation_id, approval.approval_id, receipt_id, expected.transaction_id, expected.lease_owner)
+    if not all(isinstance(v, str) and token.fullmatch(v) for v in ids):
+        raise Refused("bad-identity")
+    if not all(isinstance(v, str) and sha.fullmatch(v) for v in (binding, approval.policy_digest, approval.request_digest)):
+        raise Refused("bad-binding")
+    if receipt_id != expected.consumption_id or not all(type(v) is int and v > 0 for v in
+            (expected.fence, expected.claim_version, expected.state_version)):
+        raise Refused("stale-lease")
+    if type(approval.ttl_seconds) is not int or not 1 <= approval.ttl_seconds <= 900:
+        raise Refused("bad-ttl")
+    if not all(isinstance(t, datetime) and t.utcoffset() == timedelta(0)
+               for t in (approval.issued_at, now)):
+        raise Refused("untrusted-clock")
+    if not approval.issued_at <= now < approval.issued_at + timedelta(seconds=approval.ttl_seconds):
+        raise Refused("outside-approval")
+    pk = {"S": "OP#" + approval.operation_id}
+    names = {"#b":"binding","#s":"state","#e":"expires_at","#r":"receipt",
+             "#f":"fence","#c":"claim_version","#v":"state_version","#l":"lease_owner","#t":"transaction_id"}
+    vals = {":b":{"S":binding}, ":a":{"S":"APPROVED"}, ":d":{"S":"CONSUMED"},
+            ":n":{"N":str(int(now.timestamp()))}, ":r":{"S":receipt_id},
+            ":f":{"N":str(expected.fence)}, ":c":{"N":str(expected.claim_version)},
+            ":v":{"N":str(expected.state_version)}, ":l":{"S":expected.lease_owner},
+            ":t":{"S":expected.transaction_id}}
+    return {"TransactItems":[
+        {"Update":{"TableName":"ops-operations","Key":{"PK":pk,"SK":{"S":"APPROVAL#"+approval.approval_id}},
+                   "ConditionExpression":"#b = :b AND #s = :a AND #e > :n AND #f = :f AND #c = :c AND #v = :v AND #l = :l AND #t = :t",
+                   "UpdateExpression":"SET #s = :d, #r = :r","ExpressionAttributeNames":names,"ExpressionAttributeValues":vals}},
+        {"Put":{"TableName":"ops-idempotency","Item":{"PK":pk,"receipt":{"S":receipt_id},"binding":{"S":binding}},
+                "ConditionExpression":"attribute_not_exists(PK)"}}]}
