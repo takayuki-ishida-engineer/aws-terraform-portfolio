@@ -64,6 +64,26 @@ run "managed_groups_follow_customer_groups" {
   }
 }
 
+run "threat_defense_runs_first" {
+  command = plan
+  variables {
+    active_threat_defense = true
+  }
+  assert {
+    condition     = output.rule_group_references[0] == { arn = "arn:aws:network-firewall:ca-central-1:aws-managed:stateful-rulegroup/AttackInfrastructureStrictOrder", priority = 1 } && output.rule_group_references[1].priority == 10
+    error_message = "Hostile infrastructure must be dropped before the reviewed destinations are passed."
+  }
+}
+
+run "threat_defense_keeps_its_place" {
+  command = plan
+  variables {
+    active_threat_defense = true
+    stateful_rule_groups  = [{ arn = "arn:aws:network-firewall:ca-central-1:000000000000:stateful-rulegroup/a", priority = 1 }]
+  }
+  expect_failures = [aws_networkfirewall_firewall_policy.this]
+}
+
 run "rejects_pass_by_default" {
   command = plan
   variables {

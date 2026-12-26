@@ -29,7 +29,12 @@ locals {
       priority = local.managed_base + 100 * (i + 1)
     }
   ]
-  rule_group_references = concat(local.customer_groups, local.managed_groups)
+  # Known hostile infrastructure (malware, command and control, agentic offensive
+  # frameworks) is dropped before a reviewed destination can pass.
+  threat_defense = var.active_threat_defense ? [
+    { arn = "arn:aws:network-firewall:${data.aws_region.current.region}:aws-managed:stateful-rulegroup/AttackInfrastructureStrictOrder", priority = 1 }
+  ] : []
+  rule_group_references = concat(local.threat_defense, local.customer_groups, local.managed_groups)
 }
 
 resource "aws_networkfirewall_firewall_policy" "this" {
@@ -84,6 +89,10 @@ resource "aws_networkfirewall_firewall_policy" "this" {
     precondition {
       condition     = var.o23_scope == null ? true : try(data.aws_region.current.region == var.o23_scope.region, false)
       error_message = "O-23 requires the provider region to match the declared policy scope."
+    }
+    precondition {
+      condition     = !var.active_threat_defense || min([for g in var.stateful_rule_groups : g.priority]...) > 1
+      error_message = "Active threat defense uses priority 1; customer groups start later."
     }
     precondition {
       condition     = local.managed_base + 100 * length(var.managed_threat_rule_groups) <= 65535

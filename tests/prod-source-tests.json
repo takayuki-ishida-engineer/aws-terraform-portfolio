@@ -34,6 +34,16 @@
         "TransportFence.test_origin_and_closed_entry"
       ]
     },
+    "cicd/contracts/test_network_flows.py": {
+      "sha256": "3605f9aee5c8034fa39bb284d6daf4372a52058e912e507d715b15e57230d73e",
+      "tests": [
+        "NetworkFlowTests.test_catalog_shape",
+        "NetworkFlowTests.test_committed_source_agrees",
+        "NetworkFlowTests.test_inline_and_legacy_rules_are_refused",
+        "NetworkFlowTests.test_new_and_stale_rules_are_refused",
+        "NetworkFlowTests.test_open_rules_need_the_inspected_path"
+      ]
+    },
     "cicd/promotion/test_promote.py": {
       "sha256": "837f8ea6b640a62f6a419df4aa2b4972eaffbad68687ee9354f24cc4eb2ed6b6",
       "tests": [
@@ -161,6 +171,15 @@
         "remote_write_only"
       ]
     },
+    "infra/modules/api_edge_distribution/tests/api_edge_distribution_mock.tftest.hcl": {
+      "sha256": "596a2e9ac54dab548ea281adac4ed612b6dae1e3dbb7552d5af2b4336cd0d9fe",
+      "tests": [
+        "execute_api_origin_is_refused",
+        "missing_viewer_acl_is_refused",
+        "origin_reached_only_with_the_client_certificate",
+        "shared_certificate_is_refused"
+      ]
+    },
     "infra/modules/api_gateway_rest_private/tests/api_gateway_rest_private_mock.tftest.hcl": {
       "sha256": "82fef4e0bc357ad3ca0addb1ee86f0754000f52467852988e95ba6fa4a5630ef",
       "tests": [
@@ -244,6 +263,16 @@
         "system_namespace_refused",
         "trust_is_exact_subject",
         "wildcard_subject_refused"
+      ]
+    },
+    "infra/modules/dns_firewall_policy/tests/dns_firewall_policy_mock.tftest.hcl": {
+      "sha256": "577339b0ae45e8e9c8a8ccc7f90f72d279aa29e5eb53242dac08dde48471be3c",
+      "tests": [
+        "alert_only_is_refused_in_prod",
+        "missing_threat_list_is_refused",
+        "open_suffix_is_refused",
+        "other_list_behind_the_id_is_refused",
+        "threats_first_then_reviewed_then_block"
       ]
     },
     "infra/modules/dynamodb_gateway_endpoint/tests/dynamodb_gateway_endpoint_mock.tftest.hcl": {
@@ -333,15 +362,26 @@
         "rejects_unknown_auth_provider"
       ]
     },
+    "infra/modules/network_firewall_deployment/tests/network_firewall_deployment_mock.tftest.hcl": {
+      "sha256": "70ff26371936da268f46c9ec69b414d11ae79525cce99d02ca6318a6ccacafcd",
+      "tests": [
+        "firewall_with_both_logs",
+        "foreign_policy_is_refused",
+        "one_az_is_refused",
+        "short_retention_is_refused"
+      ]
+    },
     "infra/modules/network_firewall_policy/tests/network_firewall_policy_mock.tftest.hcl": {
-      "sha256": "26765907ddfc4d4055394f89ce1ce3131726022cad081088b8881cfeccccdb72",
+      "sha256": "26f2b1302860664decb3899578b6802187699f2d359b83ef77ac23eb97d743c9",
       "tests": [
         "managed_groups_follow_customer_groups",
         "rejects_duplicate_priority",
         "rejects_pass_by_default",
         "rejects_stateless_group_arn",
         "rejects_unknown_managed_group",
-        "strict_order_deny_by_default"
+        "strict_order_deny_by_default",
+        "threat_defense_keeps_its_place",
+        "threat_defense_runs_first"
       ]
     },
     "infra/modules/network_firewall_rule_group/tests/network_firewall_rule_group_mock.tftest.hcl": {
@@ -570,6 +610,27 @@
         "rejects_cidr_outside_vpc",
         "rejects_single_az",
         "rejects_wider_than_vpc"
+      ]
+    },
+    "infra/modules/vpc_traffic_logs/tests/vpc_traffic_logs_mock.tftest.hcl": {
+      "sha256": "13cea8b72e5aa285715a23f9511a2bae3d98f0a61e955c4992ee9f514b072459",
+      "tests": [
+        "both_sources_recorded",
+        "other_bucket_is_refused",
+        "short_query_retention_is_refused"
+      ]
+    },
+    "infra/modules/waf_protection/tests/waf_protection_mock.tftest.hcl": {
+      "sha256": "67ffbaff582a7f7507e9ef98d296abaaec503d442b010a60625295616547d0f5",
+      "tests": [
+        "api_entrance",
+        "http_api_is_refused",
+        "key_of_another_region_is_refused",
+        "login_challenge_is_refused",
+        "login_entrance",
+        "login_without_limits_is_refused",
+        "source_lists_cannot_be_weakened",
+        "viewer_entrance"
       ]
     },
     "infra/modules/workload_identity/tests/workload_identity_mock.tftest.hcl": {
@@ -962,6 +1023,19 @@
         "wrong_environment_refused"
       ]
     },
+    "infra/services/prod/ca-central-1/edge/tests/gated/entrance_protection.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.entrance_protection == null",
+          "path": "infra/services/prod/ca-central-1/edge/entrance-protection.tf"
+        }
+      ],
+      "sha256": "cd63f27c8458d9cc8aa916df2557738aed5d128b1a2e21465ba3fef4507547ec",
+      "tests": [
+        "enabling_with_the_first_change_is_refused",
+        "every_entrance_has_its_own_acl"
+      ]
+    },
     "infra/services/prod/ca-central-1/edge/tests/gated/public_dns.tftest.hcl": {
       "gates": [
         {
@@ -973,6 +1047,23 @@
       "tests": [
         "an_origin_of_another_account_is_refused",
         "the_zone_is_signed_and_names_the_origin"
+      ]
+    },
+    "infra/services/prod/ca-central-1/edge/tests/gated/public_name.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.entrance_protection == null",
+          "path": "infra/services/prod/ca-central-1/edge/entrance-protection.tf"
+        },
+        {
+          "condition": "var.route53_dns == null",
+          "path": "infra/services/prod/ca-central-1/edge/preimpl-route53-dns.tf"
+        }
+      ],
+      "sha256": "b7c30214074f30d0265c6b6ca942a05bf9759d5f7242d992929672725bbde379",
+      "tests": [
+        "a_name_that_the_distribution_does_not_serve_is_refused",
+        "the_name_points_to_the_protected_distribution"
       ]
     },
     "infra/services/prod/ca-central-1/edge/tests/prod_bindings.tftest.hcl": {
@@ -1005,6 +1096,19 @@
         "w2_notification_identity_and_domain_are_not_interchangeable",
         "w2_notifications_are_inert",
         "w2_refuse_nonnull_notification_contract"
+      ]
+    },
+    "infra/services/prod/ca-central-1/network-protection/tests/gated/egress_protection.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.egress_protection == null",
+          "path": "infra/services/prod/ca-central-1/network-protection/egress-protection.tf"
+        }
+      ],
+      "sha256": "84f32ace0d1b54794759edc26181116f6401fe644d711c35649ef51c580331a0",
+      "tests": [
+        "one_vpc_for_all_three_controls",
+        "vendor_name_outside_the_contract_is_refused"
       ]
     },
     "infra/services/prod/ca-central-1/network-protection/tests/gated/saas_egress.tftest.hcl": {
@@ -1046,19 +1150,21 @@
       ]
     },
     "infra/services/prod/ca-central-1/network/tests/inspection_routes.tftest.hcl": {
-      "sha256": "273075adf0191d17df46c2bee1f14e0a7ab4e6772fbd080bf88ce5ba129132dd",
+      "sha256": "7039b93900b669a329307b0a00da9cadd6158c803b2e6514d9da30cf3761c2da",
       "tests": [
         "az_without_endpoint_has_no_default_route",
         "ecr_layers_need_both_registry_endpoints",
         "endpoint_of_an_unprotected_az_is_refused",
         "endpoints_admit_named_sources_and_roles_only",
+        "endpoints_without_a_binding_admit_this_account_only",
         "inspected_routes_stay_in_their_az",
         "nat_in_another_az_is_refused",
-        "one_endpoint_for_two_azs_is_refused"
+        "one_endpoint_for_two_azs_is_refused",
+        "perimeter_refuses_anonymous_services"
       ]
     },
     "infra/services/prod/ca-central-1/network/tests/w2_foundation_mock.tftest.hcl": {
-      "sha256": "e92d4e07b789f13307a686bdedac210293e6f1ca3a4fc53585a48a682ebaf9c8",
+      "sha256": "0084ae466847e0bea6262fce3c90a6cccbc02ed86ccf0700a13e7f3e4feab993",
       "tests": [
         "w2_bootstrap_two_az_no_direct_nat",
         "w2_missing_ecr_dkr",

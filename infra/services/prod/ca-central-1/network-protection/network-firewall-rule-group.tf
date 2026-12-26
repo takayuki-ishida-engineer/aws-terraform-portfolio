@@ -337,6 +337,7 @@ module "network_firewall_policy" {
     { arn = module.network_firewall_rule_group["candidate"].rule_group_arn, priority = 10 },
   ]
   managed_threat_rule_groups = each.value.managed_threat_rule_groups
+  active_threat_defense      = true # fixed for PROD
   stateful_default_actions   = each.value.stateful_default_actions
   stream_exception_policy    = each.value.stream_exception_policy
   tcp_idle_timeout_seconds   = each.value.tcp_idle_timeout_seconds

@@ -264,8 +264,16 @@ variable "interface_endpoints" {
       resource_arns = set(string)
       actions       = set(string)
     }))), {})
+    account_perimeter = optional(bool, false)
   })
   default = null
+
+  validation {
+    condition = var.interface_endpoints == null ? true : !var.interface_endpoints.account_perimeter || try(
+      length(setsubtract(setintersection(var.interface_endpoints.services, ["aps-workspaces", "grafana", "grafana-workspace", "oidc-eks"]), keys(var.interface_endpoints.policy_bindings))) == 0, false
+    )
+    error_message = "The account perimeter needs an own policy binding for aps-workspaces. The grafana, grafana-workspace and oidc-eks endpoints accept anonymous requests and are not admitted with it."
+  }
 
   validation {
     condition = var.interface_endpoints == null ? true : try(

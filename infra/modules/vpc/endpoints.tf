@@ -123,8 +123,18 @@ locals {
       )
     ])
   }
+  # Without an own binding, an endpoint admits only principals of this account. A foreign
+  # access key therefore cannot carry data out through the private AWS API path. Only the
+  # web identity call has no principal account; it is limited to roles of this account.
+  endpoint_account = try(var.expected_scope.account_id, "")
+  interface_perimeter_statements = {
+    for service in local.interface_services : service => [
+      for s in jsondecode(templatefile("${path.module}/policies/endpoint-perimeter.json.tftpl", { account = local.endpoint_account })) :
+      jsonencode(s) if s.Sid != "WebIdentityIntoThisAccount" || service == "sts"
+    ] if try(var.interface_endpoints.account_perimeter, false) && !contains(keys(local.interface_policy_statements), service)
+  }
   interface_policy_json = {
-    for service, statements in local.interface_policy_statements :
+    for service, statements in merge(local.interface_perimeter_statements, local.interface_policy_statements) :
     service => "{\"Version\":\"2012-10-17\",\"Statement\":[${join(",", statements)}]}"
   }
 }
@@ -178,7 +188,7 @@ resource "aws_vpc_endpoint" "interface" {
   lifecycle {
     precondition {
       condition = contains(keys(local.interface_policy_json), each.key) ? (
-        length(local.interface_policy_statements[each.key]) > 0 &&
+        length(merge(local.interface_perimeter_statements, local.interface_policy_statements)[each.key]) > 0 &&
         length(local.interface_policy_json[each.key]) > 0 &&
         length(local.interface_policy_json[each.key]) <= 20480
       ) : true

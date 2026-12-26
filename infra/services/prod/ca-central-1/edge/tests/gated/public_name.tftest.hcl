@@ -1,0 +1,47 @@
+# gate entrance-protection.tf var.entrance_protection == null
+# gate preimpl-route53-dns.tf var.route53_dns == null
+# Offline plan behind the gates: the public name points to the protected distribution. The repository keeps every gate closed. All identifiers are dummies.
+mock_provider "aws" {}
+
+override_resource {
+  target          = module.api_edge_distribution.aws_cloudfront_distribution.this
+  override_during = plan
+  values          = { id = "E00000000000001", arn = "arn:aws:cloudfront::111111111111:distribution/E00000000000001", domain_name = "d00000000000001.cloudfront.net", hosted_zone_id = "Z2FDTNDATAQYW2" }
+}
+
+variables {
+  scope = { project = "project", environment = "prod", partition = "aws", account_id = "111111111111", region = "ca-central-1" }
+  entrance_protection = {
+    viewer         = { domain = "app.example.invalid", certificate_arn = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000001" }
+    origin         = { domain = "origin.example.invalid", client_certificate_arn = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000002" }
+    api            = { stage_arns = ["arn:aws:apigateway:ca-central-1::/restapis/a1b2c3d4e5/stages/v1"] }
+    login          = { user_pool_arns = ["arn:aws:cognito-idp:ca-central-1:111111111111:userpool/ca-central-1_EXAMPLE12"], sensitive_paths = { sign-in = { path_prefix = "/login", limit = 20 } } }
+    logs_key_arn   = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000001"
+    log_bucket_arn = "arn:aws:s3:::project-prod-s3-network-logs"
+  }
+  route53_dns = {
+    zone               = { domain = "example.invalid", create = true }
+    viewer_names       = ["app.example.invalid"]
+    dnssec_kms_key_arn = "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000009"
+  }
+}
+
+run "the_name_points_to_the_protected_distribution" {
+  command = plan
+  assert {
+    condition     = output.preimpl_route53_dns["public"].alias_fqdns["app-example-invalid"] == "app.example.invalid" && local.viewer_distribution.distribution_domain_name == "d00000000000001.cloudfront.net"
+    error_message = "The alias uses the distribution behind the web ACL."
+  }
+}
+
+run "a_name_that_the_distribution_does_not_serve_is_refused" {
+  command = plan
+  variables {
+    route53_dns = {
+      zone               = { domain = "example.invalid", create = true }
+      viewer_names       = ["other.example.invalid"]
+      dnssec_kms_key_arn = "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000009"
+    }
+  }
+  expect_failures = [output.preimpl_route53_dns]
+}

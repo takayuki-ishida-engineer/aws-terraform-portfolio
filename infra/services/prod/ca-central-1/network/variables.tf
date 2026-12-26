@@ -193,15 +193,15 @@ variable "interface_endpoints" {
       var.interface_endpoints.subnet_keys == toset(keys(var.private_subnets)) &&
       length(setsubtract(var.interface_endpoints.source_private_subnet_keys,
       toset(keys(var.private_subnets)))) == 0 &&
-      length(setsubtract(toset(["ec2", "ecr.api", "ecr.dkr", "elasticloadbalancing",
-        "logs", "ssm", "ssmmessages", "sts"]),
+      length(setsubtract(toset(["acm-pca", "ec2", "ecr.api", "ecr.dkr", "eks-auth", "elasticloadbalancing",
+        "kms", "logs", "secretsmanager", "sqs", "ssm", "ssmmessages", "sts"]),
       var.interface_endpoints.services)) == 0 &&
       length(var.interface_endpoints.policy_bindings["ecr.api"]) > 0 &&
       var.interface_endpoints.policy_bindings["ecr.api"] == var.interface_endpoints.policy_bindings["ecr.dkr"] &&
       var.gateway_endpoints["s3"].structured_policy.ecr_layer_download &&
       var.gateway_endpoints["s3"].private_route_table_azs == local.required_azs,
     false)
-    error_message = "Require scoped private endpoints, ECR policy pair and S3 layers."
+    error_message = "Require scoped private endpoints for nodes, Pod identity, secrets, certificates, keys and queues, the ECR policy pair and S3 layers."
   }
 }
 

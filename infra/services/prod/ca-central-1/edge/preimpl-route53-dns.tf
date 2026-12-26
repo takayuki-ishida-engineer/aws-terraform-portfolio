@@ -6,7 +6,8 @@
 # of this root (configuration = null; the CloudFront and WAF fixtures) is unchanged.
 #
 # DUMMY / EXTERNAL INPUT: certificate and Regional origin metadata need trusted binding.
-# The viewer target comes only from this root's distribution.
+# The viewer target comes only from this root: the protected distribution of entrance-protection.tf. The composition stands in
+# while that input is null, and it accepts only the synthetic fixture.
 
 variable "route53_dns" {
   description = "Public zone, CloudFront viewer aliases, ACM validation records, CAA, optional query logging and DNSSEC. null creates nothing."
@@ -59,7 +60,15 @@ variable "route53_dns" {
 }
 
 locals {
-  viewer_distribution = module.composition.candidate_resources.cloudfront_distribution
+  composed_distribution  = module.composition.candidate_resources.cloudfront_distribution
+  protected_distribution = one([for m in module.api_edge_distribution : m.distribution])
+  viewer_distribution = {
+    distribution_id             = local.protected_distribution == null ? local.composed_distribution.distribution_id : local.protected_distribution.id
+    distribution_domain_name    = local.protected_distribution == null ? local.composed_distribution.distribution_domain_name : local.protected_distribution.domain_name
+    distribution_hosted_zone_id = local.protected_distribution == null ? local.composed_distribution.distribution_hosted_zone_id : local.protected_distribution.hosted_zone_id
+    distribution_ipv6_enabled   = local.protected_distribution == null ? local.composed_distribution.distribution_ipv6_enabled : false
+    viewer_aliases              = local.protected_distribution == null ? local.composed_distribution.viewer_aliases : local.protected_distribution.aliases
+  }
   # Environment matrix: DNSSEC is a PROD design default (stronger integrity for the
   # public name, at the cost of a KMS key and DS delegation); DEV and STG keep it off
   # unless a key is supplied. Change condition: the parent zone supports DS records.

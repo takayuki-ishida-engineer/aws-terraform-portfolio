@@ -25,6 +25,13 @@ variable "stateful_rule_groups" {
   }
 }
 
+variable "active_threat_defense" {
+  description = "Reference the AWS active threat defense group before every customer group. AWS maintains the indicators, including the infrastructure of agentic offensive frameworks. The group is charged separately."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "managed_threat_rule_groups" {
   description = "Optional AWS managed strict-order threat signature rule group names, for example ThreatSignaturesMalwareStrictOrder. They are referenced in the policy's Region with priorities after the customer groups. Empty by default; each referenced group consumes policy capacity."
   type        = list(string)

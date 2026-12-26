@@ -262,6 +262,47 @@ run "nat_in_another_az_is_refused" {
   expect_failures = [var.inspection]
 }
 
+run "endpoints_without_a_binding_admit_this_account_only" {
+  command = plan
+  module {
+    source = "../../../../modules/vpc"
+  }
+  variables {
+    interface_endpoints = {
+      services                   = ["logs", "sts"]
+      subnet_keys                = ["private1", "private2"]
+      ingress_mode               = "scoped"
+      source_private_subnet_keys = ["private1"]
+      account_perimeter          = true
+    }
+  }
+  assert {
+    condition     = jsondecode(aws_vpc_endpoint.interface["logs"].policy).Statement[0].Condition.StringEquals["aws:PrincipalAccount"] == "000000000000" && length(jsondecode(aws_vpc_endpoint.interface["logs"].policy).Statement) == 1
+    error_message = "A foreign principal must not use the log endpoint."
+  }
+  assert {
+    condition     = jsondecode(aws_vpc_endpoint.interface["sts"].policy).Statement[1].Action == "sts:AssumeRoleWithWebIdentity" && jsondecode(aws_vpc_endpoint.interface["sts"].policy).Statement[1].Condition.StringEquals["aws:ResourceAccount"] == "000000000000"
+    error_message = "Web identity may only lead into roles of this account."
+  }
+}
+
+run "perimeter_refuses_anonymous_services" {
+  command = plan
+  module {
+    source = "../../../../modules/vpc"
+  }
+  variables {
+    interface_endpoints = {
+      services                   = ["logs", "grafana-workspace"]
+      subnet_keys                = ["private1", "private2"]
+      ingress_mode               = "scoped"
+      source_private_subnet_keys = ["private1"]
+      account_perimeter          = true
+    }
+  }
+  expect_failures = [var.interface_endpoints]
+}
+
 run "endpoints_admit_named_sources_and_roles_only" {
   command = plan
   module {

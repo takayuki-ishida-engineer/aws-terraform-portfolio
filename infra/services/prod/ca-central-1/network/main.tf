@@ -25,7 +25,8 @@ module "network" {
   }
   gateway_endpoints           = var.gateway_endpoints
   warehouse_s3_route_table_id = var.warehouse_tier != null && contains(keys(var.gateway_endpoints), "s3") ? module.vpc_warehouse_tier["this"].route_table_id : null
-  interface_endpoints         = var.interface_endpoints
+  # Fixed for PROD: an endpoint without a named binding admits only principals of this account.
+  interface_endpoints = var.interface_endpoints == null ? null : merge(var.interface_endpoints, { account_perimeter = true })
   # Required protected bootstrap; no direct NAT fallback or operational receipt.
   inspection = var.inspection
 }
