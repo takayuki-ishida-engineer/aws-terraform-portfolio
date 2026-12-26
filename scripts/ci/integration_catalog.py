@@ -765,8 +765,8 @@ def run_contracts():
     root = Path(__file__).resolve().parents[2]
     base = comparison_base(root)
     base_tree = impact.Tree(base)
-    from main_fu_registry import (ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG, active_registry, execute_registry,
-                                  main_pull, permanent_registry, source_full_anchor, validate_anchor_recovery, validate_initial_anchors)
+    from main_fu_registry import (ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG, active_registry, main_pull,
+                                  permanent_registry, source_full_anchor, validate_anchor_recovery, validate_initial_anchors)
     if ANCHOR in base_tree.fileset:
         from datetime import datetime, timezone
         event_head = (impact.git("rev-parse", "HEAD^2").strip()
@@ -793,8 +793,12 @@ def run_contracts():
                                        tested_tree=tested_tree, now=datetime.now(timezone.utc))
             require(rows is not None or not source_full_anchor(base_tree), "main_fu_full_pending_pr_required")
             if rows is not None:
-                results = execute_registry(root, rows)
+                from prod_source_tests import run_registered
+                from registered_draft_inputs import run as run_drafts
+                results = run_drafts(root, rows)
                 print(json.dumps({"integration_contracts":"main-fu-registry","suites":results,"status":"passed"}, sort_keys=True))
+                registered = run_registered(root, base_tree, head_tree, rows)
+                print(json.dumps({"integration_contracts":"prod-source-tests", **registered, "status":"passed"}, sort_keys=True))
                 return 0
     approved = strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {}
     changes = impact.diff(base, "HEAD")

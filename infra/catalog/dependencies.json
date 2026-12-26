@@ -3223,5 +3223,387 @@
       "note": ""
     }
   },
-  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY"
+  "status": "SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY",
+  "w1_prod_selection": {
+    "generation_schema": 1,
+    "graph_id": "W1-C3-PROD-OFFLINE",
+    "producer_root": "infra/services/prod/ca-central-1/technology-selection",
+    "producer_output": "selection_reference_candidate",
+    "edges": [
+      {
+        "consumer": "artifactory:selection-bound",
+        "edge_id": "E093",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "data-streaming:selection-bound",
+        "edge_id": "E094",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "data-warehouse:selection-bound",
+        "edge_id": "E095",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "database:selection-bound",
+        "edge_id": "E096",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "external-services:selection-bound",
+        "edge_id": "E097",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "network-protection:selection-bound",
+        "edge_id": "E098",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "network:selection-bound",
+        "edge_id": "E099",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "observability:selection-bound",
+        "edge_id": "E100",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "ops-automation:selection-bound",
+        "edge_id": "E101",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "platform-addons:selection-bound",
+        "edge_id": "E102",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "platform:selection-bound",
+        "edge_id": "E103",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "registry:selection-bound",
+        "edge_id": "E104",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "security-baseline:selection-bound",
+        "edge_id": "E105",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      },
+      {
+        "consumer": "vault-config:selection-bound",
+        "edge_id": "E106",
+        "evidence_gate_ids": [
+          "V-01"
+        ],
+        "evidence_gate_ids_rc01": [
+          "V01"
+        ],
+        "graph": "deploy",
+        "interface_id": "selection-ref",
+        "on_missing": "BLOCK",
+        "producer": "technology-selection:resolved",
+        "readiness": "VERIFIED_FOR_EXECUTION_CLASS",
+        "required_when": null,
+        "scope_binding": "SAME_PROJECT_ENV_PARTITION_ACCOUNT_REGION",
+        "teardown_rule": "CONSUMER_INACTIVE_AND_RETENTION_SATISFIED_BEFORE_PRODUCER_RETIRE"
+      }
+    ],
+    "roots": {
+      "technology-selection": {
+        "source_root": "infra/services/prod/ca-central-1/technology-selection",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "artifactory": {
+        "source_root": "infra/services/prod/ca-central-1/artifactory",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "data-streaming": {
+        "source_root": "infra/services/prod/ca-central-1/data-streaming",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "data-warehouse": {
+        "source_root": "infra/services/prod/ca-central-1/data-warehouse",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "database": {
+        "source_root": "infra/services/prod/ca-central-1/database",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "external-services": {
+        "source_root": "infra/services/prod/ca-central-1/external-services",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "network-protection": {
+        "source_root": "infra/services/prod/ca-central-1/network-protection",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "network": {
+        "source_root": "infra/services/prod/ca-central-1/network",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "observability": {
+        "source_root": "infra/services/prod/ca-central-1/observability",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "ops-automation": {
+        "source_root": "infra/services/prod/ca-central-1/ops-automation",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "platform-addons": {
+        "source_root": "infra/services/prod/ca-central-1/platform-addons",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "platform": {
+        "source_root": "infra/services/prod/ca-central-1/platform",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "registry": {
+        "source_root": "infra/services/prod/ca-central-1/registry",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "security-baseline": {
+        "source_root": "infra/services/prod/ca-central-1/security-baseline",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      },
+      "vault-config": {
+        "source_root": "infra/services/prod/ca-central-1/vault-config",
+        "backend_modes": [
+          "LOCAL"
+        ],
+        "backend_default": "LOCAL",
+        "s3_key_template": null
+      }
+    }
+  }
 }

@@ -1,8 +1,11 @@
 """Explicit local collection for the 65 reviewed draft FU test cases."""
+from contextlib import ExitStack
 import importlib.util
 from pathlib import Path
 import sys
 import unittest
+
+from registered_draft_inputs import INPUTS, private_root
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
@@ -23,12 +26,14 @@ SUITES = {
 }
 
 
-def suite():
+def suite(context):
     collected = unittest.TestSuite()
     for expected, names in SUITES.items():
         group = unittest.TestSuite()
         for name in names:
-            path = ROOT / "docs/step3" / name
+            source, fu = "docs/step3/" + name, name.split("/")[1]
+            root = context.enter_context(private_root(ROOT, fu, [source])) if fu in INPUTS else ROOT
+            path = root / source
             spec = importlib.util.spec_from_file_location("q1g_" + path.stem, path)
             module = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = module
@@ -41,5 +46,6 @@ def suite():
 
 
 if __name__ == "__main__":
-    result = unittest.TextTestRunner().run(suite())
+    with ExitStack() as private_roots:
+        result = unittest.TextTestRunner().run(suite(private_roots))
     raise SystemExit(0 if result.wasSuccessful() and not result.skipped and not result.unexpectedSuccesses else 1)
