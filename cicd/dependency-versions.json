@@ -1,0 +1,1556 @@
+{
+  "schema": "dependency-versions-v2",
+  "purpose": "The one place that decides pinned versions. A place reads \"file pattern :: text\"; {version} and the names under follow stand for the value, a blank for any white space.",
+  "activation": {
+    "state": "stopped",
+    "decision": null,
+    "executor": null,
+    "interval_hours": null,
+    "until": null,
+    "only": null
+  },
+  "minimum_age_days": 14,
+  "history": [
+    "docs/*",
+    "cicd/mirror/upstream-signatures.evidence.json",
+    "infra/modules/iam_access/tests/fixtures/phase_3_3_policies.json",
+    "scripts/ci/integration_contract.json",
+    "scripts/emulator-verification/tests/fixtures/*"
+  ],
+  "locks": [
+    "cicd/tool-images.lock.json",
+    "images/dbt/requirements.lock",
+    "kubernetes/dependencies.lock.json",
+    "kubernetes/gitops/pins.preimplementation.json",
+    "kubernetes/images.lock.json",
+    "kubernetes/addon-images.lock.json",
+    "kubernetes/addon-charts.lock.json",
+    "kubernetes/image-generations.json",
+    "scripts/emulator-verification/versions.json"
+  ],
+  "renewed": [
+    "tests/prod-source-tests.json"
+  ],
+  "procedures": {
+    "every update": [
+      "Write down the publisher page, the publication time in UTC, the signature or checksum source and the known issues of every release above the used one.",
+      "Complete one record with these facts and run decide. Only CANDIDATE goes on; HOLD and REVIEW are recorded with their reason."
+    ],
+    "terraform-cli": [
+      "Verify the archive with the publisher checksum file and its signature, then name the new digests of the archive, the program, the checksum file and the signature file.",
+      "scripts/ci/integration_provenance.py and scripts/ci/main_fu_registry.py hold these digests. Both belong to the reviewed CI set, so the change needs a new Security record and Full CI.",
+      "Leave the floor of the \"~>\" ranges unchanged for a patch release. Change it together with the version for a minor release."
+    ],
+    "aws-provider": [
+      "Verify the package with the publisher checksum file and its signature, then name the new digests of the package, its program and licence file and the lock file.",
+      "Create one new lock file for linux_amd64 from the registry in an approved verification step, compare it with the publisher checksums and copy the same bytes to every listed lock file.",
+      "Read the provider change log for every resource type in use and run the affected offline plans before the pull request leaves draft."
+    ],
+    "vendor-provider": [
+      "Compare the provider schema of the new release with the arguments that the module uses. No lock file exists for this provider until its Root is adopted."
+    ],
+    "action": [
+      "Take the full commit identifier of the release tag from the official repository and confirm that the tag points to it.",
+      "Read the bundled dependencies of the release for known advisories. The pin belongs to the reviewed CI set, so the change needs a new Security record and Full CI."
+    ],
+    "command-line-tool": [
+      "Download the linux/amd64 file once into an empty directory outside the repository, compare it with the publisher checksum and name the new digest."
+    ],
+    "vendored-chart": [
+      "Download the chart archives from the listed index, compare each digest with the index and add the new files under kubernetes/vendor. Keep the old archives until the change is adopted.",
+      "Read each image index by tag and by digest, save the unchanged bytes under kubernetes/image-manifests and verify the publisher signature.",
+      "Compare default values, CRD schemas and rendered objects with the used release and update the expected files only after that review."
+    ],
+    "gitops-chart": [
+      "Read the chart archive and compare its digest with the publisher index. Read its default image tags and then every image index by tag and by digest.",
+      "Renew the signature record and the certificate identity in cicd/mirror, save changed image indexes under kubernetes/image-manifests and compare the values keys that this repository sets."
+    ],
+    "tool-image": [
+      "Read the image index by tag and by digest, confirm identical bytes and verify the publisher signature where one exists."
+    ],
+    "base-image": [
+      "Read the image index by tag and by digest and confirm identical bytes. Rebuild the dependency lock when the Python line changes."
+    ],
+    "maven": [
+      "Read the artifact and its signature from the official repository and check the release notes of every changed line."
+    ],
+    "python-lock": [
+      "Create the lock again with the generator command in images/dbt/build-contract.json. Every package needs a published wheel and its hash."
+    ],
+    "vendored-source": [
+      "Copy the files of the official source release, record the untouched and the normalized digests and keep the licence file."
+    ],
+    "emulator": [
+      "Verify the publisher signature. A new release needs a new, separately approved verification run; earlier results do not carry over."
+    ]
+  },
+  "dependencies": {
+    "terraform": {
+      "datasource": "github-releases",
+      "package": "hashicorp/terraform",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.17.0",
+      "allowed": "1.17",
+      "official": "https://releases.hashicorp.com/terraform/",
+      "procedure": "terraform-cli",
+      "follow": {
+        "floor": "1.17.0"
+      },
+      "digests": [
+        "664b66cc0bcd7ed28fd27569719ccaa8a40c230b8be45060ce4d65e2852e1bcc",
+        "8a324f66c91b6d741e88eed20f655bcf4d92dbe34bdcc894d085dfaf3d432abd",
+        "a60e7fe7227eb40282357e73728d902deaa5c2532bd4cd878352ac3737a543e3",
+        "c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67"
+      ],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "*.tf :: required_version = \"= {version}\"",
+        "infra/*.tf :: required_version = \"~> {floor}\"",
+        "infra/*.tf.json :: \"required_version\": \"= {version}\"",
+        ".github/workflows/*.yml :: https://releases.hashicorp.com/terraform/{version}/terraform_{version}_",
+        ".github/workflows/*.yml :: \"$provenance_dir/terraform_{version}_",
+        "infra/modules/eks_platform/tests/check_platform_configuration.py :: required_version=\"~>{floor}\"",
+        "infra/modules/vpc/tests/check_network_configuration.py :: required_version=\"~>{floor}\"",
+        "infra/modules/vpc/tests/check_network_configuration.py :: ==\"{version}\", \"terraform_version\"",
+        "infra/modules/vpc/tests/check_network_configuration.py :: versions==[\"{version}\"]",
+        "infra/*/tests/*.py :: \"version\"] == [\"{version}\"]",
+        "infra/*/tests/*.py :: 'version']==['{version}']",
+        "infra/*/tests/*.py :: versions==['{version}']",
+        "scripts/ci/integration_provenance.py :: \"terraform_{version}_linux_amd64.zip\"",
+        "scripts/ci/integration_provenance.py :: \"terraform_{version}_SHA256SUMS",
+        "scripts/ci/integration_provenance.py :: \"method\": \"b\", \"version\": \"{version}\"",
+        "scripts/ci/st02_synthetic.py :: \"terraform_version\": \"{version}\"",
+        "scripts/ci/st02_synthetic.py :: \"terraform\":\"{version}\"",
+        "scripts/emulator-*.py :: 'terraform_version') == '{version}'",
+        "scripts/emulator-*.py :: 'terraform_version')=='{version}'",
+        "scripts/emulator-*.py :: 'terraform_version': '{version}'",
+        "scripts/emulator-*.py :: 'terraform_version':'{version}'",
+        "scripts/emulator-*.py :: 'terraform': '{version}'",
+        "scripts/emulator-verification/tests/test_verification.py :: 'bad_terraform') else '{version}'",
+        "scripts/emulator-verification/versions.json :: \"terraform\": { \"version\": \"{version}\", \"url\": \"https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_amd64.zip\""
+      ]
+    },
+    "provider hashicorp/aws": {
+      "datasource": "terraform-provider",
+      "package": "hashicorp/aws",
+      "extract": "^(?<version>.+)$",
+      "version": "6.72.0",
+      "allowed": "6",
+      "official": "https://registry.terraform.io/providers/hashicorp/aws",
+      "procedure": "aws-provider",
+      "follow": {
+        "floor": "6.72.0"
+      },
+      "digests": [
+        "1540d34f8637649be6ff4b742df969bbf024797aa48f240e36b16f7e6644e5a3",
+        "2ffb6b2caaf320b61b406cff192d6e4303b64e32990b69384a056fe5af3d015b",
+        "588768dc819dc773d6914c22df7de8932cc7899c24188f5b09b013d86457e115",
+        "77989705e92f773564b7451004f04bfc918ee92d9182a8d0209c052568167a0e"
+      ],
+      "generated": [
+        "infra/*/.terraform.lock.hcl"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"hashicorp/aws\" version = \"= {version}\"",
+        "infra/*.tf :: source = \"hashicorp/aws\" version = \"~> {floor}\"",
+        "infra/*.tf.json :: \"source\": \"hashicorp/aws\", \"version\": \"= {version}\"",
+        "infra/*/.terraform.lock.hcl :: provider \"registry.terraform.io/hashicorp/aws\" { version = \"{version}\" constraints = \"~> {floor}\"",
+        ".github/workflows/*.yml :: https://releases.hashicorp.com/terraform-provider-aws/{version}/terraform-provider-aws_{version}_linux_amd64.zip",
+        ".github/workflows/*.yml :: registry.terraform.io/hashicorp/aws/{version}/linux_amd64",
+        ".github/workflows/*.yml :: terraform-provider-aws_v{version}*",
+        ".github/workflows/*.yml :: one locked AWS {version} binary",
+        "infra/modules/eks_platform/tests/check_platform_configuration.py :: version=\"~>{floor}\"' in norm(root+'versions.tf'),",
+        "infra/modules/vpc/tests/check_network_configuration.py :: and 'version=\"~>{floor}\"'",
+        "scripts/ci/main_fu_registry.py :: hashicorp/aws/terraform-provider-aws_{version}_linux_amd64.zip",
+        "scripts/ci/main_fu_registry.py :: registry.terraform.io/hashicorp/aws/{version}/linux_amd64",
+        "scripts/ci/main_fu_registry.py :: terraform-provider-aws_v{version}_x5",
+        "scripts/ci/st02_synthetic.py :: \"provider\":\"{version}\"",
+        "scripts/ci/terraform_lane_runner.py :: registry.terraform.io/hashicorp/aws/{version}/linux_amd64",
+        "scripts/ci/terraform_lane_runner.py :: terraform-provider-aws_v{version}*",
+        "scripts/emulator-*.py :: 'provider': '{version}'",
+        "scripts/emulator-rehearsal/prepare.py :: source = \"hashicorp/aws\", version = \"= {version}\"",
+        "scripts/emulator-verification/adapter/main.tf :: source = \"hashicorp/aws\", version = \"= {version}\"",
+        "scripts/emulator-verification/versions.json :: \"provider\": \"{version}\""
+      ]
+    },
+    "provider datadog/datadog": {
+      "datasource": "terraform-provider",
+      "package": "datadog/datadog",
+      "extract": "^(?<version>.+)$",
+      "version": "4.33.0",
+      "allowed": "4",
+      "official": "https://registry.terraform.io/providers/datadog/datadog",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"datadog/datadog\" version = \"~> {version}\""
+      ]
+    },
+    "provider dynatrace-oss/dynatrace": {
+      "datasource": "terraform-provider",
+      "package": "dynatrace-oss/dynatrace",
+      "extract": "^(?<version>.+)$",
+      "version": "1.109.0",
+      "allowed": "1",
+      "official": "https://registry.terraform.io/providers/dynatrace-oss/dynatrace",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"dynatrace-oss/dynatrace\" version = \"~> {version}\""
+      ]
+    },
+    "provider elastic/elasticstack": {
+      "datasource": "terraform-provider",
+      "package": "elastic/elasticstack",
+      "extract": "^(?<version>.+)$",
+      "version": "0.17.0",
+      "allowed": "0.17",
+      "official": "https://registry.terraform.io/providers/elastic/elasticstack",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"elastic/elasticstack\" version = \"~> {version}\""
+      ]
+    },
+    "provider grafana/grafana": {
+      "datasource": "terraform-provider",
+      "package": "grafana/grafana",
+      "extract": "^(?<version>.+)$",
+      "version": "5.2.0",
+      "allowed": "5",
+      "official": "https://registry.terraform.io/providers/grafana/grafana",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"grafana/grafana\" version = \"~> {version}\""
+      ]
+    },
+    "provider hashicorp/vault": {
+      "datasource": "terraform-provider",
+      "package": "hashicorp/vault",
+      "extract": "^(?<version>.+)$",
+      "version": "5.14.0",
+      "allowed": "5",
+      "official": "https://registry.terraform.io/providers/hashicorp/vault",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"hashicorp/vault\" version = \"~> {version}\""
+      ]
+    },
+    "provider jfrog/artifactory": {
+      "datasource": "terraform-provider",
+      "package": "jfrog/artifactory",
+      "extract": "^(?<version>.+)$",
+      "version": "12.11.14",
+      "allowed": "12",
+      "official": "https://registry.terraform.io/providers/jfrog/artifactory",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"jfrog/artifactory\" version = \"~> {version}\""
+      ]
+    },
+    "provider jfrog/platform": {
+      "datasource": "terraform-provider",
+      "package": "jfrog/platform",
+      "extract": "^(?<version>.+)$",
+      "version": "2.2.11",
+      "allowed": "2",
+      "official": "https://registry.terraform.io/providers/jfrog/platform",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"jfrog/platform\" version = \"~> {version}\""
+      ]
+    },
+    "provider newrelic/newrelic": {
+      "datasource": "terraform-provider",
+      "package": "newrelic/newrelic",
+      "extract": "^(?<version>.+)$",
+      "version": "3.102.4",
+      "allowed": "3",
+      "official": "https://registry.terraform.io/providers/newrelic/newrelic",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"newrelic/newrelic\" version = \"~> {version}\""
+      ]
+    },
+    "provider pagerduty/pagerduty": {
+      "datasource": "terraform-provider",
+      "package": "pagerduty/pagerduty",
+      "extract": "^(?<version>.+)$",
+      "version": "3.37.0",
+      "allowed": "3",
+      "official": "https://registry.terraform.io/providers/pagerduty/pagerduty",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"pagerduty/pagerduty\" version = \"~> {version}\""
+      ]
+    },
+    "provider solarwinds/swo": {
+      "datasource": "terraform-provider",
+      "package": "solarwinds/swo",
+      "extract": "^(?<version>.+)$",
+      "version": "0.2.18",
+      "allowed": "0.2",
+      "official": "https://registry.terraform.io/providers/solarwinds/swo",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"solarwinds/swo\" version = \"~> {version}\""
+      ]
+    },
+    "provider splunk-terraform/signalfx": {
+      "datasource": "terraform-provider",
+      "package": "splunk-terraform/signalfx",
+      "extract": "^(?<version>.+)$",
+      "version": "9.37.0",
+      "allowed": "9",
+      "official": "https://registry.terraform.io/providers/splunk-terraform/signalfx",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"splunk-terraform/signalfx\" version = \"~> {version}\""
+      ]
+    },
+    "provider splunk/splunk": {
+      "datasource": "terraform-provider",
+      "package": "splunk/splunk",
+      "extract": "^(?<version>.+)$",
+      "version": "1.6.4",
+      "allowed": "1",
+      "official": "https://registry.terraform.io/providers/splunk/splunk",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"splunk/splunk\" version = \"~> {version}\""
+      ]
+    },
+    "provider sumologic/sumologic": {
+      "datasource": "terraform-provider",
+      "package": "sumologic/sumologic",
+      "extract": "^(?<version>.+)$",
+      "version": "3.5.1",
+      "allowed": "3",
+      "official": "https://registry.terraform.io/providers/sumologic/sumologic",
+      "procedure": "vendor-provider",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "infra/*.tf :: source = \"sumologic/sumologic\" version = \"~> {version}\""
+      ]
+    },
+    "action actions/checkout": {
+      "datasource": "github-releases",
+      "package": "actions/checkout",
+      "extract": "^(?<version>v.+)$",
+      "version": "v7.0.1",
+      "allowed": "7",
+      "official": "https://github.com/actions/checkout/releases",
+      "procedure": "action",
+      "follow": {
+        "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        ".github/workflows/*.yml :: uses: actions/checkout@{commit}",
+        ".github/workflows/terraform-offline-ci.yml :: uses: actions/checkout@{commit} # {version}",
+        "cicd/github-actions/*.yml :: uses: actions/checkout@{commit} # {version} (repository pin)",
+        "cicd/tool-images.lock.json :: (repository pin {commit} from",
+        "scripts/ci/safety_checks.py :: actions/checkout@{commit}",
+        "scripts/ci/test_ci.py :: \"terraform-offline-ci.yml\", \"actions/checkout@{commit}\"",
+        "scripts/ci/test_ci_integration.py :: \"actions/checkout@{commit}\"",
+        "scripts/emulator-verification/contracts.py :: 'actions/checkout@{commit}'"
+      ]
+    },
+    "helm": {
+      "datasource": "github-releases",
+      "package": "helm/helm",
+      "extract": "^v(?<version>.+)$",
+      "version": "3.22.1",
+      "allowed": "3",
+      "official": "https://get.helm.sh",
+      "procedure": "command-line-tool",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/dependencies.lock.json :: \"helm\": { \"version\": \"{version}\", \"url\": \"https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz\"",
+        "kubernetes/dependencies.lock.json :: \"checksum_url\": \"https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz.sha256sum\"",
+        "ansible/developer-tools.yml :: name: helm, version: \"{version}\"",
+        "infra/modules/delivery_pipeline/buildspec-deploy.yml :: HELM_VERSION: \"{version}\""
+      ]
+    },
+    "kubectl": {
+      "datasource": "github-releases",
+      "package": "kubernetes/kubernetes",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.35.12",
+      "allowed": "1.35",
+      "official": "https://dl.k8s.io",
+      "procedure": "command-line-tool",
+      "follow": {},
+      "digests": [
+        "8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6"
+      ],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "ansible/developer-tools.yml :: name: kubectl, version: \"{version}\"",
+        "infra/modules/delivery_pipeline/buildspec-deploy.yml :: KUBECTL_VERSION: \"{version}\""
+      ]
+    },
+    "packer": {
+      "datasource": "github-releases",
+      "package": "hashicorp/packer",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.16.2",
+      "allowed": "1",
+      "official": "https://releases.hashicorp.com/packer/",
+      "procedure": "command-line-tool",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "packer/*.pkr.hcl :: required_version = \"= {version}\""
+      ]
+    },
+    "packer plugin amazon": {
+      "datasource": "github-releases",
+      "package": "hashicorp/packer-plugin-amazon",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.8.4",
+      "allowed": "1",
+      "official": "https://github.com/hashicorp/packer-plugin-amazon/releases",
+      "procedure": "command-line-tool",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "packer/*.pkr.hcl :: source = \"github.com/hashicorp/amazon\" version = \"= {version}\""
+      ]
+    },
+    "aws-load-balancer-controller": {
+      "datasource": "github-releases",
+      "package": "kubernetes-sigs/aws-load-balancer-controller",
+      "extract": "^v(?<version>.+)$",
+      "version": "3.6.2",
+      "allowed": "3",
+      "official": "https://aws.github.io/eks-charts",
+      "procedure": "vendored-chart",
+      "follow": {
+        "image": "v3.6.2"
+      },
+      "digests": [],
+      "generated": [
+        "kubernetes/image-manifests/lbc.index.json",
+        "kubernetes/vendor/aws-load-balancer-controller-*.tgz"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/dependencies.lock.json :: \"controller\": { \"version\": \"{version}\", \"app_version\": \"{image}\"",
+        "kubernetes/dependencies.lock.json :: https://aws.github.io/eks-charts/aws-load-balancer-controller-{version}.tgz",
+        "kubernetes/dependencies.lock.json :: kubernetes/vendor/aws-load-balancer-controller-{version}.tgz",
+        "kubernetes/images.lock.json :: \"source\": \"public.ecr.aws/eks/aws-load-balancer-controller\", \"tag\": \"{image}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/eks/aws-load-balancer-controller\", \"tag\": \"{image}\"",
+        "kubernetes/platform/aws-load-balancer-controller/values.yaml :: Chart/app pin: {version}/{image};",
+        "kubernetes/tests/check_runtime.py :: 'public.ecr.aws/eks/aws-load-balancer-controller:{image}'",
+        "scripts/local-workflow/test_mirror_images.py :: {\"tags\": [\"{image}\"]",
+        "scripts/local-workflow/test_mirror_images.py :: -dev-ecr-lbc:{image}\""
+      ]
+    },
+    "istio": {
+      "datasource": "github-releases",
+      "package": "istio/istio",
+      "extract": "^(?<version>.+)$",
+      "version": "1.32.0",
+      "allowed": "1.32",
+      "official": "https://blob.istio.io/istio-release/charts/index.yaml",
+      "procedure": "vendored-chart",
+      "follow": {
+        "commit": "19cc19624069db78ce5c6940b7be94c540eecfb0"
+      },
+      "digests": [],
+      "generated": [
+        "kubernetes/image-manifests/install-cni.index.json",
+        "kubernetes/image-manifests/istio-*.index.json",
+        "kubernetes/vendor/base-*.tgz",
+        "kubernetes/vendor/gateway-*.tgz",
+        "kubernetes/vendor/istiod-*.tgz"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/dependencies.lock.json :: \"base\": { \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/dependencies.lock.json :: \"istiod\": { \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/dependencies.lock.json :: \"gateway\": { \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/dependencies.lock.json :: https://blob.istio.io/istio-release/charts/base-{version}.tgz",
+        "kubernetes/dependencies.lock.json :: https://blob.istio.io/istio-release/charts/istiod-{version}.tgz",
+        "kubernetes/dependencies.lock.json :: https://blob.istio.io/istio-release/charts/gateway-{version}.tgz",
+        "kubernetes/dependencies.lock.json :: kubernetes/vendor/base-{version}.tgz",
+        "kubernetes/dependencies.lock.json :: kubernetes/vendor/istiod-{version}.tgz",
+        "kubernetes/dependencies.lock.json :: kubernetes/vendor/gateway-{version}.tgz",
+        "kubernetes/images.lock.json :: \"source\": \"docker.io/istio/pilot\", \"tag\": \"{version}\"",
+        "kubernetes/images.lock.json :: \"source\": \"docker.io/istio/proxyv2\", \"tag\": \"{version}\"",
+        "kubernetes/addon-images.lock.json :: \"source\": \"docker.io/istio/install-cni\", \"tag\": \"{version}\"",
+        "kubernetes/addon-charts.lock.json :: \"istio-cni\": { \"version\": \"{version}\"",
+        "kubernetes/addon-charts.lock.json :: https://github.com/istio/istio/tree/{commit}/manifests/charts/istio-cni",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/istio/pilot\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/istio/proxyv2\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/istio/install-cni\", \"tag\": \"{version}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"istio-cni\", \"version\": \"{version}\", \"source\": \"https://github.com/istio/istio/tree/{commit}/manifests/charts/istio-cni\"",
+        "kubernetes/addons/istio-cni/values.yaml :: for the Istio {version} istio-cni chart",
+        "kubernetes/addons/istio-cni/values.yaml :: github.com/istio/istio commit {commit},",
+        "kubernetes/addons/istio-cni/m2a-selection.json :: github.com/istio/istio@{commit}:manifests/charts/istio-cni",
+        "kubernetes/tests/check_runtime.py :: docker.io/istio/pilot:{version}",
+        "kubernetes/tests/check_runtime.py :: docker.io/istio/proxyv2:{version}",
+        "kubernetes/tests/check_runtime.py :: -dev-ecr-istio-proxy:{version}",
+        "kubernetes/tools/validate.py :: 'docker.io/istio/install-cni','{version}'"
+      ]
+    },
+    "chart vault": {
+      "datasource": "github-releases",
+      "package": "hashicorp/vault-helm",
+      "extract": "^v(?<version>.+)$",
+      "version": "0.35.0",
+      "allowed": "0.35",
+      "official": "https://helm.releases.hashicorp.com",
+      "procedure": "gitops-chart",
+      "follow": {
+        "app": "2.2.2"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"vault\", \"version\": \"{version}\", \"app_version\": \"{app}\", \"url\": \"https://helm.releases.hashicorp.com/vault-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"vault\": { \"version\": \"{version}\", \"app_version\": \"{app}\", \"source\": \"https://helm.releases.hashicorp.com/vault-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/hashicorp/vault:{app}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/hashicorp/vault\", \"tag\": \"{app}\"",
+        "kubernetes/gitops/vault/chart.candidate.json :: \"name\": \"vault\", \"repository\": \"https://helm.releases.hashicorp.com\", \"version\": \"{version}\", \"app_version\": \"{app}\"",
+        "kubernetes/gitops/vault/chart.candidate.json :: https://helm.releases.hashicorp.com/vault-{version}.tgz",
+        "kubernetes/gitops/vault/raft-snapshot.template.yaml :: image: \"hashicorp/vault:{app}@sha256:",
+        "kubernetes/gitops/vault/values-server.template.yaml :: tag: \"{app}@sha256:"
+      ]
+    },
+    "chart vault-secrets-operator": {
+      "datasource": "github-releases",
+      "package": "hashicorp/vault-secrets-operator",
+      "extract": "^v(?<version>.+)$",
+      "version": "2.0.0",
+      "allowed": "2",
+      "official": "https://helm.releases.hashicorp.com",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"vault-secrets-operator\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://helm.releases.hashicorp.com/vault-secrets-operator-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"vault-secrets-operator\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://helm.releases.hashicorp.com/vault-secrets-operator-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/hashicorp/vault-secrets-operator:{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/hashicorp/vault-secrets-operator\", \"tag\": \"{version}\"",
+        "kubernetes/gitops/vault/chart.candidate.json :: \"name\": \"vault-secrets-operator\", \"repository\": \"https://helm.releases.hashicorp.com\", \"version\": \"{version}\"",
+        "kubernetes/gitops/vault/chart.candidate.json :: \"app_version\": \"{version}\", \"url\": \"https://helm.releases.hashicorp.com/vault-secrets-operator-{version}.tgz\"",
+        "kubernetes/gitops/vault/values-vso.template.yaml :: tag: \"{version}@sha256:"
+      ]
+    },
+    "chart flux2": {
+      "datasource": "github-releases",
+      "package": "fluxcd-community/helm-charts",
+      "extract": "^flux2-(?<version>.+)$",
+      "version": "2.20.0",
+      "allowed": "2",
+      "official": "https://fluxcd-community.github.io/helm-charts",
+      "procedure": "gitops-chart",
+      "follow": {
+        "cli": "v2.10.0",
+        "source": "v1.10.1",
+        "kustomize": "v1.10.1",
+        "helm": "v1.7.1",
+        "notification": "v1.10.0",
+        "workflows": "v0.17.0",
+        "app": "2.10.0"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"flux2\", \"version\": \"{version}\", \"app_version\": \"{app}\", \"url\": \"https://github.com/fluxcd-community/helm-charts/releases/download/flux2-{version}/flux2-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"flux2\": { \"version\": \"{version}\", \"app_version\": \"{app}\", \"source\": \"https://github.com/fluxcd-community/helm-charts/releases/download/flux2-{version}/flux2-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"ghcr.io/fluxcd/flux-cli:{cli}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"ghcr.io/fluxcd/source-controller:{source}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"ghcr.io/fluxcd/kustomize-controller:{kustomize}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"ghcr.io/fluxcd/helm-controller:{helm}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"ghcr.io/fluxcd/notification-controller:{notification}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/fluxcd/flux-cli\", \"tag\": \"{cli}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/fluxcd/source-controller\", \"tag\": \"{source}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/fluxcd/kustomize-controller\", \"tag\": \"{kustomize}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/fluxcd/helm-controller\", \"tag\": \"{helm}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/fluxcd/notification-controller\", \"tag\": \"{notification}\"",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"flux_version\": \"{app} (appVersion of flux2 chart {version};",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"name\": \"flux2\", \"repository\": \"https://fluxcd-community.github.io/helm-charts\", \"version\": \"{version}\"",
+        "kubernetes/gitops/flux/chart.candidate.json :: releases/download/flux2-{version}/flux2-{version}.tgz\", \"app_version\": \"{app}\"",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"flux-cli\": \"{cli}@sha256:",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"source-controller\": \"{source}@sha256:",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"kustomize-controller\": \"{kustomize}@sha256:",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"helm-controller\": \"{helm}@sha256:",
+        "kubernetes/gitops/flux/chart.candidate.json :: \"notification-controller\": \"{notification}@sha256:",
+        "cicd/mirror/mirror-policy.json :: https://github.com/fluxcd/flux2/.github/workflows/release.yaml@refs/tags/{cli}\"",
+        "cicd/mirror/mirror-policy.json :: https://github.com/fluxcd/gha-workflows/.github/workflows/controller-release.yaml@refs/tags/{workflows}\""
+      ]
+    },
+    "chart secrets-store-csi-driver": {
+      "datasource": "github-releases",
+      "package": "kubernetes-sigs/secrets-store-csi-driver",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.6.2",
+      "allowed": "1",
+      "official": "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts",
+      "procedure": "gitops-chart",
+      "follow": {
+        "image": "v1.6.2",
+        "registrar": "v2.16.0",
+        "livenessprobe": "v2.18.0"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"secrets-store-csi-driver\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"secrets-store-csi-driver\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/csi-secrets-store/driver:{image}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/csi-secrets-store/driver-crds:{image}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/sig-storage/csi-node-driver-registrar:{registrar}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/sig-storage/livenessprobe:{livenessprobe}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/csi-secrets-store/driver\", \"tag\": \"{image}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/csi-secrets-store/driver-crds\", \"tag\": \"{image}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/sig-storage/csi-node-driver-registrar\", \"tag\": \"{registrar}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/sig-storage/livenessprobe\", \"tag\": \"{livenessprobe}\"",
+        "kubernetes/addons/secrets-store-csi/chart.candidate.json :: \"name\": \"secrets-store-csi-driver\", \"version\": \"{version}\"",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: # secrets-store-csi-driver {version}). Images",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: tag: {image} digest: \"sha256:939ef17f3840e0902fe5d6d16574bdc2e70636994ca0107f52bb3b9bc67df081\"",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: tag: \"{image}@sha256:e3fc331a603b4e14a6acc8e897c78b6170c4ca40e1759f58fc122e5df71c89e5\"",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: tag: {registrar} digest: \"sha256:ab482308a4921e28a6df09a16ab99a457e9af9641ff44fb1be1a690d07ce8b70\"",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: tag: {livenessprobe} digest: \"sha256:c4cc074199c045dd73ab85f28897e2a32f4d6f38ffdba4f3b13b8007ccbd3570\""
+      ]
+    },
+    "chart secrets-store-csi-driver-provider-aws": {
+      "datasource": "github-releases",
+      "package": "aws/secrets-store-csi-driver-provider-aws",
+      "extract": "^(?<version>.+)$",
+      "version": "3.2.0",
+      "allowed": "3",
+      "official": "https://aws.github.io/secrets-store-csi-driver-provider-aws",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"secrets-store-csi-driver-provider-aws\", \"version\": \"{version}\", \"app_version\": null, \"url\": \"https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/download/{version}/secrets-store-csi-driver-provider-aws-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"secrets-store-csi-driver-provider-aws\": { \"version\": \"{version}\", \"app_version\": null, \"source\": \"https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/download/{version}/secrets-store-csi-driver-provider-aws-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/aws-secrets-manager/secrets-store-csi-driver-provider-aws:{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/aws-secrets-manager/secrets-store-csi-driver-provider-aws\", \"tag\": \"{version}\"",
+        "kubernetes/addons/secrets-store-csi/chart.candidate.json :: releases/download/{version}/secrets-store-csi-driver-provider-aws-{version}.tgz\", \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: values for secrets-store-csi-driver-provider-aws {version} (bundles",
+        "kubernetes/addons/secrets-store-csi/values.template.yaml :: tag: \"{version}@sha256:a85733d5c76222e034948e72775d59c189447f7c122c3d435644cff78b354c4a\""
+      ]
+    },
+    "chart datadog-operator": {
+      "datasource": "github-releases",
+      "package": "DataDog/helm-charts",
+      "extract": "^datadog-operator-(?<version>.+)$",
+      "version": "2.33.0",
+      "allowed": "2",
+      "official": "https://helm.datadoghq.com",
+      "procedure": "gitops-chart",
+      "follow": {
+        "app": "1.32.0"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"datadog-operator\", \"version\": \"{version}\", \"app_version\": \"{app}\", \"url\": \"https://github.com/DataDog/helm-charts/releases/download/datadog-operator-{version}/datadog-operator-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"datadog-operator\": { \"version\": \"{version}\", \"app_version\": \"{app}\", \"source\": \"https://github.com/DataDog/helm-charts/releases/download/datadog-operator-{version}/datadog-operator-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.datadoghq.com/operator:{app}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.datadoghq.com/operator\", \"tag\": \"{app}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"datadog-operator\", \"repository\": \"https://helm.datadoghq.com\", \"version\": \"{version}\", \"app_version\": \"{app}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"image\": \"registry.datadoghq.com/operator:{app}@sha256:",
+        "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml :: # datadog-operator {version} (archive",
+        "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml :: tag: \"{app}@sha256:"
+      ]
+    },
+    "chart nri-bundle": {
+      "datasource": "github-releases",
+      "package": "newrelic/helm-charts",
+      "extract": "^nri-bundle-(?<version>.+)$",
+      "version": "9.0.3",
+      "allowed": "9",
+      "official": "https://helm-charts.newrelic.com",
+      "procedure": "gitops-chart",
+      "follow": {
+        "infrastructure": "3.6.6",
+        "forwarder": "2.2.0",
+        "injection": "1.47.0",
+        "events": "2.26.0",
+        "kubernetes": "5.0.3",
+        "certgen": "v1.4.3",
+        "metrics": "v2.16.0"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"nri-bundle\", \"version\": \"{version}\", \"app_version\": null, \"url\": \"https://github.com/newrelic/helm-charts/releases/download/nri-bundle-{version}/nri-bundle-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"nri-bundle\": { \"version\": \"{version}\", \"app_version\": null, \"source\": \"https://github.com/newrelic/helm-charts/releases/download/nri-bundle-{version}/nri-bundle-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/newrelic/infrastructure-bundle:{infrastructure}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/newrelic/k8s-events-forwarder:{forwarder}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/newrelic/k8s-metadata-injection:{injection}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/newrelic/nri-kube-events:{events}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/newrelic/nri-kubernetes:{kubernetes}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/ingress-nginx/kube-webhook-certgen:{certgen}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/newrelic/infrastructure-bundle\", \"tag\": \"{infrastructure}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/newrelic/k8s-events-forwarder\", \"tag\": \"{forwarder}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/newrelic/k8s-metadata-injection\", \"tag\": \"{injection}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/newrelic/nri-kube-events\", \"tag\": \"{events}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/newrelic/nri-kubernetes\", \"tag\": \"{kubernetes}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/ingress-nginx/kube-webhook-certgen\", \"tag\": \"{certgen}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"nri-bundle\", \"repository\": \"https://helm-charts.newrelic.com\", \"version\": \"{version}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/kube-state-metrics/kube-state-metrics:{metrics}\", \"digest\": \"sha256:e750cd4b43f782e3106537026c2995cac85d921aedea334e1d16caad7877c360\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: {metrics} sha: \"sha256:",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/kube-state-metrics/kube-state-metrics\", \"tag\": \"{metrics}\", \"active\": \"sha256:e750cd4b43f782e3106537026c2995cac85d921aedea334e1d16caad7877c360\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: \"{infrastructure}@sha256:28f74891a7af1dc51603602b4230d0f038d3a52c2d110cfca39b196dba4b7727\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: \"{forwarder}@sha256:9e3599024969abdba98db43219238f16757c6e6d7d137c21e6303714408ae37a\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: \"{injection}@sha256:281365c9b259966a4302c176ac5d5552628839cb0af7b7ffc37d519c099a6754\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: \"{events}@sha256:e8982e6f449bf8130ed66ecd89089a8b5ab0fc9fadf4d1b26304542f313e2f62\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: \"{kubernetes}@sha256:1c155ecea205ff4788dee2a8d1a83a3b7fc003d4aa9dc3723c5d7b7b8ce3e8a9\"",
+        "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml :: tag: \"{certgen}@sha256:a320a50cc91bd15fd2d6fa6de58bd98c1bd64b9a6f926ce23a600d87043455a3\""
+      ]
+    },
+    "chart splunk-otel-collector": {
+      "datasource": "github-releases",
+      "package": "signalfx/splunk-otel-collector-chart",
+      "extract": "^splunk-otel-collector-(?<version>.+)$",
+      "version": "0.166.0",
+      "allowed": "0.166",
+      "official": "https://signalfx.github.io/splunk-otel-collector-chart",
+      "procedure": "gitops-chart",
+      "follow": {
+        "ubi": "9.7",
+        "ebpf": "v0.9.0"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"splunk-otel-collector\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://github.com/signalfx/splunk-otel-collector-chart/releases/download/splunk-otel-collector-{version}/splunk-otel-collector-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"splunk-otel-collector\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://github.com/signalfx/splunk-otel-collector-chart/releases/download/splunk-otel-collector-{version}/splunk-otel-collector-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"quay.io/signalfx/splunk-otel-collector:{version}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.access.redhat.com/ubi9/ubi:{ubi}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/signalfx/splunk-otel-collector\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"registry.access.redhat.com/ubi9/ubi\", \"tag\": \"{ubi}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"splunk-otel-collector\", \"repository\": \"https://signalfx.github.io/splunk-otel-collector-chart\", \"version\": \"{version}\"",
+        "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml :: helper images use the {ubi} tag",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument:{ebpf}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument\", \"tag\": \"{ebpf}\"",
+        "cicd/mirror/mirror-policy.json :: /.github/workflows/publish_dockerhub_main.yml@refs/tags/{ebpf}\"",
+        "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml :: tag: \"{version}@sha256:0d936787760a3b7163c91a8019df12a57f186633268f6b4d62adf7d4e2594986\"",
+        "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml :: tag: \"{ubi}@sha256:e9a31af6530caffa3551f266c51a0d43b602e8f76a0dc12826dbeebceb487c92\""
+      ]
+    },
+    "chart sumologic": {
+      "datasource": "github-releases",
+      "package": "SumoLogic/sumologic-kubernetes-collection",
+      "extract": "^v(?<version>.+)$",
+      "version": "6.5.0",
+      "allowed": "6",
+      "official": "https://sumologic.github.io/sumologic-kubernetes-collection",
+      "procedure": "gitops-chart",
+      "follow": {
+        "busybox": "1.38.0",
+        "metrics": "v2.20.0",
+        "setup": "3.19.0",
+        "exporter": "v1.3.1",
+        "operator": "0.162.0",
+        "collector": "0.165.0-sumo-0"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"sumologic\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://sumologic.github.io/sumologic-kubernetes-collection/sumologic-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"sumologic\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://sumologic.github.io/sumologic-kubernetes-collection/sumologic-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/sumologic/busybox:{busybox}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/sumologic/kube-state-metrics:{metrics}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/sumologic/kubernetes-setup:{setup}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/sumologic/node-exporter:{exporter}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/sumologic/opentelemetry-operator:{operator}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/sumologic/sumologic-otel-collector:{collector}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/sumologic/busybox\", \"tag\": \"{busybox}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/sumologic/kube-state-metrics\", \"tag\": \"{metrics}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/sumologic/kubernetes-setup\", \"tag\": \"{setup}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/sumologic/node-exporter\", \"tag\": \"{exporter}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/sumologic/opentelemetry-operator\", \"tag\": \"{operator}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/sumologic/sumologic-otel-collector\", \"tag\": \"{collector}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"sumologic\", \"repository\": \"https://sumologic.github.io/sumologic-kubernetes-collection\", \"version\": \"{version}\"",
+        "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json :: \"source_ref\": \"public.ecr.aws/sumologic/busybox:{busybox}\"",
+        "cicd/mirror/mirror-policy.json :: https://github.com/open-telemetry/opentelemetry-operator/.github/workflows/publish-images.yaml@refs/tags/v{operator}\"",
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml :: tag: \"{busybox}@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4\"",
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml :: tag: \"{metrics}@sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b\"",
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml :: tag: \"{setup}@sha256:6a7cf6f9db6382cd8380de06b6744673ef31ab1d60dd4c3d3b67eaac1de2381a\"",
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml :: tag: \"{exporter}@sha256:f2269e73124dd0f60a7d19a2ce1264d33d08a985aed0ee6b0b89d0be470592cd\"",
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml :: tag: \"{operator}@sha256:771d341d89b2c0a31580293c0a9e09598e2c425b6cf342d31b91da16c2b952d9\"",
+        "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml :: tag: \"{collector}@sha256:9f142975adb70d3b2febbad0778db76831e4ecfdbee5e09879ead4a535714d46\""
+      ]
+    },
+    "chart swo-k8s-collector": {
+      "datasource": "github-releases",
+      "package": "solarwinds/swi-k8s-opentelemetry-collector",
+      "extract": "^swo-k8s-collector-(?<version>.+)$",
+      "version": "5.3.1",
+      "allowed": "5",
+      "official": "https://helm.solarwinds.com",
+      "procedure": "gitops-chart",
+      "follow": {
+        "image": "0.161.5-k8s",
+        "metrics": "v2.19.0",
+        "app": "0.161.5"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"swo-k8s-collector\", \"version\": \"{version}\", \"app_version\": \"{app}\", \"url\": \"https://github.com/solarwinds/swi-k8s-opentelemetry-collector/releases/download/swo-k8s-collector-{version}/swo-k8s-collector-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"swo-k8s-collector\": { \"version\": \"{version}\", \"app_version\": \"{app}\", \"source\": \"https://github.com/solarwinds/swi-k8s-opentelemetry-collector/releases/download/swo-k8s-collector-{version}/swo-k8s-collector-{version}.tgz\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry-1.docker.io/solarwinds/solarwinds-otel-collector:{image}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.io/solarwinds/solarwinds-otel-collector\", \"tag\": \"{image}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"swo-k8s-collector\", \"repository\": \"https://helm.solarwinds.com\", \"version\": \"{version}\"",
+        "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml :: Chart swo-k8s-collector {version} (app {app}) from",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"registry.k8s.io/kube-state-metrics/kube-state-metrics:{metrics}\", \"digest\": \"sha256:6b2f0b6f2f86ac5b1aa883a033a8dd55bb96c16d191ec973393bdaadaddac914\"",
+        "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml :: tag: {metrics} sha: \"sha256:",
+        "kubernetes/image-generations.json :: \"source\": \"registry.k8s.io/kube-state-metrics/kube-state-metrics\", \"tag\": \"{metrics}\", \"active\": \"sha256:6b2f0b6f2f86ac5b1aa883a033a8dd55bb96c16d191ec973393bdaadaddac914\"",
+        "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml :: tag: \"{image}@sha256:16e0e8cf0c1f969e725b42ad7a02263e15e633b485470f0c4ea98e64d098ee10\""
+      ]
+    },
+    "chart cert-manager": {
+      "datasource": "github-releases",
+      "package": "cert-manager/cert-manager",
+      "extract": "^(?<version>v.+)$",
+      "version": "v1.21.3",
+      "allowed": "1",
+      "official": "https://charts.jetstack.io",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [
+        "kubernetes/image-manifests/cert-manager-controller.index.json",
+        "kubernetes/image-manifests/cert-manager-webhook.index.json",
+        "kubernetes/image-manifests/cert-manager-cainjector.index.json",
+        "kubernetes/image-manifests/cert-manager-acmesolver.index.json"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"cert-manager\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://charts.jetstack.io/charts/cert-manager-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"cert-manager\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://charts.jetstack.io/charts/cert-manager-{version}.tgz\"",
+        "kubernetes/addon-images.lock.json :: \"source\": \"quay.io/jetstack/cert-manager-controller\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/jetstack/cert-manager-controller\", \"tag\": \"{version}\"",
+        "kubernetes/tools/common.py :: 'quay.io/jetstack/cert-manager-controller','{version}'",
+        "kubernetes/tools/validate.py :: 'quay.io/jetstack/cert-manager-controller','{version}'",
+        "kubernetes/addon-images.lock.json :: \"source\": \"quay.io/jetstack/cert-manager-webhook\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/jetstack/cert-manager-webhook\", \"tag\": \"{version}\"",
+        "kubernetes/tools/common.py :: 'quay.io/jetstack/cert-manager-webhook','{version}'",
+        "kubernetes/tools/validate.py :: 'quay.io/jetstack/cert-manager-webhook','{version}'",
+        "kubernetes/addon-images.lock.json :: \"source\": \"quay.io/jetstack/cert-manager-cainjector\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/jetstack/cert-manager-cainjector\", \"tag\": \"{version}\"",
+        "kubernetes/tools/common.py :: 'quay.io/jetstack/cert-manager-cainjector','{version}'",
+        "kubernetes/tools/validate.py :: 'quay.io/jetstack/cert-manager-cainjector','{version}'",
+        "kubernetes/addon-images.lock.json :: \"source\": \"quay.io/jetstack/cert-manager-acmesolver\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/jetstack/cert-manager-acmesolver\", \"tag\": \"{version}\"",
+        "kubernetes/tools/common.py :: 'quay.io/jetstack/cert-manager-acmesolver','{version}'",
+        "kubernetes/tools/validate.py :: 'quay.io/jetstack/cert-manager-acmesolver','{version}'"
+      ]
+    },
+    "chart cert-manager-approver-policy": {
+      "datasource": "github-releases",
+      "package": "cert-manager/approver-policy",
+      "extract": "^(?<version>v.+)$",
+      "version": "v0.29.0",
+      "allowed": "0.29",
+      "official": "https://charts.jetstack.io",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [
+        "kubernetes/image-manifests/approver-policy.index.json"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"cert-manager-approver-policy\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://charts.jetstack.io/charts/cert-manager-approver-policy-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"cert-manager-approver-policy\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://charts.jetstack.io/charts/cert-manager-approver-policy-{version}.tgz\"",
+        "kubernetes/addon-images.lock.json :: \"source\": \"quay.io/jetstack/cert-manager-approver-policy\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/jetstack/cert-manager-approver-policy\", \"tag\": \"{version}\"",
+        "kubernetes/tools/common.py :: 'quay.io/jetstack/cert-manager-approver-policy','{version}'",
+        "kubernetes/tools/validate.py :: 'quay.io/jetstack/cert-manager-approver-policy','{version}'",
+        "cicd/mirror/mirror-policy.json :: https://github.com/cert-manager/approver-policy/.github/workflows/release.yaml@refs/tags/{version}\"",
+        "kubernetes/addons/approver-policy/values.yaml :: values for cert-manager-approver-policy {version} (chart"
+      ]
+    },
+    "chart aws-privateca-issuer": {
+      "datasource": "github-releases",
+      "package": "cert-manager/aws-privateca-issuer",
+      "extract": "^(?<version>v.+)$",
+      "version": "v1.14.0",
+      "allowed": "1",
+      "official": "https://cert-manager.github.io/aws-privateca-issuer",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [
+        "kubernetes/image-manifests/privateca-issuer.index.json"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"aws-privateca-issuer\", \"version\": \"{version}\", \"app_version\": \"{version}\", \"url\": \"https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"aws-privateca-issuer\": { \"version\": \"{version}\", \"app_version\": \"{version}\", \"source\": \"https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-{version}.tgz\"",
+        "kubernetes/addon-images.lock.json :: \"source\": \"public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer\", \"tag\": \"{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer\", \"tag\": \"{version}\"",
+        "kubernetes/tools/common.py :: 'public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer','{version}'",
+        "kubernetes/tools/validate.py :: 'public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer','{version}'"
+      ]
+    },
+    "chart policy-controller": {
+      "datasource": "github-releases",
+      "package": "sigstore/helm-charts",
+      "extract": "^policy-controller-(?<version>.+)$",
+      "version": "0.10.8",
+      "allowed": "0.10",
+      "official": "https://github.com/sigstore/helm-charts/releases",
+      "procedure": "gitops-chart",
+      "follow": {
+        "image": "v0.13.1",
+        "app": "0.13.1"
+      },
+      "digests": [],
+      "generated": [
+        "kubernetes/image-manifests/policy-controller.index.json"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"policy-controller\", \"version\": \"{version}\", \"app_version\": \"{app}\", \"url\": \"https://github.com/sigstore/helm-charts/releases/download/policy-controller-{version}/policy-controller-{version}.tgz\"",
+        "kubernetes/addon-charts.lock.json :: \"policy-controller\": { \"version\": \"{version}\", \"app_version\": \"{app}\", \"source\": \"https://github.com/sigstore/helm-charts/releases/download/policy-controller-{version}/policy-controller-{version}.tgz\"",
+        "kubernetes/addon-images.lock.json :: \"source\": \"ghcr.io/sigstore/policy-controller/policy-controller\", \"tag\": \"{image}\"",
+        "kubernetes/image-generations.json :: \"source\": \"ghcr.io/sigstore/policy-controller/policy-controller\", \"tag\": \"{image}\"",
+        "kubernetes/tools/common.py :: 'ghcr.io/sigstore/policy-controller/policy-controller','{image}'",
+        "kubernetes/tools/validate.py :: 'ghcr.io/sigstore/policy-controller/policy-controller','{image}'",
+        "cicd/mirror/mirror-policy.json :: https://github.com/sigstore/policy-controller/.github/workflows/release.yaml@refs/tags/{image}\""
+      ]
+    },
+    "chart karpenter": {
+      "datasource": "github-releases",
+      "package": "aws/karpenter-provider-aws",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.15.4",
+      "allowed": "1",
+      "official": "oci://public.ecr.aws/karpenter/karpenter",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"karpenter\", \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/addon-charts.lock.json :: \"karpenter\": { \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/karpenter/controller:{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/karpenter/controller\", \"tag\": \"{version}\"",
+        "infra/modules/karpenter_controller/outputs.tf :: oci://public.ecr.aws/karpenter/karpenter (version {version}).",
+        "kubernetes/gitops/flux/sources.template.yaml :: # Manifest digest of chart {version} (kubernetes",
+        "kubernetes/gitops/flux/sources.template.yaml :: tag: \"{version}\"",
+        "kubernetes/gitops/karpenter/chart.candidate.json :: \"version\": \"{version}\"",
+        "kubernetes/gitops/karpenter/chart.candidate.json :: \"controller_image\": \"public.ecr.aws/karpenter/controller:{version}@sha256:",
+        "kubernetes/gitops/karpenter/values-controller.template.yaml :: # Karpenter {version} controller values",
+        "cicd/mirror/mirror-policy.json :: https://github.com/aws/karpenter-provider-aws/.github/workflows/release.yaml@refs/tags/v{version}\""
+      ]
+    },
+    "chart dynatrace-operator": {
+      "datasource": "github-releases",
+      "package": "Dynatrace/dynatrace-operator",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.11.1",
+      "allowed": "1",
+      "official": "oci://public.ecr.aws/dynatrace/dynatrace-operator",
+      "procedure": "gitops-chart",
+      "follow": {
+        "image": "v1.11.1"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"dynatrace-operator\", \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/addon-charts.lock.json :: \"dynatrace-operator\": { \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"public.ecr.aws/dynatrace/dynatrace-operator:{image}\"",
+        "kubernetes/image-generations.json :: \"source\": \"public.ecr.aws/dynatrace/dynatrace-operator\", \"tag\": \"{image}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"dynatrace-operator\", \"reference\": \"oci://public.ecr.aws/dynatrace/dynatrace-operator\", \"version\": \"{version}\"",
+        "kubernetes/gitops/alternatives/apm/dynakube.template.yaml :: # Operator {version}, DynaKube",
+        "kubernetes/gitops/alternatives/apm/dynatrace-operator-values.template.yaml :: # dynatrace-operator {version} (OCI",
+        "cicd/mirror/mirror-policy.json :: https://github.com/Dynatrace/dynatrace-operator/.github/workflows/release.yaml@refs/tags/{image}\""
+      ]
+    },
+    "chart strimzi-kafka-operator": {
+      "datasource": "github-releases",
+      "package": "strimzi/strimzi-kafka-operator",
+      "extract": "^(?<version>.+)$",
+      "version": "1.3.1",
+      "allowed": "1",
+      "official": "oci://quay.io/strimzi-helm/strimzi-kafka-operator",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"strimzi-kafka-operator\", \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/addon-charts.lock.json :: \"strimzi-kafka-operator\": { \"version\": \"{version}\", \"app_version\": \"{version}\"",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"quay.io/strimzi/operator:{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"quay.io/strimzi/operator\", \"tag\": \"{version}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"strimzi-kafka-operator\", \"reference\": \"oci://quay.io/strimzi-helm/strimzi-kafka-operator\", \"version\": \"{version}\"",
+        "kubernetes/gitops/alternatives/strimzi/kafka.template.yaml :: Strimzi {version}, KRaft only",
+        "kubernetes/gitops/alternatives/strimzi/operator-values.template.yaml :: # Inactive Strimzi {version} candidate.",
+        "kubernetes/gitops/alternatives/strimzi/operator-values.template.yaml :: defaultImageTag: {version}"
+      ]
+    },
+    "chart eck-operator": {
+      "datasource": "github-releases",
+      "package": "elastic/cloud-on-k8s",
+      "extract": "^v?(?<version>.+)$",
+      "version": "3.6.0",
+      "allowed": "3",
+      "official": "oci://docker.elastic.co/eck-charts/eck-operator",
+      "procedure": "gitops-chart",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/gitops/pins.preimplementation.json :: \"chart\": \"eck-operator\", \"version\": \"{version}\"",
+        "kubernetes/addon-charts.lock.json :: \"eck-operator\": { \"version\": \"{version}\", \"app_version\": null",
+        "kubernetes/gitops/pins.preimplementation.json :: \"ref\": \"docker.elastic.co/eck/eck-operator:{version}\"",
+        "kubernetes/image-generations.json :: \"source\": \"docker.elastic.co/eck/eck-operator\", \"tag\": \"{version}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"name\": \"eck-operator\", \"reference\": \"oci://docker.elastic.co/eck-charts/eck-operator\", \"version\": \"{version}\"",
+        "kubernetes/gitops/alternatives/alternatives.candidate.json :: \"upstream_image\": \"docker.elastic.co/eck/eck-operator:{version}@sha256:",
+        "kubernetes/gitops/alternatives/eck/operator-values.template.yaml :: # Inactive ECK {version} candidate.",
+        "kubernetes/gitops/alternatives/eck/operator-values.template.yaml :: tag: \"{version}\""
+      ]
+    },
+    "tool image cosign": {
+      "datasource": "github-releases",
+      "package": "sigstore/cosign",
+      "extract": "^(?<version>v.+)$",
+      "version": "v2.6.6",
+      "allowed": "2",
+      "official": "https://ghcr.io/sigstore/cosign/cosign",
+      "procedure": "tool-image",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"cosign\": { \"image\": \"ghcr.io/sigstore/cosign/cosign\", \"tag\": \"{version}\"",
+        "cicd/mirror/mirror-policy.json :: cicd/tool-images.lock.json tools.cosign ({version})"
+      ]
+    },
+    "tool image cosign_v3": {
+      "datasource": "github-releases",
+      "package": "sigstore/cosign",
+      "extract": "^(?<version>v.+)$",
+      "version": "v3.1.6",
+      "allowed": "3",
+      "official": "https://ghcr.io/sigstore/cosign/cosign",
+      "procedure": "tool-image",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"cosign_v3\": { \"image\": \"ghcr.io/sigstore/cosign/cosign\", \"tag\": \"{version}\"",
+        "cicd/mirror/mirror-policy.json :: cicd/tool-images.lock.json tools.cosign_v3 ({version})"
+      ]
+    },
+    "tool image trivy": {
+      "datasource": "github-releases",
+      "package": "aquasecurity/trivy",
+      "extract": "^v(?<version>.+)$",
+      "version": "0.77.0",
+      "allowed": "0.77",
+      "official": "https://ghcr.io/aquasecurity/trivy",
+      "procedure": "tool-image",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"trivy\": { \"image\": \"ghcr.io/aquasecurity/trivy\", \"tag\": \"{version}\""
+      ]
+    },
+    "tool image checkov": {
+      "datasource": "github-releases",
+      "package": "bridgecrewio/checkov",
+      "extract": "^(?<version>.+)$",
+      "version": "3.4.14",
+      "allowed": "3",
+      "official": "https://docker.io/bridgecrew/checkov",
+      "procedure": "tool-image",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"checkov\": { \"image\": \"docker.io/bridgecrew/checkov\", \"tag\": \"{version}\""
+      ]
+    },
+    "tool image skopeo": {
+      "datasource": "github-releases",
+      "package": "containers/skopeo",
+      "extract": "^(?<version>v.+)$",
+      "version": "v1.25.1",
+      "allowed": "1",
+      "official": "https://quay.io/skopeo/stable",
+      "procedure": "tool-image",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"skopeo\": { \"image\": \"quay.io/skopeo/stable\", \"tag\": \"{version}\""
+      ]
+    },
+    "tool image sonar-scanner": {
+      "datasource": "github-releases",
+      "package": "SonarSource/sonar-scanner-cli-docker",
+      "extract": "^(?<version>.+)$",
+      "version": "12.5.0.4351_8.5.0",
+      "allowed": "12",
+      "official": "https://docker.io/sonarsource/sonar-scanner-cli",
+      "procedure": "tool-image",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"sonar-scanner\": { \"image\": \"docker.io/sonarsource/sonar-scanner-cli\", \"tag\": \"{version}\""
+      ]
+    },
+    "image python": {
+      "datasource": "docker",
+      "package": "library/python",
+      "extract": "^(?<version>.+-slim-bookworm)$",
+      "version": "3.12.16-slim-bookworm",
+      "allowed": "3.12",
+      "official": "https://hub.docker.com/_/python",
+      "procedure": "base-image",
+      "follow": {},
+      "digests": [],
+      "generated": [
+        "images/dbt/requirements.lock"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "cicd/tool-images.lock.json :: \"image\": \"docker.io/library/python\", \"tag\": \"{version}\"",
+        "images/dbt/build-contract.json :: \"reference\": \"docker.io/library/python:{version}@sha256:"
+      ]
+    },
+    "image maven": {
+      "datasource": "docker",
+      "package": "library/maven",
+      "extract": "^(?<version>3.+-eclipse-temurin-21)$",
+      "version": "3.9-eclipse-temurin-21",
+      "allowed": "3",
+      "official": "https://hub.docker.com/_/maven",
+      "procedure": "base-image",
+      "follow": {},
+      "digests": [
+        "99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320"
+      ],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/Dockerfile :: BUILD_IMAGE=maven:{version}@sha256:"
+      ]
+    },
+    "maven awssdk": {
+      "datasource": "maven",
+      "package": "software.amazon.awssdk:bom",
+      "extract": "^(?<version>.+)$",
+      "version": "2.60.4",
+      "allowed": "2",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <awssdk.version>{version}</awssdk.version>"
+      ]
+    },
+    "maven postgresql": {
+      "datasource": "maven",
+      "package": "org.postgresql:postgresql",
+      "extract": "^(?<version>.+)$",
+      "version": "42.7.15",
+      "allowed": "42",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <postgresql.version>{version}</postgresql.version>"
+      ]
+    },
+    "maven junit": {
+      "datasource": "maven",
+      "package": "org.junit:junit-bom",
+      "extract": "^(?<version>.+)$",
+      "version": "6.1.3",
+      "allowed": "6",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <junit.version>{version}</junit.version>"
+      ]
+    },
+    "maven enforcer plugin": {
+      "datasource": "maven",
+      "package": "org.apache.maven.plugins:maven-enforcer-plugin",
+      "extract": "^(?<version>.+)$",
+      "version": "3.7.0",
+      "allowed": "3",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <artifactId>maven-enforcer-plugin</artifactId> <version>{version}</version>"
+      ]
+    },
+    "maven compiler plugin": {
+      "datasource": "maven",
+      "package": "org.apache.maven.plugins:maven-compiler-plugin",
+      "extract": "^(?<version>.+)$",
+      "version": "3.16.0",
+      "allowed": "3",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <artifactId>maven-compiler-plugin</artifactId> <version>{version}</version>"
+      ]
+    },
+    "maven surefire plugin": {
+      "datasource": "maven",
+      "package": "org.apache.maven.plugins:maven-surefire-plugin",
+      "extract": "^(?<version>.+)$",
+      "version": "3.6.1",
+      "allowed": "3",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <artifactId>maven-surefire-plugin</artifactId> <version>{version}</version>"
+      ]
+    },
+    "maven shade plugin": {
+      "datasource": "maven",
+      "package": "org.apache.maven.plugins:maven-shade-plugin",
+      "extract": "^(?<version>.+)$",
+      "version": "3.6.2",
+      "allowed": "3",
+      "official": "https://repo.maven.apache.org/maven2",
+      "procedure": "maven",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "apps/sample-api/pom.xml :: <artifactId>maven-shade-plugin</artifactId> <version>{version}</version>"
+      ]
+    },
+    "python dbt-redshift": {
+      "datasource": "pypi",
+      "package": "dbt-redshift",
+      "extract": "^(?<version>.+)$",
+      "version": "1.11.2",
+      "allowed": "1",
+      "official": "https://pypi.org/project/dbt-redshift/",
+      "procedure": "python-lock",
+      "follow": {},
+      "digests": [],
+      "generated": [
+        "images/dbt/requirements.lock"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "images/dbt/requirements.in :: dbt-redshift=={version}",
+        "images/dbt/requirements.lock :: dbt-redshift=={version}"
+      ]
+    },
+    "aws emulator": {
+      "datasource": "manual",
+      "package": "aws-emulator",
+      "extract": "^(?<version>.+)$",
+      "version": "1.0.385",
+      "allowed": "1",
+      "official": "https://downloads.aws.com/aws-emulator/",
+      "procedure": "emulator",
+      "follow": {
+        "package": "1.0.385-1"
+      },
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "scripts/emulator-verification/versions.json :: \"emulator\": { \"version\": \"{version}\", \"package_version\": \"{package}\"",
+        "scripts/emulator-verification/versions.json :: LTS/aws-emulator_{package}_amd64.deb",
+        "scripts/emulator-*.py :: 'emulator': '{version}',",
+        "scripts/emulator-verification/tests/test_lifecycle_audit.py :: 'aws-emulator {version}'"
+      ]
+    },
+    "aws cli": {
+      "datasource": "github-tags",
+      "package": "aws/aws-cli",
+      "extract": "^(?<version>.+)$",
+      "version": "2.35.0",
+      "allowed": "2",
+      "official": "https://awscli.amazonaws.com",
+      "procedure": "emulator",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "scripts/emulator-verification/versions.json :: \"awscli\": { \"version\": \"{version}\", \"url\": \"https://awscli.amazonaws.com/awscli-exe-linux-x86_64-{version}.zip\"",
+        "scripts/emulator-*.py :: 'awscli': '{version}'",
+        "scripts/emulator-verification/tests/test_lifecycle_audit.py :: 'aws-cli/{version}'",
+        "scripts/local-workflow/test_mirror_images.py :: \"aws-cli/{version} Python"
+      ]
+    },
+    "image ubuntu": {
+      "datasource": "manual",
+      "package": "library/ubuntu",
+      "extract": "^(?<version>.+)$",
+      "version": "24.04",
+      "allowed": "24.04",
+      "official": "https://hub.docker.com/_/ubuntu",
+      "procedure": "base-image",
+      "follow": {},
+      "digests": [
+        "77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec"
+      ],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "scripts/emulator-verification/versions.json :: \"ubuntu_image\": \"ubuntu:{version}@sha256:",
+        "scripts/emulator-*/Dockerfile :: FROM ubuntu:{version}@sha256:"
+      ]
+    },
+    "python pyyaml": {
+      "datasource": "pypi",
+      "package": "PyYAML",
+      "extract": "^(?<version>.+)$",
+      "version": "6.0.3",
+      "allowed": "6",
+      "official": "https://pypi.org/project/PyYAML/",
+      "procedure": "vendored-source",
+      "follow": {
+        "commit": "49790e73684bebad1df05ef8d828fa12f685bffb"
+      },
+      "digests": [],
+      "generated": [
+        "kubernetes/vendor/pyyaml/*"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/dependencies.lock.json :: \"pyyaml\": { \"version\": \"{version}\", \"source\": \"https://github.com/yaml/pyyaml\", \"commit\": \"{commit}\""
+      ]
+    },
+    "python fastjsonschema": {
+      "datasource": "pypi",
+      "package": "fastjsonschema",
+      "extract": "^(?<version>.+)$",
+      "version": "2.21.2",
+      "allowed": "2",
+      "official": "https://pypi.org/project/fastjsonschema/",
+      "procedure": "vendored-source",
+      "follow": {
+        "commit": "4f1ed6d9c0462f3522a66f49c8f3dc482300101b"
+      },
+      "digests": [],
+      "generated": [
+        "kubernetes/vendor/fastjsonschema/*"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/dependencies.lock.json :: \"fastjsonschema\": { \"version\": \"{version}\", \"source\": \"https://github.com/horejsek/python-fastjsonschema\", \"commit\": \"{commit}\""
+      ]
+    },
+    "kubernetes schema": {
+      "datasource": "github-releases",
+      "package": "kubernetes/kubernetes",
+      "extract": "^v(?<version>.+)$",
+      "version": "1.34.1",
+      "allowed": "1.34",
+      "official": "https://github.com/kubernetes/kubernetes/releases",
+      "procedure": "vendored-source",
+      "follow": {
+        "blob": "305a8a0ee5dcf8292c9cf58aa3676b3b6b39c8d9"
+      },
+      "digests": [],
+      "generated": [
+        "kubernetes/vendor/kubernetes-schema.json"
+      ],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/dependencies.lock.json :: \"source\": \"https://github.com/kubernetes/kubernetes/blob/v{version}/api/openapi-spec/swagger.json\", \"source_git_blob\": \"{blob}\""
+      ]
+    }
+  },
+  "excluded": {
+    "eks cluster version and add-on versions": "Operator inputs of the platform Roots. They are chosen when a real cluster is planned and must match the kubectl and schema lines.",
+    "external terraform modules": "None in use. Every module source is a local path.",
+    "github-hosted runner tools": "AWS CLI, jq, curl, Docker and GnuPG come with the ubuntu-24.04 runner image. The provenance check stops when the pinned GnuPG files change.",
+    "placeholder tools": "k9s, psql and cosign in the build host files have no version yet. REQUIRED_VERSION_PIN stops a build until an approved value is entered.",
+    "grafana and kube-prometheus-stack charts": "Candidates without an archive digest. A version is decided when one of them is selected.",
+    "kafka and elastic stack operands": "Tag-only candidates of the operators. They are decided with the operator selection.",
+    "cicd/tool-images.lock.json :: nonroot": "The tag is not a version. Only the digest decides; it is renewed with a rebuild of the sample application.",
+    "apps/sample-api/pom.xml :: 0.1.0": "Version of the sample application itself.",
+    "kubernetes/addon-charts.lock.json :: 14.6.1": "Candidate chart grafana without an archive digest. Its version is decided when it is selected.",
+    "kubernetes/addon-charts.lock.json :: 13.3.2": "Application of the candidate chart grafana without an archive digest. Its version is decided when it is selected.",
+    "kubernetes/addon-charts.lock.json :: 96.2.1": "Candidate chart kube-prometheus-stack without an archive digest. Its version is decided when it is selected.",
+    "kubernetes/addon-charts.lock.json :: v0.95.2": "Application of the candidate chart kube-prometheus-stack without an archive digest. Its version is decided when it is selected."
+  }
+}

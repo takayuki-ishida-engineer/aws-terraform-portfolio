@@ -3500,6 +3500,83 @@
         "RecordTests.test_impact_mode_gives_a_context_and_no_full_evidence"
       ]
     },
+    "scripts/ci/test_dependency_proposal.py": {
+      "sha256": "b11a493c3895f13d940fa2d9db204b2314822dc32d43ec77348b7c18587f2add",
+      "tests": [
+        "RealTreeTest.test_the_closure_rules_reproduce_the_committed_contract",
+        "RunTest.test_a_changed_base_stops",
+        "RunTest.test_a_sentence_that_a_person_has_read_does_not_stop",
+        "RunTest.test_an_answer_that_was_not_read_holds_only_its_dependency",
+        "RunTest.test_an_earlier_decision_is_not_used_again",
+        "RunTest.test_an_excluded_dependency_is_not_proposed",
+        "RunTest.test_an_incomplete_set_is_not_prepared",
+        "RunTest.test_an_open_failed_or_unclear_proposal_stops",
+        "RunTest.test_one_complete_set",
+        "RunTest.test_only_a_complete_and_fresh_history_is_an_answer",
+        "RunTest.test_only_an_approved_recovery_goes_back",
+        "RunTest.test_the_committed_switch_stops_before_anything_is_read",
+        "RunTest.test_the_same_run_gives_the_same_set",
+        "RunTest.test_the_tool_has_no_way_out_of_the_process",
+        "RunTest.test_what_is_no_candidate_prepares_nothing"
+      ]
+    },
+    "scripts/ci/test_dependency_route.py": {
+      "sha256": "9b52dac938ca08b0e17716db07c06a1b2c90f9d2e711a421497e02dd5d910a62",
+      "tests": [
+        "ExecutorTest.test_only_named_hosts_and_no_redirect",
+        "ExecutorTest.test_raw_answers_stay_below_their_digest",
+        "ExecutorTest.test_the_tool_has_two_writes_and_no_way_to_merge_or_to_start_a_run",
+        "FileTest.test_a_branch_of_somebody_else_is_never_moved",
+        "FileTest.test_a_lost_answer_is_looked_up_and_nothing_is_sent_again",
+        "FileTest.test_a_moved_main_stops",
+        "FileTest.test_a_pull_request_that_differs_is_not_filed",
+        "FileTest.test_an_answer_that_is_missing_right_before_the_decision_stops",
+        "FileTest.test_one_real_draft_pull_request",
+        "FileTest.test_the_history_is_read_from_github",
+        "FollowTest.test_a_changed_pull_request_ends_the_round",
+        "FollowTest.test_a_failed_update_stays_as_evidence_and_is_not_repeated",
+        "FollowTest.test_only_the_real_first_attempts_with_the_real_tree_are_ready",
+        "JudgementTest.test_a_judgement_answers_everything_with_reason_and_link",
+        "JudgementTest.test_a_withdrawn_release_cannot_be_judged_as_sound",
+        "JudgementTest.test_an_approved_way_back_uses_the_same_route",
+        "SwitchTest.test_a_stopped_table_asks_nobody",
+        "SwitchTest.test_every_limit_of_the_decision_comes_first",
+        "WatchTest.test_a_source_that_was_not_read_completely_holds",
+        "WatchTest.test_a_young_or_missing_release_asks_nothing",
+        "WatchTest.test_every_publisher_gives_versions_times_and_its_repository",
+        "WatchTest.test_the_monitor_reads_the_sources_and_asks_what_is_open"
+      ]
+    },
+    "scripts/ci/test_dependency_updates.py": {
+      "sha256": "38ab43ad6431058adcb5e338764e33a0dd2ef1bac168fbe337866508598c3fcd",
+      "tests": [
+        "ApplyTest.test_a_place_that_is_out_of_step_stops",
+        "ApplyTest.test_all_places_change_together_and_history_stays",
+        "ApplyTest.test_generated_files_need_exactly_the_named_bytes",
+        "ApplyTest.test_identifiers_follow_until_nothing_moves",
+        "ApplyTest.test_only_the_same_decision_on_the_same_base_is_applied",
+        "CheckTest.test_complete_and_history_unread",
+        "CheckTest.test_incomplete_synchronisation_is_reported",
+        "CheckTest.test_table_rules",
+        "CheckTest.test_the_switch_needs_every_limit_of_the_decision",
+        "CheckTest.test_the_tool_only_compares",
+        "CollectTest.test_saved_answers_give_times_and_no_judgement",
+        "DecideTest.test_age_and_release_boundaries",
+        "DecideTest.test_answers_that_exclude_each_other_hold",
+        "DecideTest.test_excluded_dependency_is_not_judged",
+        "DecideTest.test_failed_ci_changed_base_and_old_record_hold",
+        "DecideTest.test_incomplete_values_hold",
+        "DecideTest.test_known_affected_release_is_passed_over",
+        "DecideTest.test_newest_eligible_release_is_the_candidate",
+        "DecideTest.test_only_true_and_false_are_answers",
+        "RecoveryTest.test_an_update_never_goes_backwards",
+        "RecoveryTest.test_everything_else_is_no_recovery",
+        "RecoveryTest.test_the_approved_way_back_restores_every_byte",
+        "TableTest.test_a_real_dependency_goes_forward_and_back",
+        "TableTest.test_every_place_agrees_with_the_table",
+        "TableTest.test_the_monitor_reads_every_dependency_once_and_changes_nothing"
+      ]
+    },
     "scripts/ci/test_dev_inventory.py": {
       "sha256": "1c57704482ed9cc336edb6f5f3678564175341ef7d81efe4c780944d3ba12a1a",
       "tests": [

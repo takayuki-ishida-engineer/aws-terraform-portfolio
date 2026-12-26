@@ -512,7 +512,7 @@ that HEAD into that base for `pull_request` evidence, or the HEAD's own tree (wi
 the base as its ancestor) for `dispatch` evidence. A recomputed merge tree alone is
 never accepted. On a mismatch, stop and investigate; no further merge until resolved.
 Full CI is not re-run on main. If `main` moved after the run, the verified tree no
-longer matches: update the branch and run CI again.
+longer matches: update the branch and run CI again. For automated dependency drafts, close and start a fresh authorized round instead, as described below.
 
 ## Branch protection migration
 
@@ -535,6 +535,184 @@ Safety CI` if wanted), then revert this change in a new pull request, which rest
 Full CI on every pull request and push. Reverting touches `.github/**`, so Full CI runs
 on it.
 
+## Dependency updates
+
+`cicd/dependency-versions.json` is the one place that decides pinned versions.
+A row names the official source, the allowed line, the values that follow the
+version, the files that change as a whole and every place that repeats it.
+`excluded` names what is not updated here and why, and `history` names recorded
+evidence that keeps the versions it was made with.
+
+Three files form one way, and `dependency_route.py` is its only entrance:
+
+| File | Does | Network | Writes |
+| --- | --- | --- | --- |
+| `dependency_updates.py` | Table, comparison, release lists, decision, synchronization. Its only command is `check` | No | No |
+| `dependency_proposal.py` | Builds at most one complete set of files, or gives the reason why there is none | No | No |
+| `dependency_route.py` | `watch`, `propose` and `follow` | Reads the publishers and GitHub | Its work folder, one new branch and one draft pull request |
+
+### The switch
+
+`activation` in the table is `{"state": "stopped", ...}` with every other field
+`null`. Then each command ends before its first request, no matter whether a
+person or a schedule starts it. `monitor` permits `watch`. `proposals` permits all
+three commands. Switching on needs a reviewed pull request of its own that carries
+the Owner's decision:
+
+| Field | Meaning |
+| --- | --- |
+| `decision` | Name of the decision |
+| `executor` | The one permitted executor. The approved form is Codex Web with the Owner's GitHub connection |
+| `interval_hours` | How often the scheduler of the executor starts `watch`, 24 to 744 |
+| `until` | End of the permission |
+| `only` | The dependencies, or `"all"` |
+
+The executor needs read access to public repositories, `registry.terraform.io`,
+`pypi.org`, `repo.maven.apache.org` and `www.cisa.gov`, and for this repository
+write access to contents and pull requests. An update of an Action also changes
+workflow files. It gets no other right. A GitHub Actions workflow is not used: it
+would need write permission, and no workflow of this repository pushes or opens a
+pull request. Standard runners of a public repository cost nothing; the work of the
+executor counts against its existing plan. This repository contains no schedule.
+
+### One round
+
+1. `watch` starts with a new folder outside the checkout. It reads the earlier
+   update pull requests, the release list and the published advisories of every
+   permitted dependency and the KEV catalog, and keeps each raw answer with address,
+   time and SHA-256. A source that cannot be read completely holds its dependency.
+   Tags of images and Git tags carry no release time, so a person updates those rows.
+   `watch.json` gives a reason for every dependency and lists open questions: the
+   newest version that is stable, at least 14 days old, inside its line and not
+   refused or failed before.
+2. The executor answers each question in `assessments/<name>.json`: `authentic`,
+   `secure`, `sound` and `compatible` with a reason and official links, one answer
+   for every serious or exploited advisory, and every new value, digest and
+   generated file (`generated/`). It follows the procedure that the row names.
+   `latest` and guessed values are not accepted. An existing generated file that
+   stays beside the new one has the value `keep`. Without an answer the fact stays
+   `null`, and `null` never passes.
+3. `propose` reads the earlier pull requests again, decides, and changes every place,
+   lock, digest, file hash and the reviewed CI set together. When a reviewed file
+   changes, the first run stops with `security_decision_missing` and the digest of the
+   exact set. The independent evaluation and the Owner's decision name that digest in
+   `security.json` (`decision`, `checked_at`, `valid_until`, `scope_sha256`). A sentence
+   that still names the old version stops until a person lists its file in
+   `sentences.json`.
+4. Use one private work directory per round. A v2 round binds the executor, the
+   activation record, the base and the observation time. Never upgrade an old round
+   in place. Reconcile any earlier write before authorizing a fresh watch.
+   `propose` rejects out-of-scope records. It checks the saved selection, the
+   executor, local and remote main, the decision and UTC expiry before committing,
+   immediately before pushing and again before opening the draft. If this fails,
+   stop. Preserve a pushed branch for independent inspection. Do not delete it or
+   resend either request. When a reply is lost, query the branch or pull request.
+   `FILED` requires matching branch, commit, tree, base and files plus one exact
+   `Dependency-Update: ` line for the dependency, version and decision digest.
+5. `follow` checks the same line and the saved proposal, filing and round records
+   before reading the two required runs and the tree they tested. Missing evidence
+   or a mismatch blocks review. These checks require a trusted directory and clock. `READY_FOR_REVIEW` lets the review begin. Required CI, independent review
+   and the Owner's squash merge stay unchanged. Versions stay fixed while a complete
+   verification runs.
+
+```bash
+python3 scripts/ci/dependency_updates.py check
+```
+
+```bash
+python3 scripts/ci/dependency_route.py watch --work NEW_FOLDER --executor NAME
+```
+
+```bash
+python3 scripts/ci/dependency_route.py propose --work FOLDER --executor NAME
+```
+
+```bash
+python3 scripts/ci/dependency_route.py follow --work FOLDER --executor NAME
+```
+
+### What the results mean
+
+| Result | What exists | Next |
+| --- | --- | --- |
+| `proposal.json` in the folder | A prepared set, no pull request | Nothing is proven by it |
+| `STOPPED_AUTHORITY_BEFORE_COMMIT` | No new remote write | Preserve the inputs and check the authority again |
+| `STOPPED_AUTHORITY_BEFORE_PUSH` | A local commit and filing record, no push | Keep the record. Do not resume from the commit |
+| `STOPPED_AUTHORITY_AFTER_PUSH` | The pushed branch, no create request from this round | Preserve the branch and consult the Owner before a new round |
+| `STOPPED_EARLIER_PROPOSALS_UNKNOWN` | Prior history is unresolved | Stop proposals and reconcile the original evidence |
+| `STOPPED_NOT_PUSHED`, `STOPPED_BASE_CHANGED` | No push confirmed | Reconcile possible writes and the base before opening a fresh round |
+| `STOPPED_BRANCH_WITHOUT_PULL_REQUEST`, `STOPPED_BASE_CHANGED_AFTER_THE_PUSH` | A branch | If a create request was sent, reconcile an empty PR lookup. Every later round stops until the Owner has decided about the branch |
+| `STOPPED_BRANCH_EXISTS`, `STOPPED_BRANCH_WITH_ANOTHER_COMMIT` | A conflicting ref | Preserve the evidence and reconcile ownership. Do not retry or move the branch |
+| `STOPPED_PULL_REQUEST_DIFFERS`, `STOPPED_SEVERAL_PULL_REQUESTS` | No unique matching draft confirmed | Reconcile all results. Never close an unrelated PR |
+| `FILED` | One draft pull request, read back | `follow` |
+| `WAIT` | Runs that have not ended | `follow` later |
+| `STOPPED_PULL_REQUEST_CHANGED` | The live PR differs from the filing | Stop review and reconcile the evidence |
+| `READY_FOR_REVIEW` | The filing and CI evidence agree at readback | Independent review is still required |
+| `STOPPED_CI_NOT_PASSED`, `STOPPED_ANOTHER_TREE_WAS_TESTED` | The draft, kept as evidence | No automatic retry. A visible failure or a lack of matching evidence keeps the version on hold after closure |
+
+### Earlier update pull requests
+
+Ignore confirmed external sources, even if their branch has the update prefix. For a deleted fork with
+a null source repository, require a foreign owner in the head label with the matching ref or in the
+head user login. Require consistent evidence. A matching branch in this repository still needs its own PR.
+When the repo, label and user are all absent or the evidence conflicts, stop the whole round. Before
+activation verify this stop and the recovery process below. Never guess the identity of a deleted account.
+
+For a local update, `proposal.json` names the local branch stem. After the commit, append `-at-` and its
+full 40-character SHA to obtain the remote branch. Preserve this name and the initial SHA in `filing.json`
+before pushing. Use the exact remote name for push, draft creation and readback. Keep the original filing.
+Compare the PR count with all listed commits (maximum 250). Walk first parents from the live head. Only
+the first commit in that chain may carry the one marker matching the PR body. Read CI on every visible
+commit. A visible failure takes precedence. A pass requires one commit, the exact branch rebuilt from
+the marker and the live SHA, and successful CI on that branch. Require one parent, the exact set of
+first attempts and the same successful aggregate as `follow`, with that parent and commit tree. A
+missing or expired historical job log, an extra run or a different tree leaves the version on hold.
+Unanchored legacy refs and changed heads
+leave CI unknown even with green checks. A rebase copying the marker to a single new commit cannot match
+the original name. If the old failure is no longer visible, hold that version as unknown. Never infer a pass.
+Extra commits and merges also prevent automatic reuse. `follow` requires the exact original filing.
+
+Do not use Update branch, rebase, force push or branch renaming on these drafts. The name and marker
+cannot prove an uninterrupted history if both are replaced or the ref leaves the monitored prefix.
+If tampering or a rename is suspected, stop all rounds, preserve the filing and reconcile independently
+before any restart. If only main advanced, obtain authorization to close the unchanged PR and start a
+fresh `watch` without updating its branch. The same version may qualify after successful original CI,
+no other failed or unknown attempt and a fresh decision. A version adopted on a changed head stays
+on hold for automated `recovery` as well. A separately reviewed and authorized revert PR remains possible.
+
+Monitoring continues for a traceable change. An open update blocks new proposals. Preserve the filing,
+all commit IDs and run evidence. The PM and independent reviewer reconcile the record. After the Owner
+decides how to close the changed PR and closure is confirmed, the authorized executor starts a fresh
+`watch` in a new directory. Only other eligible versions can proceed.
+
+Unresolved ownership, conflicting markers, an incomplete chain, a count over the limit or an unavailable
+response needed to identify the PR, commits or runs stops history processing for all versions. Restore access and evidence, have the PM and independent
+reviewer confirm the record and obtain the Owner's restart decision before a fresh `watch`. Keep the stop
+if the history cannot be established. Do not edit a marker, replace history or retry a write to clear it.
+
+A lost answer of GitHub never leads to a second push or a second pull request. A
+round files once: its folder is not used again after `filing.json` exists. A partial
+update never becomes a pull request, and it could not pass:
+`test_dependency_updates.py` compares all places with the table in every
+`integration_contracts` run.
+
+`renovate.json` stays switched off as well. If it is ever installed, it reads only
+the table and lists new releases on its dashboard. It opens no pull request
+without an approval there, because it can change only the version row.
+
+### The way back
+
+A recovery is not an update in the other direction. `recovery.json` names the
+dependency with the Owner's decision and its reason. The decision then accepts only
+the version that the table recorded as `previous`, needs a problem of the used
+version and the same evidence of safety for the former one. The old values and
+digests come from the table. Afterwards the version that was left stands under
+`refused` and is not proposed again. A revert of the squash commit through a
+reviewed pull request stays possible.
+
+The offline tests use a GitHub and publishers in memory. They show the rules of the
+code. They are no proof that an executor may use these addresses, that a schedule
+runs or that a real pull request was opened.
 ## Residual risks
 
 - Dependencies that code builds without any literal path fragment are not detected;
@@ -562,3 +740,15 @@ Explicit v3/v4 routes only. A trusted-base exact revision and one-shot manifest 
 REG R1 reserves four reviewed offline FU identities and one v4 INT-00 projection manifest. Reservations are not releases. `evidence` is not a trusted branch ref: the later OD-HO-06 record must be digest-pinned by a separately reviewed, one-path data-only PR into protected `main` (`docs/evidence/REG_V4_OD_HO_06_Anchor.json`). The trusted publisher verifies the main protection and native PR association, exact anchor squash scope, immutable evidence commit/blob bytes, plan, actual initial v4 squash parent/tree, exact projection, scope, expiry, and descendant base with only complete previously registered FU triples. Missing, malformed, revoked or stale authority is a refusal; re-read immediately before success. Operator must also re-read at final Merge Decision (a published status is not revocation-proof). The unprivileged Full runner reads the same exact fetched Git objects before execution, failing closed on missing objects. Its isolated Python child uses `-I -S -B`, empty environment, fixed source path/digest, timeout and exact test inventory. This is process separation, not filesystem or network sandboxing. Trusted premerge never runs FU code. No new action, secret or network domain. v4 is intentionally fixed; later FIX/successor contracts require separate review and must not reuse this initial authorization. The data-only anchor PR and this transport are proposals until independently reviewed and authorized; no activation has occurred.
 
 REG-R2: registered FU revisions are fail-closed without the exact `fu_activation` configuration (trusted premerge and integration_contracts). A change to the OD-HO-06 release anchor `docs/evidence/REG_V4_OD_HO_06_Anchor.json` must be the only changed path; `integration_contracts` validates its schema and the exact immutable evidence commit, path, SHA-256, record time window, REG main and v4 projection before merge.
+
+### Evidence before enabling proposals
+
+A declared executor name and a commit address cannot prove the identities of the Git push and the GitHub API client.
+Keep the switch stopped until the runtime operator has bound both authenticated principals to the approved executor,
+recorded the source and time of the checks without credentials and arranged a fresh check before each write.
+If either binding changes or cannot be confirmed, stop. Never infer it from the command line.
+
+Where renewal is necessary, re-create the exact reviewed contract before each write. The evaluation must already
+have started and must remain valid through the write. Preserve a pushed branch if filing stops. Compare the historical PR marker
+with the first commit in its visible chain. Reconstruct the bound remote name before crediting CI.
+Follow the history rules above for replacements, missing proof and restart.
