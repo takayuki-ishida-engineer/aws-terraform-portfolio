@@ -19,8 +19,16 @@ stop affected work, record the gap and release condition, and ask the Owner. Con
 - Inspect workflow triggers first. Execution requires an explicit Owner verification-phase decision fixing scope,
   HEAD, Tree, executor, commands, triggered runs, exit and stop conditions. Edit approval cannot waive this gate.
   Apply it to every instruction below, including post-merge checks. Record forbidden checks as NOT EXECUTED and
-  hold dependent steps. Keep Phase 03 static. Phase 04 needs separate entry approval and all handoff prerequisites,
-  including GOV-SEC recertification, GOV-AGENTS reconciliation and applicable registration, runner, P1, closure and INT-00.
+  hold dependent steps.
+- Phase 03 stays static outside an Owner verification window. The execution decision above opens one only after the
+  authorized edit and commit: record the actual HEAD, Tree and complete diff, compare them with the reviewed candidate,
+  and stop until the Owner explicitly authorizes verification for that fixed candidate. A predicted commit ID is for
+  comparison only. The window covers one named unit, its offline checks and its required PR and post-merge CI. Record
+  branch, edit, commit, push and PR permissions separately, in the same ticket where permitted. Merge requires a separate
+  decision on the reviewed HEAD. The window ends on completion, drift or expiry, covers no later change, and never
+  replaces the full independent review or the Local Full CI of Phase 04.
+- Phase 04 needs separate entry approval and all handoff prerequisites, including GOV-SEC recertification, GOV-AGENTS
+  reconciliation and applicable registration, runner, P1, closure and INT-00.
 
 ## Owner decisions, roles and Writer
 
