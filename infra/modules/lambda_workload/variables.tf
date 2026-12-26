@@ -244,6 +244,17 @@ variable "security_group_ids" {
 }
 
 
+variable "log_format" {
+  description = "Text keeps the lines of the function. JSON wraps every line of the logging library with time, level and request ID, so that a search can follow one run."
+  type        = string
+  default     = "Text"
+  nullable    = false
+  validation {
+    condition     = contains(["Text", "JSON"], var.log_format)
+    error_message = "log_format must be Text or JSON."
+  }
+}
+
 variable "log_group_name" {
   description = "Stable non-secret name of the dedicated log group owned by this workload."
   type        = string

@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({name=string,kafka_version=string,broker_count=number,instance_type=string,subnet_ids=list(string),security_group_ids=list(string),key_arn=optional(string),firehose_private=bool})",
+      "type": "object({name=string,kafka_version=string,broker_count=number,instance_type=string,subnet_ids=list(string),security_group_ids=list(string),key_arn=optional(string),firehose_private=bool,log_key_arn=optional(string)})",
       "default": null,
       "validation": [
         {
@@ -31,6 +31,10 @@
         {
           "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && (can(regex(\"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\", var.prepared_configuration.name))) && (can(regex(\"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$\", var.prepared_configuration.kafka_version))) && (can(regex(\"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$\", var.prepared_configuration.instance_type))) && (var.prepared_configuration.broker_count > 0 && floor(var.prepared_configuration.broker_count) == var.prepared_configuration.broker_count) && (length(var.prepared_configuration.subnet_ids) > 0 && length(distinct(var.prepared_configuration.subnet_ids)) == length(var.prepared_configuration.subnet_ids) && alltrue([for id in var.prepared_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))])) && (length(var.prepared_configuration.subnet_ids) >= 2) && (var.prepared_configuration.broker_count % length(var.prepared_configuration.subnet_ids) == 0) && (length(var.prepared_configuration.security_group_ids) > 0 && length(distinct(var.prepared_configuration.security_group_ids)) == length(var.prepared_configuration.security_group_ids) && alltrue([for id in var.prepared_configuration.security_group_ids : can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", id))])) && (var.prepared_configuration.firehose_private != null) && (var.prepared_configuration.key_arn == null || can(regex(\"^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\", var.prepared_configuration.key_arn))), false)}",
           "error_message": "Require exclusive, scoped and complete prepared_configuration with reviewed inputs."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.log_key_arn, null) == null ? true : can(regex(\"^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\", var.prepared_configuration.log_key_arn))}",
+          "error_message": "log_key_arn must be a KMS key ARN of this account and Region."
         }
       ]
     },
@@ -93,6 +97,18 @@
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"msk\", \"msk-cluster\")}",
           "service": "msk"
+        },
+        "enhanced_monitoring": "PER_TOPIC_PER_BROKER",
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "logging_info": {
+          "broker_logs": {
+            "cloudwatch_logs": {
+              "enabled": true,
+              "log_group": "${aws_cloudwatch_log_group.broker[\"candidate\"].name}"
+            }
+          }
         }
       }
     },
@@ -121,6 +137,18 @@
         "data_format": "${each.value.data_format}",
         "compatibility": "${each.value.compatibility}",
         "schema_definition": "${each.value.definition}"
+      }
+    },
+    "aws_cloudwatch_log_group": {
+      "broker": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "name": "${format(\"/aws/msk/%s\", each.value.name)}",
+        "retention_in_days": 90,
+        "kms_key_id": "${each.value.log_key_arn}",
+        "tags": {
+          "Name": "${format(\"%s-%s-logs-msk\", var.scope.project, var.scope.environment)}",
+          "service": "logs"
+        }
       }
     }
   },

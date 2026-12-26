@@ -1,0 +1,195 @@
+# Collector of Kubernetes events: one Pod reads the events of all namespaces and writes them to the encrypted log
+# group of the alarm group "kubernetes" and of the query container-failures (RB-03).
+#
+# - Rights: get, list and watch on events. Nothing else, no secret and no workload.
+# - The free text of an event is removed, because commands and addresses of applications stand in it. Type, reason, object
+#   and counters are enough for the alarms. The text stays readable in the cluster for one hour.
+# - The checkpoint lies on an encrypted volume, so a restart neither loses nor repeats events.
+# - One replica with the strategy Recreate: two readers would write every event twice.
+# Placeholders are filled by the bootstrap renderer. ${fluent_bit_image} is a private image with a digest.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-k8s-events"
+  namespace: "${project}-observability"
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: "${project}-k8s-events"
+rules:
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: "${project}-k8s-events"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: "${project}-k8s-events"
+subjects:
+  - kind: ServiceAccount
+    name: "${project}-k8s-events"
+    namespace: "${project}-observability"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "${project}-k8s-events"
+  namespace: "${project}-observability"
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush              5
+        Log_Level          warn
+        HTTP_Server        On
+        HTTP_Listen        0.0.0.0
+        HTTP_Port          2020
+        Health_Check       On
+
+    [INPUT]
+        Name               kubernetes_events
+        Tag                k8s.events
+        Interval_Sec       10
+        DB                 /var/lib/events/checkpoint.db
+
+    [FILTER]
+        Name               record_modifier
+        Match              k8s.events
+        Remove_key         message
+        Remove_key         metadata
+        Remove_key         managedFields
+
+    [OUTPUT]
+        Name               cloudwatch_logs
+        Match              k8s.events
+        region             ${aws_region}
+        log_group_name     ${events_log_group}
+        log_stream_prefix  events-
+        auto_create_group  false
+        Retry_Limit        10
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: "${project}-k8s-events"
+  namespace: "${project}-observability"
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: "${storage_class}"
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "${project}-k8s-events"
+  namespace: "${project}-observability"
+  labels:
+    app.kubernetes.io/name: k8s-events
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: k8s-events
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: k8s-events
+    spec:
+      serviceAccountName: "${project}-k8s-events"
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: collector
+          image: "${fluent_bit_image}"
+          args: ["-c", "/etc/events/fluent-bit.conf"]
+          ports:
+            - name: health
+              containerPort: 2020
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: health
+            periodSeconds: 30
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: health
+            initialDelaySeconds: 60
+            periodSeconds: 60
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/events
+              readOnly: true
+            - name: checkpoint
+              mountPath: /var/lib/events
+      volumes:
+        - name: config
+          configMap:
+            name: "${project}-k8s-events"
+        - name: checkpoint
+          persistentVolumeClaim:
+            claimName: "${project}-k8s-events"
+---
+# No request reaches the collector except the health check of the node. It talks to the API server, to the Pod Identity
+# agent and to the endpoints of CloudWatch Logs inside the VPC.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-k8s-events"
+  namespace: "${project}-observability"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: k8s-events
+  policyTypes: ["Ingress", "Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - protocol: TCP
+          port: 80
+    - to:
+        - ipBlock:
+            cidr: "${vpc_cidr}"
+      ports:
+        - protocol: TCP
+          port: 443

@@ -99,6 +99,7 @@ def _catalog(catalog):
     # Validate the projection vocabulary. Only the reviewed entries supply keys and targets.
     expected = {
         "datadog-agent": ("or", "apm", "datadog", None),
+        "datadog-operator": ("or", "apm", "datadog", None),
         "datadog-relay": ("or", "apm", "datadog", None),
         "dynatrace": ("or", "apm", "dynatrace", None),
         "newrelic": ("or", "apm", "new_relic", None),
@@ -123,7 +124,8 @@ def _catalog(catalog):
     entries = catalog.get("entries")
     _require(isinstance(entries, Mapping) and set(entries) == set(expected), "INVALID_PURPOSES")
     inventory = {
-        "datadog-agent": ("datadog", "datadog-secret", ["api-key","app-key"]),
+        "datadog-agent": ("datadog", "datadog-secret", ["api-key"]),
+        "datadog-operator": ("datadog", "datadog-operator-secret", ["api-key", "app-key"]),
         "datadog-relay": ("${project}-observability", "datadog-secret", ["api-key"]),
         "dynatrace": ("dynatrace", "dynakube-tokens", ["apiToken","dataIngestToken"]),
         "newrelic": ("${project}-observability", "newrelic-license", ["license-key"]),

@@ -32,13 +32,32 @@
       "namespace": "datadog",
       "destination": "datadog-secret",
       "keys": [
-        "api-key",
-        "app-key"
+        "api-key"
       ],
       "identity_purpose": "datadog-agent",
       "rotation_mode": "reviewed_consumer_reload_required",
       "evidence": [
         "kubernetes/gitops/alternatives/apm/datadog-agent.template.yaml"
+      ]
+    },
+    "datadog-operator": {
+      "selection_match": {
+        "section": "or",
+        "key": "apm",
+        "value": "datadog",
+        "route_requirement": null
+      },
+      "predicate": "apm=datadog",
+      "namespace": "datadog",
+      "destination": "datadog-operator-secret",
+      "keys": [
+        "api-key",
+        "app-key"
+      ],
+      "identity_purpose": "datadog-operator",
+      "rotation_mode": "reviewed_consumer_reload_required",
+      "evidence": [
+        "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml"
       ]
     },
     "datadog-relay": {

@@ -196,6 +196,19 @@ variable "security_profile" {
     condition     = var.security_profile != "strict" || var.cluster_kms_key_arn != null
     error_message = "The strict profile encrypts Kubernetes Secrets with the eks-secrets key. Set cluster_kms_key_arn."
   }
+  validation {
+    condition     = var.security_profile != "strict" || var.cluster_log_kms_key_arn != null
+    error_message = "The strict profile encrypts the control plane logs with the logs key. Set cluster_log_kms_key_arn."
+  }
+}
+variable "cluster_log_kms_key_arn" {
+  description = "Customer managed key (logs) of the control plane log group. Null keeps the encryption that CloudWatch Logs applies itself."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.cluster_log_kms_key_arn == null ? true : can(regex("^arn:aws:kms:${local.expected_scope.region}:${local.expected_scope.account_id}:key/[0-9a-f-]{36}$", var.cluster_log_kms_key_arn))
+    error_message = "cluster_log_kms_key_arn must be a key ARN in the expected account and Region."
+  }
 }
 variable "network_policy_enforcement" {
   description = "NetworkPolicy enforcement by the VPC CNI (eks_platform). It stays off until the runtime contract np2b is rendered, read back and approved."

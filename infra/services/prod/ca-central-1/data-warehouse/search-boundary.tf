@@ -30,7 +30,7 @@ variable "data_search_domain" {
             can(regex("^[a-z0-9][a-z0-9.-]*[.]search$", var.data_search_domain.instance_type)) &&
             var.data_search_domain.volume_size >= 1 && var.data_search_domain.volume_size <= 16384 && floor(var.data_search_domain.volume_size) == var.data_search_domain.volume_size &&
             var.data_search_domain.instance_count >= 1 && var.data_search_domain.instance_count <= 80 && floor(var.data_search_domain.instance_count) == var.data_search_domain.instance_count &&
-            length(var.data_search_domain.subnet_keys) >= 1 && length(var.data_search_domain.subnet_keys) <= 2 && var.data_search_domain.instance_count % length(var.data_search_domain.subnet_keys) == 0 &&
+            length(var.data_search_domain.subnet_keys) >= 1 && length(var.data_search_domain.subnet_keys) <= 3 && var.data_search_domain.instance_count % length(var.data_search_domain.subnet_keys) == 0 &&
             length(var.data_search_domain.application_index_names) >= 1 && length(var.data_search_domain.application_index_names) <= 64 &&
             alltrue([for idx in var.data_search_domain.application_index_names : can(regex("^[a-z0-9][a-z0-9_-]{0,62}$", idx))]) &&
             length(setsubtract(var.data_search_domain.emr_index_names, var.data_search_domain.application_index_names)) == 0 &&
@@ -107,6 +107,7 @@ locals {
     emr_writer_role_arn     = local.search_writer
     application_index_names = var.data_search_domain.application_index_names
     emr_index_names         = var.data_search_domain.emr_index_names
+    log_key_arn             = local.wh_log_key
   }
 }
 

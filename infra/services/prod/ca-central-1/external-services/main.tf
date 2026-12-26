@@ -121,7 +121,7 @@ variable "datadog" {
     notify                 = optional(list(string), [])
     cspm                   = optional(bool, false)
     cloud_siem             = optional(bool, false)
-    apm_enabled            = optional(bool, true)
+    apm_enabled            = optional(bool, false)
     logs_index_enabled     = optional(bool, true)
   })
   default = null
@@ -147,6 +147,10 @@ variable "datadog" {
       )
     )
     error_message = "Datadog APM requires service_name."
+  }
+  validation {
+    condition     = var.datadog == null ? true : !var.datadog.apm_enabled
+    error_message = "The Datadog Operator is the one owner of monitors and objectives (infra/catalog/signal-owners.json). Terraform keeps only the logs index and the security rules."
   }
   validation {
     condition = var.datadog == null ? true : (
@@ -451,7 +455,8 @@ variable "grafana" {
       region        = optional(string)
       workspace_arn = optional(string)
     })
-    sns_topic_arn = optional(string)
+    sns_topic_arn   = optional(string)
+    redshift_source = optional(object({ workgroup_name = string, database = string }))
   })
   default = null
   validation {
@@ -859,8 +864,9 @@ module "grafana" {
     region      = local.region
     account_id  = var.aws_account_id
   }
-  metrics_source = each.value.metrics_source
-  sns_topic_arn  = each.value.sns_topic_arn
+  metrics_source  = each.value.metrics_source
+  sns_topic_arn   = each.value.sns_topic_arn
+  redshift_source = each.value.redshift_source
 }
 
 module "solarwinds" {

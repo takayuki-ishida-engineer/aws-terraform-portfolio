@@ -33,7 +33,8 @@ BEFORE_CUTOFF = "2027-03-31T23:59:59Z"
 AT_CUTOFF = "2027-04-01T00:00:00Z"
 AFTER_CUTOFF = "2027-04-01T00:00:01Z"
 ROWS = {
-    "datadog-agent": ("datadog", "datadog-secret", ["api-key", "app-key"]),
+    "datadog-agent": ("datadog", "datadog-secret", ["api-key"]),
+    "datadog-operator": ("datadog", "datadog-operator-secret", ["api-key", "app-key"]),
     "datadog-relay": ("orion-observability", "datadog-secret", ["api-key"]),
     "dynatrace": ("dynatrace", "dynakube-tokens", ["apiToken", "dataIngestToken"]),
     "newrelic": ("orion-observability", "newrelic-license", ["license-key"]),
@@ -121,7 +122,7 @@ class CredentialProjection(unittest.TestCase):
     def test_crd_01(self):
         cases = {
             "unselected": (selection(), {}, ()),
-            "datadog_apm": (selection(or_changes={"apm": "datadog"}), {}, ("datadog-agent", "datadog-relay")),
+            "datadog_apm": (selection(or_changes={"apm": "datadog"}), {}, ("datadog-agent", "datadog-operator", "datadog-relay")),
             "dynatrace": (selection(or_changes={"apm": "dynatrace"}), {}, ("dynatrace",)),
             "new_relic": (selection(or_changes={"apm": "new_relic"}), {}, ("newrelic",)),
             "splunk_observability": (selection(or_changes={"apm": "splunk_observability_cloud"}), {},
@@ -132,18 +133,33 @@ class CredentialProjection(unittest.TestCase):
             "pagerduty": (selection(pagerduty=True), {"pagerduty_alertmanager": True}, ("pagerduty",)),
             "datadog_siem_only": (selection(or_changes={"siem": "datadog_cloud_siem"}), {}, ()),
             "datadog_apm_and_siem": (selection(or_changes={"apm": "datadog", "siem": "datadog_cloud_siem"}), {},
-                                     ("datadog-agent", "datadog-relay")),
+                                     ("datadog-agent", "datadog-operator", "datadog-relay")),
         }
         for case, (selection_, routes, purposes) in cases.items():
             with self.subTest(case_id="CRD-01." + case):
                 self.assertProjection(self.project(selection_, routes), result(purposes))
         with self.subTest(case_id="CRD-01.relay_never_app_key"):
-            relay = self.project(selection(or_changes={"apm": "datadog"}))["vendor_deliveries"][1]
+            relay = self.project(selection(or_changes={"apm": "datadog"}))["vendor_deliveries"][2]
             self.assertEqual((relay["purpose"], relay["keys"]), ("datadog-relay", ["api-key"]))
         with self.subTest(case_id="CRD-01.agent_key_order"):
             changed = catalog()
             changed["entries"]["datadog-agent"]["keys"] = ["app-key", "api-key"]
             self.assertCode("INVALID_PROJECTION", selection_=selection(or_changes={"apm": "datadog"}), catalog_=changed)
+        # Agent and Operator have separate Secrets. The list of each is exact: nothing more, nothing less, no other order.
+        wrong = {
+            "agent_extra_key": ("datadog-agent", "keys", ["api-key", "app-key"]), "agent_other_key": ("datadog-agent", "keys", ["app-key"]),
+            "agent_without_key": ("datadog-agent", "keys", []), "relay_extra_key": ("datadog-relay", "keys", ["api-key", "app-key"]),
+            "operator_key_order": ("datadog-operator", "keys", ["app-key", "api-key"]), "operator_missing_key": ("datadog-operator", "keys", ["api-key"]),
+            "operator_extra_key": ("datadog-operator", "keys", ["api-key", "app-key", "other-key"]),
+            "operator_shares_the_agent_secret": ("datadog-operator", "destination", "datadog-secret"),
+            "agent_reads_the_operator_secret": ("datadog-agent", "destination", "datadog-operator-secret"),
+        }
+        for case, (purpose, field, value) in wrong.items():
+            with self.subTest(case_id="CRD-01." + case):
+                changed = catalog()
+                self.assertNotEqual(changed["entries"][purpose][field], value)
+                changed["entries"][purpose][field] = value
+                self.assertCode("INVALID_PROJECTION", selection_=selection(or_changes={"apm": "datadog"}), catalog_=changed)
 
     def test_crd_02(self):
         with self.subTest(case_id="CRD-02.extra_purpose"):

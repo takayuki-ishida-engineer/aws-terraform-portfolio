@@ -1,0 +1,9 @@
+{
+  "schema": "grafana-plugins-v1",
+  "status": "SOURCE_CANDIDATE_INCOMPLETE",
+  "about": "Plugins that the private image contains under /opt/grafana-plugins. A plugin without version, digest and signature is not installed; nothing is downloaded at run time.",
+  "plugins": {
+    "grafana-amazonprometheus-datasource": {"needed_for": "metrics_storage = amazon_managed_prometheus", "version": null, "sha256": null, "signature": null},
+    "grafana-redshift-datasource": {"needed_for": "data source Redshift, read-only role of the warehouse", "version": null, "sha256": null, "signature": null}
+  }
+}

@@ -299,6 +299,12 @@ locals {
       Resource = local.service_log_arns[k]
     },
     {
+      # The Spark and the Flink runtime look up their log group by name first.
+      Sid      = "LogGroupNames"
+      Action   = ["logs:DescribeLogGroups"]
+      Resource = contains(["emr_serverless", "flink_application"], k) && length(d.log_group_names) > 0 ? ["arn:aws:logs:${local.service_region_account}:log-group:*"] : []
+    },
+    {
       Sid      = "LogStreams"
       Action   = k == "mwaa_execution" ? ["logs:CreateLogStream", "logs:GetLogEvents", "logs:PutLogEvents"] : ["logs:CreateLogStream", "logs:PutLogEvents"]
       Resource = [for arn in local.service_log_arns[k] : "${arn}:log-stream:*"]

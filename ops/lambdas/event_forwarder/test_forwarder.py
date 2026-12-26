@@ -51,7 +51,7 @@ ALARM = {"AlarmName": "db-cpu", "AlarmArn": ALARM_ARN_G, "NewStateValue": "ALARM
          "NewStateReason": "bound", "StateChangeTime": "2026-12-01T00:01:00Z",
          "Trigger": {"MetricName": "CPU"}}
 ALARM_OK = dict(ALARM, NewStateValue="OK")
-EVENT_OPEN = {"source": "cloudwatch", "title": "db-cpu", "description": "bound", "resource": "CPU",
+EVENT_OPEN = {"schema_version": 1, "source": "cloudwatch", "title": "db-cpu", "description": "bound", "resource": "CPU",
               "severity": "major", "status": "open", "environment": "dev",
               "occurred_at": "2026-12-01T00:01:00Z", "dedupe_key": ALARM_KEY, "labels": {}}
 EVENT_CLOSED = dict(EVENT_OPEN, severity="ok", status="closed")
@@ -59,7 +59,7 @@ AM = {"alerts": [{"status": "firing",
                   "labels": {"alertname": "PodCrash", "severity": "critical", "namespace": "demo"},
                   "annotations": {"summary": "short"}, "fingerprint": "abc",
                   "startsAt": "2026-12-01T00:01:00Z"}]}
-AM_EVENT = {"source": "alertmanager", "title": "PodCrash", "description": "short", "severity": "critical",
+AM_EVENT = {"schema_version": 1, "source": "alertmanager", "title": "PodCrash", "description": "short", "severity": "critical",
             "status": "open", "resource": "demo", "environment": "dev",
             "occurred_at": "2026-12-01T00:01:00Z", "dedupe_key": "alertmanager:abc",
             "labels": {"alertname": "PodCrash", "severity": "critical", "namespace": "demo"}}
@@ -369,9 +369,25 @@ class ForwarderTest(Boundaries):
         # The generic route turns a non-JSON SNS string into a warning by explicit design.
         # This is not a claim that every unknown source is refused.
         self.assertEqual(forwarder.normalize("plain text", "dev"), [{
-            "source": "sns", "title": "plain text", "description": "", "severity": "warning",
+            "schema_version": 1, "source": "sns", "title": "plain text", "description": "", "severity": "warning",
             "status": "open", "resource": "", "environment": "dev", "occurred_at": "",
             "dedupe_key": hashlib.sha256(b"plain text").hexdigest(), "labels": {}}])
+
+    # EVT-01c: the version of an event that another publisher has already normalised.
+    def test_version_of_a_normalised_event(self):
+        bare = {key: value for key, value in EVENT_OPEN.items() if key != "schema_version"}
+        for name, event in {"version_1": EVENT_OPEN, "no_version_is_the_form_before_version_1": bare}.items():
+            with self.subTest(name):
+                self.assertEqual(forwarder.normalize({"normalized": event}, "dev"), [EVENT_OPEN])
+        for wrong in (0, 2, -1, "1", 1.0, True, None, [], {}):
+            with self.subTest(version=wrong), self.assertRaisesRegex(forwarder.Permanent, "unsupported event version"):
+                forwarder.normalize({"normalized": {**bare, "schema_version": wrong}}, "dev")
+        with self.assertRaisesRegex(forwarder.Permanent, "unsupported event version"):
+            forwarder.normalize({"normalized": "text"}, "dev")
+        opener, table = Opener(status=200), Table()
+        result = forwarder.handler(record({"normalized": {**bare, "schema_version": 2}}), None, self.config, table, opener, generic_secrets())
+        self.assertEqual(result, {"batchItemFailures": [{"itemIdentifier": "m1"}]})
+        self.assertEqual((opener.requests, table.puts), ([], []))
 
     # EVT-01b: generic field mapping of an Alertmanager notification.
     def test_mapping_and_alertmanager_shape(self):

@@ -173,6 +173,7 @@ locals {
   wh_private    = try({ for r in var.warehouse_network_reference.subnets : r.subnet_key => r if r.tier == "private" }, {})
   wh_data       = try({ for k, b in var.warehouse_storage_reference.buckets : k => b if contains(["data-raw", "data-processed"], k) }, {})
   wh_data_key   = try(var.warehouse_key_ref.keys["data"].key_arn, null)
+  wh_log_key    = try(var.warehouse_key_ref.keys["logs"].key_arn, null)
   wh_vpc        = try(var.warehouse_network_reference.vpc_id, null)
 }
 
@@ -537,6 +538,7 @@ locals {
       memory_gb              = local.wh_emr.memory_gb
       disk_gb                = local.wh_emr.disk_gb
       idle_timeout_minutes   = local.wh_emr.idle_timeout_minutes
+      log_key_arn            = local.wh_log_key
     }
 
     mwaa_environment = local.wh_mwaa == null ? null : {

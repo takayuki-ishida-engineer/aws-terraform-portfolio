@@ -39,6 +39,8 @@ variable "s3_inventory" {
       threat response, the certificate rotation and the operations run. Each role has its own
       prefix, and nobody can replace or delete an object. AWS Config then delivers to
       config-delivery, so config_source_arns stays empty.
+    canary_writers: roles of the outside checks (module service_canaries). They write their
+      results to the bucket canary, which exists only with a writer and expires after 90 days.
     access: optional same-account role ARNs that read or write each purpose
     (for example the Firehose delivery role writes data-raw, the EMR job role reads
     data-raw and writes data-processed, the API truststore updater writes mtls-truststore).
@@ -63,6 +65,7 @@ variable "s3_inventory" {
       evidence_readers   = optional(set(string), [])
       evidence_writers   = set(string)
     }))
+    canary_writers = optional(set(string), [])
     access = optional(map(object({
       readers = optional(set(string), [])
       writers = optional(set(string), [])
@@ -197,6 +200,13 @@ locals {
     }
   }
   security_buckets = { for purpose, bucket in local.security_candidates : purpose => bucket if local.security_logs != null }
+  canary_writers   = try(var.s3_inventory.canary_writers, [])
+  canary_buckets = { for purpose in ["canary"] : purpose => {
+    kms_key_arn        = local.kms.logs
+    access_log_purpose = "access-logs"
+    lifecycle          = { noncurrent_days = local.m.noncurrent, expiration_days = 90 }
+    writers            = local.canary_writers
+  } if length(local.canary_writers) > 0 }
   kms_domain_by_purpose = merge({
     audit           = "logs"
     app-data        = "data"
@@ -206,7 +216,7 @@ locals {
     mtls-truststore = "security"
     }, local.failure_delivery == null ? {} : { delivery-failures = "logs" }, { for purpose, domain in {
       config-delivery = "logs", network-logs = "logs", evidence = "security", ops-exports = "security"
-  } : purpose => domain if contains(keys(local.security_buckets), purpose) })
+  } : purpose => domain if contains(keys(local.security_buckets), purpose) }, { for purpose in keys(local.canary_buckets) : purpose => "logs" })
 
   existing_buckets = {
     access-logs = {
@@ -280,7 +290,7 @@ locals {
       writers            = try(local.access["data-artifacts"].writers, [])
     }
   }
-  buckets = merge(local.existing_buckets, local.security_buckets, local.failure_delivery == null ? {} : {
+  buckets = merge(local.existing_buckets, local.security_buckets, local.canary_buckets, local.failure_delivery == null ? {} : {
     delivery-failures = {
       encryption                = "kms"
       kms_key_arn               = local.kms.logs

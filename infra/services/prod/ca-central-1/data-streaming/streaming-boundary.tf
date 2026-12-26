@@ -145,6 +145,7 @@ locals {
   )
   streaming_roles    = try([for k in local.streaming_role_keys : var.streaming_identity_ref.roles[k]], [])
   streaming_data_key = try(var.streaming_key_ref.keys["data"].key_arn, null)
+  streaming_log_key  = try(var.streaming_key_ref.keys["logs"].key_arn, null)
   broker_key         = try(var.streaming_design.cmk == true, false) ? local.streaming_data_key : null
   delivery_sinks = concat(
     local.connect_plan == null ? [] : [{ purpose = local.connect_plan.sink_purpose, prefix = local.connect_plan.sink_prefix }],
@@ -473,6 +474,7 @@ locals {
       security_group_ids = [aws_security_group.streaming_broker["candidate"].id]
       key_arn            = local.broker_key
       firehose_private   = local.firehose_plan != null
+      log_key_arn        = local.streaming_log_key
     }
 
     msk_connect = local.connect_plan == null || !local.connect_artifact_valid ? null : {
@@ -487,6 +489,7 @@ locals {
       execution_role_arn       = try(var.streaming_identity_ref.roles[local.connect_plan.role_key], null)
       subnets                  = local.client_subnets
       security_groups          = [aws_security_group.streaming_client["connect"].id]
+      log_key_arn              = local.streaming_log_key
     }
 
     flink_application = local.flink_plan == null || !local.flink_route_review_valid ? null : {
@@ -502,6 +505,7 @@ locals {
       sink_bucket_arn     = try(var.streaming_storage_reference.buckets[local.flink_plan.sink_purpose].bucket_arn, null)
       sink_prefix         = local.flink_plan.sink_prefix
       key_arn             = local.broker_key
+      log_key_arn         = local.streaming_log_key
     }
 
     firehose_stream = local.firehose_plan == null ? null : {
@@ -513,6 +517,7 @@ locals {
       topic_name      = local.firehose_plan.topic_name
       prefix          = local.firehose_plan.sink_prefix
       error_prefix    = local.firehose_plan.error_prefix
+      log_key_arn     = local.streaming_log_key
     }
   }
 }

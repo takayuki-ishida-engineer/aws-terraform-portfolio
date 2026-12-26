@@ -2,6 +2,7 @@ resource "aws_cloudwatch_log_group" "cluster" {
   name                        = "/aws/eks/${local.cluster_name}/cluster"
   retention_in_days           = 30
   log_group_class             = "STANDARD"
+  kms_key_id                  = var.cluster_log_kms_key_arn
   deletion_protection_enabled = var.deletion_protection
   skip_destroy                = false
   tags                        = merge(var.tags, { Name = "/aws/eks/${local.cluster_name}/cluster", service = "eks" })

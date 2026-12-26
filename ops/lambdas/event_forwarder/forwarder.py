@@ -105,6 +105,11 @@ def normalize(message, environment):
     if not isinstance(message, dict):
         raise Permanent("message is not an object")
     if "normalized" in message:
+        # Publishers from before version 1 send no version, and their event is read as version 1. Every other value is
+        # refused instead of guessed: the message goes to the dead letter queue.
+        version = message["normalized"].get("schema_version", 1) if isinstance(message["normalized"], dict) else None
+        if type(version) is not int or version != 1:
+            raise Permanent("unsupported event version")
         items = [message["normalized"]]
     elif "AlarmName" in message:
         state = message.get("NewStateValue")
@@ -144,6 +149,7 @@ def normalize(message, environment):
         title = _text(item.get("title")) or "untitled"
         key = item.get("dedupe_key") or hashlib.sha256(title.encode()).hexdigest()
         events.append({
+            "schema_version": 1,
             "source": _text(item.get("source") or "unknown"),
             "title": title,
             "description": _text(item.get("description")),

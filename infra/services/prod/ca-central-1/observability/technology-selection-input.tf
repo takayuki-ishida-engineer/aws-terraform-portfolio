@@ -100,7 +100,7 @@ locals {
   selection_status = local.selection_bound ? tomap({
     cloudwatch_observability_addon = var.cloudwatch_observability_addon == null ? "INPUT_REQUIRED" : "BOUND_OFFLINE"
     apm                            = !local.selection_functions.apm_cloudwatch ? "NOT_SELECTED" : (var.cloudwatch_observability_addon == null ? "INPUT_REQUIRED" : "BOUND_OFFLINE")
-    metrics                        = !local.selection_functions.metrics_amp ? "NOT_SELECTED" : (local.selection_amp == null ? "INPUT_REQUIRED" : "BOUND_OFFLINE")
+    metrics                        = !local.selection_functions.metrics_amp ? "NOT_SELECTED" : (local.selection_amp == null && try(var.monitoring_design.metrics, null) == null ? "INPUT_REQUIRED" : "BOUND_OFFLINE")
     amp_ingest_identity            = !local.selection_functions.metrics_amp ? "NOT_SELECTED" : (local.o1_scraper == null || local.o1_scraper == "adot" ? "BLOCKED_CONTEXT" : var.amp_ingest_identity == null ? "INPUT_REQUIRED" : "BOUND_OFFLINE")
     amp_query_identity             = !(local.selection_functions.metrics_amp && local.selection_functions.grafana_self_managed) ? "NOT_SELECTED" : (var.amp_query_identity == null ? "INPUT_REQUIRED" : "BOUND_OFFLINE")
     visualization = local.selection_functions.grafana_managed ? (

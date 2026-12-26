@@ -5,7 +5,7 @@
 # - cloudwatch_observability_addon: DEV APM default cloudwatch_application_signals and
 #   the Container Insights / Fluent Bit log path (Architecture 02 "Fluent Bit").
 # - amp_ingest_identity: Pod Identity remote_write for the Prometheus collector into
-#   the AMP workspace of configuration.amp_workspace (composition output).
+#   the AMP workspace of monitoring.tf. The composition accepts only the synthetic fixture.
 # - managed_grafana: dashboards = amazon_managed_grafana.
 # - log_stream_forwarder: general logs to selected AOSS or Splunk HEC only. the destination credential stays in Secrets Manager.
 # Pod Identity units need the eks-pod-identity-agent add-on (platform-addons root
@@ -14,7 +14,8 @@
 locals {
   preimpl_name_prefix  = "${var.scope.project}-${var.scope.environment}"
   preimpl_cluster_name = "${var.scope.project}-${var.scope.environment}-eks"
-  preimpl_amp_arn      = try(module.composition.candidate_resources.amp_workspace.workspace_arn, null)
+  preimpl_amp_arn      = try(var.monitoring_design.metrics, null) == null ? try(module.composition.candidate_resources.amp_workspace.workspace_arn, null) : module.metrics_workspace["this"].metrics.workspace_arn
+  preimpl_amp_known    = try(var.monitoring_design.metrics, null) != null || try(module.composition.candidate_resources.amp_workspace.workspace_arn, null) != null
 }
 
 variable "cloudwatch_observability_addon" {
@@ -143,6 +144,7 @@ variable "amp_query_identity" {
       optional          = map(bool)
       sha256            = string
     })
+    redshift_source = optional(object({ workgroup_arn = string }))
   })
   default = null
   validation {
@@ -365,6 +367,7 @@ module "amp_query_identity" {
   workspace_arn   = local.preimpl_amp_arn
   namespace       = "monitoring"
   service_account = "${var.scope.project}-grafana"
+  redshift_source = each.value.redshift_source
 }
 
 module "managed_grafana" {
@@ -380,7 +383,7 @@ module "managed_grafana" {
   metrics_storage          = local.selection_v1.or["metrics_storage"]
   network_binding          = each.value.network_binding
   role_associations        = each.value.role_associations
-  amp_workspace_arns       = local.o1_amp && local.preimpl_amp_arn != null ? [local.preimpl_amp_arn] : []
+  amp_workspace_arns       = local.o1_amp && local.preimpl_amp_known ? [local.preimpl_amp_arn] : []
   cloudwatch_read          = each.value.cloudwatch_read
   vpc_configuration        = each.value.vpc_configuration
   network_access_vpce_ids  = each.value.network_access_vpce_ids

@@ -89,7 +89,7 @@ variable "vendor_credentials" {
     condition = alltrue([
       for purpose in keys(var.vendor_credentials) :
       contains([
-        "datadog-agent", "datadog-relay", "dynatrace", "newrelic", "splunk-observability",
+        "datadog-agent", "datadog-operator", "datadog-relay", "dynatrace", "newrelic", "splunk-observability",
         "appdynamics-otis", "sumologic", "solarwinds", "pagerduty"
       ], purpose) && !contains(["sumologic", "solarwinds"], purpose)
     ])

@@ -187,6 +187,7 @@ module "forwarder" {
   s3_object_version = var.lambda_artifact.s3_object_version
   runtime           = "python3.13"
   handler           = "forwarder.handler"
+  log_format        = "JSON"
   architecture      = "arm64"
   memory_size       = 256
   timeout           = 30

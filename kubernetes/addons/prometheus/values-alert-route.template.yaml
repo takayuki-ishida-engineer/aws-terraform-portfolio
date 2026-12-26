@@ -1,0 +1,27 @@
+# Layer after values.yaml: the one receiver of the cluster alerts (module cluster_alert_route). Alertmanager signs with
+# its Pod Identity; no key and no address of a person stands here. The message holds state and labels only.
+alertmanager:
+  serviceAccount:
+    create: true
+    name: '${project}-alertmanager'
+    automountServiceAccountToken: false
+  config:
+    route:
+      receiver: operations
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 24h
+      routes:
+        - receiver: 'null'
+          matchers: ['alertname =~ "Watchdog|InfoInhibitor"']
+    receivers:
+      - name: 'null'
+      - name: operations
+        sns_configs:
+          - topic_arn: '${cluster_alert_topic_arn}'
+            sigv4:
+              region: '${aws_region}'
+            send_resolved: false
+            subject: Cluster alert
+            message: '{"status": {{ .Status | toJson }}, "labels": {{ .CommonLabels | toJson }}}'

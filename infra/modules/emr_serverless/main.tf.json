@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({name=string,approved_release_label=string,subnet_ids=list(string),security_group_ids=list(string),cpu_vcpu=number,memory_gb=number,disk_gb=number,idle_timeout_minutes=number,execution_role_arn=string})",
+      "type": "object({name=string,approved_release_label=string,subnet_ids=list(string),security_group_ids=list(string),cpu_vcpu=number,memory_gb=number,disk_gb=number,idle_timeout_minutes=number,execution_role_arn=string,log_key_arn=optional(string)})",
       "default": null,
       "validation": [
         {
@@ -29,8 +29,12 @@
           "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
         },
         {
-          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && length(var.prepared_configuration.subnet_ids) > 0 && length(distinct(var.prepared_configuration.subnet_ids)) == length(var.prepared_configuration.subnet_ids) && alltrue([for id in var.prepared_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && length(var.prepared_configuration.security_group_ids) == 1 && can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", var.prepared_configuration.security_group_ids[0])) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.execution_role_arn)) && can(regex(\"^[A-Za-z0-9_-]{1,64}$\", var.prepared_configuration.name)) && can(regex(\"^emr-[0-9][A-Za-z0-9._-]{0,60}$\", var.prepared_configuration.approved_release_label)) && var.prepared_configuration.cpu_vcpu > 0 && floor(var.prepared_configuration.cpu_vcpu) == var.prepared_configuration.cpu_vcpu && var.prepared_configuration.memory_gb > 0 && floor(var.prepared_configuration.memory_gb) == var.prepared_configuration.memory_gb && var.prepared_configuration.disk_gb > 0 && floor(var.prepared_configuration.disk_gb) == var.prepared_configuration.disk_gb && var.prepared_configuration.idle_timeout_minutes > 0 && floor(var.prepared_configuration.idle_timeout_minutes) == var.prepared_configuration.idle_timeout_minutes && var.prepared_configuration.idle_timeout_minutes <= 1440, false)}",
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && length(var.prepared_configuration.subnet_ids) > 0 && length(distinct(var.prepared_configuration.subnet_ids)) == length(var.prepared_configuration.subnet_ids) && alltrue([for id in var.prepared_configuration.subnet_ids : can(regex(\"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$\", id))]) && length(var.prepared_configuration.security_group_ids) == 1 && can(regex(\"^sg-([0-9a-f]{8}|[0-9a-f]{17})$\", var.prepared_configuration.security_group_ids[0])) && can(regex(\"^arn:${var.scope.partition}:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$\", var.prepared_configuration.execution_role_arn)) && can(regex(\"^[A-Za-z0-9_-]{1,64}$\", var.prepared_configuration.name)) && can(regex(\"^emr-(spark-)?[0-9][A-Za-z0-9._-]{0,60}$\", var.prepared_configuration.approved_release_label)) && var.prepared_configuration.cpu_vcpu > 0 && floor(var.prepared_configuration.cpu_vcpu) == var.prepared_configuration.cpu_vcpu && var.prepared_configuration.memory_gb > 0 && floor(var.prepared_configuration.memory_gb) == var.prepared_configuration.memory_gb && var.prepared_configuration.disk_gb > 0 && floor(var.prepared_configuration.disk_gb) == var.prepared_configuration.disk_gb && var.prepared_configuration.idle_timeout_minutes > 0 && floor(var.prepared_configuration.idle_timeout_minutes) == var.prepared_configuration.idle_timeout_minutes && var.prepared_configuration.idle_timeout_minutes <= 1440, false)}",
           "error_message": "Require a complete scoped prepared configuration independent of the legacy fixture."
+        },
+        {
+          "condition": "${try(var.prepared_configuration.log_key_arn, null) == null ? true : can(regex(\"^arn:${var.scope.partition}:kms:${var.scope.region}:${var.scope.account_id}:key/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\", var.prepared_configuration.log_key_arn))}",
+          "error_message": "log_key_arn must be a KMS key ARN of this account and Region."
         }
       ]
     }
@@ -68,7 +72,32 @@
               "memory": "${format(\"%d GB\", var.prepared_configuration.memory_gb)}",
               "disk": "${format(\"%d GB\", var.prepared_configuration.disk_gb)}"
             }
+          },
+          "monitoring_configuration": {
+            "for_each": "${var.prepared_configuration == null ? [] : [1]}",
+            "content": {
+              "cloudwatch_logging_configuration": {
+                "enabled": true,
+                "log_group_name": "${aws_cloudwatch_log_group.jobs[\"candidate\"].name}",
+                "log_stream_name_prefix": "spark"
+              },
+              "managed_persistence_monitoring_configuration": {
+                "enabled": false
+              }
+            }
           }
+        }
+      }
+    },
+    "aws_cloudwatch_log_group": {
+      "jobs": {
+        "for_each": "${var.prepared_configuration == null ? {} : { candidate = var.prepared_configuration }}",
+        "name": "${format(\"/aws/emr-serverless/%s\", each.value.name)}",
+        "retention_in_days": 90,
+        "kms_key_id": "${each.value.log_key_arn}",
+        "tags": {
+          "Name": "${format(\"%s-%s-logs-emr-serverless\", var.scope.project, var.scope.environment)}",
+          "service": "logs"
         }
       }
     }

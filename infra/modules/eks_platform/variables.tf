@@ -206,6 +206,15 @@ variable "cluster_kms_key_arn" {
     error_message = "Optional KMS reference must be a key ARN in the expected account and Region, not an alias or arbitrary cross-account key."
   }
 }
+variable "cluster_log_kms_key_arn" {
+  description = "Optional customer managed key of the control plane log group. Null keeps the encryption that CloudWatch Logs applies itself."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.cluster_log_kms_key_arn == null ? true : can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f-]{36}$", var.cluster_log_kms_key_arn))
+    error_message = "cluster_log_kms_key_arn must be a key ARN in the expected account and Region."
+  }
+}
 variable "deletion_protection" {
   description = "Cluster and cluster log deletion protection default true. Disabling requires separate reviewed external plan/teardown approval."
   type        = bool

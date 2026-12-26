@@ -25,7 +25,7 @@
       "default": null
     },
     "prepared_configuration": {
-      "type": "object({glue_catalog=optional(object({database_name=string,location_uri=string,tables=map(object({location_uri=string,columns=list(object({name=string,type=string})),partition_keys=list(object({name=string,type=string})),definition_sha256=string}))})), glue_data_quality=optional(map(object({name=string,ruleset=string,ruleset_sha256=string,table_key=string,evaluation_role_arn=string}))), emr_serverless=optional(object({name=string,approved_release_label=string,subnet_ids=list(string),security_group_ids=list(string),cpu_vcpu=number,memory_gb=number,disk_gb=number,idle_timeout_minutes=number,execution_role_arn=string})), mwaa_environment=optional(object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, startup_script = optional(object({ path = string, object_version = string })), subnet_ids = list(string), security_group_ids = list(string) }))})",
+      "type": "object({glue_catalog=optional(object({database_name=string,location_uri=string,tables=map(object({location_uri=string,columns=list(object({name=string,type=string})),partition_keys=list(object({name=string,type=string})),definition_sha256=string}))})), glue_data_quality=optional(map(object({name=string,ruleset=string,ruleset_sha256=string,table_key=string,evaluation_role_arn=string}))), emr_serverless=optional(object({name=string,approved_release_label=string,subnet_ids=list(string),security_group_ids=list(string),cpu_vcpu=number,memory_gb=number,disk_gb=number,idle_timeout_minutes=number,execution_role_arn=string,log_key_arn=optional(string)})), mwaa_environment=optional(object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, startup_script = optional(object({ path = string, object_version = string })), subnet_ids = list(string), security_group_ids = list(string) }))})",
       "default": null,
       "validation": [
         {
@@ -39,7 +39,7 @@
       ]
     },
     "prepared_search_configuration": {
-      "type": "object({name=string,engine_version=string,instance_type=string,instance_count=number, volume_size=number,subnet_ids=list(string),security_group_ids=list(string),key_arn=string, master_role_arn=string,application_role_arn=string,emr_writer_role_arn=optional(string), application_index_names=set(string),emr_index_names=set(string)})",
+      "type": "object({name=string,engine_version=string,instance_type=string,instance_count=number, volume_size=number,subnet_ids=list(string),security_group_ids=list(string),key_arn=string, master_role_arn=string,application_role_arn=string,emr_writer_role_arn=optional(string), application_index_names=set(string),emr_index_names=set(string),log_key_arn=optional(string)})",
       "default": null,
       "validation": [
         {

@@ -20,9 +20,8 @@ spec:
       apiSecret:
         secretName: datadog-secret
         keyName: api-key
-      appSecret:
-        secretName: datadog-secret
-        keyName: app-key
+  # Profile rule (infra/catalog/signal-owners.json): Datadog receives traces and custom metrics of the applications only.
+  # Logs, node, process and cluster signals have their owner in CloudWatch and Prometheus.
   features:
     apm:
       enabled: false
@@ -40,6 +39,30 @@ spec:
     logCollection:
       enabled: false
       containerCollectAll: false
+    clusterChecks:
+      enabled: false
+    cspm:
+      enabled: false
+    cws:
+      enabled: false
+    eventCollection:
+      collectKubernetesEvents: false
+    kubeStateMetricsCore:
+      enabled: false
+    liveContainerCollection:
+      enabled: false
+    liveProcessCollection:
+      enabled: false
+    npm:
+      enabled: false
+    orchestratorExplorer:
+      enabled: false
+    processDiscovery:
+      enabled: false
+    remoteConfiguration:
+      enabled: false
+    sbom:
+      enabled: false
     dogstatsd:
       unixDomainSocketConfig:
         enabled: true

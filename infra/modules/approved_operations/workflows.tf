@@ -159,7 +159,7 @@ resource "aws_sns_topic_policy" "people" {
         Principal = { AWS = "arn:aws:iam::${local.account}:root" }
         Action    = "sns:Publish"
         Resource  = local.topic_arn
-        Condition = { ArnEquals = { "aws:PrincipalArn" = [for name in ["ops-claim", "ops-intake", "ops-report"] : "arn:aws:iam::${local.account}:role/${local.prefix}-role-sec-${name}"] } }
+        Condition = { ArnEquals = { "aws:PrincipalArn" = [for name in ["ops-claim", "ops-intake", "ops-report", "ops-summary"] : "arn:aws:iam::${local.account}:role/${local.prefix}-role-sec-${name}"] } }
       },
       {
         Sid       = "AlarmsOfThisAccount"

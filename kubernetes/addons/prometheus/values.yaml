@@ -52,6 +52,16 @@ prometheus:
       whenScaled: Retain
 windowsMonitoring:
   enabled: false
+# AWS runs etcd, scheduler and controller manager and gives no address for their metrics. kube-proxy listens on the
+# loopback address of the node. Without these switches the chart creates targets that never answer and false alarms.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
 grafana:
   enabled: false
 kubeStateMetrics:
@@ -65,7 +75,13 @@ nodeExporter:
   enabled: false
 defaultRules:
   rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
     kubePrometheusNodeRecording: false
     node: false
     nodeExporterAlerting: false
     nodeExporterRecording: false
+    windows: false

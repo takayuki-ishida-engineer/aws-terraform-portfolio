@@ -36,7 +36,7 @@ resource "aws_lambda_function" "this" {
   }
 
   logging_config {
-    log_format = "Text"
+    log_format = var.log_format
     log_group  = aws_cloudwatch_log_group.this.name
   }
 

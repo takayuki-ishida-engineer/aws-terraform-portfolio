@@ -1,0 +1,16 @@
+{
+  "schema": "patch-sources-v1",
+  "about": "The only places from which a host may read packages. Path: S3 gateway endpoint of the VPC, no internet. The endpoint policy and the firewall must allow exactly these buckets. A third-party repository needs an own row and an own decision.",
+  "targets": "Standalone EC2 hosts with the tag PatchGroup. Nodes of EKS, Karpenter and Auto Scaling groups are replaced (RB-16).",
+  "operating_systems": {
+    "AMAZON_LINUX_2023": {
+      "buckets": [
+        {"name": "al2023-repos-${region}-de612dc2", "use": "packages", "source": "https://docs.aws.amazon.com/linux/al2023/ug/managing-repos-os-updates.html", "state": "DOCUMENTED for us-west-2, the name in the own Region is read back"},
+        {"name": "patch-baseline-snapshot-${region}", "use": "patch baseline snapshot", "source": "https://docs.aws.amazon.com/systems-manager/latest/userguide/ssm-agent-minimum-s3-permissions.html", "state": "DOCUMENTED"},
+        {"name": "aws-ssm-${region}", "use": "documents and plugins of the agent", "source": "https://docs.aws.amazon.com/systems-manager/latest/userguide/ssm-agent-minimum-s3-permissions.html", "state": "DOCUMENTED"}
+      ],
+      "interface_endpoints": ["ec2messages", "ssm", "ssmmessages"],
+      "gateway_endpoints": ["s3"]
+    }
+  }
+}

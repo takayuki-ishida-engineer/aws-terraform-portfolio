@@ -163,6 +163,7 @@ module "controller" {
   s3_object_version = var.lambda_artifact.s3_object_version
   runtime           = "python3.13"
   handler           = "controller.handler"
+  log_format        = "JSON"
   architecture      = "arm64" # Graviton: lower price per GB-second, no native dependency
   memory_size       = 128
   timeout           = 30
@@ -262,6 +263,7 @@ module "watchdog" {
   s3_object_version = var.lambda_artifact.s3_object_version
   runtime           = "python3.13"
   handler           = "watchdog.handler"
+  log_format        = "JSON"
   architecture      = "arm64"
   memory_size       = 128
   timeout           = 30

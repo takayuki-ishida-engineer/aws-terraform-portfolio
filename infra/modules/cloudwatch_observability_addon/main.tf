@@ -25,6 +25,9 @@ locals {
       { config = { for k, v in local.agent_config : k => v if v != null } },
       var.agent_resources == null ? {} : { resources = var.agent_resources },
     )
+    # The add-on would start to instrument every service by default. Only the selection
+    # application_signals may do that, and only for Linux Pods.
+    manager = { applicationSignals = { autoMonitor = { monitorAllServices = var.application_signals, languages = var.application_signals ? ["java"] : [], restartPods = false } } }
   }
   managed_policies = concat(["CloudWatchAgentServerPolicy"], var.application_signals ? ["AWSXRayWriteOnlyAccess"] : [])
 }

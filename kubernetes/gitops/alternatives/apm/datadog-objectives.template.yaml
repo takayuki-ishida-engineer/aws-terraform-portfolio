@@ -1,0 +1,60 @@
+# Datadog profile only: error ratio monitor, service level objective and its burn rate alarm of the sample API.
+# The Datadog Operator is the one owner of monitors and objectives; Terraform (datadog_config) creates none in PROD.
+#
+# Two steps, because the burn rate query needs the ID that Datadog gives to the objective:
+#   1. DatadogMonitor and DatadogSLO; readback of status.id of the objective
+#   2. second DatadogMonitor with ${datadog_slo_id} from that readback; the renderer refuses an empty value
+# Only the burn rate alarm tells people. The error ratio monitor shows its state for the diagnosis.
+# Period: Datadog offers 7, 30 and 90 days, so the 28 days of the design value become 30.
+apiVersion: datadoghq.com/v1alpha1
+kind: DatadogMonitor
+metadata:
+  name: "${project}-api-error-ratio"
+  namespace: datadog
+spec:
+  name: "[prod] ${project}-sample-api error ratio"
+  type: query alert
+  query: "sum(last_10m):sum:trace.${apm_span}.errors{service:${project}-sample-api,env:prod}.as_count() / sum:trace.${apm_span}.hits{service:${project}-sample-api,env:prod}.as_count() > 0.05"
+  message: "Error ratio above five percent. State only, no notification."
+  priority: 3
+  tags: ["env:prod", "service:${project}-sample-api", "managed:datadog-operator"]
+  options:
+    evaluationDelay: 60
+    includeTags: true
+    requireFullWindow: false
+    thresholds:
+      critical: "0.05"
+      warning: "0.02"
+---
+apiVersion: datadoghq.com/v1alpha1
+kind: DatadogSLO
+metadata:
+  name: "${project}-api-availability"
+  namespace: datadog
+spec:
+  name: "[prod] ${project}-sample-api availability"
+  description: "Requests without a server error."
+  type: metric
+  query:
+    numerator: "sum:trace.${apm_span}.hits{service:${project}-sample-api,env:prod}.as_count() - sum:trace.${apm_span}.errors{service:${project}-sample-api,env:prod}.as_count()"
+    denominator: "sum:trace.${apm_span}.hits{service:${project}-sample-api,env:prod}.as_count()"
+  timeframe: "30d"
+  targetThreshold: "99.9"
+  tags: ["env:prod", "service:${project}-sample-api", "managed:datadog-operator"]
+---
+apiVersion: datadoghq.com/v1alpha1
+kind: DatadogMonitor
+metadata:
+  name: "${project}-api-budget-burn"
+  namespace: datadog
+spec:
+  name: "[prod] ${project}-sample-api burns its error budget"
+  type: slo alert
+  query: "burn_rate(\"${datadog_slo_id}\").over(\"30d\").long_window(\"1h\").short_window(\"5m\") > 14.4"
+  message: "Two percent of the monthly error budget is used within one hour. Runbook SLO-BURN. ${datadog_notification_handle}"
+  priority: 1
+  tags: ["env:prod", "service:${project}-sample-api", "managed:datadog-operator"]
+  options:
+    includeTags: true
+    thresholds:
+      critical: "14.4"

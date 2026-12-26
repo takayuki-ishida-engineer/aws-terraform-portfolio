@@ -8,6 +8,7 @@
     "infra/modules/dynatrace_integration/tests/dynatrace_integration_mock.tftest.hcl",
     "infra/modules/elastic_stack_config/tests/elastic_stack_config_mock.tftest.hcl",
     "infra/modules/grafana_alerting/tests/grafana_alerting_mock.tftest.hcl",
+    "infra/modules/grafana_alerting/tests/redshift_source_mock.tftest.hcl",
     "infra/modules/grafana_slo_config/tests/grafana_slo_config_mock.tftest.hcl",
     "infra/modules/jfrog_platform_oidc/tests/jfrog_platform_oidc_mock.tftest.hcl",
     "infra/modules/newrelic_config/tests/newrelic_config_mock.tftest.hcl",
@@ -73,6 +74,26 @@
         "SourceTests.test_open_facts_stay_open_here",
         "SourceTests.test_same_endpoints_in_terraform",
         "SourceTests.test_workflow_role_uses_the_key_of_its_environment"
+      ]
+    },
+    "cicd/contracts/test_event_routes.py": {
+      "sha256": "940f263bd12cb55432b8853497a7c6db8fdd8746d995fbe8523283e14dbf9f03",
+      "tests": [
+        "EnvelopeTests.test_a_message_cannot_choose_its_source",
+        "EnvelopeTests.test_forwarder_adds_the_version",
+        "RouteTests.test_a_new_route_needs_a_row",
+        "RouteTests.test_repository",
+        "RouteTests.test_resources_are_found_in_both_formats",
+        "RouteTests.test_wrong_rows"
+      ]
+    },
+    "cicd/contracts/test_excluded_services.py": {
+      "sha256": "ec2fd3a3f4be26135d0f0057a1084c276392f4a6b16651789717167e59210762",
+      "tests": [
+        "ExclusionTests.test_allowed_places_have_a_reason_and_exist",
+        "ExclusionTests.test_an_allowed_place_does_not_open_the_rest",
+        "ExclusionTests.test_every_rule_finds_its_service",
+        "ExclusionTests.test_repository"
       ]
     },
     "cicd/contracts/test_iam_boundary.py": {
@@ -340,6 +361,14 @@
         "remote_write_only"
       ]
     },
+    "infra/modules/amp_query_identity/tests/redshift_source_mock.tftest.hcl": {
+      "sha256": "b00cd3194f01cc084d779eb3406197c336cec9f66ed123eca3b0567d0756c798",
+      "tests": [
+        "nothing_without_a_source",
+        "one_workgroup_and_own_statements",
+        "other_account_is_refused"
+      ]
+    },
     "infra/modules/api_edge_distribution/tests/api_edge_distribution_mock.tftest.hcl": {
       "sha256": "596a2e9ac54dab548ea281adac4ed612b6dae1e3dbb7552d5af2b4336cd0d9fe",
       "tests": [
@@ -416,6 +445,27 @@
         "rejects_wildcard_resource_arn"
       ]
     },
+    "infra/modules/capacity_schedule/tests/capacity_schedule_mock.tftest.hcl": {
+      "sha256": "14f78b1d4867d2fcdfbfd53893bae9385b9eb0a281cbc77a57903925c193151d",
+      "tests": [
+        "foreign_group_is_refused",
+        "limits_change_and_the_number_stays",
+        "node_group_of_the_cluster_is_refused",
+        "zero_is_refused"
+      ]
+    },
+    "infra/modules/certificate_automation/tests/gated/certificate_automation_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/certificate_automation/main.tf.json"
+        }
+      ],
+      "sha256": "86892c96e75b4438e162c8c9e20e7667e7551c058188ecdb02ed9b478efbebaa",
+      "tests": [
+        "only_a_reference_is_kept"
+      ]
+    },
     "infra/modules/certificate_rotation/tests/certificate_rotation_mock.tftest.hcl": {
       "sha256": "502c983d5eae5a5738cf87e0f99cc78cac89b322c1e8c3c0c770c28d6a8beab8",
       "tests": [
@@ -455,6 +505,13 @@
         "unknown_purpose_is_refused"
       ]
     },
+    "infra/modules/cluster_alert_route/tests/cluster_alert_route_mock.tftest.hcl": {
+      "sha256": "2bf53978c31d075a2d7dcdd97e616bdd12e90f736193fd60b71f77abe799ed9b",
+      "tests": [
+        "alerts_keep_names_and_labels_only",
+        "default_service_account_is_refused"
+      ]
+    },
     "infra/modules/cost_guardrails/tests/cost_guardrails_mock.tftest.hcl": {
       "sha256": "de0a7007fcbfba7fabee7fcd5c3bb86c51c2bd9d005bd6eedddbf3b80aaae5b9",
       "tests": [
@@ -465,6 +522,15 @@
         "rejects_non_positive_limit",
         "rejects_unknown_notification_type",
         "sns_channel"
+      ]
+    },
+    "infra/modules/dashboard_sign_in/tests/dashboard_sign_in_mock.tftest.hcl": {
+      "sha256": "10c270efd935f58d3b3774a233c190c17d60c181fb63dc970cbff2f150a6b401",
+      "tests": [
+        "address_with_a_path_is_refused",
+        "invited_people_with_a_second_factor",
+        "reserved_word_is_refused",
+        "the_keys_of_the_same_pool_check_the_token"
       ]
     },
     "infra/modules/database_access/tests/database_access_mock.tftest.hcl": {
@@ -530,6 +596,18 @@
         "scoped_gateway_endpoint"
       ]
     },
+    "infra/modules/dynamodb_table/tests/gated/dynamodb_table_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/dynamodb_table/main.tf.json"
+        }
+      ],
+      "sha256": "421bfd6d4541f5b9ea3aada5359aa44cc825d190860ef373c872ecd09d368bd7",
+      "tests": [
+        "records_are_protected"
+      ]
+    },
     "infra/modules/ec2_service_fleet/tests/ec2_service_fleet_mock.tftest.hcl": {
       "sha256": "0f91dffafa1b627d16ccb300296ec4d76a69b7d752cea9b29ee1ff84fcf3b965",
       "tests": [
@@ -571,6 +649,18 @@
         "rejects_shared_subnet"
       ]
     },
+    "infra/modules/emr_serverless/tests/gated/emr_serverless_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/emr_serverless/main.tf.json"
+        }
+      ],
+      "sha256": "98eaed9f9fc17853b50e1d24734869268bd6ad73ab2de9d78cbfa82d32be71bf",
+      "tests": [
+        "application_is_bounded_and_logged"
+      ]
+    },
     "infra/modules/event_integration_adapter/tests/event_integration_adapter_mock.tftest.hcl": {
       "sha256": "8226eff0951e558f919efa10a72fd1bd422d250200d7556104cab8b70b8b4c90",
       "tests": [
@@ -580,6 +670,68 @@
         "rejects_unlisted_host"
       ]
     },
+    "infra/modules/eventing/tests/gated/eventing_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/eventing/main.tf.json"
+        }
+      ],
+      "sha256": "102611f6b9ed93e1a49016e33802f4b75f09ccd482922f644058f2c6ba5001b1",
+      "tests": [
+        "bus_keeps_and_encrypts_events"
+      ]
+    },
+    "infra/modules/firehose_stream/tests/gated/firehose_stream_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/firehose_stream/main.tf.json"
+        }
+      ],
+      "sha256": "a3237270b758ee2051d2210a9ff1ebc2128b7bfee810a27fb648934ca5cde68d",
+      "tests": [
+        "stream_reads_privately_and_reports_failures"
+      ]
+    },
+    "infra/modules/flink_application/tests/gated/flink_application_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/flink_application/main.tf.json"
+        }
+      ],
+      "sha256": "222776243495445f46c1ab5ae9364f92957222da146ef89ec745410f8ffa0e0e",
+      "tests": [
+        "a_log_key_of_another_account_is_refused",
+        "job_receives_its_route_and_writes_logs"
+      ]
+    },
+    "infra/modules/glue_catalog/tests/gated/glue_catalog_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/glue_catalog/main.tf.json"
+        }
+      ],
+      "sha256": "4423f5fc711d0a043bd3c27034e3fa1746e9ae9998d8ee810d0f95406b8ec4ac",
+      "tests": [
+        "overlapping_tables_are_refused",
+        "tables_are_external_and_typed"
+      ]
+    },
+    "infra/modules/glue_data_quality/tests/gated/glue_data_quality_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/glue_data_quality/main.tf.json"
+        }
+      ],
+      "sha256": "cade49d90b50ae87651c28bf0a2442ca228c79a9c0ec55f8feb53f68b8f16bce",
+      "tests": [
+        "rules_belong_to_one_table"
+      ]
+    },
     "infra/modules/guardduty_protection_plans/tests/guardduty_protection_plans_mock.tftest.hcl": {
       "sha256": "9583777503fa26cc03cab89854a2b67151ebc4e430e12ac6a303fa7160608f3a",
       "tests": [
@@ -587,6 +739,15 @@
         "every_used_source_is_watched",
         "home_region_twice_is_refused",
         "prod_without_agents_is_refused"
+      ]
+    },
+    "infra/modules/host_patching/tests/host_patching_mock.tftest.hcl": {
+      "sha256": "880e337c5ff025fecab244bbf1d22d07425ce9208ce6850134d76e44ab960ec1",
+      "tests": [
+        "cluster_node_is_refused",
+        "group_member_is_refused",
+        "host_without_the_tag_is_refused",
+        "one_host_after_the_other"
       ]
     },
     "infra/modules/iam_audit_access/tests/iam_audit_access_mock.tftest.hcl": {
@@ -660,6 +821,16 @@
         "wildcard_table_is_refused"
       ]
     },
+    "infra/modules/log_archive_delivery/tests/log_archive_delivery_mock.tftest.hcl": {
+      "sha256": "e8b705e99bf5a3580b728dab4b0fcb5674e8b6d87a39d0922cabfb5e38acd78c",
+      "tests": [
+        "enabled_groups_send",
+        "log_functions_are_refused",
+        "other_bucket_is_refused",
+        "own_delivery_log_is_refused",
+        "records_keep_their_origin"
+      ]
+    },
     "infra/modules/log_stream_forwarder/tests/log_stream_forwarder_mock.tftest.hcl": {
       "sha256": "96cb015e8d8d14dc96f096c323100b8d4c973cdd516aac8aa541916ada46b671",
       "tests": [
@@ -681,6 +852,44 @@
         "rejects_public_access",
         "rejects_single_subnet",
         "rejects_unknown_auth_provider"
+      ]
+    },
+    "infra/modules/metrics_workspace/tests/metrics_workspace_mock.tftest.hcl": {
+      "sha256": "16578e096c6f5f5ddbfc8c5bcd31753b43ed3bb51bfe4722fa086845b71e11e7",
+      "tests": [
+        "encrypted_store_without_a_trace_role",
+        "native_profile_sends_traces",
+        "shared_key_is_refused"
+      ]
+    },
+    "infra/modules/msk_cluster/tests/gated/msk_cluster_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/msk_cluster/main.tf.json"
+        },
+        {
+          "condition": "var.schema_configuration == null",
+          "path": "infra/modules/msk_cluster/main.tf.json"
+        }
+      ],
+      "sha256": "a51c291ca01066d84146db865980bd71638908dee77ad07d8be2b5b61ca2f306",
+      "tests": [
+        "a_foreign_log_key_is_refused",
+        "cluster_is_private_encrypted_and_logged"
+      ]
+    },
+    "infra/modules/msk_connect/tests/gated/msk_connect_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/msk_connect/main.tf.json"
+        }
+      ],
+      "sha256": "1f25eab31859b3e947485b7d55e56226f1f5403ee05f0ca3ff0a6ac6fb64f516",
+      "tests": [
+        "a_log_key_of_another_account_is_refused",
+        "connector_uses_iam_tls_and_worker_logs"
       ]
     },
     "infra/modules/network_firewall_deployment/tests/network_firewall_deployment_mock.tftest.hcl": {
@@ -719,6 +928,30 @@
         "strict_order_for_policy_candidate"
       ]
     },
+    "infra/modules/observability_alarms/tests/gated/observability_alarms_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/observability_alarms/main.tf.json"
+        }
+      ],
+      "sha256": "dd268a73998714693fec50a23ccf302883e7b2587e6ea44a5be9ac1f85ad92e9",
+      "tests": [
+        "signal_stays_silent"
+      ]
+    },
+    "infra/modules/opensearch/tests/gated/opensearch_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_search_configuration == null",
+          "path": "infra/modules/opensearch/main.tf.json"
+        }
+      ],
+      "sha256": "7385c1c2e130b52441b1cee575e5d6a665e556b9500d86c56788ed06d2d67438",
+      "tests": [
+        "domain_is_private_audited_and_updated"
+      ]
+    },
     "infra/modules/opensearch_serverless_collection/tests/opensearch_serverless_collection_mock.tftest.hcl": {
       "sha256": "09d8cc1db3d1d9f30acfa47c087d96aa3bc2b4e8ad1897a0f25aa02ae3178e60",
       "tests": [
@@ -730,6 +963,37 @@
         "rejects_single_subnet",
         "rejects_unknown_purpose",
         "vector_collection"
+      ]
+    },
+    "infra/modules/operations_alarms/tests/operations_alarms_mock.tftest.hcl": {
+      "sha256": "de3de38357590cbbda559713904fec957916e845b979c547149e4e9a8ec38761",
+      "tests": [
+        "a_log_that_stops_is_an_alarm",
+        "group_cannot_silence_itself",
+        "maintenance_silences_actions_only",
+        "one_signal_per_group",
+        "sources_of_a_member",
+        "unknown_name_is_refused"
+      ]
+    },
+    "infra/modules/operations_reports/tests/operations_reports_mock.tftest.hcl": {
+      "sha256": "95280e609d25d7db26328d60108f93c26f7d8ca613b7955e7f139b17ab7f2542",
+      "tests": [
+        "functions_change_nothing",
+        "log_group_wildcard_is_refused",
+        "quiet_by_default_and_one_start_per_job"
+      ]
+    },
+    "infra/modules/ops_automation/tests/gated/ops_automation_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/ops_automation/main.tf.json"
+        }
+      ],
+      "sha256": "de34f767586cb3478277f059423f80fe2f28b229d97fedf93eb4beb5e2a8f011",
+      "tests": [
+        "policy_store_belongs_to_the_environment"
       ]
     },
     "infra/modules/org_security_guardrails/tests/org_security_guardrails_mock.tftest.hcl": {
@@ -771,6 +1035,19 @@
         "shared_key_is_refused",
         "short_window_is_refused",
         "undocumented_insights_period_is_refused"
+      ]
+    },
+    "infra/modules/private_ca/tests/gated/private_ca_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/private_ca/main.tf.json"
+        }
+      ],
+      "sha256": "e68b67653e737d352bde6e7c33a86b357ee692b8eb8a663379b6c42276a090c3",
+      "tests": [
+        "a_longer_subordinate_is_refused",
+        "hierarchy_has_one_level"
       ]
     },
     "infra/modules/protected_functions/tests/protected_functions_mock.tftest.hcl": {
@@ -872,6 +1149,15 @@
         "viewer_acl_is_refused_here"
       ]
     },
+    "infra/modules/service_canaries/tests/service_canaries_mock.tftest.hcl": {
+      "sha256": "da0f74380784b377c3e9efe8990d20996bee2d58b0e6b679dac673e67f74f02b",
+      "tests": [
+        "address_with_a_query_is_refused",
+        "encrypted_results_and_no_run_before_activation",
+        "old_runtime_is_refused",
+        "region_without_readback_is_refused"
+      ]
+    },
     "infra/modules/ssm_automation_runbooks/tests/ssm_automation_runbooks_mock.tftest.hcl": {
       "sha256": "623c4134d41e4710bea79e7a9def5f4e072e726526a0d69b4c010b0da25633a5",
       "tests": [
@@ -879,6 +1165,18 @@
         "documents_and_approval",
         "rejects_low_min_healthy",
         "rejects_reserved_prefix"
+      ]
+    },
+    "infra/modules/ssm_operations/tests/gated/ssm_operations_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/ssm_operations/main.tf.json"
+        }
+      ],
+      "sha256": "69bef19641adbd9a791697c3a402990a87f18224abff0f298cc1dd84deba09ec",
+      "tests": [
+        "schedule_stays_disabled_and_keeps_failures"
       ]
     },
     "infra/modules/technology_selection/tests/technology_selection.tftest.hcl": {
@@ -1111,6 +1409,18 @@
       "tests": [
         "two_read_only_profiles",
         "unattested_instance_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.operator_sign_in == null",
+          "path": "infra/services/prod/ca-central-1/access/operator-sign-in.tf"
+        }
+      ],
+      "sha256": "f4074d1939a7f166241f21d7566d6aca0d318ba93c61299ef3840424bf76a1e9",
+      "tests": [
+        "sign_in_is_wired"
       ]
     },
     "infra/services/prod/ca-central-1/access/tests/gated/organization_guardrails.tftest.hcl": {
@@ -1616,6 +1926,23 @@
         "the_host_has_the_office_schedule"
       ]
     },
+    "infra/services/prod/ca-central-1/ec2-service/tests/gated/capacity_schedule.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.capacity_schedules == null",
+          "path": "infra/services/prod/ca-central-1/ec2-service/capacity-schedule.tf"
+        },
+        {
+          "condition": "var.service_fleet == null",
+          "path": "infra/services/prod/ca-central-1/ec2-service/service-fleet.tf"
+        }
+      ],
+      "sha256": "95ce2e7b0b339e22b05f3b240aac949db2e194c63523a0271157477d04064124",
+      "tests": [
+        "a_schedule_without_its_fleet_is_refused",
+        "limits_of_the_fleet_only"
+      ]
+    },
     "infra/services/prod/ca-central-1/ec2-service/tests/gated/service_fleet.tftest.hcl": {
       "gates": [
         {
@@ -1886,6 +2213,56 @@
         "logs_events_and_the_primary_alarm_are_wired"
       ]
     },
+    "infra/services/prod/ca-central-1/observability/tests/gated/managed_dashboards.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.monitoring_design == null",
+          "path": "infra/services/prod/ca-central-1/observability/monitoring.tf"
+        },
+        {
+          "condition": "var.managed_grafana == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        }
+      ],
+      "sha256": "4ae02952ab76e715c7c9e8d418abdb0e33105d21849906d1081c7774e9de306e",
+      "tests": [
+        "managed_dashboards_that_are_not_selected_are_refused",
+        "the_dashboards_read_this_workspace"
+      ]
+    },
+    "infra/services/prod/ca-central-1/observability/tests/gated/metric_identities.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.monitoring_design == null",
+          "path": "infra/services/prod/ca-central-1/observability/monitoring.tf"
+        },
+        {
+          "condition": "var.amp_ingest_identity == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        },
+        {
+          "condition": "var.amp_query_identity == null",
+          "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
+        }
+      ],
+      "sha256": "04b631a0b75b20e282bb46ec27ee8c56587fe2068cb25131fce6963b373331f4",
+      "tests": [
+        "another_writer_is_refused",
+        "writer_and_reader_use_the_same_workspace"
+      ]
+    },
+    "infra/services/prod/ca-central-1/observability/tests/gated/monitoring.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.monitoring_design == null",
+          "path": "infra/services/prod/ca-central-1/observability/monitoring.tf"
+        }
+      ],
+      "sha256": "5f5bc035bc67d07e3a6ce4295ebc2faee6b99d249e28d0e6e678c2bcc65f8a26",
+      "tests": [
+        "every_part_is_wired_and_quiet"
+      ]
+    },
     "infra/services/prod/ca-central-1/observability/tests/preimpl_observability_wiring.tftest.hcl": {
       "sha256": "b1b452ebb5db7f26c85c833cc7c47fcc1bda6f12ddb6cd484f93858dd85cd8d0",
       "tests": [
@@ -1915,6 +2292,19 @@
       "tests": [
         "operations_are_wired_and_switched_off",
         "switching_on_here_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/ops-automation/tests/gated/host_patching.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.host_patching_design == null",
+          "path": "infra/services/prod/ca-central-1/ops-automation/host-patching.tf"
+        }
+      ],
+      "sha256": "4b7aafd39abba0f9691de71ba6592671bbd4b50d1b4c1e84e6b0b774a7373ac9",
+      "tests": [
+        "switched_on_with_the_first_change_is_refused",
+        "window_is_wired_and_switched_off"
       ]
     },
     "infra/services/prod/ca-central-1/ops-automation/tests/gated/operations.tftest.hcl": {
@@ -1962,6 +2352,19 @@
         "operations_exist_and_dispatch_nothing"
       ]
     },
+    "infra/services/prod/ca-central-1/ops-automation/tests/gated/operations_reports.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.operations_reports_design == null",
+          "path": "infra/services/prod/ca-central-1/ops-automation/operations-reports.tf"
+        }
+      ],
+      "sha256": "d41ddd0fe20f6a6dc4553c2beacdf678ac4e56815406764d10aaec0fcc386e5b",
+      "tests": [
+        "reports_are_wired_and_switched_off",
+        "switched_on_with_the_first_change_is_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/ops-automation/tests/q1g_draft_contract.tftest.hcl": {
       "sha256": "4958375221f1d8f3ff0ca0d78a95cfb931f0cc94c86e8c425e6511827edac639",
       "tests": [
@@ -2004,7 +2407,7 @@
           "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-addon-identities.tf"
         }
       ],
-      "sha256": "ff0184e76f3a7bbdee547fc889416951484bc17246173db4cb8a295fc2f646ce",
+      "sha256": "c3a203e6ef5e1b87019bfc83f32656bd9f56d0056129305ebd7bc3fb7b7e4aaf",
       "tests": [
         "a_controller_for_other_nodes_is_refused",
         "a_vendor_cannot_share_the_secret_of_the_application",
@@ -2141,6 +2544,15 @@
         "wrong_network_region",
         "wrong_network_version",
         "zero_minimum"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform/tests/prefix_lists.tftest.hcl": {
+      "sha256": "b31aa1f799441f43e500c4d4c79a88ea8d5a36a4c6265bd4da9a863a944442e0",
+      "tests": [
+        "extra_list_without_a_row_is_refused",
+        "list_of_another_owner_is_refused",
+        "service_of_another_region_is_refused",
+        "way_to_the_image_layers_is_needed"
       ]
     },
     "infra/services/prod/ca-central-1/registry/tests/gated/artifactory_delivery.tftest.hcl": {
@@ -2348,6 +2760,12 @@
         "synthetic_matching_projection_still_blocked"
       ]
     },
+    "infra/services/prod/ca-central-1/storage/tests/canary_results.tftest.hcl": {
+      "sha256": "23e92084cc1d7dd060fad178cd0b21b5a2f8f3d84afd9b0e05699faac3bbac04",
+      "tests": [
+        "results_have_an_own_bucket_that_expires"
+      ]
+    },
     "infra/services/prod/ca-central-1/storage/tests/prod_bindings.tftest.hcl": {
       "sha256": "3e299b0da6ba33338f1414ce18913fd522ce78fb600c8407a619c9f70b03dfa2",
       "tests": [
@@ -2459,7 +2877,7 @@
       ]
     },
     "kubernetes/tests/test_credential_delivery.py": {
-      "sha256": "95f95c7457cd9a3c8923e0ff123117659b22de8de91df087b08fa5c461888e00",
+      "sha256": "f449bc9f22905767ace4c0e2bd0e6d86d2799fa58e54b9783f94fb015b1f5699",
       "tests": [
         "CredentialProjection.test_crd_01",
         "CredentialProjection.test_crd_02",
@@ -2488,6 +2906,33 @@
         "RenderedTests.test_every_deviation_is_named",
         "RenderedTests.test_metrics_server_needs_verified_tls",
         "RenderedTests.test_reviewed_render"
+      ]
+    },
+    "kubernetes/tools/test_signal_owners.py": {
+      "sha256": "a2a693a0f754d0f29f138a17124ebc8dc55d9b4a03ed4d75097840428a1d370f",
+      "tests": [
+        "CollectorTests.test_alarm_filters_use_fields_that_stay",
+        "CollectorTests.test_one_reader_with_a_lasting_checkpoint",
+        "CollectorTests.test_reads_events_only_and_drops_the_text",
+        "GrafanaTests.test_plugins_without_a_digest_are_not_installed",
+        "GrafanaTests.test_sign_in_without_a_secret_and_without_a_default_role",
+        "RenderTests.test_clean_inventory",
+        "RenderTests.test_rights",
+        "RenderTests.test_second_collectors_are_found",
+        "SourceTests.test_every_setting_counts_even_when_it_is_missing",
+        "SourceTests.test_keys_are_separated",
+        "SourceTests.test_objectives_have_one_owner",
+        "SourceTests.test_profiles_differ_only_where_the_design_says_so",
+        "SourceTests.test_repository_follows_the_table"
+      ]
+    },
+    "ops/canaries/test_canary.py": {
+      "sha256": "501deaae6764291b5a6842e53e9bdcf98d24cc73096c5047512defa1589f65d7",
+      "tests": [
+        "CanaryTests.test_failure_text_holds_no_answer_and_no_address",
+        "CanaryTests.test_healthy_endpoint_without_headers_or_body_in_the_report",
+        "CanaryTests.test_older_runtime_name_still_works",
+        "CanaryTests.test_unsafe_addresses_are_refused_before_any_request"
       ]
     },
     "ops/lambdas/approved_operations/test_approved_operations.py": {
@@ -2560,7 +3005,7 @@
       ]
     },
     "ops/lambdas/event_forwarder/test_forwarder.py": {
-      "sha256": "28ba71b22fec6c9521b1de0f498fd4d99a3531b66d6550cfda7d0ff61bc6b411",
+      "sha256": "98efd828fa78cef9c8bbc74b539ecb587c42f961782be9bc7422832168ae0f8a",
       "tests": [
         "ForwarderTest.test_alarm_is_delivered_with_the_secret_header",
         "ForwarderTest.test_alertmanager_resolved",
@@ -2578,6 +3023,7 @@
         "ForwarderTest.test_retryable_and_permanent_failures_are_returned",
         "ForwarderTest.test_status_classes",
         "ForwarderTest.test_unknown_mapping_field_is_permanent",
+        "ForwarderTest.test_version_of_a_normalised_event",
         "HelixLifecycle.test_batch_budget_and_message_ids",
         "HelixLifecycle.test_bound_origin",
         "HelixLifecycle.test_ingress_and_current_authority",
@@ -2604,6 +3050,26 @@
         "ScheduleTests.test_weekday_window",
         "ScheduleTests.test_weekend_stopped",
         "WatchdogTests.test_drift_detection"
+      ]
+    },
+    "ops/lambdas/operations_reports/test_operations_reports.py": {
+      "sha256": "bdd5666bc2ee66773699bf745b394fdab4790a9a23f64a6de331c50a767e317c",
+      "tests": [
+        "ImpactTests.test_late_event_changes_nothing",
+        "ImpactTests.test_states",
+        "LogTests.test_functions_print_only_through_the_log_helper",
+        "LogTests.test_lines_are_json_without_credentials",
+        "QueryTests.test_catalog",
+        "QueryTests.test_closed_window_and_named_fields_only",
+        "QueryTests.test_failed_query_is_no_empty_result",
+        "QueryTests.test_repeated_start_does_nothing",
+        "QueryTests.test_signal_names_the_window_and_is_sent_again_after_a_failure",
+        "QueryTests.test_two_starts_at_once",
+        "ReportTests.test_missing_times_are_unknown_not_zero",
+        "ReportTests.test_one_report_per_window",
+        "ReportTests.test_open_decisions",
+        "ReportTests.test_repair_counts_only_after_its_check",
+        "ReportTests.test_table_that_grew_is_an_error"
       ]
     },
     "ops/lambdas/test_w6_approval_intent.py": {
@@ -2702,6 +3168,13 @@
         "ResponseTests.test_weak_and_sample_findings_stay_records",
         "ResponseTests.test_wrong_approvals",
         "ResponseTests.test_wrong_limits_stop_the_function"
+      ]
+    },
+    "ops/log_archive/test_read_archive.py": {
+      "sha256": "d1c227b9ec1a3d14bf151496f88f7fdc401422d3c5d439064ff605f11f82d814",
+      "tests": [
+        "ArchiveTests.test_problems_stop_the_reader",
+        "ArchiveTests.test_records_one_after_the_other_keep_their_origin"
       ]
     },
     "scripts/ci/test_dev_inventory.py": {

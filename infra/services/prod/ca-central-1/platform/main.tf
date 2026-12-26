@@ -29,6 +29,7 @@ module "eks_platform" {
   node_https_egress_prefix_list_ids = var.node_https_egress_prefix_list_ids
   addon_versions                    = var.addon_versions
   cluster_kms_key_arn               = var.cluster_kms_key_arn
+  cluster_log_kms_key_arn           = var.cluster_log_kms_key_arn
   network_policy_enforcement        = var.network_policy_enforcement
   pod_addressing                    = var.pod_addressing
   deletion_protection               = var.deletion_protection

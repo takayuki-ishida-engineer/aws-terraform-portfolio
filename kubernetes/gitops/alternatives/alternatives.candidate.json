@@ -392,11 +392,19 @@
       },
       "manifests": [
         "apm/datadog-agent.template.yaml",
+        "apm/datadog-objectives.template.yaml",
         "apm/datadog-operator-values.template.yaml",
         "apm/datadog-otel-export.template.yaml"
       ],
       "secret_contract": {
         "name": "datadog-secret",
+        "keys": [
+          "api-key"
+        ],
+        "namespace": "datadog"
+      },
+      "operator_secret_contract": {
+        "name": "datadog-operator-secret",
         "keys": [
           "api-key",
           "app-key"
@@ -423,7 +431,7 @@
         "datadog_cloud_siem alone uses the B06C ingestion candidate without this Agent or operator. APM and SIEM retain independent signal routes when combined.",
         "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-datadog. Effective rendering and adoption remain pending.",
         "Trace-only relay to https://otlp.${datadog_site} uses dd-api-key from namespace-local datadog-secret/api-key. compute_stats requests backend statistics from traces only. Agent APM, OTLP, automatic injection and log collection remain disabled. SIEM stays independent and the DogStatsD socket remains a candidate.",
-        "O-22 AWS CSI candidate datadog-agent requires apm=datadog. Destination datadog-secret in datadog with keys api-key, app-key.",
+        "O-22 AWS CSI candidate datadog-agent requires apm=datadog. Destination datadog-secret in datadog with key api-key. Candidate datadog-operator has its own destination datadog-operator-secret with api-key and app-key, because only the Operator manages monitors and objectives.",
         "O-22 AWS CSI candidate datadog-relay requires apm=datadog. Destination datadog-secret in ${project}-observability with keys api-key. Dedicated API-only source and identity separate from Agent and Operator. SIEM alone selects neither."
       ],
       "collector_secret_contract": {

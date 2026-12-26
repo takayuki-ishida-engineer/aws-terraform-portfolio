@@ -105,6 +105,7 @@ locals {
   credential_catalog = jsondecode(file("${path.module}/../../../../../kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json"))
   credential_routes = !local.selection_bound ? tomap({}) : tomap({
     datadog-agent        = local.selection_functions.apm_datadog
+    datadog-operator     = local.selection_functions.apm_datadog
     datadog-relay        = local.selection_functions.apm_datadog
     dynatrace            = local.selection_functions.apm_dynatrace
     newrelic             = local.selection_functions.apm_newrelic

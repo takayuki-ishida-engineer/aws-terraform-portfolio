@@ -1,0 +1,29 @@
+# Input of `promtool test rules`. The technical verification runs it with the spec of rules.yaml as rules-under-test.yaml.
+rule_files: ["rules-under-test.yaml"]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_last_terminated_reason{namespace="project-app", pod="api-1", container="api", reason="OOMKilled"}'
+        values: "0x4 1x20"
+      - series: 'kube_pod_container_status_restarts_total{namespace="project-app", pod="api-1", container="api"}'
+        values: "0x4 1x20"
+      - series: 'kube_job_status_failed{namespace="project-data", job_name="dbt-1"}'
+        values: "0x4 1x20"
+      - series: 'kube_deployment_status_replicas_available{namespace="project-observability", deployment="project-k8s-events"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ContainerOutOfMemory
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: ContainerOutOfMemory
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: RB-03, namespace: project-app, pod: api-1, container: api}
+      - eval_time: 8m
+        alertname: DataJobFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: DATA-QUALITY, namespace: project-data, job_name: dbt-1}
+      - eval_time: 20m
+        alertname: EventCollectorMissing
+        exp_alerts: []

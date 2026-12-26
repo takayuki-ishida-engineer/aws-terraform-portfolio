@@ -65,6 +65,7 @@ variable "vault_platform_config" {
         for purpose, binding in var.vault_platform_config.vendor_credentials :
         binding.namespace == {
           datadog-agent        = "datadog"
+          datadog-operator     = "datadog"
           datadog-relay        = "${var.project}-observability"
           dynatrace            = "dynatrace"
           newrelic             = "${var.project}-observability"

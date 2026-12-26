@@ -48,8 +48,9 @@ variables {
     }
   }
   vendor_secret_sync_identity = {
-    datadog-agent = { secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/datadog-agent-AbCdEf", encryption_mode = "customer_managed", kms_key_arn = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000004" }
-    datadog-relay = { secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/datadog-relay-AbCdEf", encryption_mode = "aws_managed" }
+    datadog-agent    = { secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/datadog-agent-AbCdEf", encryption_mode = "customer_managed", kms_key_arn = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000004" }
+    datadog-relay    = { secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/datadog-relay-AbCdEf", encryption_mode = "aws_managed" }
+    datadog-operator = { secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/datadog-operator-AbCdEf", encryption_mode = "aws_managed" }
   }
   eck_workload_identity = {
     selection_reference = { interface_version = 1, environment = "prod", or = { apm = "datadog", log_analytics = "elastic_stack", gitops = "eks_argocd_capability", artifact_registry = "amazon_ecr", event_streaming = "amazon_msk", metrics_storage = "amazon_managed_prometheus", visualization = "self_managed_grafana", secrets_management = "aws_secrets_manager", relational_database = "aurora_postgresql", ai_search = "unselected", siem = "unselected" }, and = { opentelemetry_adot = true, prometheus_collector = true, kustomize = false, sonarqube = false, trivy = true, pagerduty = false }, optional = { vault_dynamic_credentials = false, solarwinds_observability = false, bmc_helix = false }, sha256 = "f9ba7fbcc76989a79ad86f085990e82fee25520e3b41ef9368b444b5c9de0a8a" }
@@ -90,7 +91,7 @@ run "every_component_has_its_own_identity" {
     error_message = "The node controller and the application use their own role and key binding."
   }
   assert {
-    condition     = output.vendor_secret_sync_identity_candidate["datadog-agent"].binding.namespace == "datadog" && output.vendor_secret_sync_identity_candidate["datadog-relay"].binding.service_account == "project-datadog-relay-secret-sync"
+    condition     = output.vendor_secret_sync_identity_candidate["datadog-agent"].binding.namespace == "datadog" && output.vendor_secret_sync_identity_candidate["datadog-relay"].binding.service_account == "project-datadog-relay-secret-sync" && output.vendor_secret_sync_identity_candidate["datadog-operator"].binding.service_account == "project-datadog-operator-secret-sync"
     error_message = "Every vendor secret has a synchronizer of its own in the namespace of the contract."
   }
   assert {
