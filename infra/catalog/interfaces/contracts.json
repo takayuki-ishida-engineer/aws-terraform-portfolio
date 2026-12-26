@@ -380,6 +380,7 @@
           "argo-readiness",
           "database-ref",
           "vault-ref",
+          "vault-ref-prod-nolock-v2",
           "backup-target-ref",
           "backup-coverage",
           "telemetry-ref",
@@ -1469,6 +1470,26 @@
       ],
       "type": "object"
     },
+    "vault-ref-prod-nolock-v2": {
+      "additionalProperties": false,
+      "properties": {
+        "vault_arn": {
+          "pattern": "^arn:aws:backup:ca-central-1:[0-9]{12}:backup-vault:[A-Za-z0-9_-]{2,50}$",
+          "type": "string"
+        },
+        "vault_lock_configured": {
+          "enum": [
+            false
+          ],
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "vault_arn",
+        "vault_lock_configured"
+      ],
+      "type": "object"
+    },
     "warehouse-ref": {
       "additionalProperties": false,
       "properties": {
@@ -1923,6 +1944,12 @@
       "schema": "interface-envelope + interface-payloads.vault-ref",
       "status": "SPECIFIED_REV6_CANDIDATE",
       "version": 1
+    },
+    {
+      "interface_id": "vault-ref-prod-nolock-v2",
+      "schema": "interface-envelope-v2 + interface-payloads.vault-ref-prod-nolock-v2",
+      "status": "CANDIDATE_PROD_E062_OFFLINE_ONLY",
+      "version": 2
     },
     {
       "interface_id": "backup-target-ref",
@@ -2890,6 +2917,13 @@
       ],
       "live_class_rule": "LIVE is not accepted (MASTER_POLICY §15)",
       "requires_approval": false
+    },
+    "vault-ref-prod-nolock-v2": {
+      "allowed_evidence_classes": [
+        "OFFLINE"
+      ],
+      "live_class_rule": "No LIVE, activation or coverage receipt. E062 PROD only.",
+      "requires_approval": true
     },
     "warehouse-ref": {
       "allowed_evidence_classes": [
@@ -4320,5 +4354,13 @@
       ],
       "type": "object"
     }
+  },
+  "e062_prod_offline_binding": {
+    "environment": "prod",
+    "partition": "aws",
+    "region": "ca-central-1",
+    "interface_id": "vault-ref-prod-nolock-v2",
+    "interface_version": 2,
+    "evidence_class": "OFFLINE"
   }
 }

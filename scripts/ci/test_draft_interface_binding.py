@@ -117,6 +117,52 @@ class DraftBindings(unittest.TestCase):
             bind_producer_output("E061", outs, self.env, **args)
 
 
+        # Same named case; independent synthetic OFFLINE projection, never real evidence.
+        def e062(scope_env, name, version, p, snapshots, *, gate="CLOSED", region="ca-central-1", envelope_only=False):
+            scope = dict(self.scope, environment=scope_env, region=region)
+            state = dict(self.state, root="backup", state_key=f"sample/{scope_env}/{region}/backup/terraform.tfstate")
+            subject = dict(self.subject, interface_id=name, producer={"root":"backup", "phase":"backup:vault"},
+                           consumer={"root":"backup", "phase":"backup:association"}, payload_sha256=digest(p))
+            e = dict(self.env, **subject, interface_version=version, deployment_scope=scope, resource_scope=scope,
+                     state_identity=state, payload=p)
+            c = deepcopy(self.context)
+            c["approvals"]["AP-DEMO"].update(subject=subject, scope=scope)
+            c["evidence_catalog"]["EV-DEMO"].update(subject=subject, scope=scope)
+            c["state_registry"] = {"backup":state}
+            c["gate_status"] = {"V-01":gate}
+            raw = json.dumps(dict(c, context_sha256=digest(c)), sort_keys=True).encode()
+            args = dict(consumer_phase="backup:association", expected_scope=scope, context_bytes=raw,
+                        context_digest=hashlib.sha256(raw).hexdigest(), now=self.now)
+            if envelope_only:
+                return bind_edge("E062", e, **args)
+            return bind_producer_output("E062", snapshots, e, **args)
+
+        n = "vault-ref-prod-nolock-v2"
+        p = {"vault_arn":"arn:aws:backup:ca-central-1:000000000000:backup-vault:Sample", "vault_lock_configured":False}
+        legacy = {"vault_arn":p["vault_arn"], "vault_lock_mode":"governance"}
+        self.assertEqual(e062("prod",n,2,p,{n:p})["status"], "READY_OFFLINE")
+        self.assertEqual(e062("prod",n,2,p,{n:p},envelope_only=True)["reason"], "e062-producer-output-required")
+        self.assertEqual(e062("prod",n,2,p,{"vault-ref":legacy})["reason"], "producer-output-missing")
+        self.assertEqual(e062("prod",n,2,p,{n:None})["reason"], "producer-output-missing")
+        self.assertEqual(e062("prod",n,2,p,{n:p},gate="OPEN")["status"], "BLOCKED")
+        for bad in ({"vault_arn":p["vault_arn"]}, dict(p,vault_lock_configured=True),dict(p,vault_lock_configured=None),
+                    dict(p,vault_lock_configured=0), dict(p,vault_lock_mode="compliance"),dict(p,vault_arn="arn:aws:s3:::demo"),
+                    dict(p,vault_arn=p["vault_arn"].replace("000000000000","000000000001"))):
+            with self.assertRaises(BindingError):
+                e062("prod",n,2,bad,{n:bad})
+        for env in ("dev", "stg"):
+            self.assertEqual(e062(env,"vault-ref",1,legacy,{"vault-ref":legacy})["status"],"READY_OFFLINE")
+            with self.assertRaises(BindingError):
+                e062(env,n,2,p,{"vault-ref":p})
+        for name, version, payload in (("vault-ref",1,legacy),(n,1,p)):
+            with self.assertRaises(BindingError):
+                e062("prod",name,version,payload,{n:payload})
+        with self.assertRaises(BindingError):
+            e062("prod",n,2,p,{n:dict(p,vault_lock_configured=True)})
+        with self.assertRaises(BindingError):
+            e062("prod",n,2,p,{n:p},region="us-east-1")
+
+
     def test_network_projection_binding_rejects_digest_route_and_foreign_state(self):
         v1 = dict(interface_version=1, scope={k:v for k,v in self.scope.items() if k != "project"}, vpc_id="vpc-00000000",
                   vpc_cidr="10.0.0.0/16", private_subnet_ids={"private-a":"subnet-00000000"}, public_subnet_ids={},

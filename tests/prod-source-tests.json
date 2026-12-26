@@ -2,6 +2,30 @@
   "schema": "prod-source-tests-v1",
   "static_only": [],
   "tests": {
+    "infra/modules/backup_protection/tests/backup_protection_mock.tftest.hcl": {
+      "sha256": "474df18ddaf2d08d7cfde4cc341a53e694f8b82594e054eb7f0b661684e8d29d",
+      "tests": [
+        "dev_without_protection_policy",
+        "optional_features",
+        "plans_vault_selections_and_alerts",
+        "rejects_long_continuous_retention",
+        "rejects_redshift_restore_testing",
+        "rejects_unknown_restore_tier",
+        "rejects_wildcard_resource_arn"
+      ]
+    },
+    "infra/modules/cost_guardrails/tests/cost_guardrails_mock.tftest.hcl": {
+      "sha256": "de0a7007fcbfba7fabee7fcd5c3bb86c51c2bd9d005bd6eedddbf3b80aaae5b9",
+      "tests": [
+        "email_channel",
+        "prod_email_thresholds",
+        "rejects_both_channels",
+        "rejects_cross_account_topic",
+        "rejects_non_positive_limit",
+        "rejects_unknown_notification_type",
+        "sns_channel"
+      ]
+    },
     "infra/modules/dynamodb_gateway_endpoint/tests/dynamodb_gateway_endpoint_mock.tftest.hcl": {
       "sha256": "73509f25d23c83b63e9f133ee68a541e53a1758589b25dae869c4b78a3f6be53",
       "tests": [
@@ -197,6 +221,78 @@
         "w2_empty_runtime_roles_not_ready",
         "w2_no_identity_in_absence_of_producer",
         "w2_refuse_unapproved_service_role"
+      ]
+    },
+    "infra/services/prod/ca-central-1/backup/tests/gated/backup_protection.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.backup_protection == null",
+          "path": "infra/services/prod/ca-central-1/backup/preimpl-backup-protection.tf"
+        }
+      ],
+      "sha256": "6a214c8d4507cf881ba5701c6e5bf52a2e05a81cabd59e541c05e51c619caa3a",
+      "tests": [
+        "another_alarm_route_is_refused",
+        "every_target_has_one_plan"
+      ]
+    },
+    "infra/services/prod/ca-central-1/backup/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "f4575c28db5e61f7137ffe6286e4fd38779a2c3e41d79eef4754f32ff3c4cf1b",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/cost-guardrails/tests/cost_guardrails_root.tftest.hcl": {
+      "sha256": "1c9ef811eb1590132bf9b22f25d0641278d6c1755de46d7efe7b0041139a85d7",
+      "tests": [
+        "configured_email_channel",
+        "existing_account_inventory_no_resources",
+        "inert_by_default",
+        "rejects_existing_without_monitor",
+        "rejects_invalid_account"
+      ]
+    },
+    "infra/services/prod/ca-central-1/cost-guardrails/tests/gated/cost_guardrails.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.cost_guardrails == null",
+          "path": "infra/services/prod/ca-central-1/cost-guardrails/main.tf"
+        }
+      ],
+      "sha256": "7853830a891fcee643f8a1e04719fc94233428f85ed9f6a1581930711a8db2a9",
+      "tests": [
+        "an_existing_monitor_is_not_made_again",
+        "budget_and_monitor_use_the_reviewed_topic"
+      ]
+    },
+    "infra/services/prod/ca-central-1/developer-access/tests/developer_access.tftest.hcl": {
+      "reader": {
+        "path": "infra/services/prod/ca-central-1/developer-access/tests/check_root.py",
+        "report": {
+          "status": "passed",
+          "evidence_type": "actual_mock_plan_verification",
+          "network_isolation": "external_evidence_required",
+          "native_tests": 9,
+          "positive_plans": 2,
+          "negative_cases": 7,
+          "required_input_rejections": 5,
+          "semantic_mutations": 6,
+          "capture_failure_injections": 4
+        },
+        "sha256": "19ae20398c70a41f056b0666a5b1a50cd03c5bf0d78473a54c1e3615000d74c1"
+      },
+      "sha256": "c5a6af57a4d17a6d4736d25910c51f5a753f58c6f6576ba8b3c7672da8d04d36",
+      "tests": [
+        "access_host",
+        "alternate_subnet_and_type",
+        "rejects_foreign_account_scope",
+        "rejects_interface_version_2",
+        "rejects_invalid_account",
+        "rejects_invalid_project",
+        "rejects_other_region_scope",
+        "rejects_reserved_tag",
+        "rejects_unknown_subnet_key"
       ]
     },
     "infra/services/prod/ca-central-1/kms/tests/q1g_draft_contract.tftest.hcl": {
