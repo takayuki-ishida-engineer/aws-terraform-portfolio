@@ -34,6 +34,25 @@
         "TransportFence.test_origin_and_closed_entry"
       ]
     },
+    "cicd/contracts/test_app_connections.py": {
+      "sha256": "4d123a95ea8b2bef3fc3332362767802958013f84cfea805a2f2ce946457e9d6",
+      "tests": [
+        "ConnectionTests.test_committed_manifests",
+        "ConnectionTests.test_contract_is_separate_and_closed",
+        "ConnectionTests.test_wider_connections_are_found"
+      ]
+    },
+    "cicd/contracts/test_cluster_profile.py": {
+      "sha256": "f4a0d8fffe552d51ea4daf3f404ddb11df11fbb3ec49dcd24a943aecdc9047d3",
+      "tests": [
+        "ProfileTests.test_committed_profiles",
+        "ProfileTests.test_contracts_are_separate",
+        "ProfileTests.test_forbidden_combinations",
+        "ProfileTests.test_no_account_id_in_shared_manifests",
+        "ProfileTests.test_scope_is_typed",
+        "ProfileTests.test_unsigned_namespaces_have_a_reason_and_are_no_workload_namespace"
+      ]
+    },
     "cicd/contracts/test_iam_boundary.py": {
       "sha256": "a714b142be682c83a74a6922377e2b2c35a07c0f977c55cb9279d72e00cede8c",
       "tests": [
@@ -268,6 +287,15 @@
         "without_a_database_there_is_no_restore"
       ]
     },
+    "infra/modules/argocd_delivery/tests/argocd_delivery_mock.tftest.hcl": {
+      "sha256": "30093fdab8f3e7becda705e1b9f193842b1acd61c00b96ee668cc992c1b7a2c4",
+      "tests": [
+        "missing_admission_policy_is_refused",
+        "one_group_for_both_roles_is_refused",
+        "public_api_is_refused",
+        "rights_end_at_the_workload_namespaces"
+      ]
+    },
     "infra/modules/audit_log_delivery/tests/audit_log_delivery_mock.tftest.hcl": {
       "sha256": "26dcfe38a03c0312ae787deeda7c5594d2724f0c3508dd5941f3403f51d48b64",
       "tests": [
@@ -304,12 +332,26 @@
         "sensitive_data_without_management_events"
       ]
     },
+    "infra/modules/cloudwatch_observability_addon/tests/agent_trust_mock.tftest.hcl": {
+      "sha256": "7b0f12e2fdca83bd9e405ddb2a974fb7ed5c25f76233ec63d54f91337b211c77",
+      "tests": [
+        "one_service_account_of_one_cluster"
+      ]
+    },
     "infra/modules/cloudwatch_observability_addon/tests/cloudwatch_observability_mock.tftest.hcl": {
       "sha256": "a2a63278216a67185ef72f373d17d04b363c69d2fdd2d63f5ea529285825dfd1",
       "tests": [
         "application_signals_default",
         "container_insights_only",
         "rejects_pre_pod_identity_version"
+      ]
+    },
+    "infra/modules/cluster_access_entries/tests/cluster_access_entries_mock.tftest.hcl": {
+      "sha256": "b9f535e628de42f478c3e5328cf8076f925b87ae1f40995aa6a4bb70ef771a1a",
+      "tests": [
+        "argocd_role_is_refused",
+        "groups_only_no_access_policy",
+        "unknown_purpose_is_refused"
       ]
     },
     "infra/modules/cost_guardrails/tests/cost_guardrails_mock.tftest.hcl": {
@@ -463,6 +505,13 @@
         "foreign_topic_refused",
         "non_default_schedule_flagged",
         "queues_encrypted_and_redriven"
+      ]
+    },
+    "infra/modules/karpenter_controller/tests/instance_profile.tftest.hcl": {
+      "sha256": "5a66c1588baf775d259848c5fab2bfd171a587a34fd969c1a48b60e40ff10529",
+      "tests": [
+        "controller_creates_profiles_without_a_prepared_one",
+        "prepared_profile_removes_every_iam_write"
       ]
     },
     "infra/modules/karpenter_controller/tests/karpenter_controller_mock.tftest.hcl": {
@@ -1704,6 +1753,19 @@
         "every_component_has_its_own_identity"
       ]
     },
+    "infra/services/prod/ca-central-1/platform-addons/tests/gated/cluster_delivery.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.cluster_delivery == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/cluster-delivery.tf"
+        }
+      ],
+      "sha256": "397e7a936783ecac9822513337162e670ac9b8d881b65b088230e85789a8d62d",
+      "tests": [
+        "delivery_and_access_are_wired",
+        "delivery_without_its_selection_is_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/platform-addons/tests/gated/vault_unseal.tftest.hcl": {
       "gates": [
         {
@@ -1736,8 +1798,21 @@
         "wrong_environment_refused"
       ]
     },
+    "infra/services/prod/ca-central-1/platform/tests/cluster_settings.tftest.hcl": {
+      "sha256": "a70f91e2310ea4a6d8606b7dd080c6f01b5aa854ea98c0457bf463a8653c10d2",
+      "tests": [
+        "a_minimum_below_the_warm_target_is_refused",
+        "address_targets_and_policy_mode_stand_in_one_document",
+        "enforcement_without_its_decision_is_refused",
+        "the_add_on_has_no_settings_by_default"
+      ]
+    },
     "infra/services/prod/ca-central-1/platform/tests/gated/data_exits.tftest.hcl": {
       "gates": [
+        {
+          "condition": "var.network_policy_enforcement == null",
+          "path": "infra/services/prod/ca-central-1/platform/variables.tf"
+        },
         {
           "condition": "var.database_egress_reference == null",
           "path": "infra/services/prod/ca-central-1/platform/database-egress.tf"
@@ -1755,7 +1830,7 @@
           "path": "infra/services/prod/ca-central-1/platform/warehouse-egress.tf"
         }
       ],
-      "sha256": "f81e3c17e7f561199cb1952d34fc8820144d15f00c6d819688300aa13cd6b7bc",
+      "sha256": "a084d37fca2b66254468a12a64fe5214c4cb2670a7f17ab7942d0c376b4f56d3",
       "tests": [
         "a_boundary_for_other_nodes_is_refused",
         "a_vector_search_that_is_not_selected_is_refused",
@@ -2090,6 +2165,28 @@
         "rejects_zero_account"
       ]
     },
+    "kubernetes/platform-bootstrap/admission/test_render_admission.py": {
+      "sha256": "e8ac75926a7b5232018fa8d5fd8f09b87e52ebbc3696c5d06aee8e14368a005e",
+      "tests": [
+        "AccessTests.test_mwaa_reaches_one_namespace_and_no_service_account",
+        "AccessTests.test_namespaces_equal_the_workload_contract",
+        "AccessTests.test_quarantine_has_no_allow_rule",
+        "AccessTests.test_table_stays_narrow",
+        "AgentTests.test_managed_agent_has_one_writer",
+        "AgentTests.test_other_objects_in_a_privileged_namespace_are_refused",
+        "AgentTests.test_own_agent_is_exact",
+        "ArgoTests.test_only_the_project_workloads",
+        "ArgoTests.test_projects_belong_to_the_bootstrap",
+        "EvaluatorTests.test_known_language",
+        "EvaluatorTests.test_unknown_language_is_refused",
+        "NamespaceTests.test_argocd_cannot_use_its_namespace_rights",
+        "NamespaceTests.test_definitions_have_one_writer",
+        "NamespaceTests.test_security_labels_cannot_change",
+        "NamespaceTests.test_the_addon_manager_creates_only_its_own_namespaces",
+        "WorkloadTests.test_no_interactive_access",
+        "WorkloadTests.test_responder_changes_two_labels_or_a_node_flag"
+      ]
+    },
     "kubernetes/tests/check_environment_lock.py": {
       "sha256": "115626523afe4cd919a2082a2382556155424680c9c70927be9d8f2b8d518862",
       "tests": [
@@ -2117,6 +2214,21 @@
         "CredentialProjection.test_crd_10",
         "CredentialProjection.test_rt_06",
         "CredentialProjection.test_rt_07"
+      ]
+    },
+    "kubernetes/tools/test_addon_contract.py": {
+      "sha256": "3c647b0b94392fb80be55139fce6c4fb49bcbea6e46ae4a353fb51bf2f4b7b2d",
+      "tests": [
+        "CommittedFileTests.test_leases_and_namespaces_agree_with_the_access_table",
+        "CommittedFileTests.test_metrics_server_values",
+        "CommittedFileTests.test_one_identity_method",
+        "LeftoverTests.test_order_of_the_removal",
+        "ReadyTests.test_complete_state_of_every_addon",
+        "ReadyTests.test_partly_ready_is_not_ready",
+        "ReadyTests.test_volume_problems",
+        "RenderedTests.test_every_deviation_is_named",
+        "RenderedTests.test_metrics_server_needs_verified_tls",
+        "RenderedTests.test_reviewed_render"
       ]
     },
     "ops/lambdas/approved_operations/test_approved_operations.py": {

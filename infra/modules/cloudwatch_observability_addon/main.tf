@@ -33,8 +33,12 @@ resource "aws_iam_role" "agent" {
   name                 = local.role_name
   permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "pods.eks.amazonaws.com" }, Action = ["sts:AssumeRole", "sts:TagSession"] }]
+    Version = "2012-10-17"
+    Statement = [{ Effect = "Allow", Principal = { Service = "pods.eks.amazonaws.com" }, Action = ["sts:AssumeRole", "sts:TagSession"], Condition = { StringEquals = merge({
+      "aws:RequestTag/eks-cluster-name"           = var.cluster_name
+      "aws:RequestTag/kubernetes-namespace"       = "amazon-cloudwatch"
+      "aws:RequestTag/kubernetes-service-account" = "cloudwatch-agent"
+    }, var.permissions_boundary_arn == null ? {} : { "aws:SourceAccount" = split(":", var.permissions_boundary_arn)[4] }) } }]
   })
   tags = merge(var.tags, { Name = local.role_name, service = "role" })
 }

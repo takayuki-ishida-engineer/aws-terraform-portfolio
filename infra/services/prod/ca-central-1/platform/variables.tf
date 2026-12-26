@@ -183,6 +183,34 @@ variable "cluster_kms_key_arn" {
     error_message = "Optional KMS reference must be a key ARN in the expected account and Region, not an alias or arbitrary cross-account key."
   }
 }
+variable "security_profile" {
+  description = "Security profile of the environment (infra/catalog/cluster-profiles.json). strict needs a customer managed key for Kubernetes Secrets (key_ref eks-secrets of the kms root)."
+  type        = string
+  default     = "baseline"
+  nullable    = false
+  validation {
+    condition     = contains(["baseline", "strict"], var.security_profile)
+    error_message = "security_profile is baseline or strict."
+  }
+  validation {
+    condition     = var.security_profile != "strict" || var.cluster_kms_key_arn != null
+    error_message = "The strict profile encrypts Kubernetes Secrets with the eks-secrets key. Set cluster_kms_key_arn."
+  }
+}
+variable "network_policy_enforcement" {
+  description = "NetworkPolicy enforcement by the VPC CNI (eks_platform). It stays off until the runtime contract np2b is rendered, read back and approved."
+  type        = object({ mode = string, runtime_contract = string, approval_id = string })
+  default     = null
+  validation {
+    condition     = var.network_policy_enforcement == null
+    error_message = "M2a draft only. network_policy_enforcement must remain null pending authorization."
+  }
+}
+variable "pod_addressing" {
+  description = "Addresses that the VPC CNI keeps per node (eks_platform). The address budget of the private subnets needs { warm_ip_target = 2, minimum_ip_target = 10 }."
+  type        = object({ warm_ip_target = number, minimum_ip_target = number })
+  default     = null
+}
 variable "deletion_protection" {
   description = "Cluster and cluster log deletion protection default true. Disabling requires separate reviewed external plan/teardown approval."
   type        = bool

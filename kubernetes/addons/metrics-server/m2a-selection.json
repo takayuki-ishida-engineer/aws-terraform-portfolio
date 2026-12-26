@@ -5,7 +5,7 @@
   "chart_blob_sha256": null,
   "rendered_manifest_sha256": null,
   "inputs": {
-    "managed_by": "argocd",
+    "managed_by": "protected-bootstrap",
     "install_through_eks_addon": false
   }
 }

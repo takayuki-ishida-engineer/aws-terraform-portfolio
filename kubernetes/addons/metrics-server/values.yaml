@@ -1,0 +1,42 @@
+# Metrics Server (resource metrics API for autoscaling). Owner: protected bootstrap, because
+# the APIService is cluster-scoped and the workload project of Argo CD has no such kind.
+#
+# TLS on both sides is verified:
+# - API server to metrics-server: the APIService carries the CA of the serving certificate.
+#   The certificate comes from an approved external issue (Secret metrics-server-tls), not
+#   from the workload CA, so that autoscaling does not wait for the PKI.
+# - metrics-server to kubelet: the kubelet serving certificate is checked with the cluster
+#   CA. The insecure flag is refused by kubernetes/tools/addon_contract.py.
+# The port 10250 of the kubelet is in use on the node, so the Pod listens on 10251 and never
+# uses the host network.
+image:
+  repository: "${image_repository:metrics-server}"
+  tag: ""
+  digest: "${image_digest:metrics-server}"
+replicas: 2
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+hostNetwork:
+  enabled: false
+containerPort: 10251
+defaultArgs:
+  - --cert-dir=/tmp
+  - --kubelet-preferred-address-types=InternalIP
+  - --kubelet-use-node-status-port
+  - --kubelet-certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  - --metric-resolution=15s
+tls:
+  type: existingSecret
+  existingSecret:
+    name: metrics-server-tls
+apiService:
+  create: true
+  insecureSkipTLSVerify: false
+  caBundle: "${metrics_server_ca_bundle}"
+resources:
+  requests:
+    cpu: 100m
+    memory: 200Mi
+  limits:
+    memory: 400Mi

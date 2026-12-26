@@ -1,3 +1,4 @@
+# gate variables.tf var.network_policy_enforcement == null
 # gate database-egress.tf var.database_egress_reference == null
 # gate search-egress.tf var.search_egress_reference == null
 # gate streaming-egress.tf var.streaming_egress_reference == null
@@ -130,6 +131,7 @@ variables {
   w1_consumer_scope              = { project = "test", account_id = "111111111111" }
   technology_selection_reference = { cloud_provider = "aws", scope = { project = "test", environment = "prod", partition = "aws", account_id = "111111111111", region = "ca-central-1" }, selection = { interface_version = 1, environment = "prod", or = { apm = "datadog", log_analytics = "unselected", gitops = "eks_argocd_capability", artifact_registry = "amazon_ecr", event_streaming = "amazon_msk", metrics_storage = "amazon_managed_prometheus", visualization = "self_managed_grafana", secrets_management = "aws_secrets_manager", relational_database = "aurora_postgresql", ai_search = "amazon_opensearch_service", siem = "unselected" }, and = { opentelemetry_adot = true, prometheus_collector = true, kustomize = false, sonarqube = false, trivy = true, pagerduty = false }, optional = { vault_dynamic_credentials = false, solarwinds_observability = false, bmc_helix = false }, sha256 = "20177e91cddb65e24714d06a5d4a11ae074137007d58e5f6813e7c69ad98e51f" } }
   selection_receipt_candidate    = { edge = "E103", producer_commit = "0000000000000000000000000000000000000000", producer_tree = "0000000000000000000000000000000000000000", selection_sha256 = "20177e91cddb65e24714d06a5d4a11ae074137007d58e5f6813e7c69ad98e51f", payload_sha256 = "a5124561afc59e3204050f4007094af5dd3c9d85b4ba5868d24b19648807cd65", expires_at = "2099-12-31T23:59:59Z" }
+  network_policy_enforcement     = { mode = "standard", runtime_contract = "np2b-v6", approval_id = "OD-SYNTHETIC-01" }
   database_egress_reference = {
     schema_version                     = 1, status = "BLOCKED", scope = { project = "test", environment = "prod", partition = "aws", account_id = "111111111111", region = "ca-central-1" }, vpc_id = "vpc-0123456789abcdef0", engine = "aurora_postgresql", security_group_id = "sg-00000000000000011"
     approved_source_security_group_ids = { eks-node = "sg-00000000000000002" }

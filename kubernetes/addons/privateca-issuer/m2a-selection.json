@@ -6,6 +6,6 @@
   "rendered_manifest_sha256": null,
   "inputs": {
     "owner": "privateca-issuer",
-    "authentication": "IRSA"
+    "authentication": "PodIdentity"
   }
 }

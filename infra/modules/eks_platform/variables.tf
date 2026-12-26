@@ -171,6 +171,32 @@ variable "addon_versions" {
     error_message = "Each managed add-on needs an explicit vX.Y.Z-eksbuild.N version; availability/compatibility must be verified outside Codex."
   }
 }
+variable "network_policy_enforcement" {
+  description = "Kubernetes NetworkPolicy enforcement by the VPC CNI. Null keeps it off. Only the mode standard is accepted, and only with the runtime contract np2b and its approval, because Pods start without any policy for a short time and a missing allow rule stops traffic."
+  type        = object({ mode = string, runtime_contract = string, approval_id = string })
+  default     = null
+  validation {
+    condition = var.network_policy_enforcement == null ? true : (
+      var.network_policy_enforcement.mode == "standard" && var.network_policy_enforcement.runtime_contract == "np2b-v6" &&
+      can(regex("^OD-[A-Z0-9-]{3,40}$", var.network_policy_enforcement.approval_id))
+    )
+    error_message = "Enforcement needs the mode standard, the runtime contract np2b-v6 and the ID of its Owner decision."
+  }
+}
+
+variable "pod_addressing" {
+  description = "Addresses that the VPC CNI keeps per node (WARM_IP_TARGET, MINIMUM_IP_TARGET). Null keeps the default of the add-on, which reserves a whole network interface per node. infra/catalog/address-budget.json counts with a minimum of 10."
+  type        = object({ warm_ip_target = number, minimum_ip_target = number })
+  default     = null
+  validation {
+    condition = var.pod_addressing == null ? true : (
+      floor(var.pod_addressing.warm_ip_target) == var.pod_addressing.warm_ip_target && floor(var.pod_addressing.minimum_ip_target) == var.pod_addressing.minimum_ip_target &&
+      var.pod_addressing.warm_ip_target >= 1 && var.pod_addressing.warm_ip_target <= var.pod_addressing.minimum_ip_target && var.pod_addressing.minimum_ip_target <= 110
+    )
+    error_message = "Give whole numbers with 1 <= warm_ip_target <= minimum_ip_target <= 110."
+  }
+}
+
 variable "cluster_kms_key_arn" {
   description = "Optional approved same-account/Region symmetric customer key for secrets; null retains EKS >=1.28 AWS-owned envelope encryption. No key/grants created."
   type        = string

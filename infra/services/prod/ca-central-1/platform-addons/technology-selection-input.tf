@@ -136,7 +136,7 @@ output "effective_selection_candidate" {
     functions            = local.selection_functions
     legacy               = local.selection_legacy
     input_status = {
-      argocd            = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.gitops_argocd) ? "NOT_SELECTED" : (try(var.configuration.argocd_capability, null) != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      argocd            = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.gitops_argocd) ? "NOT_SELECTED" : (var.cluster_delivery != null || try(var.configuration.argocd_capability, null) != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
       vault             = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.app_secrets_vault) ? "NOT_SELECTED" : (var.vault_aws_dependencies != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
       workload          = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (var.workload_identity != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
       vendor            = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.app_secrets_aws && anytrue(values(local.credential_routes))) ? "NOT_SELECTED" : (var.vendor_secret_sync_identity != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))

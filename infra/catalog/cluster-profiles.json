@@ -1,0 +1,27 @@
+{
+  "schema": "cluster-profiles-v1",
+  "about": "Settings of an environment for everything outside Terraform: Helm values, manifests, admission and policy bundles. desired is the design goal, effective what may be used now. cicd/contracts/cluster_profile.py refuses a combination that the design forbids.",
+  "runtime_contracts": {
+    "np1-v5": {"status": "EFFECTIVE", "network_policy": "none", "files": "kubernetes/tests/expected-inventory.json"},
+    "np2b-v6": {"status": "PAUSED", "network_policy": "standard", "files": "kubernetes/tests/expected-inventory-np2b.json", "missing": "rendered inventory of the locked charts and the Owner decision"},
+    "app-connection-v1": {"status": "BLOCKED", "network_policy": "none", "files": "infra/catalog/app-connections.json", "missing": "readback of the connections"}
+  },
+  "environments": {
+    "dev": {"region": "ca-central-1", "security_profile": "baseline", "secrets_key": "aws_owned", "signature_verification": false,
+      "network_policy": {"desired": "none", "effective": "none", "contract": "np1-v5"}},
+    "stg": {"region": "ca-central-1", "security_profile": "strict", "secrets_key": "customer_managed", "signature_verification": true,
+      "network_policy": {"desired": "standard", "effective": "none", "contract": "np1-v5"}},
+    "prod": {"region": "ca-central-1", "security_profile": "strict", "secrets_key": "customer_managed", "signature_verification": true,
+      "network_policy": {"desired": "standard", "effective": "none", "contract": "np1-v5"}}
+  },
+  "unsigned_namespaces": {
+    "kube-system": "EKS add-ons and controllers from the private mirror",
+    "istio-system": "mirror of upstream images, checked by digest",
+    "istio-cni-system": "one named agent, policy system-agent-istio-cni",
+    "amazon-guardduty": "installed by the service itself",
+    "cert-manager": "protected bootstrap, digest pins",
+    "cosign-system": "the verifier itself",
+    "argocd": "managed by EKS",
+    "monitoring": "protected bootstrap, digest pins"
+  }
+}

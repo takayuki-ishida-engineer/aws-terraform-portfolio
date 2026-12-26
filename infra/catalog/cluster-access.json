@@ -1,0 +1,66 @@
+{
+  "schema": "cluster-access-v1",
+  "about": "Who may do what in the cluster. Kubernetes roles of the groups and service accounts below are rendered from this file; granted_by_aws lists what EKS gives by itself and cannot be reduced. ${project} is the project token.",
+  "bootstrap": "The protected bootstrap role is the only writer of namespaces, cluster roles, admission policies, custom resource definitions and AppProjects.",
+  "runtime_namespaces": ["kube-system", "istio-system", "istio-cni-system", "amazon-guardduty", "amazon-cloudwatch", "cert-manager", "cosign-system", "argocd", "${project}-ingress"],
+  "workload_namespaces": ["${project}-app", "${project}-data"],
+  "granted_by_aws": {
+    "argocd-capability": {
+      "principal": "IAM role of the EKS capability",
+      "policies": {
+        "AmazonEKSArgoCDClusterPolicy": "cluster: create, get, update, patch and delete namespaces; create custom resource definitions; Applications and ApplicationSets; events; two named notification objects",
+        "AmazonEKSArgoCDPolicy": "namespace argocd: all on secrets and AppProjects, read on config maps",
+        "AmazonEKSEditPolicy": "associated by Terraform, workload namespaces only"
+      },
+      "limited_by": ["protected-namespaces", "protected-definitions", "argocd-applications", "argo-workload-destinations", "workload-subresources"],
+      "source": "https://docs.aws.amazon.com/eks/latest/userguide/access-policy-permissions.html",
+      "read_on": "2026-12-25"
+    }
+  },
+  "groups": {
+    "portfolio:mwaa-dbt": {
+      "purpose": "MWAA starts, follows and removes the dbt Pod",
+      "namespaces": ["${project}-data"],
+      "rules": [
+        {"apiGroups": [""], "resources": ["pods"], "verbs": ["create", "delete", "get", "list", "watch"]},
+        {"apiGroups": [""], "resources": ["pods/log"], "verbs": ["get"]},
+        {"apiGroups": [""], "resources": ["events"], "verbs": ["list"]}
+      ]
+    },
+    "portfolio:incident-responders": {
+      "purpose": "Mark one Pod for response, keep a node out of use and read the state. The marker does not prove isolation. Limited further by the policy responder-scope",
+      "namespaces": null,
+      "rules": [
+        {"apiGroups": [""], "resources": ["events", "namespaces", "services"], "verbs": ["get", "list", "watch"]},
+        {"apiGroups": [""], "resources": ["nodes", "pods"], "verbs": ["get", "list", "patch", "watch"]},
+        {"apiGroups": [""], "resources": ["pods/log"], "verbs": ["get"]},
+        {"apiGroups": ["apps"], "resources": ["daemonsets", "deployments", "replicasets"], "verbs": ["get", "list", "watch"]},
+        {"apiGroups": ["networking.k8s.io"], "resources": ["networkpolicies"], "verbs": ["get", "list", "watch"]}
+      ]
+    },
+    "portfolio:auditors": {
+      "purpose": "Read configuration, never data or secrets",
+      "namespaces": null,
+      "rules": [
+        {"apiGroups": [""], "resources": ["namespaces", "nodes", "pods", "serviceaccounts", "services"], "verbs": ["get", "list"]},
+        {"apiGroups": ["admissionregistration.k8s.io"], "resources": ["mutatingwebhookconfigurations", "validatingadmissionpolicies", "validatingadmissionpolicybindings", "validatingwebhookconfigurations"], "verbs": ["get", "list"]},
+        {"apiGroups": ["apps"], "resources": ["daemonsets", "deployments", "statefulsets"], "verbs": ["get", "list"]},
+        {"apiGroups": ["networking.k8s.io"], "resources": ["networkpolicies"], "verbs": ["get", "list"]},
+        {"apiGroups": ["rbac.authorization.k8s.io"], "resources": ["clusterrolebindings", "clusterroles", "rolebindings", "roles"], "verbs": ["get", "list"]}
+      ]
+    }
+  },
+  "leases": {
+    "cert-manager": {"namespace": "cert-manager", "service_accounts": ["cert-manager"], "names": ["cert-manager-controller"]},
+    "cert-manager-cainjector": {"namespace": "cert-manager", "service_accounts": ["cert-manager-cainjector"], "names": ["cert-manager-cainjector-leader-election"]}
+  },
+  "system_agents": {
+    "istio-cni": {
+      "namespace": "istio-cni-system", "daemonset": "istio-cni-node", "service_account": "istio-cni", "writer": "bootstrap", "image": "install-cni",
+      "host_paths_write": ["/etc/cni/net.d", "/opt/cni/bin", "/var/run/istio-cni"], "host_paths_read": ["/proc", "/var/run/netns", "/var/run/ztunnel"],
+      "evidence": "UPSTREAM_CHART_LISTING; the rendered manifest of the locked chart must confirm it before use"
+    },
+    "guardduty": {"namespace": "amazon-guardduty", "daemonset": "aws-guardduty-agent", "service_account": "aws-guardduty-agent", "writer": "eks-addon", "evidence": "infra/catalog/managed-agents.json"},
+    "cloudwatch": {"namespace": "amazon-cloudwatch", "daemonset": null, "service_account": null, "writer": "eks-addon", "evidence": "EKS add-on amazon-cloudwatch-observability; its content is read back after installation"}
+  }
+}

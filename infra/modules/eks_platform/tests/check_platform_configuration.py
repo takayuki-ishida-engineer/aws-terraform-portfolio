@@ -336,7 +336,15 @@ def source_contract(sources=None):
         depends=re.search(r'depends_on=\[([^]]+)\]',compute);require(depends and dep in depends[1].split(','),'node_readiness_dependency:'+dep)
     require('depends_on=[aws_eks_node_group.this]' in addons and 'depends_on=[aws_iam_role_policy_attachment.cni]' in addons,'addon_ordering')
     require('url=aws_eks_cluster.this.identity[0].oidc[0].issuer' in iam and 'Federated=aws_iam_openid_connect_provider.cluster.arn' in iam,'actual_oidc_identity')
-    require('service_account_role_arn=aws_iam_role.cni.arn' in addons and addons.count('configuration_values=jsonencode({})')==3,'addon_identity_config')
+    # Every add-on has exactly one settings document at its own resource. kube-proxy and CoreDNS have no settings. The VPC CNI
+    # has one reviewed document, which is empty while both inputs are null. Only the VPC CNI has a role.
+    blocks=re.findall(r'resource"aws_eks_addon""(\w+)"\{(.*?)\}(?=resource"|$)',addons)
+    settings={'vpc_cni':['jsonencode(local.cni_configuration)'],'kube_proxy':['jsonencode({})'],'coredns':['jsonencode({})']}
+    default='cni_configuration=merge(var.network_policy_enforcement==null?{}:{enableNetworkPolicy="true"},length(local.cni_environment)==0?{}:{env=local.cni_environment})'
+    require(len(blocks)==addons.count('resource"aws_eks_addon"')==3 and addons.count('configuration_values=')==3 and
+        {name:re.findall(r'configuration_values=(.*?)preserve=',body) for name,body in blocks}==settings and
+        addons.count('cni_configuration=')==1 and default in addons and addons.count('service_account_role_arn=')==1 and
+        'service_account_role_arn=aws_iam_role.cni.arn' in dict(blocks)['vpc_cni'],'addon_identity_config')
     for filename in MODULE.glob('*.tf'):
         source=sources[child+filename.name]
         require(not re.search(r'(?m)^\s*(provider|data)\s+"',source),'no_child_provider_or_discovery')
@@ -551,6 +559,17 @@ def self_test(events,scope,plans):
     for path,old,new in variants:
         require(old in sources[path],'source_mutation_witness:'+old);changed=sources.copy();changed[path]=changed[path].replace(old,new,1)
         source_mutations.append(rejected(lambda changed=changed:source_contract(changed),path+old))
+    # The settings and the role of the add-ons: missing, doubled, swapped, of another form, or not empty by default.
+    place='infra/modules/eks_platform/addons.tf';text=sources[place];cni,empty='jsonencode(local.cni_configuration)','jsonencode({})'
+    document,role='configuration_values        = ','service_account_role_arn    = aws_iam_role.cni.arn\n'
+    named='addon_name                  = "coredns"\n'
+    variants={'missing':text.replace(cni,empty),'twice':text.replace(empty,cni,1),'swapped':text.replace(cni,'@').replace(empty,cni,1).replace('@',empty),
+        'other_form':text.replace(cni,'jsonencode(merge(local.cni_configuration, { extra = "true" }))'),'second_document':text.replace(document+cni,document+cni+'\n  '+document+empty),
+        'not_empty':text.replace('var.network_policy_enforcement == null ? {} : { enable','var.network_policy_enforcement != null ? {} : { enable'),
+        'role_elsewhere':text.replace(role,'').replace(named,named+'  '+role)}
+    require(all(changed!=text for changed in variants.values()),'addon_settings_witness')
+    refused={rejected(lambda changed=changed:source_contract({**sources,place:changed}),'addon_settings:'+name) for name,changed in variants.items()}
+    require(len(refused)==len(variants)==7,'addon_settings_cases')
     categories={
         'generated_resource_contracts':len(mutations),
         'iam_trust_and_policy_json':9,

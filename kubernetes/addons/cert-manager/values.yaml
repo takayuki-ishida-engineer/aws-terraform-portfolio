@@ -27,6 +27,11 @@ acmesolver:
   image:
     repository: "${image_repository:cert-manager-acmesolver}"
     digest: "${image_digest:cert-manager-acmesolver}"
+# Leases stay in the own namespace: the chart default would write to kube-system. The Role is
+# limited to the two lease names (infra/catalog/cluster-access.json).
+global:
+  leaderElection:
+    namespace: cert-manager
 # startupapicheck is a post-install hook Job (excluded by --no-hooks) and its image is
 # not locked; disabled so no unpinned image can render.
 startupapicheck:

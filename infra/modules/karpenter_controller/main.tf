@@ -23,6 +23,47 @@ locals {
   }
   owned_tag = "aws:RequestTag/kubernetes.io/cluster/${local.cluster}"
 
+  # Without a prepared profile the controller creates one per EC2NodeClass and needs the IAM
+  # endpoint. With a prepared profile (EC2NodeClass spec.instanceProfile) it never writes IAM.
+  profile_writes = [
+    {
+      Sid      = "AllowScopedInstanceProfileCreationActions"
+      Effect   = "Allow"
+      Action   = "iam:CreateInstanceProfile"
+      Resource = "arn:${local.partition}:iam::${local.account}:instance-profile/*"
+      Condition = {
+        StringEquals = { (local.owned_tag) = "owned", "aws:RequestTag/eks:eks-cluster-name" = local.cluster, "aws:RequestTag/topology.kubernetes.io/region" = local.region }
+        StringLike   = { "aws:RequestTag/karpenter.k8s.aws/ec2nodeclass" = "*" }
+      }
+    },
+    {
+      Sid      = "AllowScopedInstanceProfileTagActions"
+      Effect   = "Allow"
+      Action   = "iam:TagInstanceProfile"
+      Resource = "arn:${local.partition}:iam::${local.account}:instance-profile/*"
+      Condition = {
+        StringEquals = {
+          "aws:ResourceTag/kubernetes.io/cluster/${local.cluster}" = "owned"
+          "aws:ResourceTag/topology.kubernetes.io/region"          = local.region
+          (local.owned_tag)                                        = "owned"
+          "aws:RequestTag/eks:eks-cluster-name"                    = local.cluster
+          "aws:RequestTag/topology.kubernetes.io/region"           = local.region
+        }
+        StringLike = { "aws:ResourceTag/karpenter.k8s.aws/ec2nodeclass" = "*", "aws:RequestTag/karpenter.k8s.aws/ec2nodeclass" = "*" }
+      }
+    },
+    {
+      Sid      = "AllowScopedInstanceProfileActions"
+      Effect   = "Allow"
+      Action   = ["iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile", "iam:DeleteInstanceProfile"]
+      Resource = "arn:${local.partition}:iam::${local.account}:instance-profile/*"
+      Condition = {
+        StringEquals = { "aws:ResourceTag/kubernetes.io/cluster/${local.cluster}" = "owned", "aws:ResourceTag/topology.kubernetes.io/region" = local.region }
+        StringLike   = { "aws:ResourceTag/karpenter.k8s.aws/ec2nodeclass" = "*" }
+      }
+    },
+  ]
+
   policies = {
     node-lifecycle = {
       Version = "2012-10-17"
@@ -89,7 +130,7 @@ locals {
     }
     iam-integration = {
       Version = "2012-10-17"
-      Statement = [
+      Statement = concat([
         {
           Sid       = "AllowPassingInstanceRole"
           Effect    = "Allow"
@@ -97,43 +138,7 @@ locals {
           Resource  = var.node_role_arn
           Condition = { StringEquals = { "iam:PassedToService" = ["ec2.amazonaws.com", "ec2.amazonaws.com.cn"] } }
         },
-        {
-          Sid      = "AllowScopedInstanceProfileCreationActions"
-          Effect   = "Allow"
-          Action   = "iam:CreateInstanceProfile"
-          Resource = "arn:${local.partition}:iam::${local.account}:instance-profile/*"
-          Condition = {
-            StringEquals = { (local.owned_tag) = "owned", "aws:RequestTag/eks:eks-cluster-name" = local.cluster, "aws:RequestTag/topology.kubernetes.io/region" = local.region }
-            StringLike   = { "aws:RequestTag/karpenter.k8s.aws/ec2nodeclass" = "*" }
-          }
-        },
-        {
-          Sid      = "AllowScopedInstanceProfileTagActions"
-          Effect   = "Allow"
-          Action   = "iam:TagInstanceProfile"
-          Resource = "arn:${local.partition}:iam::${local.account}:instance-profile/*"
-          Condition = {
-            StringEquals = {
-              "aws:ResourceTag/kubernetes.io/cluster/${local.cluster}" = "owned"
-              "aws:ResourceTag/topology.kubernetes.io/region"          = local.region
-              (local.owned_tag)                                        = "owned"
-              "aws:RequestTag/eks:eks-cluster-name"                    = local.cluster
-              "aws:RequestTag/topology.kubernetes.io/region"           = local.region
-            }
-            StringLike = { "aws:ResourceTag/karpenter.k8s.aws/ec2nodeclass" = "*", "aws:RequestTag/karpenter.k8s.aws/ec2nodeclass" = "*" }
-          }
-        },
-        {
-          Sid      = "AllowScopedInstanceProfileActions"
-          Effect   = "Allow"
-          Action   = ["iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile", "iam:DeleteInstanceProfile"]
-          Resource = "arn:${local.partition}:iam::${local.account}:instance-profile/*"
-          Condition = {
-            StringEquals = { "aws:ResourceTag/kubernetes.io/cluster/${local.cluster}" = "owned", "aws:ResourceTag/topology.kubernetes.io/region" = local.region }
-            StringLike   = { "aws:ResourceTag/karpenter.k8s.aws/ec2nodeclass" = "*" }
-          }
-        },
-      ]
+      ], [for statement in local.profile_writes : statement if var.node_instance_profile_name == null])
     }
     eks-integration = {
       Version = "2012-10-17"
@@ -187,6 +192,13 @@ locals {
     instance-state-change = { source = "aws.ec2", detail_type = "EC2 Instance State-change Notification" }
     capacity-reservation  = { source = "aws.ec2", detail_type = "EC2 Capacity Reservation Instance Interruption Warning" }
   }
+}
+
+resource "aws_iam_instance_profile" "node" {
+  for_each = var.node_instance_profile_name == null ? toset([]) : toset([var.node_instance_profile_name])
+  name     = each.value
+  role     = element(split("/", var.node_role_arn), length(split("/", var.node_role_arn)) - 1)
+  tags     = merge(var.tags, { Name = each.value, service = "profile" })
 }
 
 resource "aws_sqs_queue" "interruption" {

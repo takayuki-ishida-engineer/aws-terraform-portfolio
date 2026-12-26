@@ -1,0 +1,45 @@
+{
+  "schema": "addon-contracts-v1",
+  "about": "One contract per add-on. kubernetes/tools/addon_contract.py compares it with the values, with a rendered manifest, with the readiness of a cluster (JSON readback) and with the leftovers after a removal. writer bootstrap means the protected bootstrap applies a reviewed render of the locked chart; Argo CD cannot, because its project has no cluster-scoped kind.",
+  "addons": {
+    "cert-manager": {
+      "namespace": "cert-manager", "writer": "bootstrap", "identity": "none", "hooks": "excluded",
+      "definitions": ["certificaterequests.cert-manager.io", "certificates.cert-manager.io", "challenges.acme.cert-manager.io", "clusterissuers.cert-manager.io", "issuers.cert-manager.io", "orders.acme.cert-manager.io"],
+      "leases": ["cert-manager-cainjector-leader-election", "cert-manager-controller"], "storage": "ephemeral: certificates live in Secrets of the consumers",
+      "ready": {"deployments": ["cert-manager", "cert-manager-cainjector", "cert-manager-webhook"], "webhooks": ["cert-manager-webhook"]}
+    },
+    "privateca-issuer": {
+      "namespace": "cert-manager", "writer": "bootstrap", "identity": "PodIdentity", "hooks": "excluded",
+      "definitions": ["awspcaclusterissuers.awspca.cert-manager.io", "awspcaissuers.awspca.cert-manager.io"], "leases": [], "storage": "ephemeral",
+      "ready": {"deployments": ["aws-privateca-issuer"], "webhooks": []}
+    },
+    "policy-controller": {
+      "namespace": "cosign-system", "writer": "bootstrap", "identity": "PodIdentity", "hooks": "excluded",
+      "definitions": ["clusterimagepolicies.policy.sigstore.dev", "trustroots.policy.sigstore.dev"], "leases": [], "storage": "ephemeral",
+      "ready": {"deployments": ["policy-controller-webhook"], "webhooks": ["webhook"]}
+    },
+    "metrics-server": {
+      "namespace": "kube-system", "writer": "bootstrap", "identity": "none", "hooks": "excluded", "definitions": [], "leases": [],
+      "storage": "ephemeral: only the last measurements, no history", "api_service": "v1beta1.metrics.k8s.io",
+      "ready": {"deployments": ["metrics-server"], "webhooks": []}
+    },
+    "istio-cni": {
+      "namespace": "istio-cni-system", "writer": "bootstrap", "identity": "none", "hooks": "excluded", "definitions": [], "leases": [], "storage": "node files only",
+      "ready": {"deployments": [], "daemonsets": ["istio-cni-node"], "webhooks": []}
+    },
+    "prometheus": {
+      "namespace": "monitoring", "writer": "bootstrap", "identity": "PodIdentity", "hooks": "excluded",
+      "definitions": ["alertmanagers.monitoring.coreos.com", "podmonitors.monitoring.coreos.com", "prometheuses.monitoring.coreos.com", "prometheusrules.monitoring.coreos.com", "servicemonitors.monitoring.coreos.com"],
+      "leases": [], "storage": "persistent: Prometheus on the encrypted gp3 class, one volume per zone, backup by the standard tier. Alertmanager is ephemeral: silences and the notification log are lost with the Pod. Managed Prometheus stores metrics only and replaces neither silences nor Grafana state",
+      "volumes": {"class_suffix": "-gp3-encrypted", "claims": ["prometheus"]},
+      "ready": {"deployments": ["kube-state-metrics", "prometheus-operator"], "webhooks": []}
+    },
+    "grafana": {
+      "namespace": "monitoring", "writer": "bootstrap", "identity": "PodIdentity", "hooks": "excluded", "definitions": [], "leases": [],
+      "storage": "persistent: existing claim on the encrypted gp3 class; dashboards come from Git, so a lost volume loses only user settings", "volumes": {"class_suffix": "-gp3-encrypted", "claims": ["grafana"]},
+      "ready": {"deployments": ["grafana"], "webhooks": []}
+    }
+  },
+  "forbidden_text": ["cgr.dev/", "--kubelet-insecure-tls", ":latest"],
+  "lease_cleanup": "Only a lease that this file names, by its exact name, and only while the add-on has no running Pod."
+}

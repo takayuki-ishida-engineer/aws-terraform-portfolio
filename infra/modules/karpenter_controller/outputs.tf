@@ -24,3 +24,8 @@ output "interruption_queue_arn" {
 output "node_role_arn" {
   value = var.node_role_arn
 }
+
+output "node_class_identity" {
+  description = "Exactly one identity field of the EC2NodeClass: instanceProfile when it is prepared, role otherwise."
+  value       = var.node_instance_profile_name == null ? { role = element(split("/", var.node_role_arn), length(split("/", var.node_role_arn)) - 1), instanceProfile = null } : { role = null, instanceProfile = var.node_instance_profile_name }
+}

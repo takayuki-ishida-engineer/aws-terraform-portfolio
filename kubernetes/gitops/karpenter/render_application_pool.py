@@ -6,8 +6,11 @@ operator-supplied bindings JSON file, and prints a Kubernetes v1/List. It never
 contacts a cluster or AWS. Unknown or unresolved placeholders fail closed.
 
 Usage: render_application_pool.py <env> <bindings.json>
-bindings.json holds project, node_role_name, node_security_group_id,
-ami_release_alias and private_subnet_ids (one per zone, in zone order).
+bindings.json holds project, node_security_group_id, ami_release_alias,
+private_subnet_ids (one per zone, in zone order) and exactly one node identity:
+node_role_name (the controller creates the instance profile) or
+node_instance_profile_name (prepared profile, no IAM right and no IAM endpoint for the
+controller).
 """
 import json
 import re
@@ -18,10 +21,10 @@ HERE = Path(__file__).resolve().parent
 PLACEHOLDER = re.compile(r"\$\{([a-z0-9_]+)\}")
 ID_RULES = {
     "project": r"^[a-z][a-z0-9-]{0,18}[a-z0-9]$",
-    "node_role_name": r"^[A-Za-z0-9+=,.@_-]{1,64}$",
     "node_security_group_id": r"^sg-([0-9a-f]{8}|[0-9a-f]{17})$",
     "ami_release_alias": r"^v[0-9]{8}$",
 }
+IDENTITY_RULES = {"node_role_name": r"^[A-Za-z0-9+=,.@_-]{1,64}$", "node_instance_profile_name": r"^[A-Za-z0-9+=,.@_-]{1,128}$"}
 SUBNET_RULE = r"^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"
 
 
@@ -61,10 +64,11 @@ def main(argv):
     if env not in parameters["environments"]:
         fail(f"unknown environment {env}")
     bindings = json.loads(bindings_path.read_text())
+    identity = sorted(set(bindings) & set(IDENTITY_RULES))
     expected = set(ID_RULES) | {"private_subnet_ids"}
-    if set(bindings) != expected:
-        fail(f"bindings must hold exactly {sorted(expected)}")
-    for key, rule in ID_RULES.items():
+    if set(bindings) - set(identity) != expected or len(identity) != 1:
+        fail(f"bindings must hold exactly {sorted(expected)} and one of {sorted(IDENTITY_RULES)}")
+    for key, rule in {**ID_RULES, identity[0]: IDENTITY_RULES[identity[0]]}.items():
         if not isinstance(bindings[key], str) or not re.match(rule, bindings[key]):
             fail(f"invalid {key}")
     env_params = parameters["environments"][env]
@@ -83,7 +87,11 @@ def main(argv):
     values["private_subnet_id_az1"] = subnets[0]
     values["private_subnet_id_az2"] = subnets[-1]
 
-    nodeclass = substitute(json.loads((HERE / "ec2nodeclass-application.template.json").read_text()), values)
+    template = json.loads((HERE / "ec2nodeclass-application.template.json").read_text())
+    values["node_role_name"] = bindings[identity[0]]
+    if identity[0] == "node_instance_profile_name":
+        template["spec"]["instanceProfile"] = template["spec"].pop("role")
+    nodeclass = substitute(template, values)
     nodepool = substitute(json.loads((HERE / "nodepool-application.template.json").read_text()), values)
     single_zone(nodeclass, nodepool, zones, subnets)
     rendered = {"apiVersion": "v1", "kind": "List", "items": [nodeclass, nodepool]}

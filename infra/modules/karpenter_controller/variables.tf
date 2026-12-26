@@ -52,6 +52,16 @@ variable "service_account" {
   nullable    = false
 }
 
+variable "node_instance_profile_name" {
+  description = "Prepared instance profile of the node role, used by EC2NodeClass spec.instanceProfile. The controller then has no right to create, tag or delete profiles and needs no IAM endpoint. Null keeps profiles created by the controller (spec.role)."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.node_instance_profile_name == null || can(regex("^[A-Za-z0-9+=,.@_-]{1,128}$", var.node_instance_profile_name))
+    error_message = "node_instance_profile_name must be a plain instance profile name."
+  }
+}
+
 variable "enable_zonal_shift" {
   description = "Attach the official zonal-shift read policy and set settings.enableZonalShift in the chart."
   type        = bool
