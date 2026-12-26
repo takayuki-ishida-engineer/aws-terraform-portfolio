@@ -1,0 +1,393 @@
+{
+  "schema": "address-budget-v1",
+  "status": "PLANNING_ONLY",
+  "note": "Addresses per PROD subnet at the same time. The network root owns the plan, this table the shares of the other roots. Interface endpoints, NAT gateways and firewall endpoints stand in the baseline of the network root. The free addresses are read back before every change that adds an address.",
+  "phases": {
+    "normal": "Usual load in both zones",
+    "update": "Nodes, clusters and domains are replaced while the old ones still run",
+    "recovery": "One zone is lost at the usual load",
+    "scale": "Highest reviewed load in both zones"
+  },
+  "tiers": {
+    "private": {
+      "peak_ipv4": 160,
+      "free_ipv4": 48,
+      "external_ipv4": 8
+    },
+    "public": {
+      "peak_ipv4": 16,
+      "free_ipv4": 32,
+      "external_ipv4": 4
+    },
+    "firewall": {
+      "peak_ipv4": 0,
+      "free_ipv4": 32,
+      "external_ipv4": 0
+    },
+    "database": {
+      "peak_ipv4": 32,
+      "free_ipv4": 64,
+      "external_ipv4": 4
+    },
+    "warehouse": {
+      "peak_ipv4": 64,
+      "free_ipv4": 128,
+      "external_ipv4": 4
+    }
+  },
+  "rules": {
+    "node_ipv4": 11,
+    "cluster_update_ipv4": 5,
+    "node_group_update_nodes": 2
+  },
+  "rows": [
+    {
+      "tier": "private",
+      "root": "platform",
+      "module": "eks_platform",
+      "part": "Interfaces of the control plane",
+      "addresses": {
+        "normal": 2,
+        "update": 5,
+        "recovery": 4,
+        "scale": 2
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html"
+    },
+    {
+      "tier": "private",
+      "root": "platform",
+      "module": "eks_platform",
+      "part": "System nodes: two per zone, four when a zone is lost or a node group is updated",
+      "addresses": {
+        "normal": 22,
+        "update": 44,
+        "recovery": 44,
+        "scale": 22
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/eks/latest/userguide/managed-node-update-behavior.html"
+    },
+    {
+      "tier": "private",
+      "root": "platform",
+      "module": "private_ingress",
+      "part": "Private load balancer",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html"
+    },
+    {
+      "tier": "private",
+      "root": "platform-addons",
+      "module": "eks_zonal_node_groups",
+      "part": "Application nodes: zonal pools or Karpenter, never both",
+      "addresses": {
+        "normal": 11,
+        "update": 22,
+        "recovery": 22,
+        "scale": 33
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/eks/latest/best-practices/vpc-cni.html"
+    },
+    {
+      "tier": "private",
+      "root": "platform-addons",
+      "module": "kubernetes",
+      "part": "Pods above the addresses that every node holds",
+      "addresses": {
+        "normal": 8,
+        "update": 8,
+        "recovery": 12,
+        "scale": 20
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "api",
+      "module": "api_gateway_rest_private",
+      "part": "VPC link",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "serverless-api",
+      "module": "lambda_workload",
+      "part": "Function interfaces, one per subnet and security group",
+      "addresses": {
+        "normal": 2,
+        "update": 2,
+        "recovery": 2,
+        "scale": 2
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+    },
+    {
+      "tier": "private",
+      "root": "developer-access",
+      "module": "developer_access",
+      "part": "Access host",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+    },
+    {
+      "tier": "private",
+      "root": "ec2-service",
+      "module": "ec2_service_fleet",
+      "part": "Instances of the fleet",
+      "addresses": {
+        "normal": 1,
+        "update": 2,
+        "recovery": 2,
+        "scale": 3
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+    },
+    {
+      "tier": "private",
+      "root": "registry",
+      "module": "delivery_pipeline",
+      "part": "Build containers",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 2
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "observability",
+      "module": "event_integration_adapter",
+      "part": "Function interface",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+    },
+    {
+      "tier": "private",
+      "root": "observability",
+      "module": "log_stream_forwarder",
+      "part": "Delivery stream interfaces",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 2
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "observability",
+      "module": "opensearch_serverless_collection",
+      "part": "Interface endpoint of the collection",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "observability",
+      "module": "managed_grafana",
+      "part": "Workspace interfaces: 15 free addresses are needed at any time",
+      "addresses": {
+        "normal": 15,
+        "update": 15,
+        "recovery": 15,
+        "scale": 15
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html"
+    },
+    {
+      "tier": "private",
+      "root": "data-warehouse",
+      "module": "emr_serverless",
+      "part": "One address per worker",
+      "addresses": {
+        "normal": 8,
+        "update": 8,
+        "recovery": 8,
+        "scale": 8
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/vpc-access.html"
+    },
+    {
+      "tier": "private",
+      "root": "data-warehouse",
+      "module": "mwaa_environment",
+      "part": "Scheduler, web server and workers",
+      "addresses": {
+        "normal": 6,
+        "update": 8,
+        "recovery": 10,
+        "scale": 8
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "data-warehouse",
+      "module": "opensearch",
+      "part": "Data nodes per zone times three",
+      "addresses": {
+        "normal": 6,
+        "update": 6,
+        "recovery": 6,
+        "scale": 9
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/vpc.html"
+    },
+    {
+      "tier": "private",
+      "root": "data-warehouse",
+      "module": "opensearch_serverless_collection",
+      "part": "Interface endpoint of the collection",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "data-streaming",
+      "module": "msk_cluster",
+      "part": "Brokers",
+      "addresses": {
+        "normal": 2,
+        "update": 2,
+        "recovery": 2,
+        "scale": 2
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "data-streaming",
+      "module": "msk_connect",
+      "part": "Connector workers",
+      "addresses": {
+        "normal": 2,
+        "update": 3,
+        "recovery": 4,
+        "scale": 3
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "data-streaming",
+      "module": "flink_application",
+      "part": "Processing units",
+      "addresses": {
+        "normal": 2,
+        "update": 4,
+        "recovery": 4,
+        "scale": 4
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "private",
+      "root": "data-streaming",
+      "module": "firehose_stream",
+      "part": "Delivery stream interface",
+      "addresses": {
+        "normal": 1,
+        "update": 1,
+        "recovery": 1,
+        "scale": 1
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "database",
+      "root": "database",
+      "module": "postgres_cluster",
+      "part": "Instances per zone and one spare address",
+      "addresses": {
+        "normal": 2,
+        "update": 3,
+        "recovery": 3,
+        "scale": 3
+      },
+      "basis": "assumption",
+      "source": "Share of this design. No published number; read back before activation."
+    },
+    {
+      "tier": "warehouse",
+      "root": "data-warehouse",
+      "module": "redshift_serverless_warehouse",
+      "part": "Workgroup up to 128 processing units with enhanced VPC routing",
+      "addresses": {
+        "normal": 16,
+        "update": 28,
+        "recovery": 16,
+        "scale": 28
+      },
+      "basis": "documented",
+      "source": "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-usage-considerations.html"
+    }
+  ],
+  "outside": {
+    "api_gateway_rest": "The nested private_integration folder is an older draft that no PROD root calls. api_gateway_rest_private owns the VPC link.",
+    "database_access": "Subnet group and security groups only.",
+    "ec2_asg_service": "Closed draft of main. ec2_service_fleet replaces it.",
+    "network_firewall": "One endpoint per firewall subnet, counted in the baseline of the network root.",
+    "network_firewall_deployment": "One endpoint per firewall subnet, counted in the baseline of the network root.",
+    "rds_postgres": "Closed draft of main. postgres_cluster replaces it, and the root refuses both together.",
+    "redshift_serverless": "Closed draft of main. redshift_serverless_warehouse replaces it.",
+    "synthetics_canary": "Closed draft of main. service_canaries replaces it and runs without a VPC.",
+    "vpc": "Creates the subnets, endpoints and NAT gateways of the baseline.",
+    "vpc_database_tier": "Creates the subnets."
+  }
+}

@@ -31,8 +31,10 @@ markers are a safety net, not the boundary: the rule itself is in `AGENTS.md`.
 1. Copy the root's `local.auto.tfvars.example` to `local.auto.tfvars` (ignored by Git)
    and replace every value. It overrides the placeholders in `terraform.tfvars`.
    Never put a credential or secret value in any tfvars file.
-2. Sign in with your own AWS CLI profile for the DEV account, for example
-   `export AWS_PROFILE=<your-dev-profile>`. Unset any `AWS_ENDPOINT_URL*` variable.
+2. Sign in with your own AWS CLI profile for the DEV account and pass its short-lived credentials to this shell:
+   `eval "$(aws configure export-credentials --profile <your-dev-profile> --format env)"`. The Terraform calls refuse
+   `AWS_PROFILE`, so unset it, and unset any `AWS_ENDPOINT_URL*` variable. A proxy has the form `http://host:port`, without
+   a name or password.
 3. Run the preflight, then the wrapper:
 
 ```bash

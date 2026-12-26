@@ -35,6 +35,21 @@
         "TransportFence.test_origin_and_closed_entry"
       ]
     },
+    "cicd/contracts/test_account_owners.py": {
+      "sha256": "19c8d16d23d370a1461f61e40c9dc312f5f13f5f10703924088e61c0b1476a2c",
+      "tests": [
+        "AccountOwnerTests.test_a_second_writer_is_noticed",
+        "AccountOwnerTests.test_one_root_writes_each_setting"
+      ]
+    },
+    "cicd/contracts/test_address_budget.py": {
+      "sha256": "badbd42e5853598eeb7071a23916a0b510441bc47e10934618d76be5c687d966",
+      "tests": [
+        "AddressBudgetTests.test_a_table_that_does_not_fit_is_refused",
+        "AddressBudgetTests.test_all_shares_fit_the_network_plan",
+        "AddressBudgetTests.test_the_node_pool_counts_its_smallest_instance"
+      ]
+    },
     "cicd/contracts/test_app_connections.py": {
       "sha256": "a62aa129d462a8e9e4cdc7b6a3e9151db0a26a046c7d2d2a1b368336968391d4",
       "tests": [
@@ -42,6 +57,28 @@
         "ConnectionTests.test_committed_manifests",
         "ConnectionTests.test_contract_is_separate_and_closed",
         "ConnectionTests.test_wider_connections_are_found"
+      ]
+    },
+    "cicd/contracts/test_artifacts.py": {
+      "sha256": "81e4fe547fc0b3f16b23648026bb954cf8e93f38cbefaba3f75a15b1c7490131",
+      "tests": [
+        "ArtifactTests.test_a_gap_in_the_list_is_named",
+        "ArtifactTests.test_a_synthetic_record_never_supports_a_release",
+        "ArtifactTests.test_an_open_dependency_or_a_missing_index_stops_the_build",
+        "ArtifactTests.test_committed_list_is_complete",
+        "ArtifactTests.test_provenance_binds_artifact_inputs_and_source",
+        "ArtifactTests.test_release_index_lists_only_approved_images",
+        "ArtifactTests.test_the_same_source_gives_the_same_bytes"
+      ]
+    },
+    "cicd/contracts/test_change_class.py": {
+      "sha256": "d74b324be5dd9c4a0e1cccc40dce6d2470585c0877363bae3261f892711d58d6",
+      "tests": [
+        "ChangeClassTests.test_each_level",
+        "ChangeClassTests.test_evidence_grows_but_is_never_edited_and_a_removal_is_a_change_of_scope",
+        "ChangeClassTests.test_lower_evidence_never_replaces_what_the_class_needs",
+        "ChangeClassTests.test_no_change_has_no_class",
+        "ChangeClassTests.test_the_highest_path_decides"
       ]
     },
     "cicd/contracts/test_cluster_profile.py": {
@@ -76,6 +113,16 @@
         "SourceTests.test_workflow_role_uses_the_key_of_its_environment"
       ]
     },
+    "cicd/contracts/test_encryption.py": {
+      "sha256": "6a2d37238ac17ad2cdcea95d0615aed3ef4c1733f70818566cc3afc99e16fc6f",
+      "tests": [
+        "EncryptionTests.test_committed_source_agrees_with_the_table",
+        "EncryptionTests.test_every_storage_resource_names_its_key",
+        "EncryptionTests.test_legacy_repositories_never_get_a_key",
+        "EncryptionTests.test_plan_keeps_keys_and_stored_data",
+        "EncryptionTests.test_table_is_typed"
+      ]
+    },
     "cicd/contracts/test_event_routes.py": {
       "sha256": "940f263bd12cb55432b8853497a7c6db8fdd8746d995fbe8523283e14dbf9f03",
       "tests": [
@@ -94,6 +141,17 @@
         "ExclusionTests.test_an_allowed_place_does_not_open_the_rest",
         "ExclusionTests.test_every_rule_finds_its_service",
         "ExclusionTests.test_repository"
+      ]
+    },
+    "cicd/contracts/test_history_scan.py": {
+      "sha256": "071a0eee3c779b7b71752aab0b75ee946b02945687603238c8aae0715a35453d",
+      "tests": [
+        "HistoryScanTests.test_a_gap_is_never_clean",
+        "HistoryScanTests.test_a_missing_kind_of_ref_is_a_gap",
+        "HistoryScanTests.test_a_removed_value_and_a_commit_message_are_found",
+        "HistoryScanTests.test_each_kind_is_found_and_never_printed",
+        "HistoryScanTests.test_references_and_dummies_stay_quiet",
+        "HistoryScanTests.test_the_report_names_its_scope"
       ]
     },
     "cicd/contracts/test_iam_boundary.py": {
@@ -117,6 +175,19 @@
         "ReaderTests.test_unknown_syntax_is_refused"
       ]
     },
+    "cicd/contracts/test_image_generations.py": {
+      "sha256": "5127c3793db82c0cafb7fc4bb7059501af7fc9a7aa7f79a78a0e082fe6a3d365",
+      "tests": [
+        "GenerationTests.test_a_publisher_key_is_recorded_before_an_approval",
+        "GenerationTests.test_a_skipped_log_needs_a_decision",
+        "GenerationTests.test_another_digest_or_too_many_images_are_refused",
+        "GenerationTests.test_approval_needs_index_policy_and_signature",
+        "GenerationTests.test_committed_table_agrees_with_locks_and_policy",
+        "GenerationTests.test_locks_stay_apart",
+        "GenerationTests.test_only_a_reviewed_earlier_generation_stays",
+        "GenerationTests.test_the_workflow_candidate_compares_the_key_first"
+      ]
+    },
     "cicd/contracts/test_managed_agents.py": {
       "sha256": "baf747bc8642da34e26aa3e69843616f8a2114c17e6989a5fd99d23d59a01121",
       "tests": [
@@ -137,12 +208,75 @@
         "NetworkFlowTests.test_open_rules_need_the_inspected_path"
       ]
     },
+    "cicd/contracts/test_operator_boundaries.py": {
+      "sha256": "d5acbd65609aa077bee8698a908c6cf596be34a2087253dd1b030822941efa11",
+      "tests": [
+        "OperatorBoundaryTests.test_a_proxy_is_checked_on_its_own",
+        "OperatorBoundaryTests.test_a_weaker_plan_is_refused_before_the_approval",
+        "OperatorBoundaryTests.test_every_bucket_read_names_the_expected_owner",
+        "OperatorBoundaryTests.test_state_never_moves_into_a_foreign_bucket",
+        "OperatorBoundaryTests.test_terraform_ignores_endpoints_of_the_shared_configuration",
+        "OperatorBoundaryTests.test_the_offline_console_has_no_way_out"
+      ]
+    },
+    "cicd/contracts/test_packer_offline.py": {
+      "sha256": "118e462fc57e997039cc0f73b602f50eff410a9e737bc6047d86a88d6aa06b28",
+      "tests": [
+        "PackerOfflineTests.test_build_and_full_validation_are_never_the_offline_check",
+        "PackerOfflineTests.test_credentials_real_values_and_other_files_are_refused",
+        "PackerOfflineTests.test_only_the_syntax_check_starts"
+      ]
+    },
+    "cicd/contracts/test_profile_rules.py": {
+      "sha256": "238c7cb43a2553bcc1cd5aa304c9be79a2334f25abca94d5f068b1389db88fcb",
+      "tests": [
+        "ProfileRuleTests.test_a_populated_database_keeps_its_engine",
+        "ProfileRuleTests.test_account_form_and_quotas_block_until_confirmed",
+        "ProfileRuleTests.test_an_approval_opens_only_its_own_rule",
+        "ProfileRuleTests.test_each_rule_refuses_its_own_violation",
+        "ProfileRuleTests.test_effective_flags_keep_the_wish_and_turn_the_rest_off",
+        "ProfileRuleTests.test_only_account_features_may_exist_before",
+        "ProfileRuleTests.test_reviewed_profiles_fail_no_rule_and_name_what_is_open",
+        "ProfileRuleTests.test_strict_is_never_weaker_than_baseline"
+      ]
+    },
+    "cicd/contracts/test_release_exceptions.py": {
+      "sha256": "0ecfb5bcc4569d1956d936e45d9dc8ed556ea6915e9dff2f2fa6e270d622e1f4",
+      "tests": [
+        "ReleaseExceptionTests.test_an_entry_stands_once",
+        "ReleaseExceptionTests.test_committed_table_is_valid",
+        "ReleaseExceptionTests.test_one_reviewed_entry_reaches_only_its_digest",
+        "ReleaseExceptionTests.test_release_and_runtime_exceptions_never_meet",
+        "ReleaseExceptionTests.test_what_is_never_excepted"
+      ]
+    },
+    "cicd/contracts/test_reuse.py": {
+      "sha256": "e60560e897c517dc7774a4c0056a356411273428d70acf0a8205835a29f130d1",
+      "tests": [
+        "ReuseTests.test_comments_docstrings_and_tests_may_name_an_example",
+        "ReuseTests.test_committed_source_agrees",
+        "ReuseTests.test_each_kind_of_fixed_value_is_named",
+        "ReuseTests.test_names_from_inputs_are_free",
+        "ReuseTests.test_the_list_only_shrinks"
+      ]
+    },
     "cicd/contracts/test_role_boundaries.py": {
       "sha256": "33d22cdd41e8e3d79a6cffc5580f3222677c0234b2866790055e64bc33ce21c4",
       "tests": [
         "RoleBoundaryTests.test_a_missing_boundary_is_found",
         "RoleBoundaryTests.test_every_prod_call_passes_the_boundary",
         "RoleBoundaryTests.test_every_role_is_bounded_or_listed"
+      ]
+    },
+    "cicd/contracts/test_root_plan.py": {
+      "sha256": "62169fb4de0dfc7eee4f33bf6cc5a44e87de49d0ad2609f43b07636ed6b5ff0f",
+      "tests": [
+        "RootPlanTests.test_a_cycle_is_refused",
+        "RootPlanTests.test_a_wrong_order_is_named",
+        "RootPlanTests.test_every_phase_stands_after_what_it_needs",
+        "RootPlanTests.test_roots_that_wait_for_each_other_use_the_phase_order",
+        "RootPlanTests.test_the_operator_scripts_agree_with_the_catalog",
+        "RootPlanTests.test_unknown_roots_and_wrong_state_are_refused"
       ]
     },
     "cicd/contracts/test_security_events.py": {
@@ -155,6 +289,14 @@
         "SecurityEventTests.test_selected_and_ignored_events"
       ]
     },
+    "cicd/contracts/test_signatures.py": {
+      "sha256": "c4e3831a20290670ff18eb129acc4fc2b0003ebce698589febcae6c45a7ba99b",
+      "tests": [
+        "SignatureTests.test_a_test_identity_never_signs_a_release",
+        "SignatureTests.test_every_other_fact_is_refused",
+        "SignatureTests.test_the_right_digest_key_and_signer_pass"
+      ]
+    },
     "cicd/contracts/test_source_prevention.py": {
       "sha256": "4cebf93eca2fc5769015614d673c753d40fbd83d4d082c94d071a522c63b3f80",
       "tests": [
@@ -163,6 +305,16 @@
         "SourcePreventionTests.test_long_term_credentials_and_secret_values",
         "SourcePreventionTests.test_metadata_service_on_every_creation_path",
         "SourcePreventionTests.test_public_entrances"
+      ]
+    },
+    "cicd/contracts/test_supply_inventory.py": {
+      "sha256": "333df2dc339e15db6badc34dc4fb5abb5d6e980cd01fee8cb158a9a0d85c27c3",
+      "tests": [
+        "SupplyInventoryTests.test_a_complete_archive_is_accepted_and_any_other_refused",
+        "SupplyInventoryTests.test_a_lock_that_leaves_the_record_is_refused",
+        "SupplyInventoryTests.test_an_unnamed_program_is_refused",
+        "SupplyInventoryTests.test_no_locked_add_on_passes_without_its_archive",
+        "SupplyInventoryTests.test_the_repository_is_consistent"
       ]
     },
     "cicd/promotion/test_promote.py": {
@@ -347,10 +499,25 @@
       ]
     },
     "infra/modules/account_security_defaults/tests/account_security_defaults_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "4df9e9e03bf7b1265fa966adab60834381d2de9a5c804a4cb834410e35850673",
       "tests": [
         "foreign_key_is_refused",
         "nothing_is_public_or_unencrypted_by_default"
+      ]
+    },
+    "infra/modules/address_plan/tests/address_plan_mock.tftest.hcl": {
+      "second_scope": true,
+      "sha256": "b22293bca3f0beb7f1c053b33a728fb755b9310222b2cd0049387c8b3b1779c8",
+      "tests": [
+        "a_larger_node_group_is_refused",
+        "a_plan_of_another_account_is_refused",
+        "a_smaller_plan_than_all_shares_is_refused",
+        "a_subnet_of_another_tier_is_refused",
+        "a_subnet_without_a_budget_is_refused",
+        "an_unassessed_subnet_is_refused",
+        "nodes_need_fixed_address_targets",
+        "the_reviewed_sizes_fit_their_share"
       ]
     },
     "infra/modules/amp_ingest_identity/tests/amp_ingest_identity_mock.tftest.hcl": {
@@ -362,6 +529,7 @@
       ]
     },
     "infra/modules/amp_query_identity/tests/redshift_source_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "b00cd3194f01cc084d779eb3406197c336cec9f66ed123eca3b0567d0756c798",
       "tests": [
         "nothing_without_a_source",
@@ -370,6 +538,7 @@
       ]
     },
     "infra/modules/api_edge_distribution/tests/api_edge_distribution_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "596a2e9ac54dab548ea281adac4ed612b6dae1e3dbb7552d5af2b4336cd0d9fe",
       "tests": [
         "execute_api_origin_is_refused",
@@ -388,6 +557,7 @@
       ]
     },
     "infra/modules/application_messaging/tests/application_messaging_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "7714f4190a1beeace18c6b3523ddca2109f13bbcf60f2321f2eb7fa84df51be9",
       "tests": [
         "every_queue_has_its_dead_letters",
@@ -396,6 +566,7 @@
       ]
     },
     "infra/modules/approved_operations/tests/approved_operations_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "0fed7f3864d05a8f0743a8a82717777cf16265a6aa6fd5d99e2d4a9b62e8e1b3",
       "tests": [
         "decision_needs_its_id",
@@ -418,6 +589,7 @@
       ]
     },
     "infra/modules/audit_log_delivery/tests/audit_log_delivery_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "26dcfe38a03c0312ae787deeda7c5594d2724f0c3508dd5941f3403f51d48b64",
       "tests": [
         "only_this_trail_writes_only_its_streams",
@@ -425,6 +597,7 @@
       ]
     },
     "infra/modules/backup_isolation/tests/backup_isolation_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "5762e12fe4a45150e940207dd8e48adc99c5754c38b3b9f9659e0bf375da5238",
       "tests": [
         "reversible_lock_and_isolated_copy",
@@ -446,6 +619,7 @@
       ]
     },
     "infra/modules/capacity_schedule/tests/capacity_schedule_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "14f78b1d4867d2fcdfbfd53893bae9385b9eb0a281cbc77a57903925c193151d",
       "tests": [
         "foreign_group_is_refused",
@@ -467,6 +641,7 @@
       ]
     },
     "infra/modules/certificate_rotation/tests/certificate_rotation_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "502c983d5eae5a5738cf87e0f99cc78cac89b322c1e8c3c0c770c28d6a8beab8",
       "tests": [
         "issuing_switching_and_deleting_are_separate",
@@ -476,6 +651,7 @@
       ]
     },
     "infra/modules/cloudtrail_data_events/tests/cloudtrail_data_events_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "35fb0efbdf14f7654b915590e95fd152ed05ec67699037f2c8840337981f4217",
       "tests": [
         "audit_bucket_loop_is_refused",
@@ -498,6 +674,7 @@
       ]
     },
     "infra/modules/cluster_access_entries/tests/cluster_access_entries_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "b9f535e628de42f478c3e5328cf8076f925b87ae1f40995aa6a4bb70ef771a1a",
       "tests": [
         "argocd_role_is_refused",
@@ -506,6 +683,7 @@
       ]
     },
     "infra/modules/cluster_alert_route/tests/cluster_alert_route_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "2bf53978c31d075a2d7dcdd97e616bdd12e90f736193fd60b71f77abe799ed9b",
       "tests": [
         "alerts_keep_names_and_labels_only",
@@ -525,6 +703,7 @@
       ]
     },
     "infra/modules/dashboard_sign_in/tests/dashboard_sign_in_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "10c270efd935f58d3b3774a233c190c17d60c181fb63dc970cbff2f150a6b401",
       "tests": [
         "address_with_a_path_is_refused",
@@ -578,6 +757,7 @@
       ]
     },
     "infra/modules/dns_firewall_policy/tests/dns_firewall_policy_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "577339b0ae45e8e9c8a8ccc7f90f72d279aa29e5eb53242dac08dde48471be3c",
       "tests": [
         "alert_only_is_refused_in_prod",
@@ -733,6 +913,7 @@
       ]
     },
     "infra/modules/guardduty_protection_plans/tests/guardduty_protection_plans_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "9583777503fa26cc03cab89854a2b67151ebc4e430e12ac6a303fa7160608f3a",
       "tests": [
         "administrator_covers_new_accounts",
@@ -742,6 +923,7 @@
       ]
     },
     "infra/modules/host_patching/tests/host_patching_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "880e337c5ff025fecab244bbf1d22d07425ce9208ce6850134d76e44ab960ec1",
       "tests": [
         "cluster_node_is_refused",
@@ -799,6 +981,7 @@
       ]
     },
     "infra/modules/kms_domain_keys/tests/kms_domain_keys_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "d2250b7450221765c1502a423ff76b540d6be0498cd7582c4e81247fee4dd70d",
       "tests": [
         "administrator_as_user_is_refused",
@@ -813,6 +996,7 @@
       ]
     },
     "infra/modules/lake_access/tests/lake_access_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "99cd998d1b74db42f21857028b1a98acf90e00dfef004c36bbbd2ce6e7e646cc",
       "tests": [
         "allowed_principals_group_is_no_administrator",
@@ -822,6 +1006,7 @@
       ]
     },
     "infra/modules/log_archive_delivery/tests/log_archive_delivery_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "e8b705e99bf5a3580b728dab4b0fcb5674e8b6d87a39d0922cabfb5e38acd78c",
       "tests": [
         "enabled_groups_send",
@@ -855,6 +1040,7 @@
       ]
     },
     "infra/modules/metrics_workspace/tests/metrics_workspace_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "16578e096c6f5f5ddbfc8c5bcd31753b43ed3bb51bfe4722fa086845b71e11e7",
       "tests": [
         "encrypted_store_without_a_trace_role",
@@ -892,7 +1078,21 @@
         "connector_uses_iam_tls_and_worker_logs"
       ]
     },
+    "infra/modules/mwaa_environment/tests/gated/mwaa_environment_prepared.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/mwaa_environment/main.tf.json"
+        }
+      ],
+      "sha256": "8ae729b6b7489b01807df16f5711e5c2994f4db961b030fede4e981b862a6d3e",
+      "tests": [
+        "a_confirmed_delivery_gives_a_private_environment",
+        "an_unconfirmed_receipt_stops_the_plan"
+      ]
+    },
     "infra/modules/network_firewall_deployment/tests/network_firewall_deployment_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "70ff26371936da268f46c9ec69b414d11ae79525cce99d02ca6318a6ccacafcd",
       "tests": [
         "firewall_with_both_logs",
@@ -966,6 +1166,7 @@
       ]
     },
     "infra/modules/operations_alarms/tests/operations_alarms_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "de3de38357590cbbda559713904fec957916e845b979c547149e4e9a8ec38761",
       "tests": [
         "a_log_that_stops_is_an_alarm",
@@ -997,6 +1198,7 @@
       ]
     },
     "infra/modules/org_security_guardrails/tests/org_security_guardrails_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "686864248942fcf213202768d3bc271a964fd512c35ba900f410dcfc249d01ef",
       "tests": [
         "detection_cannot_be_stopped",
@@ -1027,6 +1229,7 @@
       ]
     },
     "infra/modules/postgres_cluster/tests/postgres_cluster_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "39b49aa70900b30f3e056822de71c2e5810e9fff6bd38d565cb1f8db22a4147d",
       "tests": [
         "aws_backup_can_own_the_window",
@@ -1051,6 +1254,7 @@
       ]
     },
     "infra/modules/protected_functions/tests/protected_functions_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "35cb1a27f7911bfc8fac7ed2bf7d771bca7b57e2c6060915ee5d4f91a1ebca4b",
       "tests": [
         "a_complete_service_is_refused",
@@ -1059,6 +1263,7 @@
       ]
     },
     "infra/modules/purpose_certificate_authorities/tests/purpose_certificate_authorities_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "88713ee41a05ce339a3b03940c8f497c4febd896bd6e08ce60e7d6112c3cfc22",
       "tests": [
         "one_authority_per_section",
@@ -1121,6 +1326,7 @@
       ]
     },
     "infra/modules/security_event_rules/tests/security_event_rules_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "115bfac4cc54cf9b42be6a793622a6c47935344339e9f68a45716ec2ab8f2fb8",
       "tests": [
         "global_signals_come_home",
@@ -1131,6 +1337,7 @@
       ]
     },
     "infra/modules/security_lake_collection/tests/security_lake_collection_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "7e8b4bb9534fb1477197e84e8246abb4acd2d7e73ec00adb3a3506bbf9d8f064",
       "tests": [
         "audit_source_needs_the_organization_trail",
@@ -1142,6 +1349,7 @@
       ]
     },
     "infra/modules/security_log_signals/tests/security_log_signals_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "003dcccf4ec7c7125d6d29438952cbe5689693f425172f088a3e89a86c4edd66",
       "tests": [
         "every_signal_has_an_alarm",
@@ -1150,6 +1358,7 @@
       ]
     },
     "infra/modules/service_canaries/tests/service_canaries_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "da0f74380784b377c3e9efe8990d20996bee2d58b0e6b679dac673e67f74f02b",
       "tests": [
         "address_with_a_query_is_refused",
@@ -1307,6 +1516,7 @@
       ]
     },
     "infra/modules/threat_response/tests/threat_response_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "644b873a0a3759f0b967d6f9d32c8db5cbc8e30559c668f5ff5246e168fb6acd",
       "tests": [
         "an_operation_does_not_outlive_its_approval",
@@ -1339,6 +1549,7 @@
       ]
     },
     "infra/modules/vpc_traffic_logs/tests/vpc_traffic_logs_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "13cea8b72e5aa285715a23f9511a2bae3d98f0a61e955c4992ee9f514b072459",
       "tests": [
         "both_sources_recorded",
@@ -1347,6 +1558,7 @@
       ]
     },
     "infra/modules/waf_protection/tests/waf_protection_mock.tftest.hcl": {
+      "second_scope": true,
       "sha256": "67ffbaff582a7f7507e9ef98d296abaaec503d442b010a60625295616547d0f5",
       "tests": [
         "api_entrance",
@@ -1569,6 +1781,20 @@
         "old_readback_is_refused",
         "uninitialized_reference_is_refused",
         "zero_or_foreign_certificate_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/api/tests/gated/private_integration.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.rest_private_integration == null",
+          "path": "infra/services/prod/ca-central-1/api/preimpl-rest-private-integration.tf"
+        }
+      ],
+      "sha256": "0ab269fd801ea656514280884fd5f23d253ae14f34a8e261aeae90f12a285fe9",
+      "tests": [
+        "another_certificate_than_the_ready_one_is_refused",
+        "every_route_has_its_scope_and_the_private_path",
+        "zones_that_differ_from_the_network_are_refused"
       ]
     },
     "infra/services/prod/ca-central-1/api/tests/prod_bindings.tftest.hcl": {
@@ -1835,6 +2061,18 @@
       "tests": [
         "canonical_local_draft_scope",
         "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/database/tests/gated/address_plan.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.postgres_design == null",
+          "path": "infra/services/prod/ca-central-1/database/postgres-cluster.tf"
+        }
+      ],
+      "sha256": "f68018b117a59467aab5d27e951947bd7f8bd07b110913e31b475c2c8d7dcb7d",
+      "tests": [
+        "the_database_fits_its_share"
       ]
     },
     "infra/services/prod/ca-central-1/database/tests/gated/database_access.tftest.hcl": {
@@ -2428,6 +2666,19 @@
         "delivery_without_its_selection_is_refused"
       ]
     },
+    "infra/services/prod/ca-central-1/platform-addons/tests/gated/node_pools.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.zonal_node_groups == null",
+          "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-eks-addons.tf"
+        }
+      ],
+      "sha256": "2dce90acece73abaed7346c699d16f67feb5e7a978829c480c94c521199c6260",
+      "tests": [
+        "a_pool_per_zone_fits_the_share",
+        "a_pool_with_another_role_is_refused"
+      ]
+    },
     "infra/services/prod/ca-central-1/platform-addons/tests/gated/vault_unseal.tftest.hcl": {
       "gates": [
         {
@@ -2458,6 +2709,13 @@
       "tests": [
         "canonical_local_draft_scope",
         "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform/tests/address_plan.tftest.hcl": {
+      "sha256": "35b3234200632dfc19d491c6eaf7652154b80dfc8ff24d88b492b7410e6769d2",
+      "tests": [
+        "the_budget_needs_the_address_targets",
+        "the_node_group_fits_its_share"
       ]
     },
     "infra/services/prod/ca-central-1/platform/tests/cluster_settings.tftest.hcl": {
@@ -2555,6 +2813,27 @@
         "way_to_the_image_layers_is_needed"
       ]
     },
+    "infra/services/prod/ca-central-1/registry/tests/gated/application_delivery.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "length(var.new_purposes) == 0",
+          "path": "infra/services/prod/ca-central-1/registry/purpose_candidates.tf"
+        },
+        {
+          "condition": "var.registry_key_ref == null",
+          "path": "infra/services/prod/ca-central-1/registry/purpose_candidates.tf"
+        },
+        {
+          "condition": "var.delivery == null",
+          "path": "infra/services/prod/ca-central-1/registry/delivery.tf"
+        }
+      ],
+      "sha256": "8a7d91853d4a830f8378c5dc8d7f621b5adc6e4abbdea469f5b8c2cfb5e98cdc",
+      "tests": [
+        "a_mirrored_image_is_no_application",
+        "the_application_has_its_own_repository_and_delivery"
+      ]
+    },
     "infra/services/prod/ca-central-1/registry/tests/gated/artifactory_delivery.tftest.hcl": {
       "gates": [
         {
@@ -2566,6 +2845,23 @@
       "tests": [
         "another_repository_of_the_vendor_is_refused",
         "the_deploy_role_reads_one_token"
+      ]
+    },
+    "infra/services/prod/ca-central-1/registry/tests/gated/new_repositories.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "length(var.new_purposes) == 0",
+          "path": "infra/services/prod/ca-central-1/registry/purpose_candidates.tf"
+        },
+        {
+          "condition": "var.registry_key_ref == null",
+          "path": "infra/services/prod/ca-central-1/registry/purpose_candidates.tf"
+        }
+      ],
+      "sha256": "e7dce78be703351e7c4ae7522b86f9e485169adc5988f6908a4d13e42b6de49e",
+      "tests": [
+        "a_legacy_image_is_never_a_new_one",
+        "new_images_have_their_own_repositories_and_key"
       ]
     },
     "infra/services/prod/ca-central-1/registry/tests/registry.tftest.hcl": {
@@ -2876,6 +3172,16 @@
         "EnvironmentLock.test_templates"
       ]
     },
+    "kubernetes/tests/test_addon_images.py": {
+      "sha256": "7367b602fdf778b6b481f2e31216cb4d17642bf11cf3f43e26231d965d954847",
+      "tests": [
+        "AddonImageTests.test_a_runtime_image_cannot_be_left_out",
+        "AddonImageTests.test_an_approved_image_is_rendered_by_digest",
+        "AddonImageTests.test_an_image_of_the_other_lock_is_refused",
+        "AddonImageTests.test_an_unapproved_image_is_never_rendered",
+        "AddonImageTests.test_each_lock_holds_its_own_images"
+      ]
+    },
     "kubernetes/tests/test_credential_delivery.py": {
       "sha256": "f449bc9f22905767ace4c0e2bd0e6d86d2799fa58e54b9783f94fb015b1f5699",
       "tests": [
@@ -3177,6 +3483,23 @@
         "ArchiveTests.test_records_one_after_the_other_keep_their_origin"
       ]
     },
+    "scripts/ci/test_b_close_partials.py": {
+      "sha256": "83c2359ef003bc0d3c19c4f69671b77136d7a5ee363fe02ca2d4891ee1816db8",
+      "tests": [
+        "PartialWitnesses.test_CI02_AUD84_e1_e2_cannot_narrow_independent_scope",
+        "PartialWitnesses.test_OP04_OP07_AUD19_AUD36_reject_loop_spoof_and_tampering",
+        "PartialWitnesses.test_OP04_OP07_AUD19_AUD36_relay_bound_and_dlq_readonly"
+      ]
+    },
+    "scripts/ci/test_ci_record.py": {
+      "sha256": "d105dcb0ad561a5a7fa73c4991bba628e45b17fec1c6d8d645178367b6d7cb7b",
+      "tests": [
+        "RecordTests.test_a_complete_full_run_is_read_back",
+        "RecordTests.test_an_open_aggregate_gives_no_record",
+        "RecordTests.test_every_other_fact_is_refused",
+        "RecordTests.test_impact_mode_gives_a_context_and_no_full_evidence"
+      ]
+    },
     "scripts/ci/test_dev_inventory.py": {
       "sha256": "1c57704482ed9cc336edb6f5f3678564175341ef7d81efe4c780944d3ba12a1a",
       "tests": [
@@ -3186,10 +3509,18 @@
         "DevInventoryTests.test_the_source_declares_exactly_the_listed_resources"
       ]
     },
+    "scripts/ci/test_draft_queue_readback.py": {
+      "sha256": "c20c78e83e30bdb202e097bf0829a44c18de54dbdbbfe10a77c38dd3625007c0",
+      "tests": [
+        "QueueReadback.test_CI_04_CI_05_AUD63_G2_002_preserve_three_and_explain_101st",
+        "QueueReadback.test_CI_04_CI_05_AUD63_G2_002_refuse_unproven_retention"
+      ]
+    },
     "scripts/ci/test_prod_source_tests.py": {
-      "sha256": "91c8e8eba69183042a7ba5fba4feb2555b5bff04133dfb034d5ff56e0d31b681",
+      "sha256": "468af9aeef10354b9a0e38ea2c574517148d082e6ac44515212fc1e5279794ff",
       "tests": [
         "RegisterTests.test_a_root_may_have_several_gates_of_its_own",
+        "RegisterTests.test_a_second_scope_changes_only_project_and_account",
         "RegisterTests.test_accepts_only_offline_plan_fixtures",
         "RegisterTests.test_closed_gate_must_refuse",
         "RegisterTests.test_every_prod_root_needs_a_fixture",
@@ -3211,6 +3542,15 @@
         "RegisteredInputTests.test_private_root_holds_the_pinned_bytes_only",
         "RegisteredInputTests.test_the_catalogue_may_grow_but_keeps_both_network_schemas",
         "RegisteredInputTests.test_the_frozen_conditions_judge_the_present_files"
+      ]
+    },
+    "scripts/ci/test_repository_rules.py": {
+      "sha256": "b5c9683d1bd9e46bbd197f52b7ace3be3a5ca3aadb7e13b06c2ba926b3e7f7d7",
+      "tests": [
+        "QueueRuleTests.test_a_waiting_run_is_kept",
+        "QueueRuleTests.test_the_groups_stay_so_runs_do_not_multiply",
+        "WriterRuleTests.test_every_registered_test_and_catalog_has_a_writer",
+        "WriterRuleTests.test_exactly_one_writer_or_a_refusal"
       ]
     }
   }

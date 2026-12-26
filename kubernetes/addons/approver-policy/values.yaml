@@ -10,7 +10,7 @@ app:
   approveSignerNames:
     - "awspcaclusterissuers.awspca.cert-manager.io/*"
 # Images (pass 10): private ECR mirror pinned by the upstream index digest in
-# kubernetes/addon-images.lock.json (its entries need a separate approval). The
+# kubernetes/addon-images.lock.json (approval: kubernetes/image-generations.json). The
 # ${image_repository:<purpose>} / ${image_digest:<purpose>} placeholders are filled by
 # kubernetes/tools/addon_values.py from the lock; it fails closed while the entry is
 # missing. Render with helm template --no-hooks (addon_values.HELM_FLAGS).

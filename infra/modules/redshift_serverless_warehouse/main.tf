@@ -221,6 +221,9 @@ resource "aws_redshiftserverless_namespace" "this" {
     Name    = local.namespace_name
     service = "redshift"
   })
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_redshiftserverless_workgroup" "this" {

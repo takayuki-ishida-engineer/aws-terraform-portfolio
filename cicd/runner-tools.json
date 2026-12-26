@@ -1,0 +1,17 @@
+{
+  "schema": "runner-tools-v1",
+  "runner": "ubuntu-24.04",
+  "about": "Programs that the workflow candidates take from the image of the GitHub-hosted runner. GitHub updates this image, so their versions are not fixed. They may prepare, compare and transport. The build, signature, scan and mirror tools are never taken from here: they run from a digest in cicd/tool-images.lock.json. Every run records the versions. A tool that is in neither list is refused.",
+  "tools": {
+    "aws": "Exchanges the GitHub identity for a session and calls the release interfaces. Its answers are compared with the expected account.",
+    "bash": "Runs the step.",
+    "curl": "HTTPS with certificate check. Every downloaded file is compared with a recorded digest.",
+    "docker": "Starts the pinned tool images by digest and builds the image. The base image is pinned by digest.",
+    "git": "Reads the checked-out commit.",
+    "jq": "Reads JSON of the locks.",
+    "openssl": "Signs the short-lived GitHub App token request.",
+    "python3": "Runs the contracts of this repository with the standard library.",
+    "sha256sum": "Compares digests.",
+    "tar": "Packs the build context."
+  }
+}

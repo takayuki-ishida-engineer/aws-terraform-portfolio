@@ -8,7 +8,7 @@
     {"name": "Cluster Autoscaler", "instead": "Karpenter", "text": "cluster-autoscaler"},
     {"name": "Application Signals rights", "instead": "Datadog or OpenTelemetry", "text": "application-signals:|\"aws_applicationsignals_"},
     {"name": "CloudWatch dashboards", "instead": "Grafana", "text": "\"aws_cloudwatch_dashboard\""},
-    {"name": "Amazon Managed Grafana", "instead": "Grafana in the cluster", "text": "\"aws_grafana_", "allowed": {"infra/modules/managed_grafana/": "Module of an older selection. PROD selects self_managed_grafana, and its root input stays null."}},
+    {"name": "Amazon Managed Grafana", "instead": "Grafana in the cluster", "text": "\"aws_grafana_", "allowed": {"infra/catalog/encryption.json": "The table covers the data types of the older module as well.", "infra/modules/managed_grafana/": "Module of an older selection. PROD selects self_managed_grafana, and its root input stays null."}},
     {"name": "X-Ray SDK and daemon", "instead": "OpenTelemetry SDK, ADOT", "text": "aws-xray-sdk|aws_xray_sdk|xray-daemon"},
     {"name": "DevOps Guru and Bedrock", "instead": "Anomaly detection, investigations", "text": "\"aws_devopsguru_|\"aws_bedrock|\"bedrock:"},
     {"name": "Redshift provisioned, MSK Serverless", "instead": "Redshift Serverless, MSK", "text": "\"aws_redshift_cluster\"|\"aws_msk_serverless_cluster\""},

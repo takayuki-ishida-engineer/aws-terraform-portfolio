@@ -9,14 +9,15 @@ substitutes the image placeholders in kubernetes/addons/<addon>/values.yaml:
   ${image_ref:<purpose>}         <repository>@<digest>
   ${image_tag_digest:<purpose>}  <upstream tag>@<digest> (charts without a digest key)
 
-It fails closed while there is no add-on lock (its entries need a separate approval), when
-a placeholder names a purpose the lock does not hold, when an add-on is unknown, or when any
+It fails closed when a placeholder names a purpose the lock does not hold, when
+kubernetes/image-generations.json does not approve the image, when an add-on is unknown, or when any
 ${image_...} placeholder would remain. Add-ons render with HELM_FLAGS (--no-hooks): the
 pinned charts' only hooks are cert-manager startupapicheck (disabled) and the
 policy-controller leases-cleanup Job, whose image is an unpinned cgr.dev tag.
 Nothing here installs, pushes or contacts a registry.
 """
 import argparse
+import json
 import re
 import sys
 
@@ -47,8 +48,15 @@ def references(environment, project, account_id, lock=None, read=None):
     return refs
 
 
-def fill(addon, environment, project, account_id, lock=None, read=None, text=None):
+def approved():
+    """Digest per approved image. The generation in use decides, so an earlier digest is never rendered."""
+    table = json.loads((ROOT / 'kubernetes/image-generations.json').read_text(encoding='utf-8'))['images']
+    return {purpose: row['active'] for purpose, row in table.items() if row['approved']}
+
+
+def fill(addon, environment, project, account_id, lock=None, read=None, text=None, approvals=None):
     need(addon in ADDONS, 'unknown add-on: ' + str(addon))
+    approvals = approved() if approvals is None else approvals
     text = (ROOT / 'kubernetes/addons' / addon / 'values.yaml').read_text() if text is None else text
     refs = references(environment, project, account_id, lock, read)
     used = set()
@@ -57,6 +65,7 @@ def fill(addon, environment, project, account_id, lock=None, read=None, text=Non
         kind, purpose = match.group(1), match.group(2)
         need(purpose in ADDONS[addon], 'placeholder purpose not owned by ' + addon + ': ' + purpose)
         need(purpose in refs, 'image lock has no entry for ' + purpose + ' (its registration needs a separate approval)')
+        need(approvals.get(purpose) == refs[purpose]['digest'], 'image is not approved: ' + purpose)
         used.add(purpose)
         return refs[purpose][kind]
 
@@ -76,7 +85,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
     lock = None
     if args.lock:
-        import json
         lock = json.loads(open(args.lock).read())
     sys.stdout.write(fill(args.addon, args.environment, args.project, args.account_id, lock))
     return 0

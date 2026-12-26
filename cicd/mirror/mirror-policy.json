@@ -4,7 +4,7 @@
   "description": "Approved-mirror policy for third-party images (R5: official signature or an Owner-approved mirror exception). Keyed by upstream repository. The image-mirror workflow candidate copies an image only when its entry has allowed=true and the upstream signature verifies exactly as written here; every other image is refused (fail closed). An entry with allowed=false changes only through a recorded Owner decision (owner_decision), never on this branch.",
   "inventories": [
     "kubernetes/images.lock.json",
-    "kubernetes/image-manifests (raw add-on indexes; their registration in kubernetes/addon-images.lock.json needs a separate approval)",
+    "kubernetes/addon-images.lock.json (approval per image in kubernetes/image-generations.json)",
     "kubernetes/gitops/pins.preimplementation.json"
   ],
   "verifiers": {
@@ -29,6 +29,7 @@
       "mode": "publisher_key",
       "signature_format": "bundle",
       "key_url": "https://istio.io/misc/istio-key-v2.pub",
+      "key_sha256": null,
       "publisher_documentation": "https://istio.io/latest/docs/ops/best-practices/image-signing-validation/",
       "extra_verify_flags": [],
       "transparency_log_checked": true,
@@ -38,6 +39,7 @@
       "mode": "publisher_key",
       "signature_format": "bundle",
       "key_url": "https://istio.io/misc/istio-key-v2.pub",
+      "key_sha256": null,
       "publisher_documentation": "https://istio.io/latest/docs/ops/best-practices/image-signing-validation/",
       "extra_verify_flags": [],
       "transparency_log_checked": true,
@@ -47,6 +49,7 @@
       "mode": "publisher_key",
       "signature_format": "bundle",
       "key_url": "https://istio.io/misc/istio-key-v2.pub",
+      "key_sha256": null,
       "publisher_documentation": "https://istio.io/latest/docs/ops/best-practices/image-signing-validation/",
       "extra_verify_flags": [],
       "transparency_log_checked": true,
@@ -62,6 +65,7 @@
       "mode": "publisher_key",
       "signature_format": "legacy",
       "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "key_sha256": null,
       "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
       "extra_verify_flags": [
         "--signature-digest-algorithm",
@@ -77,6 +81,7 @@
       "mode": "publisher_key",
       "signature_format": "legacy",
       "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "key_sha256": null,
       "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
       "extra_verify_flags": [
         "--signature-digest-algorithm",
@@ -92,6 +97,7 @@
       "mode": "publisher_key",
       "signature_format": "legacy",
       "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "key_sha256": null,
       "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
       "extra_verify_flags": [
         "--signature-digest-algorithm",
@@ -107,6 +113,7 @@
       "mode": "publisher_key",
       "signature_format": "legacy",
       "key_url": "https://cert-manager.io/public-keys/cert-manager-pubkey-2021-09-20.pem",
+      "key_sha256": null,
       "publisher_documentation": "https://cert-manager.io/docs/installation/code-signing/",
       "extra_verify_flags": [
         "--signature-digest-algorithm",

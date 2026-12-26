@@ -217,7 +217,18 @@ jobs:
           RDS_CA_BUNDLE_SHA256: ${{ vars.RDS_CA_BUNDLE_SHA256 }}
         run: bash cicd/github-actions/scripts/build-image.sh "${APP}" "candidate:${GITHUB_SHA}"
       - name: Trivy image scan (fail on HIGH/CRITICAL)
-        run: trivy image --config cicd/trivy/trivy.yaml "candidate:${GITHUB_SHA}"
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          # A release exception belongs to the digest of the pinned base image and ends with the next one.
+          case "${APP}" in
+            sample-api) base=sample-api-runtime ;;
+            data-workloads) base=dbt-base ;;
+            *) echo "unknown app" >&2; exit 1 ;;
+          esac
+          digest="$(jq -er --arg n "${base}" '.application_base_images[$n].digest' cicd/tool-images.lock.json)"
+          python3 -I cicd/contracts/release_exceptions.py trivyignore "${digest}" > "${RUNNER_TEMP}/trivyignore"
+          trivy image --config cicd/trivy/trivy.yaml --ignorefile "${RUNNER_TEMP}/trivyignore" "candidate:${GITHUB_SHA}"
       - name: Push by digest
         id: push
         env:
@@ -244,8 +255,8 @@ jobs:
         env:
           IMAGE_REF: ${{ steps.push.outputs.ref }}
         run: |
-          trivy image --format cyclonedx --output sbom.cdx.json "${IMAGE_REF}"
-          trivy image --format cosign-vuln --output vuln.json "${IMAGE_REF}"
+          trivy image --disable-telemetry --skip-version-check --format cyclonedx --output sbom.cdx.json "${IMAGE_REF}"
+          trivy image --disable-telemetry --skip-version-check --format cosign-vuln --output vuln.json "${IMAGE_REF}"
       - name: Cosign keyless sign and attest
         env:
           IMAGE_REF: ${{ steps.push.outputs.ref }}

@@ -76,10 +76,10 @@ def render(d,tool,fixture=False,lock_path=None):
  # untaint nodes once the agent is ready. Adoption also needs the install-cni image in
  # the add-on image lock.
  if json.loads((ROOT/'kubernetes/addons/istio-cni/m2a-selection.json').read_text())['install'] is True:
-  # The CNI agent image must be locked as an add-on before istiod is switched to CNI mode,
-  # or Pods would wait on an agent that cannot be pulled. There is no add-on lock yet.
-  from common import image_lock
-  need('install-cni' in image_lock(addons=True),'istio-cni install needs the install-cni image lock entry')
+  # The CNI agent image must be locked and approved as an add-on before istiod is switched to
+  # CNI mode, or Pods would wait on an agent that cannot be pulled.
+  from addon_values import approved,image_lock
+  need(approved().get('install-cni')==image_lock(addons=True)['install-cni']['digest'],'istio-cni install needs the approved install-cni image')
   values.update(cni={'enabled':True},taint={'enabled':True,'namespace':'istio-cni-system'})
  istiod=helm(tool,'istiod',values,'istio-system',version);raw_counts['istiod']=len(istiod)
  istiod=[o for o in istiod if '-gateway-controller-' not in o['metadata']['name']]

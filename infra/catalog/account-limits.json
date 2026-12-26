@@ -1,0 +1,22 @@
+{
+  "schema": "account-limits-v1",
+  "status": "INPUT_REQUIRED",
+  "about": "Form of the account and quotas that the design needs (AUD-22). needed is counted from the design at its full size. confirmed is the value that the Owner reads in Service Quotas for the exact account and Region; null blocks every activation that needs it. No value here is a statement about a real account.",
+  "account_form": null,
+  "organization_only": [
+    {"name": "service control policies and resource control policies", "selected_by": "strict", "source": "infra/modules/org_security_guardrails", "instead": "permissions boundaries and account defaults of PR17"},
+    {"name": "organization trail and organization GuardDuty", "selected_by": "strict", "source": "infra/modules/guardduty_protection_plans", "instead": "account trail and account detector"}
+  ],
+  "quotas": [
+    {"service": "ec2", "name": "Elastic IP addresses per Region", "needed": 3, "confirmed": null, "roots": ["network"], "counted_from": "one NAT gateway per Availability Zone"},
+    {"service": "vpc", "name": "Interface VPC endpoints per VPC", "needed": 30, "confirmed": null, "roots": ["network"], "counted_from": "infra/catalog/network-flows.json and the endpoint inputs of the network root"},
+    {"service": "vpc", "name": "Inbound or outbound rules per security group", "needed": 60, "confirmed": null, "roots": ["network", "platform"], "counted_from": "prefix lists count with their maximum size"},
+    {"service": "network-firewall", "name": "Stateful rules capacity per firewall policy", "needed": 30000, "confirmed": null, "roots": ["network-protection"], "counted_from": "egress list, managed groups and active threat defense"},
+    {"service": "lambda", "name": "Concurrent executions", "needed": 100, "confirmed": null, "roots": ["ops-automation", "security-baseline"], "counted_from": "sum of the reserved concurrency of all functions plus the unreserved minimum of 100 that Lambda keeps"},
+    {"service": "logs", "name": "Resource policies per Region", "needed": 4, "confirmed": null, "roots": ["data-warehouse", "network-protection", "edge"], "counted_from": "OpenSearch, resolver query logs, web ACL logs and API access logs"},
+    {"service": "events", "name": "Rules per event bus", "needed": 40, "confirmed": null, "roots": ["ops-automation", "security-baseline"], "counted_from": "infra/catalog/event-routes.json"},
+    {"service": "acm-pca", "name": "Private certificate authorities per Region", "needed": 4, "confirmed": null, "roots": ["security-baseline"], "counted_from": "one root and three subordinate authorities"},
+    {"service": "eks", "name": "Pod Identity associations per cluster", "needed": 25, "confirmed": null, "roots": ["platform", "platform-addons"], "counted_from": "infra/catalog/cluster-access.json"},
+    {"service": "kafka", "name": "Brokers per account", "needed": 3, "confirmed": null, "roots": ["data-streaming"], "counted_from": "one broker per Availability Zone"}
+  ]
+}

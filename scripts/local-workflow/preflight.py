@@ -30,6 +30,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -180,7 +181,11 @@ _TF_HOST_ENV = frozenset(("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TMP", "T
     "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
     "CHECKPOINT_DISABLE"))
 _TF_AWS_ENV = frozenset(("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
-    "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_EC2_METADATA_DISABLED", "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE"))
+    "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_EC2_METADATA_DISABLED", "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE",
+    "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS"))
+# Checked apart from the endpoints: a proxy sees host names, never a name or password of its own in this variable.
+_PROXIES = ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy")
+_PROXY = re.compile(r"https?://[A-Za-z0-9.-]+:[0-9]{1,5}/?")
 
 
 def terraform_environment(root, env=None, *, offline_copy=False):
@@ -204,10 +209,25 @@ def terraform_environment(root, env=None, *, offline_copy=False):
         require(key not in source or source[key] == REGION, "terraform_environment_region")
     for key in ("AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"):
         require(key not in source or source[key] == "/dev/null", "terraform_environment_credential_path")
+    require(source.get("AWS_IGNORE_CONFIGURED_ENDPOINT_URLS", "true") == "true", "terraform_environment_endpoint")
+    for key in _PROXIES:
+        require(not source.get(key) or _PROXY.fullmatch(source[key]), "terraform_environment_proxy")
     # TF_DATA_DIR is deliberately omitted: the qualified copy uses the default.
     result = {k: v for k, v in source.items() if k in allowed}
     result["TF_INPUT"] = "false"
+    # Provider and S3 backend: an endpoint_url in the shared configuration never redirects a call.
+    result["AWS_IGNORE_CONFIGURED_ENDPOINT_URLS"] = "true"
     return result
+
+
+def offline_executable(terraform, root):
+    """The offline console starts one fixed file that only its owner can change and that does not come with the Root."""
+    found = shutil.which(terraform)
+    require(found is not None, "offline_console_executable")
+    path = Path(found).resolve()
+    require(path.is_file() and not path.stat().st_mode & 0o022 and Path(root).resolve() not in path.parents,
+            "offline_console_executable")
+    return str(path)
 
 
 def pre_init_backend(root_name, root):
@@ -338,6 +358,11 @@ def effective_values(root, terraform="terraform", env=None, *, workstation=False
             environment.pop(key, None)
         environment.update(AWS_SHARED_CREDENTIALS_FILE="/dev/null", AWS_CONFIG_FILE="/dev/null",
                            AWS_EC2_METADATA_DISABLED="true")
+        # Nothing listens on this port, so an attempt to reach a network fails at once.
+        environment.update(dict.fromkeys(_PROXIES, "http://127.0.0.1:9"))
+        for key in ("NO_PROXY", "no_proxy"):
+            environment.pop(key, None)
+        terraform = offline_executable(terraform, root)
     process = subprocess.run([terraform, "console", "-no-color"], cwd=root, env=environment, input=expression,
                              capture_output=True, text=True, check=False)
     output = process.stdout.strip()
@@ -522,13 +547,14 @@ def caller_findings(account, aws, env):
     return []
 
 
-def state_bucket_findings(bucket, aws, env):
-    """Read-only checks that the State bucket exists, is versioned and private."""
-    versioning = run_aws(aws, ["s3api", "get-bucket-versioning", "--bucket", bucket], env)
+def state_bucket_findings(bucket, aws, env, account):
+    """Read-only checks that the State bucket belongs to the account, exists, is versioned and private."""
+    owner = ["--expected-bucket-owner", account]
+    versioning = run_aws(aws, ["s3api", "get-bucket-versioning", "--bucket", bucket, *owner], env)
     if not isinstance(versioning, dict):
         return ["state_bucket_unavailable"]
     findings = [] if versioning.get("Status") == "Enabled" else ["state_bucket_versioning_not_enabled"]
-    block = run_aws(aws, ["s3api", "get-public-access-block", "--bucket", bucket], env)
+    block = run_aws(aws, ["s3api", "get-public-access-block", "--bucket", bucket, *owner], env)
     settings = (block or {}).get("PublicAccessBlockConfiguration", {}) if isinstance(block, dict) else {}
     if not all(settings.get(key) is True for key in ("BlockPublicAcls", "IgnorePublicAcls", "BlockPublicPolicy", "RestrictPublicBuckets")):
         findings.append("state_bucket_public_access_not_blocked")
@@ -545,7 +571,7 @@ def live_findings(root_name, values, aws="aws", env=None, backend=None):
     if findings:
         return findings
     if backend:
-        findings += state_bucket_findings(backend["bucket"], aws, environment)
+        findings += state_bucket_findings(backend["bucket"], aws, environment, values["aws_account_id"])
     if root_name == "platform":
         version = values["kubernetes_version"]
         for key, addon in ADDON_NAMES.items():
@@ -618,7 +644,7 @@ def migration_findings(root_name, root, aws="aws", env=None):
     refusal = automation_refusal(environment)
     if refusal:
         return [refusal]
-    return caller_findings(account, aws, environment) or state_bucket_findings(backend["bucket"], aws, environment)
+    return caller_findings(account, aws, environment) or state_bucket_findings(backend["bucket"], aws, environment, account)
 
 
 def main(argv=None):

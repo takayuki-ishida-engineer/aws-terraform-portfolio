@@ -1235,7 +1235,11 @@ def main(argv=None, *, lane_reader=None):
             report = read_report(args.report)
             bound_report(report)
             needs = integration_catalog.strict_json(os.environ["NEEDS_RESULTS"])
-            print("CI_SHARD_AGGREGATE=" + json.dumps(verify_job_results(report, needs, load_map(Tree())), sort_keys=True))
+            result = verify_job_results(report, needs, load_map(Tree()))
+            print("CI_SHARD_AGGREGATE=" + json.dumps(result, sort_keys=True))
+            from ci_record import evidence
+            trusted, full = evidence(report, result)
+            print("CI_EVIDENCE=" + json.dumps({"context": trusted, "evidence": full}, sort_keys=True))
         else:
             results = integration_catalog.strict_json(os.environ["STEP_RESULTS"])
             generated, report = verify(args.report, args.workflow, results, args.job)

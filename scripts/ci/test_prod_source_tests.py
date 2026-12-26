@@ -86,6 +86,8 @@ class RegisterTests(unittest.TestCase):
             "gate_outside_modules": lambda d: d["tests"][GATED]["gates"][1].update(path="scripts/ci/main.tf"),
             "gate_twice": lambda d: d["tests"][GATED]["gates"].append(d["tests"][GATED]["gates"][1]),
             "gate_other_condition": lambda d: d["tests"][GATED]["gates"][0].update(condition="var.prepared != null"),
+            "second_scope_off": lambda d: d["tests"][FIXTURE].update(second_scope=False),
+            "second_scope_python": lambda d: d["tests"][CASE].update(second_scope=True),
             "failed_report": lambda d: d["tests"][ROOT_FIXTURE]["reader"].update(report={"status": "failed"}),
             "self_test": lambda d: d["tests"].pop(subject.SELF_TEST),
         }
@@ -142,6 +144,18 @@ class RegisterTests(unittest.TestCase):
             with self.subTest(name):
                 self.refused(subject.native_shape, text, names)
 
+    def test_a_second_scope_changes_only_project_and_account(self):
+        text = 'scope = { project = "project", account_id = "000000000000" }\nname = "project-prod-queue"\nnote = "a project of its own"\n'
+        self.assertEqual(subject.second_scope(text),
+                         'scope = { project = "zeta", account_id = "777777777777" }\nname = "zeta-prod-queue"\nnote = "a project of its own"\n')
+        for wrong in (text + "777777777777", text + "zeta", text.replace("000000000000", "111111111111")):
+            with self.subTest(wrong[-20:]):
+                self.refused(subject.second_scope, wrong)
+        document = register()
+        document["tests"][FIXTURE]["second_scope"] = True
+        self.assertEqual(subject.parse(json.dumps(document)), document)
+        self.refused(subject.carry_forward, document, register())
+
     def test_opens_exactly_one_gate(self):
         condition = "var.prepared == null"
         cases = {
@@ -158,6 +172,9 @@ class RegisterTests(unittest.TestCase):
                 self.refused(subject.opened, text, "var.other == null")
                 self.refused(subject.gate_message, text.replace("error_message", "note"), condition)
         self.refused(subject.opened, cases["hcl"].replace(condition, condition + " || var.other"), condition)
+        empty = "length(var.purposes) == 0"
+        self.assertIsNotNone(subject.GATE.fullmatch(empty))
+        self.assertIn(empty + " || true", subject.opened(cases["hcl"].replace(condition, empty), empty))
 
     def test_closed_gate_must_refuse(self):
         def events(statuses, *details, run="0"):

@@ -65,8 +65,8 @@ output "candidate_image_identity" {
     activation = "BLOCKED"
     repository_bindings = {
       for purpose in(try(keys(local.reviewed_images.images), null) == null ? [] : keys(local.reviewed_images.images)) : purpose => {
-        repository_arn = module.repositories.repositories[purpose].arn
-        repository_url = module.repositories.repositories[purpose].repository_url
+        repository_arn = local.repositories[purpose].arn
+        repository_url = local.repositories[purpose].repository_url
       } if contains(var.new_purposes, purpose)
     }
     repository_binding_status = (

@@ -112,6 +112,9 @@ resource "aws_opensearchserverless_collection" "this" {
   tags             = merge(var.tags, { Name = local.name, service = "aoss" })
 
   depends_on = [aws_opensearchserverless_security_policy.encryption, aws_opensearchserverless_security_policy.network]
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_opensearchserverless_access_policy" "data" {

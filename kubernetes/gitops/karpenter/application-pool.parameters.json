@@ -7,6 +7,7 @@
       "zones": ["ca-central-1a"],
       "capacity_type": "on-demand",
       "cpu_architecture": "amd64",
+      "instance_cpu_above": "1",
       "cpu_limit": "16",
       "memory_limit": "64Gi",
       "expire_after": "720h",
@@ -18,6 +19,7 @@
       "zones": ["ca-central-1a", "ca-central-1b"],
       "capacity_type": "on-demand",
       "cpu_architecture": "amd64",
+      "instance_cpu_above": "3",
       "cpu_limit": "64",
       "memory_limit": "256Gi",
       "expire_after": "720h",
@@ -29,8 +31,9 @@
       "zones": ["ca-central-1a", "ca-central-1b"],
       "capacity_type": "on-demand",
       "cpu_architecture": "amd64",
-      "cpu_limit": "128",
-      "memory_limit": "512Gi",
+      "instance_cpu_above": "7",
+      "cpu_limit": "48",
+      "memory_limit": "384Gi",
       "expire_after": "720h",
       "consolidate_after": "15m",
       "disruption_budget_nodes": "10%",
@@ -45,7 +48,7 @@
     "ami_release_alias": "pinned AL2023 release alias matching node_group.release_version (for example v20261112)"
   },
   "open_items": [
-    "Limits and consolidation timings are sizing candidates, not approved capacity.",
+    "Limits and consolidation timings are sizing candidates, not approved capacity. The PROD limits follow the address share of infra/catalog/address-budget.json (six nodes of eight vCPU).",
     "Spot capacity is not selected; on-demand only until interruption handling (SQS queue in karpenter_prereqs) is approved.",
     "DEV single-zone rendering removes the az2 subnet and zone entries; the renderer is not implemented.",
     "Reusing the managed node role keeps one EC2_LINUX access entry; a separate Karpenter node role needs its own access entry."

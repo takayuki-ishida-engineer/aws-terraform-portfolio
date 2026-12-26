@@ -32,7 +32,9 @@ SELF_TEST = "scripts/ci/test_prod_source_tests.py"
 SOURCES = ("kubernetes", "ops", "scripts/terraform-testing")
 NATIVE = re.compile(r"infra/(?:modules/[a-z0-9_]+|services/prod/ca-central-1/[a-z0-9-]+)/tests/[a-z0-9_]+\.tftest\.hcl")
 GATED = re.compile(r"(infra/(?:modules/[a-z0-9_]+|services/prod/ca-central-1/[a-z0-9-]+))/tests/gated/[a-z0-9_]+\.tftest\.hcl")
-GATE = re.compile(r"var\.[a-z0-9_]+ == null|!var\.[a-z0-9_]+")
+GATE = re.compile(r"var\.[a-z0-9_]+ == null|!var\.[a-z0-9_]+|length\(var\.[a-z0-9_]+\) == 0")
+# The dummy project and account of the module fixtures, and what the second plan uses instead (GAP-07).
+SECOND = ((re.compile(r"\bproject(?=[-_/])"), "zeta"), (re.compile(r'"project"'), '"zeta"'), (re.compile("000000000000"), "777777777777"))
 GATE_FILE = r"/[a-z0-9_.-]+\.tf(?:\.json)?"
 INNER_GATE = re.compile(r"infra/(?:modules/[a-z0-9_]+|stacks/[a-z0-9-]+)" + GATE_FILE)
 READER = re.compile(r"infra/services/prod/ca-central-1/[a-z0-9-]+/tests/check_[a-z0-9_]+\.py")
@@ -62,7 +64,9 @@ def parse(text):
         native, gated = NATIVE.fullmatch(path) is not None, GATED.fullmatch(path)
         require(native or gated or PYTHON.fullmatch(path) is not None, "prod_register_path:" + path)
         has_reader = native and isinstance(row, dict) and "reader" in row
-        fields(row, {"sha256", "tests"} | ({"reader"} if has_reader else {"gates"} if gated else set()), "prod_register_row")
+        again = {"second_scope"} if (native or gated) and isinstance(row, dict) and "second_scope" in row else set()
+        fields(row, {"sha256", "tests"} | again | ({"reader"} if has_reader else {"gates"} if gated else set()), "prod_register_row")
+        require(row.get("second_scope", True) is True, "prod_register_second_scope:" + path)
         shape = NATIVE_ID if native or gated else PYTHON_ID
         require(pinned(row["sha256"]) and row["tests"]
                 and row["tests"] == sorted(unique_strings(row["tests"], "prod_register_tests"))
@@ -100,7 +104,7 @@ def carry_forward(before, after):
     for path, row in before["tests"].items():
         kept = after["tests"].get(path, {"tests": []})
         require(path in after["tests"] and set(row["tests"]) <= set(kept["tests"])
-                and all(key not in row or key in kept for key in ("reader", "gates")), "prod_register_removed:" + path)
+                and all(key not in row or key in kept for key in ("reader", "gates", "second_scope")), "prod_register_removed:" + path)
     require(set(before["static_only"]) <= set(after["static_only"]) | set(after["tests"]), "prod_register_static_removed")
 
 
@@ -114,6 +118,14 @@ def roots_without_fixture(files, listed):
     """PROD roots with more than their technology selection input that own no registered Terraform fixture."""
     owned = {path.split("/")[4] for path in listed if path.startswith("infra/services/prod/") and NATIVE.fullmatch(path)}
     return sorted({match[1] for match in map(ROOT_FILE.fullmatch, files) if match} - owned)
+
+
+def second_scope(text):
+    """The same fixture for another project and another account. Nothing else changes, so every expectation must hold again."""
+    require("777777777777" not in text and "zeta" not in text and "000000000000" in text, "prod_second_scope_text")
+    for pattern, value in SECOND:
+        text = pattern.sub(value, text)
+    return text
 
 
 def mocked_providers(text):
@@ -274,6 +286,9 @@ def run_native(root, tests):
                     native_outcome(events, names)
                     if reader:
                         run_reader(workspace, reader, events, binary, directory, environment, private)
+                    if row.get("second_scope"):
+                        fixture.write_text(second_scope(fixture.read_text(encoding="utf-8")), encoding="utf-8")
+                        native_outcome(native_events(command(test, directory, environment, 120 + 5 * len(names))), names)
                 finally:
                     for gate in gates:
                         (workspace / gate["path"]).write_bytes(root.joinpath(gate["path"]).read_bytes())

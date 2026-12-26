@@ -3,7 +3,7 @@
 
 * ``workflows``: every workflow keeps its safety invariants: read-only token, no
   secrets or cloud credentials, SHA-pinned actions, standard ubuntu-24.04 runners,
-  job timeouts, never-cancelling concurrency, checkout without persisted
+  job timeouts, a waiting run that no later run replaces, checkout without persisted
   credentials, no caches, artifacts, registry pushes or self-hosted runners, the
   exact allowed triggers per workflow, the pinned input of the Owner's Emulator
   rehearsal dispatch, and the fixed Full CI and PR Safety CI check names and timeouts.
@@ -46,6 +46,8 @@ ALLOWED_TRIGGERS = {
 # OD-CI-CONS-01: the reviewed workflow set is closed. A new workflow file needs its own
 # decision, an ALLOWED_TRIGGERS entry, a closure requalification and a raised budget here.
 WORKFLOW_BUDGET = 7
+# Workflows whose result a pull request needs: a waiting run stays (AUD-63, G2-002).
+QUEUED = {"pr-safety-ci.yml", "terraform-offline-ci.yml", "aws-emulator-contracts.yml"}
 # The rehearsal starts only on the Owner's dispatch. Its one input is pinned here.
 REHEARSAL_DISPATCH = {"inputs": {"scenario": {
     "description": "all (every supported root) or one root; network-full stops at create on the known security group gap",
@@ -209,7 +211,8 @@ def check_workflow(name, text, impact_map):
     if data.get("permissions") != {"contents": "read"}:
         problems.append(name + ":permissions")
     concurrency = data.get("concurrency")
-    if not isinstance(concurrency, dict) or concurrency.get("cancel-in-progress") is not False or not concurrency.get("group"):
+    if (not isinstance(concurrency, dict) or concurrency.get("cancel-in-progress") is not False or not concurrency.get("group")
+            or (name in QUEUED and concurrency.get("queue") != "max")):
         problems.append(name + ":concurrency")
     jobs = data.get("jobs") or {}
     if not jobs:
@@ -312,7 +315,7 @@ def check_workflow(name, text, impact_map):
                     or entries[1].get("id") != "checkout" or not entries[1].get("run")):
                 problems.append(name + ":public-git-only:" + str(job_id))
     if name == "aws-emulator-contracts.yml":
-        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "63ac5d025dfe833c00625b957d81ecbd2c7a3dc05d9b7e53f8519873dfaaa2de":
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != "14614756a5634b82536b31c96d7d24283f68965ca3fb03d67d1f6125472162a5":
             problems.append(name + ":offline-contracts-exact-policy")
         if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
             problems.append(name + ":offline-contracts-triggers")

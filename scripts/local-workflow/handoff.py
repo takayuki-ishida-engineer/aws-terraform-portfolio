@@ -26,7 +26,8 @@ TARGETS = ("platform", "developer-access")
 
 
 def terraform_output(terraform, root, name, env):
-    process = subprocess.run([terraform, "-chdir=" + str(root), "output", "-json", name], env=env,
+    process = subprocess.run([terraform, "-chdir=" + str(root), "output", "-json", name],
+                             env=dict(env, AWS_IGNORE_CONFIGURED_ENDPOINT_URLS="true"),
                              capture_output=True, text=True, check=False)
     if process.returncode != 0:
         raise preflight.PreflightError("terraform_output_failed:" + name + " (apply the root first)")

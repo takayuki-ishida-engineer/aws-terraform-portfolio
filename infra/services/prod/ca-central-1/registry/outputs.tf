@@ -18,8 +18,9 @@ output "registry" {
       } &&
       contains(local.purposes, "istio-proxy") &&
       length(distinct(local.purposes)) == length(local.purposes) &&
-      toset(keys(module.repositories.repositories)) == setunion(toset(local.purposes), var.new_purposes) &&
-      alltrue([for purpose, repository in module.repositories.repositories : repository.name == "${local.name_prefix}-ecr-${purpose}"])
+      toset(keys(module.repositories.repositories)) == toset(local.purposes) &&
+      length(setintersection(toset(local.purposes), toset(flatten([for purposes in values(local.new_purpose_groups) : tolist(purposes)])))) == 0 &&
+      alltrue([for purpose, repository in local.repositories : repository.name == "${local.name_prefix}-ecr-${purpose}"])
     )
     error_message = "kubernetes/images.lock.json must use registry contract version 1 (ca-central-1, <project>-dev-ecr-<purpose>, digest references) with each purpose once, and every repository must carry its purpose's name."
   }
@@ -37,7 +38,7 @@ output "artifact_reference_candidate" {
       } if contains(local.purposes, p)
     }
     application_repositories = {
-      for p, r in module.repositories.repositories : p => {
+      for p, r in local.repositories : p => {
         repository_arn = r.arn
         repository_url = r.repository_url
       } if contains(var.new_purposes, p)

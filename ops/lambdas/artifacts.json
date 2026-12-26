@@ -1,0 +1,81 @@
+{
+  "schema": "deployable-artifacts-v1",
+  "status": "SOURCE_CONTRACT_ONLY",
+  "about": "What belongs into each deployable artifact of the PROD design. files: name in the ZIP and its source. generated: made by cicd/contracts/artifacts.py. A dependency without a version and a digest keeps the artifact unbuildable. other: artifacts with their own build path and the input they wait for.",
+  "region": "ca-central-1",
+  "zip": {
+    "threat-response": {
+      "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/threat_response",
+      "handlers": ["contain.handler", "intake.handler", "watch.handler"],
+      "files": {
+        "actions.py": "ops/lambdas/threat_response/actions.py", "contain.py": "ops/lambdas/threat_response/contain.py",
+        "decide.py": "ops/lambdas/threat_response/decide.py", "facts.py": "ops/lambdas/threat_response/facts.py",
+        "intake.py": "ops/lambdas/threat_response/intake.py", "operations.py": "ops/lambdas/threat_response/operations.py",
+        "runtime.py": "ops/lambdas/threat_response/runtime.py", "signals.py": "ops/lambdas/threat_response/signals.py",
+        "store.py": "ops/lambdas/threat_response/store.py", "watch.py": "ops/lambdas/threat_response/watch.py"
+      },
+      "generated": [], "dependencies": {}
+    },
+    "approved-operations": {
+      "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/approved_operations",
+      "handlers": ["claim.handler", "policy.handler", "redrive.handler", "verify.handler"],
+      "files": {
+        "claim.py": "ops/lambdas/approved_operations/claim.py", "policy.py": "ops/lambdas/approved_operations/policy.py",
+        "redrive.py": "ops/lambdas/approved_operations/redrive.py", "runbooks.json": "infra/catalog/runbooks.json",
+        "verify.py": "ops/lambdas/approved_operations/verify.py"
+      },
+      "generated": [], "dependencies": {}
+    },
+    "certificate-rotation": {
+      "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/certificate_rotation",
+      "handlers": ["rotate.issue_handler", "rotate.observe_handler", "rotate.retire_handler", "rotate.switch_handler"],
+      "files": {
+        "chain.py": "ops/lambdas/certificate_rotation/chain.py", "claim.py": "ops/lambdas/approved_operations/claim.py",
+        "policy.py": "ops/lambdas/approved_operations/policy.py", "rotate.py": "ops/lambdas/certificate_rotation/rotate.py",
+        "runbooks.json": "infra/catalog/runbooks.json", "x509.py": "ops/lambdas/certificate_rotation/x509.py"
+      },
+      "generated": [], "dependencies": {"cryptography": {"version": null, "sha256": null, "waits_for": "B-06: wheel for Python 3.13 on arm64 with its digest"}}
+    },
+    "operations-reports": {
+      "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/operations_reports",
+      "handlers": ["impact.handler", "queries.handler", "report.handler"],
+      "files": {
+        "impact.py": "ops/lambdas/operations_reports/impact.py", "log-queries.json": "infra/catalog/log-queries.json",
+        "queries.py": "ops/lambdas/operations_reports/queries.py", "records.py": "ops/lambdas/operations_reports/records.py",
+        "report.py": "ops/lambdas/operations_reports/report.py"
+      },
+      "generated": ["release-index.json"], "dependencies": {}
+    },
+    "event-forwarder": {
+      "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/event_integration_adapter",
+      "handlers": ["forwarder.handler"], "files": {"forwarder.py": "ops/lambdas/event_forwarder/forwarder.py"},
+      "generated": [], "dependencies": {}
+    },
+    "instance-schedule": {
+      "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/instance_schedule_controller",
+      "handlers": ["controller.handler", "watchdog.handler"],
+      "files": {
+        "controller.py": "ops/lambdas/instance_schedule/controller.py", "schedule.py": "ops/lambdas/instance_schedule/schedule.py",
+        "watchdog.py": "ops/lambdas/instance_schedule/watchdog.py"
+      },
+      "generated": [], "dependencies": {}
+    },
+    "service-canary": {
+      "runtime": "syn-nodejs-puppeteer", "architecture": "x86_64", "module": "infra/modules/service_canaries",
+      "handlers": ["canary.handler"], "files": {"nodejs/node_modules/canary.js": "ops/canaries/canary.js"},
+      "generated": [], "dependencies": {}
+    }
+  },
+  "operator_tools": [
+    "ops/lambdas/approved_operations/key_retirement.py", "ops/lambdas/approved_operations/prepare.py",
+    "ops/lambdas/threat_response/respond.py"
+  ],
+  "other": {
+    "stream-job": {"format": "jar", "contract": "data/flink/m2a-artifact-contract.json", "sha256": null, "waits_for": "B-06"},
+    "connect-plugin": {"format": "zip", "contract": "infra/services/prod/ca-central-1/data-streaming/streaming-boundary.tf", "sha256": null, "waits_for": "B-06"},
+    "workflow-requirements": {"format": "requirements", "contract": "infra/modules/mwaa_environment/main.tf.json", "sha256": null, "waits_for": "B-01"},
+    "workflow-files": {"format": "dag", "contract": "data/dags/mwaa_delivery_policy.py", "sha256": null, "waits_for": "publication plan of the delivery"},
+    "spark-scripts": {"format": "py", "contract": "data/dags/data_operations.py", "sha256": null, "waits_for": "publication plan of the delivery"},
+    "images": {"format": "oci", "contract": "kubernetes/image-generations.json", "sha256": null, "waits_for": "B-03 and B-07"}
+  }
+}

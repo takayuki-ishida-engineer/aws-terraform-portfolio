@@ -104,8 +104,8 @@ variable "delivery" {
 }
 
 locals {
-  # Mirror repositories of this environment, one per image lock purpose.
-  mirror_repository_arns = sort([for p in local.purposes : module.repositories.repositories[p].arn])
+  # Mirror repositories of this environment: the image lock and the approved add-on images. Never an application image.
+  mirror_repository_arns = sort([for p, r in local.repositories : r.arn if !contains(var.new_purposes, p)])
 }
 
 module "delivery" {
@@ -119,7 +119,7 @@ module "delivery" {
   application_registry = local.selection_v1.or["artifact_registry"]
   app_release_purposes = each.value.app_release_purposes
   ecr_repository_arns = local.selection_functions.registry_ecr_app ? sort([
-    for p in each.value.app_release_purposes : module.repositories.repositories[p].arn
+    for p in each.value.app_release_purposes : local.repositories[p].arn
   ]) : []
   network                 = each.value.network
   eks                     = each.value.eks
