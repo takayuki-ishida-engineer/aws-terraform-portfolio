@@ -9,6 +9,14 @@
     }
   },
   "variable": {
+    "prepared_origin": {
+      "type": "object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string, origin_client_cert_arn = string, web_acl_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.prepared_origin == null ? true : try(var.configuration == null && var.scope.environment == \"prod\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && alltrue([for d in [var.prepared_origin.viewer_domain, var.prepared_origin.origin_domain] : can(regex(\"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$\", d))]) && var.prepared_origin.viewer_domain != var.prepared_origin.origin_domain && var.prepared_origin.viewer_certificate_arn != var.prepared_origin.origin_client_cert_arn && alltrue([for arn in [var.prepared_origin.viewer_certificate_arn, var.prepared_origin.origin_client_cert_arn] : can(regex(\"^arn:aws:acm:us-east-1:${var.scope.account_id}:certificate/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$\", arn))]) && startswith(var.prepared_origin.web_acl_arn, \"arn:aws:wafv2:us-east-1:${var.scope.account_id}:global/webacl/\") && var.prepared_origin.cache_policy_id == \"4135ea2d-6df8-44a3-9df3-4b5a84be39ad\" && var.prepared_origin.origin_request_policy_id == \"b689b0a8-53d0-40ab-baf2-68738e2966ac\", false)}",
+        "error_message": "Prepared origin metadata must match the closed PROD scope; no activation."
+      }
+    },
     "scope": {
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
@@ -26,6 +34,7 @@
       "this": {
         "for_each": "${var.configuration == null ? {} : { candidate = var.configuration }}",
         "enabled": false,
+        "is_ipv6_enabled": false,
         "aliases": "${[each.value.viewer_domain]}",
         "origin": {
           "domain_name": "${each.value.origin_domain}",
@@ -126,11 +135,29 @@
     }
   },
   "output": {
+    "prepared_origin_status": {
+      "value": "${var.prepared_origin == null ? \"INPUT_REQUIRED\" : \"BLOCKED\"}"
+    },
     "distribution_arn": {
       "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].arn, null)}"
     },
     "distribution_id": {
       "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].id, null)}"
+    },
+    "distribution_domain_name": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].domain_name, null)}"
+    },
+    "distribution_hosted_zone_id": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].hosted_zone_id, null)}"
+    },
+    "distribution_ipv6_enabled": {
+      "value": "${try(aws_cloudfront_distribution.this[\"candidate\"].is_ipv6_enabled, null)}"
+    },
+    "viewer_aliases": {
+      "value": "${try(sort(tolist(aws_cloudfront_distribution.this[\"candidate\"].aliases)), [])}"
+    },
+    "origin_domain_name": {
+      "value": "${try(var.configuration.origin_domain, null)}"
     }
   }
 }

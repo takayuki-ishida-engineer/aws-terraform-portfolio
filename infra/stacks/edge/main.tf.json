@@ -9,6 +9,14 @@
     }
   },
   "variable": {
+    "prepared_origin": {
+      "type": "object({ viewer_domain = string, viewer_certificate_arn = string, origin_domain = string, origin_request_policy_id = string, cache_policy_id = string, origin_client_cert_arn = string, web_acl_arn = string })",
+      "default": null,
+      "validation": {
+        "condition": "${var.prepared_origin == null ? true : try(var.configuration == null && var.scope.environment == \"prod\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && alltrue([for d in [var.prepared_origin.viewer_domain, var.prepared_origin.origin_domain] : can(regex(\"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$\", d))]) && var.prepared_origin.viewer_domain != var.prepared_origin.origin_domain && var.prepared_origin.viewer_certificate_arn != var.prepared_origin.origin_client_cert_arn && alltrue([for arn in [var.prepared_origin.viewer_certificate_arn, var.prepared_origin.origin_client_cert_arn] : can(regex(\"^arn:aws:acm:us-east-1:${var.scope.account_id}:certificate/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$\", arn))]) && startswith(var.prepared_origin.web_acl_arn, \"arn:aws:wafv2:us-east-1:${var.scope.account_id}:global/webacl/\") && var.prepared_origin.cache_policy_id == \"4135ea2d-6df8-44a3-9df3-4b5a84be39ad\" && var.prepared_origin.origin_request_policy_id == \"b689b0a8-53d0-40ab-baf2-68738e2966ac\", false)}",
+        "error_message": "Prepared origin metadata must match the closed PROD scope; no activation."
+      }
+    },
     "scope": {
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
@@ -28,6 +36,7 @@
       "configuration": "${try(var.configuration.waf_web_acl, null)}"
     },
     "cloudfront_distribution": {
+      "prepared_origin": "${var.prepared_origin}",
       "source": "../../modules/cloudfront_distribution",
       "scope": "${var.scope}",
       "configuration": "${try(var.configuration.cloudfront_distribution, null) == null ? null : merge(var.configuration.cloudfront_distribution, { web_acl_arn = module.waf_web_acl.cloudfront_waf_arn })}"

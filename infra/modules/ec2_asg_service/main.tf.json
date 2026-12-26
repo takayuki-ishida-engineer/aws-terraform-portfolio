@@ -9,6 +9,22 @@
     }
   },
   "variable": {
+    "prepared": {
+      "type": "object({ name = string, ami_id = string, instance_type = string, private_subnet_ids = list(string), security_group_ids = list(string), instance_profile_arn = string, min_size = number, max_size = number, desired_capacity = number })",
+      "default": null,
+      "validation": {
+        "condition": "${var.prepared == null ? var.lt_version == null : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.environment == \"prod\" && var.scope.region == \"ca-central-1\" && var.prepared.ami_id == var.admitted_ami_id && can(regex(\"^ami-[a-f0-9]{17}$\", var.prepared.ami_id)) && var.prepared.instance_type == \"t4g.medium\" && length(var.prepared.private_subnet_ids) == 2 && length(distinct(var.prepared.private_subnet_ids)) == 2 && length(var.prepared.security_group_ids) > 0 && length(distinct(var.prepared.security_group_ids)) == length(var.prepared.security_group_ids) && startswith(var.prepared.instance_profile_arn, \"arn:aws:iam::${var.scope.account_id}:instance-profile/\") && var.prepared.min_size == 2 && var.prepared.desired_capacity == 2 && var.prepared.max_size == 4, false)}",
+        "error_message": "Require the scoped admitted AMI and reviewed offline capacity."
+      }
+    },
+    "lt_version": {
+      "type": "number",
+      "default": null,
+      "validation": {
+        "condition": "${var.lt_version == null ? true : try(var.lt_version >= 1 && floor(var.lt_version) == var.lt_version, false)}",
+        "error_message": "Launch template version must be a positive integer."
+      }
+    },
     "scope": {
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
@@ -36,11 +52,17 @@
           "arn": "${each.value.instance_profile_arn}"
         },
         "metadata_options": {
-          "http_tokens": "required"
+          "http_tokens": "required",
+          "http_endpoint": "enabled",
+          "http_put_response_hop_limit": 1,
+          "http_protocol_ipv6": "disabled",
+          "instance_metadata_tags": "disabled"
         },
         "network_interfaces": {
           "associate_public_ip_address": false,
-          "security_groups": "${each.value.security_group_ids}"
+          "security_groups": "${each.value.security_group_ids}",
+          "device_index": 0,
+          "delete_on_termination": true
         },
         "tags": {
           "Name": "${format(\"%s-%s-%s-%s\", var.scope.project, var.scope.environment, \"lt\", \"launch-template\")}",
@@ -70,8 +92,14 @@
     }
   },
   "output": {
+    "prepared_capacity": {
+      "value": "${var.prepared == null ? null : { min = var.prepared.min_size, desired = var.prepared.desired_capacity, max = var.prepared.max_size, version = var.lt_version, activation_permitted = false }}"
+    },
     "asg_arn": {
       "value": "${try(aws_autoscaling_group.this[\"candidate\"].arn, null)}"
+    },
+    "launch_template_id": {
+      "value": "${try(aws_launch_template.this[\"candidate\"].id, null)}"
     }
   },
   "locals": {

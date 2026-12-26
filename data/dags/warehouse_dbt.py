@@ -6,6 +6,7 @@ registered without that binding, and Airflow parameters cannot override it.
 """
 
 from datetime import datetime, timedelta, timezone
+import json
 import os
 import re
 
@@ -22,7 +23,7 @@ def _dns_subdomain(value):
 
 def build_warehouse_dbt_dag(
     execution_ref, *, image_repository, kubernetes_conn_id, account_id, region, timeout_seconds,
-    runtime_blocked=False,
+    runtime_blocked=False, dbt_vars=None,
 ):
     """Build the paused DAG after the deployment owner has approved the bindings."""
     fields = {"namespace", "service_account", "image_digest", "role_arn"}
@@ -89,7 +90,9 @@ def build_warehouse_dbt_dag(
             service_account_name=execution_ref["service_account"],
             image=f'{image_repository}@{execution_ref["image_digest"]}',
             cmds=["dbt"],
-            arguments=["build"],
+            arguments=["build"] if dbt_vars is None else [
+                "build", "--vars", json.dumps(dbt_vars, sort_keys=True, separators=(",", ":")),
+            ],
             kubernetes_conn_id=kubernetes_conn_id,
             in_cluster=False,
             execution_timeout=timedelta(seconds=timeout_seconds),
@@ -117,6 +120,7 @@ def _register_startup_candidate(environment, now):
         region=state["scope"]["region"],
         timeout_seconds=300,
         runtime_blocked=True,
+        dbt_vars=state["deployment"]["dbt_vars"] if state["scope"]["environment"] == "prod" else None,
     )
 
 

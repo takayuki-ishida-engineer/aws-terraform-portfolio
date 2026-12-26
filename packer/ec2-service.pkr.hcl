@@ -100,12 +100,19 @@ build {
     destination = "/var/tmp/approved-rpms/prepare-ec2-service.yml"
   }
 
+  # Pass 7: baseline hardening (ansible/harden-al2023.yml) after the signed RPM set.
+  provisioner "file" {
+    source      = "${path.root}/../ansible/harden-al2023.yml"
+    destination = "/var/tmp/approved-rpms/harden-al2023.yml"
+  }
+
   provisioner "shell" {
     inline = [
       "set -eu",
       "cd /var/tmp/approved-rpms",
       "printf '%s  image-patch.json\n' '${var.manifest_sha256}' | sha256sum --check --strict",
       "ansible-playbook -i localhost, -c local prepare-ec2-service.yml --extra-vars @image-patch.json",
+      "ansible-playbook -i localhost, -c local harden-al2023.yml",
       "cd /",
       "rm -r /var/tmp/approved-rpms",
     ]

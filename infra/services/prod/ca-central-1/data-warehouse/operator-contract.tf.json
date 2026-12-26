@@ -1,0 +1,87 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ glue_data_quality = optional(bool), opensearch = optional(bool), mwaa_version = optional(string), mwaa_environment_class = optional(string), redshift_base_capacity = optional(number), emr_release = optional(string), dbt_image_digest = optional(string), mwaa_delivery = optional(object({ bucket_arn = string, bucket_owner_account_id = string, dag_s3_path = string, package_s3_key = string, startup_script_s3_path = string, startup_script_s3_object_version = string, requirements_s3_path = string, requirements_s3_object_version = string, execution_role_arn = string, publication_plan_json = string, publication_plan_sha256 = string, reviewed_objects = optional(map(object({ version_id = string, sha256 = string }))), external_owner_receipt_json = optional(string), approved_external_owner_receipt_sha256 = optional(string) })) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
+      "validation": {
+        "condition": "${try(var.operator_inputs.mwaa_delivery, null) == null ? true : try(can(regex(\"^arn:aws:s3:::[a-z0-9][a-z0-9.-]+[a-z0-9]$\", var.operator_inputs.mwaa_delivery.bucket_arn)) && can(regex(\"^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+$\", var.operator_inputs.mwaa_delivery.dag_s3_path)) && var.operator_inputs.mwaa_delivery.package_s3_key == format(\"%s/warehouse-dbt.package.json\", var.operator_inputs.mwaa_delivery.dag_s3_path) && can(regex(\"^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.]sh$\", var.operator_inputs.mwaa_delivery.startup_script_s3_path)) && !startswith(var.operator_inputs.mwaa_delivery.startup_script_s3_path, format(\"%s/\", var.operator_inputs.mwaa_delivery.dag_s3_path)) && can(regex(\"^[^[:space:][:cntrl:]]+$\", var.operator_inputs.mwaa_delivery.startup_script_s3_object_version)) && length(var.operator_inputs.mwaa_delivery.startup_script_s3_object_version) <= 1024 && var.operator_inputs.mwaa_delivery.startup_script_s3_object_version != \"null\" && can(regex(\"^[a-f0-9]{64}$\", var.operator_inputs.mwaa_delivery.publication_plan_sha256)) && var.operator_inputs.mwaa_delivery.startup_script_s3_path != var.operator_inputs.mwaa_delivery.requirements_s3_path && can(regex(\"^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.]txt$\", var.operator_inputs.mwaa_delivery.requirements_s3_path)) && !startswith(var.operator_inputs.mwaa_delivery.requirements_s3_path, format(\"%s/\", var.operator_inputs.mwaa_delivery.dag_s3_path)) && can(regex(\"^[^[:space:][:cntrl:]]+$\", var.operator_inputs.mwaa_delivery.requirements_s3_object_version)) && length(var.operator_inputs.mwaa_delivery.requirements_s3_object_version) <= 1024 && var.operator_inputs.mwaa_delivery.requirements_s3_object_version != \"null\", false)}",
+        "error_message": "MWAA delivery needs the exact JSON key in the DAG prefix, separate versioned startup and requirements objects, and an approved publication plan digest."
+      }
+    },
+    "spark_job": {
+      "type": "object({ manifest_json = string, manifest_sha256 = string })",
+      "default": null,
+      "description": "Exact manifest bytes with a digest obtained from independent review. Offline handoff."
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "glue_data_quality": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.glue_data_quality, null) != null}",
+          "status": "${try(var.operator_inputs.glue_data_quality, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "opensearch": {
+          "design_type": "flag",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.opensearch, null) != null}",
+          "status": "${try(var.operator_inputs.opensearch, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "mwaa_version": {
+          "design_type": "3.3.1 candidate",
+          "design_status": "BLOCKED_RELEASE",
+          "bound": "${try(var.operator_inputs.mwaa_version, null) != null}",
+          "status": "${try(var.operator_inputs.mwaa_version, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "mwaa_environment_class": {
+          "design_type": "string",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "redshift_base_capacity": {
+          "design_type": "integer RPU",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "emr_release": {
+          "design_type": "emr-spark-8.2.0 candidate",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "dbt_image_digest": {
+          "design_type": "sha256 digest",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "mwaa_delivery": {
+          "design_type": "versioned E072 publication plan",
+          "design_status": "BLOCKED_PENDING_PROTECTED_PUBLICATION",
+          "bound": "${try(var.operator_inputs.mwaa_delivery, null) != null}",
+          "status": "${try(var.operator_inputs.mwaa_delivery, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+          "activation": "BLOCKED"
+        }
+      }
+    },
+    "spark_job": {
+      "value": {
+        "status": "${var.spark_job == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}",
+        "activation": "BLOCKED",
+        "input": "${var.spark_job == null ? null : { entry_point = format(\"s3://%s/%s\", split(\":::\", local.spark_manifest.bucket_arn)[1], local.spark_manifest.key), entry_point_version_id = local.spark_manifest.version_id, entry_point_sha256 = local.spark_manifest.sha256, contract_object = { bucket_arn = local.spark_manifest.contract_bucket_arn, key = local.spark_manifest.contract_key, version_id = local.spark_manifest.contract_version_id, sha256 = local.spark_manifest.contract_sha256, staged_filename = local.spark_manifest.contract_filename }, execution_role_arn = local.spark_manifest.execution_role_arn, entry_point_arguments = [\"--contract\", local.spark_manifest.contract_filename, \"--reviewed-sha256\", local.spark_manifest.contract_sha256] }}"
+      },
+      "precondition": {
+        "condition": "${var.spark_job == null ? true : try(length(var.spark_job.manifest_json) <= 16384 && sha256(var.spark_job.manifest_json) == var.spark_job.manifest_sha256 && local.spark_manifest.scope.project == var.scope.project && local.spark_manifest.scope.account_id == var.scope.account_id && local.spark_manifest.scope.region == var.scope.region && local.spark_manifest.scope.environment == var.scope.environment && local.spark_manifest.scope.partition == var.scope.partition && local.spark_manifest.schema == \"emr-spark-versioned-job-v1\" && can(regex(\"^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", local.spark_manifest.bucket_arn)) && can(regex(\"^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]py$\", local.spark_manifest.key)) && can(regex(\"^[A-Za-z0-9._~+/-]+$\", local.spark_manifest.version_id)) && length(local.spark_manifest.version_id) <= 1024 && local.spark_manifest.version_id != \"null\" && can(regex(\"^[0-9a-f]{64}$\", local.spark_manifest.sha256)) && endswith(local.spark_manifest.key, format(\"/%s/validate_parquet.py\", local.spark_manifest.sha256)) && can(regex(\"^[0-9a-f]{64}$\", local.spark_manifest.contract_sha256)) && can(regex(\"^[A-Za-z0-9_-]+[.]json$\", local.spark_manifest.contract_filename)) && startswith(local.spark_manifest.execution_role_arn, format(\"arn:%s:iam::%s:role/\", var.scope.partition, var.scope.account_id)) && can(regex(\"^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$\", local.spark_manifest.execution_role_arn)) && can(regex(\"^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$\", local.spark_manifest.contract_bucket_arn)) && can(regex(\"^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]json$\", local.spark_manifest.contract_key)) && endswith(local.spark_manifest.contract_key, format(\"/%s/%s\", local.spark_manifest.contract_sha256, local.spark_manifest.contract_filename)) && can(regex(\"^[A-Za-z0-9._~+/-]+$\", local.spark_manifest.contract_version_id)) && length(local.spark_manifest.contract_version_id) <= 1024 && local.spark_manifest.contract_version_id != \"null\", false)}",
+        "error_message": "spark_job requires the independently pinned, scoped manifest and exact artifact coordinates."
+      }
+    }
+  },
+  "locals": {
+    "spark_manifest": "${try(jsondecode(var.spark_job.manifest_json), null)}"
+  }
+}

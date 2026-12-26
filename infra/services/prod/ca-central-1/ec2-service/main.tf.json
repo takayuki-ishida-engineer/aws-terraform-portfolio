@@ -1,0 +1,135 @@
+{
+  "variable": {
+    "prepared": {
+      "type": "object({ name = string, ami_id = string, instance_type = string, private_subnet_ids = list(string), security_group_ids = list(string), instance_profile_arn = string, min_size = number, max_size = number, desired_capacity = number })",
+      "default": null,
+      "validation": {
+        "condition": "${var.prepared == null ? var.lt_version == null : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.environment == \"prod\" && var.scope.region == \"ca-central-1\" && var.prepared.ami_id == (local.ami_manifest_valid ? local.ami_manifest.ami_id : null) && can(regex(\"^ami-[a-f0-9]{17}$\", var.prepared.ami_id)) && var.prepared.instance_type == \"t4g.medium\" && length(var.prepared.private_subnet_ids) == 2 && length(distinct(var.prepared.private_subnet_ids)) == 2 && length(var.prepared.security_group_ids) > 0 && length(distinct(var.prepared.security_group_ids)) == length(var.prepared.security_group_ids) && startswith(var.prepared.instance_profile_arn, \"arn:aws:iam::${var.scope.account_id}:instance-profile/\") && var.prepared.min_size == 2 && var.prepared.desired_capacity == 2 && var.prepared.max_size == 4, false)}",
+        "error_message": "Require a manifest-bound offline capacity."
+      }
+    },
+    "lt_version": {
+      "type": "number",
+      "default": null,
+      "validation": {
+        "condition": "${var.lt_version == null ? true : try(var.lt_version >= 1 && floor(var.lt_version) == var.lt_version, false)}",
+        "error_message": "Launch template version must be a positive integer."
+      }
+    },
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"prod\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && can(regex(\"^[0-9]{12}$\", var.scope.account_id))}",
+        "error_message": "Require prod, aws, ca-central-1 and a twelve-digit account ID; this shape check is not account attestation."
+      }
+    },
+    "configuration": {
+      "type": "object({ ec2_asg_service = optional(object({ name = string, ami_id = string, instance_type = string, private_subnet_ids = list(string), security_group_ids = list(string), instance_profile_arn = string, min_size = number, max_size = number, desired_capacity = number })) })",
+      "default": null,
+      "validation": {
+        "condition": "${var.configuration == null}",
+        "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/ec2-service/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "ec2_asg_service": {
+      "lt_version": "${var.lt_version}",
+      "prepared": "${var.prepared}",
+      "source": "../../../../modules/ec2_asg_service",
+      "scope": "${module.context.scope}",
+      "configuration": "${try(var.configuration.ec2_asg_service, null)}",
+      "admitted_ami_id": "${local.ami_manifest_valid ? local.ami_manifest.ami_id : null}"
+    }
+  },
+  "output": {
+    "prepared_capacity": {
+      "value": "${var.prepared == null ? null : { min = var.prepared.min_size, desired = var.prepared.desired_capacity, max = var.prepared.max_size, version = var.lt_version, activation_permitted = false }}"
+    },
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "edge": "E012",
+            "source_phase": "network:ready",
+            "consumer_phase": "ec2-service:base",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E045",
+            "source_phase": "kms:base",
+            "consumer_phase": "ec2-service:base",
+            "predicate": "cmk_ec2_service_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E046",
+            "source_phase": "access:base",
+            "consumer_phase": "ec2-service:base",
+            "predicate": "access_ec2_service_base",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E092",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "ec2-service:base",
+            "predicate": "s3_ec2_service",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {}
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "ec2_asg_service": "${module.ec2_asg_service}"
+      }
+    },
+    "ec2_compute_reference_candidate": {
+      "value": {
+        "schema_version": 1,
+        "status": "BLOCKED",
+        "scope": "${module.context.scope}",
+        "launch_template_id": "${module.ec2_asg_service.launch_template_id}",
+        "asg_arn": "${module.ec2_asg_service.asg_arn}",
+        "ami_admission_status": "${var.verified_ami == null ? \"INPUT_REQUIRED\" : (local.ami_manifest_valid ? \"BOUND_OFFLINE\" : \"BLOCKED\")}",
+        "architecture_compatibility_status": "BLOCKED"
+      }
+    }
+  }
+}
