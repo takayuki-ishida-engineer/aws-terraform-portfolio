@@ -1,7 +1,53 @@
 {
   "schema": "prod-source-tests-v1",
-  "static_only": [],
+  "static_only": [
+    "infra/modules/datadog_config/tests/datadog_config_mock.tftest.hcl",
+    "infra/modules/datadog_integration/tests/datadog_integration_mock.tftest.hcl",
+    "infra/modules/dynatrace_config/tests/dynatrace_config_mock.tftest.hcl",
+    "infra/modules/dynatrace_integration/tests/dynatrace_integration_mock.tftest.hcl",
+    "infra/modules/elastic_stack_config/tests/elastic_stack_config_mock.tftest.hcl",
+    "infra/modules/grafana_alerting/tests/grafana_alerting_mock.tftest.hcl",
+    "infra/modules/grafana_slo_config/tests/grafana_slo_config_mock.tftest.hcl",
+    "infra/modules/newrelic_config/tests/newrelic_config_mock.tftest.hcl",
+    "infra/modules/newrelic_integration/tests/newrelic_integration_mock.tftest.hcl",
+    "infra/modules/pagerduty_service/tests/pagerduty_service_mock.tftest.hcl",
+    "infra/modules/solarwinds_observability_config/tests/solarwinds_observability_config_mock.tftest.hcl",
+    "infra/modules/splunk_observability_config/tests/splunk_observability_config_mock.tftest.hcl",
+    "infra/modules/splunk_observability_integration/tests/splunk_observability_integration_mock.tftest.hcl",
+    "infra/modules/splunk_platform_config/tests/splunk_platform_config_mock.tftest.hcl",
+    "infra/modules/sumologic_config/tests/sumologic_config_mock.tftest.hcl",
+    "infra/modules/sumologic_integration/tests/sumologic_integration_mock.tftest.hcl",
+    "infra/modules/vault_platform_config/tests/vault_platform_config_mock.tftest.hcl",
+    "infra/services/prod/ca-central-1/external-services/tests/preimpl_wiring.tftest.hcl",
+    "infra/services/prod/ca-central-1/vault-config/tests/preimpl_wiring.tftest.hcl"
+  ],
   "tests": {
+    "cicd/appdynamics/test_configure_controller.py": {
+      "sha256": "1bd51e48ec47b583783b2cca533ed39684c08328c337485a6b4397f0dc48b319",
+      "tests": [
+        "Config.test_strict_and_preview",
+        "Desired.test_rule_policy_exact_link",
+        "Ownership.test_inventory_identity_no_adoption",
+        "TransportFence.test_origin_and_closed_entry"
+      ]
+    },
+    "cicd/security-lake/test_configure_datadog_subscriber.py": {
+      "sha256": "3eeafe0e02387ad4a9342c932c2aa0bb7ac3f9c28c6d41f3e8fd9fc5c4bcf850",
+      "tests": [
+        "Binding.test_independent_target_join",
+        "Config.test_preview_and_stage_list",
+        "Guard.test_no_sdk_before_authorization",
+        "Inventory.test_subscriber_and_source_pairs"
+      ]
+    },
+    "cicd/sumologic/test_configure_source.py": {
+      "sha256": "ea8bbc5986fee2dd4d32b1f1734b080bafc46b83b764eab046f6b8d064aebb52",
+      "tests": [
+        "Config.test_decode_validate_plan",
+        "Source.test_desired_and_exact_managed_compare",
+        "Source.test_ids_and_gate"
+      ]
+    },
     "infra/modules/backup_protection/tests/backup_protection_mock.tftest.hcl": {
       "sha256": "474df18ddaf2d08d7cfde4cc341a53e694f8b82594e054eb7f0b661684e8d29d",
       "tests": [
@@ -35,6 +81,18 @@
         "scoped_gateway_endpoint"
       ]
     },
+    "infra/modules/log_stream_forwarder/tests/log_stream_forwarder_mock.tftest.hcl": {
+      "sha256": "96cb015e8d8d14dc96f096c323100b8d4c973cdd516aac8aa541916ada46b671",
+      "tests": [
+        "http_endpoint_destination",
+        "opensearch_serverless_destination",
+        "rejects_mismatched_configuration",
+        "rejects_public_collection_endpoint_form",
+        "rejects_query_string_credentials",
+        "rejects_secret_with_opensearch_serverless",
+        "splunk_destination"
+      ]
+    },
     "infra/modules/network_firewall_policy/tests/network_firewall_policy_mock.tftest.hcl": {
       "sha256": "26765907ddfc4d4055394f89ce1ce3131726022cad081088b8881cfeccccdb72",
       "tests": [
@@ -58,6 +116,20 @@
         "rejects_url",
         "rejects_wildcard_domain",
         "strict_order_for_policy_candidate"
+      ]
+    },
+    "infra/modules/saas_integration_role/tests/saas_integration_role_mock.tftest.hcl": {
+      "sha256": "e19fca14c11526e35aefbb84f07e2e06c6302dce2d0eb0874e9f9a2434794128",
+      "tests": [
+        "accepts_the_longest_external_id",
+        "accepts_the_shortest_external_id",
+        "rejects_an_external_id_above_the_limit",
+        "rejects_an_external_id_below_the_limit",
+        "rejects_an_external_id_with_another_character",
+        "rejects_service_wildcard",
+        "rejects_wildcard_principal",
+        "rejects_write_action",
+        "role_with_external_id"
       ]
     },
     "infra/modules/technology_selection/tests/technology_selection.tftest.hcl": {
