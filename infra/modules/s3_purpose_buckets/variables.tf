@@ -28,13 +28,19 @@ variable "buckets" {
     which prefix-level IAM inside one bucket does not do reliably.
 
     encryption: "kms" (default; kms_key_arn required, S3 Bucket Key on) or "s3" (SSE-S3).
-    SSE-S3 is accepted only for a bucket that receives S3 server access logs, because the
-    logging service cannot write to a bucket whose default encryption is SSE-KMS
-    (docs.aws.amazon.com/AmazonS3/latest/userguide/enable-server-access-logging.html).
+    SSE-S3 is accepted only for a bucket that receives S3 server access logs or Application
+    Load Balancer logs, because these services cannot write to a bucket whose default
+    encryption is SSE-KMS
+    (docs.aws.amazon.com/AmazonS3/latest/userguide/enable-server-access-logging.html,
+    docs.aws.amazon.com/elasticloadbalancing/latest/application/enable-access-logging.html).
 
     service_writers: AWS service principals that deliver objects (cloudtrail, config,
-    access_logs). Each grant requires aws:SourceAccount and aws:SourceArn. Empty audit
-    source lists disable delivery. Access log sources and prefixes come from this map.
+    access_logs, log_delivery for vended logs, elb for Application Load Balancers). Each
+    grant requires aws:SourceArn. Empty audit source lists disable delivery. Access log
+    sources and prefixes come from this map.
+
+    protect_objects: nobody may delete an object or a version (lifecycle rules still work).
+    conditional_writes: an existing key is never written again (If-None-Match required).
 
     readers / writers: IAM role ARNs granted object read or write through the bucket policy
     within this account. Review identity policies and KMS permissions separately.
@@ -67,9 +73,11 @@ variable "buckets" {
       prefix      = optional(string, "")
       source_arns = optional(list(string), [])
     })), [])
-    readers     = optional(set(string), [])
-    writers     = optional(set(string), [])
-    backup_tier = optional(string)
+    readers            = optional(set(string), [])
+    writers            = optional(set(string), [])
+    backup_tier        = optional(string)
+    protect_objects    = optional(bool, false)
+    conditional_writes = optional(bool, false)
   }))
 
   validation {
@@ -88,17 +96,17 @@ variable "buckets" {
   }
   validation {
     condition = alltrue([for k, b in var.buckets : b.encryption != "s3" || (
-      b.kms_key_arn == null && length([for w in b.service_writers : w if w.service == "access_logs"]) > 0
+      b.kms_key_arn == null && length([for w in b.service_writers : w if contains(["access_logs", "elb"], w.service)]) > 0
     )])
-    error_message = "SSE-S3 is allowed only for a bucket that receives S3 server access logs (service_writers access_logs) and must not name a KMS key."
+    error_message = "SSE-S3 is allowed only for a bucket that receives S3 server access logs or load balancer logs (service_writers access_logs or elb) and must not name a KMS key."
   }
   validation {
     condition     = alltrue([for k, b in var.buckets : b.object_lock == null || (try(contains(["GOVERNANCE", "COMPLIANCE"], b.object_lock.mode), false) && try(b.object_lock.days >= 1 && b.object_lock.days <= 3650, false) && b.versioning)])
     error_message = "object_lock needs mode GOVERNANCE or COMPLIANCE, 1-3650 days and versioning on."
   }
   validation {
-    condition     = alltrue(flatten([for k, b in var.buckets : [for w in b.service_writers : contains(["cloudtrail", "config", "access_logs"], w.service)]]))
-    error_message = "service_writers.service must be cloudtrail, config or access_logs."
+    condition     = alltrue(flatten([for k, b in var.buckets : [for w in b.service_writers : contains(["cloudtrail", "config", "access_logs", "log_delivery", "elb"], w.service)]]))
+    error_message = "service_writers.service must be cloudtrail, config, access_logs, log_delivery or elb."
   }
   validation {
     condition     = alltrue(flatten([for k, b in var.buckets : [for r in setunion(b.readers, b.writers) : can(regex("^arn:aws:iam::${var.expected_scope.account_id}:role/[A-Za-z0-9+=,.@_/-]+$", r))]]))
@@ -125,10 +133,18 @@ variable "buckets" {
           alltrue([for arn in w.source_arns : arn == "arn:aws:config:${var.expected_scope.region}:${var.expected_scope.account_id}:*"])
           ) : w.service == "access_logs" ? (
           length(w.source_arns) == 0 && w.prefix == ""
+          ) : w.service == "log_delivery" ? (
+          b.encryption == "kms" && w.prefix != "" && length(w.source_arns) > 0 && alltrue([for arn in w.source_arns : contains([
+            "arn:aws:logs:${var.expected_scope.region}:${var.expected_scope.account_id}:*",
+            "arn:aws:logs:us-east-1:${var.expected_scope.account_id}:delivery-source:*",
+          ], arn)])
+          ) : w.service == "elb" ? (
+          b.encryption == "s3" && w.prefix != "" && length(w.source_arns) > 0 && alltrue([for arn in w.source_arns :
+          can(regex("^arn:aws:elasticloadbalancing:${var.expected_scope.region}:${var.expected_scope.account_id}:loadbalancer/app/([A-Za-z0-9-]+/)?([A-Za-z0-9]+|[*])$", arn))])
         ) : false
       ]
     ])), false)
-    error_message = "CloudTrail requires exact same-scope trail ARNs; Config requires the same-region/account service SourceArn pattern; access logs derive their source and prefix from this inventory."
+    error_message = "CloudTrail requires exact same-scope trail ARNs; Config requires the same-region/account service SourceArn pattern; access logs derive their source and prefix from this inventory; vended logs need a KMS bucket, a prefix and a log delivery source; load balancer logs need an SSE-S3 bucket, a prefix and an application load balancer source."
   }
   validation {
     condition = try(alltrue(flatten([

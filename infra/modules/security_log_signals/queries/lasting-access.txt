@@ -1,0 +1,6 @@
+# Ways back in: identities, trust, keys, functions, schedules and network openings in the time window.
+fields @timestamp, eventName, userIdentity.arn, requestParameters.userName, requestParameters.roleName, requestParameters.functionName, requestParameters.groupId
+| filter errorCode not like /./
+| filter eventName in ["CreateUser", "CreateAccessKey", "CreateLoginProfile", "CreateServiceSpecificCredential", "CreateRole", "UpdateAssumeRolePolicy", "AttachRolePolicy", "PutRolePolicy", "CreatePolicyVersion", "CreateOpenIDConnectProvider", "CreateSAMLProvider", "CreateAccessEntry", "AssociateAccessPolicy", "UpdateFunctionCode20150331v2", "AddPermission20150331v2", "CreateFunctionUrlConfig", "CreateEventSourceMapping20150331", "CreateSchedule", "PutTargets", "ImportKeyPair", "CreateKeyPair", "AuthorizeSecurityGroupIngress", "PutBucketPolicy", "PutKeyPolicy", "PutResourcePolicy"]
+| sort @timestamp asc
+| limit 10000

@@ -33,6 +33,12 @@ variable "s3_inventory" {
     key_ref: six explicit domain CMKs from an independently bound key-ref payload.
     failure_delivery: optional selected routes and explicit retention for failed records.
     trail_arns / config_source_arns: empty lists grant no audit delivery.
+    security_logs: adds the buckets config-delivery, network-logs, lb-logs, evidence and
+      ops-exports.
+      evidence_writers are the function roles that write evidence: the contain role of the
+      threat response, the certificate rotation and the operations run. Each role has its own
+      prefix, and nobody can replace or delete an object. AWS Config then delivers to
+      config-delivery, so config_source_arns stays empty.
     access: optional same-account role ARNs that read or write each purpose
     (for example the Firehose delivery role writes data-raw, the EMR job role reads
     data-raw and writes data-processed, the API truststore updater writes mtls-truststore).
@@ -51,6 +57,12 @@ variable "s3_inventory" {
     }))
     trail_arns         = optional(list(string), [])
     config_source_arns = optional(list(string), [])
+    security_logs = optional(object({
+      network_log_days   = optional(number, 400)
+      evidence_lock_days = optional(number, 365)
+      evidence_readers   = optional(set(string), [])
+      evidence_writers   = set(string)
+    }))
     access = optional(map(object({
       readers = optional(set(string), [])
       writers = optional(set(string), [])
@@ -98,6 +110,17 @@ variable "s3_inventory" {
     )
     error_message = "Select logs, siem or nr-metrics and positive whole retention days with noncurrent days no greater than expiration."
   }
+  validation {
+    condition = var.s3_inventory == null ? true : var.s3_inventory.security_logs == null ? true : (
+      var.s3_inventory.security_logs.network_log_days >= 90 && var.s3_inventory.security_logs.network_log_days <= 2557 &&
+      var.s3_inventory.security_logs.evidence_lock_days >= 90 && var.s3_inventory.security_logs.evidence_lock_days <= 2557 &&
+      length(var.s3_inventory.security_logs.evidence_writers) >= 1 && length(var.s3_inventory.security_logs.evidence_writers) <= 8 &&
+      alltrue([for a in var.s3_inventory.security_logs.evidence_writers : startswith(a, "arn:aws:iam::${var.aws_account_id}:role/${var.project}-prod-role-sec-")]) &&
+      length(setintersection(var.s3_inventory.security_logs.evidence_readers, var.s3_inventory.security_logs.evidence_writers)) == 0 &&
+      length(var.s3_inventory.config_source_arns) == 0
+    )
+    error_message = "Security logs need 90 to 2557 days, one to eight protected security roles as evidence writers that are no readers, and no second Config destination."
+  }
 }
 
 locals {
@@ -126,6 +149,54 @@ locals {
     for domain in local.kms_domains : domain => var.s3_inventory == null ? null : var.s3_inventory.key_ref.keys[domain].key_arn
   }
   failure_delivery = var.s3_inventory == null ? null : var.s3_inventory.failure_delivery
+  # Destinations of the audit and detection sources. Object Lock with a default retention is used
+  # only where the writer is documented to support it (audit trail) or is an own writer (evidence):
+  # AWS Config refuses such a bucket, and for vended logs it is not documented.
+  security_logs = var.s3_inventory == null ? null : var.s3_inventory.security_logs
+  security_candidates = {
+    config-delivery = {
+      kms_key_arn        = local.kms.logs
+      access_log_purpose = "access-logs"
+      protect_objects    = true
+      lifecycle          = { noncurrent_days = local.m.noncurrent, expiration_days = local.m.audit_days, transition_ia_days = local.m.ia }
+      service_writers    = [{ service = "config", source_arns = ["arn:aws:config:ca-central-1:${var.aws_account_id}:*"] }]
+    }
+    network-logs = {
+      kms_key_arn        = local.kms.logs
+      access_log_purpose = "access-logs"
+      protect_objects    = true
+      lifecycle          = { noncurrent_days = local.m.noncurrent, expiration_days = try(local.security_logs.network_log_days, null), transition_ia_days = local.m.ia }
+      service_writers = [
+        { service = "log_delivery", prefix = "vpc", source_arns = ["arn:aws:logs:ca-central-1:${var.aws_account_id}:*"] },
+        { service = "log_delivery", prefix = "cloudfront", source_arns = ["arn:aws:logs:us-east-1:${var.aws_account_id}:delivery-source:*"] },
+      ]
+    }
+    lb-logs = {
+      encryption      = "s3"
+      protect_objects = true
+      lifecycle       = { noncurrent_days = local.m.noncurrent, expiration_days = try(local.security_logs.network_log_days, null), transition_ia_days = local.m.ia }
+      service_writers = [{ service = "elb", prefix = "alb", source_arns = ["arn:aws:elasticloadbalancing:ca-central-1:${var.aws_account_id}:loadbalancer/app/*"] }]
+    }
+    evidence = {
+      kms_key_arn        = local.kms.security
+      access_log_purpose = "access-logs"
+      protect_objects    = true
+      conditional_writes = true
+      object_lock        = { mode = "GOVERNANCE", days = try(local.security_logs.evidence_lock_days, 365) }
+      lifecycle          = { noncurrent_days = local.m.noncurrent }
+      readers            = try(local.security_logs.evidence_readers, [])
+      writers            = try(local.security_logs.evidence_writers, [])
+    }
+    # DynamoDB writes the exports of the operations tables with the rights of the export role.
+    # It cannot send the header that the evidence bucket requires.
+    ops-exports = {
+      kms_key_arn        = local.kms.security
+      access_log_purpose = "access-logs"
+      protect_objects    = true
+      lifecycle          = { noncurrent_days = local.m.noncurrent, transition_ia_days = local.m.ia }
+    }
+  }
+  security_buckets = { for purpose, bucket in local.security_candidates : purpose => bucket if local.security_logs != null }
   kms_domain_by_purpose = merge({
     audit           = "logs"
     app-data        = "data"
@@ -133,7 +204,9 @@ locals {
     data-processed  = "data"
     data-artifacts  = "data"
     mtls-truststore = "security"
-  }, local.failure_delivery == null ? {} : { delivery-failures = "logs" })
+    }, local.failure_delivery == null ? {} : { delivery-failures = "logs" }, { for purpose, domain in {
+      config-delivery = "logs", network-logs = "logs", evidence = "security", ops-exports = "security"
+  } : purpose => domain if contains(keys(local.security_buckets), purpose) })
 
   existing_buckets = {
     access-logs = {
@@ -153,7 +226,9 @@ locals {
         transition_glacier_ir_days = local.m.gir
       }
       service_writers = [
-        { service = "cloudtrail", source_arns = try(var.s3_inventory.trail_arns, []) },
+        # The data event trail writes below its own prefix, so that readers of the audit trail do not receive it.
+        { service = "cloudtrail", source_arns = [for a in try(var.s3_inventory.trail_arns, []) : a if !endswith(a, "-trail-data")] },
+        { service = "cloudtrail", prefix = "data", source_arns = [for a in try(var.s3_inventory.trail_arns, []) : a if endswith(a, "-trail-data")] },
         { service = "config", source_arns = try(var.s3_inventory.config_source_arns, []) },
       ]
       readers = try(local.access["audit"].readers, [])
@@ -205,7 +280,7 @@ locals {
       writers            = try(local.access["data-artifacts"].writers, [])
     }
   }
-  buckets = merge(local.existing_buckets, local.failure_delivery == null ? {} : {
+  buckets = merge(local.existing_buckets, local.security_buckets, local.failure_delivery == null ? {} : {
     delivery-failures = {
       encryption                = "kms"
       kms_key_arn               = local.kms.logs
@@ -307,6 +382,12 @@ output "audit_delivery_reference_candidate" {
       config_source_arns            = sort(tolist(toset(var.s3_inventory.config_source_arns)))
       s3_key_prefix                 = ""
       config_destination_compatible = module.s3_purpose_buckets["inventory"].buckets["audit"].object_lock == null
+    }
+    config_delivery = !contains(keys(local.security_buckets), "config-delivery") ? null : {
+      bucket_name = module.s3_purpose_buckets["inventory"].buckets["config-delivery"].name
+      bucket_arn  = module.s3_purpose_buckets["inventory"].buckets["config-delivery"].arn
+      kms_key_arn = module.s3_purpose_buckets["inventory"].buckets["config-delivery"].kms_key_arn
+      object_lock = module.s3_purpose_buckets["inventory"].buckets["config-delivery"].object_lock
     }
   }
 }

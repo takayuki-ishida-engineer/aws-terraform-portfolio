@@ -65,9 +65,22 @@
       "this": {
         "for_each": "${local.service_modes.inspector == \"create\" ? { candidate = local.at_threat_effective } : {}}",
         "account_ids": "${[var.scope.account_id]}",
-        "resource_types": [
-          "EC2",
-          "ECR"
+        "resource_types": "${var.prepared_configuration == null ? [\"EC2\", \"ECR\"] : [\"EC2\", \"ECR\", \"LAMBDA\"]}"
+      }
+    },
+    "aws_ecr_registry_scanning_configuration": {
+      "this": {
+        "for_each": "${var.prepared_configuration != null && local.service_modes.inspector == \"create\" ? toset([\"candidate\"]) : toset([])}",
+        "scan_type": "ENHANCED",
+        "rule": {
+          "scan_frequency": "CONTINUOUS_SCAN",
+          "repository_filter": {
+            "filter": "${var.scope.project}-${var.scope.environment}-ecr-*",
+            "filter_type": "WILDCARD"
+          }
+        },
+        "depends_on": [
+          "aws_inspector2_enabler.this"
         ]
       }
     },
@@ -141,7 +154,7 @@
       "value": "${try(aws_guardduty_detector.this[\"candidate\"].id, null)}"
     },
     "threat_resources_candidate": {
-      "value": "${var.prepared_configuration == null ? null : { status=\"BLOCKED\",activation_permitted=false,service_modes=local.service_modes, guardduty_detector_id=try(aws_guardduty_detector.this[\"candidate\"].id,null), guardduty_eks_audit_logs=try(aws_guardduty_detector_feature.eks_audit[\"candidate\"].status,null), standard_subscription_arns={for arn, sub in aws_securityhub_standards_subscription.selected : arn => sub.arn}, securityhub_unified_arn=try(aws_securityhub_account_v2.unified[\"candidate\"].arn,null), analyzer_name=try(aws_accessanalyzer_analyzer.this[\"candidate\"].analyzer_name,null), unused_analyzer_name=try(aws_accessanalyzer_analyzer.unused[\"candidate\"].analyzer_name,null), inspector_resource_types=try(aws_inspector2_enabler.this[\"candidate\"].resource_types,null), macie_job_arn=try(aws_macie2_classification_job.app_data[\"candidate\"].job_arn,null) }}"
+      "value": "${var.prepared_configuration == null ? null : { status=\"BLOCKED\",activation_permitted=false,service_modes=local.service_modes, guardduty_detector_id=try(aws_guardduty_detector.this[\"candidate\"].id,null), guardduty_eks_audit_logs=try(aws_guardduty_detector_feature.eks_audit[\"candidate\"].status,null), standard_subscription_arns={for arn, sub in aws_securityhub_standards_subscription.selected : arn => sub.arn}, securityhub_unified_arn=try(aws_securityhub_account_v2.unified[\"candidate\"].arn,null), analyzer_name=try(aws_accessanalyzer_analyzer.this[\"candidate\"].analyzer_name,null), unused_analyzer_name=try(aws_accessanalyzer_analyzer.unused[\"candidate\"].analyzer_name,null), inspector_resource_types=try(aws_inspector2_enabler.this[\"candidate\"].resource_types,null), ecr_scan_filter=try(one(one(aws_ecr_registry_scanning_configuration.this[\"candidate\"].rule).repository_filter).filter,null), macie_job_arn=try(aws_macie2_classification_job.app_data[\"candidate\"].job_arn,null) }}"
     }
   },
   "locals": {

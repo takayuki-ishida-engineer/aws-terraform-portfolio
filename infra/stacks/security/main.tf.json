@@ -21,7 +21,7 @@
       }
     },
     "prepared_configuration": {
-      "type": "object({audit_logging=optional(object({ cloudtrail=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,expected_trail_arn=string})), config=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,recorder_role_arn=string,include_global_resource_types=bool,source_arn=string,object_lock_default_retention=bool})) })), threat_detection=optional(object({ service_modes=map(string),analyzer_name=optional(string),approved_standard_arns=set(string), guardduty_eks_audit_logs=optional(bool), macie_scan=optional(object({name=string,bucket_name=string,bucket_arn=string,sampling_percentage=number})) }))})",
+      "type": "object({audit_logging=optional(object({ cloudtrail=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,expected_trail_arn=string,log_group_arn=optional(string),logs_role_arn=optional(string),insights=optional(bool,true)})), config=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,recorder_role_arn=string,include_global_resource_types=bool,source_arn=string,object_lock_default_retention=bool})) })), threat_detection=optional(object({ service_modes=map(string),analyzer_name=optional(string),approved_standard_arns=set(string), guardduty_eks_audit_logs=optional(bool), macie_scan=optional(object({name=string,bucket_name=string,bucket_arn=string,sampling_percentage=number})) }))})",
       "default": null,
       "validation": [
         {

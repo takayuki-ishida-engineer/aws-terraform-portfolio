@@ -1,0 +1,80 @@
+{
+  "guardduty": {
+    "global": true, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.guardduty"], "detail-type": ["GuardDuty Finding"], "detail": {"severity": [{"numeric": [">=", 4]}], "service": {"archived": [false]}}}
+  },
+  "securityhub-cspm": {
+    "global": false, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.securityhub"], "detail-type": ["Security Hub Findings - Imported"], "detail": {"findings": {
+      "ProductName": [{"anything-but": ["GuardDuty", "Inspector", "Macie", "IAM Access Analyzer"]}],
+      "RecordState": ["ACTIVE"], "Severity": {"Label": ["CRITICAL", "HIGH"]}, "Workflow": {"Status": ["NEW"]}}}}
+  },
+  "securityhub-exposure": {
+    "global": false, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.securityhub"], "detail-type": ["Findings Imported V2"], "detail": {"findings": {
+      "metadata": {"product": {"name": [{"anything-but": ["GuardDuty", "Inspector", "Macie", "Security Hub CSPM"]}]}},
+      "severity": ["Critical", "High"], "status": ["New"]}}}
+  },
+  "inspector": {
+    "global": false, "read_only": false, "notify": false,
+    "pattern": {"source": ["aws.inspector2"], "detail-type": ["Inspector2 Finding"], "detail": {"severity": ["CRITICAL", "HIGH"], "status": ["ACTIVE"]}}
+  },
+  "access-analyzer": {
+    "global": false, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.access-analyzer"], "detail-type": ["Access Analyzer Finding"], "detail": {"status": ["ACTIVE"], "isDeleted": [false]}}
+  },
+  "macie": {
+    "global": false, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.macie"], "detail-type": ["Macie Finding"], "detail": {"severity": {"description": ["High"]}}}
+  },
+  "config": {
+    "global": false, "read_only": false, "notify": false,
+    "pattern": {"source": ["aws.config"], "detail-type": ["Config Rules Compliance Change"], "detail": {"newEvaluationResult": {"complianceType": ["NON_COMPLIANT"]}}}
+  },
+  "audit-tampering": {
+    "global": true, "read_only": false, "notify": true,
+    "pattern": {"detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventName": [
+      "DeleteDetector", "DeleteFlowLogs", "DeleteLogGroup", "DeleteLoggingConfiguration", "DeleteTrail", "DisableKey", "DisableRule", "DisableSecurityHub",
+      "DisableSecurityHubV2", "DisassociateFirewallRuleGroup", "DisassociateResolverQueryLogConfig", "PutEventSelectors", "ScheduleKeyDeletion",
+      "StopConfigurationRecorder", "StopLogging", "UpdateDetector", "UpdateLoggingConfiguration", "UpdateTrail"]}}
+  },
+  "identity-change": {
+    "global": true, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.iam"], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": [
+      "AttachRolePolicy", "AttachUserPolicy", "CreateAccessKey", "CreateLoginProfile", "CreateOpenIDConnectProvider", "CreatePolicyVersion", "CreateRole",
+      "CreateSAMLProvider", "CreateServiceSpecificCredential", "CreateUser", "DeleteRolePermissionsBoundary", "PutRolePermissionsBoundary", "PutRolePolicy",
+      "PutUserPolicy", "SetDefaultPolicyVersion", "UpdateAssumeRolePolicy", "UpdateLoginProfile"]}}
+  },
+  "root-use": {
+    "global": true, "read_only": false, "notify": true,
+    "pattern": {"detail-type": ["AWS API Call via CloudTrail", "AWS Console Sign In via CloudTrail"], "detail": {
+      "eventType": [{"anything-but": ["AwsServiceEvent"]}], "userIdentity": {"type": ["Root"]}}}
+  },
+  "exposure-change": {
+    "global": false, "read_only": false, "notify": true,
+    "pattern": {"detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventName": [
+      "AttachInternetGateway", "AuthorizeSecurityGroupIngress", "CreateFunctionUrlConfig", "CreateRoute", "CreateVpcBlockPublicAccessExclusion",
+      "DeleteAccountPublicAccessBlock", "DeleteBucketPublicAccessBlock", "DisableImageBlockPublicAccess", "DisableSnapshotBlockPublicAccess",
+      "ModifyDBClusterSnapshotAttribute", "ModifyDBSnapshotAttribute", "ModifyImageAttribute", "ModifyInstanceMetadataOptions", "ModifySnapshotAttribute",
+      "ModifyVpcBlockPublicAccessOptions", "PutBucketPolicy", "PutKeyPolicy", "PutResourcePolicy", "ReplaceRoute"]}}
+  },
+  "secret-read": {
+    "global": false, "read_only": true, "notify": true,
+    "pattern": {"source": ["aws.secretsmanager"], "detail-type": ["AWS API Call via CloudTrail"], "detail": {
+      "eventName": ["BatchGetSecretValue", "GetSecretValue"],
+      "userIdentity": {"sessionContext": {"sessionIssuer": {"arn": [{"anything-but": ${jsonencode(secret_readers)}}]}}}}}
+  },
+  "credentials-exposed": {
+    "global": true, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.health"], "detail-type": ["AWS Health Abuse Event", "AWS Health Event"], "detail": {"service": ["ABUSE", "RISK"]}}
+  },
+  "call-rate": {
+    "global": false, "read_only": false, "notify": false,
+    "pattern": {"source": ["aws.cloudtrail"], "detail-type": ["AWS Insight via CloudTrail"], "detail": {"insightDetails": {"state": ["Start"]}}}
+  },
+  "alarm": {
+    "global": false, "read_only": false, "notify": true,
+    "pattern": {"source": ["aws.cloudwatch"], "detail-type": ["CloudWatch Alarm State Change"], "detail": {
+      "alarmName": [{"prefix": "${prefix}-alarm-sec-"}], "state": {"value": ["ALARM"]}}}
+  }
+}

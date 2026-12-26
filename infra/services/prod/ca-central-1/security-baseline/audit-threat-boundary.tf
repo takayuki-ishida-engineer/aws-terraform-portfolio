@@ -6,6 +6,8 @@ locals {
   at_audit         = try(var.audit_storage_reference.audit, null)
   at_logs          = try(var.audit_key_reference.logs, null)
   at_app_data      = try(var.security_storage_reference.buckets["app-data"], null)
+  # AWS Config cannot deliver to a bucket with an Object Lock default retention, so it has its own bucket.
+  at_config_bucket = try(var.audit_storage_reference.config_delivery, null)
 }
 
 variable "audit_storage_reference" {
@@ -25,6 +27,12 @@ variable "audit_storage_reference" {
       trail_arns                    = list(string)
       config_source_arns            = list(string)
     })
+    config_delivery = optional(object({
+      bucket_name = string
+      bucket_arn  = string
+      kms_key_arn = string
+      object_lock = optional(object({ mode = string, days = number }))
+    }))
   })
   default = null
 
@@ -49,6 +57,11 @@ variable "audit_storage_reference" {
           !can(regex("^[0-9]+([.][0-9]+){3}$", split("/", arn)[1]))
         ]) &&
         alltrue([for arn in var.audit_storage_reference.audit.config_source_arns : arn == local.at_config_source])
+        )) && (var.audit_storage_reference.config_delivery == null ? true : (
+        var.audit_storage_reference.config_delivery.bucket_name == "${local.at_prefix}-s3-config-delivery" &&
+        var.audit_storage_reference.config_delivery.bucket_arn == "arn:aws:s3:::${local.at_prefix}-s3-config-delivery" &&
+        var.audit_storage_reference.audit != null && length(var.audit_storage_reference.audit.config_source_arns) == 0 &&
+        var.audit_storage_reference.config_delivery.kms_key_arn == var.audit_storage_reference.audit.kms_key_arn
     )), false)
     error_message = "Require a scoped blocked audit projection with exact delivery metadata and sorted unique source ARNs."
   }
@@ -141,13 +154,15 @@ locals {
   at_config        = try(var.audit_threat_design.config, null)
   at_trail         = try(var.audit_threat_design.cloudtrail, null)
   at_recorder_role = try(var.security_identity_reference.roles[local.at_config.recorder_role_key], null)
-  at_locked        = try(local.at_audit.object_lock != null || local.at_audit.config_destination_compatible == false, false)
+  at_locked        = try(local.at_config_bucket.object_lock != null, false)
 }
 
 variable "audit_threat_design" {
   type = object({
-    cloudtrail = optional(object({ name = string }))
+    cloudtrail = optional(object({ name = string, insights = optional(bool, true) }))
     config     = optional(object({ name = string, recorder_role_key = string, include_global_resource_types = bool }))
+    # One writer per account and Region: no organization setup and no other State creates these services.
+    account_ownership = optional(object({ sole_owner = bool, decision_id = string }))
     detection = optional(object({
       analyzer_name            = optional(string)
       approved_standard_arns   = optional(set(string), [])
@@ -161,6 +176,13 @@ variable "audit_threat_design" {
   validation {
     condition     = var.audit_threat_design == null
     error_message = "M2a draft only. audit_threat_design must remain null pending authorization."
+  }
+
+  validation {
+    condition = var.audit_threat_design == null || !contains(try(values(var.operator_inputs.service_modes), []), "create") ? true : try(
+      var.audit_threat_design.account_ownership.sole_owner && can(regex("^OD-[A-Z0-9-]{3,60}$", var.audit_threat_design.account_ownership.decision_id)), false
+    )
+    error_message = "Creating an account service needs one agreed owner in this account and Region and the Owner decision that accepts its cost."
   }
 
   validation {
@@ -215,12 +237,11 @@ variable "audit_threat_design" {
                       contains(local.at_logs.trail_arns, local.at_trail_arn)
                     ) : true) &&
                     (at_create_config ? (
-                      false && /* PROD Config creation has no approved organization owner yet. */ at_config.name == "${local.at_prefix}-config" &&
+                      at_config.name == "${local.at_prefix}-config" &&
                       can(regex("^[a-z0-9-]{1,256}$", at_config.name)) &&
                       at_config.include_global_resource_types != null &&
-                      local.at_audit.object_lock == null && local.at_audit.config_destination_compatible == true &&
-                      local.at_audit.kms_key_arn == local.at_logs.key_arn &&
-                      contains(local.at_audit.config_source_arns, local.at_config_source) &&
+                      local.at_config_bucket.object_lock == null &&
+                      local.at_config_bucket.kms_key_arn == local.at_logs.key_arn &&
                       contains(local.at_logs.config_source_arns, local.at_config_source) &&
                       can(regex("^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$", at_recorder_role)) &&
                       (!strcontains(at_recorder_role, ":role/aws-service-role/") || at_recorder_role == "arn:aws:iam::${var.scope.account_id}:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig") &&
@@ -277,16 +298,19 @@ locals {
       bucket_arn         = try(local.at_audit.bucket_arn, null)
       key_arn            = try(local.at_logs.key_arn, null)
       expected_trail_arn = local.at_trail_arn
+      log_group_arn      = try(module.audit_log_delivery["this"].trail_destination.log_group_arn, null)
+      logs_role_arn      = try(module.audit_log_delivery["this"].trail_destination.role_arn, null)
+      insights           = try(local.at_trail.insights, true)
     } : null
     config = local.at_create_config ? {
       name                          = try(local.at_config.name, null)
-      bucket_name                   = try(local.at_audit.bucket_name, null)
-      bucket_arn                    = try(local.at_audit.bucket_arn, null)
+      bucket_name                   = try(local.at_config_bucket.bucket_name, null)
+      bucket_arn                    = try(local.at_config_bucket.bucket_arn, null)
       key_arn                       = try(local.at_logs.key_arn, null)
       recorder_role_arn             = local.at_recorder_role
       include_global_resource_types = try(local.at_config.include_global_resource_types, null)
       source_arn                    = local.at_config_source
-      object_lock_default_retention = try(local.at_audit.object_lock != null, null)
+      object_lock_default_retention = local.at_config_bucket == null ? null : local.at_locked
     } : null
   }
 

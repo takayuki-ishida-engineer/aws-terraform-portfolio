@@ -20,6 +20,9 @@ locals {
     cloudtrail  = "cloudtrail.amazonaws.com"
     config      = "config.amazonaws.com"
     access_logs = "logging.s3.amazonaws.com"
+    # Documented principals of the vended log service and of load balancers in every Region.
+    log_delivery = "delivery.logs.amazonaws.com"
+    elb          = "logdelivery.elasticloadbalancing.amazonaws.com"
   }
   failure_routes = {
     for purpose in try(var.buckets["delivery-failures"].failure_delivery_purposes, toset([])) : purpose => {
@@ -459,6 +462,120 @@ data "aws_iam_policy_document" "this" {
         test     = statement.value.service == "config" ? "ArnLike" : "ArnEquals"
         variable = "aws:SourceArn"
         values   = statement.value.source_arns
+      }
+    }
+  }
+
+  # Vended logs (flow logs, CloudFront). The account is bound by the source conditions, because
+  # Hive-style partitions write below AWSLogs/aws-account-id=<account>.
+  dynamic "statement" {
+    for_each = { for i, w in each.value.service_writers : tostring(i) => w if w.service == "log_delivery" }
+    content {
+      sid       = "AllowLogDeliveryCheck${statement.key}"
+      effect    = "Allow"
+      actions   = ["s3:GetBucketAcl", "s3:ListBucket"]
+      resources = [local.arns[each.key]]
+      principals {
+        type        = "Service"
+        identifiers = [local.service_principal.log_delivery]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [local.account_id]
+      }
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = statement.value.source_arns
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = { for i, w in each.value.service_writers : tostring(i) => w if w.service == "log_delivery" }
+    content {
+      sid       = "AllowLogDelivery${statement.key}"
+      effect    = "Allow"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/${statement.value.prefix}/AWSLogs/*"]
+      principals {
+        type        = "Service"
+        identifiers = [local.service_principal.log_delivery]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [local.account_id]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "s3:x-amz-acl"
+        values   = ["bucket-owner-full-control"]
+      }
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = statement.value.source_arns
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = { for i, w in each.value.service_writers : tostring(i) => w if w.service == "elb" }
+    content {
+      sid       = "AllowLoadBalancerLogs${statement.key}"
+      effect    = "Allow"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/${statement.value.prefix}/AWSLogs/${local.account_id}/*"]
+      principals {
+        type        = "Service"
+        identifiers = [local.service_principal.elb]
+      }
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = statement.value.source_arns
+      }
+    }
+  }
+
+  # Nobody removes a log or evidence object. Lifecycle rules still work, because a bucket policy does not bind them.
+  dynamic "statement" {
+    for_each = each.value.protect_objects ? [1] : []
+    content {
+      sid       = "DenyObjectRemoval"
+      effect    = "Deny"
+      actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+    }
+  }
+
+  # An existing key is never written again, so a second writer cannot replace a record.
+  dynamic "statement" {
+    for_each = each.value.conditional_writes ? [1] : []
+    content {
+      sid       = "DenyOverwrite"
+      effect    = "Deny"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.arns[each.key]}/*"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "Null"
+        variable = "s3:if-none-match"
+        values   = ["true"]
+      }
+      condition {
+        test     = "Bool"
+        variable = "s3:ObjectCreationOperation"
+        values   = ["true"]
       }
     }
   }

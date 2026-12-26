@@ -186,6 +186,15 @@ variable "deletion_protection" {
   default     = true
   nullable    = false
 }
+variable "guardduty_agent_exclusion" {
+  description = "Reason why GuardDuty must not manage its runtime agent on this cluster. Null keeps the cluster covered. An installed agent stays until it is removed (infra/catalog/managed-agents.json)."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.guardduty_agent_exclusion == null ? true : var.expected_scope.environment != "prod" && length(trimspace(var.guardduty_agent_exclusion)) >= 10
+    error_message = "A PROD cluster is never excluded. Elsewhere the exclusion needs a written reason."
+  }
+}
 variable "tags" {
   description = "Additional non-secret caller tags. The module-owned Name and service tags take precedence."
   type        = map(string)

@@ -17,7 +17,7 @@ output "required_kms_key_policy_statements" {
     principal   = local.service_principal[w.service]
     actions     = ["kms:GenerateDataKey*", "kms:DescribeKey"]
     condition   = { "aws:SourceAccount" = local.account_id }
-  } if b.encryption == "kms" && contains(["cloudtrail", "config"], w.service) && length(w.source_arns) > 0]])
+  } if b.encryption == "kms" && contains(["cloudtrail", "config", "log_delivery"], w.service) && length(w.source_arns) > 0]])
 }
 
 output "failure_delivery_bindings" {
