@@ -4,6 +4,15 @@ mock_provider "aws" {}
 
 variables {
   scope = { project = "project", environment = "prod", partition = "aws", account_id = "000000000000", region = "ca-central-1" }
+  origin_certificate_ref = {
+    status            = "READY"
+    section           = "origin-client"
+    certificate_arn   = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000002"
+    parameter_name    = "/project/prod/ca-central-1/pki/origin-client-certificate-arn"
+    parameter_version = 2
+    receipt_sha256    = "0000000000000000000000000000000000000000000000000000000000000000"
+    not_after         = "2027-04-01T00:00:00Z"
+  }
   entrance_protection = {
     viewer         = { domain = "app.example.invalid", certificate_arn = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000001" }
     origin         = { domain = "origin.example.invalid", client_certificate_arn = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000002" }
@@ -24,6 +33,14 @@ run "every_entrance_has_its_own_acl" {
     condition     = contains(output.entrance_protection_candidate.web_acls["viewer"].rules, "AWSManagedRulesBotControlRuleSet") && !contains(output.entrance_protection_candidate.web_acls["api"].rules, "AWSManagedRulesBotControlRuleSet") && !output.entrance_protection_candidate.activation_permitted
     error_message = "Bot Control belongs to the entrances that see the real client address."
   }
+}
+
+run "certificate_without_its_reference_is_refused" {
+  command = plan
+  variables {
+    origin_certificate_ref = null
+  }
+  expect_failures = [var.entrance_protection]
 }
 
 run "enabling_with_the_first_change_is_refused" {

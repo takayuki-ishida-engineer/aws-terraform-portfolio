@@ -41,7 +41,7 @@ def arn(service, name):
 
 DEAD, SOURCE = arn("sqs", PREFIX + "-sqs-orders-dlq"), arn("sqs", PREFIX + "-sqs-orders")
 VALUES = {
-    "account": ACCOUNT, "region": REGION, "prefix": PREFIX, "request_table": arn("dynamodb", f"table/{PREFIX}-ddb-response"),
+    "account": ACCOUNT, "region": REGION, "project": "project", "environment": "prod", "prefix": PREFIX, "request_table": arn("dynamodb", f"table/{PREFIX}-ddb-response"),
     "record_table": arn("dynamodb", "table/ops-operations"), "lock_table": arn("dynamodb", "table/ops-idempotency"),
     "findings_table": arn("dynamodb", "table/ops-findings"), "findings_name": "ops-findings", "analysis_table": arn("dynamodb", "table/ops-analysis"),
     "analysis_name": "ops-analysis", "exported_tables": [arn("dynamodb", "table/ops-operations")], "export_arns": [arn("dynamodb", "table/ops-operations/export/*")],

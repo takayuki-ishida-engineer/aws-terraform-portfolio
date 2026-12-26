@@ -11,6 +11,10 @@
     "RB-16": {"enabled": false},
     "DB-SNAPSHOT": {"enabled": false},
     "EXPOSURE-CLOSURE": {"enabled": false},
-    "EVENT-REPLAY": {"enabled": false}
+    "EVENT-REPLAY": {"enabled": false},
+    "CERT-DUAL": {"enabled": false},
+    "CERT-ISSUE": {"enabled": false},
+    "CERT-RETIRE": {"enabled": false},
+    "CERT-SWITCH": {"enabled": false}
   }
 }

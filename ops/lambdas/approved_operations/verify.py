@@ -62,7 +62,23 @@ def replayed(clients, config, operation):
     return {"State": row["State"]}, row["State"] == "COMPLETED"
 
 
-CHECKS = {"RB-07": redrive, "RB-13": database, "RB-14": alias, "RB-16": fleet, "DB-SNAPSHOT": snapshot, "EXPOSURE-CLOSURE": rule_gone, "EVENT-REPLAY": replayed}
+def certificate(clients, config, operation):
+    """The function names the state that it left behind; this role reads the same facts from the services."""
+    wanted = operation["outputs"]
+    row = clients["ssm"].get_parameter(Name=config["certificate_parameters"][operation["target"]])["Parameter"]
+    states = {}
+    for arn in [*wanted["present"], *wanted["absent"]]:
+        try:
+            states[arn] = clients["acm:" + arn.split(":")[3]].describe_certificate(CertificateArn=arn)["Certificate"]["Status"]
+        except Exception as error:
+            if claim.code(error) != "ResourceNotFoundException":
+                raise
+            states[arn] = "ABSENT"
+    fits = {arn: "ISSUED" for arn in wanted["present"]} | {arn: "ABSENT" for arn in wanted["absent"]}
+    return {"parameter": row["Value"], "version": row["Version"], "certificates": states}, states == fits and {"value": row["Value"], "version": row["Version"]} == wanted["parameter"]
+
+
+CHECKS = {"CERT-DUAL": certificate, "CERT-ISSUE": certificate, "CERT-RETIRE": certificate, "CERT-SWITCH": certificate, "RB-07": redrive, "RB-13": database, "RB-14": alias, "RB-16": fleet, "DB-SNAPSHOT": snapshot, "EXPOSURE-CLOSURE": rule_gone, "EVENT-REPLAY": replayed}
 
 
 def verify(clients, config, message, moment):
@@ -77,5 +93,5 @@ def verify(clients, config, message, moment):
 
 
 def handler(event, context):
-    config = {"lock_table": os.environ["LOCK_TABLE"], "evidence_bucket": os.environ["EVIDENCE_BUCKET"]}
+    config = {"lock_table": os.environ["LOCK_TABLE"], "evidence_bucket": os.environ["EVIDENCE_BUCKET"], "certificate_parameters": json.loads(os.environ["CERTIFICATE_PARAMETERS"])}
     return verify(claim.CLIENTS, config, event, datetime.now(timezone.utc))

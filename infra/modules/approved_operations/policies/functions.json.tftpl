@@ -17,6 +17,9 @@
       "autoscaling:DescribeAutoScalingGroups", "ec2:DescribeSecurityGroupRules", "events:DescribeReplay", "rds:DescribeDBClusterSnapshots", "rds:DescribeDBClusters",
       "rds:DescribeDBInstances"]},
     {"Sid": "ReadAliases", "Effect": "Allow", "Action": ["lambda:GetAlias"], "Resource": "arn:aws:lambda:${region}:${account}:function:${prefix}-*"},
+    {"Sid": "ReadCertificateState", "Effect": "Allow", "Action": ["acm:DescribeCertificate", "ssm:GetParameter"], "Resource": [
+      "arn:aws:acm:${region}:${account}:certificate/*", "arn:aws:acm:us-east-1:${account}:certificate/*",
+      "arn:aws:ssm:${region}:${account}:parameter/${project}/${environment}/${region}/pki/*"]},
     {"Sid": "ReadRedriveNotes", "Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": "${lock_table}",
       "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["REDRIVE#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
     {"Sid": "WriteEvidenceOnce", "Effect": "Allow", "Action": ["s3:PutObject"], "Resource": "arn:aws:s3:::${evidence_bucket}/operations/*",

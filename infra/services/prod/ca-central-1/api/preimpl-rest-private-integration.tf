@@ -93,6 +93,11 @@ variable "rest_private_integration" {
     ]), false)
     error_message = "The bound private API integration must match the independently received origin and ingress contracts."
   }
+  validation {
+    condition = var.rest_private_integration == null ? true : try(
+    var.certificate_ref.certificate_arn == var.rest_private_integration.client_certificate_arn, false)
+    error_message = "The stage takes only the certificate of the READY reference (certificate_ref)."
+  }
   # PROD route inventory is defined by the single method/scope table below.
   validation {
     condition     = var.rest_private_integration == null ? true : var.rest_private_integration.routes == null
@@ -250,7 +255,7 @@ module "rest_private_integration" {
   backend = {
     nlb_arn                = each.value.private_ingress_ref.nlb_arn
     hostname               = each.value.backend_hostname
-    client_certificate_arn = each.value.client_certificate_arn
+    client_certificate_arn = var.certificate_ref.certificate_arn
   }
   routes = local.rest_private_default_routes
   stage = {

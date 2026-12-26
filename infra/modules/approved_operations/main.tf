@@ -46,6 +46,8 @@ locals {
   values = {
     account               = local.account
     region                = local.region
+    project               = var.scope.project
+    environment           = var.scope.environment
     prefix                = local.prefix
     request_table         = var.request_table_arn
     record_table          = local.tables["ops-operations"]
@@ -105,8 +107,9 @@ locals {
       DOCUMENTS         = jsonencode(local.run_documents)
     }
     ops-verify = {
-      LOCK_TABLE      = "ops-idempotency"
-      EVIDENCE_BUCKET = var.evidence_bucket_name
+      CERTIFICATE_PARAMETERS = jsonencode({ for section in ["backend-client", "origin-client"] : section => "/${var.scope.project}/${var.scope.environment}/${local.region}/pki/${section}-certificate-arn" })
+      LOCK_TABLE             = "ops-idempotency"
+      EVIDENCE_BUCKET        = var.evidence_bucket_name
     }
     ops-redrive = {
       LOCK_TABLE   = "ops-idempotency"

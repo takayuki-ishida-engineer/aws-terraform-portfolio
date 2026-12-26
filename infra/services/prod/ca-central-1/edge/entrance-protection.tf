@@ -34,8 +34,40 @@ variable "entrance_protection" {
     error_message = "M2a draft only. entrance_protection must remain null pending authorization."
   }
   validation {
+    condition     = var.entrance_protection == null ? true : try(var.origin_certificate_ref.certificate_arn == var.entrance_protection.origin.client_certificate_arn, false)
+    error_message = "The distribution takes only the certificate of the READY reference (origin_certificate_ref)."
+  }
+  validation {
     condition     = var.entrance_protection == null ? true : !var.entrance_protection.enabled
     error_message = "The distribution starts disabled. Enabling it is a separate authorized change after the origin readback."
+  }
+}
+
+# What a consumer may use: a certificate whose switch was approved and recorded. The
+# rotation prints this object (chain.reference in ops/lambdas/certificate_rotation).
+variable "origin_certificate_ref" {
+  description = "Reference of the origin-client certificate: receipt of the approved switch with the exact version of the reference parameter. Null blocks the consumer."
+  type = object({
+    status            = string
+    section           = string
+    certificate_arn   = string
+    parameter_name    = string
+    parameter_version = number
+    receipt_sha256    = string
+    not_after         = string
+  })
+  default = null
+
+  validation {
+    condition = var.origin_certificate_ref == null ? true : try(
+      var.origin_certificate_ref.status == "READY" && var.origin_certificate_ref.section == "origin-client" &&
+      can(regex("^arn:aws:acm:us-east-1:${var.scope.account_id}:certificate/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.origin_certificate_ref.certificate_arn)) &&
+      !endswith(var.origin_certificate_ref.certificate_arn, "/00000000-0000-0000-0000-000000000000") &&
+      var.origin_certificate_ref.parameter_name == "/${var.scope.project}/prod/ca-central-1/pki/origin-client-certificate-arn" &&
+      var.origin_certificate_ref.parameter_version >= 2 && floor(var.origin_certificate_ref.parameter_version) == var.origin_certificate_ref.parameter_version &&
+      can(regex("^[0-9a-f]{64}$", var.origin_certificate_ref.receipt_sha256)) && can(timeadd(var.origin_certificate_ref.not_after, "0s")), false
+    )
+    error_message = "The reference must be READY, name this section, account and Region, a real certificate, the exact parameter with version 2 or later and the receipt digest."
   }
 }
 
