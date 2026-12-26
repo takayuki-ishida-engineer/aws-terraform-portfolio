@@ -2,6 +2,15 @@
   "schema": "prod-source-tests-v1",
   "static_only": [],
   "tests": {
+    "infra/modules/dynamodb_gateway_endpoint/tests/dynamodb_gateway_endpoint_mock.tftest.hcl": {
+      "sha256": "73509f25d23c83b63e9f133ee68a541e53a1758589b25dae869c4b78a3f6be53",
+      "tests": [
+        "rejects_foreign_principal",
+        "rejects_missing_condition",
+        "rejects_wildcard_action",
+        "scoped_gateway_endpoint"
+      ]
+    },
     "infra/modules/technology_selection/tests/technology_selection.tftest.hcl": {
       "sha256": "f8e8f14d70c486f0ed5cfcdaf2101b935b0839285096aeb23e7c1a98a8b402f9",
       "tests": [
@@ -129,6 +138,39 @@
         "x15_unselected_bindings_empty"
       ]
     },
+    "infra/modules/vpc_database_tier/tests/vpc_database_tier_mock.tftest.hcl": {
+      "sha256": "b4610ce01102739d283378a4080cd189dd25c188a0557879336ef0def1d3b0f9",
+      "tests": [
+        "isolated_database_tier",
+        "rejects_cidr_outside_vpc",
+        "rejects_single_az",
+        "rejects_wider_than_vpc"
+      ]
+    },
+    "infra/services/prod/ca-central-1/network/tests/inspection_routes.tftest.hcl": {
+      "sha256": "273075adf0191d17df46c2bee1f14e0a7ab4e6772fbd080bf88ce5ba129132dd",
+      "tests": [
+        "az_without_endpoint_has_no_default_route",
+        "ecr_layers_need_both_registry_endpoints",
+        "endpoint_of_an_unprotected_az_is_refused",
+        "endpoints_admit_named_sources_and_roles_only",
+        "inspected_routes_stay_in_their_az",
+        "nat_in_another_az_is_refused",
+        "one_endpoint_for_two_azs_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/network/tests/w2_foundation_mock.tftest.hcl": {
+      "sha256": "e92d4e07b789f13307a686bdedac210293e6f1ca3a4fc53585a48a682ebaf9c8",
+      "tests": [
+        "w2_bootstrap_two_az_no_direct_nat",
+        "w2_missing_ecr_dkr",
+        "w2_partial_firewall_receipt",
+        "w2_reserve_below_reviewed_minimum",
+        "w2_route_projection_rejects_unmatched_policy_and_missing_az",
+        "w2_route_projection_without_independent_observation",
+        "w2_s3_without_ecr_layers"
+      ]
+    },
     "infra/services/prod/ca-central-1/technology-selection/tests/technology_selection_root.tftest.hcl": {
       "sha256": "4308edc96e704acdbc1d201385609d40a5739b2f481ced8e15ed2451988a18de",
       "tests": [
@@ -176,6 +218,15 @@
         "rejects_reserved_tag",
         "rejects_too_many_tags",
         "rejects_zero_account"
+      ]
+    },
+    "scripts/ci/test_dev_inventory.py": {
+      "sha256": "e147495a3bbd06d7b00c5ecb993bdb799d1ea5b6ab9665d6614094f190d7f0ed",
+      "tests": [
+        "DevInventoryTests.test_other_plans_are_refused",
+        "DevInventoryTests.test_prod_only_declarations_are_listed_and_never_planned",
+        "DevInventoryTests.test_the_listed_plan_is_accepted",
+        "DevInventoryTests.test_the_source_declares_exactly_the_listed_resources"
       ]
     },
     "scripts/ci/test_prod_source_tests.py": {

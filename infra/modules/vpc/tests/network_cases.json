@@ -1022,66 +1022,79 @@
       "interface_version"
     ],
     "legacy_nat_rejected": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "legacy_endpoint_rejected": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "missing_scope": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "wrong_region": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "wrong_account_syntax": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "wrong_subnet_region": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "missing_public_path": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "missing_public_key": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "wrong_public_az": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "duplicate_public_subnet": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "missing_nat_target": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "unknown_private_az": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "unused_nat": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
@@ -1090,75 +1103,90 @@
       "interface_version"
     ],
     "endpoint_wrong_service": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_unknown_table": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_empty_tables": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_wildcard_principal": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_foreign_principal": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_admin_actions": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_write_action": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_world_resource": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_wrong_action_scope": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_notaction": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_malformed_json": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "invalid_name_prefix": [
+      "inspection_active_azs",
       "interface_version",
       "routing_mode"
     ],
     "invalid_vpc_cidr": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "ipv6_vpc_rejected": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "invalid_vpc_prefix": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
@@ -1192,16 +1220,19 @@
       "routing_mode"
     ],
     "subnet_outside_vpc": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "subnet_broader_than_vpc": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "overlapping_private_and_public": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
@@ -1216,136 +1247,163 @@
     "invalid_subnet_keys": [],
     "reserved_tag_keys": [],
     "wrong_actual_account": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "wrong_actual_region": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_statement_not_array": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_empty_condition": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_empty_arn_equals": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_empty_role_string": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_empty_role_list": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_null_condition": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_wildcard_role": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_question_role": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_mixed_account_roles": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_arnlike_operator": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_ifexists_operator": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_negated_operator": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_set_operator": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_wrong_condition_key": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_extra_condition_key": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_extra_condition_operator": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_sts_session_role": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_iam_user_condition": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "endpoint_legacy_principal_object": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "interface_legacy_rejected": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "interface_unknown_service": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "interface_empty_subnets": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "interface_unknown_subnet": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "interface_same_az_subnets": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"
     ],
     "interface_unreviewed_elb_variant": [
+      "inspection_active_azs",
       "interface_version",
       "nat_eips_by_az",
       "routing_mode"

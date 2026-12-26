@@ -2,12 +2,13 @@ locals {
   public_enabled = length(var.public_subnets) > 0
   subnet_cidrs = concat(
     [for subnet in var.private_subnets : subnet.cidr_block],
-    [for subnet in var.public_subnets : subnet.cidr_block]
+    [for subnet in var.public_subnets : subnet.cidr_block],
+    [for subnet in try(var.inspection.firewall_subnets, {}) : subnet.cidr_block]
   )
   # Syntax errors belong to variable validation, rather than duplicate preconditions.
   valid_ipv4_cidrs = alltrue([for cidr in concat([var.vpc_cidr], local.subnet_cidrs) : can(cidrnetmask(cidr))])
   # Names follow docs/deployment-configuration.md section 4: <prefix>[-<az>]-<type>[-<purpose>].
-  az_letter = { for az in toset(concat([for subnet in var.private_subnets : subnet.availability_zone], [for subnet in var.public_subnets : subnet.availability_zone])) : az => substr(az, length(az) - 1, 1) }
+  az_letter = { for az in toset(concat([for subnet in var.private_subnets : subnet.availability_zone], [for subnet in var.public_subnets : subnet.availability_zone], [for subnet in try(var.inspection.firewall_subnets, {}) : subnet.availability_zone])) : az => substr(az, length(az) - 1, 1) }
 }
 
 resource "aws_vpc" "this" {
@@ -19,7 +20,7 @@ resource "aws_vpc" "this" {
 
   lifecycle {
     precondition {
-      condition     = local.per_az || (var.private_routing.nat == null && length(var.gateway_endpoints) == 0 && var.interface_endpoints == null)
+      condition     = local.per_az || (var.private_routing.nat == null && length(var.gateway_endpoints) == 0 && var.interface_endpoints == null && var.inspection == null)
       error_message = "NAT/endpoints require explicit per_az routing; legacy_shared must remain unchanged."
     }
     precondition {
@@ -35,7 +36,7 @@ resource "aws_vpc" "this" {
       error_message = "per_az requires expected_scope; root must also restrict the provider account and Region."
     }
     precondition {
-      condition     = !local.per_az || try(alltrue([for subnet in concat(values(var.private_subnets), values(var.public_subnets)) : can(regex("^${var.expected_scope.region}[a-z]$", subnet.availability_zone))]), false)
+      condition     = !local.per_az || try(alltrue([for subnet in concat(values(var.private_subnets), values(var.public_subnets), values(try(var.inspection.firewall_subnets, {}))) : can(regex("^${var.expected_scope.region}[a-z]$", subnet.availability_zone))]), false)
       error_message = "Every opted-in subnet AZ must match the explicit expected Region; enabled zones still require external verification."
     }
     precondition {
@@ -54,12 +55,66 @@ resource "aws_vpc" "this" {
       error_message = "Gateway endpoints may associate only explicitly selected existing private AZ tables."
     }
     precondition {
-      condition = alltrue([for endpoint in var.gateway_endpoints : try(alltrue([
+      condition = alltrue([for endpoint in var.gateway_endpoints : endpoint == null ? false : endpoint.policy_json != null ? try(alltrue([
         for statement in jsondecode(endpoint.policy_json).Statement : alltrue([
           for principal in try(tolist(statement.Condition.ArnEquals["aws:PrincipalArn"]), [statement.Condition.ArnEquals["aws:PrincipalArn"]]) : split(":", principal)[4] == var.expected_scope.account_id
         ])
-      ]), false)])
+      ]), false) : true])
       error_message = "Endpoint principal ARN conditions must belong to the explicit expected account; cross-account policy needs separate review."
+    }
+    precondition {
+      condition = alltrue([for endpoint in var.gateway_endpoints : try(
+        endpoint.structured_policy == null ? true : (
+          local.per_az && var.expected_scope.partition == "aws" &&
+          var.expected_scope.region == "ca-central-1" &&
+          can(regex("^[0-9]{12}$", var.expected_scope.account_id)) &&
+          alltrue([for b in endpoint.structured_policy.bindings :
+            split(":", b.role_arn)[4] == var.expected_scope.account_id &&
+            b.bucket_owner_account == var.expected_scope.account_id &&
+            b.bucket_region == var.expected_scope.region
+          ])
+        ), false
+      )])
+      error_message = "Structured gateways require per_az routing and explicit aws/ca-central-1 scope with matching role account, bucket owner and Region."
+    }
+    precondition {
+      condition = alltrue([for endpoint in var.gateway_endpoints : try(
+        endpoint.structured_policy == null ? true : endpoint.structured_policy.ecr_layer_download ? (
+          contains(var.interface_endpoints.services, "ecr.api") &&
+          contains(var.interface_endpoints.services, "ecr.dkr") &&
+          length(setsubtract(endpoint.private_route_table_azs, toset([
+            for key in var.interface_endpoints.subnet_keys : var.private_subnets[key].availability_zone
+          ]))) == 0
+        ) : true, false
+      )])
+      error_message = "ECR layer download requires both ECR API and DKR interface endpoints with private subnet coverage in every selected gateway AZ."
+    }
+    precondition {
+      condition = var.interface_endpoints == null ? true : try(
+        var.interface_endpoints.ingress_mode != "scoped" ? true : (
+          length(setsubtract(var.interface_endpoints.source_private_subnet_keys, keys(var.private_subnets))) == 0 &&
+          length(distinct([for key in var.interface_endpoints.source_private_subnet_keys : var.private_subnets[key].cidr_block])) == length(var.interface_endpoints.source_private_subnet_keys)
+        ), false
+      )
+      error_message = "Scoped HTTPS sources must identify existing private subnets with distinct CIDRs."
+    }
+    precondition {
+      condition = var.interface_endpoints == null ? true : try(
+        var.interface_endpoints.ingress_mode == "legacy" && length(var.interface_endpoints.policy_bindings) == 0 ? true : (
+          local.per_az && var.expected_scope.partition == "aws" && var.expected_scope.region == "ca-central-1" &&
+          can(regex("^[0-9]{12}$", var.expected_scope.account_id)) &&
+          alltrue([for bindings in var.interface_endpoints.policy_bindings : alltrue([
+            for b in bindings :
+            startswith(b.role_arn, "arn:${var.expected_scope.partition}:iam::${var.expected_scope.account_id}:role/") &&
+            alltrue([for arn in b.resource_arns :
+              split(":", arn)[1] == var.expected_scope.partition &&
+              split(":", arn)[3] == var.expected_scope.region &&
+              split(":", arn)[4] == var.expected_scope.account_id
+            ])
+          ])])
+        ), false
+      )
+      error_message = "Scoped ingress and interface policies require per_az aws/ca-central-1 scope with same-account roles and regional resources."
     }
     postcondition {
       condition     = !local.per_az || try(startswith(self.arn, "arn:${var.expected_scope.partition}:ec2:${var.expected_scope.region}:${var.expected_scope.account_id}:vpc/") && endswith(self.arn, "/${self.id}"), false)
@@ -140,6 +195,15 @@ resource "aws_route_table" "public" {
   route {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.this[0].id
+  }
+  # The public route table owns its entire inline set. The default and the
+  # specific symmetric-return routes cannot have different Terraform writers.
+  dynamic "route" {
+    for_each = local.inspection_return
+    content {
+      cidr_block      = route.value.cidr
+      vpc_endpoint_id = route.value.endpoint
+    }
   }
   tags = merge(var.tags, { Name = "${var.name_prefix}-rtb-public", service = "rtb" })
 }

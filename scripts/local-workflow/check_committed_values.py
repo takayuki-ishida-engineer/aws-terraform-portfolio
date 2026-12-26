@@ -100,19 +100,25 @@ LEGACY_DECLARATIONS = {'api': ['module.api_gateway_rest.aws_api_gateway_authoriz
  'network': ['module.network.aws_eip.nat',
              'module.network.aws_internet_gateway.this',
              'module.network.aws_nat_gateway.this',
+             'module.network.aws_route.firewall_nat',
+             'module.network.aws_route.private_firewall',
              'module.network.aws_route.private_nat',
+             'module.network.aws_route_table.firewall_by_az',
              'module.network.aws_route_table.private',
              'module.network.aws_route_table.private_by_az',
              'module.network.aws_route_table.public',
+             'module.network.aws_route_table_association.firewall',
              'module.network.aws_route_table_association.private',
              'module.network.aws_route_table_association.public',
              'module.network.aws_security_group.endpoints',
+             'module.network.aws_subnet.firewall',
              'module.network.aws_subnet.private',
              'module.network.aws_subnet.public',
              'module.network.aws_vpc.this',
              'module.network.aws_vpc_endpoint.gateway',
              'module.network.aws_vpc_endpoint.interface',
-             'module.network.aws_vpc_security_group_ingress_rule.endpoints_https'],
+             'module.network.aws_vpc_security_group_ingress_rule.endpoints_https',
+             'module.network.aws_vpc_security_group_ingress_rule.endpoints_https_scoped'],
  'platform': ['module.eks_platform.aws_cloudwatch_log_group.cluster',
               'module.eks_platform.aws_eks_access_entry.bootstrap',
               'module.eks_platform.aws_eks_access_entry.namespace',
@@ -675,7 +681,9 @@ def main():
                "declared_address_count": sum(x["declared_address_count"] for x in source_reports.values()),
                "planned_instance_count": sum(x["planned_instance_count"] for x in reports)}
     if complete:
-        require(witness["declared_address_count"] == 101 and
+        # 101 historical declarations plus the six optional inspection declarations of the network
+        # module; LEGACY_INSTANCES stays unchanged, so the DEV plan itself must not change.
+        require(witness["declared_address_count"] == 107 and
                 sum(len(x["historical_moved_blocks"]) for x in source_reports.values()) == 6,
                 "legacy_complete_inventory")
         witness["addresses_sha256"] = canonical_digest({x["root"]: x["instance_addresses"] for x in reports})
