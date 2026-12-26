@@ -68,6 +68,60 @@ locals {
   )
 }
 
+locals {
+  selection_functions = local.w1_expected_scope == null ? tomap({}) : module.selection_binding[0].functions
+  selection_legacy    = local.w1_expected_scope == null ? null : module.selection_binding[0].legacy
+  selection_bound     = var.technology_selection_reference != null && local.prod_receipt_matches
+  selection_v1        = try(module.selection_binding[0].reference.selection, null)
+}
+
+output "effective_selection_candidate" {
+  precondition {
+    condition = var.technology_selection_reference == null ? true : try(
+      (var.scope) == local.w1_expected_scope, false
+    )
+    error_message = "The independent W1 recipient scope must also match the final business root scope."
+  }
+  precondition {
+    condition = (
+      var.technology_selection_reference == null ?
+      var.selection_receipt_candidate == null : local.prod_receipt_matches
+    )
+    error_message = "Selection and scoped receipt must be supplied as one reviewed generation."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    reference            = try(module.selection_binding[0].reference, null)
+    functions            = local.selection_functions
+    legacy               = local.selection_legacy
+    input_status = {
+      managed         = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.stream_msk) ? "NOT_SELECTED" : (var.streaming_design != null || (try(var.configuration.msk_cluster, null) != null || try(var.configuration.msk_connect, null) != null || try(var.configuration.flink_application, null) != null || try(var.configuration.firehose_stream, null) != null) ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      strimzi         = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.stream_strimzi) ? "NOT_SELECTED" : (var.self_managed_kafka != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      downstream      = !local.selection_bound ? "SELECTION_REQUIRED" : (!(local.selection_functions.stream_strimzi) ? "NOT_SELECTED" : (true ? "BLOCKED_CONTEXT" : "INPUT_REQUIRED"))
+      schema_registry = "INDEPENDENT_CONTEXT"
+    }
+    blockers = sort(distinct(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+      try(local.selection_functions.stream_strimzi, false) ? "STRIMZI_MTLS_DOWNSTREAM_ARTIFACT_PENDING" : null,
+    ])))
+  }
+  precondition {
+    condition     = (try(var.configuration.msk_cluster, null) != null || try(var.configuration.msk_connect, null) != null || try(var.configuration.flink_application, null) != null || try(var.configuration.firehose_stream, null) != null) ? try(local.selection_bound && local.selection_functions.stream_msk, false) : true
+    error_message = "Require compatible scoped settings for managed_streaming."
+  }
+  precondition {
+    condition     = var.streaming_design == null ? true : try(local.selection_bound && (local.selection_functions.stream_msk), false)
+    error_message = "Require compatible scoped settings for streaming_design."
+  }
+  precondition {
+    condition     = var.self_managed_kafka == null ? true : try(local.selection_bound && (local.selection_functions.stream_strimzi && jsonencode(var.self_managed_kafka.selection_reference) == jsonencode(local.selection_v1) && var.streaming_design == null && !(try(var.configuration.msk_cluster, null) != null || try(var.configuration.msk_connect, null) != null || try(var.configuration.flink_application, null) != null || try(var.configuration.firehose_stream, null) != null)), false)
+    error_message = "Require compatible scoped settings for self_managed_kafka."
+  }
+}
+
 output "w1_selection_boundary_candidate" {
   precondition {
     condition = (

@@ -172,6 +172,17 @@
         "sns_channel"
       ]
     },
+    "infra/modules/database_access/tests/database_access_mock.tftest.hcl": {
+      "sha256": "c315f368fbdc244821da1449123fc2e87c0b9c93e337cc093c8881430b618268",
+      "tests": [
+        "aurora_boundary",
+        "rds_boundary",
+        "rejects_empty_sources",
+        "rejects_family_engine_mismatch",
+        "rejects_force_ssl_override",
+        "rejects_single_az"
+      ]
+    },
     "infra/modules/delivery_pipeline/tests/delivery_pipeline_mock.tftest.hcl": {
       "sha256": "a9e1eeecbc5ca76708a6d98dc7e7b91474fd402f923d81b6f22a190da9e805b1",
       "tests": [
@@ -546,6 +557,99 @@
       "tests": [
         "an_existing_monitor_is_not_made_again",
         "budget_and_monitor_use_the_reviewed_topic"
+      ]
+    },
+    "infra/services/prod/ca-central-1/data-streaming/tests/gated/managed_stream.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.streaming_design == null",
+          "path": "infra/services/prod/ca-central-1/data-streaming/streaming-boundary.tf"
+        },
+        {
+          "condition": "var.streaming_schema_design == null",
+          "path": "infra/services/prod/ca-central-1/data-streaming/streaming-boundary.tf"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/stacks/data-streaming/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/msk_cluster/main.tf.json"
+        },
+        {
+          "condition": "var.schema_configuration == null",
+          "path": "infra/modules/msk_cluster/main.tf.json"
+        },
+        {
+          "condition": "var.prepared_configuration == null",
+          "path": "infra/modules/firehose_stream/main.tf.json"
+        }
+      ],
+      "sha256": "eaf69353343ccbdc87e7277c9075b959d09dfaf17ca2c0eb6636923ad511083c",
+      "tests": [
+        "brokers_schemas_and_delivery_belong_together",
+        "one_role_for_source_and_destination_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/data-streaming/tests/gated/self_managed_stream.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.self_managed_kafka == null",
+          "path": "infra/services/prod/ca-central-1/data-streaming/preimpl-kafka.tf"
+        }
+      ],
+      "sha256": "5ab83108e588a4af09cde0c2d5a797a096f90b0771791142d4fd44b85d51c61f",
+      "tests": [
+        "a_topic_without_a_route_is_refused",
+        "the_cluster_is_reached_with_client_certificates"
+      ]
+    },
+    "infra/services/prod/ca-central-1/data-streaming/tests/prod_bindings.tftest.hcl": {
+      "sha256": "00999af758dec6bb18495a7987fed0c05513661f5968efade5e4cf06c90adb62",
+      "tests": [
+        "prod_streaming_no_binding"
+      ]
+    },
+    "infra/services/prod/ca-central-1/data-streaming/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "49b34b29872ec80a8978e1f09e52d7163f29a052131052f2645e4cc6d4da5384",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/database/tests/gated/database_access.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.database_access == null",
+          "path": "infra/services/prod/ca-central-1/database/database-access.tf"
+        }
+      ],
+      "sha256": "d898f6c8bf7bb45832f4abfda418e76507cdfa7f46386afe1f6d902bcd86857f",
+      "tests": [
+        "subnets_on_two_route_tables_are_refused",
+        "the_boundary_follows_the_references",
+        "the_engine_that_is_not_selected_is_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/database/tests/preimpl_database_wiring.tftest.hcl": {
+      "sha256": "bf1080bb01fbd508ad851af70563dc792d6b7e9706320941cc3f8e75ff018d5b",
+      "tests": [
+        "database_access_inert_by_default",
+        "database_access_refused"
+      ]
+    },
+    "infra/services/prod/ca-central-1/database/tests/prod_bindings.tftest.hcl": {
+      "sha256": "d5f939ae00f20b0a150fae47e66509ebbf873947c88404bd83901d2019172ecc",
+      "tests": [
+        "prod_database_target_is_not_activation"
+      ]
+    },
+    "infra/services/prod/ca-central-1/database/tests/q1g_draft_contract.tftest.hcl": {
+      "sha256": "d3dc5a490e0e04aa2eab933430b1ded761e19dc4c9f17d6e6d1432ea4c7fc666",
+      "tests": [
+        "canonical_local_draft_scope",
+        "wrong_environment_refused"
       ]
     },
     "infra/services/prod/ca-central-1/developer-access/tests/developer_access.tftest.hcl": {

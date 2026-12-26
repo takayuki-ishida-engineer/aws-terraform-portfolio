@@ -68,6 +68,67 @@ locals {
   )
 }
 
+locals {
+  selection_functions = local.w1_expected_scope == null ? tomap({}) : module.selection_binding[0].functions
+  selection_legacy    = local.w1_expected_scope == null ? null : module.selection_binding[0].legacy
+  selection_bound     = var.technology_selection_reference != null && local.prod_receipt_matches
+  selection_v1        = try(module.selection_binding[0].reference.selection, null)
+}
+
+variable "legacy_database_engine" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.legacy_database_engine == null ? true : try(local.selection_bound && contains(["rds", "aurora"], var.legacy_database_engine) && var.legacy_database_engine == local.selection_legacy.database_engine, false)
+    error_message = "Legacy engine must match the resolved relational database."
+  }
+}
+
+output "effective_selection_candidate" {
+  precondition {
+    condition = var.technology_selection_reference == null ? true : try(
+      (var.scope) == local.w1_expected_scope, false
+    )
+    error_message = "The independent W1 recipient scope must also match the final business root scope."
+  }
+  precondition {
+    condition = (
+      var.technology_selection_reference == null ?
+      var.selection_receipt_candidate == null : local.prod_receipt_matches
+    )
+    error_message = "Selection and scoped receipt must be supplied as one reviewed generation."
+  }
+  value = {
+    schema_version       = 1
+    status               = "BLOCKED"
+    activation_permitted = false
+    reference            = try(module.selection_binding[0].reference, null)
+    functions            = local.selection_functions
+    legacy               = local.selection_legacy
+    input_status = {
+      database = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (try(var.configuration.rds_postgres, null) != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+      access   = !local.selection_bound ? "SELECTION_REQUIRED" : (!(true) ? "NOT_SELECTED" : (var.database_access != null ? "BOUND_OFFLINE" : "INPUT_REQUIRED"))
+    }
+    blockers = sort(distinct(compact([
+      "B10_TRUSTED_SELECTION_PENDING",
+      "Q3_ACTIVATION_PENDING",
+      "DATABASE_TRANSITION_APPROVAL_PENDING",
+    ])))
+  }
+  precondition {
+    condition     = try(var.configuration.rds_postgres, null) == null ? true : try(local.selection_bound && var.configuration.rds_postgres.engine == local.selection_legacy.database_engine, false)
+    error_message = "Require compatible scoped settings for rds_postgres."
+  }
+  precondition {
+    condition     = var.database_access == null ? true : try(local.selection_bound && (var.database_access.engine == local.selection_v1.or["relational_database"]), false)
+    error_message = "Require compatible scoped settings for database_access."
+  }
+  precondition {
+    condition     = var.legacy_database_engine == null ? true : try(local.selection_bound && (var.legacy_database_engine == local.selection_legacy.database_engine), false)
+    error_message = "Require compatible scoped settings for legacy_database_engine."
+  }
+}
+
 output "w1_selection_boundary_candidate" {
   precondition {
     condition = (

@@ -1,0 +1,161 @@
+{
+  "variable": {
+    "scope": {
+      "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })",
+      "validation": {
+        "condition": "${var.scope.environment == \"prod\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && can(regex(\"^[0-9]{12}$\", var.scope.account_id))}",
+        "error_message": "Require prod, aws, ca-central-1 and a twelve-digit account ID; this shape check is not account attestation."
+      }
+    },
+    "configuration": {
+      "type": "object({ rds_postgres = optional(object({ identifier = string, engine_version = string, instance_class = string, username = string, allocated_storage = number, subnet_group = optional(string), security_group_ids = optional(list(string)), storage_key_arn = optional(string), secret_key_arn = optional(string), final_snapshot_identifier = string, multi_az = optional(bool, false), backup_mode = optional(string, \"native\"), engine = optional(string, \"rds\"), aurora = optional(object({ instance_names = list(string), instance_azs = optional(map(string), {}), backup_retention_days = number })), parameter_group_name = optional(string) })) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.configuration == null}",
+          "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
+        },
+        {
+          "condition": "${try(alltrue([for db_request in [try(var.configuration.rds_postgres, null)] : (var.configuration == null ? true : try(var.database_access != null && var.database_network_reference != null && var.database_compute_reference != null && db_request.subnet_group == null && db_request.security_group_ids == null && db_request.parameter_group_name == null && contains([\"rds\", \"aurora\"], db_request.engine) && var.database_access.engine == (db_request.engine == \"rds\" ? \"rds_postgresql\" : \"aurora_postgresql\") && can(regex(\"^[1-9][0-9]*$\", split(\".\", db_request.engine_version)[0])) && var.database_access.parameter_group_family == format(\"%s%s\", db_request.engine == \"rds\" ? \"postgres\" : \"aurora-postgresql\", split(\".\", db_request.engine_version)[0]), false))]), false)}",
+          "error_message": "Require the scoped database boundary and matching engine major family. Subnet group, SG and parameter group overrides are forbidden."
+        },
+        {
+          "condition": "${try(alltrue([for db_request in [try(var.configuration.rds_postgres, null)] : (var.configuration == null ? true : try((db_request.storage_key_arn == null ? true : db_request.storage_key_arn == var.database_key_ref.keys[\"data\"].key_arn) && (db_request.secret_key_arn == null ? true : db_request.secret_key_arn == var.database_key_ref.keys[\"security\"].key_arn), false))]), false)}",
+          "error_message": "Storage and master secret assertions must match the data and security keys respectively."
+        },
+        {
+          "condition": "${try(alltrue([for db_request in [try(var.configuration.rds_postgres, null)] : alltrue([for aurora_placement_valid in [try( db_request.engine == \"aurora\" && db_request.multi_az == false && length(db_request.aurora.instance_names) > 0 && alltrue([for name in db_request.aurora.instance_names : trimspace(name) != \"\"]) && length(distinct(db_request.aurora.instance_names)) == length(db_request.aurora.instance_names) && toset(keys(db_request.aurora.instance_azs)) == toset(db_request.aurora.instance_names) && alltrue([for az in values(db_request.aurora.instance_azs) : contains(values(local.database_subnet_azs), az)]) && (var.scope.environment == \"prod\" && length(distinct(values(db_request.aurora.instance_azs))) == 2) && floor(db_request.aurora.backup_retention_days) == db_request.aurora.backup_retention_days && db_request.aurora.backup_retention_days >= 1 && db_request.aurora.backup_retention_days <= 35, false)] : (var.configuration == null ? true : try(db_request.engine == \"rds\" ? db_request.aurora == null : aurora_placement_valid, false))])]), false)}",
+          "error_message": "RDS excludes Aurora settings. Aurora requires explicit unique instance names, exact database AZ placement, multi_az false and 1-35 whole retention days."
+        },
+        {
+          "condition": "${try(alltrue([for db_request in [try(var.configuration.rds_postgres, null)] : (var.configuration == null ? true : try(contains([\"native\", \"continuous\"], db_request.backup_mode), false))]), false)}",
+          "error_message": "Backup mode must be native or continuous."
+        },
+        {
+          "condition": "${try(alltrue([for db_request in [try(var.configuration.rds_postgres, null)] : (var.configuration == null ? true : try(db_request.backup_mode != \"continuous\", false))]), false)}",
+          "error_message": "Continuous backup ownership and retention remain blocked pending B08G and Owner approval."
+        },
+        {
+          "condition": "${try(var.configuration.rds_postgres,null) == null ? true : try(local.selection_bound && var.configuration.rds_postgres.engine == local.selection_legacy.database_engine,false)}",
+          "error_message": "Require compatible scoped settings for rds_postgres."
+        },
+        {
+          "condition": "${try(alltrue([for db_request in [try(var.configuration.rds_postgres, null)] : alltrue([for aurora_placement_valid in [try( db_request.engine == \"aurora\" && db_request.multi_az == false && length(db_request.aurora.instance_names) > 0 && alltrue([for name in db_request.aurora.instance_names : trimspace(name) != \"\"]) && length(distinct(db_request.aurora.instance_names)) == length(db_request.aurora.instance_names) && toset(keys(db_request.aurora.instance_azs)) == toset(db_request.aurora.instance_names) && alltrue([for az in values(db_request.aurora.instance_azs) : contains(values(local.database_subnet_azs), az)]) && (var.scope.environment == \"prod\" && length(distinct(values(db_request.aurora.instance_azs))) == 2) && floor(db_request.aurora.backup_retention_days) == db_request.aurora.backup_retention_days && db_request.aurora.backup_retention_days >= 1 && db_request.aurora.backup_retention_days <= 35, false)] : (var.configuration == null ? true : try(db_request.instance_class == \"db.r6g.large\" && can(regex(\"^16[.][0-9]+$\", db_request.engine_version)) && db_request.backup_mode == \"native\" && (db_request.engine == \"aurora\" ? (aurora_placement_valid && length(db_request.aurora.instance_names) == 2 && db_request.aurora.backup_retention_days == 35) : (db_request.engine == \"rds\" && db_request.multi_az && db_request.allocated_storage == 100)), false))])]), false)}",
+          "error_message": "Require the reviewed PostgreSQL 16.x PROD shape; version availability is a separate regional receipt."
+        }
+      ]
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.scope.region}",
+      "allowed_account_ids": "${[var.scope.account_id]}",
+      "default_tags": {
+        "tags": {
+          "project": "${var.scope.project}",
+          "env": "${var.scope.environment}",
+          "managed": "terraform"
+        }
+      }
+    }
+  },
+  "locals": {
+    "state_key_candidate": "${format(\"%s/%s/%s/database/terraform.tfstate\", var.scope.project, var.scope.environment, var.scope.region)}"
+  },
+  "module": {
+    "context": {
+      "source": "../../../../modules/context",
+      "scope": "${var.scope}"
+    },
+    "rds_postgres": {
+      "source": "../../../../modules/rds_postgres",
+      "scope": "${module.context.scope}",
+      "configuration": "${local.database_configuration_candidate}"
+    }
+  },
+  "output": {
+    "candidate_scope": {
+      "value": "${module.context.scope}"
+    },
+    "candidate_state_key": {
+      "value": "${local.state_key_candidate}"
+    },
+    "candidate_interfaces": {
+      "value": {
+        "consumed": {
+          "network-v2@network:ready": {
+            "interface": "network-v2",
+            "edge": "E011",
+            "source_phase": "network:ready",
+            "consumer_phase": "database:resource",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "key-ref@kms:base": {
+            "interface": "key-ref",
+            "edge": "E031",
+            "source_phase": "kms:base",
+            "consumer_phase": "database:resource",
+            "predicate": "cmk_database_resource",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "identity-ref@access:base": {
+            "interface": "identity-ref",
+            "edge": "E032",
+            "source_phase": "access:base",
+            "consumer_phase": "database:resource",
+            "predicate": "access_database_resource",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "database-ref@database:resource": {
+            "interface": "database-ref",
+            "edge": "E061",
+            "source_phase": "database:resource",
+            "consumer_phase": "database:protected",
+            "predicate": null,
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backup-coverage@backup:association": {
+            "interface": "backup-coverage",
+            "edge": "E064",
+            "source_phase": "backup:association",
+            "consumer_phase": "database:protected",
+            "predicate": "backup_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          },
+          "backend-ref@tfstate:bootstrap": {
+            "interface": "backend-ref",
+            "edge": "E085",
+            "source_phase": "tfstate:bootstrap",
+            "consumer_phase": "database:resource",
+            "predicate": "s3_database",
+            "status": "INPUT_REQUIRED",
+            "validation_route": "draft_interface_binding.bind_root"
+          }
+        },
+        "produced": {
+          "database-ref": {
+            "status": "${local.complete_database_ref == null ? \"BLOCKED\" : \"PRODUCER_WIRED\"}",
+            "value": "${local.complete_database_ref}",
+            "authority": "Requires independent edge-binding validation."
+          },
+          "backup-target-ref": {
+            "status": "${local.complete_backup_target_ref == null ? \"BLOCKED\" : \"PRODUCER_WIRED\"}",
+            "value": "${local.complete_backup_target_ref}",
+            "authority": "Requires independent edge-binding validation."
+          }
+        }
+      }
+    },
+    "candidate_resources": {
+      "value": {
+        "rds_postgres": "${module.rds_postgres}"
+      }
+    }
+  }
+}
