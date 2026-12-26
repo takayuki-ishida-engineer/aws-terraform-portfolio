@@ -24,6 +24,7 @@
     "test_selectable_regular_main_pr_context_only",
     "test_static_map_dispatches_only_with_main_merge_parent_anchor",
     "test_unregistered_or_non_main_never_uses_proposal_anchor",
+    "test_wr2_exact_epoch_and_atomic_scope",
     "test_writer_atomic_delta",
     "test_writer_catalog_bootstrap_isolated_and_closure_pinned",
     "test_writer_protected_history",
