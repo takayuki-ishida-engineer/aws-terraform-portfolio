@@ -3880,8 +3880,15 @@
       ]
     },
     "scripts/ci/test_prod_source_tests.py": {
-      "sha256": "468af9aeef10354b9a0e38ea2c574517148d082e6ac44515212fc1e5279794ff",
+      "sha256": "2986eebcced9216a8f8b4d1ca96980b1e2ec036496f64f728bff2011166fccc8",
       "tests": [
+        "LocalEvidenceTests.test_child_protocol_and_partial_results",
+        "LocalEvidenceTests.test_existing_candidates_outside_the_delta_are_visible",
+        "LocalEvidenceTests.test_fu_failure_skip_and_success_are_distinct",
+        "LocalEvidenceTests.test_local_checkout_rejects_hosted_context_and_wrong_tree",
+        "LocalEvidenceTests.test_local_checkout_requires_registration_and_restores_scope",
+        "LocalEvidenceTests.test_local_child_keeps_the_original_pass_contract",
+        "LocalEvidenceTests.test_native_status_comes_from_events_only",
         "RegisterTests.test_a_root_may_have_several_gates_of_its_own",
         "RegisterTests.test_a_second_scope_changes_only_project_and_account",
         "RegisterTests.test_accepts_only_offline_plan_fixtures",

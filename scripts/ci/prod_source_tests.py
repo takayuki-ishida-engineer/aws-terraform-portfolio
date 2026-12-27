@@ -22,7 +22,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
-from integration_catalog import CatalogError, fields, require, strict_json, unique_strings
+from integration_catalog import CatalogError, fields, local_native, require, strict_json, unique_strings
 from main_fu_registry import (AWS_PACKAGE, TF_SHA256, prepare_ci_provider_mirror, prepare_offline_workspace,
                               verify_provider_archive)
 
@@ -114,6 +114,16 @@ def unregistered(before, after, listed):
                   if path.endswith(".tftest.hcl") or NEW_PYTHON.fullmatch(path))
 
 
+def local_remainder(files, listed):
+    """Enumerate the whole tree, including existing scripts/ci and tool tests.
+    An independent inventory must explain every residual file by path and exact blob.
+    """
+    return sorted(path for path in files - listed
+                  if path.endswith(".tftest.hcl") or NEW_PYTHON.fullmatch(path)
+                  or PYTHON.fullmatch(path) or READER.fullmatch(path)
+                  or re.search(r"(?:^|/)(?:check_|test_)[^/]*\.py$", path))
+
+
 def roots_without_fixture(files, listed):
     """PROD roots with more than their technology selection input that own no registered Terraform fixture."""
     owned = {path.split("/")[4] for path in listed if path.startswith("infra/services/prod/") and NATIVE.fullmatch(path)}
@@ -173,10 +183,17 @@ def native_shape(text, names):
     return bool(mocks)
 
 
-def command(arguments, directory, environment, seconds, expected=0):
+def command(arguments, directory, environment, seconds, expected=0, *, trace=None):
     """Bounded child process. Its output is shown only when it ends differently than expected."""
-    result = subprocess.run(arguments, cwd=directory, env=environment, text=True, capture_output=True,
-                            check=False, timeout=seconds)
+    try:
+        result = subprocess.run(arguments, cwd=directory, env=environment, text=True, capture_output=True,
+                                check=False, timeout=seconds)
+    except subprocess.TimeoutExpired as error:
+        if trace is not None:
+            local_native(error.stdout, *trace)
+        raise
+    if trace is not None:
+        local_native(result.stdout, *trace)
     if result.returncode != expected:
         print((result.stdout + result.stderr)[-20000:], file=sys.stderr)
         raise CatalogError("prod_child_failed:" + str(result.returncode))
@@ -235,7 +252,7 @@ def run_reader(workspace, reader, events, binary, directory, environment, privat
     require(strict_json(output) == reader["report"], "prod_reader_report:" + reader["path"])
 
 
-def run_native(root, tests):
+def run_native(root, tests, *, observe=None):
     """Run every Terraform fixture in a private copy of the committed tree."""
     if not tests:
         return
@@ -255,6 +272,9 @@ def run_native(root, tests):
             if prepared not in (None, directory):
                 shutil.rmtree(prepared / ".terraform", ignore_errors=True)
             aws = native_shape(fixture.read_text(encoding="utf-8"), names)
+            if observe is not None:
+                for case in names:
+                    observe("prod-native", path, case, "found")
             lock = directory / ".terraform.lock.hcl"
             if aws and not lock.exists():
                 # A child module owns no lock. A PROD root uses the same adopted bytes until its own lock is adopted.
@@ -279,22 +299,55 @@ def run_native(root, tests):
                                     for gate in pending]
                         seen = refusals(native_events(command(test, directory, environment, 120 + 5 * len(names), 1)), messages)
                         for position in seen:
+                            if observe is not None:
+                                observe("gate", path, str(gates.index(pending[position])), "refused")
                             source = workspace / pending[position]["path"]
                             source.write_text(opened(source.read_text(encoding="utf-8"), pending[position]["condition"]), encoding="utf-8")
                         pending = [gate for position, gate in enumerate(pending) if position not in seen]
-                    events = native_events(command(test, directory, environment, 120 + 5 * len(names)))
+                    trace = (observe, "prod-native", path, names) if observe is not None else None
+                    events = native_events(command(test, directory, environment, 120 + 5 * len(names), trace=trace))
                     native_outcome(events, names)
                     if reader:
+                        if observe is not None:
+                            observe("reader", path, reader["path"], "start")
                         run_reader(workspace, reader, events, binary, directory, environment, private)
+                        if observe is not None:
+                            observe("reader", path, reader["path"], "pass")
                     if row.get("second_scope"):
                         fixture.write_text(second_scope(fixture.read_text(encoding="utf-8")), encoding="utf-8")
-                        native_outcome(native_events(command(test, directory, environment, 120 + 5 * len(names))), names)
+                        if observe is not None:
+                            native_shape(fixture.read_text(encoding="utf-8"), names)
+                            for case in names:
+                                observe("second", path, case, "found")
+                            trace = (observe, "second", path, names)
+                        native_outcome(native_events(command(test, directory, environment, 120 + 5 * len(names),
+                                                             trace=trace)), names)
                 finally:
                     for gate in gates:
                         (workspace / gate["path"]).write_bytes(root.joinpath(gate["path"]).read_bytes())
 
 
-def run_python(root, path, row):
+def local_child_events(output, path, names, observe, *, complete):
+    """A missing footer, timeout or unreported case cannot become a local pass."""
+    if isinstance(output, bytes):
+        output = output.decode("utf-8")
+    states = dict.fromkeys(names)
+    for line in (output or "").splitlines():
+        if not line.startswith("LOCAL_CASE="):
+            continue
+        pair = strict_json(line[len("LOCAL_CASE="):])
+        require(isinstance(pair, list) and len(pair) == 2 and all(isinstance(s, str) for s in pair),
+                "local_child_shape")
+        case, state = pair
+        require(case in states and state in {None: ("found",), "found": ("start",),
+                "start": ("pass", "fail", "skip")}.get(states[case], ()), "local_child_order")
+        observe("prod-python", path, case, state)
+        states[case] = state
+    if complete:
+        require(states and all(value == "pass" for value in states.values()), "local_child_missing")
+
+
+def run_python(root, path, row, *, observe=None):
     """Run one Python test file in its own process, without site packages, credentials or inherited variables."""
     with TemporaryDirectory(prefix="prod-source-python-") as private:
         environment = {"PATH": "/usr/bin:/bin", "HOME": private, "TMPDIR": private,
@@ -302,15 +355,24 @@ def run_python(root, path, row):
                        "AWS_CONFIG_FILE": "/dev/null", "AWS_SHARED_CREDENTIALS_FILE": "/dev/null"}
         request = json.dumps({"path": str(root / path), "sha256": row["sha256"], "test_ids": row["tests"],
                               "count": len(row["tests"])})
-        result = subprocess.run([sys.executable, "-S", "-B", str(Path(__file__).resolve().with_name("integration_catalog.py")),
-                                 "run-fixture-child"], cwd=root, env=environment, input=request, text=True,
-                                capture_output=True, check=False, timeout=300)
+        action = "run-fixture-child" if observe is None else "run-local-fixture-child"
+        try:
+            result = subprocess.run([sys.executable, "-S", "-B",
+                                     str(Path(__file__).resolve().with_name("integration_catalog.py")), action],
+                                    cwd=root, env=environment, input=request, text=True,
+                                    capture_output=True, check=False, timeout=300)
+        except subprocess.TimeoutExpired as error:
+            if observe is not None:
+                local_child_events(error.stdout, path, row["tests"], observe, complete=False)
+            raise
+        if observe is not None:
+            local_child_events(result.stdout, path, row["tests"], observe, complete=result.returncode == 0)
     if result.returncode != 0 or result.stdout.splitlines()[-1:] != [json.dumps({"passed": len(row["tests"])})]:
         print((result.stdout + result.stderr)[-20000:], file=sys.stderr)
         raise CatalogError("prod_python_outcome:" + path)
 
 
-def run_registered(root, base, head, permanent):
+def run_registered(root, base, head, permanent, *, observe=None):
     """Check the register against the protected base, then run every registered test exactly once."""
     root = Path(root).resolve()
     register = parse(head.read(REGISTER))
@@ -333,7 +395,7 @@ def run_registered(root, base, head, permanent):
     python = {path: row for path, row in tests.items() if path.endswith(".py")}
     native = {path: row for path, row in tests.items() if path not in python}
     for path in sorted(python, key=lambda name: (name != SELF_TEST, name)):
-        run_python(root, path, python[path])
-    run_native(root, native)
+        run_python(root, path, python[path], observe=observe)
+    run_native(root, native, observe=observe)
     return {kind: {"files": len(rows), "tests": sum(len(row["tests"]) for row in rows.values())}
             for kind, rows in (("python", python), ("terraform", native))} | {"static_only": len(static)}

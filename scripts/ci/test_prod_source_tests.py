@@ -243,5 +243,129 @@ class RegisterTests(unittest.TestCase):
             self.refused(run, source.replace("test_one", "test_two"), ["Case.test_two"])
 
 
+class LocalEvidenceTests(unittest.TestCase):
+    def test_local_checkout_rejects_hosted_context_and_wrong_tree(self):
+        from unittest.mock import patch
+        import impact
+        import integration_evidence
+        commit, tree = "a" * 40, "b" * 40
+        with patch.dict(impact.os.environ, {"GITHUB_ACTIONS": "true"}, clear=True):
+            with self.assertRaisesRegex(impact.ImpactError, "hosted_or_overridden"):
+                with impact.local_adopted_main(commit, tree):
+                    self.fail("hosted")
+        def read(*args):
+            if args[0] == "replace":
+                return ""
+            if args[1] == "--is-shallow-repository":
+                return "false"
+            if args[1] == "--git-path":
+                return args[-1]
+            return commit if args[-1] == "HEAD^{commit}" else "c" * 40
+        with TemporaryDirectory() as tmp, patch.dict(impact.os.environ, {}, clear=True), \
+                patch.object(impact, "REPO", Path(tmp)), patch.object(impact, "git", read), \
+                patch.object(integration_evidence, "comparison_base", return_value=commit):
+            with self.assertRaisesRegex(impact.ImpactError, "local_impact_target"):
+                with impact.local_adopted_main(commit, tree):
+                    self.fail("wrong tree")
+
+    def test_local_checkout_requires_registration_and_restores_scope(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import impact
+        commit, tree = "a" * 40, "b" * 40
+        view = SimpleNamespace(permanent_rows={"S1": {}})
+        with patch.object(impact, "_local_identity") as identity, \
+                patch.object(impact, "protected_main_analysis", return_value=view) as read:
+            with self.assertRaisesRegex(impact.ImpactError, "registration_required"):
+                with impact.local_adopted_main(commit, tree):
+                    self.assertIs(impact.repository_analysis(), view)
+                    read.assert_called_once_with(commit, "HEAD")
+                    with self.assertRaisesRegex(impact.ImpactError, "nested"):
+                        with impact.local_adopted_main(commit, tree):
+                            self.fail("nested")
+                    view.permanent_rows = {}
+                    impact.repository_analysis()
+            self.assertIsNone(impact._LOCAL_MAIN.get())
+            self.assertEqual(identity.call_count, 4)
+
+    def test_existing_candidates_outside_the_delta_are_visible(self):
+        paths = {"scripts/ci/test_legacy.py", "kubernetes/tools/test_render.py",
+                 "misc/tests/check_custom.py", "infra/modules/old/tests/x.tftest.hcl"}
+        self.assertEqual(subject.local_remainder(paths | {CASE, "docs/a.md"}, {CASE}), sorted(paths))
+        self.assertEqual(subject.local_remainder(paths, paths), [])
+
+    def test_child_protocol_and_partial_results(self):
+        case = "Case.test_one"
+        def event(state):
+            return "LOCAL_CASE=" + json.dumps([case, state]) + "\n"
+        received = []
+        def read(output, complete=True):
+            subject.local_child_events(output, CASE, [case], lambda *a: received.append(a), complete=complete)
+        prefix = event("found") + event("start")
+        read(prefix.encode(), False)
+        self.assertEqual([r[-1] for r in received], ["found", "start"])
+        received.clear()
+        read(prefix + event("pass"))
+        self.assertEqual(received[-1], ("prod-python", CASE, case, "pass"))
+        for invalid in ("", prefix, event("pass"), event("found") * 2, prefix + event("fail"),
+                        prefix + event("skip"), prefix + event("pass") * 2,
+                        prefix.replace("test_one", "test_unknown"), "LOCAL_CASE=[]"):
+            with self.assertRaises(CatalogError):
+                read(invalid)
+
+    def test_local_child_keeps_the_original_pass_contract(self):
+        source = "import unittest\nclass Case(unittest.TestCase):\n    def test_one(self):\n        pass\n"
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            path = root / "test_local.py"
+            received = []
+            for failure in (False, True):
+                text = source.replace("pass", "self.fail()") if failure else source
+                path.write_text(text, encoding="utf-8")
+                row = {"tests": ["Case.test_one"], "sha256": hashlib.sha256(text.encode()).hexdigest()}
+                received.clear()
+                def invoke():
+                    subject.run_python(root, path.name, row, observe=lambda *a: received.append(a))
+                if failure:
+                    self.assertRaises(CatalogError, invoke)
+                else:
+                    invoke()
+                self.assertEqual([a[-1] for a in received], ["found", "start", "fail" if failure else "pass"])
+
+    def test_native_status_comes_from_events_only(self):
+        def line(name, **fields):
+            return json.dumps({"type": "test_run", "test_run": {"run": name, **fields}}) + "\n"
+        received = []
+        def consume(data):
+            subject.local_native(data, lambda *a: received.append(a), "second", FIXTURE, ["first", "second"])
+        consume(line("first", progress="starting") + line("first", status="pass") + line("second", status="error"))
+        self.assertEqual([(a[2], a[3]) for a in received],
+                         [("first", "start"), ("first", "pass"), ("second", "error")])
+        for bad in (line("unknown", status="pass"), line("first", status="unknown")):
+            with self.assertRaises(CatalogError):
+                consume(bad)
+        received.clear()
+        consume(None)
+        self.assertEqual(received, [])
+
+    def test_fu_failure_skip_and_success_are_distinct(self):
+        import io
+        from integration_catalog import local_suite
+        class Fixture(unittest.TestCase):
+            def ok(self):
+                pass
+            def failed(self):
+                self.fail()
+            def skipped(self):
+                self.skipTest("offline")
+        suite = unittest.TestSuite(Fixture(method) for method in ("ok", "failed", "skipped"))
+        received = []
+        result = local_suite(suite, lambda *a: received.append(a), "fu-present", CASE, stream=io.StringIO())
+        self.assertFalse(result.wasSuccessful())
+        self.assertEqual(len(result.skipped), 1)
+        self.assertEqual({a[2]: a[3] for a in received}, {"Fixture.ok": "pass",
+                         "Fixture.failed": "fail", "Fixture.skipped": "skip"})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from integration_catalog import require, strict_json
+from integration_catalog import local_suite, require, strict_json
 from main_fu_registry import execute_registry
 
 CONTRACTS = "infra/catalog/interfaces/contracts.json"
@@ -81,7 +81,7 @@ def network_schemas_kept(root, read=git_object):
                 == json.dumps(registered[name], sort_keys=True), "registered_network_schema:" + name)
 
 
-def present_files_kept(root, fu):
+def present_files_kept(root, fu, *, observe=None):
     """All tests of the frozen source on the files of this checkout. Only the digest of the shared file is replaced."""
     source, constant, shared, count = PRESENT[fu]
     root = Path(root).resolve()
@@ -91,19 +91,21 @@ def present_files_kept(root, fu):
     spec.loader.exec_module(module)
     require(Path(module.ROOT) == root and isinstance(getattr(module, constant, None), str), "present_input_source:" + fu)
     setattr(module, constant, sha256((root / shared).read_bytes()).hexdigest())
-    result = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(module.Draft))
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.Draft)
+    result = local_suite(suite, observe, "fu-present", source, stream=io.StringIO())
     names = sorted(test.id().rsplit(".", 1)[-1] for test, _ in result.failures + result.errors)
     require(result.testsRun == count and result.wasSuccessful() and not result.skipped, "present_input_refused:" + fu + ":" + ",".join(names))
 
 
-def run(root, rows):
+def run(root, rows, *, observe=None):
     """Results of every registered row, in the form that execute_registry returns."""
     root = Path(root).resolve()
     network_schemas_kept(root)
-    results = execute_registry(root, {fu: row for fu, row in rows.items() if fu not in INPUTS})
+    options = {} if observe is None else {"observe": observe}
+    results = execute_registry(root, {fu: row for fu, row in rows.items() if fu not in INPUTS}, **options)
     for fu in sorted(set(INPUTS) & set(rows)):
         with private_root(root, fu, rows[fu]["test_sources"]) as private:
-            results.update(execute_registry(private, {fu: rows[fu]}))
-        present_files_kept(root, fu)  # now the registry has compared the source with its pinned digest
+            results.update(execute_registry(private, {fu: rows[fu]}, **options))
+        present_files_kept(root, fu, **options)  # now the registry has compared the source with its pinned digest
     require(len(results) == len(rows), "registered_result_inventory")
     return results
