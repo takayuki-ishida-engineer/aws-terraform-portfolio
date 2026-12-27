@@ -1,0 +1,17 @@
+﻿package,version,id,aliases,fixed_in,withdrawn,source_id,扱い
+apache-airflow,3.3.1,PYSEC-2026-3989,CVE-2026-82355,,,pypi-airflow,CVEで名寄せ
+apache-airflow,3.3.1,PYSEC-2026-3990,CVE-2026-86473,3.3.2,,pypi-airflow,CVEで名寄せ
+apache-airflow,3.3.1,PYSEC-2026-3988,CVE-2026-75158,3.3.2,,pypi-airflow,CVEで名寄せ
+apache-airflow-providers-apache-kafka,1.15.1,PYSEC-2026-3986,CVE-2026-86792,2.0.0,,pypi-apache-airflow-providers-apache-kafka-1_15_1,CVEで名寄せ
+apache-airflow-providers-google,22.3.0,PYSEC-2026-4187,CVE-2026-81914,22.6.0,,pypi-apache-airflow-providers-google-22_3_0,CVEで名寄せ
+apache-airflow-providers-smtp,3.0.3,PYSEC-2026-4396,CVE-2026-49267,3.2.2,,pypi-apache-airflow-providers-smtp-3_0_3,ApacheのcoreとSMTPの区別を優先。別名との相違を留保
+apache-airflow-providers-snowflake,6.16.0,PYSEC-2026-4188,CVE-2026-81930,6.18.0,,pypi-apache-airflow-providers-snowflake-6_16_0,CVEで名寄せ
+apache-airflow-providers-ssh,6.0.1,GHSA-p86c-663x-5pxq,CVE-2026-94134,7.0.0,,pypi-apache-airflow-providers-ssh-6_0_1,CVEで名寄せ
+apache-airflow-core,3.3.1,GHSA-59x3-x3hh-x23q,CVE-2026-107474,3.4.0,,pypi-core,CVEで名寄せ
+apache-airflow-core,3.3.1,GHSA-wh26-m7f7-f77g,CVE-2026-101030,3.4.1,,pypi-core,CVEで名寄せ
+urllib3,2.7.0,GHSA-8988-9cw3-xx77,CVE-2026-97687,2.8.0,,pypi-urllib3-2_7_0,CVEで名寄せ
+urllib3,2.7.0,GHSA-gh4c-6fx4-qh6g,CVE-2026-97688,2.8.0,,pypi-urllib3-2_7_0,CVEで名寄せ
+urllib3,2.7.0,GHSA-vxq7-64xx-v4gw,CVE-2026-97689,2.8.0,,pypi-urllib3-2_7_0,CVEで名寄せ
+urllib3,2.7.0,PYSEC-2026-4177,CVE-2026-97689 | GHSA-vxq7-64xx-v4gw,2.8.0,,pypi-urllib3-2_7_0,CVEで名寄せ
+urllib3,2.7.0,PYSEC-2026-4176,CVE-2026-97688 | GHSA-gh4c-6fx4-qh6g,2.8.0,,pypi-urllib3-2_7_0,CVEで名寄せ
+urllib3,2.7.0,PYSEC-2026-4175,CVE-2026-97687 | GHSA-8988-9cw3-xx77,2.8.0,,pypi-urllib3-2_7_0,CVEで名寄せ

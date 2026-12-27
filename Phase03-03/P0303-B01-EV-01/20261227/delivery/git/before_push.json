@@ -1,0 +1,236 @@
+{
+  "repo": {
+    "archived": false,
+    "default_branch": "main",
+    "disabled": false,
+    "full_name": "takayuki-ishida-engineer/aws-terraform-portfolio",
+    "id": 1449074183,
+    "private": false,
+    "push": true
+  },
+  "main": {
+    "name": "main",
+    "protected": true,
+    "protection": {
+      "enabled": true,
+      "required_status_checks": {
+        "checks": [
+          {
+            "app_id": 15368,
+            "context": "PR Safety CI"
+          }
+        ],
+        "contexts": [
+          "PR Safety CI"
+        ],
+        "enforcement_level": "everyone"
+      }
+    },
+    "sha": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364",
+    "tree": "4332d9f9cdabe5f3a573aeed98818445eaf411ee"
+  },
+  "source": {
+    "name": "codex/phase03-03-preimplementation",
+    "protected": false,
+    "sha": "12eca54f7b904f36a8ac710db088307539dab2cc",
+    "tree": "5a17030e64418a357273f1e0b4b054ff6f7b86e4"
+  },
+  "open_pr": [],
+  "pr_for_target": [],
+  "active": {
+    "list": [
+      {
+        "path": ".github/workflows/aws-emulator-contracts.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/aws-emulator-rehearsal.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/aws-emulator-verification.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/integration-full-ci.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/integration-premerge.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/pr-safety-ci.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/terraform-offline-ci.yml",
+        "state": "active"
+      }
+    ],
+    "total_count": 7
+  },
+  "triggers": {
+    "761eeaaa94d0c35d9e06d40b3822e0f339b7d364": {
+      ".github/workflows/aws-emulator-contracts.yml": {
+        "blob": "c80a25db65488b10987048d76f81ee534cc2d594",
+        "events": [
+          "pull_request",
+          "push"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n  push:\n    branches: [main]"
+      },
+      ".github/workflows/aws-emulator-rehearsal.yml": {
+        "blob": "b0a4cbc7496553dc17da034e7e4de77f9f102599",
+        "events": [
+          "push",
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  push:\n    branches:\n      - main\n    paths:\n      - infra/**\n      - scripts/emulator-rehearsal/**\n      - scripts/emulator-verification/gates.py\n      - scripts/emulator-verification/runtime_contracts.py\n      - scripts/emulator-verification/prepare.py\n      - scripts/emulator-verification/versions.json\n      - scripts/emulator-verification/awscli-publisher.asc\n      - .github/workflows/aws-emulator-rehearsal.yml\n  workflow_dispatch:\n    inputs:\n      scenario:\n        description: all (every supported root) or one root; network-full stops at create on the known security group gap\n        required: true\n        type: choice\n        options:\n          - all\n          - network\n          - network-full\n          - tfstate\n          - api\n        default: all"
+      },
+      ".github/workflows/aws-emulator-verification.yml": {
+        "blob": "dc2c95a5405e1962897d8127270f28cfddc36ae8",
+        "events": [
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_dispatch:\n    inputs:\n      target_sha:\n        description: Reviewed merged main SHA (40 lowercase hex), must equal this workflow's main SHA\n        required: true\n        type: string\n      owner_billing_confirmed:\n        description: Owner just verified merged main CI success, Public/Free/standard runner, all five $0 Budgets and usage blocking; uncertainty means do not run\n        required: true\n        type: boolean\n        default: false\n      owner_checked_at:\n        description: RFC3339 timestamp with timezone of the Owner check, less than 30 minutes ago; create a fresh dispatch instead of rerunning\n        required: true\n        type: string"
+      },
+      ".github/workflows/integration-full-ci.yml": {
+        "blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [\"integration/step3-v3\", \"integration/step3-v4\"]"
+      },
+      ".github/workflows/integration-premerge.yml": {
+        "blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+        "events": [
+          "pull_request_target"
+        ],
+        "on": "on:\n  pull_request_target:\n    branches: [\"integration/**\"]\n    types: [opened, synchronize, reopened, ready_for_review]"
+      },
+      ".github/workflows/pr-safety-ci.yml": {
+        "blob": "789a6b972d394046138b2983b886e4bfc591b860",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n"
+      },
+      ".github/workflows/terraform-offline-ci.yml": {
+        "blob": "a004af98fa07362c4fa8d89e5cebb15ef0b50df0",
+        "events": [
+          "workflow_call",
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_call:\n  workflow_dispatch:\n    inputs:\n      pull_request_number:\n        description: Target pull request number; dispatch on that pull request's branch\n        required: true\n        type: string\n      expected_head_sha:\n        description: Exact 40-hex HEAD SHA of the pull request; must equal the dispatched branch HEAD\n        required: true\n        type: string\n      reason:\n        description: Why Full CI is required for this HEAD\n        required: true\n        type: choice\n        options:\n          - owner-milestone\n          - claude-final-task\n          - codex-root-completion\n          - high-risk-change\n"
+      }
+    },
+    "HEAD": {
+      ".github/workflows/aws-emulator-contracts.yml": {
+        "blob": "5154e0b26e1a74126bbf56d25bd76422f77d5b0b",
+        "events": [
+          "pull_request",
+          "push"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n  push:\n    branches: [main]"
+      },
+      ".github/workflows/aws-emulator-rehearsal.yml": {
+        "blob": "df6575b8f711907bba2f328c5a25e0a4a4f0d073",
+        "events": [
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_dispatch:\n    inputs:\n      scenario:\n        description: all (every supported root) or one root; network-full stops at create on the known security group gap\n        required: true\n        type: choice\n        options:\n          - all\n          - network\n          - network-full\n          - tfstate\n          - api\n        default: all"
+      },
+      ".github/workflows/aws-emulator-verification.yml": {
+        "blob": "dc2c95a5405e1962897d8127270f28cfddc36ae8",
+        "events": [
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_dispatch:\n    inputs:\n      target_sha:\n        description: Reviewed merged main SHA (40 lowercase hex), must equal this workflow's main SHA\n        required: true\n        type: string\n      owner_billing_confirmed:\n        description: Owner just verified merged main CI success, Public/Free/standard runner, all five $0 Budgets and usage blocking; uncertainty means do not run\n        required: true\n        type: boolean\n        default: false\n      owner_checked_at:\n        description: RFC3339 timestamp with timezone of the Owner check, less than 30 minutes ago; create a fresh dispatch instead of rerunning\n        required: true\n        type: string"
+      },
+      ".github/workflows/integration-full-ci.yml": {
+        "blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [\"integration/step3-v3\", \"integration/step3-v4\"]"
+      },
+      ".github/workflows/integration-premerge.yml": {
+        "blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+        "events": [
+          "pull_request_target"
+        ],
+        "on": "on:\n  pull_request_target:\n    branches: [\"integration/**\"]\n    types: [opened, synchronize, reopened, ready_for_review]"
+      },
+      ".github/workflows/pr-safety-ci.yml": {
+        "blob": "89975c9c1b17c2983b09156287b65737df12a1d4",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n"
+      },
+      ".github/workflows/terraform-offline-ci.yml": {
+        "blob": "627e8e186cc6d31dfd09bc06fb25468cb03ea913",
+        "events": [
+          "workflow_call",
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_call:\n  workflow_dispatch:\n    inputs:\n      pull_request_number:\n        description: Target pull request number; dispatch on that pull request's branch\n        required: true\n        type: string\n      expected_head_sha:\n        description: Exact 40-hex HEAD SHA of the pull request; must equal the dispatched branch HEAD\n        required: true\n        type: string\n      reason:\n        description: Why Full CI is required for this HEAD\n        required: true\n        type: choice\n        options:\n          - owner-milestone\n          - claude-final-task\n          - codex-root-completion\n          - high-risk-change\n"
+      }
+    }
+  },
+  "remote": {
+    "refs/heads/codex/phase03-03-preimplementation": "12eca54f7b904f36a8ac710db088307539dab2cc",
+    "refs/heads/main": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
+  },
+  "utc": "2026-12-27T06:03:01Z",
+  "final_ref_check": {
+    "refs/heads/codex/phase03-03-preimplementation": "12eca54f7b904f36a8ac710db088307539dab2cc",
+    "refs/heads/main": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
+  },
+  "local_head": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+  "local_tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+  "parent": "12eca54f7b904f36a8ac710db088307539dab2cc",
+  "extra_commits": 1,
+  "retained": 24,
+  "local_clean": true,
+  "guard_push": "none",
+  "workflow_file_changes": [],
+  "target_actions": {
+    "first": [],
+    "total_count": 0
+  },
+  "ci_activity": {
+    "in_progress": 0,
+    "queued": 0,
+    "waiting": 0,
+    "requested": 0,
+    "pending": 0
+  },
+  "matching_branch_rules": [],
+  "rulesets": [
+    {
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/integration/**"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "id": 28391004,
+      "rules": [
+        "deletion",
+        "non_fast_forward",
+        "required_linear_history",
+        "pull_request",
+        "required_status_checks"
+      ],
+      "target": "branch"
+    }
+  ],
+  "scope_count": 15,
+  "diff_sha256": "ec296658156672bb308f15b3bf3b4a63e32c513997728756bb2837e9c519cd4d",
+  "checked_utc": "2026-12-27T06:03:01Z"
+}

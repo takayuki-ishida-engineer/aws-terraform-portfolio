@@ -1,0 +1,167 @@
+{
+  "task": "P0303-B01-01",
+  "utc": "2026-12-27T05:26:02Z",
+  "actor": "Codex",
+  "branch": "codex/phase03-03-b01",
+  "base": "12eca54f7b904f36a8ac710db088307539dab2cc",
+  "tree": "5a17030e64418a357273f1e0b4b054ff6f7b86e4",
+  "authority": "Owner P0303-B01-01 task-specific source selection, edit, tests as text, commit, normal push and readback only. No release or adoption.",
+  "reservation": "One writer. Exclusive on these files in this dedicated branch until readback, cancellation, drift or scope change. No concurrent PR, checkout or Git lock. Catalog mappings are design assignments only. No registration.",
+  "tools": "Claude PreToolUse registered, explicit read-only Guard path classifications in Codex. Native Git hooks inactive. No git apply. No protected file in scope.",
+  "files": {
+    "data/dags/data_jobs.py": {
+      "reason": "Reject missing trust, ambiguous job data, or any attempted registration during B-01 HOLD.",
+      "before": {
+        "mode": "100644",
+        "blob": "50b21039c54d0db5355ede5c2bc260f58ca09aef",
+        "sha256": "88567957135573913fe518c056dd05cd1b68155ad1f0642eb1176de37af7cdff"
+      },
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "data/dags",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "data/dags/mwaa_delivery_policy_v2.py": {
+      "reason": "Isolated review of nine immutable objects, authority, writers, deny policies and generation readback.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "data/dags",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "data/dags/render_mwaa_startup_v2.py": {
+      "reason": "Independent Trust input and private dbt pin with fail-closed digest setup.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "data/dags",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "data/dags/test_mwaa_delivery_v2.py": {
+      "reason": "Separate PROD regression and negative cases DAG-01 through DAG-15.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "data/dags",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "infra/services/prod/ca-central-1/data-warehouse/main.tf.json": {
+      "reason": "Pass a separate inert review input only. Preserve the v1 call.",
+      "before": {
+        "mode": "100644",
+        "blob": "0241a4c21873feefa1c730e1dd06f8d791f28172",
+        "sha256": "c89ad2fd75c2d6bde2542aa4082148200d46dc13a60a4a989bfa5c8dc7078a32"
+      },
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "infra/services/prod/ca-central-1/data-warehouse",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf": {
+      "reason": "Default-null PROD selector, release and mutual-exclusion checks, no MWAA activation.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "infra/services/prod/ca-central-1/data-warehouse",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "infra/stacks/data-warehouse/main.tf.json": {
+      "reason": "Carry the unchanged v2 review envelope separately to the module with the same gate.",
+      "before": {
+        "mode": "100644",
+        "blob": "cb26786d192bb22e1f236fea1f2d1d7ba247ee9d",
+        "sha256": "bc3160c58966210fa40a835b27cdcf74dafd54271078ee4cc6387c691437d78c"
+      },
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "infra/stacks/data-warehouse",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "infra/modules/mwaa_environment/delivery-v2.tf": {
+      "reason": "Validate the inactive evidence boundary, without connecting to resources.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "infra/modules/mwaa_environment",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "infra/services/prod/ca-central-1/data-warehouse/tests/gated/mwaa_delivery_v2.tftest.hcl": {
+      "reason": "New synthetic PROD root fixture under its own closed gate.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "infra/services/prod/ca-central-1/data-warehouse",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "infra/modules/mwaa_environment/tests/gated/mwaa_delivery_v2.tftest.hcl": {
+      "reason": "New synthetic module fixture under its own closed gate.",
+      "before": null,
+      "mode": "100644",
+      "writer": "PR-A",
+      "catalog_scope": "infra/modules/mwaa_environment",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-A",
+      "guard": "none"
+    },
+    "ops/lambdas/artifacts.json": {
+      "reason": "Show separate blocked v2 supply and review boundaries without supplying a Lock.",
+      "before": {
+        "mode": "100644",
+        "blob": "30cb2fd248370d9c28bb7d7f47555ad349895ff5",
+        "sha256": "4598a73479330fce1aa6fc4a7121d6a4e332a26897b898d48794998780d06e32"
+      },
+      "mode": "100644",
+      "writer": "PR-O",
+      "catalog_scope": "ops/lambdas",
+      "catalog_branch": "integration",
+      "main_mapping": "PR-O",
+      "guard": "none"
+    },
+    "tests/prod-source-tests.json": {
+      "reason": "Register new tests and IDs with file hashes, preserving every prior entry.",
+      "before": {
+        "mode": "100644",
+        "blob": "90bad818c73b095ab31dc1982450c84c2a83b000",
+        "sha256": "e250d36e665e77d46cd81d1d699d5b98aaed758da9eb10240f5c17e99b075554"
+      },
+      "mode": "100644",
+      "writer": "CI-INT",
+      "catalog_scope": "tests/prod-source-tests.json",
+      "catalog_branch": "main",
+      "main_mapping": null,
+      "guard": "none"
+    },
+    "docs/data-services.md": {
+      "reason": "Explain B-01, v1 preservation, v2 inputs, auxiliary proof and stop/rollback rules.",
+      "before": {
+        "mode": "100644",
+        "blob": "fd3701b25978555acdeae0852e066af4a4acb108",
+        "sha256": "b86e22881d97dd9eccf83ab539ac45aaf3f190ab774b1b8f6ea719746b9282bc"
+      },
+      "mode": "100644",
+      "writer": "GOV",
+      "catalog_scope": "docs",
+      "catalog_branch": "main",
+      "main_mapping": null,
+      "guard": "none"
+    }
+  }
+}

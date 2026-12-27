@@ -1,0 +1,2 @@
+﻿commit,parent,tree,subject,commit_time,url
+a9343d561e68fcabc3fdc9478e9b9abe3a95a261,12eca54f7b904f36a8ac710db088307539dab2cc,23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f,data: harden MWAA job inputs and keep v2 delivery on hold,2026-12-27T00:54:52-05:00,https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/a9343d561e68fcabc3fdc9478e9b9abe3a95a261

@@ -1,0 +1,242 @@
+{
+  "task": "P0303-B01-01",
+  "local_readback_utc": "2026-12-27T05:54:52Z",
+  "branch": "codex/phase03-03-b01",
+  "branch_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/codex/phase03-03-b01",
+  "start": "12eca54f7b904f36a8ac710db088307539dab2cc",
+  "start_tree": "5a17030e64418a357273f1e0b4b054ff6f7b86e4",
+  "prior_count": 24,
+  "prior_history_exact": true,
+  "added_commits": [
+    {
+      "commit": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+      "parent": "12eca54f7b904f36a8ac710db088307539dab2cc",
+      "tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+      "subject": "data: harden MWAA job inputs and keep v2 delivery on hold",
+      "commit_time": "2026-12-27T00:54:52-05:00",
+      "url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/a9343d561e68fcabc3fdc9478e9b9abe3a95a261"
+    }
+  ],
+  "head": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+  "tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+  "guard_commit": "none",
+  "service_identity": "Codex",
+  "worktree_porcelain": "",
+  "candidate_tree_and_diff_equal": true,
+  "diff_bytes": 98100,
+  "diff_sha256": "ec296658156672bb308f15b3bf3b4a63e32c513997728756bb2837e9c519cd4d",
+  "frozen85_equal": 85,
+  "insertions": 1379,
+  "deletions": 26,
+  "change_counts": {
+    "A": 9,
+    "M": 6,
+    "D": 0
+  },
+  "files": [
+    {
+      "status": "M",
+      "path": "data/dags/data_jobs.py",
+      "insertions": 68,
+      "deletions": 23,
+      "before": {
+        "mode": "100644",
+        "blob": "50b21039c54d0db5355ede5c2bc260f58ca09aef",
+        "sha256": "88567957135573913fe518c056dd05cd1b68155ad1f0642eb1176de37af7cdff"
+      },
+      "after": {
+        "mode": "100644",
+        "blob": "982f9abda8bcc8b8f9b301df9ff67bf117603e04",
+        "sha256": "ebfc6b51ebb894e6e493eb26819cf080b9d3b961918aad00b89f9ccaa7b3c011"
+      }
+    },
+    {
+      "status": "A",
+      "path": "data/dags/mwaa_delivery_policy_v2.py",
+      "insertions": 295,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "94b652cb98111b7d1fcbd010923b2055d0e27598",
+        "sha256": "2925c9902b87a195c09a87e9bddc929b4fdb8c554f51632f7eb98d787694182b"
+      }
+    },
+    {
+      "status": "A",
+      "path": "data/dags/render_mwaa_startup_v2.py",
+      "insertions": 83,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "ba9f3bd2e343600f9806bdf4e14b098ff88ab3b3",
+        "sha256": "f71bc21146abe490de2959a7905bd41e34a0724ae649f683d29e4a9f121f5691"
+      }
+    },
+    {
+      "status": "A",
+      "path": "data/dags/test_mwaa_delivery_v2.py",
+      "insertions": 432,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "f0fc9dce70f2781f7fea49c820863b9f351ef786",
+        "sha256": "010a72cb69c2817ae811ad55fcc75973e294af557c941e7feb516d7871f9ebdb"
+      }
+    },
+    {
+      "status": "M",
+      "path": "docs/data-services.md",
+      "insertions": 45,
+      "deletions": 3,
+      "before": {
+        "mode": "100644",
+        "blob": "fd3701b25978555acdeae0852e066af4a4acb108",
+        "sha256": "b86e22881d97dd9eccf83ab539ac45aaf3f190ab774b1b8f6ea719746b9282bc"
+      },
+      "after": {
+        "mode": "100644",
+        "blob": "583a7cc38137941b857b64051e2ab0071144f6ce",
+        "sha256": "06e31367df34cb992c38e5cd9e1a2a1f6d883c2832f97fd7fcb65288777902ec"
+      }
+    },
+    {
+      "status": "A",
+      "path": "infra/modules/mwaa_environment/README.md",
+      "insertions": 21,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "c6298d67997cae52cc72d7cae2d1c84d3a74dc78",
+        "sha256": "19506d60203be63da3ef12a3efc3eb108a96d9ca8f946709f110c0d1fbed1c58"
+      }
+    },
+    {
+      "status": "A",
+      "path": "infra/modules/mwaa_environment/delivery-v2.tf",
+      "insertions": 223,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "01ebbed6dccfa9fb27da7646a78292278524479a",
+        "sha256": "77f10696a72f09268ba31ff691d123cdf8dc268f5b9ea9491796521d7a597bc4"
+      }
+    },
+    {
+      "status": "A",
+      "path": "infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl",
+      "insertions": 39,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "fd1cd3f16b7e6464fe45a1745b696d3725c5f2df",
+        "sha256": "09748ff383eb8dc8b990959eaea3666cfb484984b585ecd989af9236a513ad50"
+      }
+    },
+    {
+      "status": "A",
+      "path": "infra/services/prod/ca-central-1/data-warehouse/README.md",
+      "insertions": 16,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "9dcec9387a9bbbca817c72acdfa3a86c974b0e27",
+        "sha256": "7ab1eb6ccf6d1707ba268130adf8edcf1cfd339bce34e69ef10da087c367bab4"
+      }
+    },
+    {
+      "status": "M",
+      "path": "infra/services/prod/ca-central-1/data-warehouse/main.tf.json",
+      "insertions": 1,
+      "deletions": 0,
+      "before": {
+        "mode": "100644",
+        "blob": "0241a4c21873feefa1c730e1dd06f8d791f28172",
+        "sha256": "c89ad2fd75c2d6bde2542aa4082148200d46dc13a60a4a989bfa5c8dc7078a32"
+      },
+      "after": {
+        "mode": "100644",
+        "blob": "e930f36e71a325af0dec5f4c482ae161ad775bab",
+        "sha256": "1999a10fc01962e9c1923a1fca9ae88f9673c78ffce4e462f84f95e9aa36b144"
+      }
+    },
+    {
+      "status": "A",
+      "path": "infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf",
+      "insertions": 62,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "078788ed963640ff66eb059023635db605b88410",
+        "sha256": "0ca041890f8abaf8ad62502c4f718881268c2e32f60a9100fb21f7559e4da827"
+      }
+    },
+    {
+      "status": "A",
+      "path": "infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl",
+      "insertions": 39,
+      "deletions": 0,
+      "before": null,
+      "after": {
+        "mode": "100644",
+        "blob": "07abfab067629452877327bb567de923d0dfa3dc",
+        "sha256": "820a67a23a74917e77b56a16a6de3c594eb15ae4c41c11922bac1e73925901d0"
+      }
+    },
+    {
+      "status": "M",
+      "path": "infra/stacks/data-warehouse/main.tf.json",
+      "insertions": 19,
+      "deletions": 0,
+      "before": {
+        "mode": "100644",
+        "blob": "cb26786d192bb22e1f236fea1f2d1d7ba247ee9d",
+        "sha256": "bc3160c58966210fa40a835b27cdcf74dafd54271078ee4cc6387c691437d78c"
+      },
+      "after": {
+        "mode": "100644",
+        "blob": "3f30a050f8255b26ceff4ed720e318cd27f28a03",
+        "sha256": "1b2c6072182de487b056eef27890904bbaa43e00db5e29e9b0bbca69459cf03c"
+      }
+    },
+    {
+      "status": "M",
+      "path": "ops/lambdas/artifacts.json",
+      "insertions": 2,
+      "deletions": 0,
+      "before": {
+        "mode": "100644",
+        "blob": "30cb2fd248370d9c28bb7d7f47555ad349895ff5",
+        "sha256": "4598a73479330fce1aa6fc4a7121d6a4e332a26897b898d48794998780d06e32"
+      },
+      "after": {
+        "mode": "100644",
+        "blob": "8cf283c5da1c1c96e096a6974e85bd897af39371",
+        "sha256": "44e721e21e38c0214fe6771a694a5ba6d71cf884a0754a756cbc34cf23a046b0"
+      }
+    },
+    {
+      "status": "M",
+      "path": "tests/prod-source-tests.json",
+      "insertions": 34,
+      "deletions": 0,
+      "before": {
+        "mode": "100644",
+        "blob": "90bad818c73b095ab31dc1982450c84c2a83b000",
+        "sha256": "e250d36e665e77d46cd81d1d699d5b98aaed758da9eb10240f5c17e99b075554"
+      },
+      "after": {
+        "mode": "100644",
+        "blob": "39ef0c39501488312bb8a18d0cd1b1852820f073",
+        "sha256": "290e73462db097fbb4b3b75e4e24b90916965bee9adaa6d5b7b01f4e9aa9151a"
+      }
+    }
+  ]
+}

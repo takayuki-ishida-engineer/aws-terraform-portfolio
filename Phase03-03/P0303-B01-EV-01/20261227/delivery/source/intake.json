@@ -1,0 +1,62 @@
+{
+  "name": "Phase03_03_B01_Codex_20261226.zip",
+  "sha256": "0497575cb54a4877d2bc6441fb16b45108533f504d68f5738f08976123d61bcc",
+  "manifest_sha256": "bec24e2978e635b69c585ce6349fdf116420adff9b4115600bd24acb5e6ed1e7",
+  "entries": [
+    {
+      "name": "00_B01.md",
+      "bytes": 10817,
+      "sha256": "d04ae88becc47a94b8b922b6f548d55a8c8e3e4e04e013bd98e3443a6e81ebaa",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Evidence/21h-extract.md",
+      "bytes": 1081,
+      "sha256": "a526d397ce78bbf6dcab46aa3dec1845208a36832243b0373d6dae5fd3f53946",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Evidence/AUD-90.csv",
+      "bytes": 1684,
+      "sha256": "ac2b2bd1f52f8fe5cb8c008d181d141b52e9ae03af6dbf0417a4fbf245303635",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Evidence/AWS_Terraform_Portfolio_MASTER_POLICY.md",
+      "bytes": 156166,
+      "sha256": "dee667e155960d26bb1bf2f9dcdc713a44086a4b578b5ff89de7d8fd75191aa6",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Evidence/Policy-effective.md",
+      "bytes": 3402,
+      "sha256": "54b59528767daaee56598e5b993efb73a65196c1af9ed6b8baa14266384e7e79",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Resolution/05_Acceptance.csv",
+      "bytes": 1909,
+      "sha256": "39a1c332c022ed83f651d1b2bfce33c7a9429f75e531b7fb122d730ab22743ab",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Resolution/05_Bindings.csv",
+      "bytes": 2837,
+      "sha256": "224784f20a9dbc9f2ca2810b7fda140a74630429ab551db968289728a661638f",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Resolution/05_Delivery_9.csv",
+      "bytes": 1461,
+      "sha256": "a0f1141231f4c68ca62214fd178b6b2ec02e05585fd43144f5e428f83561f84a",
+      "manifest_agrees": true
+    },
+    {
+      "name": "Resolution/05_MWAA.md",
+      "bytes": 10470,
+      "sha256": "f44a2fec4ed5c374d10065b8ec918a294d86f9331289da64fc5bae6d5a4c9f1c",
+      "manifest_agrees": true
+    }
+  ],
+  "original_material_distributed": false
+}

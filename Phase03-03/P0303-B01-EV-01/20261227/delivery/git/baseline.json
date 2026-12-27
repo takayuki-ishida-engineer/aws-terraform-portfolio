@@ -1,0 +1,320 @@
+{
+  "repo": {
+    "archived": false,
+    "default_branch": "main",
+    "disabled": false,
+    "full_name": "takayuki-ishida-engineer/aws-terraform-portfolio",
+    "id": 1449074183,
+    "private": false,
+    "push": true
+  },
+  "main": {
+    "name": "main",
+    "protected": true,
+    "protection": {
+      "enabled": true,
+      "required_status_checks": {
+        "checks": [
+          {
+            "app_id": 15368,
+            "context": "PR Safety CI"
+          }
+        ],
+        "contexts": [
+          "PR Safety CI"
+        ],
+        "enforcement_level": "everyone"
+      }
+    },
+    "sha": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364",
+    "tree": "4332d9f9cdabe5f3a573aeed98818445eaf411ee"
+  },
+  "source": {
+    "name": "codex/phase03-03-preimplementation",
+    "protected": false,
+    "sha": "12eca54f7b904f36a8ac710db088307539dab2cc",
+    "tree": "5a17030e64418a357273f1e0b4b054ff6f7b86e4"
+  },
+  "open_pr": [],
+  "pr_for_target": [],
+  "active": {
+    "list": [
+      {
+        "path": ".github/workflows/aws-emulator-contracts.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/aws-emulator-rehearsal.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/aws-emulator-verification.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/integration-full-ci.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/integration-premerge.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/pr-safety-ci.yml",
+        "state": "active"
+      },
+      {
+        "path": ".github/workflows/terraform-offline-ci.yml",
+        "state": "active"
+      }
+    ],
+    "total_count": 7
+  },
+  "triggers": {
+    "761eeaaa94d0c35d9e06d40b3822e0f339b7d364": {
+      ".github/workflows/aws-emulator-contracts.yml": {
+        "blob": "c80a25db65488b10987048d76f81ee534cc2d594",
+        "events": [
+          "pull_request",
+          "push"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n  push:\n    branches: [main]"
+      },
+      ".github/workflows/aws-emulator-rehearsal.yml": {
+        "blob": "b0a4cbc7496553dc17da034e7e4de77f9f102599",
+        "events": [
+          "push",
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  push:\n    branches:\n      - main\n    paths:\n      - infra/**\n      - scripts/emulator-rehearsal/**\n      - scripts/emulator-verification/gates.py\n      - scripts/emulator-verification/runtime_contracts.py\n      - scripts/emulator-verification/prepare.py\n      - scripts/emulator-verification/versions.json\n      - scripts/emulator-verification/awscli-publisher.asc\n      - .github/workflows/aws-emulator-rehearsal.yml\n  workflow_dispatch:\n    inputs:\n      scenario:\n        description: all (every supported root) or one root; network-full stops at create on the known security group gap\n        required: true\n        type: choice\n        options:\n          - all\n          - network\n          - network-full\n          - tfstate\n          - api\n        default: all"
+      },
+      ".github/workflows/aws-emulator-verification.yml": {
+        "blob": "dc2c95a5405e1962897d8127270f28cfddc36ae8",
+        "events": [
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_dispatch:\n    inputs:\n      target_sha:\n        description: Reviewed merged main SHA (40 lowercase hex), must equal this workflow's main SHA\n        required: true\n        type: string\n      owner_billing_confirmed:\n        description: Owner just verified merged main CI success, Public/Free/standard runner, all five $0 Budgets and usage blocking; uncertainty means do not run\n        required: true\n        type: boolean\n        default: false\n      owner_checked_at:\n        description: RFC3339 timestamp with timezone of the Owner check, less than 30 minutes ago; create a fresh dispatch instead of rerunning\n        required: true\n        type: string"
+      },
+      ".github/workflows/integration-full-ci.yml": {
+        "blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [\"integration/step3-v3\", \"integration/step3-v4\"]"
+      },
+      ".github/workflows/integration-premerge.yml": {
+        "blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+        "events": [
+          "pull_request_target"
+        ],
+        "on": "on:\n  pull_request_target:\n    branches: [\"integration/**\"]\n    types: [opened, synchronize, reopened, ready_for_review]"
+      },
+      ".github/workflows/pr-safety-ci.yml": {
+        "blob": "789a6b972d394046138b2983b886e4bfc591b860",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n"
+      },
+      ".github/workflows/terraform-offline-ci.yml": {
+        "blob": "a004af98fa07362c4fa8d89e5cebb15ef0b50df0",
+        "events": [
+          "workflow_call",
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_call:\n  workflow_dispatch:\n    inputs:\n      pull_request_number:\n        description: Target pull request number; dispatch on that pull request's branch\n        required: true\n        type: string\n      expected_head_sha:\n        description: Exact 40-hex HEAD SHA of the pull request; must equal the dispatched branch HEAD\n        required: true\n        type: string\n      reason:\n        description: Why Full CI is required for this HEAD\n        required: true\n        type: choice\n        options:\n          - owner-milestone\n          - claude-final-task\n          - codex-root-completion\n          - high-risk-change\n"
+      }
+    },
+    "HEAD": {
+      ".github/workflows/aws-emulator-contracts.yml": {
+        "blob": "5154e0b26e1a74126bbf56d25bd76422f77d5b0b",
+        "events": [
+          "pull_request",
+          "push"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n  push:\n    branches: [main]"
+      },
+      ".github/workflows/aws-emulator-rehearsal.yml": {
+        "blob": "df6575b8f711907bba2f328c5a25e0a4a4f0d073",
+        "events": [
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_dispatch:\n    inputs:\n      scenario:\n        description: all (every supported root) or one root; network-full stops at create on the known security group gap\n        required: true\n        type: choice\n        options:\n          - all\n          - network\n          - network-full\n          - tfstate\n          - api\n        default: all"
+      },
+      ".github/workflows/aws-emulator-verification.yml": {
+        "blob": "dc2c95a5405e1962897d8127270f28cfddc36ae8",
+        "events": [
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_dispatch:\n    inputs:\n      target_sha:\n        description: Reviewed merged main SHA (40 lowercase hex), must equal this workflow's main SHA\n        required: true\n        type: string\n      owner_billing_confirmed:\n        description: Owner just verified merged main CI success, Public/Free/standard runner, all five $0 Budgets and usage blocking; uncertainty means do not run\n        required: true\n        type: boolean\n        default: false\n      owner_checked_at:\n        description: RFC3339 timestamp with timezone of the Owner check, less than 30 minutes ago; create a fresh dispatch instead of rerunning\n        required: true\n        type: string"
+      },
+      ".github/workflows/integration-full-ci.yml": {
+        "blob": "0ad43e569a4266a1b2929d65e997a138529546ac",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [\"integration/step3-v3\", \"integration/step3-v4\"]"
+      },
+      ".github/workflows/integration-premerge.yml": {
+        "blob": "3fbdcb00c7854d3607018efe7745af510d4696cb",
+        "events": [
+          "pull_request_target"
+        ],
+        "on": "on:\n  pull_request_target:\n    branches: [\"integration/**\"]\n    types: [opened, synchronize, reopened, ready_for_review]"
+      },
+      ".github/workflows/pr-safety-ci.yml": {
+        "blob": "89975c9c1b17c2983b09156287b65737df12a1d4",
+        "events": [
+          "pull_request"
+        ],
+        "on": "on:\n  pull_request:\n    branches: [main, \"integration/**\"]\n"
+      },
+      ".github/workflows/terraform-offline-ci.yml": {
+        "blob": "627e8e186cc6d31dfd09bc06fb25468cb03ea913",
+        "events": [
+          "workflow_call",
+          "workflow_dispatch"
+        ],
+        "on": "on:\n  workflow_call:\n  workflow_dispatch:\n    inputs:\n      pull_request_number:\n        description: Target pull request number; dispatch on that pull request's branch\n        required: true\n        type: string\n      expected_head_sha:\n        description: Exact 40-hex HEAD SHA of the pull request; must equal the dispatched branch HEAD\n        required: true\n        type: string\n      reason:\n        description: Why Full CI is required for this HEAD\n        required: true\n        type: choice\n        options:\n          - owner-milestone\n          - claude-final-task\n          - codex-root-completion\n          - high-risk-change\n"
+      }
+    }
+  },
+  "remote": {
+    "refs/heads/codex/phase03-03-preimplementation": "12eca54f7b904f36a8ac710db088307539dab2cc",
+    "refs/heads/main": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
+  },
+  "utc": "2026-12-27T05:25:59Z",
+  "head": "12eca54f7b904f36a8ac710db088307539dab2cc",
+  "tree": "5a17030e64418a357273f1e0b4b054ff6f7b86e4",
+  "prior24": [
+    "9c65acbc093eee93a82f7318caaa74826aa56c42",
+    "4f4d90dcfac3007be416345847faa6181e2592d7",
+    "7979b52831dbab7c88eecf8ae4044b22bd93e629",
+    "6c59b671d0e76f1a2b22c3841bf3420aafbd84ab",
+    "460d0a27284576d31504e3a4a858a2327e62bc2e",
+    "e4634fbbda3ed286dbb11fb1f21cc04f57416525",
+    "3857f6388004d87cd928c69d3f037e090da10a5a",
+    "c1e29a90a31b6702e5808a08d3d49b62dba440f9",
+    "5ab7b08ca82ce7a5e20dfc98082c837ff254c23c",
+    "8e83d10edad5d7b4f5a67069b8235e727437e7eb",
+    "599e9fa04f478eddcc14b95820e38d97b3e1ef09",
+    "e533af1b0875751a4240e6df97332c450be05ab8",
+    "84ead04e28bda6ba270b0de08a2a5098a924fb1a",
+    "4a588b33d67d6936618c6776da087ad5009ca60d",
+    "e6e435636c61ea0183d6cccb9e6829e51a5fff72",
+    "e07c973257c360b64193af4403e0f09bf36710ea",
+    "3fbafe7dae1d7c580adee160c7757c9938cd4728",
+    "beeeac9d9ec167bfa1d466878d7eb95d7f8269f1",
+    "11421a0460f0946f21397aaca3cc36a0ba9810b7",
+    "87b4ab250eb47a03b584b63b47edd75b754b2b2f",
+    "6941d0ed9f16b9fd73c4460a4fc978d7fd0ff9d2",
+    "d94a85c1a158e36829687b0f26b3c9a553cc1251",
+    "d88aee4e39188d6094d128818f5c728eca95f392",
+    "12eca54f7b904f36a8ac710db088307539dab2cc"
+  ],
+  "worktree_clean": true,
+  "bindings": 14,
+  "binding_differences": [],
+  "guard": {
+    "mode": "100644",
+    "blob": "b0d209a535f047e32cf4a713b9b6fd2d77ee9296",
+    "sha256": "9234c0f14276df70636997872abfc949801824807e2c4427ea4d8e7a4c1c1268"
+  },
+  "settings": {
+    "mode": "100644",
+    "blob": "f3044c67c06e8556f4abef5a416dece0b450e26b",
+    "sha256": "6f1a1d703ac2ebb57dfb0ad8b59e03009c0795809ee2bfb9ec6fd86a5489e993"
+  },
+  "agents": {
+    "mode": "100644",
+    "blob": "4e7fa3ba813a671fbb0660db3d1d610391346cab",
+    "sha256": "be806d55195f53683cff4e329f1748442a0d0c191fb78a548fb72247755d6757"
+  },
+  "frozen85": {
+    "data/dags/test_warehouse_dbt.py": "519690dc879ad29ea6ec1ca86960e6d830c5be82",
+    "data/dags/test_warehouse_dbt_discovery.py": "8a264abe6a9a63c367a1685770e61a4e82de3f7f",
+    "data/redshift-migrations/test_operation_contract.py": "14e33a1acf0030dc6e0015d687b61abca918d901",
+    "docs/step3/pr-a/A4/b05_opensearch_iam_contract.py": "96de0c64d892907ffaddfeb8dfdec9bdfdc4fd33",
+    "docs/step3/pr-a/A6/draft_registry_invariants.py": "63d34bfdf88e2e035ce1c825295914296460ed7c",
+    "docs/step3/pr-c/C1/draft_network_contract.py": "eb96176b87143cb53207448d9c54b6e1c86d12a4",
+    "docs/step3/pr-c/C4/b05_rest_vpclink_tls_contract.py": "1d821d64d79bf2072cf581e7c84d43353657c0fd",
+    "docs/step3/pr-c/C4/test_edge_origin_prerequisite.py": "1cdc2e9e4e5e2c408044b85959dfe54bdb328af3",
+    "docs/step3/pr-c/C6/test_draft_network_policy.py": "b11f4a76676187eb4890af6a795f8ca7d6dc8ad9",
+    "docs/step3/pr-o/O1/test_datadog_endpoint_binding.py": "a44f6d7ff2d817c3e054532af5ca6dbb76eef601",
+    "docs/step3/pr-o/O2/draft_alarm_event_contract.py": "d9d85131a3e1ec0c3e7b344b167e9079041dae5e",
+    "docs/step3/pr-o/O3/b05_ddb_retention_contract.py": "3d8d111f454d4254ecf0d9f83f8a41d782bd90e5",
+    "docs/step3/pr-o/O4/test_approval_readback_asl.py": "1902402dd6e18296712f7270bd299c937b7a9047",
+    "docs/step3/pr-o/O4/test_draft_consumption.py": "a5c5e76c5a235c8bc1fefdd7b89dc07318a2dd58",
+    "docs/step3/pr-o/O4/test_runbook_journal.py": "889e9918617dfc3bfc9108e89bf9b2abf2a31cca",
+    "docs/step3/pr-o/O5/b05_ssm_schedule_contract.py": "54bf288179620e74b5ea3efd4d676f54a87cc2a0",
+    "docs/step3/pr-o/O6/b05_backup_pitr_ownership_contract.py": "fcc7c3d686000b89883eccd2fdac3788d96877dc",
+    "docs/step3/pr-s/S1/b05_kms_retention_contract.py": "be4a0f482ce0b802013afc90e6e1e316f0c5d9dd",
+    "docs/step3/pr-s/S2/draft_access_contract.py": "4da8bf85bc6177c1623b80f50d1ded086213d542",
+    "docs/step3/pr-s/S4/test_regional_control_binding.py": "a92d53f0beedefb8e2827404df388a0f65379acd",
+    "docs/step3/pr-s/S5/test_security_lake_binding.py": "d4e6de51e4ff95e412f1a837d92ba91d5cd6ece9",
+    "docs/step3/pr-s/S8/test_draft_qualification.py": "bd570b5c9501f0edd94c5c9e425bd39f7b2f013a",
+    "infra/modules/amp_workspace/tests/q2r_remaining_mock.tftest.hcl": "d10c8ab910bbf57cf1bdaf2c942523cfb20a54fb",
+    "infra/modules/api_gateway_rest/private_integration/tests/q2r_mock.tftest.hcl": "ebab65ebac5b0e60e642cbd546f0d0b22390fcc6",
+    "infra/modules/argocd_capability/tests/q2r_qual06_mock.tftest.hcl": "981330d3e997b8cb92421a921895548192633e31",
+    "infra/modules/argocd_capability/tests/q2r_remaining_mock.tftest.hcl": "34aa17b640f59594319eeb9f9219d1f439ce9481",
+    "infra/modules/audit_logging/tests/q2r_remaining_mock.tftest.hcl": "43e31770a091736948cbf4d311d2d8fa3fdf0b5a",
+    "infra/modules/audit_logging/tests/q2r_residual_mock.tftest.hcl": "4ce5bfdacd90d19add81ad07ee9eed14bc400a4b",
+    "infra/modules/certificate_automation/tests/q2r_remaining_mock.tftest.hcl": "53204f75725421db1a5230f4aa353454581a96d0",
+    "infra/modules/certificate_automation/tests/q2r_residual_mock.tftest.hcl": "5033fa83fd271fa891b979bde70bd10983c0afce",
+    "infra/modules/cloudfront_distribution/tests/q2r_qual05_mock.tftest.hcl": "da7c3f52c61fd113636b6f54a88be390acf04781",
+    "infra/modules/cloudfront_distribution/tests/q2r_remaining_mock.tftest.hcl": "325e3882e7ac4ede1b89406f6bd886d8d48dc700",
+    "infra/modules/dns_firewall/tests/q2r_qualification_mock.tftest.hcl": "2ff48a8c2db80635b801b9312d71f71b0dc37ecf",
+    "infra/modules/dns_firewall/tests/q2r_remaining_mock.tftest.hcl": "934d8c49859ff0206d86140d84ceddbc57275d62",
+    "infra/modules/ec2_asg_service/tests/q2r_remaining_mock.tftest.hcl": "5ddaf601c24cbfc33f9475c05516038ef961f6f9",
+    "infra/modules/ec2_asg_service/tests/q2r_residual_mock.tftest.hcl": "3e9dfcd1f4c98da8ddd85c1aaf691175e0cbf72a",
+    "infra/modules/emr_serverless/tests/q2r_qual06_mock.tftest.hcl": "c498dc8d661dfac8f41262958cd719aa67dfd081",
+    "infra/modules/emr_serverless/tests/q2r_remaining_mock.tftest.hcl": "cc04c3b72e6aa55f468233b58362bd4fce9ef8be",
+    "infra/modules/eventing/tests/q2r_qualification_mock.tftest.hcl": "b89ab7db9ccdc1ba45968c5226201c6df24d8466",
+    "infra/modules/eventing/tests/q2r_remaining_mock.tftest.hcl": "a813fdad35b1d364eeda8d84a7e5bb42323a14ef",
+    "infra/modules/firehose_stream/tests/q2r_qualification_mock.tftest.hcl": "315f1f9e54a2144f6788d0adb9fc1adc8a73df99",
+    "infra/modules/firehose_stream/tests/q2r_remaining_mock.tftest.hcl": "f9af2352f6035fdb00898ac717405148a93d7ec6",
+    "infra/modules/flink_application/tests/q2r_qual06_mock.tftest.hcl": "fb3aa02118d22e0151a2f30c1da5466901d4eb08",
+    "infra/modules/flink_application/tests/q2r_remaining_mock.tftest.hcl": "9cbd3f50db28b92cf7786be86e296e8d3ac8b314",
+    "infra/modules/glue_catalog/tests/q2r_remaining_mock.tftest.hcl": "348c72277c70747721cde9dfb8281f61be9b6606",
+    "infra/modules/glue_data_quality/tests/q2r_qualification_mock.tftest.hcl": "ded2de5e3e8b5cc9c1d5267cf3ebf3f774537271",
+    "infra/modules/glue_data_quality/tests/q2r_remaining_mock.tftest.hcl": "d06e4f41f1e6a5e03ac852f0fc16d1c3a399217e",
+    "infra/modules/karpenter_prereqs/tests/q2r_remaining_mock.tftest.hcl": "dd93eefb9ddf720cdd31feb5cfb32008889a3f90",
+    "infra/modules/karpenter_prereqs/tests/q2r_residual_mock.tftest.hcl": "de17073a37dc232b7641492dc9de2d06e0fff46c",
+    "infra/modules/log_detection/tests/q2r_remaining_mock.tftest.hcl": "6329f6b391a8c00d95634f94ad1a4c0581992d92",
+    "infra/modules/msk_cluster/tests/q2r_remaining_mock.tftest.hcl": "7a2528b041bc6b792b39149d6464b374a05ecb85",
+    "infra/modules/msk_cluster/tests/q2r_residual_mock.tftest.hcl": "842cb87f26fc2aba01faf103b1834d32ba455bd2",
+    "infra/modules/msk_connect/tests/q2r_qual06_mock.tftest.hcl": "513113ce9ad9754f69d09c733eeae9aae506bc78",
+    "infra/modules/msk_connect/tests/q2r_remaining_mock.tftest.hcl": "7651e2b23422643eaf5a2f378693f8e7639dc88d",
+    "infra/modules/mwaa_environment/tests/q2r_qual06_mock.tftest.hcl": "4fdffa5275270c67918e15f0d4bf1c9e08e0dd59",
+    "infra/modules/mwaa_environment/tests/q2r_remaining_mock.tftest.hcl": "1a307551fc63ff91f9be925b98ed6bd0148fb6fe",
+    "infra/modules/network_firewall/tests/q2r_remaining_mock.tftest.hcl": "cbadbcd30bec6bf200ff3200c9b1cef92828c13b",
+    "infra/modules/network_firewall/tests/q2r_residual_mock.tftest.hcl": "c8b0bd1bbf0989d03d417925bc0c7d4bc8620487",
+    "infra/modules/observability_alarms/tests/q2r_remaining_mock.tftest.hcl": "8ad9460a95893de08078b536f6539cc022088069",
+    "infra/modules/ops_automation/tests/q2r_qualification_mock.tftest.hcl": "dc8cdf48864ec99d6f0ecc86ea075669bf519213",
+    "infra/modules/ops_automation/tests/q2r_remaining_mock.tftest.hcl": "b5ef5f0a448ad29a5cbe2d0c58c61bc77339bbef",
+    "infra/modules/org_guardrail_policies/tests/q2r_qual05_mock.tftest.hcl": "44b5a58c0c5f15cb848f52485e78ea1f91f5beb4",
+    "infra/modules/org_guardrail_policies/tests/q2r_remaining_mock.tftest.hcl": "ca6876b35b5a7f5325124d273f7f2a1fb378b32e",
+    "infra/modules/private_ca/tests/q2r_qualification_mock.tftest.hcl": "34d900d5954196e7d8d316028097bcc71fa55128",
+    "infra/modules/private_ca/tests/q2r_remaining_mock.tftest.hcl": "6952b14c72e740098d144a80c3cd3b0db23a9bd7",
+    "infra/modules/rds_postgres/tests/q2r_qualification_mock.tftest.hcl": "6800e9fda558d92a5d8b1e4d581eeef7471ac36b",
+    "infra/modules/rds_postgres/tests/q2r_remaining_mock.tftest.hcl": "2ebffb5e14517a4b0d1a348c6c729e4a8ff23fd3",
+    "infra/modules/redshift_serverless/tests/q2r_qualification_mock.tftest.hcl": "4f298c34e562eac7e683bdea6e58e0b79ba86bee",
+    "infra/modules/redshift_serverless/tests/q2r_remaining_mock.tftest.hcl": "5b1410af60ebe66266715c4a395ef9ff9036bd7c",
+    "infra/modules/security_lake/tests/q2r_qual06_mock.tftest.hcl": "7c3246bb0d29517de08350f8f8a933233cbf9b54",
+    "infra/modules/security_lake/tests/q2r_remaining_mock.tftest.hcl": "d1752f964ebffdb4c14f52c8dfc2d176e7f74683",
+    "infra/modules/synthetics_canary/tests/q2r_qual05_mock.tftest.hcl": "6d1fecf1d6afc8a808ce893c7e19ce61c61cae5e",
+    "infra/modules/synthetics_canary/tests/q2r_remaining_mock.tftest.hcl": "097110a4c9800193c90fde35913055947f10f06c",
+    "infra/modules/threat_detection/tests/q2r_qual06_mock.tftest.hcl": "4e1bec5eeae1f4c3b0811d2ea7a62c818fb9b9ff",
+    "infra/modules/threat_detection/tests/q2r_remaining_mock.tftest.hcl": "f7487f66209647221725332284831912a1a9829c",
+    "infra/modules/waf_web_acl/tests/q2r_qualification_mock.tftest.hcl": "cce64a068dac4ba70709aa6a007c128cfe6ec03d",
+    "infra/modules/waf_web_acl/tests/q2r_remaining_mock.tftest.hcl": "a3578dc3221ee27e018fe8fa561e8be14b4a866e",
+    "infra/stacks/data-streaming/tests/composition.tftest.hcl": "4ef1173f19d5520b24bdd1cc2808628e60a83346",
+    "infra/stacks/data-warehouse/tests/composition.tftest.hcl": "c4b4e8298d6ac7753bfaa1f385db5eed2ee82186",
+    "infra/stacks/edge/tests/composition.tftest.hcl": "b8a4a1a116158a44938864ef989c7b31662d2a46",
+    "infra/stacks/observability/tests/composition.tftest.hcl": "a238931293d8050e46d8d7b05fb669393984d168",
+    "infra/stacks/ops-automation/tests/composition.tftest.hcl": "757a509defc53ddfab724476938ad346860d6bac",
+    "infra/stacks/platform-addons/tests/composition.tftest.hcl": "da8d8961fb67a9688df468a032da2ac331559775",
+    "infra/stacks/security/tests/composition.tftest.hcl": "f3130b1ff303ffb330611fc8545b04e14a4c08a7",
+    "scripts/ci/test_draft_rest_origin_binding.py": "67ae4ca4c9f707e0cb116b3b38cc751506cd64a7"
+  }
+}

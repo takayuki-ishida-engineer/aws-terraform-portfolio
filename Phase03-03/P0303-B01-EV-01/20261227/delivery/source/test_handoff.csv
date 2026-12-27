@@ -1,0 +1,20 @@
+﻿ref,path,test_id,intent,source,execution
+DAG-01,data/dags/test_mwaa_delivery_v2.py,Delivery.test_01_dbt_alone_is_not_v2,v1の3件だけではv2を作れない,publication_plan のファイル完全一致,NOT EXECUTED
+DAG-02,data/dags/test_mwaa_delivery_v2.py,Delivery.test_02_complete_review_is_inert,独立したセットの一致でもHOLD、既存dbt維持,publication_plan、review、render と startup 設定,NOT EXECUTED
+DAG-03,data/dags/test_mwaa_delivery_v2.py,Delivery.test_03_nine_objects_exactly_once,各キーの欠落・二重定義・余分・内容欠落,record、publication_plan の9件照合,NOT EXECUTED
+DAG-04,data/dags/test_mwaa_delivery_v2.py,Delivery.test_04_object_cannot_issue_its_own_pin,1ビット差分、再ハッシュ、Trust置換,ソース同一性、独立認可、private pin、requirements,NOT EXECUTED
+DAG-05,data/dags/test_mwaa_delivery_v2.py,Delivery.test_05_principals_keys_and_effects,兼務・越境・権限過大・TLS・別版・保護の欠落,independent、_policies、applied_policy、review,NOT EXECUTED
+DAG-06,data/dags/test_mwaa_delivery_v2.py,Delivery.test_06_no_mixed_expired_or_unavailable_generation,期限切れ・世代差・無効版,Trust、dbt pin、owner、VersionId,NOT EXECUTED
+DAG-07,data/dags/test_mwaa_delivery_v2.py,Delivery.test_07_absence_is_not_delivery,無入力と、片側だけの配布、リンクの区別,data_jobs.load、discover,NOT EXECUTED
+DAG-08,data/dags/test_mwaa_delivery_v2.py,Delivery.test_08_all_or_nothing_exact_authority,重複・空配列・型違い・権限外SQLや送信先,data_jobs.check、decode、job_config、_spark_targets,NOT EXECUTED
+DAG-09,data/dags/test_mwaa_delivery_v2.py,Delivery.test_09_import_errors_and_missing_or_substituted_dependencies,import失敗、Lockなどの欠落・置換,build、runtime_identity、stopped_fleet,NOT EXECUTED
+DAG-10,data/dags/test_mwaa_delivery_v2.py,Delivery.test_10_all_workers_and_scheduler_must_agree,scheduler／全worker、旧処理排出、欠落・余分,stopped_fleet の独立したリストと観測,NOT EXECUTED
+DAG-11,data/dags/test_mwaa_delivery_v2.py,Delivery.test_11_rollback_always_needs_fresh_review,旧世代への復旧は毎回再審査,stopped_fleet、releaseの再照合,NOT EXECUTED
+DAG-12,data/dags/test_mwaa_delivery_v2.py,Delivery.test_12_reject_live_or_scheduled_jobs_and_existing_state,起動可能な状態・稼働中・待機中を拒否,data_jobs.check、run、stopped_fleet,NOT EXECUTED
+DAG-13,data/dags/test_mwaa_delivery_v2.py,Delivery.test_13_do_not_convert_or_infer_schema,両方向の混用・schema省略・両方指定,select、両方のpublication_plan、別紙frozen85,NOT EXECUTED
+DAG-14,data/dags/test_mwaa_delivery_v2.py,Delivery.test_14_reject_valid_looking_runtime_drift,版・ビルド・環境・Python・依存ハッシュの相違,runtime_identity、review。各Terraform層はnull固定,NOT EXECUTED
+DAG-15,data/dags/test_mwaa_delivery_v2.py,Delivery.test_15_independent_original_and_review_calls,旧v1呼出しと独立v2の分離,select、既存3件・3主体・11規則とv2の5件,NOT EXECUTED
+Module,infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl,module_is_closed_by_default,既定停止,閉じたままのゲート、モック原稿,NOT EXECUTED
+Module,infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl,module_refuses_legacy_plan_in_review,不完全または旧形式の入力拒否,閉じたままのゲート、モック原稿,NOT EXECUTED
+Root,infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl,root_is_closed_by_default,既定停止,閉じたままのゲート、モック原稿,NOT EXECUTED
+Root,infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl,root_refuses_self_pinned_incomplete_review,不完全または旧形式の入力拒否,閉じたままのゲート、モック原稿,NOT EXECUTED

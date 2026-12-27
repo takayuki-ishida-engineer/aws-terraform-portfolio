@@ -1,0 +1,43 @@
+{
+  "base_files": 257,
+  "base_cases": 1549,
+  "current_files": 260,
+  "current_cases": 1568,
+  "rows": {
+    "data/dags/test_mwaa_delivery_v2.py": {
+      "sha256": "010a72cb69c2817ae811ad55fcc75973e294af557c941e7feb516d7871f9ebdb",
+      "tests": [
+        "Delivery.test_01_dbt_alone_is_not_v2",
+        "Delivery.test_02_complete_review_is_inert",
+        "Delivery.test_03_nine_objects_exactly_once",
+        "Delivery.test_04_object_cannot_issue_its_own_pin",
+        "Delivery.test_05_principals_keys_and_effects",
+        "Delivery.test_06_no_mixed_expired_or_unavailable_generation",
+        "Delivery.test_07_absence_is_not_delivery",
+        "Delivery.test_08_all_or_nothing_exact_authority",
+        "Delivery.test_09_import_errors_and_missing_or_substituted_dependencies",
+        "Delivery.test_10_all_workers_and_scheduler_must_agree",
+        "Delivery.test_11_rollback_always_needs_fresh_review",
+        "Delivery.test_12_reject_live_or_scheduled_jobs_and_existing_state",
+        "Delivery.test_13_do_not_convert_or_infer_schema",
+        "Delivery.test_14_reject_valid_looking_runtime_drift",
+        "Delivery.test_15_independent_original_and_review_calls"
+      ]
+    },
+    "infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl": {
+      "sha256": "09748ff383eb8dc8b990959eaea3666cfb484984b585ecd989af9236a513ad50",
+      "tests": [
+        "module_is_closed_by_default",
+        "module_refuses_legacy_plan_in_review"
+      ]
+    },
+    "infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl": {
+      "sha256": "820a67a23a74917e77b56a16a6de3c594eb15ae4c41c11922bac1e73925901d0",
+      "tests": [
+        "root_is_closed_by_default",
+        "root_refuses_self_pinned_incomplete_review"
+      ]
+    }
+  },
+  "status": "Source declarations only. NOT EXECUTED."
+}

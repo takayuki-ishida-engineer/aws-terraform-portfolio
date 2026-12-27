@@ -1,0 +1,144 @@
+{
+  "task": "P0303-B01-01",
+  "utc_started": "2026-12-27T06:03:03Z",
+  "utc_readback": "2026-12-27T06:03:08Z",
+  "branch_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/codex/phase03-03-b01",
+  "commit_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+  "push_result": {
+    "command": "git push origin refs/heads/codex/phase03-03-b01:refs/heads/codex/phase03-03-b01",
+    "utc_started": "2026-12-27T06:03:01Z",
+    "utc_finished": "2026-12-27T06:03:03Z",
+    "exit": 0,
+    "head": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+    "tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+    "created_branch_line": "* [new branch]      codex/phase03-03-b01 -> codex/phase03-03-b01",
+    "scope": "one explicit branch ref only, no force or tags"
+  },
+  "local_head": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+  "local_tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+  "remote_branch": {
+    "name": "codex/phase03-03-b01",
+    "protected": false,
+    "sha": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+    "tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f"
+  },
+  "remote_commit": {
+    "message": "data: harden MWAA job inputs and keep v2 delivery on hold",
+    "parents": [
+      "12eca54f7b904f36a8ac710db088307539dab2cc"
+    ],
+    "sha": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+    "tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f"
+  },
+  "remote_tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+  "remote_tree_truncated": false,
+  "remote_file_count": 2254,
+  "local_file_count": 2254,
+  "remote_changed_entries": {
+    "data/dags/data_jobs.py": [
+      "100644",
+      "blob",
+      "982f9abda8bcc8b8f9b301df9ff67bf117603e04"
+    ],
+    "data/dags/mwaa_delivery_policy_v2.py": [
+      "100644",
+      "blob",
+      "94b652cb98111b7d1fcbd010923b2055d0e27598"
+    ],
+    "data/dags/render_mwaa_startup_v2.py": [
+      "100644",
+      "blob",
+      "ba9f3bd2e343600f9806bdf4e14b098ff88ab3b3"
+    ],
+    "data/dags/test_mwaa_delivery_v2.py": [
+      "100644",
+      "blob",
+      "f0fc9dce70f2781f7fea49c820863b9f351ef786"
+    ],
+    "docs/data-services.md": [
+      "100644",
+      "blob",
+      "583a7cc38137941b857b64051e2ab0071144f6ce"
+    ],
+    "infra/modules/mwaa_environment/README.md": [
+      "100644",
+      "blob",
+      "c6298d67997cae52cc72d7cae2d1c84d3a74dc78"
+    ],
+    "infra/modules/mwaa_environment/delivery-v2.tf": [
+      "100644",
+      "blob",
+      "01ebbed6dccfa9fb27da7646a78292278524479a"
+    ],
+    "infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl": [
+      "100644",
+      "blob",
+      "fd1cd3f16b7e6464fe45a1745b696d3725c5f2df"
+    ],
+    "infra/services/prod/ca-central-1/data-warehouse/README.md": [
+      "100644",
+      "blob",
+      "9dcec9387a9bbbca817c72acdfa3a86c974b0e27"
+    ],
+    "infra/services/prod/ca-central-1/data-warehouse/main.tf.json": [
+      "100644",
+      "blob",
+      "e930f36e71a325af0dec5f4c482ae161ad775bab"
+    ],
+    "infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf": [
+      "100644",
+      "blob",
+      "078788ed963640ff66eb059023635db605b88410"
+    ],
+    "infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl": [
+      "100644",
+      "blob",
+      "07abfab067629452877327bb567de923d0dfa3dc"
+    ],
+    "infra/stacks/data-warehouse/main.tf.json": [
+      "100644",
+      "blob",
+      "3f30a050f8255b26ceff4ed720e318cd27f28a03"
+    ],
+    "ops/lambdas/artifacts.json": [
+      "100644",
+      "blob",
+      "8cf283c5da1c1c96e096a6974e85bd897af39371"
+    ],
+    "tests/prod-source-tests.json": [
+      "100644",
+      "blob",
+      "39ef0c39501488312bb8a18d0cd1b1852820f073"
+    ]
+  },
+  "different_entries": [],
+  "remote_refs": {
+    "refs/heads/codex/phase03-03-b01": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+    "refs/heads/codex/phase03-03-preimplementation": "12eca54f7b904f36a8ac710db088307539dab2cc",
+    "refs/heads/main": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
+  },
+  "branch_final": {
+    "name": "codex/phase03-03-b01",
+    "protected": false,
+    "sha": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+    "tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f"
+  },
+  "head_matches": true,
+  "tree_matches": true,
+  "all_file_entries_match": true,
+  "parent_matches": true,
+  "preserved_history": 24,
+  "base_refs_unchanged": true,
+  "pr_for_target": [],
+  "open_pr": [],
+  "actions_by_branch": {
+    "first": [],
+    "total_count": 0
+  },
+  "actions_by_head": {
+    "first": [],
+    "total_count": 0
+  },
+  "worktree_porcelain": "",
+  "readback_matches": true
+}

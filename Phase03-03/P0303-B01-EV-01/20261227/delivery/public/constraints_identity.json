@@ -1,0 +1,47 @@
+[
+  {
+    "version": "constraints-3.3.1",
+    "python": "3.12",
+    "source_id": "constraints-331",
+    "tag_object": "17e43b15f0e03df5dfe0d760508aa5a89177be69",
+    "commit": "5cd5e7ad5dab9323050b467ef7318bd72b1098ce",
+    "tree": "6ade15136e2bd092cfc620f4c99a8f402bf845b9",
+    "blob": "f6723c1fcb6177e7e50394cde3cc457484dc3ca5",
+    "derived_blob": "f6723c1fcb6177e7e50394cde3cc457484dc3ca5",
+    "bytes": 18628,
+    "sha256": "ecc0b5b2902beb8a2127e8d38776a3d43a7bb5ea68cf86a1d77db1b16841c699",
+    "pinned_commit_url": "https://raw.githubusercontent.com/apache/airflow/5cd5e7ad5dab9323050b467ef7318bd72b1098ce/constraints-3.12.txt",
+    "same_object": true,
+    "constraint_name_count": 696,
+    "aws_public_fork_ref": "aws-ref-constraints",
+    "aws_public_fork_sha256": "95148cc2a6f90c5f62b8425c0e16628eead0cab1f039aa9ca61d1ee72d4ebf30",
+    "difference": {
+      "apache-airflow-providers-amazon": [
+        "9.34.0",
+        "9.38.0"
+      ],
+      "apache-airflow-providers-common-compat": [
+        "1.18.0",
+        "1.22.0"
+      ]
+    }
+  },
+  {
+    "version": "constraints-3.4.1",
+    "python": "3.14",
+    "source_id": "constraints-341",
+    "tag_object": "f58cd3b2fae800cc62d4ec93954269fbdad7ecad",
+    "commit": "0db7415e05dd06d5a91a177f7f9c8b0fdebd6040",
+    "tree": "e102abdb255b19cbefd89724d0eea9a735cf06f8",
+    "blob": "9afd59f469b578310930f8489c9904f8b580cd4a",
+    "derived_blob": "9afd59f469b578310930f8489c9904f8b580cd4a",
+    "bytes": 19008,
+    "sha256": "671cc92176e5efa1b110da2026e0a40618759c491656bfdbb62c27f34f2d3d83",
+    "pinned_commit_url": "https://raw.githubusercontent.com/apache/airflow/0db7415e05dd06d5a91a177f7f9c8b0fdebd6040/constraints-3.14.txt",
+    "same_object": true,
+    "constraint_name_count": 709,
+    "aws_public_fork_ref": "aws-ref-341",
+    "aws_public_fork_sha256": "30bb891372b016411aa8980449c3ab150b2f2e25ea3fc549cc2b7bfd0a27df1b",
+    "difference": {}
+  }
+]

@@ -1,0 +1,10 @@
+﻿group,logical,proposed_key,source,source_before,source_after,released_version_id,released_sha256,activation
+Code,warehouse_dbt.py,releases/<generation>/dags/warehouse_dbt.py,data/dags/warehouse_dbt.py,15d2411e4c4612dd48e0e4b591d6d546738185470f93757cd2a3ff745e256f74,15d2411e4c4612dd48e0e4b591d6d546738185470f93757cd2a3ff745e256f74,未発行,未発行,HOLD
+Code,warehouse_dbt_discovery.py,releases/<generation>/dags/warehouse_dbt_discovery.py,data/dags/warehouse_dbt_discovery.py,2ac6c8c731c460fc4eb1ed499f11105c7bdedeb593dad2a165ef76f357a622ee,2ac6c8c731c460fc4eb1ed499f11105c7bdedeb593dad2a165ef76f357a622ee,未発行,未発行,HOLD
+Code,warehouse_dbt_deployment.py,releases/<generation>/dags/warehouse_dbt_deployment.py,data/dags/warehouse_dbt_deployment.py,457f08f604f5b7dbc2e292fab6e8f7bb1e533d29ab188b29bcb185cbad44e32d,457f08f604f5b7dbc2e292fab6e8f7bb1e533d29ab188b29bcb185cbad44e32d,未発行,未発行,HOLD
+Code,data_jobs.py,releases/<generation>/dags/data_jobs.py,data/dags/data_jobs.py,88567957135573913fe518c056dd05cd1b68155ad1f0642eb1176de37af7cdff,ebfc6b51ebb894e6e493eb26819cf080b9d3b961918aad00b89f9ccaa7b3c011,未発行,未発行,HOLD
+Code,data_operations.py,releases/<generation>/dags/data_operations.py,data/dags/data_operations.py,873121f51ebe6cd4ed791af56f0e531fcc2286da094168482b27b0a620ee023f,873121f51ebe6cd4ed791af56f0e531fcc2286da094168482b27b0a620ee023f,未発行,未発行,HOLD
+JobConfig,data_jobs.json,releases/<generation>/dags/data_jobs.json,,,,未発行,未発行,HOLD
+Package,warehouse-dbt.package.json,releases/<generation>/dags/warehouse-dbt.package.json,,,,未発行,未発行,HOLD
+Trust,startup_script_s3_path,trust/<generation>/startup.sh,,,,未発行,未発行,HOLD
+Supply,requirements_s3_path,supply/<generation>/requirements.txt,,,,未発行,未発行,HOLD

@@ -1,0 +1,394 @@
+{
+  "schema_version": 1,
+  "decision": "P0303-B01-EV-01",
+  "scope": "Publication of the P0303-B01-01 evidence record on the public evidence branch only.",
+  "basis": "The Owner authorized publication of the identified delivery. The project reports, Git records, comparisons and data tables retain their original bytes. No new license or technical approval is issued.",
+  "attribution": {
+    "provenance": "delivery/public/sources.csv",
+    "source_records": 311,
+    "license_notice_reference_ids": [
+      "apache-license",
+      "apache-license-341",
+      "apache-notice",
+      "apache-notice-341",
+      "aws-lic",
+      "aws-note"
+    ],
+    "context": "delivery/02_Investigation.md",
+    "scope": "Public names, dates, versions, advisory identifiers, affected ranges, ratings, links and hashes are cited as facts or used in comparisons. Original references and publisher license fields are retained.",
+    "dependency_distribution": "No package archives, third-party source distribution, raw advisory feed, original input attachments or service images. Actual component licensing, NOTICE and authenticity remain outside this evidence publication."
+  },
+  "original_delivery": {
+    "sha256": "801a1a547d46d603504f887e16e20944068cb4715632fcc5a0585831e61579ec",
+    "member_count": 34,
+    "published_members": 34,
+    "excluded_members": [],
+    "redactions": []
+  },
+  "entries": [
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/README.md",
+      "size_bytes": 3746,
+      "sha256": "e4286b4d8fc64f9e072316154181b53a3acaed6af595631fa905331c16d41778",
+      "classification": "PUBLICATION_GUIDE",
+      "publication_scope": "Project guide written for this evidence publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/P0303-B01-01-a9343d561e68.zip",
+      "size_bytes": 210805,
+      "sha256": "801a1a547d46d603504f887e16e20944068cb4715632fcc5a0585831e61579ec",
+      "classification": "ORIGINAL_DELIVERY_ARCHIVE",
+      "publication_scope": "Exact Owner-identified ZIP. Its 34 members are individually listed under delivery/. No other entries.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/00_Report.md",
+      "size_bytes": 5529,
+      "sha256": "f852ae10f685195dfee5e5adafb1ff161f20ec5d17019813a29c1f46f03c5ddd",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/01_B01_Receipt_Candidate.md",
+      "size_bytes": 4380,
+      "sha256": "c82992cf95982ae8ab5cf3de557e05bbfa77577442d0234ba11e6d1ef9e6f42e",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/02_Investigation.md",
+      "size_bytes": 15224,
+      "sha256": "eb4e623d9ba3b00b7ea9dd1487e9ee842a8051b9434991f864f76de1b5fada56",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/03_Implementation.md",
+      "size_bytes": 11077,
+      "sha256": "d6cf537eb7314f9987a3cc67117bbfa0ea68544c951b5783e1a2828e05c9be69",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/SHA256SUMS.txt",
+      "size_bytes": 2888,
+      "sha256": "786162c01bb9e96357502049b5c369c1e75f0ec5b7c02ca4b66d560ecb80b5b9",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/P0303-B01-01.incremental.bundle",
+      "size_bytes": 30921,
+      "sha256": "ccc0f663734dd618e015f7451f00f7517a66f5a461b62194df18b1eaeec0f6b0",
+      "classification": "PUBLIC_PROJECT_HISTORY",
+      "publication_scope": "Evidence copy of the public project change a9343d561e68fcabc3fdc9478e9b9abe3a95a261 relative to 12eca54f7b904f36a8ac710db088307539dab2cc. Publication of the record grants no approval for use, activation or deployment.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/added_commits.csv",
+      "size_bytes": 371,
+      "sha256": "f2cc8b39fc4ae57a3f9d85cfbc0be4af6ca7e06090625de5926fd996d4c88de0",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/baseline.json",
+      "size_bytes": 20924,
+      "sha256": "093de5e67fa5b78409107d75d082e0a37be35afcfe14854bfa7c03bbb94e1e82",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/before_push.json",
+      "size_bytes": 10841,
+      "sha256": "d5842c29ca2c50284f1108b46a23eb78ccd9be1e3194cdfd7f94b4077461fd46",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/bundle.json",
+      "size_bytes": 494,
+      "sha256": "63ed7763ca0470df3283d4a738f9dcaf30fc73e06110ef4aa74f60a341f46de6",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/candidate.json",
+      "size_bytes": 6565,
+      "sha256": "e2f588fd09d6797532f2e63d713611075127f92504d054a67ed63d7780c38d66",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/committed.json",
+      "size_bytes": 7807,
+      "sha256": "c788ea93a46c06b70bec3bab17f73bc9575bf6026d17f43ea11acf145f5b9713",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/complete.diff",
+      "size_bytes": 98100,
+      "sha256": "ec296658156672bb308f15b3bf3b4a63e32c513997728756bb2837e9c519cd4d",
+      "classification": "PUBLIC_PROJECT_HISTORY",
+      "publication_scope": "Evidence copy of the public project change a9343d561e68fcabc3fdc9478e9b9abe3a95a261 relative to 12eca54f7b904f36a8ac710db088307539dab2cc. Publication of the record grants no approval for use, activation or deployment.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/files.csv",
+      "size_bytes": 4671,
+      "sha256": "e5dc0c473600a7a030a39ac36f15822a1c8be7ce544acdd2da58bdf11ebc75f0",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/final-scope.json",
+      "size_bytes": 7878,
+      "sha256": "24a0b93974a4904692e9b328a8aac2d87cf77fd2f1550b8424e4c1fea33f8393",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/github.json",
+      "size_bytes": 4624,
+      "sha256": "ca8380e9b88d552a333626b2e8f53f18d1fc1f743d483ce9bfbb9016c455f8b8",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/push.json",
+      "size_bytes": 457,
+      "sha256": "b644ca7059c326c471d134ff6c4c6aeb44e0b50bfe3a54c5f91d40c77fb2d1a6",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/reservation.json",
+      "size_bytes": 6625,
+      "sha256": "561532889465651a8f2669ffa4e4baecd2955db562ab0573dc881c12e1843ece",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/scope.json",
+      "size_bytes": 6929,
+      "sha256": "0d98c1f92e78e03716e5fd2c2adac7b3f6fbda205bb5064d2cd52b5a1814cd53",
+      "classification": "PROJECT_DELIVERY_RECORD",
+      "publication_scope": "Project Git, scope, checksums or prior readback record. Original artifact retained as supplied.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/CVE_by_package.csv",
+      "size_bytes": 119613,
+      "sha256": "72c32e23acff3a2ff43945da44caf5f01a5113592134cf404f1f0dd141d6b8f9",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/CVE_priority.csv",
+      "size_bytes": 27452,
+      "sha256": "50f935221b46ad272e7e1afca089ae9376c39a23312113ef4b329e3b019aaf0d",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/constraints_identity.json",
+      "size_bytes": 1916,
+      "sha256": "e7546aaa4ca51817c8428fa35b832705e72940007a7820502621b0f9efd257ed",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/packages.csv",
+      "size_bytes": 70262,
+      "sha256": "79c223b82afb38ebaf78d12bd2d0feddbb3f10f05a9d01ca3d8895241f6a8d68",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/published_files.csv",
+      "size_bytes": 182261,
+      "sha256": "3c3be0b882225c788eb2948a0a891c261d12905d7bfea47fcb4e7a298a266299",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/release_advisory_aliases.csv",
+      "size_bytes": 1880,
+      "sha256": "9a891fe2b577875423bd71814ae297d74787b5d3c6116ad088884102e4c386eb",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/sources.csv",
+      "size_bytes": 90898,
+      "sha256": "d5e9298088a8022f43eb98276f9cb9e6840f67713a35dea5cb490781ac1dd36c",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/summary.json",
+      "size_bytes": 1925,
+      "sha256": "a843cc0e71345a6d156be314e83ba1a45280c40f7d6602f1458b77b139ea8b24",
+      "classification": "PROJECT_ANALYSIS_AND_FACTUAL_REFERENCES",
+      "publication_scope": "Project-authored work with public facts, source references or derived comparisons. Preserve attributions and publication context. No third-party package, advisory body or raw response included.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/bindings14.csv",
+      "size_bytes": 3927,
+      "sha256": "b9ad3c0956fd1f403c15702cfbdb1e9b2a815d82bf78e69a931c2d4cf6b8d8a8",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/frozen85.csv",
+      "size_bytes": 24939,
+      "sha256": "d8ff22dd9704097266081e02b6b28cce8f8f4b12548030707ed3ddd7cf3c1033",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/intake.json",
+      "size_bytes": 2009,
+      "sha256": "eaf15cb8440241e86da5a907629b45dd5fcfc9320da835b9d7415ea0334bffe5",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/objects9.csv",
+      "size_bytes": 1810,
+      "sha256": "2ce157b8f67137288398bf1af1498672054e6d25a7a6f02a9243f61e6730d27e",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/preserved.csv",
+      "size_bytes": 4745,
+      "sha256": "1d14e3cb863134dd08214bf6ce7abb120ba0949caa4007e769188b65fafab499",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/test-inventory.json",
+      "size_bytes": 1826,
+      "sha256": "d0032e03a0ea8d90fd60be358def4df74ea41dd2eb6c754feef035c1623da2b0",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/test_handoff.csv",
+      "size_bytes": 3913,
+      "sha256": "ce19d181bc5fe233faa19c87ca282941a12d91c89d87bf7ae142d3c0ba2c2a64",
+      "classification": "PROJECT_SCOPE_AND_ORIGIN_RECORD",
+      "publication_scope": "Project paths, mappings, dispositions and identifiers. Original task attachments are outside this publication.",
+      "third_party_payload": false,
+      "confidential_information_identified": false,
+      "redactions": []
+    }
+  ],
+  "limitations": [
+    "Targeted review of the identified delivery and its embedded objects only. No new source retrieval or investigation.",
+    "This disclosure does not release B-01, authorize software distribution or establish production readiness."
+  ]
+}

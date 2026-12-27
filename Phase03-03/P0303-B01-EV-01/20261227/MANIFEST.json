@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "repository": "takayuki-ishida-engineer/aws-terraform-portfolio",
+  "branch": "evidence",
+  "visibility": "public",
+  "package_path": "Phase03-03/P0303-B01-EV-01/20261227",
+  "publication_date_utc": "2026-12-27",
+  "actor": "Codex",
+  "task_id": "P0303-B01-EV-01",
+  "decision": "P0303-B01-EV-01",
+  "authority": "Explicit Owner publication instruction. The supplied task ID identifies this decision. No separate publication decision number was supplied.",
+  "authorization_sha256": "432da552654857a8cf10c093dd9e28a6bb7a8ba2ada3ee57aec703de60e78d97",
+  "authorization_digest_basis": "Only the exact approval sentence below, UTF-8 without a trailing newline.",
+  "authorization_excerpt": "Ownerとして今回の証跡の公開を明示的に許可します。",
+  "governance_rules": [
+    "EB-01",
+    "EB-02",
+    "EB-03",
+    "EB-04",
+    "EB-05",
+    "EB-06",
+    "EB-07",
+    "EB-08",
+    "EB-09",
+    "EB-10",
+    "EB-11",
+    "EB-12"
+  ],
+  "main_head": "761eeaaa94d0c35d9e06d40b3822e0f339b7d364",
+  "main_tree": "4332d9f9cdabe5f3a573aeed98818445eaf411ee",
+  "evidence_parent": "1aacd799db4c7f85adff7c09b21df11338cda5d1",
+  "evidence_parent_tree": "8d089bf082db63a08583d7e2fc20f2821537cc48",
+  "evidence_history_root": "5269839167b5f296218f87e3cd35bb38362a967d",
+  "evidence_commit_identity": "The publication commit and tree are the enclosing Git objects. Read back independently after push. They are not self-referential fields in this manifest.",
+  "source_task_id": "P0303-B01-01",
+  "source_branch": "codex/phase03-03-b01",
+  "source_base": "12eca54f7b904f36a8ac710db088307539dab2cc",
+  "source_base_tree": "5a17030e64418a357273f1e0b4b054ff6f7b86e4",
+  "source_baseline_head": "a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+  "source_baseline_tree": "23b359cbb6fc1a2b6239cd2fe1ae5b00bbcf917f",
+  "source_commit_url": "https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/a9343d561e68fcabc3fdc9478e9b9abe3a95a261",
+  "publication_pr": "N/A - direct evidence branch publication only",
+  "run": "N/A - no workflow requested or authorized",
+  "attempt": "N/A - no run",
+  "action_identity": "N/A - no action used",
+  "required_check_app": "N/A - no required check on evidence",
+  "archive": {
+    "path": "Phase03-03/P0303-B01-EV-01/20261227/P0303-B01-01-a9343d561e68.zip",
+    "size_bytes": 210805,
+    "sha256": "801a1a547d46d603504f887e16e20944068cb4715632fcc5a0585831e61579ec",
+    "member_prefix": "delivery/",
+    "members": 34,
+    "uncompressed_bytes": 785681,
+    "zip_crc_members_read": 34,
+    "member_bytes_equal": 34,
+    "original_checksum_entries_matched": 33,
+    "original_checksum_file": "delivery/SHA256SUMS.txt"
+  },
+  "public_disclosure_review": {
+    "actor": "Codex",
+    "source_review_utc": "2026-12-27T07:28:57Z",
+    "scope": "34 originals, ZIP members, original member digests, complete diff, Git bundle header and objects. Reviewed for secrets, signed URLs, private identifiers, real State or saved plans and redistribution constraints.",
+    "bundle_objects": {
+      "blob": 15,
+      "tree": 18,
+      "commit": 1
+    },
+    "findings": [
+      "No credentials, personal contact details, private accounts, signed URLs, real state data or saved plans identified.",
+      "The file name in state_key_candidate is parameterized. Account fixtures use zeros. The embedded commit has the public Codex service identity.",
+      "Workflow trigger descriptions in historical JSON are inactive evidence. No Actions workflow files are included."
+    ],
+    "redactions": [],
+    "exclusions": [],
+    "redistribution_inventory": {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/REDISTRIBUTION_INVENTORY.json",
+      "size_bytes": 21173,
+      "sha256": "af1b7b1dfaa0f46a83a24d2cf3a125b3da75e5693a48488eb77332d4d0c90da2"
+    }
+  },
+  "result": "The 34 original records match the Owner-identified ZIP. Evidence publication only. B-01 remains HOLD pending PM decision.",
+  "technical_verification": "NOT EXECUTED",
+  "independent_review": "PENDING_INDEPENDENT_VERIFICATION",
+  "failures": [
+    "The administrative branch protection endpoint was unavailable to the integration (HTTP 403). The public branch API exposes protection, check App, enforcement and contexts. No administrative change was made."
+  ],
+  "limitations": [
+    "No new investigation, real environment operations or technical acceptance. Existing limitations and failed source retrievals remain in the original records.",
+    "Publication readback occurs after this commit. It does not constitute independent reviewer acceptance."
+  ],
+  "reproduction_and_mandatory_self_review": "README.md",
+  "preservation": "Only new paths and appended index entries. Earlier artifact paths, modes, bytes and records are retained.",
+  "checksum_file": "SHA256SUMS",
+  "checksum_scope": "Package-relative paths. SHA256SUMS covers all other files in this directory, including MANIFEST.json and REDISTRIBUTION_INVENTORY.json.",
+  "files": [
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/README.md",
+      "size_bytes": 3746,
+      "sha256": "e4286b4d8fc64f9e072316154181b53a3acaed6af595631fa905331c16d41778"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/P0303-B01-01-a9343d561e68.zip",
+      "size_bytes": 210805,
+      "sha256": "801a1a547d46d603504f887e16e20944068cb4715632fcc5a0585831e61579ec"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/00_Report.md",
+      "size_bytes": 5529,
+      "sha256": "f852ae10f685195dfee5e5adafb1ff161f20ec5d17019813a29c1f46f03c5ddd"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/01_B01_Receipt_Candidate.md",
+      "size_bytes": 4380,
+      "sha256": "c82992cf95982ae8ab5cf3de557e05bbfa77577442d0234ba11e6d1ef9e6f42e"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/02_Investigation.md",
+      "size_bytes": 15224,
+      "sha256": "eb4e623d9ba3b00b7ea9dd1487e9ee842a8051b9434991f864f76de1b5fada56"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/03_Implementation.md",
+      "size_bytes": 11077,
+      "sha256": "d6cf537eb7314f9987a3cc67117bbfa0ea68544c951b5783e1a2828e05c9be69"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/SHA256SUMS.txt",
+      "size_bytes": 2888,
+      "sha256": "786162c01bb9e96357502049b5c369c1e75f0ec5b7c02ca4b66d560ecb80b5b9"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/P0303-B01-01.incremental.bundle",
+      "size_bytes": 30921,
+      "sha256": "ccc0f663734dd618e015f7451f00f7517a66f5a461b62194df18b1eaeec0f6b0"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/added_commits.csv",
+      "size_bytes": 371,
+      "sha256": "f2cc8b39fc4ae57a3f9d85cfbc0be4af6ca7e06090625de5926fd996d4c88de0"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/baseline.json",
+      "size_bytes": 20924,
+      "sha256": "093de5e67fa5b78409107d75d082e0a37be35afcfe14854bfa7c03bbb94e1e82"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/before_push.json",
+      "size_bytes": 10841,
+      "sha256": "d5842c29ca2c50284f1108b46a23eb78ccd9be1e3194cdfd7f94b4077461fd46"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/bundle.json",
+      "size_bytes": 494,
+      "sha256": "63ed7763ca0470df3283d4a738f9dcaf30fc73e06110ef4aa74f60a341f46de6"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/candidate.json",
+      "size_bytes": 6565,
+      "sha256": "e2f588fd09d6797532f2e63d713611075127f92504d054a67ed63d7780c38d66"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/committed.json",
+      "size_bytes": 7807,
+      "sha256": "c788ea93a46c06b70bec3bab17f73bc9575bf6026d17f43ea11acf145f5b9713"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/complete.diff",
+      "size_bytes": 98100,
+      "sha256": "ec296658156672bb308f15b3bf3b4a63e32c513997728756bb2837e9c519cd4d"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/files.csv",
+      "size_bytes": 4671,
+      "sha256": "e5dc0c473600a7a030a39ac36f15822a1c8be7ce544acdd2da58bdf11ebc75f0"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/final-scope.json",
+      "size_bytes": 7878,
+      "sha256": "24a0b93974a4904692e9b328a8aac2d87cf77fd2f1550b8424e4c1fea33f8393"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/github.json",
+      "size_bytes": 4624,
+      "sha256": "ca8380e9b88d552a333626b2e8f53f18d1fc1f743d483ce9bfbb9016c455f8b8"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/push.json",
+      "size_bytes": 457,
+      "sha256": "b644ca7059c326c471d134ff6c4c6aeb44e0b50bfe3a54c5f91d40c77fb2d1a6"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/reservation.json",
+      "size_bytes": 6625,
+      "sha256": "561532889465651a8f2669ffa4e4baecd2955db562ab0573dc881c12e1843ece"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/git/scope.json",
+      "size_bytes": 6929,
+      "sha256": "0d98c1f92e78e03716e5fd2c2adac7b3f6fbda205bb5064d2cd52b5a1814cd53"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/CVE_by_package.csv",
+      "size_bytes": 119613,
+      "sha256": "72c32e23acff3a2ff43945da44caf5f01a5113592134cf404f1f0dd141d6b8f9"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/CVE_priority.csv",
+      "size_bytes": 27452,
+      "sha256": "50f935221b46ad272e7e1afca089ae9376c39a23312113ef4b329e3b019aaf0d"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/constraints_identity.json",
+      "size_bytes": 1916,
+      "sha256": "e7546aaa4ca51817c8428fa35b832705e72940007a7820502621b0f9efd257ed"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/packages.csv",
+      "size_bytes": 70262,
+      "sha256": "79c223b82afb38ebaf78d12bd2d0feddbb3f10f05a9d01ca3d8895241f6a8d68"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/published_files.csv",
+      "size_bytes": 182261,
+      "sha256": "3c3be0b882225c788eb2948a0a891c261d12905d7bfea47fcb4e7a298a266299"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/release_advisory_aliases.csv",
+      "size_bytes": 1880,
+      "sha256": "9a891fe2b577875423bd71814ae297d74787b5d3c6116ad088884102e4c386eb"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/sources.csv",
+      "size_bytes": 90898,
+      "sha256": "d5e9298088a8022f43eb98276f9cb9e6840f67713a35dea5cb490781ac1dd36c"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/public/summary.json",
+      "size_bytes": 1925,
+      "sha256": "a843cc0e71345a6d156be314e83ba1a45280c40f7d6602f1458b77b139ea8b24"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/bindings14.csv",
+      "size_bytes": 3927,
+      "sha256": "b9ad3c0956fd1f403c15702cfbdb1e9b2a815d82bf78e69a931c2d4cf6b8d8a8"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/frozen85.csv",
+      "size_bytes": 24939,
+      "sha256": "d8ff22dd9704097266081e02b6b28cce8f8f4b12548030707ed3ddd7cf3c1033"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/intake.json",
+      "size_bytes": 2009,
+      "sha256": "eaf15cb8440241e86da5a907629b45dd5fcfc9320da835b9d7415ea0334bffe5"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/objects9.csv",
+      "size_bytes": 1810,
+      "sha256": "2ce157b8f67137288398bf1af1498672054e6d25a7a6f02a9243f61e6730d27e"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/preserved.csv",
+      "size_bytes": 4745,
+      "sha256": "1d14e3cb863134dd08214bf6ce7abb120ba0949caa4007e769188b65fafab499"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/test-inventory.json",
+      "size_bytes": 1826,
+      "sha256": "d0032e03a0ea8d90fd60be358def4df74ea41dd2eb6c754feef035c1623da2b0"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/delivery/source/test_handoff.csv",
+      "size_bytes": 3913,
+      "sha256": "ce19d181bc5fe233faa19c87ca282941a12d91c89d87bf7ae142d3c0ba2c2a64"
+    },
+    {
+      "path": "Phase03-03/P0303-B01-EV-01/20261227/REDISTRIBUTION_INVENTORY.json",
+      "size_bytes": 21173,
+      "sha256": "af1b7b1dfaa0f46a83a24d2cf3a125b3da75e5693a48488eb77332d4d0c90da2"
+    }
+  ]
+}

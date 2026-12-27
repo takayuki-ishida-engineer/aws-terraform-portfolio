@@ -1,0 +1,1591 @@
+diff --git a/data/dags/data_jobs.py b/data/dags/data_jobs.py
+index 50b21039c54d0db5355ede5c2bc260f58ca09aef..982f9abda8bcc8b8f9b301df9ff67bf117603e04 100644
+--- a/data/dags/data_jobs.py
++++ b/data/dags/data_jobs.py
+@@ -1,10 +1,7 @@
+ """Workflows of the three data jobs: quality check, warehouse migration and Spark run (functions: data_operations.py).
+ 
+-A workflow exists only when the reviewed file data_jobs.json lies beside this module and its SHA-256 equals the environment
+-variable DATA_JOBS_SHA256 of the MWAA environment. Without both nothing is registered. Airflow parameters cannot change a
+-job. Every workflow is created paused, runs once at a time and has no automatic retry: a repeated run is a decision.
+-
+-`"blocked": true` keeps the task from starting anything. It is removed by the activation step, never here.
++Loading a candidate is separate from registering it. Only an empty discovery directory with no digest is idle.
++While B-01 is open, even an intact candidate cannot register a DAG or construct a service client.
+ """
+ from datetime import datetime, timedelta, timezone
+ import hashlib
+@@ -14,6 +11,7 @@ from pathlib import Path
+ import re
+ 
+ import data_operations
++from warehouse_dbt_discovery import _read_file, _unique_pairs
+ 
+ ROLE = r"arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+"
+ SHAPES = {
+@@ -22,29 +20,57 @@ SHAPES = {
+     "migration": {"workgroup": r"[a-z0-9-]{3,64}", "database": r"[a-z][a-z0-9_]{0,62}", "version": r"[A-Za-z0-9._-]{1,64}", "statements": list, "checksum": r"[0-9a-f]{64}"},
+     "spark": {"application_id": r"[0-9a-z]{16,32}", "execution_role_arn": ROLE, "contract": dict, "manifest_uri": r"s3://[a-z0-9.-]+/[A-Za-z0-9/_.-]+"},
+ }
+-SERVICES = {"quality": "glue", "migration": "redshift-data", "spark": "emr-serverless"}
++JOB_FILE = "data_jobs.json"
++JOB_LIMIT = 65536
++S3 = r"s3://[a-z0-9][a-z0-9-]{1,61}[a-z0-9]/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*"
+ 
+ 
+ def check(row):
+     """Exact fields and forms. A wrong row registers nothing."""
++    if type(row) is not dict or not isinstance(row.get("kind"), str) or type(row.get("input")) is not dict:
++        raise ValueError("job shape")
+     shape = SHAPES.get(row.get("kind"))
+     if shape is None or set(row) != {"kind", "name", "minutes", "blocked", "input"} or set(row["input"]) != set(shape):
+         raise ValueError("job fields")
+-    if not re.fullmatch(r"[a-z][a-z0-9_]{2,40}", row["name"]) or type(row["minutes"]) is not int or not 1 <= row["minutes"] <= 720 or type(row["blocked"]) is not bool:
++    if (not isinstance(row["name"], str) or not re.fullmatch(r"[a-z][a-z0-9_]{2,40}", row["name"])
++            or row["name"] == "operations" or type(row["minutes"]) is not int
++            or not 1 <= row["minutes"] <= 720 or row["blocked"] is not True):
+         raise ValueError("job frame")
+     for field, form in shape.items():
+         value = row["input"][field]
+         if not (isinstance(value, form) if isinstance(form, type) else isinstance(value, str) and re.fullmatch(form, value)):
+             raise ValueError("job input " + field)
++    args = row["input"]
++    if row["kind"] == "quality":
++        tables = args["dbt_tables"]
++        if (not tables or not all(isinstance(item, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,62}\.[a-z][a-z0-9_]{0,62}", item)
++                    for item in tables) or len(tables) != len(set(tables))
++                or f"{args['database']}.{args['table']}" in tables):
++            raise ValueError("overlapping or ambiguous quality ownership")
++    elif row["kind"] == "migration":
++        statements = args["statements"]
++        if (not 1 <= len(statements) <= 38
++                or not all(isinstance(s, str) and s.strip() and "\x00" not in s for s in statements)
++                or hashlib.sha256("\n".join(statements).encode()).hexdigest() != args["checksum"]):
++            raise ValueError("migration statements")
++    else:
++        contract = args["contract"]
++        if (set(contract) != {"release_label", "entry_point", "execution_timeout_minutes"}
++                or contract["release_label"] != "emr-spark-8.2.0"
++                or type(contract["execution_timeout_minutes"]) is not int
++                or contract["execution_timeout_minutes"] != row["minutes"] or row["minutes"] > 120
++                or not isinstance(contract["entry_point"], str) or not contract["entry_point"].endswith(".py")
++                or not re.fullmatch(S3, contract["entry_point"]) or not re.fullmatch(S3, args["manifest_uri"])
++                or not args["manifest_uri"].endswith(".json")):
++            raise ValueError("spark contract")
+     return row
+ 
+ 
+ def run(row, run_key, client=None):
+-    if row["blocked"]:
++    """The injected-client seam is for offline fixtures. No ambient client or activation path."""
++    if row.get("blocked") is not False or client is None:
+         raise RuntimeError("the job is not activated")
+-    if client is None:
+-        import boto3
+-        client = boto3.client(SERVICES[row["kind"]])
++    check({**row, "blocked": True})
+     values, limit = dict(row["input"]), row["minutes"] * 60
+     if row["kind"] == "quality":
+         return data_operations.data_quality(client, **{**values, "dbt_tables": set(values["dbt_tables"])}, run_key=run_key, timeout_seconds=limit)
+@@ -65,19 +91,38 @@ def build(row):
+     return dag
+ 
+ 
+-def load(folder, environment):
+-    """The reviewed jobs, or nothing. A file without the matching digest is an error, not an empty list."""
+-    path, wanted = Path(folder) / "data_jobs.json", environment.get("DATA_JOBS_SHA256")
+-    if wanted is None:
+-        return []
+-    raw = path.read_bytes()
+-    if hashlib.sha256(raw).hexdigest() != wanted:
++def decode(raw, wanted):
++    """Read candidate bytes only. A matching hash alone never authorizes an input or an operation."""
++    if (not isinstance(raw, bytes) or not 0 < len(raw) <= JOB_LIMIT
++            or not isinstance(wanted, str) or hashlib.sha256(raw).hexdigest() != wanted):
+         raise ValueError("data_jobs.json differs from the reviewed digest")
+-    rows = json.loads(raw)
+-    if len({row["name"] for row in rows}) != len(rows):
++    rows = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
++    if type(rows) is not list or not 1 <= len(rows) <= len(SHAPES):
++        raise ValueError("job inventory")
++    checked = [check(row) for row in rows]
++    if len({row["name"] for row in checked}) != len(checked) or len({row["kind"] for row in checked}) != len(checked):
+         raise ValueError("job names repeat")
+-    return [check(row) for row in rows]
++    return checked
++
++
++def load(folder, environment):
++    """An offline reader. Partial delivery, unsafe paths and duplicated fields are errors."""
++    path = Path(folder) / JOB_FILE
++    try:
++        path.lstat()
++    except FileNotFoundError:
++        if "DATA_JOBS_SHA256" in environment:
++            raise ValueError("missing data_jobs.json") from None
++        return []
++    if path.absolute() != path.resolve(strict=True) or not path.is_file():
++        raise ValueError("invalid job path")
++    return decode(_read_file(path, JOB_LIMIT), environment.get("DATA_JOBS_SHA256"))
++
++
++def discover(folder, environment):
++    """No implicit registration, including when a previously unpaused DAG still exists."""
++    if load(folder, environment):
++        raise RuntimeError("B-01 HOLD: data job registration and execution are disabled")
+ 
+ 
+-for _row in load(Path(__file__).resolve().parent, os.environ):
+-    globals()["data_" + _row["name"]] = build(_row)
++discover(Path(__file__).resolve().parent, os.environ)
+diff --git a/data/dags/mwaa_delivery_policy_v2.py b/data/dags/mwaa_delivery_policy_v2.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..94b652cb98111b7d1fcbd010923b2055d0e27598
+--- /dev/null
++++ b/data/dags/mwaa_delivery_policy_v2.py
+@@ -0,0 +1,295 @@
++"""Offline review of one immutable PROD MWAA release. Nothing here publishes or activates it.
++
++Independent pins come from the review channel. Neither a delivery manifest nor an object
++may supply its own approval. Even a structurally complete review leaves B-01 on HOLD.
++"""
++
++import json
++from pathlib import Path
++import re
++
++import data_jobs
++import mwaa_delivery_policy as v1
++from render_mwaa_startup_v2 import canonical, digest, record, render, require
++from warehouse_dbt_deployment import _digest, _instant, _scope
++from warehouse_dbt_discovery import MWAA_DAG_DIRECTORY, PACKAGE_FILE
++
++
++CODE = (*v1.RUNTIME_FILES, "data_jobs.py", "data_operations.py")
++WRITERS = ("Code", "Package", "JobConfig", "Trust")
++RUNTIME_HASHES = {"constraints_sha256", "lock_sha256", "requirements_sha256", "providers_sha256", "b01_receipt_sha256"}
++RUNTIME_FIELDS = RUNTIME_HASHES | {"environment_name", "build", "airflow", "python"}
++PLAN = "warehouse-dbt-publication-plan-v2"
++DELIVERY = "warehouse-dbt-delivery-v2"
++POLICY_VERSION = "2012-10-17"
++PROTECTIONS = {
++    "deny_insecure_transport": True, "block_public_acls": True, "ignore_public_acls": True,
++    "block_public_policy": True, "restrict_public_buckets": True, "versioning": "Enabled",
++    "object_ownership": "BucketOwnerEnforced", "encryption": "AES256", "deletion_protected": True,
++}
++
++
++def matches(pattern, value):
++    return isinstance(value, str) and re.fullmatch(pattern, value) is not None
++
++
++def role(value, scope):
++    return matches(rf"arn:aws:iam::{scope['account_id']}:role/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{{1,64}}", value)
++
++
++def independent(roles, scope):
++    require(all(role(arn, scope) for arn in roles)
++            and len({arn.rsplit("/", 1)[1].lower() for arn in roles}) == len(roles), "independent scoped identities")
++
++
++def keys(generation):
++    require(type(generation) is int and 0 < generation <= 2**53 - 1, "invalid release generation")
++    prefix = f"releases/{generation}/dags"
++    return {
++        "Code": [f"{prefix}/{name}" for name in CODE],
++        "Package": [f"{prefix}/{PACKAGE_FILE}"],
++        "JobConfig": [f"{prefix}/{data_jobs.JOB_FILE}"],
++        "Trust": [f"trust/{generation}/startup.sh"],
++        "Supply": [f"supply/{generation}/requirements.txt"],
++    }
++
++
++def _policies(bucket, prefix, destinations, writers, inventory):
++    """Construct every statement. The independent supply key is outside all four write sets."""
++    sync = f"{bucket}/{prefix}/*"
++    common = {"Effect": "Deny", "Principal": "*"}
++    statements = [
++        dict(common, Sid="RejectUnassignedDagPublisher", Action="s3:PutObject", Resource=sync,
++             Condition={"ArnNotEquals": {"aws:PrincipalArn": [writers[k] for k in ("Code", "Package", "JobConfig")]}}),
++        dict(common, Sid="RejectRemovalAndReplication",
++             Action=["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:ReplicateObject", "s3:ReplicateDelete"],
++             Resource=[sync, *destinations["Trust"], *destinations["Supply"]]),
++    ]
++    identities = {}
++    for name in WRITERS:
++        objects, principal = destinations[name], writers[name]
++        same = {"ArnEquals": {"aws:PrincipalArn": principal}}
++        statements.extend((
++            dict(common, Sid=f"Reject{name}WritesOutsideExactObjects", Action="s3:*", NotResource=objects, Condition=same),
++            dict(common, Sid=f"RejectOther{name}Publishers", Action="s3:PutObject", Resource=objects,
++                 Condition={"ArnNotEquals": {"aws:PrincipalArn": principal}}),
++            dict(common, Sid=f"{name}PutOnly", NotAction="s3:PutObject", Resource=objects, Condition=same),
++        ))
++        identities[principal] = {"Version": POLICY_VERSION, "Statement": [
++            {"Effect": "Allow", "Action": "s3:PutObject", "Resource": objects},
++            {"Effect": "Deny", "Action": "s3:*", "NotResource": objects},
++            {"Effect": "Deny", "NotAction": "s3:PutObject", "Resource": "*"},
++        ]}
++    policy = {"Version": POLICY_VERSION, "Statement": statements}
++    require(len(canonical(policy)) <= 20480, "bucket policy too large")
++    synced = [obj for group in ("Code", "Package", "JobConfig") for obj in destinations[group]]
++    read = {"Version": POLICY_VERSION, "Statement": [
++        {"Sid": "DeliveryBucketLocation", "Effect": "Allow", "Action": "s3:GetBucketLocation", "Resource": bucket},
++        {"Sid": "ListSyncedDags", "Effect": "Allow", "Action": "s3:ListBucket", "Resource": bucket,
++         "Condition": {"StringLike": {"s3:prefix": prefix + "/*"}}},
++        {"Sid": "ReadSealedDags", "Effect": "Allow", "Action": "s3:GetObject", "Resource": synced},
++    ] + [
++        {"Effect": "Allow", "Action": "s3:GetObjectVersion", "Resource": bucket + "/" + key,
++         "Condition": {"StringEquals": {"s3:VersionId": inventory[key]["version_id"]}}}
++        for key in sorted(inventory)
++    ]}
++    require(all(len(canonical(policy_doc)) <= 10240 for policy_doc in (read, *identities.values())),
++            "role policy too large")
++    return {"bucket_policy": policy, "writer_identity_policies": identities, "execution_read_policy": read}
++
++
++def _spark_targets(manifest, spark, scope):
++    """Only the versioned handoff from the warehouse contract may name the two Spark inputs."""
++    require(type(manifest) is dict and set(manifest) == {
++        "schema", "scope", "execution_role_arn", "bucket_arn", "key", "version_id", "sha256",
++        "contract_bucket_arn", "contract_key", "contract_version_id", "contract_sha256", "contract_filename",
++    } and manifest["schema"] == "emr-spark-versioned-job-v1" and manifest["scope"] == scope
++            and manifest["execution_role_arn"] == spark["execution_role_arn"]
++            and matches(r"[A-Za-z0-9_-]+[.]json", manifest["contract_filename"]), "Spark handoff")
++    for prefix, filename, uri in (
++        ("", "validate_parquet.py", spark["contract"]["entry_point"]),
++        ("contract_", manifest["contract_filename"], spark["manifest_uri"]),
++    ):
++        bucket, key = manifest[prefix + "bucket_arn"], manifest[prefix + "key"]
++        version, sha = manifest[prefix + "version_id"], manifest[prefix + "sha256"]
++        require(matches(r"arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket)
++                and matches(r"[A-Za-z0-9._~+/-]{1,1024}", version) and version != "null" and _digest(sha)
++                and isinstance(key, str) and len(key) <= 1024 and key.endswith(f"/{sha}/{filename}")
++                and uri == "s3://" + bucket.removeprefix("arn:aws:s3:::") + "/" + key, "Spark target mismatch")
++
++
++def job_config(authority, reviewed_sha256, *, scope, generation, execution_role, audit_role, writer_roles):
++    """Only the data owner's independent exact rows can determine names, SQL, roles and destinations."""
++    approved = record(authority, reviewed_sha256, "mwaa-job-authority-v2",
++                      {"scope", "generation", "execution_role_arn", "audit_role_arn", "jobs", "spark_manifest"},
++                      data_jobs.JOB_LIMIT)
++    require(_scope(scope) and scope["region"] == "ca-central-1" and scope["environment"] == "prod"
++            and type(generation) is int and 0 < generation <= 2**53 - 1
++            and type(writer_roles) is dict and set(writer_roles) == set(WRITERS)
++            and approved["scope"] == scope and type(approved["generation"]) is int and approved["generation"] == generation
++            and approved["execution_role_arn"] == execution_role and approved["audit_role_arn"] == audit_role,
++            "job authority binding")
++    rows = approved["jobs"]
++    require(type(rows) is list and len(rows) == 3, "three reviewed jobs required")
++    checked = [data_jobs.check(row) for row in rows]
++    jobs = {row["kind"]: row for row in checked}
++    require(jobs.keys() == data_jobs.SHAPES.keys() and len({row["name"] for row in checked}) == 3, "job inventory")
++    glue, spark = jobs["quality"]["input"], jobs["spark"]["input"]
++    independent([*writer_roles.values(), execution_role, audit_role, glue["role_arn"], spark["execution_role_arn"]], scope)
++    require(jobs["migration"]["input"]["workgroup"] == scope["project"] + "-prod-redshift-wg",
++            "wrong Redshift workgroup")
++    _spark_targets(approved["spark_manifest"], spark, scope)
++    return canonical([jobs[k] for k in ("quality", "migration", "spark")])
++
++
++def runtime_identity(runtime, materials):
++    """Compare the exact opaque supply records. This cannot authenticate a vendor backport."""
++    require(type(runtime) is dict and runtime.keys() == RUNTIME_FIELDS
++            and matches(r"[A-Za-z][A-Za-z0-9_-]{0,79}", runtime["environment_name"])
++            and matches(r"[A-Za-z0-9][A-Za-z0-9._:+/-]{0,191}", runtime["build"])
++            and matches(r"[0-9]+\.[0-9]+\.[0-9]+", runtime["airflow"])
++            and matches(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", runtime["python"])
++            and all(_digest(runtime[key]) for key in RUNTIME_HASHES), "runtime identity")
++    require(type(materials) is dict and set(materials) == {key.removesuffix("_sha256") for key in RUNTIME_HASHES}
++            and all(isinstance(raw, bytes) and raw and digest(raw) == runtime[name + "_sha256"]
++                    for name, raw in materials.items()), "missing or mismatched supply record")
++
++
++def publication_plan(raw, reviewed_sha256, *, scope, generation, runtime, source_dir, payloads, materials,
++                     authority, authority_sha256, trust, trust_sha256, pin, now):
++    """Return an inert review plan from reviewed inputs. The publisher has no approval field."""
++    doc = record(raw, reviewed_sha256, DELIVERY, {
++        "scope", "generation", "runtime", "bucket_arn", "bucket_owner_account_id", "writer_roles",
++        "execution_role_arn", "audit_role_arn", "code_sha256", "job_config_sha256", "reviewed_objects",
++    }, 32768)
++    require(_scope(scope) and scope["region"] == "ca-central-1" and scope["environment"] == "prod"
++            and doc["scope"] == scope and type(doc["generation"]) is int and doc["generation"] == generation,
++            "scope or generation mismatch")
++    layout = keys(generation)
++    runtime_identity(runtime, materials)
++    require(doc["runtime"] == runtime, "wrong reviewed runtime")
++    bucket, writers = doc["bucket_arn"], doc["writer_roles"]
++    require(matches(r"arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket)
++            and matches(r"[0-9]{12}", doc["bucket_owner_account_id"]), "delivery bucket")
++    require(type(writers) is dict and set(writers) == set(WRITERS), "four independent writers required")
++    execution, audit = doc["execution_role_arn"], doc["audit_role_arn"]
++    independent([*writers.values(), execution, audit], scope)
++
++    objects = doc["reviewed_objects"]
++    inventory = {path for group in layout.values() for path in group}
++    require(type(objects) is dict and type(payloads) is dict and set(objects) == set(payloads) == inventory,
++            "exact nine-object inventory required")
++    for path in inventory:
++        item, body = objects[path], payloads[path]
++        require(type(item) is dict and set(item) == {"sha256", "version_id"}
++                and matches(r"[A-Za-z0-9._~+/=-]{1,1024}", item["version_id"]) and item["version_id"] != "null"
++                and isinstance(body, bytes) and body and digest(body) == item["sha256"], "object identity")
++    code = doc["code_sha256"]
++    require(type(code) is dict and set(code) == set(CODE), "exact five-file executable inventory")
++    for name, key in zip(CODE, layout["Code"], strict=True):
++        path = Path(source_dir) / name
++        require(path.is_file() and not path.is_symlink() and path.read_bytes() == payloads[key]
++                and code[name] == objects[key]["sha256"], "changed executable source")
++    jobs = payloads[layout["JobConfig"][0]]
++    require(jobs == job_config(authority, authority_sha256, scope=scope, generation=generation,
++                               execution_role=execution, audit_role=audit, writer_roles=writers), "job authority mismatch")
++    rows = data_jobs.decode(jobs, doc["job_config_sha256"])
++    trusted = record(trust, trust_sha256, "mwaa-startup-trust-v2", {
++        "scope", "generation", "pin_sha256", "job_config_sha256", "authority_sha256", "runtime_sha256", "expires_at",
++    })
++    require(trusted["authority_sha256"] == authority_sha256 and trusted["job_config_sha256"] == digest(jobs)
++            and trusted["runtime_sha256"] == digest(canonical(runtime)), "independent Trust binding")
++    package = payloads[layout["Package"][0]]
++    mwaa = {"execution_role_arn": execution, "dag_bucket_arn": bucket,
++            "environment_arn": f"arn:aws:airflow:{scope['region']}:{scope['account_id']}:environment/{runtime['environment_name']}"}
++    script = render(pin, trust, reviewed_trust_sha256=trust_sha256, scope=scope, generation=generation,
++                    package=package, now=now, dag_sha256=code["warehouse_dbt.py"], mwaa=mwaa)
++    # The pinned package binds the dbt Pod role. It cannot double as a writer or a job role.
++    dbt_role = json.loads(package)["edges"]["E072"]["payload"]["role_arn"]
++    independent([*writers.values(), execution, audit, dbt_role,
++                 rows[0]["input"]["role_arn"], rows[2]["input"]["execution_role_arn"]], scope)
++    require(payloads[layout["Trust"][0]] == script and payloads[layout["Supply"][0]] == materials["requirements"],
++            "wrong startup or requirements")
++    prefix = layout["Code"][0].rsplit("/", 1)[0]
++    destinations = {group: [bucket + "/" + key for key in group_keys] for group, group_keys in layout.items()}
++    startup, requirements = layout["Trust"][0], layout["Supply"][0]
++    plan = {
++        **doc, "schema": PLAN, "status": "HOLD", "dag_s3_path": prefix, "runtime_directory": MWAA_DAG_DIRECTORY,
++        "package_s3_key": layout["Package"][0], "job_config_s3_key": layout["JobConfig"][0],
++        "startup_script_s3_path": startup, "startup_script_s3_object_version": objects[startup]["version_id"],
++        "requirements_s3_path": requirements, "requirements_s3_object_version": objects[requirements]["version_id"],
++        "trust_sha256": trust_sha256, "authority_sha256": authority_sha256, "expires_at": trusted["expires_at"],
++        "destinations": destinations, **_policies(bucket, prefix, destinations, writers, objects),
++    }
++    require(len(canonical(plan)) <= 32768, "review plan too large")
++    return plan
++
++
++def select(schema, *, legacy=None, candidate=None):
++    """Select the complete original call or the complete new call. Never project away extra fields."""
++    if schema == "warehouse-dbt-delivery-v1" and type(legacy) is dict and candidate is None:
++        return v1.publication_plan(**legacy)
++    if schema == DELIVERY and type(candidate) is dict and legacy is None:
++        return publication_plan(**candidate)
++    raise ValueError("select one explicit MWAA delivery schema")
++
++
++def applied_policy(plan):
++    """The existing TLS deny is in addition to the 14 publication denies."""
++    bucket = plan["bucket_arn"]
++    tls = {"Sid": "DenyInsecureTransport", "Effect": "Deny", "Principal": "*", "Action": "s3:*",
++           "Resource": [bucket, bucket + "/*"], "Condition": {"Bool": {"aws:SecureTransport": "false"}}}
++    return {"Version": POLICY_VERSION, "Statement": [*plan["bucket_policy"]["Statement"], tls]}
++
++
++def review(candidate, *, release_raw, release_sha256, owner_raw):
++    """Reconstruct, then bind the exact plan and owner observation to a separate review.
++
++    Review pins must come from outside the bucket. The caller remains responsible for
++    authenticating the issuer, the signed generation and B-01 evidence before any use.
++    """
++    plan = publication_plan(**candidate)
++    release = record(release_raw, release_sha256, "mwaa-release-review-v2", {
++        "scope", "generation", "runtime", "plan_sha256", "owner_sha256", "expires_at",
++    })
++    plan_bytes, now = canonical(plan), candidate["now"]
++    require(type(release["generation"]) is int and release["plan_sha256"] == digest(plan_bytes)
++            and all(release[k] == plan[k] for k in ("scope", "generation", "runtime", "expires_at")), "review binding")
++    owner = record(owner_raw, release["owner_sha256"], "mwaa-owner-observation-v2", {
++        "plan_sha256", "owner_account_id", "generation", "objects", "protections", "applied_policy",
++        "writer_policies", "read_policy", "checked_at", "valid_until", "sealed",
++    }, 65536)
++    require(type(owner["generation"]) is int and owner["generation"] == plan["generation"]
++            and owner["plan_sha256"] == release["plan_sha256"] and owner["owner_account_id"] == plan["bucket_owner_account_id"]
++            and owner["objects"] == plan["reviewed_objects"] and owner["sealed"] is True
++            and canonical(owner["protections"]) == canonical(PROTECTIONS)
++            and owner["applied_policy"] == applied_policy(plan) and len(canonical(owner["applied_policy"])) <= 20480
++            and owner["writer_policies"] == plan["writer_identity_policies"] and owner["read_policy"] == plan["execution_read_policy"]
++            and isinstance(owner["checked_at"], str) and isinstance(owner["valid_until"], str)
++            and _instant(owner["checked_at"]) <= now < _instant(owner["valid_until"])
++            and _instant(release["expires_at"]) <= _instant(owner["valid_until"]), "incomplete owner observation")
++    return {"generation": plan["generation"], "runtime": plan["runtime"],
++            "release_sha256": release_sha256, "release_json": release_raw.decode(),
++            "plan_json": plan_bytes.decode(), "owner_json": owner_raw.decode()}
++
++
++def stopped_fleet(candidate, *, observations, workers, previous_drained, rollback, **evidence):
++    """Only a complete stopped fleet may be reviewed. Rollback always requires a fresh review."""
++    require(rollback is False and previous_drained is True, "stop and reassess the whole generation")
++    reviewed = review(candidate, **evidence)
++    plan = json.loads(reviewed["plan_json"])
++    require(type(workers) is list and workers and all(matches(r"worker-[A-Za-z0-9_-]+", w) for w in workers)
++            and len(set(workers)) == len(workers), "worker inventory")
++    # The actual worker inventory is an independent observation, never derived from the reporting workers.
++    names = ["a3_warehouse_dbt"] + ["data_" + row["name"] for row in data_jobs.decode(
++        candidate["payloads"][keys(plan["generation"])["JobConfig"][0]], plan["job_config_sha256"]
++    )]
++    stopped = {"paused": True, "blocked": True, "schedule": None, "catchup": False, "max_active_runs": 1,
++               "retries": 0, "active_runs": 0, "queued_runs": 0}
++    expected = {"release_sha256": evidence["release_sha256"], "generation": plan["generation"],
++                "imports_ok": True, "objects": plan["reviewed_objects"], "runtime": plan["runtime"],
++                "job_config_sha256": plan["job_config_sha256"], "dags": {name: stopped for name in names}}
++    require(type(observations) is dict and set(observations) == {"scheduler", *workers}
++            and all(canonical(row) == canonical(expected) for row in observations.values()),
++            "mixed or active fleet")
++    return "HOLD"
+diff --git a/data/dags/render_mwaa_startup_v2.py b/data/dags/render_mwaa_startup_v2.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba9f3bd2e343600f9806bdf4e14b098ff88ab3b3
+--- /dev/null
++++ b/data/dags/render_mwaa_startup_v2.py
+@@ -0,0 +1,83 @@
++"""Review-only renderer for a separate, versioned Trust object. No CLI, upload or execution."""
++
++import base64
++from datetime import datetime
++import hashlib
++import json
++
++from warehouse_dbt_deployment import PackagePin, _digest, _instant, _scope, inspect_package
++from warehouse_dbt_discovery import MWAA_DAG_DIRECTORY, _unique_pairs
++
++
++def digest(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++
++def canonical(value):
++    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
++
++
++def require(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def record(raw, reviewed_sha256, schema, fields, limit=8192):
++    """The pin is provided by a separate reviewer, never read out of the candidate."""
++    require(isinstance(raw, bytes) and 0 < len(raw) <= limit and digest(raw) == reviewed_sha256, "reviewed digest")
++    value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
++    require(type(value) is dict and set(value) == fields | {"schema"} and value["schema"] == schema,
++            "unexpected schema or fields")
++    return value
++
++
++def render(pin_bytes, trust_bytes, *, reviewed_trust_sha256, scope, generation, now, package, dag_sha256, mwaa):
++    """Bind the private dbt pin and the *independently authorized* job digest to one release.
++
++    This function never reads data_jobs.json. JobConfig cannot choose its own digest.
++    """
++    trust = record(trust_bytes, reviewed_trust_sha256, "mwaa-startup-trust-v2", {
++        "scope", "generation", "pin_sha256", "job_config_sha256", "authority_sha256", "runtime_sha256", "expires_at",
++    })
++    require(_scope(scope) and scope["environment"] == "prod" and scope["region"] == "ca-central-1"
++            and trust["scope"] == scope and type(generation) is int and generation > 0
++            and type(trust["generation"]) is int and trust["generation"] == generation
++            and all(_digest(trust[k]) for k in ("pin_sha256", "job_config_sha256", "authority_sha256", "runtime_sha256"))
++            and isinstance(now, datetime) and now.utcoffset() is not None
++            and isinstance(trust["expires_at"], str) and now < _instant(trust["expires_at"]), "stale or invalid Trust")
++    pin = record(pin_bytes, trust["pin_sha256"], "warehouse-dbt-active-pin-v1", {
++        "scope", "generation", "package_sha256", "dag_commit", "dag_sha256", "expires_at",
++    })
++    require(pin["scope"] == scope and type(pin["generation"]) is int and pin["generation"] == generation
++            and isinstance(pin["expires_at"], str) and _instant(trust["expires_at"]) <= _instant(pin["expires_at"]),
++            "different private pin")
++    state = inspect_package(package, now=now, pin=PackagePin(
++        generation, scope, pin["package_sha256"], pin["dag_commit"], pin["dag_sha256"], _instant(pin["expires_at"])
++    ))
++    require(state["source"]["sha256"] == dag_sha256 and state["edges"]["E071"]["payload"] == mwaa,
++            "dbt source or MWAA binding mismatch")
++    require(_instant(trust["expires_at"]) <= _instant(state["expires_at"]), "Trust outlives package")
++    valid_from = int(_instant(state["issued_at"]).timestamp())
++    valid_until = int(_instant(trust["expires_at"]).timestamp())
++    encoded = base64.b64encode(pin_bytes).decode("ascii")
++    # The path and digests are constants or validated hex. No user-provided shell fragments.
++    names = "V17_WAREHOUSE_TRUST_ROOT V17_WAREHOUSE_PIN_SHA256 V17_WAREHOUSE_DELIVERY_ROOT DATA_JOBS_SHA256"
++    script = f"""#!/bin/bash
++unset {names} || exit 1
++if v2_now=$(date -u +%s) &&
++   [[ "$v2_now" =~ ^[0-9]+$ ]] &&
++   [ "$v2_now" -ge '{valid_from}' ] && [ "$v2_now" -lt '{valid_until}' ] &&
++   v2_private=$(mktemp -d /tmp/mwaa-v2.XXXXXXXX) &&
++   (umask 077; printf '%s' '{encoded}' | base64 --decode > "$v2_private/warehouse-dbt.active.json") &&
++   chmod 0400 "$v2_private/warehouse-dbt.active.json" &&
++   export V17_WAREHOUSE_TRUST_ROOT="$v2_private" &&
++   export V17_WAREHOUSE_PIN_SHA256='{trust["pin_sha256"]}' &&
++   export V17_WAREHOUSE_DELIVERY_ROOT='{MWAA_DAG_DIRECTORY}' &&
++   export DATA_JOBS_SHA256='{trust["job_config_sha256"]}'; then
++    unset v2_now v2_private
++else
++    unset {names} v2_now v2_private
++    return 1 2>/dev/null || exit 1
++fi
++"""
++    return script.encode("ascii")
+diff --git a/data/dags/test_mwaa_delivery_v2.py b/data/dags/test_mwaa_delivery_v2.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0fc9dce70f2781f7fea49c820863b9f351ef786
+--- /dev/null
++++ b/data/dags/test_mwaa_delivery_v2.py
+@@ -0,0 +1,432 @@
++"""Synthetic PROD review fixtures only. No MWAA environment, signer, real Lock or upload."""
++
++from copy import deepcopy
++from dataclasses import asdict
++import json
++from pathlib import Path
++import sys
++import tempfile
++import unittest
++from unittest.mock import patch
++
++import data_jobs
++import mwaa_delivery_policy as v1
++import mwaa_delivery_policy_v2 as v2
++from render_mwaa_startup_v2 import canonical, digest, render
++import test_data_jobs as offline
++import test_warehouse_dbt_prod as prod
++from warehouse_dbt_deployment import _stamp
++from warehouse_dbt_discovery import MWAA_DAG_DIRECTORY, PACKAGE_FILE
++
++
++SOURCE = Path(__file__).resolve().parent
++ACCOUNT = "000000000000"
++ROLE = f"arn:aws:iam::{ACCOUNT}:role/"
++EXECUTION = ROLE + "fixture-mwaa"
++AUDIT = ROLE + "fixture-audit"
++BUCKET = "arn:aws:s3:::fixture-warehouse-dags"
++PREFIX = "releases/7/dags/"
++CONFIG = PREFIX + "data_jobs.json"
++STARTUP = "trust/7/startup.sh"
++SUPPLY = "supply/7/requirements.txt"
++FILES = ("warehouse_dbt.py", "warehouse_dbt_discovery.py", "warehouse_dbt_deployment.py", "data_jobs.py", "data_operations.py")
++
++
++def example_jobs():
++    sql = "CREATE TABLE synthetic_example (id integer)"
++    migration = {
++        "kind": "migration", "name": "schema_step", "minutes": 10, "blocked": True,
++        "input": {"workgroup": "fixture-prod-redshift-wg", "database": "example", "version": "first",
++                  "statements": [sql], "checksum": digest(sql.encode())},
++    }
++    spark = {
++        "kind": "spark", "name": "prepare_partition", "minutes": 120, "blocked": True,
++        "input": {"application_id": "0123456789abcdef", "execution_role_arn": ROLE + "fixture-spark",
++                  "contract": {"release_label": "emr-spark-8.2.0", "execution_timeout_minutes": 120,
++                               "entry_point": f"s3://fixture-prod-jobs/spark/{digest(b'entry fixture')}/validate_parquet.py"},
++                  "manifest_uri": f"s3://fixture-prod-input/contracts/{digest(b'manifest fixture')}/contract.json"},
++    }
++    quality = deepcopy(offline.QUALITY)
++    quality["input"]["role_arn"] = ROLE + "fixture-quality"
++    quality["input"]["ruleset_sha256"] = digest(b"fixture quality rules")
++    return [quality, migration, spark]
++
++
++class Delivery(unittest.TestCase):
++    def setUp(self):
++        # Reuse the PROD dbt fixture without altering the permanent FU cases.
++        fixture = prod.ProdProjectionTests()
++        self.addCleanup(fixture.doCleanups)
++        fixture.setUp()
++        f = fixture.fixture
++        package = f.package(projection=fixture.approved, reviewed_projection_sha256=fixture.expected,
++                            quality=fixture.quality, reviewed_quality_sha256=fixture.reviewed_quality_sha)
++        pin = asdict(f.pin(package))
++        pin["expires_at"] = _stamp(pin["expires_at"])
++        pin_bytes = canonical(dict(pin, schema="warehouse-dbt-active-pin-v1"))
++        self.scope, self.now, self.until = f.scope, f.now, fixture.quality["valid_until"]
++        self.rows = example_jobs()
++        materials = {name: ("synthetic bytes for " + name).encode()
++                     for name in ("providers", "requirements", "constraints", "b01_receipt", "lock")}
++        runtime = {"airflow": "3.3.1", "python": "3.12", "environment_name": "fixture", "build": "fixture-only",
++                   **{key + "_sha256": digest(value) for key, value in materials.items()}}
++        handoff = {
++            "schema": "emr-spark-versioned-job-v1", "scope": self.scope, "execution_role_arn": ROLE + "fixture-spark",
++            "bucket_arn": "arn:aws:s3:::fixture-prod-jobs", "version_id": "synthetic-entry",
++            "key": f"spark/{digest(b'entry fixture')}/validate_parquet.py", "sha256": digest(b"entry fixture"),
++            "contract_bucket_arn": "arn:aws:s3:::fixture-prod-input", "contract_version_id": "synthetic-contract",
++            "contract_key": f"contracts/{digest(b'manifest fixture')}/contract.json",
++            "contract_sha256": digest(b"manifest fixture"), "contract_filename": "contract.json",
++        }
++        authority = canonical({"schema": "mwaa-job-authority-v2", "generation": 7, "scope": self.scope,
++                               "execution_role_arn": EXECUTION, "audit_role_arn": AUDIT, "jobs": self.rows,
++                               "spark_manifest": handoff})
++        config = canonical(self.rows)
++        self.trust = {"schema": "mwaa-startup-trust-v2", "scope": self.scope, "generation": 7,
++                      "expires_at": self.until, "authority_sha256": digest(authority), "pin_sha256": digest(pin_bytes),
++                      "job_config_sha256": digest(config), "runtime_sha256": digest(canonical(runtime))}
++        trust = canonical(self.trust)
++        code = {name: (SOURCE / name).read_bytes() for name in FILES}
++        mwaa = {"execution_role_arn": EXECUTION, "dag_bucket_arn": BUCKET,
++                "environment_arn": f"arn:aws:airflow:ca-central-1:{ACCOUNT}:environment/fixture"}
++        script = render(pin_bytes, trust, reviewed_trust_sha256=digest(trust), scope=self.scope, generation=7,
++                        now=self.now, package=package, dag_sha256=digest(code["warehouse_dbt.py"]), mwaa=mwaa)
++        payloads = {**{PREFIX + name: raw for name, raw in code.items()}, CONFIG: config,
++                    PREFIX + PACKAGE_FILE: package, STARTUP: script, SUPPLY: materials["requirements"]}
++        self.doc = {
++            "schema": "warehouse-dbt-delivery-v2", "generation": 7, "scope": self.scope, "runtime": runtime,
++            "bucket_arn": BUCKET, "bucket_owner_account_id": ACCOUNT, "execution_role_arn": EXECUTION, "audit_role_arn": AUDIT,
++            "writer_roles": {name: ROLE + name for name in ("Code", "Package", "JobConfig", "Trust")},
++            "code_sha256": {name: digest(value) for name, value in code.items()}, "job_config_sha256": digest(config),
++            "reviewed_objects": {key: {"version_id": f"fixture-{i}", "sha256": digest(value)}
++                                 for i, (key, value) in enumerate(payloads.items())},
++        }
++        self.args = dict(scope=self.scope, generation=7, runtime=runtime, source_dir=SOURCE, payloads=payloads,
++                         materials=materials, authority=authority, authority_sha256=digest(authority),
++                         trust=trust, trust_sha256=digest(trust), pin=pin_bytes, now=self.now)
++        self.candidate = self.request(self.doc)
++
++    def request(self, doc):
++        raw = canonical(doc)
++        return dict(self.args, raw=raw, reviewed_sha256=digest(raw))
++
++    def legacy(self):
++        raw = canonical({"schema": "warehouse-dbt-delivery-v1", "bucket_arn": BUCKET,
++                         "dag_prefix": "prior/dags", "startup_key": "prior/trust.sh",
++                         "runtime_directory": MWAA_DAG_DIRECTORY,
++                         "writers": {k: ROLE + k for k in ("Code", "Package", "Trust")},
++                         "code_sha256": {k: self.doc["code_sha256"][k] for k in FILES[:3]}})
++        return dict(raw=raw, reviewed_sha256=digest(raw), scope=self.scope, source_dir=SOURCE)
++
++    def evidence(self, plan, mutate=None):
++        owner = {
++            "schema": "mwaa-owner-observation-v2", "generation": 7, "owner_account_id": ACCOUNT,
++            "plan_sha256": digest(canonical(plan)), "objects": deepcopy(self.doc["reviewed_objects"]),
++            "protections": dict(v2.PROTECTIONS), "applied_policy": deepcopy(v2.applied_policy(plan)),
++            "writer_policies": deepcopy(plan["writer_identity_policies"]), "read_policy": deepcopy(plan["execution_read_policy"]),
++            "checked_at": _stamp(self.now), "valid_until": self.until, "sealed": True,
++        }
++        if mutate:
++            mutate(owner)
++        release = canonical({"schema": "mwaa-release-review-v2", "scope": self.scope, "generation": 7,
++                             "runtime": plan["runtime"], "plan_sha256": digest(canonical(plan)),
++                             "owner_sha256": digest(canonical(owner)), "expires_at": self.until})
++        return dict(release_raw=release, release_sha256=digest(release), owner_raw=canonical(owner))
++
++    def fleet(self):
++        plan = v2.publication_plan(**self.candidate)
++        review = self.evidence(plan)
++        state = {"paused": True, "blocked": True, "schedule": None, "catchup": False, "max_active_runs": 1,
++                 "retries": 0, "active_runs": 0, "queued_runs": 0}
++        row = {"release_sha256": review["release_sha256"], "generation": 7, "objects": plan["reviewed_objects"],
++               "imports_ok": True, "runtime": plan["runtime"], "job_config_sha256": plan["job_config_sha256"],
++               "dags": {name: dict(state) for name in ("a3_warehouse_dbt", "data_orders_quality",
++                                                       "data_schema_step", "data_prepare_partition")}}
++        return dict(review, workers=["worker-a", "worker-b"], previous_drained=True, rollback=False,
++                    observations={name: deepcopy(row) for name in ("scheduler", "worker-a", "worker-b")})
++
++    def test_01_dbt_alone_is_not_v2(self):
++        doc = deepcopy(self.doc)
++        doc["code_sha256"] = {k: doc["code_sha256"][k] for k in FILES[:3]}
++        with self.assertRaisesRegex(ValueError, "five-file"):
++            v2.publication_plan(**self.request(doc))
++
++    def test_02_complete_review_is_inert(self):
++        plan = v2.publication_plan(**self.candidate)
++        reviewed = v2.review(self.candidate, **self.evidence(plan))
++        self.assertEqual(json.loads(reviewed["plan_json"]), plan)
++        self.assertEqual(plan["status"], "HOLD")
++        self.assertEqual(plan["dag_s3_path"], PREFIX[:-1])
++        self.assertEqual(plan["package_s3_key"], PREFIX + PACKAGE_FILE)
++        self.assertEqual(plan["job_config_s3_key"], CONFIG)
++        self.assertEqual(plan["startup_script_s3_object_version"], plan["reviewed_objects"][STARTUP]["version_id"])
++        self.assertEqual(plan["requirements_s3_object_version"], plan["reviewed_objects"][SUPPLY]["version_id"])
++        self.assertEqual(len(plan["reviewed_objects"]), 9)
++        self.assertEqual(set(plan["writer_roles"]), {"Code", "Package", "JobConfig", "Trust"})
++        self.assertEqual(len(plan["bucket_policy"]["Statement"]), 14)
++        self.assertEqual(plan["destinations"]["JobConfig"], [BUCKET + "/" + CONFIG])
++        self.assertEqual(data_jobs.decode(self.args["payloads"][CONFIG], plan["job_config_sha256"]), self.rows)
++        script = self.args["payloads"][STARTUP].decode()
++        for field in ("V17_WAREHOUSE_DELIVERY_ROOT", "V17_WAREHOUSE_TRUST_ROOT", "V17_WAREHOUSE_PIN_SHA256", "DATA_JOBS_SHA256"):
++            self.assertIn(field, script.splitlines()[1])
++            self.assertIn("export " + field + "=", script)
++            self.assertIn(field, script.split("else\n")[-1])
++        self.assertIn(self.trust["job_config_sha256"], script)
++        self.assertLess(script.index("unset "), script.index("date -u +%s"))
++        self.assertLess(script.index(' -lt '), script.index("export DATA_JOBS_SHA256"))
++        self.assertNotIn("data_jobs.json", script)
++        self.assertFalse(any("data_" + row["name"] in vars(data_jobs) for row in self.rows))
++
++    def test_03_nine_objects_exactly_once(self):
++        for key in self.doc["reviewed_objects"]:
++            doc = deepcopy(self.doc)
++            item = doc["reviewed_objects"].pop(key)
++            with self.subTest(missing=key), self.assertRaises(ValueError):
++                v2.publication_plan(**self.request(doc))
++            raw = self.candidate["raw"]
++            pair = canonical(key) + b":" + canonical(item)
++            duplicate = raw.replace(pair, pair + b"," + pair, 1)
++            with self.subTest(duplicate=key), self.assertRaisesRegex(ValueError, "duplicate"):
++                v2.publication_plan(**(self.candidate | {"raw": duplicate, "reviewed_sha256": digest(duplicate)}))
++            payloads = dict(self.args["payloads"])
++            del payloads[key]
++            with self.subTest(body=key), self.assertRaises(ValueError):
++                v2.publication_plan(**(self.candidate | {"payloads": payloads}))
++        unexpected = PREFIX + "extra.py"
++        doc = deepcopy(self.doc)
++        doc["reviewed_objects"][unexpected] = {"sha256": digest(b"extra"), "version_id": "extra"}
++        with self.assertRaises(ValueError):
++            v2.publication_plan(**(self.request(doc) | {"payloads": self.args["payloads"] | {unexpected: b"extra"}}))
++
++    def test_04_object_cannot_issue_its_own_pin(self):
++        for key, old in self.args["payloads"].items():
++            changed = bytes([old[0] ^ 1]) + old[1:]
++            doc = deepcopy(self.doc)
++            doc["reviewed_objects"][key]["sha256"] = digest(changed)
++            if key.startswith(PREFIX) and key.endswith(".py"):
++                doc["code_sha256"][key[len(PREFIX):]] = digest(changed)
++            with self.subTest(key=key), self.assertRaises(ValueError):
++                v2.publication_plan(**(self.request(doc) | {"payloads": self.args["payloads"] | {key: changed}}))
++        changed_trust = canonical(self.trust | {"job_config_sha256": digest(b"replacement")})
++        with self.assertRaises(ValueError):
++            v2.publication_plan(**(self.candidate | {"trust": changed_trust}))
++
++    def test_05_principals_keys_and_effects(self):
++        roles = self.doc["writer_roles"]
++        for key, arn in roles.items():
++            for other in [a for a in roles.values() if a != arn] + [
++                EXECUTION, AUDIT, ROLE + "fixture-quality", ROLE + "fixture-spark", ROLE + "fixture-warehouse-dbt",
++                ROLE + "path/" + arn.split("/")[-1].lower(),
++            ]:
++                # IAM paths and case do not create a second identity. Compare against a different slot.
++                target = key if not other.startswith(ROLE + "path/") else next(k for k in roles if k != key)
++                doc = deepcopy(self.doc)
++                doc["writer_roles"][target] = other
++                with self.subTest(slot=target, other=other), self.assertRaises(ValueError):
++                    v2.publication_plan(**self.request(doc))
++        plan = v2.publication_plan(**self.candidate)
++        statements = plan["bucket_policy"]["Statement"]
++        self.assertEqual(statements[0]["Condition"]["ArnNotEquals"]["aws:PrincipalArn"],
++                         [roles[k] for k in ("Code", "Package", "JobConfig")])
++        reads = plan["execution_read_policy"]["Statement"]
++        self.assertEqual(reads[1]["Condition"], {"StringLike": {"s3:prefix": PREFIX + "*"}})
++        self.assertEqual(set(reads[2]["Resource"]),
++                         {BUCKET + "/" + key for key in self.doc["reviewed_objects"] if key.startswith(PREFIX)})
++        self.assertEqual(reads[3:], [
++            {"Effect": "Allow", "Action": "s3:GetObjectVersion", "Resource": BUCKET + "/" + key,
++             "Condition": {"StringEquals": {"s3:VersionId": self.doc["reviewed_objects"][key]["version_id"]}}}
++            for key in sorted(self.doc["reviewed_objects"])
++        ])
++        for name, arn in roles.items():
++            objects = plan["destinations"][name]
++            self.assertNotIn(BUCKET + "/" + SUPPLY, objects)
++            self.assertEqual(plan["writer_identity_policies"][arn]["Statement"][0],
++                             {"Action": "s3:PutObject", "Resource": objects, "Effect": "Allow"})
++            for target in roles.keys() - {name} | {"Supply"}:
++                def cross_write(owner):
++                    owner["writer_policies"][arn]["Statement"][0]["Resource"] = plan["destinations"][target]
++                with self.subTest(writer=name, target=target), self.assertRaises(ValueError):
++                    v2.review(self.candidate, **self.evidence(plan, cross_write))
++        for index in range(15):
++            def alter(owner):
++                owner["applied_policy"]["Statement"][index]["Effect"] = "Allow"
++            with self.subTest(statement=index), self.assertRaises(ValueError):
++                v2.review(self.candidate, **self.evidence(plan, alter))
++        for change in (lambda o: o["read_policy"]["Statement"][2].update(Resource="*"),
++                       lambda o: o["read_policy"]["Statement"][3].pop("Condition"),
++                       lambda o: o["applied_policy"]["Statement"][8].update(Action="s3:GetObject"),
++                       lambda o: o["applied_policy"]["Statement"][9].update(Condition={}),
++                       lambda o: o["objects"][STARTUP].update(version_id="other"),
++                       lambda o: o["objects"][SUPPLY].update(version_id="other"),
++                       lambda o: o["protections"].update(versioning="Suspended"),
++                       lambda o: o.update(sealed=False)):
++            with self.assertRaises(ValueError):
++                v2.review(self.candidate, **self.evidence(plan, change))
++
++    def test_06_no_mixed_expired_or_unavailable_generation(self):
++        for field, value in (("generation", 6), ("generation", True), ("expires_at", _stamp(self.now)),
++                             ("schema", "warehouse-dbt-active-pin-v1"), ("pin_sha256", digest(b"stale pin"))):
++            trust = canonical(self.trust | {field: value})
++            with self.subTest(field=field), self.assertRaises(ValueError):
++                v2.publication_plan(**(self.candidate | {"trust": trust, "trust_sha256": digest(trust)}))
++        for key in self.doc["reviewed_objects"]:
++            doc = deepcopy(self.doc)
++            doc["reviewed_objects"][key]["version_id"] = "null"
++            with self.subTest(key=key), self.assertRaises(ValueError):
++                v2.publication_plan(**self.request(doc))
++        plan = v2.publication_plan(**self.candidate)
++        for change in (lambda o: o.update(generation=6), lambda o: o.update(valid_until=_stamp(self.now)),
++                       lambda o: o.update(checked_at=self.until)):
++            with self.assertRaises(ValueError):
++                v2.review(self.candidate, **self.evidence(plan, change))
++
++    def test_07_absence_is_not_delivery(self):
++        with tempfile.TemporaryDirectory() as folder, patch.object(data_jobs, "build") as build:
++            file = Path(folder, data_jobs.JOB_FILE)
++            env = {"DATA_JOBS_SHA256": self.trust["job_config_sha256"]}
++            self.assertEqual(data_jobs.load(folder, {}), [])
++            self.assertIsNone(data_jobs.discover(folder, {}))
++            with self.assertRaises(ValueError):
++                data_jobs.discover(folder, env)
++            file.write_bytes(self.args["payloads"][CONFIG])
++            with self.assertRaises(ValueError):
++                data_jobs.discover(folder, {})
++            with self.assertRaisesRegex(RuntimeError, "HOLD"):
++                data_jobs.discover(folder, env)
++            file.rename(file.with_suffix(".elsewhere"))
++            file.symlink_to(file.with_suffix(".elsewhere"))
++            with self.assertRaises(ValueError):
++                data_jobs.load(folder, env)
++            build.assert_not_called()
++
++    def test_08_all_or_nothing_exact_authority(self):
++        raw = canonical(self.rows)
++        for bad in (b"", b"[]", b"{}", raw.replace(b'"minutes":30', b'"minutes":30,"minutes":30'),
++                    raw.replace(b'"table":"orders"', b'"table":"orders","table":"orders"'),
++                    canonical([self.rows[0], self.rows[1] | {"name": self.rows[0]["name"]}]),
++                    canonical([self.rows[0], self.rows[0] | {"name": "other"}]),
++                    canonical([self.rows[0], self.rows[1] | {"minutes": True}]),
++                    canonical([self.rows[0], self.rows[1] | {"kind": "unknown"}])):
++            with self.subTest(bad=digest(bad)), self.assertRaises(ValueError):
++                data_jobs.decode(bad, digest(bad))
++        sql = "CREATE TABLE other_synthetic (id integer)"
++        for i, change in ((0, {"database": "unreviewed"}), (0, {"role_arn": AUDIT}),
++                          (1, {"statements": [sql], "checksum": digest(sql.encode())}),
++                          (1, {"workgroup": "other-prod-redshift-wg"}),
++                          (2, {"manifest_uri": "s3://other-prod-input/outside.json"}),
++                          (2, {"execution_role_arn": EXECUTION})):
++            rows = deepcopy(self.rows)
++            rows[i]["input"].update(change)
++            replacement = canonical(rows)
++            doc = deepcopy(self.doc)
++            doc["job_config_sha256"] = doc["reviewed_objects"][CONFIG]["sha256"] = digest(replacement)
++            with self.subTest(i=i, change=change), self.assertRaisesRegex(ValueError, "authority"):
++                v2.publication_plan(**(self.request(doc) | {"payloads": self.args["payloads"] | {CONFIG: replacement}}))
++        for change in ({"version_id": "null"}, {"contract_version_id": ""}, {"key": "other/validate_parquet.py"},
++                       {"contract_sha256": digest(b"other")}, {"execution_role_arn": AUDIT}):
++            doc = json.loads(self.args["authority"])
++            doc["spark_manifest"].update(change)
++            raw = canonical(doc)
++            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Spark"):
++                v2.job_config(raw, digest(raw), scope=self.scope, generation=7, execution_role=EXECUTION,
++                              audit_role=AUDIT, writer_roles=self.doc["writer_roles"])
++
++    def test_09_import_errors_and_missing_or_substituted_dependencies(self):
++        with patch.dict(sys.modules, {"airflow": None, "airflow.sdk": None}):
++            with self.assertRaises(ImportError):
++                data_jobs.build(self.rows[0])
++        for key in self.args["materials"]:
++            materials = dict(self.args["materials"])
++            del materials[key]
++            for change in (materials, materials | {key: b"unreviewed replacement"}, materials | {key: b""}):
++                with self.subTest(key=key), self.assertRaises(ValueError):
++                    v2.publication_plan(**(self.candidate | {"materials": change}))
++
++    def test_10_all_workers_and_scheduler_must_agree(self):
++        fleet = self.fleet()
++        self.assertEqual(v2.stopped_fleet(self.candidate, **fleet), "HOLD")
++        for instance in fleet["observations"]:
++            for change in (None, {"generation": 6}, {"objects": {}}, {"runtime": {}}, {"imports_ok": False},
++                           {"job_config_sha256": digest(b"prior jobs")}, {"dags": {}}):
++                mixed = deepcopy(fleet)
++                if change is None:
++                    del mixed["observations"][instance]
++                else:
++                    mixed["observations"][instance].update(change)
++                with self.subTest(instance=instance, change=change), self.assertRaises(ValueError):
++                    v2.stopped_fleet(self.candidate, **mixed)
++        for changes in ({"previous_drained": False}, {"workers": []}, {"workers": ["worker-a", "worker-a"]},
++                        {"workers": ["worker-b"]}):
++            with self.assertRaises(ValueError):
++                v2.stopped_fleet(self.candidate, **(fleet | changes))
++
++    def test_11_rollback_always_needs_fresh_review(self):
++        fleet = self.fleet()
++        with self.assertRaisesRegex(ValueError, "reassess"):
++            v2.stopped_fleet(self.candidate, **(fleet | {"rollback": True}))
++        with self.assertRaises(ValueError):
++            v2.stopped_fleet(self.candidate | {"generation": 6}, **fleet)
++        with self.assertRaises(ValueError):
++            v2.stopped_fleet(self.candidate, **(fleet | {"release_sha256": digest(b"old release")}))
++
++    def test_12_reject_live_or_scheduled_jobs_and_existing_state(self):
++        fleet = self.fleet()
++        for name in fleet["observations"]["scheduler"]["dags"]:
++            for field, value in (("paused", False), ("blocked", False), ("schedule", "@once"), ("max_active_runs", 2),
++                                 ("catchup", True), ("active_runs", 1), ("queued_runs", 1), ("retries", 1)):
++                live = deepcopy(fleet)
++                live["observations"]["scheduler"]["dags"][name][field] = value
++                with self.subTest(dag=name, field=field), self.assertRaises(ValueError):
++                    v2.stopped_fleet(self.candidate, **live)
++        for job in self.rows:
++            with self.assertRaises(RuntimeError):
++                data_jobs.run(job, "synthetic", client=object())
++            with self.assertRaises(RuntimeError):
++                data_jobs.run(job | {"blocked": False}, "synthetic")
++            for override in ({"blocked": False}, {"schedule": None}, {"retries": 0}, {"max_active_runs": 1}):
++                with self.assertRaises(ValueError):
++                    data_jobs.check(job | override)
++
++    def test_13_do_not_convert_or_infer_schema(self):
++        v1_name = "warehouse-dbt-delivery-v1"
++        legacy = self.legacy()
++        for schema in (None, "", "v3", v1_name, v2.DELIVERY):
++            with self.subTest(schema=schema), self.assertRaises(ValueError):
++                v2.select(schema, legacy=legacy, candidate=self.candidate)
++        for schema, request in ((None, {"legacy": legacy}), (None, {"candidate": self.candidate}),
++                                (v1_name, {"candidate": self.candidate}), (v2.DELIVERY, {"legacy": legacy})):
++            with self.assertRaises(ValueError):
++                v2.select(schema, **request)
++        for method, original, wrong in ((v1.publication_plan, legacy, self.candidate),
++                                        (v2.publication_plan, self.candidate, legacy)):
++            incomplete = json.loads(original["raw"])
++            del incomplete["schema"]
++            for raw in (wrong["raw"], canonical(incomplete)):
++                with self.assertRaises(ValueError):
++                    method(**(original | {"raw": raw, "reviewed_sha256": digest(raw)}))
++
++    def test_14_reject_valid_looking_runtime_drift(self):
++        plan = v2.publication_plan(**self.candidate)
++        for key in self.doc["runtime"]:
++            other = {"airflow": "3.3.2", "build": "another-build", "python": "3.14", "environment_name": "other"}
++            value = other.get(key, digest(b"other material"))
++            doc = deepcopy(self.doc)
++            doc["runtime"][key] = value
++            with self.subTest(field=key), self.assertRaises(ValueError):
++                v2.publication_plan(**self.request(doc))
++            evidence = self.evidence(plan)
++            release = json.loads(evidence["release_raw"])
++            release["runtime"][key] = value
++            raw = canonical(release)
++            with self.subTest(receipt=key), self.assertRaises(ValueError):
++                v2.review(self.candidate, **(evidence | {"release_raw": raw, "release_sha256": digest(raw)}))
++
++    def test_15_independent_original_and_review_calls(self):
++        old = v2.select("warehouse-dbt-delivery-v1", legacy=self.legacy())
++        self.assertEqual(old, v1.publication_plan(**self.legacy()))
++        new = v2.select(v2.DELIVERY, candidate=self.candidate)
++        self.assertEqual(set(old["code_sha256"]), set(FILES[:3]))
++        self.assertEqual(set(new["code_sha256"]), set(FILES))
++        self.assertEqual(len(old["writer_roles"]), 3)
++        self.assertEqual(len(old["bucket_policy"]["Statement"]), 11)
++        self.assertEqual(new["status"], "HOLD")
+diff --git a/docs/data-services.md b/docs/data-services.md
+index fd3701b25978555acdeae0852e066af4a4acb108..583a7cc38137941b857b64051e2ab0071144f6ce 100644
+--- a/docs/data-services.md
++++ b/docs/data-services.md
+@@ -16,9 +16,51 @@ here is Source. Nothing was created, connected or restored.
+ | Workflow rights | — | `access/workflow-jobs.tf` | One quality run with a known failure |
+ | Workflow network | — | `data-warehouse/workflow-access.tf` | Zones and endpoints read back, dbt Pod started once |
+ 
+-The delivery list of the workflow service holds exactly three files (`mwaa_delivery_policy.py`), and a protected test counts
+-them. `data_jobs.py`, `data_operations.py` and `data_jobs.json` join the list only with an approved change of that test. Until
+-then the data jobs exist as Source and cannot be published.
++## MWAA delivery while B-01 is open
++
++**HOLD.** The existing v1 call in [mwaa_delivery_policy.py](../data/dags/mwaa_delivery_policy.py) keeps
++the three dbt Python files, three writers, 11 publication rules and frozen tests. The
++[v2 selector](../data/dags/mwaa_delivery_policy_v2.py) takes one explicit schema and one complete input.
++It refuses mixed inputs and never converts a v2 document to v1. The [PROD Root](../infra/services/prod/ca-central-1/data-warehouse/README.md),
++stack and [module](../infra/modules/mwaa_environment/README.md) keep v2 null. Review documents cannot select a
++runtime or create an environment. The artifact inventory keeps the release hashes unset.
++
++One v2 review covers nine exact keys with current S3 VersionIds and SHA-256 values. Each generation gets
++its own prefix. Only the first seven objects are under `releases/<generation>/dags/`.
++
++| Writer or supplier | Reviewed objects |
++| --- | --- |
++| Code | `warehouse_dbt.py`, `warehouse_dbt_discovery.py`, `warehouse_dbt_deployment.py`, `data_jobs.py`, `data_operations.py` |
++| Package | `warehouse-dbt.package.json` with the blocked dbt deployment and current E071/E072 binding |
++| JobConfig | `data_jobs.json` generated in quality, migration, Spark order from the data owner's independently pinned rows |
++| Trust | `trust/<generation>/startup.sh` from the [separate renderer](../data/dags/render_mwaa_startup_v2.py) |
++| Independent supply | `supply/<generation>/requirements.txt` outside all four write sets |
++
++The review channel must independently authenticate the data owner, Trust, package pin, release and
++bucket-owner observation. Bind the audit and execution identities, exact SQL including statement boundaries,
++Glue ruleset, targets and versioned Spark handoff before accepting the job bytes. Keep SQL, role values,
++job files and receipts out of Git. A locally computed checksum cannot confer this authority. Startup clears
++the old variables first and exports only the independent job digest and private dbt pin settings.
++No file and no digest means idle discovery. A partial delivery fails. Even a matching job file cannot
++register a DAG during HOLD. The explicit client argument of the operation helper remains an offline test
++seam. The legacy Spark helper's `--manifest` argument cannot replace the staged `--contract` and
++`--reviewed-sha256` handoff. Keep submission disabled pending a reviewed execution adapter.
++
++The 14 publish denies constrain principals, actions and keys. The proposed read policy lists only the
++generation's DAG directory. It allows current-object reads for the seven sealed DAG keys and binds each
++versioned read to its reviewed VersionId, including startup and requirements. The owner must retain the TLS deny,
++confirm supply isolation and seal the generation against further changes **before** synchronization.
++Key permissions alone cannot approve Python bytes. A signed review must bind the exact managed build,
++Airflow, Python, provider inventory, constraints, Lock, requirements and a separate B-01 receipt.
++The offline comparison of opaque bytes cannot establish patch coverage, dependency completeness or
++signer identity. B-01, an independent review, decision 21h and separate execution authority remain open.
++
++MWAA synchronization can expose a partial release. A future authorized cutover must stop existing DAGs,
++drain old work, exclude outstanding writes and read back the scheduler and every independently enumerated
++worker. All nine objects, dependency versions, DAGs and digests must agree. Keep schedules absent, DAGs
++paused and blocked, retries at zero, concurrency at one and active and queued runs at zero. Missing,
++expired or inconsistent evidence keeps the fleet stopped. A rollback requires a fresh review of the
++entire generation, including current security eligibility. Never restore individual objects.
+ 
+ ## Who changes what
+ 
+diff --git a/infra/modules/mwaa_environment/README.md b/infra/modules/mwaa_environment/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c6298d67997cae52cc72d7cae2d1c84d3a74dc78
+--- /dev/null
++++ b/infra/modules/mwaa_environment/README.md
+@@ -0,0 +1,21 @@
++# MWAA environment · delivery inputs
++
++The caller provides `scope` and the AWS provider. The module owns no provider configuration.
++
++| Setting | Source | Effect |
++| --- | --- | --- |
++| `configuration` | **Module Default** `null` | Existing synthetic fixture route only. |
++| `prepared_configuration` | **Module Default** `null` | Must remain null. An offline review cannot provision an environment. |
++| `delivery` | **Module Default** `null` | Existing v1 delivery. The `delivery_binding` output stays blocked and `mwaa_reference_candidate` is absent by default. |
++| `delivery_v2` | **Module Default** `null` | The gate rejects every non-null value. No resource or IAM attachment consumes this input. |
++| `delivery_v2_review_status` | **Module Fixed** | `HOLD` for PROD, null elsewhere. |
++
++The v2 review requires the same PROD scope, generation, Airflow, Python, managed build, environment,
++constraints, provider inventory, Lock, requirements and B-01 receipt across the release and plan.
++The module reconstructs the nine destinations, four writer policies, restricted reads and 14 publication
++denies. The independent owner observation must include the additional TLS deny, required protections,
++current versions and digests, and cover the whole review lifetime. A document digest alone cannot
++establish the signer's authority, the absence of other permissions or an AWS patch.
++
++The [PROD Root](../../services/prod/ca-central-1/data-warehouse/README.md) has a separate input.
++Keep real release documents outside Git. The module fixture represents only the closed boundary.
+diff --git a/infra/modules/mwaa_environment/delivery-v2.tf b/infra/modules/mwaa_environment/delivery-v2.tf
+new file mode 100644
+index 0000000000000000000000000000000000000000..01ebbed6dccfa9fb27da7646a78292278524479a
+--- /dev/null
++++ b/infra/modules/mwaa_environment/delivery-v2.tf
+@@ -0,0 +1,223 @@
++# Review only. No resource, provider, execution role or v1 local consumes this input.
++variable "delivery_v2" {
++  description = "External review pin and the exact v2 documents. Unavailable while B-01 is open."
++  type = object({
++    release_sha256 = string
++    release_json   = string
++    plan_json      = string
++    owner_json     = string
++    generation     = number
++    runtime = object({
++      environment_name    = string
++      build               = string
++      airflow             = string
++      python              = string
++      constraints_sha256  = string
++      providers_sha256    = string
++      requirements_sha256 = string
++      lock_sha256         = string
++      b01_receipt_sha256  = string
++    })
++  })
++  default = null
++
++  validation {
++    condition     = var.delivery_v2 == null
++    error_message = "B-01 HOLD. No MWAA v2 delivery is enabled."
++  }
++  validation {
++    condition = var.delivery_v2 == null ? true : (
++      local.v2_subject_valid && local.v2_objects_valid && local.v2_policies_valid && local.v2_observation_valid
++    )
++    error_message = "Require the same scoped runtime, release, nine objects, separated writers, exact policies and current owner observation."
++  }
++}
++
++locals {
++  v2_subject = try(jsondecode(var.delivery_v2.release_json), null)
++  v2_plan    = try(jsondecode(var.delivery_v2.plan_json), null)
++  v2_owner   = try(jsondecode(var.delivery_v2.owner_json), null)
++  v2_gen     = try(coalesce(tostring(var.delivery_v2.generation), ""), "")
++  v2_bucket  = try(coalesce(tostring(local.v2_plan.bucket_arn), ""), "")
++  v2_prefix  = "releases/${local.v2_gen}/dags"
++  v2_files   = ["warehouse_dbt.py", "warehouse_dbt_discovery.py", "warehouse_dbt_deployment.py", "data_jobs.py", "data_operations.py"]
++  v2_writers = ["Code", "Package", "JobConfig", "Trust"]
++  v2_roles   = { for role in local.v2_writers : role => try(coalesce(tostring(local.v2_plan.writer_roles[role]), ""), "") }
++  v2_keys = {
++    Code      = [for name in local.v2_files : "${local.v2_prefix}/${name}"]
++    Package   = ["${local.v2_prefix}/warehouse-dbt.package.json"]
++    JobConfig = ["${local.v2_prefix}/data_jobs.json"]
++    Trust     = ["trust/${local.v2_gen}/startup.sh"]
++    Supply    = ["supply/${local.v2_gen}/requirements.txt"]
++  }
++  v2_destinations = { for k, paths in local.v2_keys : k => [for key in paths : "${local.v2_bucket}/${key}"] }
++  v2_all_keys     = flatten(values(local.v2_keys))
++  v2_objects      = try(local.v2_plan.reviewed_objects, null)
++  v2_actors       = try(concat(values(local.v2_roles), [local.v2_plan.execution_role_arn, local.v2_plan.audit_role_arn]), [])
++
++  v2_subject_valid = try(
++    var.scope.environment == "prod" && var.scope.region == "ca-central-1" && var.scope.partition == "aws" &&
++    var.configuration == null && var.prepared_configuration == null && var.delivery == null &&
++    var.delivery_v2.generation > 0 && var.delivery_v2.generation <= 9007199254740991 &&
++    floor(var.delivery_v2.generation) == var.delivery_v2.generation &&
++    var.delivery_v2.release_sha256 == sha256(var.delivery_v2.release_json) &&
++    length(var.delivery_v2.release_json) <= 8192 && length(var.delivery_v2.plan_json) <= 32768 &&
++    length(var.delivery_v2.owner_json) <= 65536 &&
++    local.v2_subject.schema == "mwaa-release-review-v2" && local.v2_plan.schema == "warehouse-dbt-publication-plan-v2" &&
++    toset(keys(local.v2_subject)) == toset(["schema", "scope", "generation", "runtime", "plan_sha256", "owner_sha256", "expires_at"]) &&
++    toset(keys(local.v2_plan)) == toset([
++      "schema", "scope", "generation", "runtime", "status", "bucket_arn", "bucket_owner_account_id", "writer_roles",
++      "execution_role_arn", "audit_role_arn", "code_sha256", "job_config_sha256", "reviewed_objects", "runtime_directory",
++      "dag_s3_path", "package_s3_key", "job_config_s3_key", "startup_script_s3_path", "startup_script_s3_object_version",
++      "requirements_s3_path", "requirements_s3_object_version", "trust_sha256", "authority_sha256", "expires_at",
++      "destinations", "bucket_policy", "writer_identity_policies", "execution_read_policy"
++    ]) &&
++    local.v2_subject.plan_sha256 == sha256(var.delivery_v2.plan_json) &&
++    local.v2_subject.owner_sha256 == sha256(var.delivery_v2.owner_json) &&
++    local.v2_subject.expires_at == local.v2_plan.expires_at && timecmp(plantimestamp(), local.v2_subject.expires_at) < 0 &&
++    local.v2_plan.status == "HOLD" && local.v2_plan.runtime_directory == "/usr/local/airflow/dags" &&
++    alltrue([for doc in [local.v2_subject, local.v2_plan] :
++      jsonencode(doc.scope) == jsonencode(var.scope) && doc.generation == var.delivery_v2.generation &&
++      jsonencode(doc.runtime) == jsonencode(var.delivery_v2.runtime)
++    ]) &&
++    can(regex("^[A-Za-z][A-Za-z0-9_-]{0,79}$", var.delivery_v2.runtime.environment_name)) &&
++    can(regex("^[A-Za-z0-9][A-Za-z0-9._:+/-]{0,191}$", var.delivery_v2.runtime.build)) &&
++    can(regex("^[0-9]+[.][0-9]+[.][0-9]+$", var.delivery_v2.runtime.airflow)) &&
++    can(regex("^[0-9]+[.][0-9]+([.][0-9]+)?$", var.delivery_v2.runtime.python)) &&
++    alltrue([for h in [
++      var.delivery_v2.runtime.constraints_sha256, var.delivery_v2.runtime.lock_sha256,
++      var.delivery_v2.runtime.requirements_sha256, var.delivery_v2.runtime.providers_sha256,
++      var.delivery_v2.runtime.b01_receipt_sha256, local.v2_plan.authority_sha256, local.v2_plan.trust_sha256
++    ] : can(regex("^[0-9a-f]{64}$", h))]), false
++  )
++
++  v2_objects_valid = try(
++    can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", local.v2_bucket)) &&
++    can(regex("^[0-9]{12}$", local.v2_plan.bucket_owner_account_id)) &&
++    local.v2_plan.dag_s3_path == local.v2_prefix &&
++    local.v2_plan.package_s3_key == local.v2_keys.Package[0] &&
++    local.v2_plan.job_config_s3_key == local.v2_keys.JobConfig[0] &&
++    local.v2_plan.startup_script_s3_path == local.v2_keys.Trust[0] &&
++    local.v2_plan.startup_script_s3_object_version == local.v2_objects[local.v2_keys.Trust[0]].version_id &&
++    local.v2_plan.requirements_s3_path == local.v2_keys.Supply[0] &&
++    local.v2_plan.requirements_s3_object_version == local.v2_objects[local.v2_keys.Supply[0]].version_id &&
++    jsonencode(local.v2_plan.destinations) == jsonencode(local.v2_destinations) &&
++    toset(keys(local.v2_plan.writer_roles)) == toset(local.v2_writers) &&
++    length(distinct([for arn in local.v2_actors : lower(basename(arn))])) == 6 &&
++    alltrue([for arn in local.v2_actors : can(regex("^arn:aws:iam::${var.scope.account_id}:role/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$", arn))]) &&
++    toset(keys(local.v2_plan.code_sha256)) == toset(local.v2_files) &&
++    toset(keys(local.v2_objects)) == toset(local.v2_all_keys) &&
++    alltrue([for obj in values(local.v2_objects) :
++      toset(keys(obj)) == toset(["sha256", "version_id"]) &&
++      can(regex("^[0-9a-f]{64}$", obj.sha256)) && can(regex("^[A-Za-z0-9._~+/=-]+$", obj.version_id)) &&
++      length(obj.version_id) <= 1024 && obj.version_id != "null"
++    ]) &&
++    alltrue([for name in local.v2_files : local.v2_objects["${local.v2_prefix}/${name}"].sha256 == local.v2_plan.code_sha256[name]]) &&
++    local.v2_objects[local.v2_keys.JobConfig[0]].sha256 == local.v2_plan.job_config_sha256 &&
++    local.v2_objects[local.v2_keys.Supply[0]].sha256 == var.delivery_v2.runtime.requirements_sha256, false
++  )
++
++  # Compare statement bodies and order, including NotAction, NotResource and both principal tests.
++  v2_deny = { Effect = "Deny", Principal = "*" }
++  v2_statements = concat([
++    merge(local.v2_deny, {
++      Sid       = "RejectUnassignedDagPublisher"
++      Action    = "s3:PutObject"
++      Resource  = "${local.v2_bucket}/${local.v2_prefix}/*"
++      Condition = { ArnNotEquals = { "aws:PrincipalArn" = [for k in ["Code", "Package", "JobConfig"] : local.v2_roles[k]] } }
++    }),
++    merge(local.v2_deny, {
++      Sid      = "RejectRemovalAndReplication"
++      Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:ReplicateObject", "s3:ReplicateDelete"]
++      Resource = ["${local.v2_bucket}/${local.v2_prefix}/*", local.v2_destinations.Trust[0], local.v2_destinations.Supply[0]]
++    })
++    ], flatten([for k in local.v2_writers : [
++      merge(local.v2_deny, {
++        Sid         = "Reject${k}WritesOutsideExactObjects"
++        Action      = "s3:*"
++        NotResource = local.v2_destinations[k]
++        Condition   = { ArnEquals = { "aws:PrincipalArn" = local.v2_roles[k] } }
++      }),
++      merge(local.v2_deny, {
++        Sid       = "RejectOther${k}Publishers"
++        Action    = "s3:PutObject"
++        Resource  = local.v2_destinations[k]
++        Condition = { ArnNotEquals = { "aws:PrincipalArn" = local.v2_roles[k] } }
++      }),
++      merge(local.v2_deny, {
++        Sid       = "${k}PutOnly"
++        NotAction = "s3:PutObject"
++        Resource  = local.v2_destinations[k]
++        Condition = { ArnEquals = { "aws:PrincipalArn" = local.v2_roles[k] } }
++      })
++  ]]))
++  v2_tls = merge(local.v2_deny, {
++    Sid       = "DenyInsecureTransport"
++    Action    = "s3:*"
++    Resource  = [local.v2_bucket, "${local.v2_bucket}/*"]
++    Condition = { Bool = { "aws:SecureTransport" = "false" } }
++  })
++  v2_read = {
++    Version = "2012-10-17"
++    Statement = concat([
++      { Sid = "DeliveryBucketLocation", Effect = "Allow", Action = "s3:GetBucketLocation", Resource = local.v2_bucket },
++      {
++        Sid       = "ListSyncedDags"
++        Effect    = "Allow"
++        Action    = "s3:ListBucket"
++        Resource  = local.v2_bucket
++        Condition = { StringLike = { "s3:prefix" = "${local.v2_prefix}/*" } }
++      },
++      {
++        Sid      = "ReadSealedDags"
++        Effect   = "Allow"
++        Action   = "s3:GetObject"
++        Resource = flatten([for k in ["Code", "Package", "JobConfig"] : local.v2_destinations[k]])
++      }
++      ], [for key in sort(local.v2_all_keys) : {
++        Effect    = "Allow"
++        Action    = "s3:GetObjectVersion"
++        Resource  = "${local.v2_bucket}/${key}"
++        Condition = { StringEquals = { "s3:VersionId" = try(local.v2_objects[key].version_id, null) } }
++    }])
++  }
++  v2_policies_valid = try(
++    length(local.v2_plan.bucket_policy.Statement) == 14 &&
++    length(jsonencode(local.v2_read)) <= 10240 &&
++    alltrue([for doc in values(local.v2_plan.writer_identity_policies) : length(jsonencode(doc)) <= 10240]) &&
++    jsonencode(local.v2_plan.bucket_policy) == jsonencode({ Version = "2012-10-17", Statement = local.v2_statements }) &&
++    jsonencode(local.v2_plan.execution_read_policy) == jsonencode(local.v2_read) &&
++    jsonencode(local.v2_plan.writer_identity_policies) == jsonencode({
++      for k in local.v2_writers : local.v2_roles[k] => {
++        Version = "2012-10-17"
++        Statement = [
++          { Effect = "Allow", Action = "s3:PutObject", Resource = local.v2_destinations[k] },
++          { Effect = "Deny", Action = "s3:*", NotResource = local.v2_destinations[k] },
++          { Effect = "Deny", NotAction = "s3:PutObject", Resource = "*" }
++        ]
++      }
++    }), false
++  )
++  v2_observation_valid = try(
++    local.v2_owner.schema == "mwaa-owner-observation-v2" && local.v2_owner.sealed == true &&
++    toset(keys(local.v2_owner)) == toset([
++      "schema", "generation", "owner_account_id", "plan_sha256", "objects", "protections", "applied_policy",
++      "writer_policies", "read_policy", "checked_at", "valid_until", "sealed"
++    ]) &&
++    local.v2_owner.owner_account_id == local.v2_plan.bucket_owner_account_id &&
++    local.v2_owner.generation == var.delivery_v2.generation && local.v2_owner.plan_sha256 == local.v2_subject.plan_sha256 &&
++    timecmp(local.v2_owner.checked_at, plantimestamp()) <= 0 &&
++    timecmp(local.v2_subject.expires_at, local.v2_owner.valid_until) <= 0 &&
++    jsonencode(local.v2_owner.objects) == jsonencode(local.v2_objects) &&
++    jsonencode(local.v2_owner.protections) == jsonencode(local.delivery_protections) &&
++    jsonencode(local.v2_owner.writer_policies) == jsonencode(local.v2_plan.writer_identity_policies) &&
++    jsonencode(local.v2_owner.read_policy) == jsonencode(local.v2_read) &&
++    length(jsonencode(local.v2_owner.applied_policy)) <= 20480 &&
++    jsonencode(local.v2_owner.applied_policy) == jsonencode({ Version = "2012-10-17", Statement = concat(local.v2_statements, [local.v2_tls]) }), false
++  )
++}
++
++output "delivery_v2_review_status" {
++  description = "Even matching review documents confer no release or execution authority."
++  value       = var.scope.environment == "prod" ? "HOLD" : null
++}
+diff --git a/infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl b/infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd1cd3f16b7e6464fe45a1745b696d3725c5f2df
+--- /dev/null
++++ b/infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl
+@@ -0,0 +1,39 @@
++# Synthetic negative inputs only. The actual null gate stays in place for these plans.
++mock_provider "aws" {}
++
++variables {
++  scope = { project = "fixture", environment = "prod", partition = "aws", account_id = "000000000000", region = "ca-central-1" }
++}
++
++run "module_is_closed_by_default" {
++  command = plan
++  assert {
++    condition     = output.delivery_v2_review_status == "HOLD" && length(aws_mwaa_environment.this) == 0 && length(aws_iam_role_policy.delivery_writer) == 0 && length(aws_iam_role_policy.delivery_execution) == 0
++    error_message = "No input must leave the environment, publication and permissions closed."
++  }
++}
++
++run "module_refuses_legacy_plan_in_review" {
++  command = plan
++  variables {
++    delivery_v2 = {
++      release_sha256 = sha256("{}")
++      release_json   = "{}"
++      plan_json      = jsonencode({ schema = "warehouse-dbt-publication-plan-v1" })
++      owner_json     = "{}"
++      generation     = 7
++      runtime = {
++        environment_name    = "fixture"
++        build               = "fixture-only"
++        airflow             = "3.3.1"
++        python              = "3.12"
++        constraints_sha256  = sha256("constraints fixture")
++        providers_sha256    = sha256("providers fixture")
++        requirements_sha256 = sha256("requirements fixture")
++        lock_sha256         = sha256("lock fixture")
++        b01_receipt_sha256  = sha256("no external receipt")
++      }
++    }
++  }
++  expect_failures = [var.delivery_v2]
++}
+diff --git a/infra/services/prod/ca-central-1/data-warehouse/README.md b/infra/services/prod/ca-central-1/data-warehouse/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9dcec9387a9bbbca817c72acdfa3a86c974b0e27
+--- /dev/null
++++ b/infra/services/prod/ca-central-1/data-warehouse/README.md
+@@ -0,0 +1,16 @@
++# PROD data warehouse · MWAA delivery
++
++The Root selects PROD in `aws`, `ca-central-1`. The account and project come from `scope`.
++The account shape check cannot attest an account. Keep environment-specific inputs outside Git.
++
++| Input or output | Effective value and source |
++| --- | --- |
++| `operator_inputs.mwaa_delivery` | **Root Override** for the existing v1 channel only. Absent by default. Its typed manifest, three files, policy and independent receipt remain separate. |
++| `mwaa_delivery_v2` | **Root Override** defaults to `null` and must stay null. An external review would bind one generation and runtime to exact release, plan and bucket-owner documents. No such release is supplied. |
++| `composition.delivery_v2` | **Module Default** is null. The stack has its own closed gate. The Root excludes v1 delivery, version, environment class, MWAA design and legacy configuration from the review input. |
++| `candidate_mwaa_delivery` | Existing v1 output. With no delivery it reports `INPUT_REQUIRED` and activation stays `BLOCKED`. |
++| `mwaa_v2_review_status` | **Module Fixed** at `HOLD`. It grants no provisioning, publication or execution rights. |
++
++See [the child module](../../../../modules/mwaa_environment/README.md) for the fixed checks and
++[the handoff](../../../../../docs/data-services.md#mwaa-delivery-while-b-01-is-open) for the review and stop conditions.
++The synthetic mock inputs in `tests/mwaa_delivery_v2.tftest.hcl` represent no approved runtime or real receipt.
+diff --git a/infra/services/prod/ca-central-1/data-warehouse/main.tf.json b/infra/services/prod/ca-central-1/data-warehouse/main.tf.json
+index 0241a4c21873feefa1c730e1dd06f8d791f28172..e930f36e71a325af0dec5f4c482ae161ad775bab 100644
+--- a/infra/services/prod/ca-central-1/data-warehouse/main.tf.json
++++ b/infra/services/prod/ca-central-1/data-warehouse/main.tf.json
+@@ -42,6 +42,7 @@
+       "scope": "${module.context.scope}",
+       "configuration": "${var.configuration}",
+       "delivery": "${try(var.operator_inputs.mwaa_delivery, null)}",
++      "delivery_v2": "${local.mwaa_review_v2_valid ? var.mwaa_delivery_v2 : null}",
+       "prepared_configuration": "${local.warehouse_prepared}",
+       "depends_on": [
+         "aws_vpc_security_group_egress_rule.warehouse_processing_s3",
+diff --git a/infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf b/infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf
+new file mode 100644
+index 0000000000000000000000000000000000000000..078788ed963640ff66eb059023635db605b88410
+--- /dev/null
++++ b/infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf
+@@ -0,0 +1,62 @@
++# A separate review input. It never supplies an environment, delivery policy or IAM binding.
++variable "mwaa_delivery_v2" {
++  description = "Offline only. Exact release pin from the review channel and its signed subject, plan and owner observation."
++  type = object({
++    release_sha256 = string
++    release_json   = string
++    plan_json      = string
++    owner_json     = string
++    generation     = number
++    runtime = object({
++      environment_name    = string
++      build               = string
++      airflow             = string
++      python              = string
++      constraints_sha256  = string
++      providers_sha256    = string
++      requirements_sha256 = string
++      lock_sha256         = string
++      b01_receipt_sha256  = string
++    })
++  })
++  default = null
++
++  validation {
++    condition     = var.mwaa_delivery_v2 == null
++    error_message = "B-01 HOLD. The PROD v2 review input must remain null pending independent release and delivery decisions."
++  }
++  validation {
++    condition     = var.mwaa_delivery_v2 == null ? true : local.mwaa_review_v2_valid
++    error_message = "Require one PROD generation, its reviewed runtime and all nine objects. Mixing delivery versions is forbidden."
++  }
++}
++
++locals {
++  mwaa_review_v2 = try(jsondecode(var.mwaa_delivery_v2.release_json), null)
++  mwaa_plan_v2   = try(jsondecode(var.mwaa_delivery_v2.plan_json), null)
++  mwaa_review_v2_valid = try(
++    var.scope.environment == "prod" && var.scope.region == "ca-central-1" && var.scope.partition == "aws" &&
++    try(var.operator_inputs.mwaa_delivery, null) == null && try(var.operator_inputs.mwaa_version, null) == null &&
++    try(var.operator_inputs.mwaa_environment_class, null) == null && try(var.warehouse_processing_design.mwaa, null) == null &&
++    var.configuration == null &&
++    sha256(var.mwaa_delivery_v2.release_json) == var.mwaa_delivery_v2.release_sha256 &&
++    local.mwaa_review_v2.schema == "mwaa-release-review-v2" &&
++    local.mwaa_review_v2.plan_sha256 == sha256(var.mwaa_delivery_v2.plan_json) &&
++    local.mwaa_review_v2.owner_sha256 == sha256(var.mwaa_delivery_v2.owner_json) &&
++    local.mwaa_plan_v2.schema == "warehouse-dbt-publication-plan-v2" && local.mwaa_plan_v2.status == "HOLD" &&
++    alltrue([for doc in [local.mwaa_review_v2, local.mwaa_plan_v2] :
++      jsonencode(doc.scope) == jsonencode(var.scope) && doc.generation == var.mwaa_delivery_v2.generation &&
++      jsonencode(doc.runtime) == jsonencode(var.mwaa_delivery_v2.runtime)
++    ]) &&
++    length(local.mwaa_plan_v2.reviewed_objects) == 9 && length(local.mwaa_plan_v2.bucket_policy.Statement) == 14 &&
++    toset(keys(local.mwaa_plan_v2.writer_roles)) == toset(["Code", "Package", "JobConfig", "Trust"]) &&
++    toset(keys(local.mwaa_plan_v2.code_sha256)) == toset([
++      "warehouse_dbt.py", "warehouse_dbt_discovery.py", "warehouse_dbt_deployment.py", "data_jobs.py", "data_operations.py"
++    ]), false
++  )
++}
++
++output "mwaa_v2_review_status" {
++  description = "No permission to schedule, deploy, write objects or provision MWAA."
++  value       = module.composition.mwaa_v2_review_status
++}
+diff --git a/infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl b/infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl
+new file mode 100644
+index 0000000000000000000000000000000000000000..07abfab067629452877327bb567de923d0dfa3dc
+--- /dev/null
++++ b/infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl
+@@ -0,0 +1,39 @@
++# Synthetic negative inputs only. The actual null gate stays in place for these plans.
++mock_provider "aws" {}
++
++variables {
++  scope = { project = "fixture", environment = "prod", partition = "aws", account_id = "000000000000", region = "ca-central-1" }
++}
++
++run "root_is_closed_by_default" {
++  command = plan
++  assert {
++    condition     = output.mwaa_v2_review_status == "HOLD" && output.candidate_mwaa_delivery.activation == "BLOCKED" && output.candidate_mwaa_delivery.status == "INPUT_REQUIRED"
++    error_message = "No input must leave the environment, publication and permissions closed."
++  }
++}
++
++run "root_refuses_self_pinned_incomplete_review" {
++  command = plan
++  variables {
++    mwaa_delivery_v2 = {
++      release_sha256 = sha256("{}")
++      release_json   = "{}"
++      plan_json      = jsonencode({ schema = "warehouse-dbt-publication-plan-v2" })
++      owner_json     = "{}"
++      generation     = 7
++      runtime = {
++        environment_name    = "fixture"
++        build               = "fixture-only"
++        airflow             = "3.3.1"
++        python              = "3.12"
++        constraints_sha256  = sha256("constraints fixture")
++        providers_sha256    = sha256("providers fixture")
++        requirements_sha256 = sha256("requirements fixture")
++        lock_sha256         = sha256("lock fixture")
++        b01_receipt_sha256  = sha256("no external receipt")
++      }
++    }
++  }
++  expect_failures = [var.mwaa_delivery_v2]
++}
+diff --git a/infra/stacks/data-warehouse/main.tf.json b/infra/stacks/data-warehouse/main.tf.json
+index cb26786d192bb22e1f236fea1f2d1d7ba247ee9d..3f30a050f8255b26ceff4ed720e318cd27f28a03 100644
+--- a/infra/stacks/data-warehouse/main.tf.json
++++ b/infra/stacks/data-warehouse/main.tf.json
+@@ -24,6 +24,21 @@
+       "type": "object({ bucket_arn = string, bucket_owner_account_id = string, dag_s3_path = string, package_s3_key = string, startup_script_s3_path = string, startup_script_s3_object_version = string, requirements_s3_path = string, requirements_s3_object_version = string, execution_role_arn = string, publication_plan_json = string, publication_plan_sha256 = string, reviewed_objects = optional(map(object({ version_id = string, sha256 = string }))), external_owner_receipt_json = optional(string), approved_external_owner_receipt_sha256 = optional(string) })",
+       "default": null
+     },
++    "delivery_v2": {
++      "description": "Closed review channel for a single PROD generation. It never replaces delivery.",
++      "type": "object({release_sha256=string, release_json=string, plan_json=string, owner_json=string, generation=number, runtime=object({environment_name=string, build=string, airflow=string, python=string, constraints_sha256=string, providers_sha256=string, requirements_sha256=string, lock_sha256=string, b01_receipt_sha256=string})})",
++      "default": null,
++      "validation": [
++        {
++          "condition": "${var.delivery_v2 == null}",
++          "error_message": "B-01 HOLD. The warehouse stack accepts no v2 delivery."
++        },
++        {
++          "condition": "${var.delivery_v2 == null ? true : try(var.scope.environment == \"prod\" && var.scope.region == \"ca-central-1\" && var.scope.partition == \"aws\" && var.delivery == null && var.configuration == null && try(var.prepared_configuration.mwaa_environment, null) == null && sha256(var.delivery_v2.release_json) == var.delivery_v2.release_sha256 && jsondecode(var.delivery_v2.release_json).schema == \"mwaa-release-review-v2\" && jsondecode(var.delivery_v2.release_json).plan_sha256 == sha256(var.delivery_v2.plan_json) && jsondecode(var.delivery_v2.release_json).owner_sha256 == sha256(var.delivery_v2.owner_json) && jsondecode(var.delivery_v2.plan_json).schema == \"warehouse-dbt-publication-plan-v2\" && alltrue([for doc in [jsondecode(var.delivery_v2.release_json), jsondecode(var.delivery_v2.plan_json)] : jsonencode(doc.scope) == jsonencode(var.scope) && doc.generation == var.delivery_v2.generation && jsonencode(doc.runtime) == jsonencode(var.delivery_v2.runtime)]), false)}",
++          "error_message": "Delivery v2 must preserve the reviewed scope, generation, runtime and documents without v1 inputs."
++        }
++      ]
++    },
+     "prepared_configuration": {
+       "type": "object({glue_catalog=optional(object({database_name=string,location_uri=string,tables=map(object({location_uri=string,columns=list(object({name=string,type=string})),partition_keys=list(object({name=string,type=string})),definition_sha256=string}))})), glue_data_quality=optional(map(object({name=string,ruleset=string,ruleset_sha256=string,table_key=string,evaluation_role_arn=string}))), emr_serverless=optional(object({name=string,approved_release_label=string,subnet_ids=list(string),security_group_ids=list(string),cpu_vcpu=number,memory_gb=number,disk_gb=number,idle_timeout_minutes=number,execution_role_arn=string,log_key_arn=optional(string)})), mwaa_environment=optional(object({ name = string, approved_airflow_version = string, environment_class = string, execution_role_arn = string, kms_key_arn = string, source_bucket_arn = string, dag_path = string, requirements_path = string, requirements_object_version = string, startup_script = optional(object({ path = string, object_version = string })), subnet_ids = list(string), security_group_ids = list(string) }))})",
+       "default": null,
+@@ -76,6 +91,7 @@
+       "scope": "${var.scope}",
+       "configuration": "${try(var.configuration.mwaa_environment, null)}",
+       "delivery": "${var.delivery}",
++      "delivery_v2": "${var.delivery_v2}",
+       "prepared_configuration": "${var.prepared_configuration == null ? null : var.prepared_configuration.mwaa_environment}"
+     },
+     "glue_data_quality": {
+@@ -105,6 +121,9 @@
+     "mwaa_delivery": {
+       "value": "${module.mwaa_environment.delivery_binding}"
+     },
++    "mwaa_v2_review_status": {
++      "value": "${module.mwaa_environment.delivery_v2_review_status}"
++    },
+     "warehouse_processing_resources_candidate": {
+       "value": {
+         "catalog": "${module.glue_catalog.catalog_reference_candidate}",
+diff --git a/ops/lambdas/artifacts.json b/ops/lambdas/artifacts.json
+index 30cb2fd248370d9c28bb7d7f47555ad349895ff5..8cf283c5da1c1c96e096a6974e85bd897af39371 100644
+--- a/ops/lambdas/artifacts.json
++++ b/ops/lambdas/artifacts.json
+@@ -75,6 +75,8 @@
+     "connect-plugin": {"format": "zip", "contract": "infra/services/prod/ca-central-1/data-streaming/streaming-boundary.tf", "sha256": null, "waits_for": "B-06"},
+     "workflow-requirements": {"format": "requirements", "contract": "infra/modules/mwaa_environment/main.tf.json", "sha256": null, "waits_for": "B-01"},
+     "workflow-files": {"format": "dag", "contract": "data/dags/mwaa_delivery_policy.py", "sha256": null, "waits_for": "publication plan of the delivery"},
++    "workflow-release-v2": {"format": "dag", "contract": "data/dags/mwaa_delivery_policy_v2.py", "sha256": null, "waits_for": "B-01 and 21h. One prod generation, nine versioned objects, independent JobConfig authority, sealed owner readback and reviewed runtime Lock."},
++    "workflow-startup-v2": {"format": "startup", "contract": "data/dags/render_mwaa_startup_v2.py", "sha256": null, "waits_for": "B-01 and 21h. Separate Trust pin matching the same prod generation, job bytes, dbt package, requirements and runtime."},
+     "spark-scripts": {"format": "py", "contract": "data/dags/data_operations.py", "sha256": null, "waits_for": "publication plan of the delivery"},
+     "images": {"format": "oci", "contract": "kubernetes/image-generations.json", "sha256": null, "waits_for": "B-03 and B-07"}
+   }
+diff --git a/tests/prod-source-tests.json b/tests/prod-source-tests.json
+index 90bad818c73b095ab31dc1982450c84c2a83b000..39ef0c39501488312bb8a18d0cd1b1852820f073 100644
+--- a/tests/prod-source-tests.json
++++ b/tests/prod-source-tests.json
+@@ -446,6 +446,26 @@
+         "SparkTests.test_success_and_cleanup"
+       ]
+     },
++    "data/dags/test_mwaa_delivery_v2.py": {
++      "sha256": "010a72cb69c2817ae811ad55fcc75973e294af557c941e7feb516d7871f9ebdb",
++      "tests": [
++        "Delivery.test_01_dbt_alone_is_not_v2",
++        "Delivery.test_02_complete_review_is_inert",
++        "Delivery.test_03_nine_objects_exactly_once",
++        "Delivery.test_04_object_cannot_issue_its_own_pin",
++        "Delivery.test_05_principals_keys_and_effects",
++        "Delivery.test_06_no_mixed_expired_or_unavailable_generation",
++        "Delivery.test_07_absence_is_not_delivery",
++        "Delivery.test_08_all_or_nothing_exact_authority",
++        "Delivery.test_09_import_errors_and_missing_or_substituted_dependencies",
++        "Delivery.test_10_all_workers_and_scheduler_must_agree",
++        "Delivery.test_11_rollback_always_needs_fresh_review",
++        "Delivery.test_12_reject_live_or_scheduled_jobs_and_existing_state",
++        "Delivery.test_13_do_not_convert_or_infer_schema",
++        "Delivery.test_14_reject_valid_looking_runtime_drift",
++        "Delivery.test_15_independent_original_and_review_calls"
++      ]
++    },
+     "data/dags/test_warehouse_dbt_prod.py": {
+       "sha256": "41492ccdfd4bc11e60b0deb75ea02e781d5a77a37e136393d8de2d60722361d4",
+       "tests": [
+@@ -1091,6 +1111,13 @@
+         "an_unconfirmed_receipt_stops_the_plan"
+       ]
+     },
++    "infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl": {
++      "sha256": "09748ff383eb8dc8b990959eaea3666cfb484984b585ecd989af9236a513ad50",
++      "tests": [
++        "module_is_closed_by_default",
++        "module_refuses_legacy_plan_in_review"
++      ]
++    },
+     "infra/modules/network_firewall_deployment/tests/network_firewall_deployment_mock.tftest.hcl": {
+       "second_scope": true,
+       "sha256": "70ff26371936da268f46c9ec69b414d11ae79525cce99d02ca6318a6ccacafcd",
+@@ -2043,6 +2070,13 @@
+         "the_group_of_the_nodes_is_refused"
+       ]
+     },
++    "infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl": {
++      "sha256": "820a67a23a74917e77b56a16a6de3c594eb15ae4c41c11922bac1e73925901d0",
++      "tests": [
++        "root_is_closed_by_default",
++        "root_refuses_self_pinned_incomplete_review"
++      ]
++    },
+     "infra/services/prod/ca-central-1/data-warehouse/tests/preimpl_ai_search_wiring.tftest.hcl": {
+       "sha256": "65fde3016da35e87cf41ef0513b280259206c79b7750d36df859564ef1013259",
+       "tests": [

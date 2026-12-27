@@ -1,0 +1,87 @@
+{
+  "airflow_advisories": 266,
+  "airflow_package_rows": 320,
+  "airflow_severity": {
+    "Moderate": 88,
+    "Low": 112,
+    "Important": 21,
+    "Critical": 1,
+    "Medium": 5,
+    "High": 3,
+    "Not rated": 36
+  },
+  "airflow_last_date": "2026-12-14",
+  "matched": {
+    "上流331": {
+      "packages": 699,
+      "airflow_cve": 58,
+      "severity": {
+        "Moderate": 27,
+        "Low": 23,
+        "Important": 7,
+        "Critical": 1
+      },
+      "record_critical_high": {
+        "HIGH": 21,
+        "CRITICAL": 11
+      },
+      "KEV": [],
+      "urllib3_cve": 3
+    },
+    "公開BOM331": {
+      "packages": 217,
+      "airflow_cve": 42,
+      "severity": {
+        "Moderate": 16,
+        "Low": 19,
+        "Important": 6,
+        "Critical": 1
+      },
+      "record_critical_high": {
+        "HIGH": 17,
+        "CRITICAL": 7
+      },
+      "KEV": [],
+      "urllib3_cve": 3
+    },
+    "上流341": {
+      "packages": 712,
+      "airflow_cve": 0,
+      "severity": {},
+      "record_critical_high": {},
+      "KEV": [],
+      "urllib3_cve": 0
+    },
+    "公開BOM341": {
+      "packages": 223,
+      "airflow_cve": 0,
+      "severity": {},
+      "record_critical_high": {},
+      "KEV": [],
+      "urllib3_cve": 0
+    }
+  },
+  "kev": {
+    "catalogVersion": "2026.12.23",
+    "dateReleased": "2026-12-23T17:48:01.4745Z",
+    "count": 1867,
+    "publisher_sha256": "a3f9e35384b410faf0a31248ec922163be10495022af76ba2086c2890a20ca4b",
+    "git_blob": "99e8752aa439fd63194b337641fd2dfa27876404",
+    "api_blob": "99e8752aa439fd63194b337641fd2dfa27876404",
+    "same_as_develop": true,
+    "Airflow_overlap": [
+      "CVE-2020-11978",
+      "CVE-2020-13927"
+    ]
+  },
+  "cve_records": 66,
+  "osv_by_cve": 66,
+  "individual_release_ids": 61,
+  "priority_331": 34,
+  "registries": 89,
+  "published_files": 405,
+  "less_than_14d": 0,
+  "yanked": 0,
+  "guide_providers": 9,
+  "distinct_package_names": 742
+}
