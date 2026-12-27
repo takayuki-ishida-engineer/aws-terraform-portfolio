@@ -6,6 +6,8 @@ variable "delivery_v2" {
     release_json   = string
     plan_json      = string
     owner_json     = string
+    seal_json      = string
+    seal_sha256    = string
     generation     = number
     runtime = object({
       environment_name    = string
@@ -27,7 +29,7 @@ variable "delivery_v2" {
   }
   validation {
     condition = var.delivery_v2 == null ? true : (
-      local.v2_subject_valid && local.v2_objects_valid && local.v2_policies_valid && local.v2_observation_valid
+      local.v2_subject_valid && local.v2_objects_valid && local.v2_policies_valid && local.v2_observation_valid && local.v2_seal_valid
     )
     error_message = "Require the same scoped runtime, release, nine objects, separated writers, exact policies and current owner observation."
   }
@@ -37,6 +39,7 @@ locals {
   v2_subject = try(jsondecode(var.delivery_v2.release_json), null)
   v2_plan    = try(jsondecode(var.delivery_v2.plan_json), null)
   v2_owner   = try(jsondecode(var.delivery_v2.owner_json), null)
+  v2_seal    = try(jsondecode(var.delivery_v2.seal_json), null)
   v2_gen     = try(coalesce(tostring(var.delivery_v2.generation), ""), "")
   v2_bucket  = try(coalesce(tostring(local.v2_plan.bucket_arn), ""), "")
   v2_prefix  = "releases/${local.v2_gen}/dags"
@@ -62,18 +65,21 @@ locals {
     floor(var.delivery_v2.generation) == var.delivery_v2.generation &&
     var.delivery_v2.release_sha256 == sha256(var.delivery_v2.release_json) &&
     length(var.delivery_v2.release_json) <= 8192 && length(var.delivery_v2.plan_json) <= 32768 &&
-    length(var.delivery_v2.owner_json) <= 65536 &&
+    length(var.delivery_v2.owner_json) <= 65536 && length(var.delivery_v2.seal_json) <= 65536 &&
     local.v2_subject.schema == "mwaa-release-review-v2" && local.v2_plan.schema == "warehouse-dbt-publication-plan-v2" &&
-    toset(keys(local.v2_subject)) == toset(["schema", "scope", "generation", "runtime", "plan_sha256", "owner_sha256", "expires_at"]) &&
+    toset(keys(local.v2_subject)) == toset(["schema", "scope", "generation", "runtime", "plan_sha256", "owner_sha256", "seal_sha256", "expires_at"]) &&
     toset(keys(local.v2_plan)) == toset([
       "schema", "scope", "generation", "runtime", "status", "bucket_arn", "bucket_owner_account_id", "writer_roles",
       "execution_role_arn", "audit_role_arn", "code_sha256", "job_config_sha256", "reviewed_objects", "runtime_directory",
       "dag_s3_path", "package_s3_key", "job_config_s3_key", "startup_script_s3_path", "startup_script_s3_object_version",
-      "requirements_s3_path", "requirements_s3_object_version", "trust_sha256", "authority_sha256", "expires_at",
-      "destinations", "bucket_policy", "writer_identity_policies", "execution_read_policy"
+      "requirements_s3_path", "requirements_s3_object_version", "trust_sha256", "authority_sha256", "issued_at", "expires_at",
+      "destinations", "bucket_policy", "writer_identity_policies", "execution_read_policy", "warehouse_sha256", "network_status"
     ]) &&
     local.v2_subject.plan_sha256 == sha256(var.delivery_v2.plan_json) &&
     local.v2_subject.owner_sha256 == sha256(var.delivery_v2.owner_json) &&
+    local.v2_subject.seal_sha256 == var.delivery_v2.seal_sha256 &&
+    var.delivery_v2.seal_sha256 == sha256(var.delivery_v2.seal_json) &&
+    contains(["HOLD", "AIRFLOW_CONSTRAINTS_NOT_CONFIRMED"], local.v2_plan.network_status) &&
     local.v2_subject.expires_at == local.v2_plan.expires_at && timecmp(plantimestamp(), local.v2_subject.expires_at) < 0 &&
     local.v2_plan.status == "HOLD" && local.v2_plan.runtime_directory == "/usr/local/airflow/dags" &&
     alltrue([for doc in [local.v2_subject, local.v2_plan] :
@@ -87,7 +93,8 @@ locals {
     alltrue([for h in [
       var.delivery_v2.runtime.constraints_sha256, var.delivery_v2.runtime.lock_sha256,
       var.delivery_v2.runtime.requirements_sha256, var.delivery_v2.runtime.providers_sha256,
-      var.delivery_v2.runtime.b01_receipt_sha256, local.v2_plan.authority_sha256, local.v2_plan.trust_sha256
+      var.delivery_v2.runtime.b01_receipt_sha256, local.v2_plan.authority_sha256, local.v2_plan.trust_sha256,
+      local.v2_plan.warehouse_sha256
     ] : can(regex("^[0-9a-f]{64}$", h))]), false
   )
 
@@ -157,6 +164,12 @@ locals {
     Resource  = [local.v2_bucket, "${local.v2_bucket}/*"]
     Condition = { Bool = { "aws:SecureTransport" = "false" } }
   })
+  # No mutation by any principal after publication, including previously unassigned keys.
+  v2_freeze = merge(local.v2_deny, {
+    Sid       = "FreezePublishedGeneration"
+    NotAction = ["s3:GetObject", "s3:GetObjectVersion"]
+    Resource  = [for group in ["releases", "trust", "supply"] : "${local.v2_bucket}/${group}/${local.v2_gen}/*"]
+  })
   v2_read = {
     Version = "2012-10-17"
     Statement = concat([
@@ -213,7 +226,35 @@ locals {
     jsonencode(local.v2_owner.writer_policies) == jsonencode(local.v2_plan.writer_identity_policies) &&
     jsonencode(local.v2_owner.read_policy) == jsonencode(local.v2_read) &&
     length(jsonencode(local.v2_owner.applied_policy)) <= 20480 &&
-    jsonencode(local.v2_owner.applied_policy) == jsonencode({ Version = "2012-10-17", Statement = concat(local.v2_statements, [local.v2_tls]) }), false
+    jsonencode(local.v2_owner.applied_policy) == jsonencode({ Version = "2012-10-17", Statement = concat(local.v2_statements, [local.v2_tls, local.v2_freeze]) }), false
+  )
+  v2_seal_valid = try(
+    local.v2_seal.schema == "mwaa-seal-observation-v2" &&
+    toset(keys(local.v2_seal)) == toset([
+      "schema", "scope", "generation", "audit_role_arn", "owner_sha256", "plan_sha256", "bucket_arn", "owner_account_id",
+      "objects", "current_sync", "writer_effective_puts", "mutation_deny", "active_uploads", "delete_markers",
+      "changed_keys", "frozen_at", "checked_at", "valid_until"
+    ]) &&
+    jsonencode(local.v2_seal.scope) == jsonencode(var.scope) &&
+    local.v2_seal.generation == var.delivery_v2.generation &&
+    local.v2_seal.audit_role_arn == local.v2_plan.audit_role_arn &&
+    local.v2_seal.owner_account_id == local.v2_plan.bucket_owner_account_id &&
+    local.v2_seal.bucket_arn == local.v2_bucket &&
+    local.v2_seal.plan_sha256 == local.v2_subject.plan_sha256 && local.v2_seal.owner_sha256 == local.v2_subject.owner_sha256 &&
+    timecmp(local.v2_plan.issued_at, local.v2_seal.frozen_at) <= 0 &&
+    timecmp(local.v2_seal.frozen_at, local.v2_owner.checked_at) <= 0 &&
+    timecmp(local.v2_owner.checked_at, local.v2_seal.checked_at) <= 0 &&
+    timecmp(local.v2_seal.checked_at, plantimestamp()) <= 0 &&
+    timecmp(local.v2_subject.expires_at, local.v2_seal.valid_until) <= 0 &&
+    jsonencode(local.v2_seal.objects) == jsonencode(local.v2_objects) &&
+    jsonencode(local.v2_seal.current_sync) == jsonencode({
+      for key in concat(local.v2_keys.Code, local.v2_keys.Package, local.v2_keys.JobConfig) : key => local.v2_objects[key]
+    }) &&
+    jsonencode(local.v2_seal.writer_effective_puts) == jsonencode({ for arn in values(local.v2_roles) : arn => [] }) &&
+    jsonencode(local.v2_seal.mutation_deny) == jsonencode(local.v2_freeze) &&
+    alltrue([for items in [local.v2_seal.active_uploads, local.v2_seal.delete_markers, local.v2_seal.changed_keys] :
+      jsonencode(items) == "[]"
+    ]), false
   )
 }
 

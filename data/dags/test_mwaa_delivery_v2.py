@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import asdict
+from datetime import timedelta
 import json
 from pathlib import Path
 import sys
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import data_jobs
+import data_operations
 import mwaa_delivery_policy as v1
 import mwaa_delivery_policy_v2 as v2
 from render_mwaa_startup_v2 import canonical, digest, render
@@ -32,19 +34,35 @@ SUPPLY = "supply/7/requirements.txt"
 FILES = ("warehouse_dbt.py", "warehouse_dbt_discovery.py", "warehouse_dbt_deployment.py", "data_jobs.py", "data_operations.py")
 
 
+ARTIFACTS = "fixture-prod-s3-data-artifacts"
+SPARK_ROLE = ROLE + "fixture-prod-role-emr-execution"
+ENTRY = (SOURCE.parent / "spark/validate_parquet.py").read_bytes()
+CONTRACT = canonical({"source": "s3://fixture-raw/orders/", "destination": "s3://fixture-processed/orders/",
+                      "columns": [{"name": "id", "type": "int", "nullable": False}]})
+PHASES = {
+    "schema": ["CREATE SCHEMA synthetic_example"],
+    "external_schema": ["CREATE EXTERNAL SCHEMA synthetic_external FROM DATA CATALOG DATABASE 'fixture'"],
+    "target_table": ["CREATE TABLE synthetic_example.orders (id integer)"],
+    "after_target_table": ["GRANT SELECT ON TABLE synthetic_example.orders TO ROLE readonly"],
+}
+
+
 def example_jobs():
-    sql = "CREATE TABLE synthetic_example (id integer)"
+    sql = [statement for statements in PHASES.values() for statement in statements]
     migration = {
         "kind": "migration", "name": "schema_step", "minutes": 10, "blocked": True,
         "input": {"workgroup": "fixture-prod-redshift-wg", "database": "example", "version": "first",
-                  "statements": [sql], "checksum": digest(sql.encode())},
+                  "statements": sql, "checksum": data_operations.migration_checksum(sql)},
     }
     spark = {
         "kind": "spark", "name": "prepare_partition", "minutes": 120, "blocked": True,
-        "input": {"application_id": "0123456789abcdef", "execution_role_arn": ROLE + "fixture-spark",
+        "input": {"application_id": "0123456789abcdef", "execution_role_arn": SPARK_ROLE,
                   "contract": {"release_label": "emr-spark-8.2.0", "execution_timeout_minutes": 120,
-                               "entry_point": f"s3://fixture-prod-jobs/spark/{digest(b'entry fixture')}/validate_parquet.py"},
-                  "manifest_uri": f"s3://fixture-prod-input/contracts/{digest(b'manifest fixture')}/contract.json"},
+                               "entry_point": f"s3://{ARTIFACTS}/spark/jobs/{digest(ENTRY)}/validate_parquet.py",
+                               "entry_point_version_id": "synthetic-entry", "entry_point_sha256": digest(ENTRY),
+                               "contract_version_id": "synthetic-contract", "contract_sha256": digest(CONTRACT),
+                               "contract_filename": "contract.json"},
+                  "manifest_uri": f"s3://{ARTIFACTS}/spark/contracts/{digest(CONTRACT)}/contract.json"},
     }
     quality = deepcopy(offline.QUALITY)
     quality["input"]["role_arn"] = ROLE + "fixture-quality"
@@ -52,13 +70,34 @@ def example_jobs():
     return [quality, migration, spark]
 
 
+def example_runtime():
+    # These bytes model a closed synthetic review. They do not identify an installed build.
+    versions = {"apache-airflow": "3.3.1", "apache-airflow-core": "3.3.1",
+                "apache-airflow-providers-amazon": "9.34.0", "apache-airflow-providers-cncf-kubernetes": "10.21.0"}
+    pins = b"apache-airflow-providers-amazon==9.34.0\napache-airflow-providers-cncf-kubernetes==10.21.0\n"
+    materials = {"requirements": pins, "constraints": pins, "lock": canonical({"synthetic": versions}),
+                 "b01_receipt": b"synthetic only - no B-01 decision"}
+    identity = {"airflow": "3.3.1", "python": "3.12", "environment_name": "fixture", "build": "fixture-only",
+                **{k + "_sha256": digest(materials[k]) for k in ("constraints", "requirements", "lock")}}
+    materials["providers"] = canonical({
+        "schema": "mwaa-runtime-inventory-v2", **identity, "installed": versions, "locked": versions,
+        "operator": "airflow.providers.cncf.kubernetes.operators.pod.KubernetesPodOperator",
+    })
+    return {**identity, **{k + "_sha256": digest(v) for k, v in materials.items()}}, materials
+
+
 class Delivery(unittest.TestCase):
     def setUp(self):
         # Reuse the PROD dbt fixture without altering the permanent FU cases.
+        self.enterContext(patch.object(sys, "path", [str(SOURCE.parent / "redshift-migrations"),
+                                                    str(SOURCE.parent / "spark"),
+                                                    str(SOURCE.parents[1] / "cicd/contracts"), *sys.path]))
         fixture = prod.ProdProjectionTests()
         self.addCleanup(fixture.doCleanups)
         fixture.setUp()
         f = fixture.fixture
+        fixture.quality["ruleset_sha256"] = digest(b"fixture quality rules")
+        fixture.reviewed_quality_sha = digest(canonical(fixture.quality))
         package = f.package(projection=fixture.approved, reviewed_projection_sha256=fixture.expected,
                             quality=fixture.quality, reviewed_quality_sha256=fixture.reviewed_quality_sha)
         pin = asdict(f.pin(package))
@@ -66,21 +105,30 @@ class Delivery(unittest.TestCase):
         pin_bytes = canonical(dict(pin, schema="warehouse-dbt-active-pin-v1"))
         self.scope, self.now, self.until = f.scope, f.now, fixture.quality["valid_until"]
         self.rows = example_jobs()
-        materials = {name: ("synthetic bytes for " + name).encode()
-                     for name in ("providers", "requirements", "constraints", "b01_receipt", "lock")}
-        runtime = {"airflow": "3.3.1", "python": "3.12", "environment_name": "fixture", "build": "fixture-only",
-                   **{key + "_sha256": digest(value) for key, value in materials.items()}}
+        runtime, materials = example_runtime()
         handoff = {
-            "schema": "emr-spark-versioned-job-v1", "scope": self.scope, "execution_role_arn": ROLE + "fixture-spark",
-            "bucket_arn": "arn:aws:s3:::fixture-prod-jobs", "version_id": "synthetic-entry",
-            "key": f"spark/{digest(b'entry fixture')}/validate_parquet.py", "sha256": digest(b"entry fixture"),
-            "contract_bucket_arn": "arn:aws:s3:::fixture-prod-input", "contract_version_id": "synthetic-contract",
-            "contract_key": f"contracts/{digest(b'manifest fixture')}/contract.json",
-            "contract_sha256": digest(b"manifest fixture"), "contract_filename": "contract.json",
+            "schema": "emr-spark-versioned-job-v1", "scope": self.scope, "execution_role_arn": SPARK_ROLE,
+            "bucket_arn": "arn:aws:s3:::" + ARTIFACTS, "version_id": "synthetic-entry",
+            "key": f"spark/jobs/{digest(ENTRY)}/validate_parquet.py", "sha256": digest(ENTRY),
+            "contract_bucket_arn": "arn:aws:s3:::" + ARTIFACTS, "contract_version_id": "synthetic-contract",
+            "contract_key": f"spark/contracts/{digest(CONTRACT)}/contract.json",
+            "contract_sha256": digest(CONTRACT), "contract_filename": "contract.json",
         }
         authority = canonical({"schema": "mwaa-job-authority-v2", "generation": 7, "scope": self.scope,
                                "execution_role_arn": EXECUTION, "audit_role_arn": AUDIT, "jobs": self.rows,
-                               "spark_manifest": handoff})
+                               "spark_manifest": handoff, "migration_candidate": {
+                                   "status": "SQL_MIGRATION_CANDIDATE", "authorization": False, "phases": PHASES,
+                               }})
+        self.target = {
+            "schema": "mwaa-warehouse-targets-v2", "scope": self.scope, "generation": 7,
+            "execution_role_arn": SPARK_ROLE, "data_artifacts_bucket_arn": "arn:aws:s3:::" + ARTIFACTS,
+            "application_id": "0123456789abcdef", "manifest_json": canonical(handoff).decode(),
+            "manifest_sha256": digest(canonical(handoff)),
+            "migration_statement_sha256": digest(canonical([{"phase": k, "statements": v} for k, v in PHASES.items()])),
+            "network": {"interfaces": ["kms", "logs", "monitoring", "sqs", "glue", "redshift-data", "sts",
+                                       "emr-serverless", "eks"], "s3_gateway": True, "private_cluster_port": 443},
+        }
+        warehouse = canonical(self.target)
         config = canonical(self.rows)
         self.trust = {"schema": "mwaa-startup-trust-v2", "scope": self.scope, "generation": 7,
                       "expires_at": self.until, "authority_sha256": digest(authority), "pin_sha256": digest(pin_bytes),
@@ -101,9 +149,14 @@ class Delivery(unittest.TestCase):
             "reviewed_objects": {key: {"version_id": f"fixture-{i}", "sha256": digest(value)}
                                  for i, (key, value) in enumerate(payloads.items())},
         }
+        staged = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (staged / "validate_parquet.py").write_bytes(ENTRY)
+        (staged / "contract.json").write_bytes(CONTRACT)
         self.args = dict(scope=self.scope, generation=7, runtime=runtime, source_dir=SOURCE, payloads=payloads,
                          materials=materials, authority=authority, authority_sha256=digest(authority),
-                         trust=trust, trust_sha256=digest(trust), pin=pin_bytes, now=self.now)
+                         trust=trust, trust_sha256=digest(trust), pin=pin_bytes, now=self.now,
+                         warehouse=warehouse, warehouse_sha256=digest(warehouse), quality_evidence=fixture.quality,
+                         staged_spark=staged)
         self.candidate = self.request(self.doc)
 
     def request(self, doc):
@@ -118,7 +171,14 @@ class Delivery(unittest.TestCase):
                          "code_sha256": {k: self.doc["code_sha256"][k] for k in FILES[:3]}})
         return dict(raw=raw, reviewed_sha256=digest(raw), scope=self.scope, source_dir=SOURCE)
 
-    def evidence(self, plan, mutate=None):
+    def job_config(self, authority, target=None):
+        raw = canonical(authority)
+        warehouse = canonical(self.target if target is None else target)
+        return v2.job_config(raw, digest(raw), scope=self.scope, generation=7, execution_role=EXECUTION,
+                             audit_role=AUDIT, writer_roles=self.doc["writer_roles"], warehouse=warehouse,
+                             warehouse_sha256=digest(warehouse))
+
+    def evidence(self, plan, mutate=None, change_seal=None):
         owner = {
             "schema": "mwaa-owner-observation-v2", "generation": 7, "owner_account_id": ACCOUNT,
             "plan_sha256": digest(canonical(plan)), "objects": deepcopy(self.doc["reviewed_objects"]),
@@ -128,12 +188,29 @@ class Delivery(unittest.TestCase):
         }
         if mutate:
             mutate(owner)
+        seal = {
+            "schema": "mwaa-seal-observation-v2", "generation": 7, "scope": self.scope,
+            "owner_account_id": ACCOUNT, "bucket_arn": BUCKET, "audit_role_arn": AUDIT,
+            "plan_sha256": digest(canonical(plan)), "owner_sha256": digest(canonical(owner)),
+            "objects": deepcopy(self.doc["reviewed_objects"]),
+            "current_sync": {k: deepcopy(v) for k, v in self.doc["reviewed_objects"].items() if k.startswith(PREFIX)},
+            "writer_effective_puts": {arn: [] for arn in self.doc["writer_roles"].values()},
+            "mutation_deny": {"Sid": "FreezePublishedGeneration", "Effect": "Deny", "Principal": "*",
+                              "NotAction": ["s3:GetObject", "s3:GetObjectVersion"],
+                              "Resource": [BUCKET + "/" + k + "/7/*" for k in ("releases", "trust", "supply")]},
+            "active_uploads": [], "delete_markers": [], "changed_keys": [],
+            "frozen_at": _stamp(self.now), "checked_at": _stamp(self.now), "valid_until": self.until,
+        }
+        if change_seal:
+            change_seal(seal)
         release = canonical({"schema": "mwaa-release-review-v2", "scope": self.scope, "generation": 7,
                              "runtime": plan["runtime"], "plan_sha256": digest(canonical(plan)),
-                             "owner_sha256": digest(canonical(owner)), "expires_at": self.until})
-        return dict(release_raw=release, release_sha256=digest(release), owner_raw=canonical(owner))
+                             "owner_sha256": digest(canonical(owner)), "expires_at": self.until,
+                             "seal_sha256": digest(canonical(seal))})
+        return dict(release_raw=release, release_sha256=digest(release), owner_raw=canonical(owner),
+                    seal_raw=canonical(seal), seal_sha256=digest(canonical(seal)))
 
-    def fleet(self):
+    def fleet(self, elapsed=0):
         plan = v2.publication_plan(**self.candidate)
         review = self.evidence(plan)
         state = {"paused": True, "blocked": True, "schedule": None, "catchup": False, "max_active_runs": 1,
@@ -142,8 +219,17 @@ class Delivery(unittest.TestCase):
                "imports_ok": True, "runtime": plan["runtime"], "job_config_sha256": plan["job_config_sha256"],
                "dags": {name: dict(state) for name in ("a3_warehouse_dbt", "data_orders_quality",
                                                        "data_schema_step", "data_prepare_partition")}}
+        instances = {"scheduler": "scheduler-01", "worker-a": "boot-001", "worker-b": "boot-002"}
+        checked_at = self.now + timedelta(seconds=elapsed)
+        inventory = canonical({"schema": "mwaa-fleet-inventory-v2", "scope": self.scope, "generation": 7,
+                               "release_sha256": review["release_sha256"], "instances": instances,
+                               "confirmed_instances": instances, "confirmed_at": _stamp(checked_at),
+                               "captured_at": _stamp(self.now), "valid_until": self.until})
         return dict(review, workers=["worker-a", "worker-b"], previous_drained=True, rollback=False,
-                    observations={name: deepcopy(row) for name in ("scheduler", "worker-a", "worker-b")})
+                    inventory_raw=inventory, inventory_sha256=digest(inventory), checked_at=checked_at,
+                    observations={name: dict(deepcopy(row), boot_id=boot, synchronized_at=_stamp(self.now),
+                                             basis="SYNTHETIC", registered_data_dags=[])
+                                  for name, boot in instances.items()})
 
     def test_01_dbt_alone_is_not_v2(self):
         doc = deepcopy(self.doc)
@@ -215,7 +301,7 @@ class Delivery(unittest.TestCase):
         roles = self.doc["writer_roles"]
         for key, arn in roles.items():
             for other in [a for a in roles.values() if a != arn] + [
-                EXECUTION, AUDIT, ROLE + "fixture-quality", ROLE + "fixture-spark", ROLE + "fixture-warehouse-dbt",
+                EXECUTION, AUDIT, ROLE + "fixture-quality", SPARK_ROLE, ROLE + "fixture-warehouse-dbt",
                 ROLE + "path/" + arn.split("/")[-1].lower(),
             ]:
                 # IAM paths and case do not create a second identity. Compare against a different slot.
@@ -247,7 +333,7 @@ class Delivery(unittest.TestCase):
                     owner["writer_policies"][arn]["Statement"][0]["Resource"] = plan["destinations"][target]
                 with self.subTest(writer=name, target=target), self.assertRaises(ValueError):
                     v2.review(self.candidate, **self.evidence(plan, cross_write))
-        for index in range(15):
+        for index in range(16):
             def alter(owner):
                 owner["applied_policy"]["Statement"][index]["Effect"] = "Allow"
             with self.subTest(statement=index), self.assertRaises(ValueError):
@@ -311,7 +397,7 @@ class Delivery(unittest.TestCase):
                 data_jobs.decode(bad, digest(bad))
         sql = "CREATE TABLE other_synthetic (id integer)"
         for i, change in ((0, {"database": "unreviewed"}), (0, {"role_arn": AUDIT}),
-                          (1, {"statements": [sql], "checksum": digest(sql.encode())}),
+                          (1, {"statements": [sql], "checksum": data_operations.migration_checksum([sql])}),
                           (1, {"workgroup": "other-prod-redshift-wg"}),
                           (2, {"manifest_uri": "s3://other-prod-input/outside.json"}),
                           (2, {"execution_role_arn": EXECUTION})):
@@ -326,10 +412,8 @@ class Delivery(unittest.TestCase):
                        {"contract_sha256": digest(b"other")}, {"execution_role_arn": AUDIT}):
             doc = json.loads(self.args["authority"])
             doc["spark_manifest"].update(change)
-            raw = canonical(doc)
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Spark"):
-                v2.job_config(raw, digest(raw), scope=self.scope, generation=7, execution_role=EXECUTION,
-                              audit_role=AUDIT, writer_roles=self.doc["writer_roles"])
+                self.job_config(doc)
 
     def test_09_import_errors_and_missing_or_substituted_dependencies(self):
         with patch.dict(sys.modules, {"airflow": None, "airflow.sdk": None}):
@@ -430,3 +514,283 @@ class Delivery(unittest.TestCase):
         self.assertEqual(len(old["writer_roles"]), 3)
         self.assertEqual(len(old["bucket_policy"]["Statement"]), 11)
         self.assertEqual(new["status"], "HOLD")
+
+    def test_sealed_flag_and_owner_alone_never_suffice(self):
+        plan = v2.publication_plan(**self.candidate)
+        evidence = self.evidence(plan)
+        seal = json.loads(evidence["seal_raw"])
+        self.assertEqual((len(seal["objects"]), len(seal["current_sync"])), (9, 7))
+        policy = json.loads(evidence["owner_raw"])["applied_policy"]["Statement"]
+        self.assertEqual(policy[:14], plan["bucket_policy"]["Statement"])
+        self.assertEqual(policy[14]["Sid"], "DenyInsecureTransport")
+        self.assertEqual(policy[15], seal["mutation_deny"])
+        for field, replacement in (("seal_raw", b""), ("seal_sha256", digest(b"self-declared"))):
+            with self.assertRaises(ValueError):
+                v2.review(self.candidate, **(evidence | {field: replacement}))
+        for change in (lambda s: s.update(generation=6), lambda s: s.update(audit_role_arn=EXECUTION),
+                       lambda s: s.update(bucket_arn=BUCKET + "-other"), lambda s: s.update(owner_account_id="111111111111"),
+                       lambda s: s.update(owner_sha256=digest(b"another owner")),
+                       lambda s: s.update(plan_sha256=digest(b"another plan")),
+                       lambda s: s.update(valid_until=_stamp(self.now + timedelta(seconds=1))),
+                       lambda s: s.update(frozen_at=_stamp(self.now - timedelta(seconds=1))),
+                       lambda s: s.update(frozen_at=_stamp(self.now + timedelta(seconds=1))),
+                       lambda s: s.update(checked_at=self.until),
+                       lambda s: s.update(active_uploads=["open"]), lambda s: s.update(delete_markers=[SUPPLY]),
+                       lambda s: s.update(changed_keys=[STARTUP]), lambda s: s["mutation_deny"].update(Principal=AUDIT),
+                       lambda s: s["mutation_deny"]["Resource"].pop(),
+                       lambda s: s["mutation_deny"]["NotAction"].append("s3:PutObject"),
+                       lambda s: s["current_sync"].update({PREFIX + "extra.py": s["objects"][CONFIG]})):
+            with self.assertRaises(ValueError):
+                v2.review(self.candidate, **self.evidence(plan, change_seal=change))
+        for role in self.doc["writer_roles"].values():
+            for permission in (None, [BUCKET + "/" + CONFIG]):
+                def alter(seen):
+                    grants = seen["writer_effective_puts"]
+                    if permission is None:
+                        del grants[role]
+                    else:
+                        grants[role] = permission
+                with self.subTest(role=role, grant=permission), self.assertRaises(ValueError):
+                    v2.review(self.candidate, **self.evidence(plan, change_seal=alter))
+
+    def test_current_and_versioned_inventories_are_independently_pinned(self):
+        plan = v2.publication_plan(**self.candidate)
+        for group in ("objects", "current_sync"):
+            for key in json.loads(self.evidence(plan)["seal_raw"])[group]:
+                for bad in (None, {"version_id": "another"}, {"sha256": digest(b"changed")}):
+                    def alter(seen):
+                        if bad is None:
+                            del seen[group][key]
+                        else:
+                            seen[group][key].update(bad)
+                    with self.subTest(group=group, key=key, bad=bad), self.assertRaises(ValueError):
+                        v2.review(self.candidate, **self.evidence(plan, change_seal=alter))
+
+    def test_migration_receipt_preserves_both_phase_and_sql_boundaries(self):
+        doc = json.loads(self.args["authority"])
+        self.assertEqual(self.job_config(doc), canonical(self.rows))
+        for change in ("reorder", "combine", "phase", "authorize", "omit"):
+            bad = deepcopy(doc)
+            row = bad["jobs"][1]["input"]
+            candidate = bad["migration_candidate"]
+            phases = candidate["phases"]
+            if change == "reorder":
+                row["statements"].reverse()
+            elif change == "combine":
+                row["statements"] = ["\n".join(row["statements"])]
+            elif change == "phase":
+                phases["schema"].extend(phases["external_schema"])
+                phases["external_schema"] = []
+            elif change == "authorize":
+                candidate["authorization"] = True
+            else:
+                del phases["target_table"]
+            row["checksum"] = data_operations.migration_checksum(row["statements"])
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.job_config(bad)
+
+    def test_spark_handoff_matches_the_staged_contract(self):
+        from verify_staged_handoff import verify_staged_handoff
+
+        doc = json.loads(self.args["authority"])
+        handoff = v2._spark_targets(doc["spark_manifest"], self.rows[2]["input"], self.scope, self.target)
+        self.assertEqual(handoff, {
+            "entry_point": self.rows[2]["input"]["contract"]["entry_point"],
+            "entry_point_version_id": "synthetic-entry", "entry_point_sha256": digest(ENTRY),
+            "contract_object": {"bucket_arn": "arn:aws:s3:::" + ARTIFACTS,
+                                "key": f"spark/contracts/{digest(CONTRACT)}/contract.json",
+                                "version_id": "synthetic-contract", "sha256": digest(CONTRACT),
+                                "staged_filename": "contract.json"},
+            "execution_role_arn": SPARK_ROLE,
+            "entry_point_arguments": ["--contract", "contract.json", "--reviewed-sha256", digest(CONTRACT)],
+        })
+        with tempfile.TemporaryDirectory() as folder:
+            entry = Path(folder, "validate_parquet.py")
+            contract = Path(folder, "contract.json")
+            entry.write_bytes(ENTRY)
+            contract.write_bytes(CONTRACT)
+            args = (self.target["manifest_json"].encode(), self.target["manifest_sha256"], entry, contract)
+            verify_staged_handoff(*args)
+            for path, original in ((entry, ENTRY), (contract, CONTRACT)):
+                path.write_bytes(original + b"\n")
+                with self.assertRaises(ValueError):
+                    verify_staged_handoff(*args)
+                path.write_bytes(original)
+        with self.assertRaisesRegex(RuntimeError, "HOLD"):
+            data_jobs.run(self.rows[2] | {"blocked": False}, "r", client=object())
+
+    def test_publication_requires_both_independently_pinned_spark_files(self):
+        for name in ("validate_parquet.py", "contract.json"):
+            path = self.args["staged_spark"] / name
+            raw = path.read_bytes()
+            path.write_bytes(raw + b"\n")
+            with self.subTest(replaced=name), self.assertRaises(ValueError):
+                v2.publication_plan(**self.candidate)
+            path.unlink()
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                v2.publication_plan(**self.candidate)
+            path.write_bytes(raw)
+        wrong = canonical(self.target | {"data_artifacts_bucket_arn": "arn:aws:s3:::another"})
+        with self.assertRaisesRegex(ValueError, "reviewed digest"):
+            v2.publication_plan(**(self.candidate | {"warehouse": wrong}))
+
+    def test_spark_coordinated_replacements_cannot_approve_themselves(self):
+        for change in ("entry-bucket", "contract-bucket", "same-other", "role", "app", "entry-key", "contract-key",
+                       "entry-version", "contract-version", "entry-hash", "contract-hash", "both"):
+            doc = json.loads(self.args["authority"])
+            manifest, spark = doc["spark_manifest"], doc["jobs"][2]["input"]
+            if change in ("entry-bucket", "same-other", "both"):
+                manifest["bucket_arn"] = "arn:aws:s3:::other-artifacts"
+            if change in ("contract-bucket", "same-other", "both"):
+                manifest["contract_bucket_arn"] = "arn:aws:s3:::other-artifacts"
+            if change in ("role", "both"):
+                manifest["execution_role_arn"] = spark["execution_role_arn"] = ROLE + "other-execution"
+            if change in ("app", "both"):
+                spark["application_id"] = "abcdef0123456789"
+            if change in ("entry-version", "both"):
+                manifest["version_id"] = "other-entry"
+            if change in ("contract-version", "both"):
+                manifest["contract_version_id"] = "other-contract"
+            if change in ("entry-hash", "both"):
+                manifest["sha256"] = digest(b"replaced entry")
+                manifest["key"] = "spark/jobs/" + manifest["sha256"] + "/validate_parquet.py"
+            if change in ("contract-hash", "both"):
+                manifest["contract_sha256"] = digest(b"replaced contract")
+                manifest["contract_key"] = "spark/contracts/" + manifest["contract_sha256"] + "/contract.json"
+            if change == "entry-key":
+                manifest["key"] = "other/" + manifest["key"]
+            if change == "contract-key":
+                manifest["contract_key"] = "other/" + manifest["contract_key"]
+            # Re-pin the submitted job and manifest together. The separate warehouse observation is unchanged.
+            spark["contract"].update(
+                entry_point="s3://" + manifest["bucket_arn"].split(":::")[1] + "/" + manifest["key"],
+                entry_point_version_id=manifest["version_id"], entry_point_sha256=manifest["sha256"],
+                contract_version_id=manifest["contract_version_id"], contract_sha256=manifest["contract_sha256"])
+            spark["manifest_uri"] = "s3://" + manifest["contract_bucket_arn"].split(":::")[1] + "/" + manifest["contract_key"]
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Spark"):
+                self.job_config(doc)
+            if change in ("same-other", "role", "both"):
+                raw = canonical(manifest)
+                altered = self.target | {"manifest_json": raw.decode(), "manifest_sha256": digest(raw)}
+                with self.subTest(independent=change), self.assertRaisesRegex(ValueError, "Spark"):
+                    self.job_config(doc, altered)
+
+    def test_spark_keys_must_obey_the_prod_path_grammar(self):
+        for prefix in ("", "contract_"):
+            for invalid in ("../", "a//", "./", ".hidden/", "invalid prefix/", "a/" * 513):
+                doc = json.loads(self.args["authority"])
+                manifest = doc["spark_manifest"]
+                manifest[prefix + "key"] = invalid + manifest[prefix + "key"]
+                spark = doc["jobs"][2]["input"]
+                uri = "s3://" + ARTIFACTS + "/" + manifest[prefix + "key"]
+                if prefix:
+                    spark["manifest_uri"] = uri
+                else:
+                    spark["contract"]["entry_point"] = uri
+                raw = canonical(manifest)
+                target = self.target | {"manifest_json": raw.decode(), "manifest_sha256": digest(raw)}
+                with self.subTest(key=prefix, invalid=invalid), self.assertRaises(ValueError):
+                    self.job_config(doc, target)
+
+    def test_expiry_replacement_and_no_synthetic_registration_receipt(self):
+        fleet = self.fleet()
+        self.assertEqual(v2.stopped_fleet(self.candidate, **self.fleet(elapsed=1)), "HOLD")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            v2.stopped_fleet(self.candidate, **(fleet | {"checked_at": self.now + timedelta(seconds=1)}))
+        for who in fleet["observations"]:
+            inventory = json.loads(fleet["inventory_raw"])
+            inventory["confirmed_instances"][who] = "replacement-after-sync"
+            raw = canonical(inventory)
+            with self.subTest(restarted=who), self.assertRaisesRegex(ValueError, "inventory"):
+                v2.stopped_fleet(self.candidate, **(fleet | {"inventory_raw": raw, "inventory_sha256": digest(raw)}))
+        for seconds in (-1, 45, 46):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                v2.stopped_fleet(self.candidate, **(fleet | {"checked_at": self.now + timedelta(seconds=seconds)}))
+        for name in fleet["observations"]:
+            for change in ({"boot_id": "new-incarnation"}, {"synchronized_at": _stamp(self.now - timedelta(seconds=1))},
+                           {"synchronized_at": self.until}, {"registered_data_dags": ["data_orders_quality"]},
+                           {"basis": "REGISTERED"}):
+                mixed = deepcopy(fleet)
+                mixed["observations"][name].update(change)
+                with self.subTest(name=name, change=change), self.assertRaises(ValueError):
+                    v2.stopped_fleet(self.candidate, **mixed)
+        replaced = deepcopy(fleet)
+        replaced["workers"][1] = "worker-c"
+        replaced["observations"]["worker-c"] = replaced["observations"].pop("worker-b")
+        with self.assertRaises(ValueError):
+            v2.stopped_fleet(self.candidate, **replaced)
+
+    def test_inventory_needs_kubernetes_and_matching_constraints_and_lock(self):
+        runtime, materials = example_runtime()
+        v2.runtime_identity(runtime, materials)
+        for change in ("operator", "missing", "lock", "python", "airflow", "build", "amazon", "kubernetes"):
+            inventory = json.loads(materials["providers"])
+            if change == "operator":
+                inventory["operator"] = "missing"
+            elif change == "missing":
+                for name in ("locked", "installed"):
+                    del inventory[name]["apache-airflow-providers-cncf-kubernetes"]
+            elif change == "lock":
+                inventory["lock_sha256"] = digest(b"other")
+            elif change in ("amazon", "kubernetes"):
+                pkg = "apache-airflow-providers-" + ("amazon" if change == "amazon" else "cncf-kubernetes")
+                inventory["installed"][pkg] = inventory["locked"][pkg] = "9.38.0" if change == "amazon" else "12.0.0"
+            else:
+                inventory[change] = "other"
+            raw = canonical(inventory)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                v2.runtime_identity(runtime | {"providers_sha256": digest(raw)}, materials | {"providers": raw})
+
+    def test_repinned_materials_cannot_contradict_managed_inventory(self):
+        runtime, materials = example_runtime()
+        for field, changed in (
+            ("constraints", b"apache-airflow-providers-amazon==9.34.0\n"),
+            ("constraints", materials["constraints"] + b"apache_airflow_providers_amazon==9.38.0\n"),
+            ("requirements", b"apache-airflow-providers-cncf-kubernetes>=10.21.0\n"),
+            ("requirements", b"apache-airflow-providers-amazon==9.38.0\n"),
+            ("requirements", b"apache-airflow-core==3.4.1\n"),
+        ):
+            inventory = json.loads(materials["providers"])
+            inventory[field + "_sha256"] = digest(changed)
+            raw = canonical(inventory)
+            identity = runtime | {field + "_sha256": digest(changed), "providers_sha256": digest(raw)}
+            with self.subTest(field=field, value=changed), self.assertRaises(ValueError):
+                v2.runtime_identity(identity, materials | {field: changed, "providers": raw})
+        inventory = json.loads(materials["providers"])
+        inventory["installed"]["apache-airflow-providers-amazon"] = "9.38.0"
+        raw = canonical(inventory)
+        with self.assertRaises(ValueError):
+            v2.runtime_identity(runtime | {"providers_sha256": digest(raw)}, materials | {"providers": raw})
+
+    def test_every_job_endpoint_and_private_route_is_required(self):
+        network = self.target["network"]
+        self.assertEqual(v2.publication_plan(**self.candidate)["network_status"], "AIRFLOW_CONSTRAINTS_NOT_CONFIRMED")
+        for interface in network["interfaces"]:
+            missing = [name for name in network["interfaces"] if name != interface]
+            with self.subTest(missing=interface), self.assertRaisesRegex(ValueError, "ENDPOINT_MISSING"):
+                v2._network_status(network | {"interfaces": missing})
+        for change in ({"s3_gateway": False}, {"private_cluster_port": 80}):
+            with self.assertRaises(ValueError):
+                v2._network_status(network | change)
+
+    def test_changed_glue_job_cannot_silently_reuse_package_quality(self):
+        for change in ({"required_rules": ["a"]}, {"ruleset_sha256": digest(b"substitute")}):
+            authority = json.loads(self.args["authority"])
+            authority["jobs"][0]["input"].update(change)
+            rows, raw = canonical(authority["jobs"]), canonical(authority)
+            trust = canonical(self.trust | {"authority_sha256": digest(raw), "job_config_sha256": digest(rows)})
+            doc = deepcopy(self.doc)
+            doc["job_config_sha256"] = doc["reviewed_objects"][CONFIG]["sha256"] = digest(rows)
+            request = self.request(doc) | {
+                "payloads": self.args["payloads"] | {CONFIG: rows}, "authority": raw,
+                "authority_sha256": digest(raw), "trust": trust, "trust_sha256": digest(trust),
+            }
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "quality evidence differs"):
+                v2.publication_plan(**request)
+
+    def test_quality_projection_is_not_reissued_by_the_job(self):
+        evidence = self.candidate["quality_evidence"]
+        for change in ({"required_rules": ["other"]}, {"ruleset_sha256": digest(b"other")},
+                       {"rule_results": [{"name": "a", "result": "PASS"}]}):
+            with self.assertRaisesRegex(ValueError, "quality-not-reviewed"):
+                v2.publication_plan(**(self.candidate | {"quality_evidence": evidence | change}))

@@ -13,7 +13,7 @@ import warehouse_dbt
 
 ROLE = "arn:aws:iam::000000000000:role/project-prod-role-glue-data-quality"
 QUALITY = {"kind": "quality", "name": "orders_quality", "minutes": 30, "blocked": True,
-           "input": {"database": "project_prod_raw", "table": "orders", "partition": "dt='2026-01-01'", "ruleset": "orders", "ruleset_sha256": "0" * 64, "role_arn": ROLE, "dbt_tables": ["project_prod_mart.facts"]}}
+           "input": {"database": "project_prod_raw", "table": "orders", "partition": "dt='2026-01-01'", "ruleset": "orders", "ruleset_sha256": "0" * 64, "role_arn": ROLE, "dbt_tables": ["project_prod_mart.facts"], "required_rules": ["a", "b"]}}
 
 
 class Dag:
@@ -64,6 +64,19 @@ class JobTests(unittest.TestCase):
         for change in ({"kind": "shell"}, {"name": "x"}, {"minutes": 0}, {"input": {**QUALITY["input"], "partition": "1=1 OR true"}}, {"input": {**QUALITY["input"], "role_arn": "other"}}, {"extra": 1}):
             with self.subTest(change=change), patch.dict(sys.modules, {"airflow": None, "airflow.sdk": None}), self.assertRaises(ValueError):
                 data_jobs.build({**QUALITY, **change})
+
+    def test_quality_inventory_and_migration_array_boundaries(self):
+        for names in ([], ["dup", "dup"], [""]):
+            with self.assertRaises(ValueError):
+                data_jobs.check({**QUALITY, "input": {**QUALITY["input"], "required_rules": names}})
+        statements = ["SELECT 1\n", "SELECT 2"]
+        job = {"kind": "migration", "name": "migration_step", "minutes": 1, "blocked": True,
+               "input": {"database": "db", "workgroup": "fixture", "version": "one", "statements": statements,
+                         "checksum": data_jobs.data_operations.migration_checksum(statements)}}
+        self.assertEqual(data_jobs.check(job), job)
+        job["input"]["statements"] = ["SELECT 1", "\nSELECT 2"]
+        with self.assertRaisesRegex(ValueError, "statements"):
+            data_jobs.check(job)
 
     def test_released_job_reaches_its_function(self):
         with patch.object(data_jobs.data_operations, "data_quality", return_value={"rules": 1}) as function:

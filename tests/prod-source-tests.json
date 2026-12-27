@@ -424,30 +424,38 @@
       ]
     },
     "data/dags/test_data_jobs.py": {
-      "sha256": "9963c8fd282fa9fe5cce4c67722dc6362c6710155c2509fb467c3a699913ccd3",
+      "sha256": "0806983e29bc53574bcf0cb1cfc4650aceece5feda5f1536ae9d0d60885567e3",
       "tests": [
         "DbtPodTests.test_pod_fits_the_restricted_namespace_and_its_network_policy",
         "JobTests.test_file_and_digest_belong_together",
         "JobTests.test_nothing_is_registered_without_a_reviewed_file",
+        "JobTests.test_quality_inventory_and_migration_array_boundaries",
         "JobTests.test_released_job_reaches_its_function",
         "JobTests.test_workflow_is_paused_single_and_without_retry",
         "JobTests.test_wrong_rows_are_refused_before_airflow_is_loaded"
       ]
     },
     "data/dags/test_data_operations.py": {
-      "sha256": "5e1530e444d18c3e8ce48dd1e71f8712d4dba4d062baea3832a81be7027a3f45",
+      "sha256": "4ccf55365af8b6c0547bc3dfc4b96d72f87d6dfbd10d92eb2d97cba9a1ec5b71",
       "tests": [
+        "MigrationTests.test_ambiguous_statement_or_auto_commit_stops_before_readback",
+        "MigrationTests.test_competing_claim_even_with_same_checksum_aborts_before_ddl",
         "MigrationTests.test_new_version_is_applied_once",
         "MigrationTests.test_problems_stop_the_migration",
+        "MigrationTests.test_structured_ledger_and_only_unambiguous_legacy_rows",
+        "QualityTests.test_every_expected_rule_exactly_once",
+        "QualityTests.test_inconsistent_aggregates_and_extra_sources_are_refused",
         "QualityTests.test_one_owner_per_table_and_the_reviewed_rules",
         "QualityTests.test_pass_needs_a_result",
+        "QualityTests.test_run_and_result_have_to_describe_this_evaluation",
         "QualityTests.test_same_run_uses_the_same_token",
+        "SparkTests.test_only_an_offline_staged_handoff",
         "SparkTests.test_other_release_or_image_starts_nothing",
         "SparkTests.test_success_and_cleanup"
       ]
     },
     "data/dags/test_mwaa_delivery_v2.py": {
-      "sha256": "010a72cb69c2817ae811ad55fcc75973e294af557c941e7feb516d7871f9ebdb",
+      "sha256": "87f9b2aff918da8c613a290c864d3481677e09c1fe683c93bc8b553da34bd98f",
       "tests": [
         "Delivery.test_01_dbt_alone_is_not_v2",
         "Delivery.test_02_complete_review_is_inert",
@@ -463,7 +471,20 @@
         "Delivery.test_12_reject_live_or_scheduled_jobs_and_existing_state",
         "Delivery.test_13_do_not_convert_or_infer_schema",
         "Delivery.test_14_reject_valid_looking_runtime_drift",
-        "Delivery.test_15_independent_original_and_review_calls"
+        "Delivery.test_15_independent_original_and_review_calls",
+        "Delivery.test_changed_glue_job_cannot_silently_reuse_package_quality",
+        "Delivery.test_current_and_versioned_inventories_are_independently_pinned",
+        "Delivery.test_every_job_endpoint_and_private_route_is_required",
+        "Delivery.test_expiry_replacement_and_no_synthetic_registration_receipt",
+        "Delivery.test_inventory_needs_kubernetes_and_matching_constraints_and_lock",
+        "Delivery.test_migration_receipt_preserves_both_phase_and_sql_boundaries",
+        "Delivery.test_publication_requires_both_independently_pinned_spark_files",
+        "Delivery.test_quality_projection_is_not_reissued_by_the_job",
+        "Delivery.test_repinned_materials_cannot_contradict_managed_inventory",
+        "Delivery.test_sealed_flag_and_owner_alone_never_suffice",
+        "Delivery.test_spark_coordinated_replacements_cannot_approve_themselves",
+        "Delivery.test_spark_handoff_matches_the_staged_contract",
+        "Delivery.test_spark_keys_must_obey_the_prod_path_grammar"
       ]
     },
     "data/dags/test_warehouse_dbt_prod.py": {
@@ -1098,6 +1119,35 @@
         "connector_uses_iam_tls_and_worker_logs"
       ]
     },
+    "infra/modules/mwaa_environment/tests/gated/mwaa_delivery_v2.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.delivery_v2 == null",
+          "path": "infra/modules/mwaa_environment/delivery-v2.tf"
+        }
+      ],
+      "sha256": "b98387d0a72276d3cac791d78032b59127fbd8fe9b33c236803a06e0efee2f6a",
+      "tests": [
+        "input_accepts_matching_review_after",
+        "input_accepts_matching_review_before",
+        "input_refuses_other_airflow",
+        "input_refuses_other_b01_receipt_sha256",
+        "input_refuses_other_build",
+        "input_refuses_other_constraints_sha256",
+        "input_refuses_other_environment_name",
+        "input_refuses_other_lock_sha256",
+        "input_refuses_other_providers_sha256",
+        "input_refuses_other_python",
+        "input_refuses_other_requirements_sha256",
+        "input_refuses_unpinned_seal",
+        "module_refuses_repinned_extra_key",
+        "module_refuses_repinned_freeze_before_issue",
+        "module_refuses_repinned_short_window",
+        "module_refuses_repinned_stale_key",
+        "module_refuses_repinned_weakened_deny",
+        "module_refuses_repinned_writer_access"
+      ]
+    },
     "infra/modules/mwaa_environment/tests/gated/mwaa_environment_prepared.tftest.hcl": {
       "gates": [
         {
@@ -1112,7 +1162,7 @@
       ]
     },
     "infra/modules/mwaa_environment/tests/mwaa_delivery_v2.tftest.hcl": {
-      "sha256": "09748ff383eb8dc8b990959eaea3666cfb484984b585ecd989af9236a513ad50",
+      "sha256": "b2284311c7c0e665370d8ca4cccc503b9d6f51a019c2124173b0c927fb7880c9",
       "tests": [
         "module_is_closed_by_default",
         "module_refuses_legacy_plan_in_review"
@@ -1981,6 +2031,38 @@
         "rights_are_wired"
       ]
     },
+    "infra/services/prod/ca-central-1/data-warehouse/tests/gated/mwaa_delivery_v2.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.mwaa_delivery_v2 == null",
+          "path": "infra/services/prod/ca-central-1/data-warehouse/mwaa-delivery-v2.tf"
+        },
+        {
+          "condition": "var.delivery_v2 == null",
+          "path": "infra/stacks/data-warehouse/main.tf.json"
+        },
+        {
+          "condition": "var.delivery_v2 == null",
+          "path": "infra/modules/mwaa_environment/delivery-v2.tf"
+        }
+      ],
+      "sha256": "5d439b8fa1a6120112c1819e29edffc875ca8c76a819ce1c6e87caa40ed28239",
+      "tests": [
+        "root_accepts_matching_review_after",
+        "root_accepts_matching_review_before",
+        "root_refuses_other_airflow",
+        "root_refuses_other_b01_receipt_sha256",
+        "root_refuses_other_build",
+        "root_refuses_other_constraints_sha256",
+        "root_refuses_other_environment_name",
+        "root_refuses_other_lock_sha256",
+        "root_refuses_other_providers_sha256",
+        "root_refuses_other_python",
+        "root_refuses_other_requirements_sha256",
+        "root_refuses_unpinned_seal",
+        "stack_compares_each_input_independently"
+      ]
+    },
     "infra/services/prod/ca-central-1/data-warehouse/tests/gated/processing.tftest.hcl": {
       "gates": [
         {
@@ -2071,7 +2153,7 @@
       ]
     },
     "infra/services/prod/ca-central-1/data-warehouse/tests/mwaa_delivery_v2.tftest.hcl": {
-      "sha256": "820a67a23a74917e77b56a16a6de3c594eb15ae4c41c11922bac1e73925901d0",
+      "sha256": "1b6a0d41005eb4185a5c6478db956637f5affa511d97ec0cd1f330eb138cf76e",
       "tests": [
         "root_is_closed_by_default",
         "root_refuses_self_pinned_incomplete_review"

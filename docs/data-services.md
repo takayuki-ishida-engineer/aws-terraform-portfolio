@@ -36,31 +36,129 @@ its own prefix. Only the first seven objects are under `releases/<generation>/da
 | Trust | `trust/<generation>/startup.sh` from the [separate renderer](../data/dags/render_mwaa_startup_v2.py) |
 | Independent supply | `supply/<generation>/requirements.txt` outside all four write sets |
 
-The review channel must independently authenticate the data owner, Trust, package pin, release and
-bucket-owner observation. Bind the audit and execution identities, exact SQL including statement boundaries,
-Glue ruleset, targets and versioned Spark handoff before accepting the job bytes. Keep SQL, role values,
-job files and receipts out of Git. A locally computed checksum cannot confer this authority. Startup clears
-the old variables first and exports only the independent job digest and private dbt pin settings.
-No file and no digest means idle discovery. A partial delivery fails. Even a matching job file cannot
-register a DAG during HOLD. The explicit client argument of the operation helper remains an offline test
-seam. The legacy Spark helper's `--manifest` argument cannot replace the staged `--contract` and
-`--reviewed-sha256` handoff. Keep submission disabled pending a reviewed execution adapter.
+### Independent review and the generation freeze
 
-The 14 publish denies constrain principals, actions and keys. The proposed read policy lists only the
-generation's DAG directory. It allows current-object reads for the seven sealed DAG keys and binds each
-versioned read to its reviewed VersionId, including startup and requirements. The owner must retain the TLS deny,
-confirm supply isolation and seal the generation against further changes **before** synchronization.
-Key permissions alone cannot approve Python bytes. A signed review must bind the exact managed build,
-Airflow, Python, provider inventory, constraints, Lock, requirements and a separate B-01 receipt.
-The offline comparison of opaque bytes cannot establish patch coverage, dependency completeness or
-signer identity. B-01, an independent review, decision 21h and separate execution authority remain open.
+Keep real SQL, role values, job files, staged exports and signed records outside Git. The reviewer
+must authenticate the issuers and supply the pins independently of the candidate, bucket and writers.
+The offline builder needs the reviewed imports from `data/dags`, `data/redshift-migrations`, `data/spark`
+and `cicd/contracts`. Those build dependencies add no files to the MWAA prefix.
 
-MWAA synchronization can expose a partial release. A future authorized cutover must stop existing DAGs,
-drain old work, exclude outstanding writes and read back the scheduler and every independently enumerated
-worker. All nine objects, dependency versions, DAGs and digests must agree. Keep schedules absent, DAGs
-paused and blocked, retries at zero, concurrency at one and active and queued runs at zero. Missing,
-expired or inconsistent evidence keeps the fleet stopped. A rollback requires a fresh review of the
-entire generation, including current security eligibility. Never restore individual objects.
+1. Bind the reviewed runtime and all nine object bodies to one PROD scope and generation.
+   `mwaa-job-authority-v2` supplies the exact rows, migration phases and Spark manifest.
+   A separate `mwaa-warehouse-targets-v2` pins the selected artifact bucket, execution role, application,
+   original manifest bytes and SHA-256, migration statement digest and selected network. Its digest
+   travels in the plan. Trust binds the authority, job digest, runtime and private dbt pin.
+2. Keep all 14 publish denies, the four distinct, key-limited writer policies and the TLS deny.
+   The proposed owner policy adds `FreezePublishedGeneration`. It denies every principal all object
+   operations except `GetObject` and `GetObjectVersion` under the generation's `releases`, `trust` and
+   `supply` prefixes, including new keys and replacements. This deny grants no read rights. The
+   execution policy lists only the DAG prefix, reads only its seven current keys and pins each of
+   the nine versioned reads. No writer supplies requirements.
+3. Before synchronization, compare the owner's exact applied policy, protections and inventory with
+   an independent `mwaa-seal-observation-v2` from the audit role. Bind the seal digest separately and
+   inside `mwaa-release-review-v2`. Require the same owner and plan digests, scope, account, bucket,
+   generation, nine versions and hashes, seven current versions and hashes, mutation deny, four empty
+   effective write sets and no pending uploads, delete markers or changed keys. `sealed=true` alone fails.
+   Require package issuance, freeze, owner observation and auditor observation in that order.
+   Both observations must cover the release through expiry. Any policy change or loss of observation invalidates the review.
+
+The comparison cannot prove that AWS applied a policy, an issuer signed it or a bucket administrator
+cannot replace it. A future independent review needs actual policy and object readbacks, all effective
+access paths, lifecycle and replication controls, and evidence that the freeze persists across the update.
+
+### Job boundaries
+
+- **Migration.** [The existing renderer](../data/redshift-migrations/render_migration.py) creates
+  `warehouse-migration-review-v1` through `execution_manifest`. Reuse its independently pinned,
+  ordered four phases and compare every flattened statement. It records the SQL under review and
+  grants no authority. The SQLite bootstrap journal covers separate offline fixtures.
+  [The adapter](../data/dags/data_operations.py) keeps `migration_ledger(version, checksum)` intact.
+  It hashes `migration-ledger-v2`, one NUL byte and the compact UTF-8 JSON array in execution order.
+  A single matching legacy digest is recognizable only for one statement without CR or LF. Stop on
+  unknown, multiline legacy, duplicate, incomplete or conflicting records. Reconcile against the
+  original SQL and history before any retry. Never rewrite a legacy row implicitly.
+  A preliminary read cannot reserve a version. In one `TRANSACTION` batch, lock the ledger first,
+  then insert a claim whose scalar subquery returns the proposed digest and every existing matching
+  version with `UNION ALL`. Even an identical competitor would make that scalar ambiguous, aborting
+  before the reviewed SQL. Allow at most 38 statements after the two guard statements. Require one
+  exact ledger row on readback. Confirm transaction-safe DDL, ledger privileges, snapshot timing
+  under contention and rollback behavior separately. On timeout, a competing claim or any ambiguous
+  result, stop and reconcile statement ID and ledger before a fresh decision.
+- **Spark.** Match [the PROD selection](../infra/services/prod/ca-central-1/data-warehouse/warehouse-processing-boundary.tf)
+  and its `warehouse_processing_candidate.spark_job`. Both files must use the independently selected
+  `warehouse_storage_reference.buckets["data-artifacts"]` and the job must use the selected EMR role.
+  Compare both full keys, VersionIds and SHA-256 values with the job and the reviewed manifest.
+  The legacy field `manifest_uri` names the version-bound contract location. It is never a Spark
+  command-line option. [The staging verifier](../data/spark/verify_staged_handoff.py) uses
+  `--manifest` to check both local exports. The handoff to [validate_parquet.py](../data/spark/validate_parquet.py)
+  uses `--contract <staged-filename> --reviewed-sha256 <contract-digest>`. Keep the exports
+  outside the nine MWAA objects. No version downloader or live submitter is authorized. Submission
+  stays closed until a separately reviewed adapter can preserve both versions through execution.
+- **Glue.** The approved job fixes the ruleset name, text digest and exact rule names. Match the
+  start and poll RunId, role, one ruleset and one result ID. Match the result back to that ID, run
+  and ruleset. Compare database, table and partition on both records. Every expected rule must pass
+  exactly once. Reject extras, contradictory scores or counts and partial results.
+  [The existing package check](../data/dags/warehouse_dbt_deployment.py) remains responsible for
+  the pinned quality projection, scope, generation, time window and dbt binding. The plan also
+  matches the reviewed ruleset digest and rule set to the Glue job. Service doubles provide no run receipt.
+
+The response fields and batch mode follow the published botocore 1.43.56
+[Glue](https://github.com/boto/botocore/blob/1.43.56/botocore/data/glue/2017-03-31/service-2.json) and
+[Redshift Data API](https://github.com/boto/botocore/blob/1.43.56/botocore/data/redshift-data/2019-12-20/service-2.json)
+models. Confirm the actual managed SDK before use.
+
+### Stopped fleet and recovery
+
+Startup clears old variables before exporting the job digest and private dbt pin settings. No file and
+no digest means idle discovery. A partial delivery fails. Even a matching job file cannot register a
+data DAG. DAG-10 models four stopped descriptions with `basis=SYNTHETIC` and `registered_data_dags=[]`.
+It establishes no real import, DAG registration, scheduler state or worker state. DAG-14 uses matching
+controls and separate runtime substitutions at the Root, stack, module and delivery boundaries.
+
+For a future authorized update, keep schedules absent, DAGs paused and blocked, catchup off,
+concurrency at one, retries at zero and active and queued runs at zero. Stop and drain the old
+generation first. An independent `mwaa-fleet-inventory-v2` must cover the scheduler and every worker
+by name and boot ID before synchronization and again at the final check. Require each synchronization
+to fall between those observations. Compare the full release, runtime, object versions and job digest.
+Re-evaluate package, quality, pin, Trust, owner, seal and release at the end. Expiry is exclusive.
+
+On expiry during an update, restart, replacement, partial sync, mixed generation or missing readback,
+keep every instance stopped. Invalidate the old observations, reconcile queued work, obtain a fresh
+whole-generation review and reissue the affected records. Use a new generation for changed bytes.
+Resynchronize the entire fleet and repeat both inventories. A rollback needs the same review including
+current security eligibility. Never extend a deadline in place or restore single keys. Even a matching
+comparison ends at **HOLD**.
+
+### Managed runtime and network prerequisites
+
+The [published package inventory](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/6408e9488a816f8ff03ce24599df49700b6c648e/Phase03-03/P0303-B01-EV-01/20261227/delivery/public/packages.csv) and
+[CVE evidence](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/6408e9488a816f8ff03ce24599df49700b6c648e/Phase03-03/P0303-B01-EV-01/20261227/delivery/public/CVE_by_package.csv) are version comparisons. PM's independent breakdown
+of the 34 Critical/High items is 26 matching the public AWS BOM, one differing across AWS sources
+and seven limited to the upstream comparison. For CVE-2026-86467 the guide's Amazon provider 9.34.0
+falls below 9.38.0. The AWS public constraints and BOM list 9.38.0, outside that range. Neither
+identifies the installed package or an AWS backport. The public 3.4.1 image remains a comparison only.
+
+The dbt DAG imports `airflow.providers.cncf.kubernetes.operators.pod.KubernetesPodOperator`.
+The Kubernetes provider at 10.21.0 appears in the 3.3.1 constraints and matches the published range
+for CVE-2026-120353. The public BOM has no corresponding entry. Require the target Region, environment
+and managed build, Python and Airflow versions, official constraints, requirements, complete resolved
+Lock and actual installed inventory. Compare their digests and the independently reviewed
+`mwaa-runtime-inventory-v2` projection, including matching Airflow core, Amazon and Kubernetes
+providers and operator path. Later confirm resolution, import compatibility and the actual installed
+versions under separate authorization. A matching projection alone cannot establish these facts.
+
+Reuse [workflow_network](../cicd/contracts/data_contracts.py) with the selected MWAA interface
+endpoints in [the catalog](../infra/catalog/data-contracts.json). In addition to `kms`, `logs`,
+`monitoring` and `sqs`, require `glue` for quality, `redshift-data` and `sts` for migration,
+`emr-serverless` for Spark and `eks` and `sts` for dbt. Require the S3 gateway and the private
+Kubernetes API on 443. Later match the selected subnet routes, private DNS, endpoint security groups,
+service zones and cluster access against [the Root](../infra/services/prod/ca-central-1/data-warehouse/workflow-access.tf).
+The common Terraform endpoint list alone cannot establish job reachability.
+
+Unknown catalog constraints retain `AIRFLOW_CONSTRAINTS_NOT_CONFIRMED`. Keep B-01 and 21h on HOLD
+pending the original AUD-90 list and applicability review, AWS support and patch evidence for the
+specific build, the actual Lock, supply-chain and license evidence, separately authorized checks,
+independent review and the applicable Owner decisions. No review pin authorizes activation.
 
 ## Who changes what
 
@@ -71,12 +169,10 @@ entire generation, including current security eligibility. Never restore individ
   its own policy. A NetworkPolicy is added with the component `streaming` of the application.
 - **Point-in-time window**: exactly one owner. With `aws_backup` the continuous rule of the backup plan has the same number of
   days as the cluster. Two owners would shorten each other's window.
-- **Warehouse changes**: the workflow `migration` applies one version in one transaction and writes the ledger row first. The
-  same version with other SQL stops. COPY jobs start switched off.
+- **Warehouse changes** use the reviewed, serialized migration above. COPY jobs start switched off.
 - **Bucket notification of `data-raw`**: Redshift writes it through the S3 event integration. Terraform never manages it.
 - **Search roles**: `data/search-roles/render_roles.py` prints the requests, one operator sends them with the master role.
-- **Data quality**: a table is tested by Glue or by dbt, never by both. A run without a result, for another partition or with
-  other rules is a failure.
+- **Data quality** has one owner per table. Glue and dbt must have disjoint ownership.
 - **dbt**: `data/dbt/check_models.py` checks the text offline. `dbt parse` in the pinned image belongs to the technical
   verification. Results in Redshift need the real environment.
 

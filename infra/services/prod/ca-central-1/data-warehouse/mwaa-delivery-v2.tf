@@ -1,11 +1,13 @@
 # A separate review input. It never supplies an environment, delivery policy or IAM binding.
 variable "mwaa_delivery_v2" {
-  description = "Offline only. Exact release pin from the review channel and its signed subject, plan and owner observation."
+  description = "Offline only. Exact release pin from the review channel and its subject, plan, owner and separate auditor observation."
   type = object({
     release_sha256 = string
     release_json   = string
     plan_json      = string
     owner_json     = string
+    seal_json      = string
+    seal_sha256    = string
     generation     = number
     runtime = object({
       environment_name    = string
@@ -34,6 +36,7 @@ variable "mwaa_delivery_v2" {
 locals {
   mwaa_review_v2 = try(jsondecode(var.mwaa_delivery_v2.release_json), null)
   mwaa_plan_v2   = try(jsondecode(var.mwaa_delivery_v2.plan_json), null)
+  mwaa_seal_v2   = try(jsondecode(var.mwaa_delivery_v2.seal_json), null)
   mwaa_review_v2_valid = try(
     var.scope.environment == "prod" && var.scope.region == "ca-central-1" && var.scope.partition == "aws" &&
     try(var.operator_inputs.mwaa_delivery, null) == null && try(var.operator_inputs.mwaa_version, null) == null &&
@@ -43,6 +46,13 @@ locals {
     local.mwaa_review_v2.schema == "mwaa-release-review-v2" &&
     local.mwaa_review_v2.plan_sha256 == sha256(var.mwaa_delivery_v2.plan_json) &&
     local.mwaa_review_v2.owner_sha256 == sha256(var.mwaa_delivery_v2.owner_json) &&
+    local.mwaa_review_v2.seal_sha256 == var.mwaa_delivery_v2.seal_sha256 &&
+    var.mwaa_delivery_v2.seal_sha256 == sha256(var.mwaa_delivery_v2.seal_json) &&
+    local.mwaa_seal_v2.schema == "mwaa-seal-observation-v2" &&
+    local.mwaa_seal_v2.owner_sha256 == local.mwaa_review_v2.owner_sha256 &&
+    local.mwaa_seal_v2.plan_sha256 == local.mwaa_review_v2.plan_sha256 &&
+    local.mwaa_seal_v2.generation == var.mwaa_delivery_v2.generation &&
+    jsonencode(local.mwaa_seal_v2.scope) == jsonencode(var.scope) &&
     local.mwaa_plan_v2.schema == "warehouse-dbt-publication-plan-v2" && local.mwaa_plan_v2.status == "HOLD" &&
     alltrue([for doc in [local.mwaa_review_v2, local.mwaa_plan_v2] :
       jsonencode(doc.scope) == jsonencode(var.scope) && doc.generation == var.mwaa_delivery_v2.generation &&

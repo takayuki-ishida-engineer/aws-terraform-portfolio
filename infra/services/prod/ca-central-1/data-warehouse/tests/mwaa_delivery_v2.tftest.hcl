@@ -21,6 +21,8 @@ run "root_refuses_self_pinned_incomplete_review" {
       release_json   = "{}"
       plan_json      = jsonencode({ schema = "warehouse-dbt-publication-plan-v2" })
       owner_json     = "{}"
+      seal_json      = "{}"
+      seal_sha256    = sha256("{}")
       generation     = 7
       runtime = {
         environment_name    = "fixture"

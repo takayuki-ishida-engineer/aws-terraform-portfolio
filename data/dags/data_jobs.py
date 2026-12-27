@@ -16,13 +16,12 @@ from warehouse_dbt_discovery import _read_file, _unique_pairs
 ROLE = r"arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+"
 SHAPES = {
     "quality": {"database": r"[a-z][a-z0-9_]{0,62}", "table": r"[a-z][a-z0-9_]{0,62}", "partition": r"[a-z0-9_]+='[A-Za-z0-9_.:-]+'( AND [a-z0-9_]+='[A-Za-z0-9_.:-]+')*",
-                "ruleset": r"[A-Za-z0-9_-]{1,64}", "ruleset_sha256": r"[0-9a-f]{64}", "role_arn": ROLE, "dbt_tables": list},
+                "ruleset": r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", "ruleset_sha256": r"[0-9a-f]{64}", "role_arn": ROLE, "dbt_tables": list, "required_rules": list},
     "migration": {"workgroup": r"[a-z0-9-]{3,64}", "database": r"[a-z][a-z0-9_]{0,62}", "version": r"[A-Za-z0-9._-]{1,64}", "statements": list, "checksum": r"[0-9a-f]{64}"},
     "spark": {"application_id": r"[0-9a-z]{16,32}", "execution_role_arn": ROLE, "contract": dict, "manifest_uri": r"s3://[a-z0-9.-]+/[A-Za-z0-9/_.-]+"},
 }
 JOB_FILE = "data_jobs.json"
 JOB_LIMIT = 65536
-S3 = r"s3://[a-z0-9][a-z0-9-]{1,61}[a-z0-9]/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*"
 
 
 def check(row):
@@ -42,27 +41,19 @@ def check(row):
             raise ValueError("job input " + field)
     args = row["input"]
     if row["kind"] == "quality":
+        data_operations.rule_inventory(args["required_rules"])
         tables = args["dbt_tables"]
         if (not tables or not all(isinstance(item, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,62}\.[a-z][a-z0-9_]{0,62}", item)
                     for item in tables) or len(tables) != len(set(tables))
                 or f"{args['database']}.{args['table']}" in tables):
             raise ValueError("overlapping or ambiguous quality ownership")
     elif row["kind"] == "migration":
-        statements = args["statements"]
-        if (not 1 <= len(statements) <= 38
-                or not all(isinstance(s, str) and s.strip() and "\x00" not in s for s in statements)
-                or hashlib.sha256("\n".join(statements).encode()).hexdigest() != args["checksum"]):
+        if data_operations.migration_checksum(args["statements"]) != args["checksum"]:
             raise ValueError("migration statements")
     else:
-        contract = args["contract"]
-        if (set(contract) != {"release_label", "entry_point", "execution_timeout_minutes"}
-                or contract["release_label"] != "emr-spark-8.2.0"
-                or type(contract["execution_timeout_minutes"]) is not int
-                or contract["execution_timeout_minutes"] != row["minutes"] or row["minutes"] > 120
-                or not isinstance(contract["entry_point"], str) or not contract["entry_point"].endswith(".py")
-                or not re.fullmatch(S3, contract["entry_point"]) or not re.fullmatch(S3, args["manifest_uri"])
-                or not args["manifest_uri"].endswith(".json")):
-            raise ValueError("spark contract")
+        data_operations.spark_handoff(args["execution_role_arn"], args["contract"], args["manifest_uri"])
+        if args["contract"]["execution_timeout_minutes"] != row["minutes"]:
+            raise ValueError("Spark timeout")
     return row
 
 
@@ -76,7 +67,7 @@ def run(row, run_key, client=None):
         return data_operations.data_quality(client, **{**values, "dbt_tables": set(values["dbt_tables"])}, run_key=run_key, timeout_seconds=limit)
     if row["kind"] == "migration":
         return data_operations.migration(client, **values, run_key=run_key, timeout_seconds=limit)
-    return data_operations.spark_job(client, **values, run_key=run_key)
+    raise RuntimeError("B-01 HOLD: no reviewed staging or Spark execution adapter")
 
 
 def build(row):

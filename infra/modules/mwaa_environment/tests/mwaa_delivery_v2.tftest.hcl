@@ -21,6 +21,8 @@ run "module_refuses_legacy_plan_in_review" {
       release_json   = "{}"
       plan_json      = jsonencode({ schema = "warehouse-dbt-publication-plan-v1" })
       owner_json     = "{}"
+      seal_json      = "{}"
+      seal_sha256    = sha256("{}")
       generation     = 7
       runtime = {
         environment_name    = "fixture"
