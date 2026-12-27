@@ -42,6 +42,7 @@
       "scope": "${module.context.scope}",
       "configuration": "${var.configuration}",
       "delivery": "${try(var.operator_inputs.mwaa_delivery, null)}",
+      "delivery_v2": "${local.mwaa_review_v2_valid ? var.mwaa_delivery_v2 : null}",
       "prepared_configuration": "${local.warehouse_prepared}",
       "depends_on": [
         "aws_vpc_security_group_egress_rule.warehouse_processing_s3",

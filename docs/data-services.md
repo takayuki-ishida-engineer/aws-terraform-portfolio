@@ -16,9 +16,51 @@ here is Source. Nothing was created, connected or restored.
 | Workflow rights | — | `access/workflow-jobs.tf` | One quality run with a known failure |
 | Workflow network | — | `data-warehouse/workflow-access.tf` | Zones and endpoints read back, dbt Pod started once |
 
-The delivery list of the workflow service holds exactly three files (`mwaa_delivery_policy.py`), and a protected test counts
-them. `data_jobs.py`, `data_operations.py` and `data_jobs.json` join the list only with an approved change of that test. Until
-then the data jobs exist as Source and cannot be published.
+## MWAA delivery while B-01 is open
+
+**HOLD.** The existing v1 call in [mwaa_delivery_policy.py](../data/dags/mwaa_delivery_policy.py) keeps
+the three dbt Python files, three writers, 11 publication rules and frozen tests. The
+[v2 selector](../data/dags/mwaa_delivery_policy_v2.py) takes one explicit schema and one complete input.
+It refuses mixed inputs and never converts a v2 document to v1. The [PROD Root](../infra/services/prod/ca-central-1/data-warehouse/README.md),
+stack and [module](../infra/modules/mwaa_environment/README.md) keep v2 null. Review documents cannot select a
+runtime or create an environment. The artifact inventory keeps the release hashes unset.
+
+One v2 review covers nine exact keys with current S3 VersionIds and SHA-256 values. Each generation gets
+its own prefix. Only the first seven objects are under `releases/<generation>/dags/`.
+
+| Writer or supplier | Reviewed objects |
+| --- | --- |
+| Code | `warehouse_dbt.py`, `warehouse_dbt_discovery.py`, `warehouse_dbt_deployment.py`, `data_jobs.py`, `data_operations.py` |
+| Package | `warehouse-dbt.package.json` with the blocked dbt deployment and current E071/E072 binding |
+| JobConfig | `data_jobs.json` generated in quality, migration, Spark order from the data owner's independently pinned rows |
+| Trust | `trust/<generation>/startup.sh` from the [separate renderer](../data/dags/render_mwaa_startup_v2.py) |
+| Independent supply | `supply/<generation>/requirements.txt` outside all four write sets |
+
+The review channel must independently authenticate the data owner, Trust, package pin, release and
+bucket-owner observation. Bind the audit and execution identities, exact SQL including statement boundaries,
+Glue ruleset, targets and versioned Spark handoff before accepting the job bytes. Keep SQL, role values,
+job files and receipts out of Git. A locally computed checksum cannot confer this authority. Startup clears
+the old variables first and exports only the independent job digest and private dbt pin settings.
+No file and no digest means idle discovery. A partial delivery fails. Even a matching job file cannot
+register a DAG during HOLD. The explicit client argument of the operation helper remains an offline test
+seam. The legacy Spark helper's `--manifest` argument cannot replace the staged `--contract` and
+`--reviewed-sha256` handoff. Keep submission disabled pending a reviewed execution adapter.
+
+The 14 publish denies constrain principals, actions and keys. The proposed read policy lists only the
+generation's DAG directory. It allows current-object reads for the seven sealed DAG keys and binds each
+versioned read to its reviewed VersionId, including startup and requirements. The owner must retain the TLS deny,
+confirm supply isolation and seal the generation against further changes **before** synchronization.
+Key permissions alone cannot approve Python bytes. A signed review must bind the exact managed build,
+Airflow, Python, provider inventory, constraints, Lock, requirements and a separate B-01 receipt.
+The offline comparison of opaque bytes cannot establish patch coverage, dependency completeness or
+signer identity. B-01, an independent review, decision 21h and separate execution authority remain open.
+
+MWAA synchronization can expose a partial release. A future authorized cutover must stop existing DAGs,
+drain old work, exclude outstanding writes and read back the scheduler and every independently enumerated
+worker. All nine objects, dependency versions, DAGs and digests must agree. Keep schedules absent, DAGs
+paused and blocked, retries at zero, concurrency at one and active and queued runs at zero. Missing,
+expired or inconsistent evidence keeps the fleet stopped. A rollback requires a fresh review of the
+entire generation, including current security eligibility. Never restore individual objects.
 
 ## Who changes what
 

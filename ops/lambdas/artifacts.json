@@ -75,6 +75,8 @@
     "connect-plugin": {"format": "zip", "contract": "infra/services/prod/ca-central-1/data-streaming/streaming-boundary.tf", "sha256": null, "waits_for": "B-06"},
     "workflow-requirements": {"format": "requirements", "contract": "infra/modules/mwaa_environment/main.tf.json", "sha256": null, "waits_for": "B-01"},
     "workflow-files": {"format": "dag", "contract": "data/dags/mwaa_delivery_policy.py", "sha256": null, "waits_for": "publication plan of the delivery"},
+    "workflow-release-v2": {"format": "dag", "contract": "data/dags/mwaa_delivery_policy_v2.py", "sha256": null, "waits_for": "B-01 and 21h. One prod generation, nine versioned objects, independent JobConfig authority, sealed owner readback and reviewed runtime Lock."},
+    "workflow-startup-v2": {"format": "startup", "contract": "data/dags/render_mwaa_startup_v2.py", "sha256": null, "waits_for": "B-01 and 21h. Separate Trust pin matching the same prod generation, job bytes, dbt package, requirements and runtime."},
     "spark-scripts": {"format": "py", "contract": "data/dags/data_operations.py", "sha256": null, "waits_for": "publication plan of the delivery"},
     "images": {"format": "oci", "contract": "kubernetes/image-generations.json", "sha256": null, "waits_for": "B-03 and B-07"}
   }
