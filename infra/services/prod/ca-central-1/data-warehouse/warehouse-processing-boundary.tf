@@ -202,6 +202,7 @@ locals {
     local.spark_manifest.schema == "emr-spark-versioned-job-v1" &&
     can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", local.spark_manifest.bucket_arn)) &&
     can(regex("^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]py$", local.spark_manifest.key)) &&
+    length(local.spark_manifest.key) <= 1024 &&
     can(regex("^[A-Za-z0-9._~+/-]+$", local.spark_manifest.version_id)) &&
     length(local.spark_manifest.version_id) <= 1024 &&
     local.spark_manifest.version_id != "null" &&
@@ -213,6 +214,7 @@ locals {
     can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$", local.spark_manifest.execution_role_arn)) &&
     can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", local.spark_manifest.contract_bucket_arn)) &&
     can(regex("^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.]json$", local.spark_manifest.contract_key)) &&
+    length(local.spark_manifest.contract_key) <= 1024 &&
     endswith(local.spark_manifest.contract_key, format("/%s/%s", local.spark_manifest.contract_sha256, local.spark_manifest.contract_filename)) &&
     can(regex("^[A-Za-z0-9._~+/-]+$", local.spark_manifest.contract_version_id)) &&
     length(local.spark_manifest.contract_version_id) <= 1024 &&

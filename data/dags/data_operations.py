@@ -197,7 +197,10 @@ def statement_id(response):
 
 def described(data, name, *, batch=False):
     row = data.describe_statement(Id=name)
-    if row.get("Id") != name or batch and row.get("ExecutionMode", "TRANSACTION") != "TRANSACTION":
+    # A request for a transaction is not confirmation of the completed batch.
+    if row.get("Id") != name:
+        raise JobFailed("redshift:AMBIGUOUS_STATEMENT")
+    if batch and ("ExecutionMode" in row or row.get("Status") == "FINISHED") and row.get("ExecutionMode") != "TRANSACTION":
         raise JobFailed("redshift:AMBIGUOUS_STATEMENT")
     return row, row.get("Status")
 

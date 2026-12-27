@@ -4,6 +4,18 @@ Who collects what is fixed in [signal-owners.json](../infra/catalog/signal-owner
 [alarm-catalog.json](../infra/catalog/alarm-catalog.json), routes in [event-routes.json](../infra/catalog/event-routes.json),
 runbooks in [runbooks.json](../infra/catalog/runbooks.json). Everything here is Source. No alarm, report, patch or check ran.
 
+## Application scope
+
+The table below describes the two infrastructure profiles. For a selected sample-api candidate,
+the application_routes map replaces the profile trace row for that workload only. The default
+trace exporter must not run alongside the selected route. A Datadog SIEM choice does not select
+Datadog APM. ADOT availability alone does not select Java injection.
+
+The release projection binds one route to the application namespace and workload. Only CloudWatch
+Application Signals selects managed injection. Only Dynatrace selects OneAgent. Each other route
+selects one named ADOT resource. The infrastructure baseline remains free of automatic injection.
+All application routes remain blocked pending a trusted handoff and review of the combined render.
+
 ## One signal, one way
 
 1. A metric alarm, a log query, a cluster alert, a finding or a failed job reaches the operations bus or the security queue.

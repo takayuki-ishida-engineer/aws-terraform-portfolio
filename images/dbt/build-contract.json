@@ -14,16 +14,21 @@
     "reason": "The Dockerfile installs with --require-hashes --no-index under RUN --network=none, so every package must be a published wheel whose hash is in the lock. A wheel built from an sdist in CI would not match the published hashes. Binary-only resolution selects dbt-core 1.12.0 and dbt-core-experimental-parser 2.0.0a4 (a pre-release pulled in by dbt-core 1.12.0); a resolution that allows sdists would select dbt-core 1.12.8. Re-generate when a later dbt-core publishes wheels for all its dependencies."
   },
   "wheelhouse": {
-    "path": "images/dbt/wheelhouse (build-time only, never committed)",
+    "path": "wheelhouse/ in the private build context",
     "command": "python3 -m pip --isolated download --require-hashes --only-binary=:all: --no-deps --dest /wheelhouse -r /lock/requirements.lock",
     "runs_in": "the pinned DBT_BASE_IMAGE (docker run --rm, linux/amd64), so the downloader selects the wheels the installer accepts (same interpreter and platform tags)",
     "script": "cicd/github-actions/scripts/build-image.sh data-workloads"
   },
   "project": {
     "source": "data/dbt",
-    "copied_to": "images/dbt/project (build-time only, never committed)",
-    "excluded": ["data/dbt/m2a-artifact-contract.json", "target/", "logs/", "dbt_packages/", "profiles.yml"],
+    "copied_to": "project/ in the private build context",
+    "included": ["dbt_project.yml", "models/sources.yml", "models/warehouse_projection.sql"],
     "reason": "The image carries models and dbt_project.yml only; connection settings come from the runtime (IAM auth to the Redshift private endpoint), never from a profiles file in the image."
+  },
+  "input_manifest": {
+    "path": "images/dbt/approved-inputs.json",
+    "sha256": null,
+    "policy": "Block the build until the independent manifest is supplied and its SHA-256 is separately approved. Keep the manifest outside the private build context. Bind linux/amd64, the tagless base digest reference, Dockerfile, requirements.lock, the three project files and all wheels."
   },
   "outputs": {
     "repository": "<project>-dev-ecr-dbt (ECR) or <project>-dev-docker-local/dbt (Artifactory)",

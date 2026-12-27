@@ -3,6 +3,15 @@
   "status": "REVIEWED_SOURCE_DESIGN_NOT_OBSERVED",
   "about": "One source, one collector, one store and one owner of the alarm for every signal and profile (design: telemetry routing matrix, X13). kubernetes/tools/signal_owners.py checks the Source and a rendered inventory against it. settings are exact values that a file of the profile must hold.",
   "profiles": ["aws_native", "datadog"],
+  "application_scope": "For the selected sample-api only, replace the baseline trace route. Never compose it with the profile trace exporter. Baseline collectors cannot inject.",
+  "application_routes": {
+    "cloudwatch_application_signals": {"profile": "aws_native", "owner": "aws_application_signals", "routes": ["aws_application_signals"]},
+    "datadog": {"profile": "datadog", "owner": "adot", "routes": ["datadog_otlp_http"]},
+    "dynatrace": {"profile": "aws_native", "owner": "dynatrace_oneagent", "routes": ["dynatrace_oneagent"]},
+    "new_relic": {"profile": "aws_native", "owner": "adot", "routes": ["newrelic_otlp_http"]},
+    "splunk_observability_cloud": {"profile": "aws_native", "owner": "adot", "routes": ["splunk_agent_otlp_http"]},
+    "splunk_appdynamics": {"profile": "aws_native", "owner": "adot", "routes": ["otig_gateway", "otis_direct"]}
+  },
   "signals": {
     "aws-service-metrics": {"aws_native": {"source": "AWS services", "collector": "cloudwatch", "store": "CloudWatch", "alarm": "operations_alarms"}, "datadog": "aws_native"},
     "container-metrics": {"aws_native": {"source": "kubelet", "collector": "cloudwatch-agent", "store": "CloudWatch", "alarm": "operations_alarms"}, "datadog": "aws_native"},

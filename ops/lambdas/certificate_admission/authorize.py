@@ -101,6 +101,7 @@ def user(token, cfg, required, now):
 
 def leaf(event, cfg, now):
     from cryptography import x509
+    from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.serialization import Encoding
     from cryptography.x509.oid import ExtendedKeyUsageOID
 
@@ -123,10 +124,15 @@ def leaf(event, cfg, now):
         ca = x509.load_der_x509_certificate(der)
         if item.issuer != ca.subject:
             continue
+        # During rotation two pinned issuers may have the same name.
+        # Only a signature mismatch excludes this candidate without aborting.
+        try:
+            item.verify_directly_issued_by(ca)
+        except InvalidSignature:
+            continue
         need(ca.not_valid_before_utc <= at < ca.not_valid_after_utc)
         need(ca.extensions.get_extension_for_class(x509.BasicConstraints).value.ca)
         need(ca.extensions.get_extension_for_class(x509.KeyUsage).value.key_cert_sign)
-        item.verify_directly_issued_by(ca)
         issuers.append((pin, ca.not_valid_after_utc.timestamp()))
     need(len(issuers) == 1)
     return (sha(item.public_bytes(Encoding.DER)), issuers[0][0], format(item.serial_number, "x"),

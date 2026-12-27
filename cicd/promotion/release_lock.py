@@ -418,6 +418,32 @@ def _appdynamics_manifest(environment, route, as_of_utc):
     return f"{APM_DIR}/appdynamics-otis-export.template.yaml"
 
 
+def _application_ownership(apm, owner, route, injection, project):
+    """Bind one app injector to a separate, non-injecting infrastructure profile."""
+    try:
+        catalog = json.loads((ROOT / "infra/catalog/signal-owners.json").read_text(encoding="utf-8"))
+        routes = catalog["application_routes"]
+        row = routes[apm]
+        profile = row["profile"]
+        if (catalog["schema"] != "signal-owners-v1" or catalog["profiles"] != ["aws_native", "datadog"]
+                or set(routes) != set(APM_ROUTES) or profile not in catalog["profiles"]
+                or (profile == "datadog") != (apm == "datadog") or owner != row["owner"]
+                or type(row["routes"]) is not list or row["routes"].count(route) != 1):
+            raise ReleaseError("apm_owner_conflict")
+    except ReleaseError:
+        raise
+    except (KeyError, TypeError, OSError, ValueError) as exc:
+        raise ReleaseError("apm_owner_catalog") from exc
+    return {
+        "infrastructure_profile": profile, "namespace": project + "-app",
+        "workload": project + "-sample-api", "trace_route": route,
+        "instrumentation_owner": owner, "baseline_trace_export": False,
+        "named_instrumentation": injection if owner == "adot" else None,
+        "application_signals": owner == "aws_application_signals",
+        "oneagent": owner == "dynatrace_oneagent",
+    }
+
+
 def resolve_apm_candidate(selection, *, project, environment, gitops, appdynamics_route=None, as_of_utc=None):
     """Project the selected application route without authorizing rendering or installation."""
     choices = _apm_selection(selection, environment, gitops)
@@ -466,6 +492,7 @@ def resolve_apm_candidate(selection, *, project, environment, gitops, appdynamic
         "status": "SOURCE_CANDIDATE_ONLY", "activation": "NOT_ACTIVATED",
         "environment": environment, "project": project, "selection_sha256": selection["sha256"],
         "gitops": gitops, "apm": apm, "instrumentation_owner": owner,
+        "apm_ownership": _application_ownership(apm, owner, route, injection, project),
         "java_injection": injection, "trace_route": route, "candidate_paths": paths,
         "requires_adot": requires_adot, "adot_selected": adot_selected,
         "application_signals": apm == "cloudwatch_application_signals",

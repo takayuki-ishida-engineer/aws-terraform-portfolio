@@ -892,6 +892,13 @@
         "records_are_protected"
       ]
     },
+    "infra/modules/dynamodb_table/tests/q2r_mock.tftest.hcl": {
+      "sha256": "7d72fe76af13d4383a85a45f491f269fca145369b1033dac17ff051b07dc5192",
+      "tests": [
+        "non_synthetic_scope_refused",
+        "synthetic_contract"
+      ]
+    },
     "infra/modules/ec2_service_fleet/tests/ec2_service_fleet_mock.tftest.hcl": {
       "sha256": "0f91dffafa1b627d16ccb300296ec4d76a69b7d752cea9b29ee1ff84fcf3b965",
       "tests": [
@@ -1099,6 +1106,15 @@
         "workflow_service_uses_the_data_key"
       ]
     },
+    "infra/modules/kms_key/tests/kms_mode.tftest.hcl": {
+      "sha256": "131607ec6505efc207b2415ac1e0f38ae36b1dfec06529e78a7de294d2bc7847",
+      "tests": [
+        "baseline_managed_keys",
+        "missing_domain_refused",
+        "six_customer_keys_and_aliases",
+        "unknown_mode_refused"
+      ]
+    },
     "infra/modules/lake_access/tests/lake_access_mock.tftest.hcl": {
       "second_scope": true,
       "sha256": "99cd998d1b74db42f21857028b1a98acf90e00dfef004c36bbbd2ce6e7e646cc",
@@ -1180,6 +1196,12 @@
       "tests": [
         "a_log_key_of_another_account_is_refused",
         "connector_uses_iam_tls_and_worker_logs"
+      ]
+    },
+    "infra/modules/mwaa_environment/tests/cloudwatch_logging.tftest.hcl": {
+      "sha256": "854f742db4baa6d0d8780c58fbd75dd6c5346cc1a02b545b96520bd859581a7d",
+      "tests": [
+        "all_five_log_types_enabled_at_info"
       ]
     },
     "infra/modules/mwaa_environment/tests/gated/mwaa_delivery_v2.tftest.hcl": {
@@ -1290,6 +1312,13 @@
       "sha256": "7385c1c2e130b52441b1cee575e5d6a665e556b9500d86c56788ed06d2d67438",
       "tests": [
         "domain_is_private_audited_and_updated"
+      ]
+    },
+    "infra/modules/opensearch/tests/q2r_mock.tftest.hcl": {
+      "sha256": "8d0699d47ccc6f630afb4bd9cb7a59eeae7e014fe7cdaeae786fb15ea009b3c6",
+      "tests": [
+        "non_synthetic_scope_refused",
+        "synthetic_contract"
       ]
     },
     "infra/modules/opensearch_serverless_collection/tests/opensearch_serverless_collection_mock.tftest.hcl": {
@@ -1526,6 +1555,13 @@
       "sha256": "69bef19641adbd9a791697c3a402990a87f18224abff0f298cc1dd84deba09ec",
       "tests": [
         "schedule_stays_disabled_and_keeps_failures"
+      ]
+    },
+    "infra/modules/ssm_operations/tests/q2r_mock.tftest.hcl": {
+      "sha256": "1e9f083e225d44b8a9a17cfd41548d19eab939db400460bd1fe0ff43ebcb819a",
+      "tests": [
+        "non_synthetic_scope_refused",
+        "synthetic_contract"
       ]
     },
     "infra/modules/technology_selection/tests/technology_selection.tftest.hcl": {
@@ -3767,6 +3803,20 @@
       "tests": [
         "ArchiveTests.test_problems_stop_the_reader",
         "ArchiveTests.test_records_one_after_the_other_keep_their_origin"
+      ]
+    },
+    "scripts/ci/test_a_close_expected_counts.py": {
+      "sha256": "976493a40730b3a046f4e2a295a8b66e4fbc96dd6e8710ce5019e054b61fb008",
+      "tests": [
+        "ExpectedCountFragments.test_CI_02_G3_014_preserves_and_deterministically_reads_frozen_count_sets",
+        "ExpectedCountFragments.test_CI_02_G3_014_refuses_duplicate_reduction_unknown_and_missing"
+      ]
+    },
+    "scripts/ci/test_b_close_b05.py": {
+      "sha256": "702d2a7cee35d445d6c2281ead72ffb12db8f7aacbb1e3a7294b58c3001c1f6b",
+      "tests": [
+        "EffectiveB05.test_B05_independent_readback_and_separate_operator_values",
+        "EffectiveB05.test_B05_reject_scope_resource_or_mutation_and_unresolved"
       ]
     },
     "scripts/ci/test_b_close_partials.py": {

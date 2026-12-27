@@ -89,7 +89,8 @@ an issuer incident is a separate operation.
 
 1. Stop the rotation (control record `operations` = `stopped`).
 2. Create a new origin client CA beside the old one and issue a certificate from it (`authorities` and `previous_ca_pem` of
-   the truststore keep both CAs).
+   the truststore keep both CAs). Prefer distinct subjects. For identical subjects, the client certificate
+   must verify under exactly one pinned issuer. Stop the switch on ambiguity or a failed policy check.
 3. Switch CloudFront to the new certificate and read it back.
 4. Publish a truststore version without the old CA and set this version in the api root. From this moment the old CA and
    all its certificates are refused.

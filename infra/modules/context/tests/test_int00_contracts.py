@@ -70,9 +70,62 @@ def q2_blob(raw):
     return hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
 
 
-def q2_expected_catalog(paths):
+# A witness is outside the catalog. The offline gate separately fixes the
+# approved stage and Tree. Missing, orphaned or out-of-order inputs fail.
+CATALOG_STAGES = (
+    (16, 'infra/modules/api_edge_distribution/tests/api_edge_distribution_mock.tftest.hcl',
+     ('network-flows.json',)),
+    (18, 'infra/modules/audit_log_delivery/tests/audit_log_delivery_mock.tftest.hcl',
+     ('managed-agents.json', 'threat-names.json')),
+    (19, 'infra/modules/approved_operations/tests/approved_operations_mock.tftest.hcl',
+     ('operations-policy.json', 'runbooks.json')),
+    (21, 'infra/modules/argocd_delivery/tests/argocd_delivery_mock.tftest.hcl',
+     ('app-connections.json', 'cluster-access.json', 'cluster-profiles.json')),
+    (22, 'infra/modules/application_messaging/tests/application_messaging_mock.tftest.hcl',
+     ('data-contracts.json',)),
+    (23, 'infra/modules/capacity_schedule/tests/capacity_schedule_mock.tftest.hcl',
+     ('alarm-catalog.json', 'event-routes.json', 'excluded-services.json', 'log-queries.json', 'patch-sources.json', 'signal-owners.json')),
+    (24, 'infra/modules/address_plan/tests/address_plan_mock.tftest.hcl',
+     ('account-limits.json', 'address-budget.json', 'encryption.json', 'reuse.json')),
+)
+
+
+def q2_stage_paths(stages):
+    ordered = [stage for stage, _, _ in CATALOG_STAGES]
+    require(stages == ordered[:len(stages)], 'q2_stage_order')
+    return {item for _, _, batch in CATALOG_STAGES[:len(stages)] for item in batch}
+
+
+def q2_stage_witnesses(root):
+    manifest = root / 'tests/prod-source-tests.json'
+    require(not manifest.parent.is_symlink() and not manifest.is_symlink(), 'q2_stage_link')
+    rows = {}
+    if manifest.exists():
+        q2_regular(root, manifest)
+        register = q2_strict_json(manifest.read_bytes())
+        require(type(register) is dict and register.get('schema') == 'prod-source-tests-v1'
+                and type(register.get('tests')) is dict, 'q2_stage_register')
+        rows = register['tests']
+    stages = []
+    for stage, relative, _ in CATALOG_STAGES:
+        path = root / relative
+        require(not any(p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(root)),
+                'q2_stage_link')
+        require(path.exists() == (relative in rows), 'q2_stage_pair')
+        if relative in rows:
+            q2_regular(root, path)
+            row = rows[relative]
+            require(type(row) is dict and type(row.get('sha256')) is str
+                    and row['sha256'] == hashlib.sha256(path.read_bytes()).hexdigest(), 'q2_stage_bytes')
+            stages.append(stage)
+    return stages
+
+
+def q2_expected_catalog(paths, stages):
     actual = list(paths)
-    expected = set(PATHS) | Q2_FRAGMENTS
+    extra = q2_stage_paths(stages)
+    expected = set(PATHS) | Q2_FRAGMENTS | extra
+    require(len(expected) == 117 + len(extra), 'q2_stage_collision')
     require(len(set(PATHS)) == 9 and len(Q2_FRAGMENTS) == 108
             and not set(PATHS).intersection(Q2_FRAGMENTS), 'q2_expected_catalog')
     require(len(actual) == len(set(actual)) and set(actual) == expected, 'q2_catalog_membership')
@@ -107,7 +160,7 @@ def q2_catalog(root):
                 entries.append(p.relative_to(root).as_posix())
     require(not root.is_symlink() and root.is_dir(), 'q2_root_type')
     walk(root)
-    q2_expected_catalog(entries)
+    q2_expected_catalog(entries, q2_stage_witnesses(ROOT))
     fingerprints = []
     for rel in sorted(entries):
         raw = (root / rel).read_bytes()
@@ -347,7 +400,26 @@ class INT00Contracts(unittest.TestCase):
         for changed in (complete[1:], complete + ['unknown.json'], complete + complete[:1],
                         [n if n != 'routes.d/A1.json' else 'routes.d/A7.json' for n in complete]):
             with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
-                q2_expected_catalog(changed)
+                q2_expected_catalog(changed, [])
+        ordered = [stage for stage, _, _ in CATALOG_STAGES]
+        for size in range(len(ordered) + 1):
+            stages = ordered[:size]
+            additions = sorted(q2_stage_paths(stages))
+            approved = complete + additions
+            q2_expected_catalog(approved, stages)
+            for invalid in (approved[:-1], approved + ['unknown.json'], approved + approved[:1],
+                            approved[:-1] + ['unapproved.json']):
+                with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                    q2_expected_catalog(invalid, stages)
+            if size:
+                with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                    q2_expected_catalog(complete + sorted(q2_stage_paths(stages[:-1])), stages)
+            if size < len(ordered):
+                with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                    q2_expected_catalog(approved + [CATALOG_STAGES[size][2][0]], stages)
+        for invalid in (ordered[1:], ordered[:1] * 2, ordered + [999]):
+            with self.assertRaisesRegex(ValueError, 'q2_stage_order'):
+                q2_stage_paths(invalid)
         for invalid in (b'{"fu":"A1","fu":"A1"}', b'{"x":NaN}', b'{"x":Infinity}', b'{'):
             with self.assertRaises(ValueError):
                 q2_strict_json(invalid)
