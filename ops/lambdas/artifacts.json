@@ -4,6 +4,55 @@
   "about": "What belongs into each deployable artifact of the PROD design. files: name in the ZIP and its source. generated: made by cicd/contracts/artifacts.py. A dependency without a version and a digest keeps the artifact unbuildable. other: artifacts with their own build path and the input they wait for.",
   "region": "ca-central-1",
   "zip": {
+    "origin-admission": {
+      "runtime": "python3.13",
+      "architecture": "arm64",
+      "module": "infra/services/prod/ca-central-1/api",
+      "handlers": [
+        "authorize.handler"
+      ],
+      "files": {
+        "authorize.py": "ops/lambdas/certificate_admission/authorize.py"
+      },
+      "generated": [
+        "auth-config.json"
+      ],
+      "dependencies": {
+        "cryptography": {
+          "distribution": "cryptography",
+          "version": null,
+          "sha256": null,
+          "waits_for": "Reviewed Python 3.13 arm64 wheel closure and approval"
+        },
+        "jwt": {
+          "distribution": "PyJWT",
+          "version": null,
+          "sha256": null,
+          "waits_for": "Reviewed Python 3.13 arm64 wheel closure and approval"
+        }
+      }
+    },
+    "origin-control": {
+      "runtime": "python3.13",
+      "architecture": "arm64",
+      "module": "infra/modules/certificate_rotation",
+      "handlers": [
+        "intake.handler",
+        "issuer.handler",
+        "lease.handler",
+        "revoke.handler",
+        "stop.handler"
+      ],
+      "files": {
+        "intake.py": "ops/lambdas/certificate_control/intake.py",
+        "issuer.py": "ops/lambdas/certificate_control/issuer.py",
+        "lease.py": "ops/lambdas/certificate_control/lease.py",
+        "revoke.py": "ops/lambdas/certificate_control/revoke.py",
+        "stop.py": "ops/lambdas/certificate_control/stop.py"
+      },
+      "generated": [],
+      "dependencies": {}
+    },
     "threat-response": {
       "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/threat_response",
       "handlers": ["contain.handler", "intake.handler", "watch.handler"],

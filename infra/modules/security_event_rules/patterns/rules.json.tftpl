@@ -46,7 +46,7 @@
       "PutUserPolicy", "SetDefaultPolicyVersion", "UpdateAssumeRolePolicy", "UpdateLoginProfile"]}}
   },
   "root-use": {
-    "global": true, "read_only": false, "notify": true,
+    "global": true, "read_only": true, "notify": true,
     "pattern": {"detail-type": ["AWS API Call via CloudTrail", "AWS Console Sign In via CloudTrail"], "detail": {
       "eventType": [{"anything-but": ["AwsServiceEvent"]}], "userIdentity": {"type": ["Root"]}}}
   },

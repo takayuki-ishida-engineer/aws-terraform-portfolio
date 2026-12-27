@@ -334,6 +334,18 @@ class RotationTests(unittest.TestCase):
         self.assertNotIn("secret-", json.dumps(self.look()))
 
 
+class AdmissionTests(unittest.TestCase):
+    def test_rollback_cannot_readmit_revoked_leaf(self):
+        receipt = dict(stopped=False, pending=False, received=3, applied=3, generation=2,
+                       observed_generation=2, active=["A"], retired=[])
+        target = {"certificate_sha256": "A"}
+        rotate.origin_target(receipt, target)
+        for update in (dict(stopped=True), dict(pending=True), dict(received=4), dict(retired=["A"]),
+                       dict(active=["B"]), dict(observed_generation=1)):
+            with self.assertRaises(chain.ChainError):
+                rotate.origin_target(dict(receipt, **update), target)
+
+
 class ChainTests(unittest.TestCase):
     def certificate(self, number):
         return {"certificate_arn": f"arn:aws:acm:{REGION}:{ACCOUNT}:certificate/00000000-0000-0000-0000-{number:012d}", "certificate_sha256": f"{number:064x}",

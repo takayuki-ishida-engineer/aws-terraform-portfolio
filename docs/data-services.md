@@ -68,22 +68,41 @@ access paths, lifecycle and replication controls, and evidence that the freeze p
 
 ### Job boundaries
 
-- **Migration.** [The existing renderer](../data/redshift-migrations/render_migration.py) creates
-  `warehouse-migration-review-v1` through `execution_manifest`. Reuse its independently pinned,
-  ordered four phases and compare every flattened statement. It records the SQL under review and
-  grants no authority. The SQLite bootstrap journal covers separate offline fixtures.
-  [The adapter](../data/dags/data_operations.py) keeps `migration_ledger(version, checksum)` intact.
-  It hashes `migration-ledger-v2`, one NUL byte and the compact UTF-8 JSON array in execution order.
-  A single matching legacy digest is recognizable only for one statement without CR or LF. Stop on
-  unknown, multiline legacy, duplicate, incomplete or conflicting records. Reconcile against the
-  original SQL and history before any retry. Never rewrite a legacy row implicitly.
-  A preliminary read cannot reserve a version. In one `TRANSACTION` batch, lock the ledger first,
-  then insert a claim whose scalar subquery returns the proposed digest and every existing matching
-  version with `UNION ALL`. Even an identical competitor would make that scalar ambiguous, aborting
-  before the reviewed SQL. Allow at most 38 statements after the two guard statements. Require one
-  exact ledger row on readback. Confirm transaction-safe DDL, ledger privileges, snapshot timing
-  under contention and rollback behavior separately. On timeout, a competing claim or any ambiguous
-  result, stop and reconcile statement ID and ledger before a fresh decision.
+- **Migration.** The independently pinned warehouse record also requires `migration_design`
+  (the renderer inputs, including the version, target schema, role matrix and pinned initial
+  association) and `migration_plan_sha256`. The private review host supplies only references
+  to secrets. Never deliver role matrices, bootstrap inputs or observations in the DAG prefix.
+  [Re-render DAT-01](../data/redshift-migrations/render_migration.py) at review time. Require
+  the same four phases and seven statements in the candidate, receipt and job, in order.
+  Refuse an old unbound record. Pin the canonical `migration-split-review-v1` from
+  [the review helper](../data/dags/mwaa_delivery_policy_v2.py) independently. Preserve the full
+  checksum. A split hash carried by the same unreviewed job is insufficient.
+
+  **Transaction.** Only the first six statements belong in the DDL projection. Recompute
+  the ordered array checksum for that subset. In the [offline adapter](../data/dags/data_operations.py),
+  lock the ledger, claim the version and process only transaction-compatible SQL in one
+  [TRANSACTION batch](https://docs.aws.amazon.com/redshift/latest/mgmt/data-api.html).
+  Keep the 38-statement bound, duplicate-claim abort and exact one-row readback. Keep
+  `migration-ledger-v2`, the NUL separator and compact UTF-8 JSON array. Reconcile old,
+  ambiguous, multi-line or conflicting rows against the original SQL. Only a matching single-line
+  legacy digest for one statement can be recognized automatically. Do not rewrite the ledger.
+  Treat APPLIED and ALREADY_APPLIED as DDL observations only. Confirm DDL compatibility,
+  privileges, concurrency, snapshot timing and rollback separately before any operational use.
+
+  **Separate observation.** [COPY JOB CREATE](https://docs.aws.amazon.com/redshift/latest/dg/r_COPY-JOB.html)
+  cannot run inside that transaction, even with AUTO OFF. Keep the exact terminal statement
+  as an unexecuted intent. Reject mixed submissions. No AUTO_COMMIT fallback, direct job dispatch,
+  create, drop or retry is enabled. Compare each separately pinned `migration-observation-v1`
+  with the reviewed plan, generation, database, workgroup, version, DDL ledger and
+  [restore planner](../data/redshift-migrations/operation_contract.py). Obtain a fresh, independent
+  association and job readback before and after any separately authorized external step.
+  With no DDL claim stop at DDL_PENDING. A DDL claim alone can leave DDL_OBSERVED_COPY_PENDING.
+  After failure, timeout or an unclear acknowledgement, reconcile the statement ID, ledger and job
+  first. Missing or inconsistent evidence stops progress. Never infer absence from an unreadable
+  response. An unchanged matching job and DDL row give BOTH_OBSERVED with status HOLD, no authority
+  and no resend. A different definition, duplicate, stale pin or unknown ledger requires investigation.
+  The SQLite bootstrap journal remains an offline fixture. The review host must authenticate snapshots,
+  including freshness and exclusivity. These checks do not demonstrate live database behavior.
 - **Spark.** Match [the PROD selection](../infra/services/prod/ca-central-1/data-warehouse/warehouse-processing-boundary.tf)
   and its `warehouse_processing_candidate.spark_job`. Both files must use the independently selected
   `warehouse_storage_reference.buckets["data-artifacts"]` and the job must use the selected EMR role.

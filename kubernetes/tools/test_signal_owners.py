@@ -14,6 +14,25 @@ def text(path):
 
 
 class SourceTests(unittest.TestCase):
+    def test_oneagent_is_the_only_injection_for_dynatrace(self):
+        import sys
+        sys.path.insert(0, str(owners.ROOT / "cicd/promotion"))
+        import release_lock
+
+        choices = {k: "unused" for k in ("log_analytics", "artifact_registry", "event_streaming", "metrics_storage",
+                                         "visualization", "secrets_management", "relational_database", "ai_search", "siem")}
+        selection = {"interface_version": 1, "environment": "prod", "sha256": "a" * 64,
+                     "or": dict(choices, gitops="flux_cd", apm="dynatrace"),
+                     "and": dict(opentelemetry_adot=True, kustomize=True, prometheus_collector=True,
+                                 sonarqube=True, trivy=True, pagerduty=True),
+                     "optional": dict(vault_dynamic_credentials=False, solarwinds_observability=False, bmc_helix=False)}
+        current = release_lock.resolve_apm_candidate(selection, project="demo", environment="prod", gitops="flux_cd")
+        self.assertEqual((current["instrumentation_owner"], current["trace_route"]), ("dynatrace_oneagent",) * 2)
+        self.assertEqual(current["java_injection"], "false")
+        self.assertFalse(current["requires_adot"] or current["application_signals"] or current["datadog_agent_required"])
+        self.assertEqual([path.split("/")[-1] for path in current["candidate_paths"]],
+                         ["dynatrace-operator-values.template.yaml", "dynakube.template.yaml"])
+
     def test_repository_follows_the_table(self):
         for profile in owners.TABLE["profiles"]:
             with self.subTest(profile=profile):
@@ -28,6 +47,16 @@ class SourceTests(unittest.TestCase):
             return lambda name: original.replace(old, new) if name == path else text(name)
         self.assertEqual(owners.source("aws_native", changed("kubeEtcd:\n  enabled: false\n", "")), [path + ": kubeEtcd.enabled must be false"])
         self.assertEqual(owners.source("aws_native", changed("nodeExporter:\n  enabled: false", "nodeExporter:\n  enabled: true")), [path + ": nodeExporter.enabled must be false"])
+
+        path = "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml"
+        for before, after, key in (
+            ("datadogCSIDriver:\n  enabled: false", "datadogCSIDriver:\n  enabled: true", "datadogCSIDriver.enabled"),
+            ("    datadogCSIDrivers: false\n", "", "datadogCRDs.crds.datadogCSIDrivers"),
+            ('operatorMetricsEnabled: "false"', 'operatorMetricsEnabled: false', "operatorMetricsEnabled"),
+        ):
+            with self.subTest(key=key):
+                errors = owners.source("datadog", changed(before, after))
+                self.assertTrue(any(key + " must be " in error for error in errors))
 
     def test_profiles_differ_only_where_the_design_says_so(self):
         native, datadog = owners.owners("aws_native"), owners.owners("datadog")

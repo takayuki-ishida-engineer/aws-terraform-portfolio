@@ -66,7 +66,9 @@ def run(row, run_key, client=None):
     if row["kind"] == "quality":
         return data_operations.data_quality(client, **{**values, "dbt_tables": set(values["dbt_tables"])}, run_key=run_key, timeout_seconds=limit)
     if row["kind"] == "migration":
-        return data_operations.migration(client, **values, run_key=run_key, timeout_seconds=limit)
+        # The reviewed job includes COPY JOB CREATE. Only the separate offline DDL
+        # projection can reach the ledger adapter. Never acknowledge a partial run.
+        raise RuntimeError("B-01 HOLD: separate DDL and COPY observations required")
     raise RuntimeError("B-01 HOLD: no reviewed staging or Spark execution adapter")
 
 

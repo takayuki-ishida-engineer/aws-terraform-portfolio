@@ -1,6 +1,6 @@
 {
   "schema": "operations-policy-v1",
-  "version": "2026-12-25.1",
+  "version": "2026-12-27.1",
   "max_level": 3,
   "approval_seconds": 300,
   "circuit": {"failures": 2, "window_seconds": 3600},

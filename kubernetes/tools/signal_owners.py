@@ -38,7 +38,7 @@ def source(profile, read=None):
     found = []
     for path, settings in {**TABLE["settings"]["both"], **TABLE["settings"].get(profile, {})}.items():
         document = common.docs(read(path))[0]
-        found += [f"{path}: {name} must be {json.dumps(wanted)}" for name, wanted in settings.items() if value(document, name) is not wanted]
+        found += [f"{path}: {name} must be {json.dumps(wanted)}" for name, wanted in settings.items() if type(value(document, name)) is not type(wanted) or value(document, name) != wanted]
     if profile == "datadog" and "X-Ray" in json.dumps(owners(profile)):
         found.append("X-Ray belongs to the AWS native profile")
     return found

@@ -40,7 +40,7 @@
         "spec.features.remoteConfiguration.enabled": false, "spec.features.npm.enabled": false, "spec.features.cws.enabled": false, "spec.features.cspm.enabled": false,
         "spec.features.sbom.enabled": false, "spec.features.dogstatsd.unixDomainSocketConfig.enabled": true
       },
-      "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml": {"datadogMonitor.enabled": true, "datadogSLO.enabled": true, "datadogDashboard.enabled": false}
+      "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml": {"installCRDs": true, "datadogMonitor.enabled": true, "datadogSLO.enabled": true, "datadogDashboard.enabled": false, "datadogCRDs.crds.datadogAgents": true, "datadogCRDs.crds.datadogMonitors": true, "datadogCRDs.crds.datadogSLOs": true, "datadogCRDs.crds.datadogDashboards": false, "datadogCRDs.crds.datadogGenericResources": false, "datadogCRDs.crds.datadogMetrics": false, "datadogCRDs.crds.datadogPodAutoscalers": false, "datadogCRDs.crds.datadogPodAutoscalerClusterProfiles": false, "datadogCRDs.crds.datadogCSIDrivers": false, "datadogCRDs.crds.datadogAgentInternals": true, "datadogCRDs.crds.datadogInstrumentations": false, "datadogAgent.enabled": true, "datadogAgentInternal.enabled": true, "datadogCSIDriver.enabled": false, "defaultDataPlaneEnabled.linux": true, "operatorMetricsEnabled": "false", "collectOperatorMetrics": false, "rbac.create": true, "serviceAccount.create": true, "serviceAccount.automountServiceAccountToken": true}
     }
   },
   "render_must_not_contain": {

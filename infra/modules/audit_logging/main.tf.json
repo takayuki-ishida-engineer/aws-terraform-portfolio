@@ -44,7 +44,7 @@
         "kms_key_id": "${each.value.bucket_kms_arn}",
         "enable_log_file_validation": true,
         "is_multi_region_trail": true,
-        "enable_logging": false,
+        "enable_logging": "${each.value.prepared && var.scope.environment == \"prod\" && var.audit_recording.cloudtrail}",
         "cloud_watch_logs_group_arn": "${each.value.log_group_arn}",
         "cloud_watch_logs_role_arn": "${each.value.logs_role_arn}",
         "tags": {
@@ -117,7 +117,7 @@
       "this": {
         "for_each": "${local.at_config_instances}",
         "name": "${aws_config_configuration_recorder.this[each.key].name}",
-        "is_enabled": false,
+        "is_enabled": "${var.prepared_configuration != null && var.scope.environment == \"prod\" && var.audit_recording.config}",
         "depends_on": [
           "aws_config_delivery_channel.this"
         ]

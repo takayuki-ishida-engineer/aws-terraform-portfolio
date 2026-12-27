@@ -132,6 +132,18 @@ def migration_checksum(statements):
     return hashlib.sha256(b"migration-ledger-v2\x00" + array).hexdigest()
 
 
+def transaction_only(statements):
+    """Reject mixed submissions before the batch call. This is not a general SQL parser."""
+    # Release SQL must also match the independent DAT-01 renderer at review time.
+    for text in statements:
+        sql = text.strip()
+        if sql.endswith(";"):
+            sql = sql[:-1]
+        if (not sql or ";" in sql or "--" in sql or "/*" in sql or "*/" in sql
+                or not re.match(r"^(?:CREATE (?:EXTERNAL SCHEMA|SCHEMA|TABLE)|GRANT) ", sql, re.ASCII)):
+            raise JobFailed("redshift:NOT_TRANSACTION_DDL")
+
+
 def migration(data, *, workgroup, database, version, statements, checksum, run_key, timeout_seconds=1800, sleep=time.sleep):
     """The first read is an optimization only. Claim or abort under the batch's table lock."""
     if type(version) is not str or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", version):
@@ -147,6 +159,9 @@ def migration(data, *, workgroup, database, version, statements, checksum, run_k
                       [{"name": "version", "value": version}],
                       token(phase, workgroup, database, version, checksum, run_key), timeout_seconds, sleep)
 
+    # The whole release must never be mistaken for an already-applied DDL batch.
+    if any(re.search(r"(?:^|;)\s*COPY\b", statement, re.IGNORECASE) for statement in sql):
+        raise JobFailed("redshift:MIXED_COPY_JOB")
     known = ledger("read")
     if known:
         # Only a single line has an unambiguous inverse under the old newline join.
@@ -155,6 +170,7 @@ def migration(data, *, workgroup, database, version, statements, checksum, run_k
             return {"version": version, "status": "ALREADY_APPLIED"}
         raise JobFailed("redshift:VERSION_WITH_OTHER_CHECKSUM_OR_UNKNOWN_LEGACY")
 
+    transaction_only(sql)
     # Redshift uniqueness constraints are informational. In the same transaction as the
     # DDL, a scalar subquery MUST produce exactly one row. UNION ALL retains even an
     # identical competing claim, so any existing version aborts before user SQL runs.

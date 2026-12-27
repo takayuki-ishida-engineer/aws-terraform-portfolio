@@ -39,16 +39,35 @@ SPARK_ROLE = ROLE + "fixture-prod-role-emr-execution"
 ENTRY = (SOURCE.parent / "spark/validate_parquet.py").read_bytes()
 CONTRACT = canonical({"source": "s3://fixture-raw/orders/", "destination": "s3://fixture-processed/orders/",
                       "columns": [{"name": "id", "type": "int", "nullable": False}]})
-PHASES = {
-    "schema": ["CREATE SCHEMA synthetic_example"],
-    "external_schema": ["CREATE EXTERNAL SCHEMA synthetic_external FROM DATA CATALOG DATABASE 'fixture'"],
-    "target_table": ["CREATE TABLE synthetic_example.orders (id integer)"],
-    "after_target_table": ["GRANT SELECT ON TABLE synthetic_example.orders TO ROLE readonly"],
-}
 
 
-def example_jobs():
-    sql = [statement for statements in PHASES.values() for statement in statements]
+def migration_fixture(scope):
+    """Use the production renderer with a synthetic, already-associated restore target."""
+    from operation_contract import CAPABILITIES, digest as source_digest
+    from render_migration import Migration, render_migration
+
+    spec = Migration("example", "synthetic_example", "synthetic_external", "fixture", "orders",
+                     "fixture_copy", "staging/orders/", ROLE + "fixture-copy", ROLE + "fixture-catalog", "PARQUET")
+    names = {k: "fixture-" + k for k in CAPABILITIES}
+    secret = f"arn:aws:secretsmanager:{scope['region']}:{ACCOUNT}:secret:fixture-master"
+    matrix = {"database": spec.database, "tls_mode": "verify-full", "principals": {
+        k: {"principal": names[k], "grants": sorted(rights), "auth": "SERVICE_MANAGED_SECRET" if k == "bootstrap" else "IAM",
+            "secret_ref": secret if k == "bootstrap" else None} for k, rights in CAPABILITIES.items()}}
+    bucket = scope["project"] + "-prod-source"
+    observed = {"bucket": bucket, "region": scope["region"], "bucket_owner": scope["account_id"],
+                "namespace": "restored", "notification_writers": ["S3_EVENT_INTEGRATION"], "associated": True, "jobs": []}
+    table = {"schema": spec.local_schema, "table": spec.target_table,
+             "columns": [{"name": "id", "type": "INTEGER", "nullable": False}]}
+    args = dict(source_namespace="original", restore_namespace="restored", bucket=bucket, observed=observed,
+                role_matrix=matrix, expected_principals=names, bootstrap_secret_arn=secret, target_schema=table)
+    generated = render_migration(spec=spec, expected_spec_sha256=source_digest(asdict(spec)), scope=scope,
+                                 expected_readback_sha256=source_digest(observed), role_matrix_sha256=source_digest(matrix),
+                                 target_schema_sha256=source_digest(table), **args)
+    return args | {"spec": asdict(spec), "version": "first"}, {k: list(v) for k, v in generated["phases"].items()}
+
+
+def example_jobs(phases):
+    sql = [statement for statements in phases.values() for statement in statements]
     migration = {
         "kind": "migration", "name": "schema_step", "minutes": 10, "blocked": True,
         "input": {"workgroup": "fixture-prod-redshift-wg", "database": "example", "version": "first",
@@ -104,7 +123,8 @@ class Delivery(unittest.TestCase):
         pin["expires_at"] = _stamp(pin["expires_at"])
         pin_bytes = canonical(dict(pin, schema="warehouse-dbt-active-pin-v1"))
         self.scope, self.now, self.until = f.scope, f.now, fixture.quality["valid_until"]
-        self.rows = example_jobs()
+        design, phases = migration_fixture(self.scope)
+        self.rows = example_jobs(phases)
         runtime, materials = example_runtime()
         handoff = {
             "schema": "emr-spark-versioned-job-v1", "scope": self.scope, "execution_role_arn": SPARK_ROLE,
@@ -117,17 +137,20 @@ class Delivery(unittest.TestCase):
         authority = canonical({"schema": "mwaa-job-authority-v2", "generation": 7, "scope": self.scope,
                                "execution_role_arn": EXECUTION, "audit_role_arn": AUDIT, "jobs": self.rows,
                                "spark_manifest": handoff, "migration_candidate": {
-                                   "status": "SQL_MIGRATION_CANDIDATE", "authorization": False, "phases": PHASES,
+                                   "status": "SQL_MIGRATION_CANDIDATE", "authorization": False, "phases": phases,
                                }})
         self.target = {
             "schema": "mwaa-warehouse-targets-v2", "scope": self.scope, "generation": 7,
             "execution_role_arn": SPARK_ROLE, "data_artifacts_bucket_arn": "arn:aws:s3:::" + ARTIFACTS,
             "application_id": "0123456789abcdef", "manifest_json": canonical(handoff).decode(),
             "manifest_sha256": digest(canonical(handoff)),
-            "migration_statement_sha256": digest(canonical([{"phase": k, "statements": v} for k, v in PHASES.items()])),
+            "migration_design": design,
+            "migration_statement_sha256": digest(canonical([{"phase": k, "statements": v} for k, v in phases.items()])),
             "network": {"interfaces": ["kms", "logs", "monitoring", "sqs", "glue", "redshift-data", "sts",
                                        "emr-serverless", "eks"], "s3_gateway": True, "private_cluster_port": 443},
         }
+        self.split = v2._migration_targets(json.loads(authority)["migration_candidate"], self.rows[1]["input"], self.target)
+        self.target["migration_plan_sha256"] = digest(canonical(self.split))
         warehouse = canonical(self.target)
         config = canonical(self.rows)
         self.trust = {"schema": "mwaa-startup-trust-v2", "scope": self.scope, "generation": 7,
@@ -588,6 +611,110 @@ class Delivery(unittest.TestCase):
             row["checksum"] = data_operations.migration_checksum(row["statements"])
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.job_config(bad)
+
+    def test_real_render_and_separate_transaction(self):
+        plan = self.split
+        self.assertIs(plan["authorization"], False)
+        self.assertEqual(plan["order"], ["TRANSACTION", "SEPARATE_COPY_REVIEW"])
+        tx, intent = plan["transaction"], plan["copy_intent"]
+        full = self.rows[1]["input"]
+        self.assertEqual(tx["statements"] + [intent["sql"]], full["statements"])
+        self.assertTrue(intent["sql"].endswith('JOB CREATE "fixture_copy" AUTO OFF;'))
+        self.assertEqual(len(tx["statements"]), 6)
+        self.assertFalse(any(statement.startswith("COPY ") for statement in tx["statements"]))
+        self.assertEqual(tx["checksum"], data_operations.migration_checksum(tx["statements"]))
+        self.assertNotEqual(tx["checksum"], plan["full_checksum"])
+        with self.assertRaisesRegex(data_operations.JobFailed, "MIXED_COPY_JOB"):
+            data_operations.migration(object(), **full, run_key="offline")
+        with self.assertRaisesRegex(RuntimeError, "HOLD"):
+            data_jobs.run(self.rows[1] | {"blocked": False}, "run", client=object())
+        with self.assertRaisesRegex(ValueError, "execution boundary"):
+            self.job_config(json.loads(self.args["authority"]), self.target | {"migration_plan_sha256": "0" * 64})
+
+    def test_rendered_ddl_uses_one_locked_batch_and_no_copy(self):
+        from test_data_operations import Service
+
+        tx = self.split["transaction"]
+        data = Service(execute_statement=[{"Id": "before"}, {"Id": "after"}], batch_execute_statement={"Id": "batch"},
+                       get_statement_result=[{"Records": []}, {"Records": [[{"stringValue": tx["checksum"]}]]}],
+                       describe_statement=[{"Id": "before", "Status": "FINISHED"},
+                                           {"Id": "batch", "Status": "FINISHED", "ExecutionMode": "TRANSACTION"},
+                                           {"Id": "after", "Status": "FINISHED"}])
+        result = data_operations.migration(data, **tx, run_key="fixture", sleep=lambda seconds: None)
+        self.assertEqual(result["status"], "APPLIED")  # DDL only
+        self.assertEqual(data.names().count("batch_execute_statement"), 1)
+        request = dict(data.calls)["batch_execute_statement"]
+        self.assertEqual(request["ExecutionMode"], "TRANSACTION")
+        self.assertEqual(request["Sqls"][0], "LOCK TABLE migration_ledger")
+        self.assertIn(tx["checksum"], request["Sqls"][1])
+        self.assertEqual(request["Sqls"][2:], tx["statements"])
+        self.assertNotIn(self.split["copy_intent"]["sql"], request["Sqls"])
+        self.assertEqual(self.reconcile(self.snapshot([tx["checksum"]], self.target["migration_design"]["observed"])),
+                         "DDL_OBSERVED_COPY_PENDING")
+
+    def test_rehashed_copy_drift_does_not_replace_renderer(self):
+        for change in ("omit", "duplicate", "reorder", "substitute", "activate"):
+            doc = json.loads(self.args["authority"])
+            phases = doc["migration_candidate"]["phases"]
+            tail = phases["after_target_table"]
+            if change == "omit":
+                tail.pop()
+            elif change == "duplicate":
+                tail.append(tail[-1])
+            elif change == "reorder":
+                tail.reverse()
+            elif change == "substitute":
+                tail[-1] = tail[-1].replace("fixture_copy", "other_copy")
+            else:
+                tail[-1] = tail[-1].replace("AUTO OFF", "AUTO ON")
+            rows = [{"phase": k, "statements": phases[k]}
+                    for k in ("schema", "external_schema", "target_table", "after_target_table")]
+            sql = [s for item in rows for s in item["statements"]]
+            doc["jobs"][1]["input"].update(statements=sql, checksum=data_operations.migration_checksum(sql))
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "renderer"):
+                self.job_config(doc, self.target | {"migration_statement_sha256": digest(canonical(rows))})
+
+    def snapshot(self, ledger, observed, attempt="NONE", **changes):
+        tx = self.split["transaction"]
+        return {"schema": "migration-observation-v1", "scope": self.scope, "generation": 7,
+                "plan_sha256": self.target["migration_plan_sha256"], "ledger": ledger, "copy_readback": observed,
+                "attempt": attempt, **{k: tx[k] for k in ("database", "workgroup", "version")}, **changes}
+
+    def reconcile(self, snapshot):
+        raw = canonical(snapshot)
+        result = v2.review_migration_state(self.split, self.target["migration_plan_sha256"], raw, digest(raw))
+        self.assertEqual(result["status"], "HOLD")
+        self.assertIs(result["authorization"], False)
+        return result["state"]
+
+    def test_copy_recovery_never_repeats_ddl_or_resends(self):
+        observed = self.target["migration_design"]["observed"]
+        claimed = [self.split["transaction"]["checksum"]]
+        self.assertEqual(self.reconcile(self.snapshot([], observed)), "DDL_PENDING")
+        self.assertEqual(self.reconcile(self.snapshot(claimed, observed)), "DDL_OBSERVED_COPY_PENDING")
+        job = self.split["copy_intent"]["job"]
+        for attempt in ("FAILED", "UNKNOWN", "REPORTED_SUCCESS"):
+            self.assertEqual(self.reconcile(self.snapshot(claimed, observed, attempt)), "RECONCILE_NO_RETRY")
+            restored = observed | {"jobs": [job]}
+            self.assertEqual(self.reconcile(self.snapshot(claimed, restored, attempt)), "BOTH_OBSERVED")
+        self.assertEqual(self.reconcile(self.snapshot(claimed, observed | {"associated": False})), "RECONCILE_NO_RETRY")
+
+    def test_refuse_ambiguous_or_foreign_copy_evidence(self):
+        seen = self.target["migration_design"]["observed"]
+        claimed = [self.split["transaction"]["checksum"]]
+        job = self.split["copy_intent"]["job"]
+        for snapshot in (self.snapshot([], seen | {"jobs": [job]}), self.snapshot([], seen, "UNKNOWN"),
+                         self.snapshot(claimed * 2, seen), self.snapshot([self.split["full_checksum"]], seen),
+                         self.snapshot(["unknown-legacy"], seen), self.snapshot(claimed, seen, generation=6),
+                         self.snapshot(claimed, seen, database="other"), self.snapshot(claimed, seen, version="other"),
+                         self.snapshot(claimed, seen, plan_sha256="0" * 64),
+                         self.snapshot(claimed, seen | {"jobs": [job, job]}),
+                         self.snapshot(claimed, seen | {"jobs": [job | {"spec_sha256": "0" * 64}]})):
+            with self.subTest(snapshot=snapshot), self.assertRaises(ValueError):
+                self.reconcile(snapshot)
+        raw = canonical(self.snapshot(claimed, seen))
+        with self.assertRaisesRegex(ValueError, "digest"):
+            v2.review_migration_state(self.split, self.target["migration_plan_sha256"], raw, "0" * 64)
 
     def test_spark_handoff_matches_the_staged_contract(self):
         from verify_staged_handoff import verify_staged_handoff

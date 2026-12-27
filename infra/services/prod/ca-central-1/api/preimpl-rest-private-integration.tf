@@ -168,7 +168,7 @@ variable "rest_private_integration" {
         can(regex("^arn:aws:wafv2:ca-central-1:${var.aws_account_id}:regional/webacl/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.rest_private_integration.waf_ref.regional_waf_acl_arn))
       ), false
     )
-    error_message = "A custom origin requires a same-scope Regional WAF reference. Only a stage-only candidate may omit it."
+    error_message = "A custom origin requires a same-scope Regional WAF reference. PROD requires it even for a stage-only candidate."
   }
 
   validation {
@@ -264,6 +264,19 @@ module "rest_private_integration" {
     throttling_burst_limit = local.rest_private_row.burst
     log_retention_days     = local.rest_private_row.log_days
     log_kms_key_arn        = each.value.key_ref.keys["logs"].key_arn
+  }
+  prod_origin_authorization = var.prod_origin_authorization == null ? null : {
+    target            = var.prod_origin_authorization.target
+    generation        = var.prod_origin_authorization.generation
+    function_arn      = aws_lambda_function.origin_admission["prod"].qualified_arn
+    config_sha256     = var.prod_origin_authorization.config_sha256
+    key_fingerprints  = var.prod_origin_authorization.key_fingerprints
+    identifier        = var.prod_origin_authorization.identifier
+    acl_arn           = var.prod_origin_authorization.edge.arn
+    acl_generation    = var.prod_origin_authorization.edge.generation
+    acl_blocked       = var.prod_origin_authorization.edge.blocked
+    create_domain     = var.prod_origin_authorization.create_domain
+    stage_association = var.prod_origin_authorization.stage_association
   }
   regional_waf_acl_arn = try(each.value.waf_ref.regional_waf_acl_arn, null)
   origin_domain = each.value.origin_domain == null ? null : {

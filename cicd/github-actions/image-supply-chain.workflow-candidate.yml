@@ -68,6 +68,22 @@ on:
         required: false
         default: ""
         type: string
+      correlation:
+        description: "Approved idempotency key, never an authorization"
+        type: string
+        required: false
+      adopted:
+        description: "Expected main commit"
+        type: string
+        required: false
+      approved_tree:
+        description: "Expected tested tree of the adopted commit"
+        type: string
+        required: false
+      approved_digest:
+        description: "Exact approved subject"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -82,6 +98,8 @@ env:
 
 jobs:
   static-analysis:
+    # Portfolio stays offline even if this draft is accidentally relocated.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -331,7 +349,11 @@ jobs:
   # (infra/modules/jfrog_platform_oidc). Recording the promoted digest in the release
   # lock is the release-lock workflow's job.
   promote:
-    if: ${{ (inputs.promote_to == 'stg' || inputs.promote_to == 'prod') && github.ref == 'refs/heads/main' }}
+    needs: static-analysis
+    if: ${{ needs.static-analysis.result == 'success' && inputs.promote_to == 'stg' && !inputs.deploy && github.ref == 'refs/heads/main' }}
+    outputs:
+      image_ref: ${{ steps.promote.outputs.ref }}
+      correlation: ${{ steps.promote.outputs.correlation }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: promote-${{ inputs.promote_to }}
@@ -361,6 +383,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
         with:
           persist-credentials: false
+      - name: Require the approved commit, tree and subject before any request
+        env:
+          CORRELATION: ${{ inputs.correlation }}
+          ADOPTED: ${{ inputs.adopted }}
+          ADOPTED_TREE: ${{ inputs.approved_tree }}
+          APPROVED_DIGEST: ${{ inputs.approved_digest }}
+          SUBJECT: ${{ inputs.promote_from_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$CORRELATION" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]
+          [[ "$ADOPTED" =~ ^[0-9a-f]{40}$ && "$ADOPTED" == "$GITHUB_SHA" ]]
+          [[ "$(git rev-parse HEAD)" == "$ADOPTED" ]]
+          [[ "$ADOPTED_TREE" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD^{tree})" == "$ADOPTED_TREE" ]]
+          [[ "$APPROVED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "${SUBJECT##*@}" == "$APPROVED_DIGEST" ]]
       - name: Project scoped application and require future handoff
         id: selection
         run: |
@@ -418,6 +454,8 @@ jobs:
       - name: Verify, copy by digest and verify again
         id: promote
         env:
+          CORRELATION: ${{ inputs.correlation }}
+          APPROVED_DIGEST: ${{ inputs.approved_digest }}
           SOURCE_REF: ${{ inputs.promote_from_ref }}
           TARGET_ENVIRONMENT: ${{ inputs.promote_to }}
           TARGET_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -428,7 +466,11 @@ jobs:
             --source-selection-env SOURCE_SELECTION --source-project "$SOURCE_PROJECT" --source-environment "$SOURCE_ENV" --source-account-id "$SOURCE_ACCOUNT" --source-region "$SOURCE_REGION" --source-partition "$SOURCE_PARTITION" \
             --target-selection-env SCOPED_SELECTION --target-project "$SCOPE_PROJECT" --target-environment "$SCOPE_ENV" --target-account-id "$SCOPE_ACCOUNT" --target-region "$SCOPE_REGION" --target-partition "$SCOPE_PARTITION" \
             --artifactory-host "$ARTIFACTORY_HOST" --signature-identity "$SIGNER_IDENTITY" --execute > promotion.json
-          echo "ref=$(jq -er .target promotion.json)" >> "${GITHUB_OUTPUT}"
+          promoted="$(jq -er --arg source "$SOURCE_REF" '.target | select(type == "string")' promotion.json)"
+          [[ "$promoted" =~ ^[a-z0-9./_-]+@sha256:[0-9a-f]{64}$ && "${promoted##*@}" == "$APPROVED_DIGEST" ]]
+          jq -e --arg source "$SOURCE_REF" '.source == $source' promotion.json > /dev/null
+          echo "ref=$promoted" >> "$GITHUB_OUTPUT"
+          echo "correlation=$CORRELATION" >> "$GITHUB_OUTPUT"
           {
             echo "### Promoted image (input for the release-lock workflow)"
             echo "\`$(jq -er .target promotion.json)\`"

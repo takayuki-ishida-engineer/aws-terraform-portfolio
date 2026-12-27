@@ -19,18 +19,40 @@ variable "purpose" {
 }
 
 variable "resource_arns" {
-  description = "REST API stages (api) or user pools (login) to associate. CloudFront takes the ACL through web_acl_id, so viewer stays empty. An HTTP API cannot be associated."
+  description = "Only login owns an association here. The API State owns each REST stage association."
   type        = set(string)
   default     = []
   nullable    = false
   validation {
-    condition = var.purpose == "viewer" ? length(var.resource_arns) == 0 : (
+    condition = var.purpose != "login" ? length(var.resource_arns) == 0 : (
       length(var.resource_arns) > 0 && alltrue([for a in var.resource_arns : can(regex(
-        var.purpose == "api" ? "^arn:aws:apigateway:${var.scope.region}::/restapis/[a-z0-9]{10}/stages/[A-Za-z0-9_-]{1,128}$" :
         "^arn:aws:cognito-idp:${var.scope.region}:${var.scope.account_id}:userpool/[A-Za-z0-9_-]{1,55}$", a
       ))])
     )
-    error_message = "api needs REST API stage ARNs and login needs user pool ARNs of the scope; viewer takes none."
+    error_message = "Login needs scoped Cognito user pools. API and viewer accept no association input."
+  }
+}
+
+variable "api_guard" {
+  description = "Protection generation independently received by the edge root. Only a later, separately approved release may lift the emergency block."
+  type = object({
+    generation          = number
+    observed_generation = number
+    blocked             = bool
+    release_sha256      = optional(string)
+  })
+  default = null
+  validation {
+    condition = var.purpose != "api" ? var.api_guard == null : try(
+      var.api_guard.generation >= 1 && var.api_guard.generation == floor(var.api_guard.generation) &&
+      var.api_guard.observed_generation >= 0 && var.api_guard.observed_generation == floor(var.api_guard.observed_generation) &&
+      (var.api_guard.blocked ?
+        (var.api_guard.release_sha256 == null && var.api_guard.generation >= var.api_guard.observed_generation) :
+        (var.api_guard.observed_generation > 0 && var.api_guard.generation > var.api_guard.observed_generation &&
+          can(regex("^[0-9a-f]{64}$", var.api_guard.release_sha256)))
+      ), false
+    )
+    error_message = "A missing or stale API guard, or a release without a newer reviewed generation, is forbidden."
   }
 }
 

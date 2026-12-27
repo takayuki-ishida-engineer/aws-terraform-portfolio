@@ -1,0 +1,73 @@
+# Disabled contract for the three envelopes from cicd/promotion/approved_delivery.py.
+# No checkout, credentials, dispatch or active workflow location.
+name: Approved delivery ordering (offline candidate)
+on:
+  workflow_call:
+    inputs:
+      correlation:
+        required: true
+        type: string
+      repository_commit:
+        required: true
+        type: string
+      verified_digest:
+        required: true
+        type: string
+      target_digest:
+        required: true
+        type: string
+      promotion_outcome:
+        required: true
+        type: string
+      readback_outcome:
+        required: true
+        type: string
+      application:
+        required: true
+        type: string
+      environment:
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: approved-promotion-${{ inputs.application }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    # Moving the file must not enable promotion. Inputs alone carry no authority.
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: image-supply-chain/promote
+        env:
+          ADOPTED: ${{ inputs.repository_commit }}
+          TARGET: ${{ inputs.environment }}
+          RESULT: ${{ inputs.promotion_outcome }}
+        run: |
+          test "$TARGET" = stg && test "$ADOPTED" = "$GITHUB_SHA" && test "$RESULT" = success
+  readback:
+    needs: promote
+    if: ${{ needs.promote.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: registry/readback
+        env:
+          EXPECTED: ${{ inputs.verified_digest }}
+          ACTUAL: ${{ inputs.target_digest }}
+          RESULT: ${{ inputs.readback_outcome }}
+        run: |
+          test -n "$EXPECTED" && test "$EXPECTED" = "$ACTUAL" && test "$RESULT" = success
+  release-lock:
+    needs: readback
+    if: ${{ needs.readback.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: release-lock/write-release-lock
+        env:
+          CORRELATION: ${{ inputs.correlation }}
+        run: test -n "$CORRELATION"

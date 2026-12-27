@@ -59,6 +59,17 @@ class ArtifactTests(unittest.TestCase):
         self.assertIn("release-index.json", materials)
         self.assertTrue(data)
 
+    def test_no_unpinned_origin_build(self):
+        with self.assertRaisesRegex(subject.ArtifactError, "dependency_not_pinned"):
+            subject.build(ROOT, "origin-admission", {"auth-config.json": b"{}"})
+        with self.assertRaisesRegex(subject.ArtifactError, "origin_image"):
+            subject.reviewed_origin_zip(ROOT, b"{}", {}, b"", lambda _: {"target": "other"})
+
+    def test_control_reproduces_without_a_signing_key(self):
+        first = subject.build(ROOT, "origin-control")
+        self.assertEqual(subject.build(ROOT, "origin-control"), first)
+        self.assertEqual(set(first[1]), {"intake.py", "lease.py", "issuer.py", "revoke.py", "stop.py"})
+
     def test_release_index_lists_only_approved_images(self):
         document = json.loads(subject.release_index(ROOT))
         images = json.loads((ROOT / subject.GENERATIONS).read_text(encoding="utf-8"))["images"]

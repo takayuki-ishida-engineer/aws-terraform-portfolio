@@ -31,6 +31,10 @@ def load(environment=os.environ):
     config = {name.lower(): environment[name] for name in ("PROJECT", "ENVIRONMENT", "EVIDENCE_BUCKET", "RECORD_TABLE")}
     config["sections"] = json.loads(environment["SECTIONS"])
     chain.need(set(config["sections"]) <= set(chain.SECTIONS) and all(set(row) == RULES for row in config["sections"].values()), "settings")
+    # External control cannot be opted into with an environment switch.
+    # No live reader is bound to the production rotation consumer in this portfolio.
+    if config["environment"] == "prod":
+        config["origin_control"] = {"stopped": True}
     return config
 
 
@@ -160,12 +164,24 @@ def dual(clients, config, operation, moment):
     return expected(seen, [rows[-1]["new"], rows[-1]["old"]], [])
 
 
+def origin_target(approved, target):
+    """This predicate cannot re-register a retired leaf or activate an origin."""
+    digest = target["certificate_sha256"]
+    chain.need(approved["stopped"] is False and approved["pending"] is False
+               and approved["generation"] == approved["observed_generation"] > 0
+               and approved["received"] == approved["applied"]
+               and digest in approved["active"] and digest not in approved["retired"],
+               "origin_admission_unconfirmed")
+
+
 def switch(clients, config, operation, moment):
     rollback = operation["parameters"]["step"] == "rollback"
     rows, seen, common = ready(clients, config, operation, moment, {"ACTIVE"} if rollback else {"DUAL"}, {"parameter"})
     last, name = rows[-1], config["sections"][operation["target"]]["parameter_name"]
     target = last["old"] if rollback else last["new"]
     chain.need(target is not None and chain.utc(target["not_after"]) > moment + timedelta(days=1), "target_certificate_expires")
+    if operation["target"] == "origin-client" and "origin_control" in config:
+        origin_target(config["origin_control"], target)
     if "parameter" in seen["differences"]:
         chain.need(seen["parameter"] == target["certificate_arn"], "live_state_differs")
         version = seen["parameter_version"]  # an earlier run already wrote it

@@ -1,7 +1,7 @@
 # CloudFront distribution in front of the Regional REST API domain. PROD implementation
 # behind the edge root gate; the fixture-only cloudfront_distribution module stays
-# unchanged. The origin accepts only the client certificate of this distribution, the
-# execute-api endpoint is disabled, and error answers are never cached.
+# unchanged. The origin needs both a registered leaf and an authorized token.
+# The execute-api endpoint stays disabled and errors are never cached.
 #
 # Evidence: provider documentation 6.72.0 (origin_mtls_config, web_acl_id, standard
 # logging v2 through CloudWatch log delivery in us-east-1).
@@ -66,6 +66,18 @@ resource "aws_cloudfront_distribution" "this" {
     acm_certificate_arn      = var.viewer.certificate_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
+  }
+
+  lifecycle {
+    postcondition {
+      condition = try(
+        one(self.default_cache_behavior).cache_policy_id == "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" &&
+        one(self.default_cache_behavior).origin_request_policy_id == "b689b0a8-53d0-40ab-baf2-68738e2966ac" &&
+        one(self.default_cache_behavior).viewer_protocol_policy == "https-only" &&
+        one(one(self.origin).custom_origin_config).origin_protocol_policy == "https-only", false
+      )
+      error_message = "Pin uncached HTTPS and all viewer headers except Host. Duplicate-header behavior needs separate evidence."
+    }
   }
 
   tags = { Name = local.name, service = "cloudfront" }

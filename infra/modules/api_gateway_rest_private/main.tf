@@ -2,7 +2,7 @@
 # VPC Link V2 (Draw.io R5, "[API] Private REST integration / TLS").
 #
 # Path: CloudFront (origin mTLS) -> Regional custom domain (inbound mTLS, Regional WAF)
-# -> REGIONAL REST API method (Cognito User Pool authorizer, access-token scope)
+# -> REGIONAL REST API method (PROD REQUEST admission, legacy Cognito elsewhere)
 # -> HTTP_PROXY / HTTPS integration -> VPC Link V2 ENIs in the private application
 # subnets (dedicated client SG) -> internal NLB TCP 443 (passthrough, no TLS
 # termination) -> IP target group TCP 8443 -> Istio ingress gateway (TLS MUTUAL: server
@@ -18,8 +18,8 @@
 # 3. Istio gateway -> pods: mesh mTLS (PeerAuthentication STRICT, istiod CA).
 #
 # Owned here: VPC link, route resources, methods, integrations, deployment, stage,
-# method settings, access log group, WAF association and the optional origin domain.
-# Not owned: the REST API and authorizer (Core api_gateway_rest), Cognito
+# method settings, access log group, WAF association, PROD REQUEST authorizer and optional origin.
+# Not owned: the REST API and legacy authorizer (Core api_gateway_rest), Cognito
 # (cognito_auth), NLB/listener/target group/security groups (platform private_ingress),
 # certificates and the truststore object (external PKI / storage root), the account-level
 # API Gateway CloudWatch role (aws_api_gateway_account, an account singleton outside
@@ -49,7 +49,14 @@ locals {
 
   # Authorizer mappings require end-to-end verification. The application must
   # validate the forwarded token and enforce tenant and resource access itself.
-  identity_headers = {
+  is_prod          = var.expected_scope.environment == "prod"
+  create_domain    = var.origin_domain != null && (!local.is_prod || try(var.prod_origin_authorization.create_domain, false))
+  prod_admission   = local.is_prod && var.prod_origin_authorization != null ? { prod = var.prod_origin_authorization } : {}
+  identity_headers = local.is_prod ? {
+    "integration.request.header.X-Authenticated-Subject" = "context.authorizer.subject"
+    "integration.request.header.X-Authenticated-Client"  = "context.authorizer.client_id"
+    "integration.request.header.X-Authenticated-Scope"   = "context.authorizer.scope"
+  } : {
     "integration.request.header.X-Authenticated-Subject" = "context.authorizer.claims.sub"
     "integration.request.header.X-Authenticated-Client"  = "context.authorizer.claims.client_id"
     "integration.request.header.X-Authenticated-Scope"   = "context.authorizer.claims.scope"
@@ -68,6 +75,19 @@ resource "aws_apigatewayv2_vpc_link" "this" {
     # Immutable resource: a subnet or SG change creates the new link before the old one
     # is removed, so integrations can be repointed and redeployed first.
     create_before_destroy = true
+    precondition {
+      condition = !local.is_prod || try(
+        length(local.methods) == 11 &&
+        toset(keys(var.routes)) == toset(["api-read", "api-write", "admin"]) &&
+        alltrue([for tier, expected in {
+          api-read  = { path = "api/{proxy+}", methods = ["GET", "HEAD"], scope = "read" }
+          api-write = { path = "api/{proxy+}", methods = ["POST", "PUT", "PATCH", "DELETE"], scope = "write" }
+          admin     = { path = "admin/{proxy+}", methods = ["GET", "POST", "PUT", "PATCH", "DELETE"], scope = "admin" }
+          } : var.routes[tier].path == expected.path && var.routes[tier].methods == toset(expected.methods) &&
+          var.routes[tier].scope == "${var.prod_origin_authorization.identifier}/${expected.scope}"
+        ]), false)
+      error_message = "The PROD authorizer and the exact eleven scoped methods must agree."
+    }
     precondition {
       condition     = length(distinct(local.method_signature)) == length(local.method_signature)
       error_message = "Each path and method may appear in one route only."
@@ -97,14 +117,35 @@ resource "aws_api_gateway_resource" "proxy" {
   path_part   = "{proxy+}"
 }
 
+resource "aws_api_gateway_authorizer" "origin" {
+  for_each                         = local.prod_admission
+  name                             = "${var.name_prefix}-auth-origin-admission"
+  rest_api_id                      = var.rest_core.rest_api_id
+  type                             = "REQUEST"
+  identity_source                  = "method.request.header.Authorization"
+  authorizer_result_ttl_in_seconds = 0
+  authorizer_uri                   = "arn:aws:apigateway:${var.expected_scope.region}:lambda:path/2015-03-31/functions/${each.value.function_arn}/invocations"
+}
+
+resource "aws_lambda_permission" "origin" {
+  for_each       = local.prod_admission
+  statement_id   = "OriginAdmission"
+  action         = "lambda:InvokeFunction"
+  function_name  = split(":", each.value.function_arn)[6]
+  qualifier      = split(":", each.value.function_arn)[7]
+  principal      = "apigateway.amazonaws.com"
+  source_account = var.expected_scope.account_id
+  source_arn     = "arn:aws:execute-api:${var.expected_scope.region}:${var.expected_scope.account_id}:${var.rest_core.rest_api_id}/authorizers/${aws_api_gateway_authorizer.origin[each.key].id}"
+}
+
 resource "aws_api_gateway_method" "this" {
   for_each             = local.methods
   rest_api_id          = var.rest_core.rest_api_id
   resource_id          = each.value.proxy ? aws_api_gateway_resource.proxy[each.value.segment].id : aws_api_gateway_resource.segment[each.value.segment].id
   http_method          = each.value.method
-  authorization        = "COGNITO_USER_POOLS"
-  authorizer_id        = var.rest_core.authorizer_id
-  authorization_scopes = [each.value.scope]
+  authorization        = local.is_prod ? "CUSTOM" : "COGNITO_USER_POOLS"
+  authorizer_id        = local.is_prod ? try(aws_api_gateway_authorizer.origin["prod"].id, null) : var.rest_core.authorizer_id
+  authorization_scopes = local.is_prod ? null : [each.value.scope]
   api_key_required     = false
   request_parameters   = each.value.proxy ? { "method.request.path.proxy" = true } : {}
 }
@@ -139,7 +180,8 @@ resource "aws_api_gateway_deployment" "this" {
   triggers = {
     redeployment = sha1(jsonencode({
       rest_api_id                = var.rest_core.rest_api_id
-      authorizer_id              = var.rest_core.authorizer_id
+      authorizer_id              = local.is_prod ? try(aws_api_gateway_authorizer.origin["prod"].id, null) : var.rest_core.authorizer_id
+      admission                  = local.is_prod ? try(sha256(jsonencode({ version = var.prod_origin_authorization.function_arn, config = var.prod_origin_authorization.config_sha256, keys = var.prod_origin_authorization.key_fingerprints })), null) : null
       resource_ids               = { for key, method in aws_api_gateway_method.this : key => method.resource_id }
       insecure_skip_verification = false
       methods                    = local.methods
@@ -153,7 +195,7 @@ resource "aws_api_gateway_deployment" "this" {
     create_before_destroy = true
   }
 
-  depends_on = [aws_api_gateway_integration.this]
+  depends_on = [aws_api_gateway_integration.this, aws_lambda_permission.origin]
 }
 
 resource "aws_cloudwatch_log_group" "access" {
@@ -174,25 +216,19 @@ resource "aws_api_gateway_stage" "this" {
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.access.arn
-    # No token, header or body values; the subject and client IDs are pseudonymous
-    # identifiers needed for audit.
+    # No tokens, caller identities, raw errors, headers or bodies.
     format = jsonencode({
       requestId          = "$context.requestId"
       extendedRequestId  = "$context.extendedRequestId"
       requestTime        = "$context.requestTime"
-      sourceIp           = "$context.identity.sourceIp"
       httpMethod         = "$context.httpMethod"
       resourcePath       = "$context.resourcePath"
       status             = "$context.status"
       protocol           = "$context.protocol"
       responseLength     = "$context.responseLength"
-      subject            = "$context.authorizer.claims.sub"
-      clientId           = "$context.authorizer.claims.client_id"
-      authorizerError    = "$context.authorizer.error"
       wafResponseCode    = "$context.wafResponseCode"
       integrationStatus  = "$context.integration.status"
       integrationLatency = "$context.integration.latency"
-      integrationError   = "$context.integration.error"
     })
   }
 
@@ -217,14 +253,19 @@ resource "aws_wafv2_web_acl_association" "stage" {
   count        = var.regional_waf_acl_arn == null ? 0 : 1
   resource_arn = aws_api_gateway_stage.this.arn
   web_acl_arn  = var.regional_waf_acl_arn
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_api_gateway_domain_name" "origin" {
-  count                                  = var.origin_domain == null ? 0 : 1
+  count                                  = local.create_domain ? 1 : 0
   domain_name                            = var.origin_domain.domain_name
   regional_certificate_arn               = var.origin_domain.certificate_arn
   ownership_verification_certificate_arn = var.origin_domain.ownership_verification_certificate_arn
   security_policy                        = "TLS_1_2"
+  depends_on                             = [aws_wafv2_web_acl_association.stage]
 
   endpoint_configuration {
     types = ["REGIONAL"]
@@ -239,7 +280,7 @@ resource "aws_api_gateway_domain_name" "origin" {
 }
 
 resource "aws_api_gateway_base_path_mapping" "origin" {
-  count       = var.origin_domain == null ? 0 : 1
+  count       = local.create_domain ? 1 : 0
   api_id      = var.rest_core.rest_api_id
   stage_name  = aws_api_gateway_stage.this.stage_name
   domain_name = aws_api_gateway_domain_name.origin[0].domain_name

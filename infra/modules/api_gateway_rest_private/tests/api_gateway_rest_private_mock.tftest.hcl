@@ -56,6 +56,10 @@ run "private_v2_strict_tls" {
     error_message = "Admin and read tiers stay separated."
   }
   assert {
+    condition     = length(aws_api_gateway_authorizer.origin) == 0 && output.prod_origin_authorization == null && output.api_reference_payload.authorizer_id == var.rest_core.authorizer_id && length(keys(output.api_reference_payload)) == 3
+    error_message = "Keep the fixture on the original C4 contract."
+  }
+  assert {
     condition     = aws_api_gateway_stage.this.client_certificate_id == var.backend.client_certificate_arn && one(aws_api_gateway_method_settings.all.settings).data_trace_enabled == false
     error_message = "Stage presents the ACM client certificate and never logs bodies."
   }

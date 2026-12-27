@@ -54,7 +54,8 @@
       "source": "../../modules/audit_logging",
       "scope": "${var.scope}",
       "configuration": "${try(var.configuration.audit_logging, null)}",
-      "prepared_configuration": "${try(var.prepared_configuration.audit_logging,null)}"
+      "prepared_configuration": "${try(var.prepared_configuration.audit_logging,null)}",
+      "audit_recording": "${var.audit_recording}"
     },
     "threat_detection": {
       "source": "../../modules/threat_detection",

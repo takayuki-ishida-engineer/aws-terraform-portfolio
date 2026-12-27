@@ -187,3 +187,54 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+# Keep rest_core and the C4 reference unchanged. This is a PROD-only contract.
+variable "prod_origin_authorization" {
+  type = object({
+    target            = string
+    generation        = number
+    function_arn      = string
+    config_sha256     = string
+    key_fingerprints  = map(string)
+    identifier        = string
+    acl_arn           = string
+    acl_generation    = number
+    acl_blocked       = bool
+    create_domain     = bool
+    stage_association = optional(object({
+      arn             = string
+      stage_arn       = string
+      generation      = number
+      receipt_sha256  = string
+      blocking_proven = bool
+      domain_on_stage = optional(string)
+    }))
+  })
+  default = null
+  validation {
+    condition = var.expected_scope.environment == "prod" ? try(
+      var.prod_origin_authorization != null && var.stage.name == "prod" &&
+      var.expected_scope.region == "ca-central-1" && var.origin_domain != null &&
+      var.prod_origin_authorization.target == var.origin_domain.domain_name &&
+      var.prod_origin_authorization.generation >= 1 &&
+      var.prod_origin_authorization.generation == floor(var.prod_origin_authorization.generation) &&
+      var.prod_origin_authorization.acl_arn == var.regional_waf_acl_arn &&
+      var.regional_waf_acl_arn != null &&
+      can(regex("^arn:aws:lambda:ca-central-1:${var.expected_scope.account_id}:function:${var.name_prefix}-lambda-origin-admission:[1-9][0-9]*$", var.prod_origin_authorization.function_arn)) &&
+      can(regex("^[a-f0-9]{64}$", var.prod_origin_authorization.config_sha256)) &&
+      toset(keys(var.prod_origin_authorization.key_fingerprints)) == toset(["A", "B"]) &&
+      length(distinct(values(var.prod_origin_authorization.key_fingerprints))) == 2 &&
+      alltrue([for hash in values(var.prod_origin_authorization.key_fingerprints) : can(regex("^[a-f0-9]{64}$", hash))]) &&
+      (var.prod_origin_authorization.create_domain ? (
+        var.prod_origin_authorization.stage_association.blocking_proven &&
+        var.prod_origin_authorization.stage_association.stage_arn == "arn:aws:apigateway:ca-central-1::/restapis/${var.rest_core.rest_api_id}/stages/prod" &&
+        var.prod_origin_authorization.stage_association.arn == var.regional_waf_acl_arn &&
+        var.prod_origin_authorization.stage_association.generation >= 1 &&
+        var.prod_origin_authorization.stage_association.generation == var.prod_origin_authorization.acl_generation &&
+        (var.prod_origin_authorization.acl_blocked || var.prod_origin_authorization.stage_association.domain_on_stage == var.prod_origin_authorization.target) &&
+        can(regex("^[0-9a-f]{64}$", var.prod_origin_authorization.stage_association.receipt_sha256))
+      ) : var.prod_origin_authorization.stage_association == null && var.prod_origin_authorization.acl_blocked), false
+    ) : var.prod_origin_authorization == null
+    error_message = "PROD requires an immutable authorizer, independent key fingerprints and the same API ACL. Create the origin only after the protected stage has been read back."
+  }
+}

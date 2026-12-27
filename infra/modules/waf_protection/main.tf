@@ -36,6 +36,36 @@ resource "aws_wafv2_web_acl" "this" {
     allow {}
   }
 
+  # The State owner verifies the generation receipt independently before any change.
+  dynamic "rule" {
+    for_each = var.purpose == "api" && try(var.api_guard.blocked, false) ? [1] : []
+    content {
+      name     = "emergency-stop"
+      priority = 0
+      action {
+        block {}
+      }
+      statement {
+        size_constraint_statement {
+          comparison_operator = "GE"
+          size                = 0
+          field_to_match {
+            uri_path {}
+          }
+          text_transformation {
+            priority = 0
+            type     = "NONE"
+          }
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "emergency-stop"
+        sampled_requests_enabled   = false
+      }
+    }
+  }
+
   dynamic "rule" {
     for_each = var.viewer_host == null ? [] : [var.viewer_host]
     content {
@@ -202,11 +232,13 @@ resource "aws_wafv2_web_acl" "this" {
     sampled_requests_enabled   = false
   }
 
-  tags = { Name = local.name, service = "waf" }
+  tags = merge({ Name = local.name, service = "waf" }, var.purpose == "api" ? {
+    guard_generation = tostring(try(var.api_guard.generation, 0))
+  } : {})
 }
 
 resource "aws_wafv2_web_acl_association" "this" {
-  for_each     = var.resource_arns
+  for_each     = var.purpose == "login" ? var.resource_arns : toset([])
   resource_arn = each.value
   web_acl_arn  = aws_wafv2_web_acl.this.arn
 }

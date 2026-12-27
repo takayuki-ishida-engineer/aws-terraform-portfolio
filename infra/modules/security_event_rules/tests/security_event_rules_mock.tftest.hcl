@@ -13,7 +13,7 @@ variables {
 run "rules_exist_but_do_not_match_before_activation" {
   command = plan
   assert {
-    condition     = length(output.rule_states) == 15 && alltrue([for s in output.rule_states : s == "DISABLED"])
+    condition     = length(output.rule_states) == 15 && alltrue([for s in output.rule_states : s == "DISABLED"]) && alltrue([for r in aws_cloudwatch_event_rule.global : r.state == "DISABLED"])
     error_message = "Without the activation step no rule may match."
   }
   assert {
@@ -40,8 +40,8 @@ run "secret_reads_are_visible_when_enabled" {
     enabled = true
   }
   assert {
-    condition     = output.rule_states["secret-read"] == "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS" && output.rule_states["guardduty"] == "ENABLED"
-    error_message = "A read of a secret is a read-only event and needs the wider rule state."
+    condition     = output.rule_states["secret-read"] == "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS" && output.rule_states["guardduty"] == "ENABLED" && output.rule_states["root-use"] == "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS" && aws_cloudwatch_event_rule.global["root-use"].state == "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS" && aws_cloudwatch_event_rule.global["guardduty"].state == "ENABLED"
+    error_message = "Secret reads and root reads require all management events. GuardDuty keeps its original state."
   }
 }
 

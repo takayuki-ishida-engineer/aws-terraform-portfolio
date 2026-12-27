@@ -57,6 +57,7 @@ module "certificate_rotation" {
   source   = "../../../../modules/certificate_rotation"
   for_each = local.certificates
 
+  origin_control       = var.origin_revocation
   scope                = module.context.scope
   enabled              = each.value.enabled
   artifact             = each.value.artifact

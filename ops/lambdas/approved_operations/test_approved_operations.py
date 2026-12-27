@@ -427,6 +427,14 @@ class RedriveTests(Case):
         self.assertEqual(len(self.a.queues["dead"]), 1)
 
 
+class OriginReadbackTests(unittest.TestCase):
+    def test_switch_is_not_admission(self):
+        facts, passed = verify.certificate({}, {"require_origin_admission": True},
+                                           {"runbook": "CERT-SWITCH", "target": "origin-client"})
+        self.assertFalse(passed)
+        self.assertEqual(facts["origin"], "independent_readback_required")
+
+
 class PolicyTests(unittest.TestCase):
     def errors(self, **changes):
         return policy.baseline_errors({**copy.deepcopy(BASELINE), **changes}, BOOK, {})

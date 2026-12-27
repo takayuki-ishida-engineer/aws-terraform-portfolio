@@ -64,6 +64,11 @@ def replayed(clients, config, operation):
 
 def certificate(clients, config, operation):
     """The function names the state that it left behind; this role reads the same facts from the services."""
+    if (operation["target"] == "origin-client" and operation.get("runbook") == "CERT-SWITCH"
+            and config.get("require_origin_admission", False)):
+        # Until an independently verified state and generation are available, never infer
+        # admission from ACM ISSUED or from a parameter write.
+        return {"origin": "independent_readback_required"}, False
     wanted = operation["outputs"]
     row = clients["ssm"].get_parameter(Name=config["certificate_parameters"][operation["target"]])["Parameter"]
     states = {}
@@ -94,4 +99,5 @@ def verify(clients, config, message, moment):
 
 def handler(event, context):
     config = {"lock_table": os.environ["LOCK_TABLE"], "evidence_bucket": os.environ["EVIDENCE_BUCKET"], "certificate_parameters": json.loads(os.environ["CERTIFICATE_PARAMETERS"])}
+    config["require_origin_admission"] = True
     return verify(claim.CLIENTS, config, event, datetime.now(timezone.utc))

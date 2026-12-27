@@ -142,27 +142,100 @@ def _staged_spark(targets, spark, folder):
                           folder / "validate_parquet.py", folder / spark["contract"]["contract_filename"])
 
 
-def _migration_targets(candidate, job, expected):
-    """Reuse the review-only renderer at build time. The renderer is not a sixth DAG file."""
-    from render_migration import execution_manifest
+def _migration_targets(candidate, job, targets):
+    """Rebuild DAT-01 from the independent warehouse record. Do not send SQL."""
+    from operation_contract import digest as source_digest
+    from render_migration import Migration, execution_manifest, render_migration
 
     order = ("schema", "external_schema", "target_table", "after_target_table")
     require(type(candidate) is dict and candidate.keys() == {"status", "authorization", "phases"}
             and type(candidate["phases"]) is dict and set(candidate["phases"]) == set(order)
             and all(type(stmts) is list and stmts for stmts in candidate["phases"].values()),
             "migration phase inventory")
-    # A JSON object's key order is not execution order. The independent receipt pins the ordered phases.
     ordered = {key: candidate["phases"][key] for key in order}
-    receipt = execution_manifest({**candidate, "phases": ordered}, expected_statement_sha256=expected)
-    require(receipt["authorization"] is False and receipt["schema"] == "warehouse-migration-review-v1"
-            and [sql for phase in receipt["phases"] for sql in phase["statements"]] == job["statements"],
+    receipt = execution_manifest({**candidate, "phases": ordered},
+                                 expected_statement_sha256=targets["migration_statement_sha256"])
+    design = targets["migration_design"]
+    require(type(design) is dict and set(design) == {
+        "spec", "version", "source_namespace", "restore_namespace", "bucket", "observed", "role_matrix",
+        "expected_principals", "bootstrap_secret_arn", "target_schema"
+    } and type(design["spec"]) is dict and set(design["spec"]) == set(Migration.__dataclass_fields__)
+        and all(type(value) is str and value for value in design["spec"].values())
+        and all(matches(r"[A-Za-z0-9_-]{1,128}", design[key])
+                for key in ("source_namespace", "restore_namespace"))
+        and design["target_schema"] is not None and design["version"] == job["version"]
+        and job["database"] == design["spec"]["database"]
+        and job["workgroup"] == targets["scope"]["project"] + "-prod-redshift-wg", "migration design")
+    spec = Migration(**design["spec"])
+    # The caller pins the complete warehouse bytes externally. Derive sub-digests
+    # only within that authenticated envelope, never from the job being compared.
+    generated = render_migration(
+        spec=spec, expected_spec_sha256=source_digest(design["spec"]), scope=targets["scope"],
+        expected_readback_sha256=source_digest(design["observed"]),
+        role_matrix_sha256=source_digest(design["role_matrix"]),
+        target_schema_sha256=source_digest(design["target_schema"]),
+        **{k: v for k, v in design.items() if k not in {"spec", "version"}})
+    require(canonical(generated) == canonical(candidate) and receipt["authorization"] is False
+            and receipt["schema"] == "warehouse-migration-review-v1"
+            and [len(ordered[k]) for k in order] == [1, 1, 1, 4], "migration renderer differs")
+    sql = [statement for phase in receipt["phases"] for statement in phase["statements"]]
+    require(sql == job["statements"] and data_operations.migration_checksum(sql) == job["checksum"],
             "migration statements differ from reviewed phases")
+    # Position is part of the exact, independently rendered contract. Do not split text on semicolons.
+    ddl, copy = sql[:-1], sql[-1]
+    require(copy.startswith("COPY ") and copy.endswith(' JOB CREATE "' + spec.copy_job + '" AUTO OFF;'),
+            "missing stopped COPY job")
+    data_operations.transaction_only(ddl)
+    return {
+        "schema": "migration-split-review-v1", "authorization": False, "scope": targets["scope"],
+        "generation": targets["generation"], "statement_sha256": receipt["statement_sha256"],
+        "full_checksum": job["checksum"], "order": ["TRANSACTION", "SEPARATE_COPY_REVIEW"],
+        "transaction": {**job, "statements": ddl, "checksum": data_operations.migration_checksum(ddl)},
+        "copy_intent": {"sql": copy, "approved_bucket": design["bucket"],
+                        "source_namespace": design["source_namespace"], "restore_namespace": design["restore_namespace"],
+                        "job": {"name": spec.copy_job, "spec_sha256": source_digest(design["spec"])}},
+    }
+
+
+def review_migration_state(plan, plan_sha256, raw, observation_sha256):
+    """Compare an independent stopped snapshot. Never create a job, retry or grant execution."""
+    from operation_contract import digest as source_digest, plan_copy_restore
+
+    require(_digest(plan_sha256) and digest(canonical(plan)) == plan_sha256
+            and plan["schema"] == "migration-split-review-v1" and plan["authorization"] is False,
+            "migration plan changed")
+    seen = record(raw, observation_sha256, "migration-observation-v1", {
+        "plan_sha256", "scope", "generation", "database", "workgroup", "version", "ledger",
+        "copy_readback", "attempt"
+    }, 65536)
+    tx = plan["transaction"]
+    require(seen["plan_sha256"] == plan_sha256 and seen["scope"] == plan["scope"]
+            and type(seen["generation"]) is int and seen["generation"] == plan["generation"]
+            and all(seen[k] == tx[k] for k in ("database", "workgroup", "version"))
+            and seen["attempt"] in ("NONE", "UNKNOWN", "FAILED", "REPORTED_SUCCESS"),
+            "migration snapshot binding")
+    ledger = seen["ledger"]
+    require(ledger == [] or ledger == [tx["checksum"]], "conflicting or unclassified ledger")
+    intent = plan["copy_intent"]
+    observed = seen["copy_readback"]
+    step = plan_copy_restore(observed, expected_sha256=source_digest(observed), scope=plan["scope"],
+                             **{k: v for k, v in intent.items() if k != "sql"})
+    if not ledger:
+        require(step == "SQL_MIGRATION_CANDIDATE" and seen["attempt"] == "NONE", "reconcile ledger first")
+        status = "DDL_PENDING"
+    elif step == "NO_OP":
+        status = "BOTH_OBSERVED"
+    elif step == "SQL_MIGRATION_CANDIDATE" and seen["attempt"] == "NONE":
+        status = "DDL_OBSERVED_COPY_PENDING"
+    else:
+        status = "RECONCILE_NO_RETRY"
+    return {"state": status, "status": "HOLD", "authorization": False}
 
 
 def _warehouse(raw, expected, scope, generation):
     selected = record(raw, expected, "mwaa-warehouse-targets-v2", {
         "scope", "generation", "data_artifacts_bucket_arn", "execution_role_arn", "application_id",
-        "manifest_json", "manifest_sha256", "migration_statement_sha256", "network",
+        "manifest_json", "manifest_sha256", "migration_statement_sha256", "migration_design", "migration_plan_sha256", "network",
     }, 32768)
     require(type(selected["generation"]) is int and selected["generation"] == generation
             and selected["scope"] == scope, "warehouse target scope")
@@ -193,7 +266,8 @@ def job_config(authority, reviewed_sha256, *, scope, generation, execution_role,
             "wrong Redshift workgroup")
     targets = _warehouse(warehouse, warehouse_sha256, scope, generation)
     _spark_targets(approved["spark_manifest"], spark, scope, targets)
-    _migration_targets(approved["migration_candidate"], jobs["migration"]["input"], targets["migration_statement_sha256"])
+    split = _migration_targets(approved["migration_candidate"], jobs["migration"]["input"], targets)
+    require(digest(canonical(split)) == targets["migration_plan_sha256"], "migration execution boundary")
     return canonical([jobs[k] for k in ("quality", "migration", "spark")])
 
 

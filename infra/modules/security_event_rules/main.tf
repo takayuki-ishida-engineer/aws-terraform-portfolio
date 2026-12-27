@@ -79,7 +79,7 @@ resource "aws_cloudwatch_event_rule" "global" {
   name          = "${local.prefix}-rule-sec-${each.key}"
   description   = "Forward to the home Region: ${each.key}"
   event_pattern = jsonencode(local.rules[each.key].pattern)
-  state         = var.enabled ? "ENABLED" : "DISABLED"
+  state         = !var.enabled ? "DISABLED" : local.rules[each.key].read_only ? "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS" : "ENABLED"
   tags          = { Name = "${local.prefix}-rule-sec-${each.key}", service = "rule" }
 }
 

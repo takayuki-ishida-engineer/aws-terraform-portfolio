@@ -1,4 +1,6 @@
 [
+  {"Sid": "NoRestMethodTestInvoke", "Effect": "Deny", "Action": "apigateway:POST",
+   "Resource": "arn:aws:apigateway:*::/restapis/*/resources/*/methods/*"},
   {"Sid": "NoProtectedNetworkChange", "Effect": "Deny", "Resource": "*", "Action": [
     "ec2:AssociateRouteTable", "ec2:AttachInternetGateway", "ec2:CreateNatGateway", "ec2:CreateRoute", "ec2:CreateVpcEndpoint*", "ec2:DeleteNatGateway",
     "ec2:DeleteRoute", "ec2:DeleteRouteTable", "ec2:DeleteSubnet", "ec2:DeleteVpc", "ec2:DeleteVpcEndpoints", "ec2:DetachInternetGateway",

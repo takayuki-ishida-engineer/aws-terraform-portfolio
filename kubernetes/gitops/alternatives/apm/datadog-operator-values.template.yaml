@@ -19,7 +19,7 @@ appKeyExistingSecret: datadog-operator-secret
 site: "${datadog_site}"
 clusterName: "${cluster_name}"
 installCRDs: true
-# Monitors and objectives of datadog-objectives.template.yaml. Nothing else is managed.
+# Manage Agent workloads, monitors and SLOs. Keep AgentInternal support. CSI, dashboards and extra telemetry are off.
 datadogMonitor:
   enabled: true
 datadogSLO:
@@ -35,3 +35,22 @@ datadogCRDs:
     datadogGenericResources: false
     datadogMetrics: false
     datadogPodAutoscalers: false
+    datadogPodAutoscalerClusterProfiles: false
+    datadogCSIDrivers: false
+    datadogAgentInternals: true
+    datadogInstrumentations: false
+datadogAgent:
+  enabled: true
+datadogAgentInternal:
+  enabled: true
+datadogCSIDriver:
+  enabled: false
+defaultDataPlaneEnabled:
+  linux: true
+operatorMetricsEnabled: "false"
+collectOperatorMetrics: false
+rbac:
+  create: true
+serviceAccount:
+  create: true
+  automountServiceAccountToken: true

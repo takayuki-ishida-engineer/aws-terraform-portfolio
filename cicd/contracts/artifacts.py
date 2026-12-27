@@ -101,6 +101,56 @@ def build(root, name, generated=None):
     return buffer.getvalue(), {target: provenance.sha256(data) for target, data in sorted(entries.items())}
 
 
+def reviewed_origin_zip(root, config, wheels, signed_record, verify_record):
+    """Build only inside the reviewed, offline Python 3.13 arm64 image. No download or installation."""
+    row = load(root)["zip"]["origin-admission"]
+    # The image supplies a verifier bound to its pinned trust roots. No caller-controlled key URI.
+    record = verify_record(signed_record)
+    require(record["target"] == "origin-admission" and record["runtime"] == "python3.13"
+            and record["architecture"] == "arm64" and record["network"] == "none"
+            and record["image"] == record["approved_image"] and re.fullmatch("sha256:[0-9a-f]{64}", record["image"])
+            and record["closure_verified"] is True and record["config_sha256"] == provenance.sha256(config),
+            "origin_image")
+    lock = record["wheels"]
+    require(set(wheels) == set(lock) and lock and record["sbom_verified"] is True, "origin_closure")
+    for pin in row["dependencies"].values():
+        require(pin["version"] and pin["sha256"] and sum(
+            x["distribution"] == pin["distribution"] and x["version"] == pin["version"]
+            and x["sha256"] == pin["sha256"] for x in lock.values()) == 1, "origin_dependency")
+    entries = {target: (Path(root) / path).read_bytes() for target, path in row["files"].items()}
+    entries["auth-config.json"] = config
+    require(record["sources"] == {key: provenance.sha256(data) for key, data in entries.items()}, "origin_sources")
+    size = sum(map(len, entries.values()))
+    for filename, data in sorted(wheels.items()):
+        facts = lock[filename]
+        require(re.fullmatch(r"[A-Za-z0-9_.+-]+\.whl", filename) and facts["compatible"] is True
+                and facts["signature_verified"] is True and provenance.sha256(data) == facts["sha256"], "origin_wheel")
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for part in archive.infolist():
+                name = part.filename
+                require(name and not name.startswith("/") and "\\" not in name and ":" not in name
+                        and not set(name.rstrip("/").split("/")) & {"", ".", ".."}
+                        and ((part.external_attr >> 16) & 0o170000) in (0, 0o100000, 0o040000)
+                        and not part.flag_bits & 1, "origin_entry")
+                if part.is_dir():
+                    continue
+                size += part.file_size
+                require(size < 250 * 1024 * 1024 and ".data/" not in name and not name.endswith((".pth", ".pyc"))
+                        and name not in entries and not name.split("/")[0] in {"sitecustomize.py", "usercustomize.py"},
+                        "origin_collision")
+                entries[name] = archive.read(part)
+    material = {n: provenance.sha256(b) for n, b in sorted(entries.items())}
+    require(record["materials"] == material, "origin_contents")
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w", zipfile.ZIP_STORED) as archive:
+        for name in sorted(entries):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system, info.external_attr = 3, 0o100644 << 16
+            archive.writestr(info, entries[name])
+    require(provenance.sha256(stream.getvalue()) == record["output_sha256"], "origin_output")
+    return stream.getvalue(), material
+
+
 def code_sha256(data):
     """The form in which Lambda reports the digest of its code (code_sha256 of the function version)."""
     return base64.b64encode(bytes.fromhex(provenance.sha256(data))).decode()

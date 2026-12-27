@@ -82,6 +82,10 @@
     ],
     "emulator": [
       "Verify the publisher signature. A new release needs a new, separately approved verification run; earlier results do not carry over."
+    ],
+    "origin-admission": [
+      "HOLD for cryptography, PyJWT and every Python 3.13 arm64 dependency. No release is selected. Require reviewed publisher signatures, SHA-256, wheel tags, complete dependency closure, SBOM and builder digest before a separate approval.",
+      "Update ops/lambdas/artifacts.json, the reviewed image and the offline wheel inventory together. Do not auto-propose unresolved dependencies."
     ]
   },
   "dependencies": {

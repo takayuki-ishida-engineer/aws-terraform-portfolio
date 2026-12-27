@@ -35,11 +35,39 @@ unknown certificate with the tags of the rotation and an early expiry raise an a
 same operation with a new approval finds a finished effect and only adds the receipt. An unknown certificate is removed
 with `CERT-RETIRE` and step `orphan`: its tags, its fingerprint and its use are checked, never the tag alone.
 
-## Revocation
+## Origin denial and CA retirement
 
-API Gateway does not check whether a client certificate was revoked. **One certificate alone cannot be refused before it
-expires.** Its CA can be refused. The origin client CA issues certificates for CloudFront only, at most the one in use and
-its successor, so a new CA replaces both. The means are short lifetimes and the versioned truststore:
+The portfolio has no live authorization path. A disabled production proposal replaces Cognito-only authentication
+for the eleven REST methods with a REQUEST authorizer. Its identity source is the origin certificate from API
+Gateway plus a verified access token. TLS can still succeed after an individual leaf is rejected at request
+authorization. Retiring an ACM object or rolling a parameter back cannot clear a denial.
+
+The external sender durably records the first receipt time, monotonic sequence and request digest before submitting
+a KMS-signed request. It pauses its heartbeat on any unknown outcome. It never signs a healthy heartbeat across a gap.
+Only the sender writes the separate sender row. Each heartbeat goes through the same authenticated intake as
+revocations at least every five seconds. A stalled sender, an unavailable read or a sequence mismatch prevents
+renewal. The issuer never acknowledges itself. Only an applied transaction (request disposition, immutable
+retirement entry, removal of that leaf, new generation, consumed sequence and invalidation of the old proof)
+completes a request. Escalate if acceptance or application cannot be established. A retry keeps the original time and ID.
+
+An independently approved registrar must enforce monotonic generation, lifetime, chain, purpose, serial, registered
+DER and CA hashes, two slots and permanent retirement history. No registration or restart principal is provisioned
+here. Registration and revocation both invalidate previous proofs. All routes stay closed until a new valid proof.
+The two Standard workflows run only in a future authorized environment. Start them five seconds apart, wait ten
+seconds per round and replace each after 100 rounds using an independently authorized controller. A missed handoff
+never extends the deadline. Observe both lanes, pending requests, clock skew, authorization errors and actual denials.
+The 60-second target for new authorization decisions includes 45 seconds of maximum freshness and 15 seconds
+for skew and delays. Existing sessions and WAF propagation are separate measurements.
+
+The edge owner controls the regional API web ACL, its emergency block and generation. Only the API owner associates
+the stage. Create the blocking ACL before the stage. Verify each association and the first blocking rule independently
+before publishing a domain. At first creation check only existing routes. After publication check both direct and
+CloudFront access. If renewal, intake or state is suspect, halt issuance and flag the target as stopped.
+Ask the exclusive edge operator to enforce the blocking generation and confirm both routes. Recovery requires
+reconciled records, a new generation, independent approval, a new proof and readback. Replacing TLS trust for
+an issuer incident is a separate operation.
+
+### CA replacement in a separately authorized deployment
 
 1. Stop the rotation (control record `operations` = `stopped`).
 2. Create a new origin client CA beside the old one and issue a certificate from it (`authorities` and `previous_ca_pem` of
@@ -52,20 +80,5 @@ its successor, so a new CA replaces both. The means are short lifetimes and the 
 If a private key is exposed, step 4 comes first. The API is then unavailable until step 3 is finished, which is the safe
 side.
 
-Until step 4 is active, the old certificate is still accepted. How long that takes is not measured. In that time every
-request still needs an access token with its scope and passes the web ACL, and the execute-api endpoint stays disabled.
-
-AWS describes a Lambda authorizer as the place to check a single certificate. It is not used here: a method has exactly one
-authorizer, and the user pool authorizer checks the token. A function that does both would be a design of its own.
-
-**The requirement to refuse one certificate is therefore not met.** The switch of the CA and short lifetimes do not replace
-it, and accepting the risk does not close it. The boundary of the security baseline keeps `PCA_REVOCATION_DESIGN_PENDING`
-until the design is decided.
-
-## Open points
-
-- AWS does not document that the stage presents its client certificate over a VPC link V2 (O-10). The gateway requires it,
-  so the call fails closed if it is not presented. Only a readback can decide this.
-- Domain names and the DNS zone are external inputs (D-06, D-08).
-- `x509.py` needs the pinned `cryptography` package for arm64 in the function artifact. The offline tests use synthetic
-  certificates and do not run it.
+Until the truststore change propagates, keep the block in place. The backend-client CA and viewer
+certificate are outside this control. No real deployment or network verification is permitted here.

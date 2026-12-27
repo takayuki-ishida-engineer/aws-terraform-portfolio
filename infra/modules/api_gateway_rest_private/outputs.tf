@@ -14,8 +14,8 @@ output "stage" {
 }
 
 output "origin_domain" {
-  description = "Regional domain target for the CloudFront origin and the Route 53 alias. null without origin_domain."
-  value = var.origin_domain == null ? null : {
+  description = "Regional domain target for the CloudFront origin and the Route 53 alias. Null until the protected domain is created."
+  value = !local.create_domain ? null : {
     domain_name          = aws_api_gateway_domain_name.origin[0].domain_name
     regional_domain_name = aws_api_gateway_domain_name.origin[0].regional_domain_name
     regional_zone_id     = aws_api_gateway_domain_name.origin[0].regional_zone_id
@@ -48,5 +48,21 @@ output "api_reference_payload" {
     rest_api_id   = var.rest_core.rest_api_id
     authorizer_id = var.rest_core.authorizer_id
     stage_name    = aws_api_gateway_stage.this.stage_name
+  }
+}
+
+output "prod_origin_authorization" {
+  description = "Separate from the v1 API reference. A planned binding is not a live association receipt."
+  value = var.prod_origin_authorization == null ? null : {
+    target           = var.prod_origin_authorization.target
+    generation       = var.prod_origin_authorization.generation
+    function_arn     = var.prod_origin_authorization.function_arn
+    key_fingerprints = var.prod_origin_authorization.key_fingerprints
+    config_sha256    = var.prod_origin_authorization.config_sha256
+    ttl              = aws_api_gateway_authorizer.origin["prod"].authorizer_result_ttl_in_seconds
+    scopes           = { for k, m in local.methods : k => m.scope }
+    context          = local.identity_headers
+    association      = one(aws_wafv2_web_acl_association.stage[*].web_acl_arn)
+    activation       = false
   }
 }
