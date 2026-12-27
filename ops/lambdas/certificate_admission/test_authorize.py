@@ -66,3 +66,56 @@ class AdmissionTests(unittest.TestCase):
         for at in (99, 145, 160):
             with self.assertRaises(ValueError):
                 admit(self.state, at=at)
+
+    def rows(self):
+        state = deepcopy(self.state)
+        proof = {name: state.pop(name) for name in ("signature", "until_epoch", "proof")}
+        return state, dict(proof, pk="proof#origin.invalid")
+
+    def read_pair(self, *records):
+        from unittest.mock import Mock
+        db = Mock()
+        db.transact_get_items.return_value = {"Responses": [{"Item": x} if x is not None else {} for x in records]}
+        cfg = dict(self.cfg, table="state")
+        row = a.snapshot(db, cfg, lambda item: item)
+        db.transact_get_items.assert_called_once_with(TransactItems=[
+            {"Get": {"TableName": "state", "Key": {"pk": {"S": key}}}}
+            for key in ("origin.invalid", "proof#origin.invalid")])
+        db.get_item.assert_not_called()
+        return row
+
+    def test_atomic_pair_cannot_override_control(self):
+        state, proof = self.rows()
+        self.assertEqual(self.read_pair(state, proof), self.state)
+        for records in ((state,), (state, None), (None, proof), (proof, state),
+                        (dict(state, pk="wrong"), proof), (state, dict(proof, pk="wrong")),
+                        (state, dict(proof, until_epoch=True)), (state, dict(proof, stopped=False)),
+                        (state, dict(proof, slots={})), (self.state, proof), (self.state, None)):
+            with self.assertRaises((KeyError, ValueError)):
+                self.read_pair(*records)
+
+    def test_retired_a_stays_denied_and_b_requires_new_proof(self):
+        state, old = self.rows()
+        a_id, b_id = ("A", "ca", "1", 240), ("B", "ca", "2", 240)
+        def decide(control, record, identity):
+            a.permitted(self.read_pair(control, record), self.cfg, identity, 112, lambda *_: None)
+        decide(state, old, b_id)
+        waiting = dict(state, received=4, pending=True)
+        applied = dict(waiting, applied=4, pending=False, generation=3)
+        fresh = dict(old, until_epoch=155, proof=dict(old["proof"], generation=3, seq=4, start=110, pulse=110, until=155))
+        for control, record in ((waiting, old), (applied, None), (applied, old),
+                                (dict(applied, stopped=True), fresh), (dict(applied, pending=True), fresh)):
+            with self.assertRaises((KeyError, ValueError)):
+                decide(control, record, b_id)
+        with self.assertRaises((KeyError, ValueError)):
+            decide(applied, fresh, a_id)
+        decide(applied, fresh, b_id)
+
+    def test_snapshot_failure_never_uses_inline_or_cached_proof(self):
+        from unittest.mock import Mock
+        db = Mock()
+        db.transact_get_items.side_effect = RuntimeError("conflict")
+        with self.assertRaises(RuntimeError):
+            a.snapshot(db, dict(self.cfg, table="state"), lambda item: item)
+        db.transact_get_items.assert_called_once()
+        db.get_item.assert_not_called()

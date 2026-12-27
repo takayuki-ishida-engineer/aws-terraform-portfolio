@@ -3539,20 +3539,30 @@
       ]
     },
     "ops/lambdas/certificate_admission/test_authorize.py": {
-      "sha256": "525da2c88d953aac66bb883381ba82ad814bf15fdd2643d21c90f8a2b1f04b4d",
+      "sha256": "59307377f4a235d2f8e12682b868ad411037775222ea94878bf6e29d38ee78c0",
       "tests": [
+        "AdmissionTests.test_atomic_pair_cannot_override_control",
         "AdmissionTests.test_duplicate_or_internal_identity_is_refused",
         "AdmissionTests.test_methods_and_scopes",
-        "AdmissionTests.test_revoke_one_and_reject_stale_proof"
+        "AdmissionTests.test_retired_a_stays_denied_and_b_requires_new_proof",
+        "AdmissionTests.test_revoke_one_and_reject_stale_proof",
+        "AdmissionTests.test_snapshot_failure_never_uses_inline_or_cached_proof"
       ]
     },
     "ops/lambdas/certificate_control/test_control.py": {
-      "sha256": "d35fb1a39af00fd8375d1c52acce03ba971932af8856f449b86ecb32c894edd1",
+      "sha256": "4acaac60a5efb3454b09c08f0ea25dedb6cc681930715c2539e03b091a7abdbc",
       "tests": [
         "ControlTests.test_a_missed_intake_or_pending_change_stops_both_lanes",
+        "ControlTests.test_acceptance_removes_only_the_proof_in_one_transaction",
+        "ControlTests.test_each_lane_only_writes_the_proof_key",
         "ControlTests.test_emergency_stop_has_no_reset_and_checks_readback",
+        "ControlTests.test_inconsistent_retirement_never_consumes_the_request",
         "ControlTests.test_independent_issuers_share_absolute_limit",
+        "ControlTests.test_install_conflict_never_falls_back_to_direct_write",
         "ControlTests.test_install_rechecks_latest_generation_and_deadline",
+        "ControlTests.test_installer_policy_keeps_the_six_conditions_read_only",
+        "ControlTests.test_new_request_for_retired_leaf_keeps_the_first_marker",
+        "ControlTests.test_retirement_race_must_be_read_back_before_retry",
         "ControlTests.test_revocation_records_retirement_in_the_same_transaction",
         "ControlTests.test_sender_has_a_target_sequence_and_immutable_origin"
       ]

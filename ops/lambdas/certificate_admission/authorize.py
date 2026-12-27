@@ -164,6 +164,21 @@ def permitted(state, cfg, identity, now, verify=verify_proof):
     verify(cfg, proof, state["signature"])
 
 
+def snapshot(client, cfg, decode):
+    target = cfg["target"]
+    keys = (target, "proof#" + target)
+    replies = client.transact_get_items(TransactItems=[
+        {"Get": {"TableName": cfg["table"], "Key": {"pk": {"S": key}}}} for key in keys])["Responses"]
+    need(len(replies) == 2)
+    control, record = [decode(response["Item"]) for response in replies]
+    need(control["pk"] == target and record["pk"] == keys[1])
+    fields = {"proof", "signature", "until_epoch"}
+    need(fields.isdisjoint(control) and set(record) == fields | {"pk"})
+    need(type(record["until_epoch"]) is int and record["until_epoch"] > 0)
+    # Never overlay a caller-selected control field or use a legacy inline proof.
+    return dict(control, proof=record["proof"], signature=record["signature"], until_epoch=record["until_epoch"])
+
+
 def handler(event, context):
     try:
         import boto3
@@ -177,14 +192,18 @@ def handler(event, context):
         arn, scope = route(event, cfg)
         claims = user(bearer(event), cfg, scope, start)
         identity = leaf(event, cfg, start)
-        row = boto3.resource("dynamodb", region_name=cfg["region"]).Table(cfg["table"]).get_item(
-            Key={"pk": cfg["target"]}, ConsistentRead=True)["Item"]
+        from boto3.dynamodb.types import TypeDeserializer
+        client = boto3.client("dynamodb", region_name=cfg["region"])
+        decoder = TypeDeserializer()
         # DynamoDB returns Decimal. Every numeric field in this contract is an integer.
         def integer(value):
             if value != int(value):
                 raise ValueError("non_integer")
             return int(value)
-        state = json.loads(json.dumps(row, default=integer))
+        def decode(item):
+            row = {name: decoder.deserialize(value) for name, value in item.items()}
+            return json.loads(json.dumps(row, default=integer))
+        state = snapshot(client, cfg, decode)
         permitted(state, cfg, identity, start)
         finish = time.time()
         need(0 <= finish - start <= 5 and abs((finish - start) - (time.monotonic() - elapsed)) <= 1)

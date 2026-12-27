@@ -54,7 +54,7 @@ def change(table, key, condition, values, update=None):
     names = {}
     def alias(match):
         token = match[0]
-        if token in {"AND", "SET", "REMOVE"}:
+        if token in {"AND", "OR", "SET", "REMOVE", "attribute_not_exists", "attribute_type"}:
             return token
         names["#a_" + token] = token
         return "#a_" + token
@@ -115,5 +115,7 @@ def handler(event, context):
         append("LEDGER_TABLE", {"pk": receipt, "request_record": stable, "result_code": "accepted"}),
         change("LEDGER_TABLE", head, "seq = :prev AND applied = :prev AND generation = :gen", values, "SET seq = :seq"),
         change("STATE_TABLE", target, "received = :prev AND applied = :prev AND generation = :gen",
-               dict(values, yes=True), "SET received = :seq, pending = :yes REMOVE proof, signature")])
+               dict(values, yes=True), "SET received = :seq, pending = :yes"),
+        # Only the separate proof can be removed. Registration and stop data live on target.
+        {"Delete": {"TableName": os.environ["STATE_TABLE"], "Key": attrs({"pk": "proof#" + target})}}])
     return {"status": "accepted", "seq": counter}

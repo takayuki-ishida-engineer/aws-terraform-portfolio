@@ -91,10 +91,9 @@ locals {
   oc_state  = try(aws_dynamodb_table.origin["state"].arn, null)
   oc_ledger = try(aws_dynamodb_table.origin["ledger"].arn, null)
   oc_write = {
-    intake = ["pk", "received", "pending", "proof", "signature", "generation", "applied"]
-    revoke = ["pk", "received", "pending", "proof", "signature", "generation", "applied", "slots", "until_epoch"]
+    intake = ["pk", "received", "pending", "generation", "applied"]
+    revoke = ["pk", "received", "pending", "generation", "applied", "slots"]
     stop   = ["pk", "stopped"]
-    update = ["pk", "until_epoch", "proof", "signature"]
   }
 }
 
@@ -109,28 +108,118 @@ resource "aws_iam_role_policy" "origin" {
         Resource = "${aws_cloudwatch_log_group.origin[each.key].arn}:*" }],
       [{ Effect = "Deny", Action = ["iam:PassRole", "sts:AssumeRole", "lambda:InvokeFunction", "lambda:UpdateFunction*", "wafv2:*", "kms:PutKeyPolicy"], Resource = "*" }],
       startswith(each.key, "issue-") ? [] : [{ Effect = "Deny", Action = "kms:Sign", Resource = "*" }],
-      [{ Effect = "Allow", Action = ["dynamodb:GetItem"], Resource = each.key == "stop" ? [local.oc_state] : [local.oc_state, local.oc_ledger, local.oc.sender_table_arn] }],
+      each.key == "stop" || each.value.lane != "" ? [{
+        Effect = "Allow", Action = "dynamodb:GetItem", Resource = local.oc_state,
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "dynamodb:LeadingKeys" = startswith(each.key, "update-") ? [local.oc.target, "proof#${local.oc.target}"] : [local.oc.target]
+          }
+          Null = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }] : [],
+      each.key == "stop" ? [] : [{
+        Effect = "Allow", Action = "dynamodb:GetItem", Resource = local.oc_ledger,
+        Condition = {
+          "ForAllValues:StringLike" = {
+            "dynamodb:LeadingKeys" = each.value.lane != "" ? ["head#${local.oc.target}"] : concat(
+              ["request#${local.oc.target}#*"], each.key == "revoke" ? ["retired#${local.oc.target}#*"] : []
+            )
+          }
+          Null = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }],
+      each.value.lane != "" ? [{
+        Effect = "Allow", Action = "dynamodb:GetItem", Resource = local.oc.sender_table_arn,
+        Condition = {
+          "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["sender#${local.oc.target}"] }
+          Null                        = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }] : [],
       each.value.lane != "" ? [{
         Effect = "Allow", Action = startswith(each.key, "issue-") ? "kms:Sign" : "kms:Verify",
         Resource = aws_kms_key.proof[each.value.lane].arn
       }] : [],
       each.key == "intake" ? [{ Effect = "Allow", Action = "kms:Verify", Resource = local.oc.sender_key }] : [],
       contains(["intake", "revoke"], each.key) ? [{
-        Effect = "Allow", Action = ["dynamodb:UpdateItem", "dynamodb:PutItem"], Resource = local.oc_ledger,
-        Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = concat(
-          ["head#${local.oc.target}", "request#${local.oc.target}#*"], each.key == "revoke" ? ["retired#${local.oc.target}#*"] : []
-        ) } }
+        Effect = "Allow", Action = "dynamodb:UpdateItem", Resource = local.oc_ledger,
+        Condition = {
+          "ForAnyValue:StringEquals" = { "dynamodb:EnclosingOperation" = ["TransactWriteItems"] }
+          "ForAllValues:StringLike" = {
+            "dynamodb:LeadingKeys" = concat(["head#${local.oc.target}"], each.key == "revoke" ? ["request#${local.oc.target}#*"] : [])
+          }
+          Null = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }] : [],
+      contains(["intake", "revoke"], each.key) ? [{
+        Effect = "Allow", Action = "dynamodb:PutItem", Resource = local.oc_ledger,
+        Condition = {
+          "ForAnyValue:StringEquals" = { "dynamodb:EnclosingOperation" = ["TransactWriteItems"] }
+          "ForAllValues:StringLike" = {
+            "dynamodb:LeadingKeys" = [each.key == "intake" ? "request#${local.oc.target}#*" : "retired#${local.oc.target}#*"]
+          }
+          Null = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }] : [],
+      each.key == "revoke" ? [{
+        Effect = "Allow", Action = "dynamodb:ConditionCheckItem", Resource = local.oc_ledger,
+        Condition = {
+          "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["retired#${local.oc.target}#*"] }
+          Null                      = { "dynamodb:LeadingKeys" = "false" }
+        }
       }] : [],
       each.key == "intake" || startswith(each.key, "update-") ? [{
-        Effect = "Allow", Action = "dynamodb:ConditionCheckItem", Resource = [local.oc.sender_table_arn, local.oc_ledger]
+        Effect = "Allow", Action = "dynamodb:ConditionCheckItem", Resource = local.oc.sender_table_arn,
+        Condition = {
+          "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["sender#${local.oc.target}"] }
+          Null                        = { "dynamodb:LeadingKeys" = "false" }
+        }
       }] : [],
-      startswith(each.key, "issue-") ? [] : [{
+      startswith(each.key, "update-") ? [{
+        Effect = "Allow", Action = "dynamodb:ConditionCheckItem", Resource = local.oc_ledger,
+        Condition = {
+          "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["head#${local.oc.target}"] }
+          Null                        = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }] : [],
+      startswith(each.key, "update-") ? [{
+        Effect = "Allow", Action = "dynamodb:ConditionCheckItem", Resource = local.oc_state,
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "dynamodb:LeadingKeys" = [local.oc.target]
+            "dynamodb:Attributes"  = ["pk", "generation", "received", "applied", "stopped", "pending", "slots"]
+          }
+          Null = { "dynamodb:LeadingKeys" = "false", "dynamodb:Attributes" = "false" }
+        }
+      }] : [],
+      startswith(each.key, "update-") ? [{
         Effect = "Allow", Action = "dynamodb:UpdateItem", Resource = local.oc_state,
-        Condition = { "ForAllValues:StringEquals" = {
-          "dynamodb:LeadingKeys" = [local.oc.target],
-          "dynamodb:Attributes"  = local.oc_write[startswith(each.key, "update-") ? "update" : each.key]
-        }, Null = { "dynamodb:LeadingKeys" = "false", "dynamodb:Attributes" = "false" } }
-      }]
+        Condition = {
+          "ForAnyValue:StringEquals" = { "dynamodb:EnclosingOperation" = ["TransactWriteItems"] }
+          "ForAllValues:StringEquals" = {
+            "dynamodb:LeadingKeys" = ["proof#${local.oc.target}"]
+            "dynamodb:Attributes"  = ["pk", "until_epoch", "proof", "signature"]
+          }
+          Null = { "dynamodb:LeadingKeys" = "false", "dynamodb:Attributes" = "false" }
+        }
+      }] : [],
+      each.key == "intake" ? [{
+        Effect = "Allow", Action = "dynamodb:DeleteItem", Resource = local.oc_state,
+        Condition = {
+          "ForAnyValue:StringEquals"  = { "dynamodb:EnclosingOperation" = ["TransactWriteItems"] }
+          "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["proof#${local.oc.target}"] }
+          Null                        = { "dynamodb:LeadingKeys" = "false" }
+        }
+      }] : [],
+      contains(keys(local.oc_write), each.key) ? [{
+        Effect = "Allow", Action = "dynamodb:UpdateItem", Resource = local.oc_state,
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "dynamodb:LeadingKeys" = [local.oc.target]
+            "dynamodb:Attributes"  = local.oc_write[each.key]
+          }
+          Null = { "dynamodb:LeadingKeys" = "false", "dynamodb:Attributes" = "false" }
+        }
+      }] : []
     )
   })
 }

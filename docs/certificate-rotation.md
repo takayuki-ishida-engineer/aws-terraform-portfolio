@@ -46,9 +46,27 @@ The external sender durably records the first receipt time, monotonic sequence a
 a KMS-signed request. It pauses its heartbeat on any unknown outcome. It never signs a healthy heartbeat across a gap.
 Only the sender writes the separate sender row. Each heartbeat goes through the same authenticated intake as
 revocations at least every five seconds. A stalled sender, an unavailable read or a sequence mismatch prevents
-renewal. The issuer never acknowledges itself. Only an applied transaction (request disposition, immutable
-retirement entry, removal of that leaf, new generation, consumed sequence and invalidation of the old proof)
-completes a request. Escalate if acceptance or application cannot be established. A retry keeps the original time and ID.
+renewal. The issuer never acknowledges itself. A retry keeps the original ID, target, leaf, generation, sequence
+and first receipt time. Use a fresh signed envelope within the intake window. A saved acceptance is not completion.
+
+The state table uses two keys per origin. The bare domain holds protected control data. Only the proof,
+signature and absolute deadline belong under `proof#<domain>`. The registrar must supply a clean control record without
+inline proof fields. Never migrate a live item in place, use an inline proof as fallback or authorize a mixed
+deployment. The registrar and sender remain external prerequisites. Intake atomically advances the sequence,
+marks the target pending and deletes only the separate proof. Each installer rechecks the sender, ledger head
+and protected control item in the same transaction that conditionally updates the distinct proof key. The
+authorizer reads both items in one transaction, rejects an incomplete or ambiguous pair, then verifies the
+signature and its binding to the live control data. No ordinary read or cached response substitutes for this pair.
+
+First application creates the immutable retirement marker and removes only that leaf. A different, valid next
+request for the same retired leaf has its own receipt. Require an earlier positive sequence, a consistent original
+time, the same marker at commit and an absent leaf in the protected map. The new receipt references the first
+sequence and time. In either case atomically consume the next sequence, advance both generations together,
+clear pending, reset the ledger pulse and mark the request applied. A conflict, a contradictory marker, a
+reappearing retired leaf or an uncertain outcome cannot clear pending by itself. Stop healthy pulses and escalate.
+Read back the sender, head, control, proof, receipt and marker before deciding whether to retry the same request.
+Never overwrite a marker, skip a sequence or manually clear pending. After completion require a new heartbeat and
+a fresh generation-bound proof before any surviving certificate can work.
 
 An independently approved registrar must enforce monotonic generation, lifetime, chain, purpose, serial, registered
 DER and CA hashes, two slots and permanent retirement history. No registration or restart principal is provisioned

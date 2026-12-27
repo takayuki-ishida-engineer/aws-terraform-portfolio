@@ -112,7 +112,8 @@ resource "aws_iam_role_policy" "origin_admission" {
         Action   = "dynamodb:GetItem"
         Resource = each.value.table_arn
         Condition = {
-          "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = [each.value.target] }
+          "ForAnyValue:StringEquals"  = { "dynamodb:EnclosingOperation" = ["TransactGetItems"] }
+          "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = [each.value.target, "proof#${each.value.target}"] }
           Null                        = { "dynamodb:LeadingKeys" = "false" }
         }
       },
