@@ -68,14 +68,18 @@ class ApprovedDeliveryTests(unittest.TestCase):
                               message["correlation"]), (False, r.adopted, r.tree, r.digest, r.correlation))
 
     def test_unknown_or_incomplete_proposal_is_not_receipted(self):
-        self.port.accept(self.r, self.o, 110)
-        self.send(d.PROMOTE)
-        self.send(d.OBSERVE)
         paths = ("kubernetes/apps/sample-api/releases/stg.json",)
         for number, head in ((0, "4" * 40), (True, "4" * 40), (9, ""), (9, self.r.adopted)):
-            with self.assertRaises(d.Hold):
-                self.send(d.RECORD, proposal=number, proposal_head=head, changed_paths=paths)
-        self.assertEqual(len(self.port.calls), 3)
+            with self.subTest(number=number, head=head):
+                self.port = d.OfflinePort()
+                self.port.accept(self.r, self.o, 110)
+                self.send(d.PROMOTE)
+                self.send(d.OBSERVE)
+                with self.assertRaises(d.Hold):
+                    self.send(d.RECORD, proposal=number, proposal_head=head, changed_paths=paths)
+                with self.assertRaisesRegex(d.Hold, "manual_resolution"):
+                    self.send(d.RECORD, proposal=7, proposal_head="4" * 40, changed_paths=paths)
+                self.assertEqual(len(self.port.calls), 3)
 
     def test_artifactory_and_other_application(self):
         r = replace(self.r, app="data-workloads", registry="artifactory", authority="jfrog-mapping:demo",
@@ -160,14 +164,62 @@ class ApprovedDeliveryTests(unittest.TestCase):
         self.assertEqual(len(self.port.calls), 2)
 
     def test_readback_mismatch_has_no_release_call(self):
-        self.port.accept(self.r, self.o, 101)
-        self.send(d.PROMOTE)
         for changes in (dict(image_ref=self.r.source), dict(signature_hash="a" * 64),
                         dict(sbom_hash="a" * 64), dict(scan_hash="a" * 64), dict(proposal=8),
                         dict(changed_paths=("lock",))):
-            with self.assertRaises(d.Hold):
-                self.send(d.OBSERVE, **changes)
-        self.assertEqual(len(self.port.calls), 2)
+            with self.subTest(field=tuple(changes)):
+                self.port = d.OfflinePort()
+                self.port.accept(self.r, self.o, 101)
+                self.send(d.PROMOTE)
+                with self.assertRaises(d.Hold):
+                    self.send(d.OBSERVE, **changes)
+                self.assertEqual(len(self.port.calls), 2)
+                self.assert_held(d.OBSERVE, 2)
+
+    def assert_held(self, step, count, **changes):
+        for reconcile in (False, True):
+            with self.assertRaisesRegex(d.Hold, "manual_resolution"):
+                self.port.accept(self.r, self.o, 127, receipt=reply(self.r, step, **changes),
+                                 reconcile=reconcile)
+        second = replace(self.r, correlation="trace-2")
+        with self.assertRaisesRegex(d.Hold, "busy"):
+            self.port.accept(second, evidence(second), 128)
+        self.assertEqual(len(self.port.calls), count)
+
+    def test_promotion_mismatch_keeps_target_reserved(self):
+        self.port.accept(self.r, self.o, 101)
+        with self.assertRaisesRegex(d.Hold, "readback_mismatch"):
+            self.send(d.PROMOTE, signature_hash="9" * 64)
+        self.assert_held(d.PROMOTE, 1)
+
+    def test_unknown_then_contradiction_cannot_reconcile_again(self):
+        self.port.accept(self.r, self.o, 101)
+        self.send(d.PROMOTE)
+        self.send(d.OBSERVE, outcome="unknown")
+        with self.assertRaisesRegex(d.Hold, "readback_mismatch"):
+            self.port.accept(self.r, self.o, 126, receipt=reply(self.r, d.OBSERVE, image_ref=self.r.source),
+                             reconcile=True)
+        self.assert_held(d.OBSERVE, 2)
+
+    def test_writer_scope_mismatch_keeps_proposal_held(self):
+        self.port.accept(self.r, self.o, 101)
+        self.send(d.PROMOTE)
+        self.send(d.OBSERVE)
+        lock = "kubernetes/apps/sample-api/releases/stg.json"
+        with self.assertRaisesRegex(d.Hold, "writer_scope"):
+            self.send(d.RECORD, proposal=7, proposal_head="4" * 40, changed_paths=(lock, "README.md"))
+        self.assert_held(d.RECORD, 3, proposal=7, proposal_head="4" * 40, changed_paths=(lock,))
+
+    def test_rollback_conflicting_observation_prevents_record(self):
+        self.r = replace(self.r, action="rollback")
+        self.o = replace(evidence(self.r), prior_digest=self.r.digest, prior_decision="OD-OLDER")
+        self.port.accept(self.r, self.o, 101)
+        with self.assertRaisesRegex(d.Hold, "readback_mismatch"):
+            self.send(d.OBSERVE, scan_hash="9" * 64)
+        for reconcile in (False, True):
+            with self.assertRaisesRegex(d.Hold, "manual_resolution"):
+                self.port.accept(self.r, self.o, 127, receipt=reply(self.r, d.OBSERVE), reconcile=reconcile)
+        self.assertEqual(len(self.port.calls), 1)
 
     def test_serialization_and_correlation_conflict(self):
         self.port.accept(self.r, self.o, 101)

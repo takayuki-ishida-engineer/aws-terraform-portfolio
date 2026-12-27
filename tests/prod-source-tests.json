@@ -339,7 +339,7 @@
       ]
     },
     "cicd/promotion/test_approved_delivery.py": {
-      "sha256": "f8bfc82200d56c9e4df39f6ac2eb80702c98d229c9a60194a47aef17833beb92",
+      "sha256": "8cf8b043c20b7a0e0f868efd67c1c4e5f58219f42cd5b80cf33193cc63965ef9",
       "tests": [
         "ApprovedDeliveryTests.test_all_selected_gates_must_succeed_in_order",
         "ApprovedDeliveryTests.test_artifactory_and_other_application",
@@ -347,13 +347,17 @@
         "ApprovedDeliveryTests.test_order_digest_and_one_proposal",
         "ApprovedDeliveryTests.test_other_writers_are_rejected",
         "ApprovedDeliveryTests.test_prod_and_unapproved_routes_are_closed",
+        "ApprovedDeliveryTests.test_promotion_mismatch_keeps_target_reserved",
         "ApprovedDeliveryTests.test_readback_mismatch_has_no_release_call",
         "ApprovedDeliveryTests.test_readback_required_for_failed_cancelled_or_unknown",
+        "ApprovedDeliveryTests.test_rollback_conflicting_observation_prevents_record",
         "ApprovedDeliveryTests.test_rollback_is_separately_approved_and_verified",
         "ApprovedDeliveryTests.test_serialization_and_correlation_conflict",
         "ApprovedDeliveryTests.test_single_argo_repo_and_separate_flux_readback",
         "ApprovedDeliveryTests.test_unknown_or_incomplete_proposal_is_not_receipted",
         "ApprovedDeliveryTests.test_unknown_proposal_reconciles_without_resending",
+        "ApprovedDeliveryTests.test_unknown_then_contradiction_cannot_reconcile_again",
+        "ApprovedDeliveryTests.test_writer_scope_mismatch_keeps_proposal_held",
         "ApprovedDeliveryTests.test_wrong_order_late_and_expired"
       ]
     },

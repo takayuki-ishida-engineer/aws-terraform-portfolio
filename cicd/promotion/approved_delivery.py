@@ -251,6 +251,9 @@ class Coordinator:
                 state = "unknown" if receipt.outcome == "unknown" else "held"
                 self._requests[key] = (release, index, state, receipt)
                 return None
+            # A success report from the expected step is evidence, even if it contradicts
+            # the approved values. Keep the reservation held unless every check below passes.
+            self._requests[key] = (release, index, "held", receipt)
             require((receipt.image_ref, receipt.signature_hash, receipt.sbom_hash, receipt.scan_hash)
                     == (release.target, release.signature_hash, release.sbom_hash, release.scan_hash),
                     "readback_mismatch")

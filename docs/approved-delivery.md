@@ -22,6 +22,8 @@ The Python records model previously verified observations. The implementation do
 
 Within one offline trace, the coordinator serializes the target unit, rejects ID reuse with different input and emits no duplicate request. An unknown effect retains the reservation. Reconcile the exact observation for that pending operation rather than sending the operation again. Failure, cancellation, expiry, an unrecognized result or a stale receipt cannot advance delivery. A positive proposal retains the reservation through external disposition. An independent readback and manual decision are required before abandoning a held slot. A restart or lost history is not clearance to retry.
 
+For an outstanding step, the offline coordinator checks the release, producer and response order before accepting a success report for comparison. A conflicting image, signature, SBOM, scan, proposal or path leaves the slot held. A later matching report cannot release it, even during reconciliation. This also applies to rollback. Only an unknown outcome can enter reconciliation. Identical repeated receipts issue no request. Keep the first contradiction for independent review. Confirm the actual effect and obtain a separate recovery decision before any new attempt. This model provides no live transport, persistent storage or automatic unlock.
+
 For a separately reapproved application rollback, read the historical target and lower-environment eligibility, then request release-lock rollback using the previous digest. There is no automatic rollback of data, infrastructure or State. If history or compatibility cannot be established, stop for manual recovery.
 
 ## Conditions before any future integration
