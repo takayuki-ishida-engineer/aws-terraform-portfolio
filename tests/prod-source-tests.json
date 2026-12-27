@@ -3834,7 +3834,7 @@
       ]
     },
     "scripts/ci/test_dependency_updates.py": {
-      "sha256": "38ab43ad6431058adcb5e338764e33a0dd2ef1bac168fbe337866508598c3fcd",
+      "sha256": "891ecee0652d0292937ddbd50f5b6249e47692d70e71f550e9b536f049b53379",
       "tests": [
         "ApplyTest.test_a_place_that_is_out_of_step_stops",
         "ApplyTest.test_all_places_change_together_and_history_stays",

@@ -302,6 +302,44 @@ def complete(row, item, digests, generated):
             and all(type(value) is str and (HEX.fullmatch(value) or (value == KEEP and path in generated)) for path, value in new.items()))
 
 
+def _bind_delivery_checkout(files, changes, old, wanted):
+    """Propose the two reviewed workflow digests only for exact repository-pin line replacements."""
+    consumer = "cicd/promotion/approved_delivery.py"
+    require(consumer in files and consumer not in changes, "delivery_binding_input")
+
+    def line(pin):
+        require(set(pin) == {"commit", "version"} and type(pin["commit"]) is str
+                and re.fullmatch("[0-9a-f]{40}", pin["commit"]) and pin["commit"] != "0" * 40
+                and type(pin["version"]) is str and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", pin["version"]),
+                "delivery_checkout_pin")
+        return "      - uses: actions/checkout@" + pin["commit"] + " # " + pin["version"] + " (repository pin)\n"
+
+    previous, replacement = line(old), line(wanted)
+    require(old["commit"] != wanted["commit"] and old["version"] != wanted["version"], "delivery_checkout_step")
+    source = files[consumer]
+    bindings = (("PROMOTE", "cicd/github-actions/image-supply-chain.workflow-candidate.yml", 4),
+                ("RECORD", "cicd/github-actions/release-lock.workflow-candidate.yml", 1))
+    blocks = [[], []]
+    for role, path, count in bindings:
+        require(path in files and path in changes, "delivery_workflow_missing:" + path)
+        before, after = files[path], changes[path]
+        guard = ("    if: ${{ false }}" if role == "PROMOTE" else
+                 "    if: ${{ false && github.ref == 'refs/heads/main' && inputs.environment != 'prod' }}")
+        require(before.splitlines(keepends=True).count(previous) == before.count("actions/checkout@") == count
+                and before.splitlines().count(guard) == 1 and after == before.replace(previous, replacement),
+                "delivery_workflow_drift:" + path)
+        require(source.count(path) == 1 and source.count(seal(before)) == 1, "delivery_binding_ambiguous:" + path)
+        indent = " " * len(f'    {role}: (')
+        for block, content in zip(blocks, (before, after), strict=True):
+            block.append(f'    {role}: ("{path}",\n{indent}"{seal(content)}"),\n')
+
+    start = "WORKFLOWS = {\n"
+    original, revised = (start + "".join(block) + "}\n" for block in blocks)
+    require(source.count(start) == source.count(original) == 1 and "\n" + original in source,
+            "delivery_binding_stale")
+    changes[consumer] = source.replace(original, revised, 1)
+
+
 def synchronize(files, table, name, wanted, digests, generated, recovery=None):
     """Write one version into every place and into the table. Generated files are replaced as a whole elsewhere."""
     row, files = table["dependencies"][name], current(files, table)
@@ -319,6 +357,9 @@ def synchronize(files, table, name, wanted, digests, generated, recovery=None):
         text = HEX.sub(lambda match: digests.get(match[0], match[0]), text)
         if text != files[file]:
             result[file] = text
+    if name == "action actions/checkout":
+        require(not generated and not row["generated"], "delivery_generated_file")
+        _bind_delivery_checkout(files, result, values(row), wanted)
     after = copy.deepcopy(table)
     target = after["dependencies"][name]
     target.update(version=wanted["version"], follow={slot: wanted[slot] for slot in row["follow"]},

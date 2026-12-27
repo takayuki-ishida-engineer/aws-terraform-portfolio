@@ -8,6 +8,15 @@ The model orders an already approved delivery. It never creates a permission, AW
 
 A future independently authenticated reader would have to supply the adopted main commit, the tree actually checked, app, environment, project, account, exact source and target digest references, identity, signature and attestation hashes, scan order, security assessment, required CI outcomes, decision and its validity interval, engine, and a unique correlation ID. The controller compares an approved release to current observations at every transition. The two existing workflow candidate files are bound by path and SHA-256. Any byte change requires an explicit rebind and review, including a future tool update.
 
+For a reviewed actions/checkout update or an approved recovery, the proposal must include
+both candidate workflows and both SHA-256 bindings in the same decision. The helper accepts
+only the existing four checkout lines in the supply chain and one in the release writer.
+It requires the old bindings to match the exact input bytes. Missing or ambiguous bindings,
+other workflow edits, and partial changes stop the proposal. Other consumers keep their own
+review rules. The proposal cannot approve the new bytes or activate either workflow.
+Recheck the complete diff, authorization, integration contract and CI against the actual
+adoption base. After adoption, use a separately approved recovery or cancellation PR if needed.
+
 The Python records model previously verified observations. The implementation does not authenticate a caller, validate live credentials, prove a signature, read CI or persist a distributed journal. Never construct trusted observations from dispatch fields, a webhook payload or untrusted job outputs. The candidate YAML describes the disabled dependency graph. It has no permission to dispatch or change state and its first job is always disabled. The Python offline port accepts immutable input records and returns inert request envelopes. The YAML does not invoke Python or either existing workflow.
 
 ## Ordered contract

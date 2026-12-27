@@ -101,10 +101,18 @@ class TableTest(unittest.TestCase):
 
     def test_a_real_dependency_goes_forward_and_back(self):
         """Every place of the GitHub action and of kubectl changes together. The approved way back restores the bytes."""
-        for name, version in (("action actions/checkout", "v7.0.2"), ("kubectl", "1.35.13")):
+        for name in ("action actions/checkout", "kubectl"):
             row = self.table["dependencies"][name]
             old = updates.values(row)
-            new = {slot: "e" * 40 if re.fullmatch("[0-9a-f]{40}", value) else version for slot, value in old.items()}
+            version, synthetic = "1.35.13", "e" * 40
+            if name == "action actions/checkout":
+                prefix, patch = row["version"].rsplit(".", 1)
+                version = prefix + "." + str(int(patch) + 1)
+                while version in row["refused"]:
+                    version = prefix + "." + str(int(version.rsplit(".", 1)[1]) + 1)
+                if old["commit"] == synthetic:
+                    synthetic = "f" * 40
+            new = {slot: synthetic if re.fullmatch("[0-9a-f]{40}", value) else version for slot, value in old.items()}
             digests, generated = updates.needs(self.files, self.table, name)
             self.assertEqual(generated, set())
             named = {digest: f"{index:064x}" for index, digest in enumerate(sorted(digests), 1)}
@@ -115,13 +123,48 @@ class TableTest(unittest.TestCase):
             decision = updates.decide(self.files, self.table, record, BASE, NOW)
             self.assertEqual((decision["result"], decision["reasons"]), ("CANDIDATE", {}))
             files = {**self.files, **updates.apply(self.files, self.table, record, decision, BASE, NOW, {})}
+            consumer = "cicd/promotion/approved_delivery.py"
+            if name == "action actions/checkout":
+                promote = "cicd/github-actions/image-supply-chain.workflow-candidate.yml"
+                writer = "cicd/github-actions/release-lock.workflow-candidate.yml"
+                changed = {path: files[path] for path in decision["paths"]}
+                expected = self.files[consumer]
+                self.assertIn(consumer, changed)
+                for workflow in (promote, writer):
+                    self.assertIn(workflow, changed)
+                    prior = updates.seal(self.files[workflow])
+                    self.assertEqual(expected.count(prior), 1)
+                    expected = expected.replace(prior, updates.seal(files[workflow]))
+                self.assertEqual(changed[consumer], expected)
+                _, own = updates.renew(self.files, self.table, changed)
+                self.assertNotIn(consumer, own)
+                # The narrow binding must never put unrelated consumers on the renew list.
+                more = {**self.files, "unrelated.py": updates.seal(self.files[promote])}
+                self.assertIn("unrelated.py", updates.renew(more, self.table, changed)[1])
+                text = self.files[consumer]
+                first, second = (updates.seal(self.files[p]) for p in (promote, writer))
+                for invalid in (text.replace(first, "0" * 64), text + first, text.replace(second, first),
+                                text.replace("PROMOTE: (", "OTHER: (")):
+                    bad = {**self.files, consumer: invalid}
+                    self.assertEqual(updates.decide(bad, self.table, record, BASE, NOW)["result"], "HOLD")
+                for missing in (consumer, promote, writer):
+                    bad = {p: data for p, data in self.files.items() if p != missing}
+                    self.assertEqual(updates.decide(bad, self.table, record, BASE, NOW)["result"], "HOLD")
+                pair = {p: files[p] for p in (promote, writer)}
+                for bad in ({promote: files[promote]}, {**pair, writer: files[writer] + " "},
+                            {**pair, consumer: expected}, {**pair, promote: self.files[promote]}):
+                    with self.assertRaises(updates.UpdateError):
+                        updates._bind_delivery_checkout(self.files, bad, old, new)
+            else:
+                self.assertNotIn(consumer, decision["paths"])
             table = updates.load(files[updates.TABLE])
             back = facts(used, {**after, "sound": False}, dependency=name, kind="recovery", approval={"decision": "OD-BACK-1", "reason": "Defect."})
             decision = updates.decide(files, table, back, BASE, NOW)
             self.assertEqual((decision["result"], decision["to"]), ("CANDIDATE", old))
             restored = {**files, **updates.apply(files, table, back, decision, BASE, NOW, {})}
             self.assertEqual([file for file, text in restored.items() if text != self.files[file]], [updates.TABLE])
-            self.assertEqual(updates.load(restored[updates.TABLE])["dependencies"][name], {**row, "refused": {version: "OD-BACK-1"}})
+            expected_row = {**row, "previous": None, "refused": {**row["refused"], version: "OD-BACK-1"}}
+            self.assertEqual(updates.load(restored[updates.TABLE])["dependencies"][name], expected_row)
 
 
 class CheckTest(unittest.TestCase):
