@@ -84,11 +84,14 @@ def user(token, cfg, required, now):
     matches = [k for k in cfg["jwks"]["keys"] if k["kid"] == h["kid"]]
     need(len(matches) == 1 and matches[0]["kty"] == "RSA" and matches[0]["use"] == "sig"
          and matches[0]["alg"] == "RS256" and "d" not in matches[0])
+    need("aud" in cfg and (cfg["aud"] is None or
+                             (type(cfg["aud"]) is str and re.fullmatch(r"[!-~]+", cfg["aud"]))))
     audience = cfg["aud"]
     claims = jwt.decode(token, jwt.PyJWK.from_dict(matches[0], algorithm="RS256").key,
                         algorithms=["RS256"], issuer=cfg["issuer"], audience=audience,
                         options={"require": ["iss", "iat", "exp", "token_use", "client_id", "sub", "scope"]})
-    need(part(payload) == claims and claims.get("aud") == audience)
+    need(part(payload) == claims)
+    need("aud" not in claims if audience is None else claims.get("aud") == audience)
     need(claims["token_use"] == "access" and claims["client_id"] == cfg["client_id"])
     need(type(claims["exp"]) is int and type(claims["iat"]) is int and claims["iat"] <= now < claims["exp"])
     need(all(re.fullmatch(r"[A-Za-z0-9_.:@-]{1,128}", claims[k]) for k in ("sub", "client_id")))

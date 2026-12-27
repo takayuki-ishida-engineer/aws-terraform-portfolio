@@ -41,6 +41,8 @@ def check_binding(request, config_bytes, bundle, approval, verifier, now):
         require(archive.namelist().count("auth-config.json") == 1 and archive.read("auth-config.json") == config_bytes)
     for key in ("target", "api", "generation", "issuer", "client_id", "identifier", "key_fingerprints"):
         require(cfg[key] == request[key])
+    require("aud" in cfg and (cfg["aud"] is None or
+                                (type(cfg["aud"]) is str and re.fullmatch(r"[!-~]+", cfg["aud"]))))
     scope = request["edge"]["scope"]
     require(scope["environment"] == "prod" and cfg["stage"] == "prod")
     require(cfg["account"] == scope["account_id"] and cfg["region"] == scope["region"])

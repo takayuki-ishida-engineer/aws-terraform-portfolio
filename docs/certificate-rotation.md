@@ -100,3 +100,18 @@ side.
 
 Until the truststore change propagates, keep the block in place. The backend-client CA and viewer
 certificate are outside this control. No real deployment or network verification is permitted here.
+
+### Access token audience in the signed configuration
+
+The exact bytes of auth-config.json must include an explicit aud member. Select its value in the
+independently reviewed handoff before packaging the bundle. Use one fixed nonempty resource string
+(printable ASCII without whitespace) for resource binding. The token must carry exactly that string.
+For an explicitly approved unbound client only, use JSON null in the configuration and require the
+claim to be absent from the access token. A missing configuration member, a null token claim,
+an array or a different value fails closed. Never derive this choice from the incoming token.
+Changing the choice requires new configuration and bundle digests and a fresh signed receipt.
+
+Both modes retain the trusted issuer, fixed RS256 key selection, expiry, access-token type,
+client ID and exact scope checks, as well as the independent certificate and control checks.
+Synthetic issuer and decoder fixtures do not establish signature validity. Verify both modes
+with the pinned offline dependencies before accepting the handoff.

@@ -242,9 +242,10 @@
       ]
     },
     "cicd/contracts/test_production_origin.py": {
-      "sha256": "cd77d12d8f7b85ab23b196cdde4d564c0c3fad372497b3f9739e57be95b5062f",
+      "sha256": "ea2c02045af5485e18fdbf181c48869f767ee49ded7bcc9c274eca89b64e7bc8",
       "tests": [
         "OriginTests.test_a_normal_api_update_preserves_the_emergency_block",
+        "OriginTests.test_explicit_audience_mode_bound_to_bundle",
         "OriginTests.test_no_signed_receipt_no_authorization"
       ]
     },
@@ -3543,14 +3544,15 @@
       ]
     },
     "ops/lambdas/certificate_admission/test_authorize.py": {
-      "sha256": "59307377f4a235d2f8e12682b868ad411037775222ea94878bf6e29d38ee78c0",
+      "sha256": "e07bf630a96fca8ca48784bb98b4ef518a1d970c31f74ab0f6996ea45ecdee1f",
       "tests": [
         "AdmissionTests.test_atomic_pair_cannot_override_control",
         "AdmissionTests.test_duplicate_or_internal_identity_is_refused",
         "AdmissionTests.test_methods_and_scopes",
         "AdmissionTests.test_retired_a_stays_denied_and_b_requires_new_proof",
         "AdmissionTests.test_revoke_one_and_reject_stale_proof",
-        "AdmissionTests.test_snapshot_failure_never_uses_inline_or_cached_proof"
+        "AdmissionTests.test_snapshot_failure_never_uses_inline_or_cached_proof",
+        "AdmissionTests.test_user_requires_an_explicit_mode_and_exact_audience"
       ]
     },
     "ops/lambdas/certificate_control/test_control.py": {

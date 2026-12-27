@@ -23,6 +23,56 @@ class AdmissionTests(unittest.TestCase):
                     requestContext=dict(self.req, httpMethod=verb, resourcePath=resource),
                     methodArn=f"arn:aws:execute-api:ca-central-1:000000000000:apiid/prod/{verb}{path}")
 
+    def test_user_requires_an_explicit_mode_and_exact_audience(self):
+        import sys
+        from unittest.mock import Mock, patch
+
+        def segment(value):
+            return a.base64.urlsafe_b64encode(a.canonical(value)).rstrip(b"=").decode()
+
+        key = dict(kid="K", kty="RSA", alg="RS256", use="sig")
+        header = dict(kid="K", alg="RS256")
+        config = dict(self.cfg, issuer="https://issuer.invalid", client_id="app", jwks_until=125, jwks={"keys": [key]})
+        scope = "urn:service/read"
+        expected = "https://app.invalid"
+        claims = dict(iss=config["issuer"], iat=100, exp=120, token_use="access", client_id="app", sub="s", scope=scope)
+
+        def check(mode, attributes, metadata=header, now=110, failure=False):
+            body = {**claims, **attributes}
+            token = ".".join([segment(metadata), segment(body), "c3R1Yg"])
+            jwt = Mock()
+            jwt.decode.return_value = body
+            if failure:
+                jwt.decode.side_effect = ValueError("decoder refused")
+            with patch.dict(sys.modules, {"jwt": jwt}):
+                result = a.user(token, {**config, **mode}, scope, now)
+            jwt.PyJWK.from_dict.assert_called_once_with(key, algorithm="RS256")
+            jwt.decode.assert_called_once_with(token, jwt.PyJWK.from_dict.return_value.key,
+                                               algorithms=["RS256"], issuer=config["issuer"], audience=mode["aud"],
+                                               options={"require": ["iss", "iat", "exp", "token_use", "client_id", "sub", "scope"]})
+            self.assertEqual(result, body)
+
+        fixed, unbound = {"aud": expected}, {"aud": None}
+        check(fixed, fixed)
+        check(unbound, {})
+        for mode, body in (({}, {}), (unbound, unbound), (unbound, fixed), (fixed, {}), (fixed, unbound),
+                           (fixed, {"aud": "other"}), (fixed, {"aud": [expected]}),
+                           ({"aud": ""}, {"aud": ""}), ({"aud": "a b"}, {"aud": "a b"}),
+                           ({"aud": [expected]}, {"aud": [expected]}), ({"aud": 1}, {"aud": 1})):
+            with self.subTest(mode=mode, body=body), self.assertRaises(ValueError):
+                check(mode, body)
+        for change in (dict(client_id="other"), dict(token_use="id"), dict(exp=110),
+                       dict(iat=111), dict(scope=scope + "more")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check(unbound, change)
+        for metadata in (dict(header, kid="other"), dict(header, alg="other")):
+            with self.assertRaises(ValueError):
+                check(fixed, fixed, metadata)
+        with self.assertRaises(ValueError):
+            check(unbound, {"exp": 130}, now=125)
+        with self.assertRaisesRegex(ValueError, "decoder refused"):
+            check(unbound, {}, failure=True)
+
     def test_methods_and_scopes(self):
         expected = {("api", m): "read" for m in ("GET", "HEAD")}
         expected.update({("api", m): "write" for m in ("POST", "PATCH", "PUT", "DELETE")})
