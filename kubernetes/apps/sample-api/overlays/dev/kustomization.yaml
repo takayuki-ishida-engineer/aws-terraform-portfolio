@@ -1,0 +1,50 @@
+# DEV: single application AZ (Karpenter DEV pool), 1-3 replicas, and Application
+# Signals auto-instrumentation (DEV APM default cloudwatch_application_signals; the
+# runtime annotation follows the application language, Java shown).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+components:
+  - ../../components/secrets-aws
+  - ../../components/metrics
+  # Traces through the OpenTelemetry operator (pass 7: all environments).
+  - ../../components/tracing
+patches:
+  # deployment.environment.name for traces (components/tracing), merged by name.
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: "${project}-sample-api"
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: DEPLOYMENT_ENVIRONMENT
+                    value: dev
+  - target:
+      kind: HorizontalPodAutoscaler
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3
+  - target:
+      kind: Deployment
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target:
+      kind: PodDisruptionBudget
+    patch: |
+      - op: remove
+        path: /spec/minAvailable
+      - op: add
+        path: /spec/maxUnavailable
+        value: 1

@@ -1,0 +1,11 @@
+{
+  "schema": "sample-api-release/v1",
+  "status": "NOT_RELEASED",
+  "environment": "prod",
+  "registry": "ecr",
+  "purpose": "synthetic-app",
+  "image": null,
+  "promoted_from": null,
+  "source": null,
+  "history": []
+}

@@ -6,6 +6,28 @@
   "rendered_manifest_sha256": null,
   "inputs": {
     "dashboard_provider": "reviewed_sources",
-    "public_endpoint": false
+    "public_endpoint": false,
+    "chart_candidate": "kubernetes/addons/grafana/chart.candidate.json",
+    "values_candidate": "kubernetes/addons/grafana/values.yaml",
+    "configuration_owner": "infra/modules/grafana_alerting",
+    "activation_blockers": [
+      "CHART_PACKAGE_UNVERIFIED",
+      "B09_RENDER_PENDING",
+      "PRIVATE_IMAGE_PENDING",
+      "AMP_PLUGIN_PENDING",
+      "ADMIN_FILES_PENDING",
+      "ADMIN_IDENTITY_CONFLICT",
+      "ADMIN_LIFECYCLE_PENDING",
+      "PVC_BINDING_PENDING",
+      "SQLITE_CAPACITY_PENDING",
+      "B11_ACCESS_PENDING",
+      "B11_NETWORK_PENDING",
+      "B09_SELECTION_PENDING",
+      "CONFIGURATION_OWNER_PENDING",
+      "B10_HANDOFF_PENDING",
+      "B11_IDENTITY_PENDING",
+      "PRIOR_GATES_PENDING",
+      "RUNTIME_UNVERIFIED"
+    ]
   }
 }

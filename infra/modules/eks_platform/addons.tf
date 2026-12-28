@@ -1,3 +1,15 @@
+locals {
+  # Settings of the VPC CNI. Empty while both inputs are null, so an existing cluster keeps its add-on unchanged.
+  cni_environment = merge(
+    var.network_policy_enforcement == null ? {} : { NETWORK_POLICY_ENFORCING_MODE = "standard" },
+    var.pod_addressing == null ? {} : { WARM_IP_TARGET = tostring(var.pod_addressing.warm_ip_target), MINIMUM_IP_TARGET = tostring(var.pod_addressing.minimum_ip_target) }
+  )
+  cni_configuration = merge(
+    var.network_policy_enforcement == null ? {} : { enableNetworkPolicy = "true" },
+    length(local.cni_environment) == 0 ? {} : { env = local.cni_environment }
+  )
+}
+
 resource "aws_eks_addon" "vpc_cni" {
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = "vpc-cni"
@@ -5,7 +17,7 @@ resource "aws_eks_addon" "vpc_cni" {
   service_account_role_arn    = aws_iam_role.cni.arn
   resolve_conflicts_on_create = "NONE"
   resolve_conflicts_on_update = "NONE"
-  configuration_values        = jsonencode({})
+  configuration_values        = jsonencode(local.cni_configuration)
   preserve                    = false
   tags                        = merge(var.tags, { Name = "${local.cluster_name}-cni", service = "eks" })
   depends_on                  = [aws_iam_role_policy_attachment.cni]

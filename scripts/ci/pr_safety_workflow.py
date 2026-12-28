@@ -32,8 +32,12 @@ permissions:
 
 # Runs never cancel each other (Owner, 2026-11-18): one run of this workflow at a time;
 # never push to a pull request while its run is queued or in progress.
+# Up to 100 runs of the group can wait (queue: max). They go on in the order in which they began to wait for the group,
+# which is not always the order in which they were triggered. When the line is full, GitHub cancels a further run, and a
+# person can cancel any. A cancelled or missing run is no result: stop, and start nothing again.
 concurrency:
   group: ${{{{ github.workflow }}}}
+  queue: max
   cancel-in-progress: false
 
 jobs:

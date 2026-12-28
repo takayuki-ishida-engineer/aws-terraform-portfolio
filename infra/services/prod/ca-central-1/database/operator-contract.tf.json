@@ -1,0 +1,67 @@
+{
+  "variable": {
+    "operator_inputs": {
+      "type": "object({ engine = optional(string), multi_az = optional(bool), deletion_protection = optional(bool), backup_mode = optional(string), master_user_secret = optional(string), subnet_keys = optional(set(string)), instance_class = optional(string), performance_insights_retention_days = optional(number) })",
+      "default": null,
+      "description": "Typed Source/Offline input contract. Supplying values here does not activate resources.",
+      "validation": {
+        "condition": "${(try(var.operator_inputs.engine, null) == null ? true : contains([\"rds\", \"aurora\"], try(var.operator_inputs.engine, null))) && (try(var.operator_inputs.backup_mode, null) == null ? true : contains([\"continuous\", \"native\"], try(var.operator_inputs.backup_mode, null)))}",
+        "error_message": "The candidate input violates an exact design value or enumeration."
+      }
+    }
+  },
+  "output": {
+    "candidate_operator_fields": {
+      "value": {
+        "engine": {
+          "design_type": "flag rds|aurora",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.engine, null) != null}",
+          "status": "${try(var.operator_inputs.engine, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "multi_az": {
+          "design_type": "boolean (prod true)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.multi_az, null) != null}",
+          "status": "${try(var.operator_inputs.multi_az, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "deletion_protection": {
+          "design_type": "boolean by environment",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.deletion_protection, null) != null}",
+          "status": "${try(var.operator_inputs.deletion_protection, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "backup_mode": {
+          "design_type": "flag continuous|native",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.backup_mode, null) != null}",
+          "status": "${try(var.operator_inputs.backup_mode, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "master_user_secret": {
+          "design_type": "service-managed (Approach A)",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.master_user_secret, null) != null}",
+          "status": "${try(var.operator_inputs.master_user_secret, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "subnet_keys": {
+          "design_type": "from network-v2",
+          "design_status": "SPECIFIED",
+          "bound": "${try(var.operator_inputs.subnet_keys, null) != null}",
+          "status": "${try(var.operator_inputs.subnet_keys, null) == null ? \"INPUT_REQUIRED\" : \"BOUND_OFFLINE\"}"
+        },
+        "instance_class": {
+          "design_type": "string",
+          "design_status": "OPEN_EVIDENCE",
+          "bound": false,
+          "status": "BLOCKED"
+        },
+        "performance_insights_retention_days": {
+          "design_type": "integer",
+          "design_status": "OPEN_DESIGN_VALUE",
+          "bound": false,
+          "status": "BLOCKED"
+        }
+      }
+    }
+  }
+}

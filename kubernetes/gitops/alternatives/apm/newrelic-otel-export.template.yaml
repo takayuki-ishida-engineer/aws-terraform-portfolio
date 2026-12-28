@@ -1,0 +1,172 @@
+# Candidate only; not added to active inventories. Existing ADOT operator required.
+# Region-derived endpoint and namespace-scoped Secret are independently bound later.
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: "${project}-newrelic-export"
+  namespace: "${project}-observability"
+spec:
+  mode: deployment
+  replicas: 2
+  serviceAccount: "${project}-newrelic-export"
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  env:
+    - name: MY_POD_IP
+      valueFrom:
+        fieldRef:
+          fieldPath: status.podIP
+    - name: NEW_RELIC_LICENSE_KEY
+      valueFrom:
+        secretKeyRef:
+          name: newrelic-license
+          key: license-key
+  config:
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: "$${env:MY_POD_IP}:4318"
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      resource/scope:
+        attributes:
+          - key: k8s.cluster.name
+            value: "${cluster_name}"
+            action: upsert
+          - key: deployment.environment.name
+            value: "${environment}"
+            action: upsert
+      batch:
+        send_batch_size: 512
+        send_batch_max_size: 1024
+        timeout: 5s
+    exporters:
+      otlphttp/newrelic:
+        endpoint: "${newrelic_otlp_endpoint}"
+        headers:
+          api-key: "$${env:NEW_RELIC_LICENSE_KEY}"
+        compression: gzip
+        timeout: 10s
+        tls:
+          insecure: false
+          insecure_skip_verify: false
+        sending_queue:
+          enabled: true
+          num_consumers: 4
+          queue_size: 2000
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 30s
+          max_elapsed_time: 300s
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, resource/scope, batch]
+          exporters: [otlphttp/newrelic]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${project}-newrelic-export"
+  namespace: "${project}-observability"
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-newrelic-export"
+  namespace: "${project}-observability"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "${project}-newrelic-export-collector"
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-app"
+          podSelector:
+            matchLabels:
+              app: "${project}-sample-api"
+      ports:
+        - protocol: TCP
+          port: 4318
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Port 443 requires the independently approved O-23 FQDN firewall path.
+    # This NetworkPolicy does not implement domain filtering on its own.
+    - ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: "${project}-newrelic"
+  namespace: "${project}-app"
+spec:
+  exporter:
+    endpoint: "http://${project}-newrelic-export-collector.${project}-observability.svc:4318"
+  propagators: [tracecontext, baggage]
+  java:
+    env:
+      - name: OTEL_EXPORTER_OTLP_PROTOCOL
+        value: http/protobuf
+      - name: OTEL_TRACES_EXPORTER
+        value: otlp
+      - name: OTEL_METRICS_EXPORTER
+        value: none
+      - name: OTEL_LOGS_EXPORTER
+        value: none
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-sample-api-newrelic-traces"
+  namespace: "${project}-app"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "${project}-observability"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "${project}-newrelic-export-collector"
+      ports:
+        - protocol: TCP
+          port: 4318

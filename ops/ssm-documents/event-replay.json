@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "0.3",
+  "description": "Replay archived operational events to the intake rule only. The intake recognizes the replay name and records the events without opening work.",
+  "parameters": {
+    "ReplayName": {"type": "String", "description": "Name that every replayed event carries", "allowedPattern": "^[A-Za-z0-9._-]{1,48}$"},
+    "StartTime": {"type": "String", "description": "First event in UTC", "allowedPattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "EndTime": {"type": "String", "description": "End of the window in UTC", "allowedPattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "ArchiveArn": {"type": "String", "description": "Fixed by Terraform"},
+    "BusArn": {"type": "String", "description": "Fixed by Terraform"},
+    "RuleArn": {"type": "String", "description": "Fixed by Terraform: the only rule that sees the events"}
+  },
+  "mainSteps": [
+    {
+      "name": "startReplay",
+      "action": "aws:executeAwsApi",
+      "inputs": {
+        "Service": "events", "Api": "StartReplay", "ReplayName": "{{ ReplayName }}", "EventSourceArn": "{{ ArchiveArn }}", "EventStartTime": "{{ StartTime }}",
+        "EventEndTime": "{{ EndTime }}", "Destination": {"Arn": "{{ BusArn }}", "FilterArns": ["{{ RuleArn }}"]}
+      },
+      "onFailure": "Abort"
+    },
+    {
+      "name": "waitForReplay",
+      "action": "aws:waitForAwsResourceProperty",
+      "timeoutSeconds": 3000,
+      "inputs": {"Service": "events", "Api": "DescribeReplay", "ReplayName": "{{ ReplayName }}", "PropertySelector": "$.State", "DesiredValues": ["COMPLETED"]},
+      "onFailure": "Abort",
+      "isEnd": true
+    }
+  ]
+}

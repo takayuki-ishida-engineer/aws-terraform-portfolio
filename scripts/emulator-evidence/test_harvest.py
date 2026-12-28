@@ -10,16 +10,20 @@ import io
 import contextlib
 import hashlib
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent / 'ci')]
 import harvest  # noqa: E402
 from harvest import Invalid  # noqa: E402
+import ledger_run_list as run_list  # noqa: E402
 
 REPO = HERE.parents[1]
 LEDGER = REPO / 'docs/evidence/emulator-runs'
@@ -804,6 +808,266 @@ class CommittedLedger(unittest.TestCase):
         self.assertIn('python3 scripts/emulator-evidence/harvest.py check docs/evidence/emulator-runs', text)
         self.assertIn('contents: read', text)
         self.assertNotIn('contents: write', text)
+
+
+class RunList(unittest.TestCase):
+    """The run list comes from saved answers of the API, and a pull request can only add to the ledger.
+
+    The committed ledger is the test data: its newest run is taken away, and the tools must bring it back byte for byte.
+    """
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name).resolve()
+        self.after = {path.relative_to(REPO).as_posix(): path.read_bytes() for path in LEDGER.iterdir()}
+        self.new = json.loads(self.after[run_list.LIST])
+        rows = [(row['created_at'], workflow, row) for workflow, part in self.new['workflows'].items() for row in part]
+        _, self.workflow, self.newest = max(rows, key=lambda item: item[0])
+        self.old = copy.deepcopy(self.new)
+        self.old['workflows'][self.workflow] = [row for row in self.old['workflows'][self.workflow] if row['id'] != self.newest['id']]
+        self.old['retrieved_at'] = max(row['created_at'] for part in self.old['workflows'].values() for row in part)
+        self.before = {name: data for name, data in self.after.items() if '/%d-attempt-' % self.newest['id'] not in name}
+        self.before[run_list.LIST] = run_list.serialize(self.old)
+        self.before[run_list.INDEX] = self.index(self.before)
+
+    def index(self, files):
+        """index.md as the harvester writes it for these files."""
+        entries = {(e['run']['id'], e['run']['attempt']): e for e in
+                   (json.loads(data) for name, data in files.items() if '-attempt-' in name)}
+        snapshot = json.loads(files[run_list.LIST])
+        return harvest.render_index(entries, snapshot, harvest.reconcile(snapshot, entries)).encode()
+
+    def answers(self, document, size=100, mutate=None):
+        """Saved pages in the form of the GitHub API, with the personal fields that must not be copied."""
+        folder = Path(tempfile.mkdtemp(dir=self.folder))
+        for workflow, rows in document['workflows'].items():
+            runs = [{**{name: row[name] for name in run_list.COPIED}, 'id': row['id'], 'run_attempt': row['attempt'], 'run_number': row['number'],
+                     'path': workflow, 'repository': {'full_name': harvest.REPOSITORY}, 'actor': {'login': 'some-person'},
+                     'head_commit': {'author': {'email': 'person@example.invalid'}}} for row in rows]
+            for number, start in enumerate(range(0, len(runs), size), 1):
+                page = {'total_count': len(runs), 'workflow_runs': runs[start:start + size]}
+                if mutate:
+                    mutate(workflow, number, page)
+                (folder / ('%s.%d.json' % (Path(workflow).name, number))).write_text(json.dumps(page))
+        return folder
+
+    def api(self, entry):
+        """The answers of the API about the run and the job of an entry, with personal fields that must not be copied."""
+        run, job = entry['run'], entry['job']
+        person = {'login': harvest.REPOSITORY.split('/')[0], 'email': 'person@example.invalid'}
+        return ({**{name: run[name] for name in (*run_list.COPIED, 'id', 'updated_at')}, 'run_attempt': run['attempt'], 'run_number': run['number'],
+                 'path': entry['workflow']['file'], 'repository': {'full_name': harvest.REPOSITORY}, 'actor': person, 'triggering_actor': person},
+                {**{name: job[name] for name in ('id', 'name', 'conclusion', 'started_at', 'completed_at')}, 'labels': [job['runner_label']],
+                 'steps': [dict(step, status='completed') for step in job['steps']], 'run_id': run['id'], 'run_attempt': run['attempt'],
+                 'head_sha': run['head_sha'], 'runner_name': 'some-runner'})
+
+    def rejects(self, label, action):
+        with self.assertRaises(run_list.Invalid) as caught:
+            action()
+        self.assertEqual(str(caught.exception), label)
+
+    def test_the_committed_list_is_rebuilt_from_saved_answers(self):
+        for size in (100, 5):
+            with self.subTest(size=size), mock.patch.object(run_list, 'PAGE', size):
+                document = run_list.build(self.answers(self.new, size), self.new['retrieved_at'], self.old)
+                self.assertEqual(run_list.serialize(document), self.after[run_list.LIST])
+                self.assertNotIn('person', json.dumps(document))
+        run_list.matches_entries(document, run_list.harvest.load_entries(LEDGER))
+
+    def test_incomplete_or_foreign_answers_are_refused(self):
+        first = self.workflow
+
+        def on_first(action):
+            def mutate(workflow, number, page):
+                if workflow == first:
+                    action(page)
+            return mutate
+        cases = {
+            'page-incomplete': lambda page: page.update(total_count=page['total_count'] + 1),
+            'total-differs-between-pages': lambda page: page.update(total_count=str(page['total_count'])),
+            'run-of-another-source': lambda page: page['workflow_runs'][0]['repository'].update(full_name='other/repository'),
+            'run-twice': lambda page: page['workflow_runs'].__setitem__(1, page['workflow_runs'][0]),
+            'run-order': lambda page: page['workflow_runs'].reverse(),
+            'run-in-progress': lambda page: page['workflow_runs'][0].update(status='in_progress', conclusion=None),
+            'run-numbers': lambda page: page['workflow_runs'][0].update(run_attempt=True),
+            'earlier-run-changed': lambda page: page['workflow_runs'][-1].update(conclusion='cancelled'),
+            'run-after-the-retrieval': lambda page: page['workflow_runs'][0].update(created_at='2099-01-01T00:00:00Z'),
+            'answer-form': lambda page: page['workflow_runs'][0].pop('head_sha'),
+        }
+        for label, action in cases.items():
+            with self.subTest(label):
+                pages = self.answers(self.new, mutate=on_first(action))
+                self.rejects(label, lambda pages=pages: run_list.build(pages, self.new['retrieved_at'], self.old))
+        pages = self.answers(self.new)
+        self.rejects('retrieval-not-later', lambda: run_list.build(pages, self.new['retrieved_at'], self.new))
+        self.rejects('retrieval-time', lambda: run_list.build(pages, 'today', self.old))
+        self.rejects('earlier-run-missing', lambda: run_list.build(self.answers(self.old), '2098-01-01T00:00:00Z', self.new))
+        self.rejects('answers-inside-the-repository', lambda: run_list.build(HERE, self.new['retrieved_at'], self.old))
+        (pages / (Path(first).name + '.2.json')).write_text('{}')
+        self.rejects('page-left-over', lambda: run_list.build(pages, self.new['retrieved_at'], self.old))
+        (pages / (Path(first).name + '.1.json')).unlink()
+        self.rejects('answer-missing-or-not-json:' + Path(first).name + '.1.json', lambda: run_list.build(pages, self.new['retrieved_at'], self.old))
+
+    def test_only_a_later_attempt_may_bring_another_result(self):
+        later = copy.deepcopy(self.new)
+        row = later['workflows'][self.workflow][-1]
+        later['retrieved_at'] = '2098-01-01T00:00:00Z'
+        row.update(attempt=row['attempt'] + 1, conclusion='failure')
+        run_list.kept(self.new, later)
+        row['head_sha'] = 'd' * 40
+        self.rejects('earlier-run-changed', lambda: run_list.kept(self.new, later))
+
+    def test_a_pull_request_only_adds_to_the_ledger(self):
+        self.assertEqual(run_list.change(self.before, self.after), [])
+        self.assertEqual(run_list.change(self.after, self.after), [])
+        entry = next(name for name in self.before if '-attempt-' in name)
+        fresh = next(name for name in self.after if name not in self.before)
+        document = json.loads(self.after[run_list.LIST])
+        rewritten = copy.deepcopy(document)
+        rewritten['workflows'][self.workflow][-1]['conclusion'] = 'skipped'
+        lost = copy.deepcopy(document)
+        lost['workflows'][self.workflow].pop()
+        middle = self.after[run_list.INDEX].replace(b'| push |', b'| none |', 1)
+        single = {
+            entry + ':evidence-is-append-only': [{entry: self.after[entry] + b' '}, {entry: None}],
+            'docs/evidence/other/actions-runs.json:evidence-is-append-only': [{'docs/evidence/other/actions-runs.json': b'{}\n'}],
+            run_list.LEDGER + 'copy/index.md:evidence-is-append-only': [{run_list.LEDGER + 'copy/index.md': b'x\n'}],
+            run_list.INDEX + ':evidence-is-append-only': [{run_list.INDEX: None}],
+            run_list.LEDGER + ':earlier-run-changed': [{run_list.LIST: run_list.serialize(rewritten)}],
+            run_list.LEDGER + ':earlier-run-missing': [{run_list.LIST: run_list.serialize(lost)}],
+            run_list.LEDGER + ':list-not-written-by-the-tool': [{run_list.LIST: json.dumps(document).encode()}],
+            run_list.LEDGER + ':index-out-of-date': [{run_list.INDEX: middle}, {run_list.INDEX: self.before[run_list.INDEX]}],
+            run_list.LEDGER + ':not-reconciled': [{fresh: None}, {run_list.LIST: self.before[run_list.LIST]}],
+        }
+        for label, changes in single.items():
+            for updates in changes:
+                with self.subTest(label, files=sorted(updates)):
+                    after = {name: data for name, data in {**self.after, **updates}.items() if data is not None}
+                    self.assertEqual(run_list.change(self.before, after), [label])
+
+    def test_the_metadata_of_a_run_is_copied_from_its_answers(self):
+        entry = next(e for e in (json.loads(data) for name, data in self.after.items() if '-attempt-' in name) if e['job'])
+        run, job, (api_run, api_job) = entry['run'], entry['job'], self.api(entry)
+        document = run_list.meta(api_run, {'total_count': 1, 'jobs': [api_job]}, 'one line\n')
+        self.assertEqual({name: value for name, value in run.items() if name != 'url'}, document['run'])
+        self.assertEqual({name: value for name, value in job.items() if name != 'url'}, document['job'])
+        self.assertEqual(document['log'], {'kind': 'full', 'lines': 1})
+        self.assertNotIn('person', json.dumps(document))
+        stranger = dict(api_run, triggering_actor={'login': 'someone-else'})
+        self.assertIs(run_list.meta(stranger, {'total_count': 0, 'jobs': []}, None, 'no-job')['run']['triggering_actor_is_repository_owner'], False)
+        for label, jobs in {'jobs-incomplete': {'total_count': 2, 'jobs': [api_job]}, 'job-of-another-run': {'total_count': 1, 'jobs': [dict(api_job, run_id=1)]},
+                            'job-runner': {'total_count': 1, 'jobs': [dict(api_job, labels=['self-hosted', 'x'])]}, 'answer-form': {'jobs': []}}.items():
+            with self.subTest(label):
+                self.rejects(label, lambda jobs=jobs: run_list.meta(api_run, jobs, None))
+        self.rejects('log-without-a-job', lambda: run_list.meta(api_run, {'total_count': 0, 'jobs': []}, 'x'))
+
+    def test_a_missing_log_needs_the_reason_that_the_answers_show(self):
+        """No job, a job without a step, and a log that GitHub does not return are three different facts."""
+        api_run, api_job = self.api(json.loads(self.after[next(name for name in self.after if name not in self.before)]))
+        jobs = {'no-job': [], 'no-step': [dict(api_job, steps=[])], 'gone': [api_job]}
+        built = {}
+        for reason, listed in jobs.items():
+            answer = {'total_count': len(listed), 'jobs': listed}
+            built[reason] = run_list.entry(api_run, answer, None, reason, None, api_run['updated_at'])
+            self.assertEqual(built[reason]['source']['log'], 'unavailable')
+            self.assertNotIn('No resource operation ran', json.dumps(built[reason]))
+            for other in {None, *jobs} - {reason}:
+                with self.subTest(shown=reason, named=other):
+                    self.rejects('log-reason-differs-from-the-answers', lambda a=answer, o=other: run_list.meta(api_run, a, None, o))
+        self.rejects('log-reason-differs-from-the-answers', lambda: run_list.meta(api_run, {'total_count': 1, 'jobs': [api_job]}, 'one line\n', 'gone'))
+        self.assertEqual([built[reason]['result']['failure']['diagnostic'] for reason in ('no-job', 'no-step')], ['NO_JOB_CREATED', 'NO_STEP_EXECUTED'])
+        self.assertEqual(built['no-step']['evidence_gaps'], [run_list.WITHOUT_LOG['no-step']])
+        self.assertEqual((built['gone']['result']['overall'], built['gone']['evidence_gaps']), ('INSUFFICIENT_EVIDENCE', [run_list.WITHOUT_LOG['gone']]))
+
+    def test_a_registration_adds_exactly_the_named_runs(self):
+        """change() accepts every ledger that grew. A registration also names what it adds."""
+        fresh = next(name for name in self.after if name not in self.before)
+        name = Path(fresh).stem
+        run_list.expect(self.before, self.after, [name])
+        entry = next(path for path in self.before if '-attempt-' in path)
+        other = 'not-exactly-the-named-registration'
+        for label, after, names in (
+                (other, self.after, [Path(entry).stem]), (other, self.after, [name, '99-attempt-1']), (other, self.before, [name]),
+                (other, {**self.after, run_list.LEDGER + '99-attempt-1.json': self.after[fresh]}, [name]),
+                (other, {**self.after, entry: self.after[entry] + b' '}, [name]), (other, {**self.after, 'docs/evidence/other/index.md': b'x\n'}, [name]),
+                (other, {**self.after, run_list.LIST: self.before[run_list.LIST]}, [name]), ('entry-names', self.after, [name, name]),
+                ('entry-names', self.after, ['../' + name]), (run_list.LEDGER + ':index-out-of-date', {**self.after, run_list.INDEX: self.after[run_list.INDEX] + b'x'}, [name])):
+            with self.subTest(label, names=names):
+                self.rejects(label, lambda a=after, n=names: run_list.expect(self.before, a, n))
+        # A second attempt was never approved. Both attempts are registered together, and the decision names both.
+        second, listed = json.loads(self.after[fresh]), copy.deepcopy(self.new)
+        second['run']['attempt'] = 2
+        next(row for row in listed['workflows'][self.workflow] if row['id'] == self.newest['id'])['attempt'] = 2
+        both = {**self.after, run_list.LIST: run_list.serialize(listed),
+                fresh.replace('-attempt-1', '-attempt-2'): (json.dumps(second, indent=2, sort_keys=True) + '\n').encode()}
+        both[run_list.INDEX] = self.index(both)
+        run_list.expect(self.before, both, [name, name.replace('-attempt-1', '-attempt-2')])
+        self.rejects(other, lambda: run_list.expect(self.before, both, [name]))
+
+    def test_write_index_check_and_verify(self):
+        """The registration steps of the README, one after the other, on a copy."""
+        ledger = self.folder / 'ledger'
+        ledger.mkdir()
+        for name, data in {**self.after, run_list.LIST: self.before[run_list.LIST], run_list.INDEX: self.before[run_list.INDEX]}.items():
+            (ledger / Path(name).name).write_bytes(data)
+        earlier = self.folder / 'earlier.json'
+        earlier.write_bytes(self.before[run_list.LIST])
+        pages = self.answers(self.new)
+
+        def call(*arguments):
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+                code = run_list.main([str(argument) for argument in arguments])
+            return code, out.getvalue() + err.getvalue()
+        # The entry of the newest run again, this time as if GitHub did not return its log. It is written once and never replaced.
+        entry = json.loads(self.after[next(name for name in self.after if name not in self.before)])
+        api_run, api_job = self.api(entry)
+        for name, answer in {'run': api_run, 'jobs': {'total_count': 1, 'jobs': [api_job]}}.items():
+            (self.folder / (name + '.json')).write_text(json.dumps(answer))
+        alone = self.folder / 'alone'
+        alone.mkdir()
+        build = ('entry', '--run', self.folder / 'run.json', '--jobs', self.folder / 'jobs.json', '--without-log', 'gone', '--repo', self.folder,
+                 '--harvested-at', entry['harvest']['harvested_at'], '--ledger', alone)
+        self.assertEqual(call(*build)[0], 0)
+        self.assertEqual([path.name for path in alone.iterdir()], ['%(id)d-attempt-%(attempt)d.json' % entry['run']])
+        self.assertEqual(call(*build), (1, 'run list REJECTED: entry-exists\n'))
+        code, text = call('write', '--pages', pages, '--retrieved-at', self.new['retrieved_at'], '--ledger', ledger)
+        self.assertEqual((code, json.loads(text)['added']), (0, [self.newest['id']]))
+        self.assertEqual(harvest.main(['index', str(ledger)]), 0)
+        harvest.check(ledger)
+        self.assertEqual({path.name: path.read_bytes() for path in ledger.iterdir()}, {Path(name).name: data for name, data in self.after.items()})
+        self.assertEqual(call('verify', '--pages', pages, '--earlier', earlier, '--ledger', ledger)[0], 0)
+        other = self.answers(self.new, mutate=lambda workflow, number, page: page['workflow_runs'][0].update(head_sha='e' * 40))
+        self.assertEqual(call('verify', '--pages', other, '--earlier', earlier, '--ledger', ledger)[0], 1)
+        self.assertIn('usage', call('write', '--ledger', ledger)[1])
+        self.assertIn('retrieval-not-later', call('write', '--pages', pages, '--retrieved-at', self.new['retrieved_at'], '--ledger', ledger)[1])
+
+    def test_pr_safety_refuses_a_changed_entry(self):
+        """The rule is connected to the check that runs for every pull request."""
+        import safety_checks
+        root = self.folder / 'repository'
+        root.mkdir()
+
+        def git(*arguments):
+            environment = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(root), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null',
+                           **{'GIT_%s_%s' % (who, what): value for who in ('AUTHOR', 'COMMITTER') for what, value in
+                              (('NAME', 'test'), ('EMAIL', 'test@example.invalid'))}}
+            return subprocess.run(['git', '-C', str(root), *arguments], env=environment, check=True, capture_output=True, text=True, timeout=60).stdout.strip()
+
+        def commit(files):
+            for name, data in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(data)
+            git('add', '-A')
+            git('commit', '-q', '-m', 'change')
+            return git('rev-parse', 'HEAD')
+        git('init', '-q', '--template=', '-b', 'main')
+        base = commit(self.before)
+        head = commit(self.after)
+        self.assertEqual(safety_checks.check_changed(base, head, root)[0], [])
+        entry = next(name for name in self.before if '-attempt-' in name)
+        changed = commit({entry: self.after[entry].replace(b'"attempt": 1', b'"attempt": 2')})
+        self.assertEqual(safety_checks.check_changed(head, changed, root)[0], [entry + ':evidence-is-append-only'])
 
 
 if __name__ == '__main__':

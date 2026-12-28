@@ -6,6 +6,7 @@ registered without that binding, and Airflow parameters cannot override it.
 """
 
 from datetime import datetime, timedelta, timezone
+import json
 import os
 import re
 
@@ -22,7 +23,7 @@ def _dns_subdomain(value):
 
 def build_warehouse_dbt_dag(
     execution_ref, *, image_repository, kubernetes_conn_id, account_id, region, timeout_seconds,
-    runtime_blocked=False,
+    runtime_blocked=False, dbt_vars=None,
 ):
     """Build the paused DAG after the deployment owner has approved the bindings."""
     fields = {"namespace", "service_account", "image_digest", "role_arn"}
@@ -89,12 +90,22 @@ def build_warehouse_dbt_dag(
             service_account_name=execution_ref["service_account"],
             image=f'{image_repository}@{execution_ref["image_digest"]}',
             cmds=["dbt"],
-            arguments=["build"],
+            arguments=["build"] if dbt_vars is None else [
+                "build", "--vars", json.dumps(dbt_vars, sort_keys=True, separators=(",", ":")),
+            ],
             kubernetes_conn_id=kubernetes_conn_id,
             in_cluster=False,
             execution_timeout=timedelta(seconds=timeout_seconds),
             retries=0,
             on_finish_action="delete_pod",
+            # The namespace accepts only restricted Pods, and its NetworkPolicy selects this label.
+            labels={"app.kubernetes.io/name": "dbt"},
+            automount_service_account_token=False,
+            security_context={"runAsNonRoot": True, "runAsUser": 65532, "runAsGroup": 65532, "fsGroup": 65532, "seccompProfile": {"type": "RuntimeDefault"}},
+            container_security_context={"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}},
+            env_vars={"DBT_TARGET_PATH": "/tmp/target", "DBT_LOG_PATH": "/tmp/logs", "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
+            volumes=[{"name": "scratch", "emptyDir": {"sizeLimit": "1Gi"}}],
+            volume_mounts=[{"name": "scratch", "mountPath": "/tmp"}],
             do_xcom_push=False,
             get_logs=True,
         )
@@ -117,6 +128,7 @@ def _register_startup_candidate(environment, now):
         region=state["scope"]["region"],
         timeout_seconds=300,
         runtime_blocked=True,
+        dbt_vars=state["deployment"]["dbt_vars"] if state["scope"]["environment"] == "prod" else None,
     )
 
 

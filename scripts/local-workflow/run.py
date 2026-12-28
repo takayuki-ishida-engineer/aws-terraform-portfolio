@@ -63,6 +63,9 @@ if sys.platform == "linux":
 import handoff  # noqa: E402
 import preflight  # noqa: E402
 
+sys.path.insert(1, str(preflight.REPOSITORY / "cicd/contracts"))
+import encryption  # noqa: E402
+
 PLAN_FILE = "dev-local.tfplan"
 PLAN_RUNTIME_PARENT = Path("/tmp")
 ARTIFACT_FILE = "function/function.zip"
@@ -333,10 +336,12 @@ def observe_saved_plan(root_name, root, action, plan, terraform, aws, env, opera
         owned = read_json_command([aws, "s3api", "get-bucket-versioning", "--bucket", backend["bucket"],
                                    "--expected-bucket-owner", values["aws_account_id"], "--region", preflight.REGION,
                                    "--output", "json"], root, env, "binding_bucket_owner")
-        preflight.require(owned.get("Status") == "Enabled" and not preflight.state_bucket_findings(backend["bucket"], aws, env),
-                          "binding_bucket")
+        preflight.require(owned.get("Status") == "Enabled" and not preflight.state_bucket_findings(
+            backend["bucket"], aws, env, values["aws_account_id"]), "binding_bucket")
     before = digest_file(plan)
     document = read_json_command([terraform, "show", "-json", str(plan)], root, env, "saved_plan_show_failed")
+    if action == "apply":
+        preflight.require(not encryption.plan_problems(document, encryption.load()), "plan_encryption_weaker")
     variables = document.get("variables")
     preflight.require(isinstance(variables, dict) and all(isinstance(v, dict) and "value" in v for v in variables.values()),
                       "saved_plan_inputs_missing")

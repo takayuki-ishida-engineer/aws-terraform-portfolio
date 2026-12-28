@@ -1,0 +1,27 @@
+{
+  "schema": "log-queries-v1",
+  "about": "Scheduled log analysis of RB-01 and RB-03. The function log-queries runs exactly these texts over a closed time window and keeps only the listed fields. A result above the limit becomes one signal on the operations bus. Nothing is changed.",
+  "alternative": {
+    "name": "Scheduled queries of CloudWatch Logs (provider awscc)",
+    "state": "NOT_SELECTED",
+    "reason": "Decision D-07 is open and the resource would add a second AWS provider to a security relevant root. The schedule with a function needs no new provider."
+  },
+  "queries": {
+    "api-errors": {
+      "runbook": "RB-01",
+      "log_group": "api_access",
+      "period_minutes": 60,
+      "query": "fields @timestamp, httpMethod, resourcePath, status | filter status >= 500 | stats count(*) as errors by httpMethod, resourcePath, status | sort errors desc | limit 50",
+      "fields": ["errors", "httpMethod", "resourcePath", "status"],
+      "signal": {"field": "errors", "above": 20}
+    },
+    "container-failures": {
+      "runbook": "RB-03",
+      "log_group": "kubernetes_events",
+      "period_minutes": 15,
+      "query": "fields @timestamp, involvedObject.namespace as namespace, reason | filter type = 'Warning' and reason in ['BackOff', 'FailedMount', 'FailedScheduling', 'OOMKilling', 'Unhealthy'] | stats count(*) as events by namespace, reason | sort events desc | limit 50",
+      "fields": ["events", "namespace", "reason"],
+      "signal": {"field": "events", "above": 10}
+    }
+  }
+}

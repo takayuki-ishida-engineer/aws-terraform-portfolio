@@ -419,8 +419,8 @@ def scenario_upstream_moved(case, module):
     fixture = Fixture(case)
 
     def move(state):
-        source = next(i["source"] for i in LOCK["images"] if i["purpose"] == "istio-proxy")
-        state["upstream"][source]["tags"]["1.32.0"] += "\n"
+        item = next(i for i in LOCK["images"] if i["purpose"] == "istio-proxy")
+        state["upstream"][item["source"]]["tags"][item["tag"]] += "\n"
     fixture.edit(move)
     code, _output, message = run(module, fixture)
     case.assertEqual(code, 2)

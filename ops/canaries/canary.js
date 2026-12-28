@@ -24,9 +24,21 @@ function requestOptions(value) {
   };
 }
 
+// Runtimes from syn-nodejs-puppeteer-11.0 on use the package name. The short name is deprecated.
+function library() {
+  try {
+    return require('@aws/synthetics-puppeteer');
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') {
+      throw error;
+    }
+    return require('Synthetics');
+  }
+}
+
 async function handler() {
   const opts = requestOptions(process.env.CANARY_ENDPOINT);
-  const synthetics = require('Synthetics');
+  const synthetics = library();
   await synthetics.executeHttpStep('https-health', opts, async response => {
     if (response.statusCode !== 200) {
       response.resume();

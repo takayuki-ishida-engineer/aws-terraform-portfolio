@@ -48,8 +48,11 @@ def catalog():
     contracts = load("infra/catalog/interfaces/contracts.json")
     payloads = {**contracts["interface_payload_schemas"],
                 "network-v1": contracts["network_v1_schema"], "network-v2": contracts["network_v2_schema"]}
+    edges = {row["edge_id"]: row for row in load("infra/catalog/dependencies.json")["phase_edges"]}
+    if "E062" in edges:
+        edges["E062"] = dict(edges["E062"], prod_payload_binding=contracts.get("e062_prod_offline_binding"))
     return (
-        {row["edge_id"]: row for row in load("infra/catalog/dependencies.json")["phase_edges"]},
+        edges,
         {item["interface_id"]: item["version"] for item in contracts["interfaces"]},
         {row["root_id"]: row for row in load("scripts/local-workflow/root_catalog.json")["roots"]},
         fastjsonschema.compile(contracts["interface_envelope_v2_schema"], use_default=False),
@@ -72,10 +75,36 @@ def same_scope_arns(value, scope):
     return True
 
 
+def _e062_interface(edge_id, edge, scope):
+    # Select only from the protected edge and externally supplied expected scope.
+    if edge_id != "E062":
+        return edge["interface_id"]
+    require(isinstance(scope, dict) and scope.get("environment") in ("dev", "stg", "prod"), "e062-scope")
+    if scope["environment"] != "prod":
+        return edge["interface_id"]
+    spec = {"environment":"prod", "partition":"aws", "region":"ca-central-1",
+            "interface_id":"vault-ref-prod-nolock-v2", "interface_version":2, "evidence_class":"OFFLINE"}
+    require(edge.get("interface_id") == "vault-ref" and edge.get("prod_payload_binding") == spec
+            and all(scope.get(k) == spec[k] for k in ("environment", "partition", "region")), "e062-scope-or-binding")
+    return spec["interface_id"]
+
+
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
               context_digest, predicate_value=None, now):
     """Return a preflight status; READY_OFFLINE does not activate an interface."""
-    edges, versions, roots, check_envelope, check_context, payloads = catalog()
+    result = _bind_edge_using(catalog(), edge_id, envelope, consumer_phase=consumer_phase,
+                            expected_scope=expected_scope, context_bytes=context_bytes,
+                            context_digest=context_digest, predicate_value=predicate_value, now=now)
+    if (edge_id == "E062" and isinstance(expected_scope, dict) and expected_scope.get("environment") == "prod"
+            and result["status"] == "READY_OFFLINE"):
+        return {"status":"BLOCKED", "reason":"e062-producer-output-required"}
+    return result
+
+
+def _bind_edge_using(registered_view, edge_id, envelope, *, consumer_phase, expected_scope,
+                     context_bytes, context_digest, predicate_value=None, now):
+    """Validate using the private registered view; the result never authorizes receipt."""
+    edges, versions, roots, check_envelope, check_context, payloads = registered_view
     require(edge_id in edges, "unknown-edge")
     edge = edges[edge_id]
     require(edge["consumer"] == consumer_phase, "wrong-consumer-phase")
@@ -109,7 +138,9 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
         raise BindingError("schema-or-clock") from exc
     require(now.tzinfo is not None and retrieval <= recorded_now <= now
             and now - retrieval <= timedelta(minutes=30) and start <= now < end, "stale-or-future-input")
-    name = edge["interface_id"]
+    name = _e062_interface(edge_id, edge, expected_scope)
+    if name == "vault-ref-prod-nolock-v2":
+        require(versions.get(name) == 2, "e062-interface-version")
     require(name in payloads and name in versions, "unavailable-interface-schema")
     require((envelope["interface_id"], envelope["interface_version"]) == (name, versions[name]), "wrong-interface")
     for role in ("producer", "consumer"):
@@ -179,13 +210,17 @@ def bind_producer_output(edge_id, outputs, envelope, **binding_context):
     Output data is untrusted and can only corroborate an independently verified
     envelope. Other outputs are ignored and are never returned.
     """
-    edges, *_ = catalog()
+    registered_view = catalog()
+    edges, *_ = registered_view
     require(edge_id in edges, "unknown-edge")
     require(isinstance(outputs, dict), "output-snapshot")
-    name = edges[edge_id]["interface_id"]
+    name = _e062_interface(edge_id, edges[edge_id], binding_context.get("expected_scope"))
     if name not in outputs or outputs[name] is None:
         return {"status": "BLOCKED", "reason": "producer-output-missing"}
-    receipt = bind_edge(edge_id, envelope, **binding_context)
+    if name == "vault-ref-prod-nolock-v2":
+        receipt = _bind_edge_using(registered_view, edge_id, envelope, **binding_context)
+    else:
+        receipt = bind_edge(edge_id, envelope, **binding_context)
     if receipt["status"] != "READY_OFFLINE":
         return receipt
     require(digest(outputs[name]) == envelope["payload_sha256"], "producer-output-identity")

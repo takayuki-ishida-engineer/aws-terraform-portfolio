@@ -850,9 +850,11 @@ class CIFixTests(unittest.TestCase):
         from main_fu_registry import all_paths
         # Integration contracts bind the F38 source inventory through the GUARD
         # pin. The independently protected A2 delta excludes emulator changes.
-        expanded = {"account_policies", "iam", "reference", "lambda_workload", "integration_contracts"}
+        expanded = {"account_policies", "iam", "reference", "lambda_workload", "integration_contracts",
+                    "emulator_contracts_ledger_tests"}
         additional_by_path = {
-            "infra/modules/vpc/main.tf": {"integration_contracts"},
+            # The release tools of kubernetes_runtime load the handoff binder, which imports integration_catalog.
+            "infra/modules/vpc/main.tf": {"integration_contracts", "emulator_contracts_ledger_tests", "kubernetes_runtime"},
             "infra/services/dev/ca-central-1/registry/main.tf": expanded,
             "scripts/local-workflow/preflight.py": expanded,
         }
@@ -888,6 +890,8 @@ class CIFixTests(unittest.TestCase):
             expected_risk = protected_result["high_risk"].copy()
             if path == "scripts/local-workflow/preflight.py":
                 expected_risk["real-operation-guard-change"] = [path]
+            if path == "infra/modules/vpc/main.tf":  # this file differs from the reviewed main
+                expected_risk["security-sensitive-terraform-change"] = [path]
             self.assertEqual(y["high_risk"], expected_risk, path)
             self.assertEqual(set(protected_result["selected"]) - set(y["selected"]), set(), path)
             # The status and apply suites left kubernetes_runtime_plan for a step of their own.
@@ -1514,7 +1518,8 @@ class ParallelPolicyTests(unittest.TestCase):
                 self.assertEqual(partial["mode"],"IMPACT")
                 if path.endswith("k8s_runtime_apply.py"):
                     self.assertEqual(report["selected"], ["kubernetes_runtime", "kubernetes_runtime_plan",
-                                                          "kubernetes_runtime_apply"])
+                                                          "kubernetes_runtime_apply",
+                                                          "emulator_contracts_ledger_tests"])
                     self.assertEqual(partial["selected"], report["selected"])
                 _,live,owned=self.i.inventory(partial,self.mapping,"shard_terraform")
                 self.assertTrue(expected <= live and expected <= set(owned))
@@ -2261,6 +2266,30 @@ def run_contract(expected):
         raise SystemExit("CI-INT contract tests failed, skipped, duplicated or changed reviewed identities/counts.")
     print("CI-INT contract fixtures passed:", result.testsRun, "- fixed negative cases detected:",
           len(result.passed_ids & MUTATION_IDS))
+
+    from test_w1_c3_legacy_successor import run_reviewed
+    run_reviewed()
+    run_w1b_reviewed()
+
+
+def run_w1b_reviewed():
+    from test_w1b_c3_formal_reader import FormalOffline
+    from test_w1b_r8_projection import R8Projection
+    from test_w1_c3_legacy_successor import ExactResult
+    entries = (
+        (FormalOffline, ('test_lifecycle_project_intent_and_retained_history', 'test_unread_generation_and_replay', 'test_revoke_and_uncertain_time_terminate_without_handoff', 'test_revoke_prior_to_consume_can_retire_but_not_consume', 'test_w1a_scope_not_a_registered_formal_scope', 'test_wrong_role_missing_approval_and_revoked_material', 'test_stale_grant_and_unrelated_receipt_do_not_consume_operation', 'test_fence_prevents_rollback_below_independent_floor', 'test_journal_restart_and_partial_publication', 'test_same_next_slot_cannot_be_written_twice', 'test_protected_listener_identity_and_local_peer')),
+        (R8Projection, ('test_positive_all_edges_only_two_keys_independent_scope', 'test_every_enum_and_both_boolean_values', 'test_invalid_closed_types_dependency_or_context', 'test_missing_sibling_scope_receipt_expiration', 'test_legacy_preview_is_pure_and_preserves_crlf', 'test_commit_last_gate_keeps_preimage_when_expired', 'test_file_mode_and_pointer_rejection', 'test_14_file_protocol_preflight_late_change_and_partial_recovery_boundary')),
+    )
+    for case, roster in entries:
+        actual = unittest.defaultTestLoader.getTestCaseNames(case)
+        if len(actual) != len(roster) or set(actual) != set(roster):
+            raise SystemExit("W1-B fixed identity mismatch: "+case.__name__)
+        suite = unittest.TestSuite(case(name) for name in roster)
+        ids = [test.id() for test in suite]
+        res = unittest.TextTestRunner(verbosity=2,resultclass=ExactResult).run(suite)
+        if (not res.wasSuccessful() or res.skipped or res.expectedFailures or res.unexpectedSuccesses
+                or res.testsRun != len(roster) or res.passed != ids or len(set(ids)) != len(roster)):
+            raise SystemExit("W1-B evidence incomplete: "+case.__name__)
 
 
 if __name__ == "__main__":

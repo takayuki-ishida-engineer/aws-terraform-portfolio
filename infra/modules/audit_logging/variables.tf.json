@@ -1,0 +1,14 @@
+{
+  "variable": {
+    "audit_recording": {
+      "type": "object({ cloudtrail = optional(bool, false), config = optional(bool, false) })",
+      "default": {},
+      "nullable": false,
+      "description": "Only the PROD root can request a change after independent review. The prepared input gate stays closed.",
+      "validation": {
+        "condition": "${!(var.audit_recording.cloudtrail || var.audit_recording.config) ? true : try(var.configuration == null && var.scope.environment == \"prod\" && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && var.scope.account_id != \"000000000000\" && (!var.audit_recording.cloudtrail || var.prepared_configuration.cloudtrail != null) && (!var.audit_recording.config || var.prepared_configuration.config != null), false)}",
+        "error_message": "Recording needs the corresponding prepared service in the nonzero PROD account. No synthetic activation."
+      }
+    }
+  }
+}

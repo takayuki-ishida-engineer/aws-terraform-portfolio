@@ -1,0 +1,18 @@
+# Pre-implementation Trivy configuration (local branch asset) for the image scan
+# candidate. HIGH and CRITICAL findings fail the job; accepted exceptions stand in
+# cicd/release-exceptions.json with a digest, an expiry and a decision, never by lowering the severity.
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+scan:
+  # Usage data and the look for a newer version go to servers of the vendor. The version is pinned.
+  disable-telemetry: true
+  skip-version-check: true
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+vulnerability:
+  ignore-unfixed: false
+timeout: 15m

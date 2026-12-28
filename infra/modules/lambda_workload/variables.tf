@@ -244,6 +244,17 @@ variable "security_group_ids" {
 }
 
 
+variable "log_format" {
+  description = "Text keeps the lines of the function. JSON wraps every line of the logging library with time, level and request ID, so that a search can follow one run."
+  type        = string
+  default     = "Text"
+  nullable    = false
+  validation {
+    condition     = contains(["Text", "JSON"], var.log_format)
+    error_message = "log_format must be Text or JSON."
+  }
+}
+
 variable "log_group_name" {
   description = "Stable non-secret name of the dedicated log group owned by this workload."
   type        = string
@@ -466,5 +477,15 @@ variable "log_tags" {
       try(length(value) <= 256, false) && can(regex("^[\\p{L}\\p{Z}\\p{N}_.:/=+@-]*$", value))
     ])
     error_message = "tags plus the module-owned Name and service must have at most 50 entries, 1-128-character keys without the reserved aws: prefix, and non-null values up to 256 characters; only Unicode letters, separators, numbers and _ . : / = + @ - are supported."
+  }
+}
+
+variable "permissions_boundary_arn" {
+  description = "Permissions boundary of the execution role (class service of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.permissions_boundary_arn))
+    error_message = "permissions_boundary_arn must be a customer managed policy ARN."
   }
 }

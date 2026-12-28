@@ -1,0 +1,20 @@
+{
+  "schema": "operations-policy-v1",
+  "version": "2026-12-27.1",
+  "max_level": 3,
+  "approval_seconds": 300,
+  "circuit": {"failures": 2, "window_seconds": 3600},
+  "runbooks": {
+    "RB-07": {"enabled": false, "max_items": 100},
+    "RB-13": {"enabled": false},
+    "RB-14": {"enabled": false},
+    "RB-16": {"enabled": false},
+    "DB-SNAPSHOT": {"enabled": false},
+    "EXPOSURE-CLOSURE": {"enabled": false},
+    "EVENT-REPLAY": {"enabled": false},
+    "CERT-DUAL": {"enabled": false},
+    "CERT-ISSUE": {"enabled": false},
+    "CERT-RETIRE": {"enabled": false},
+    "CERT-SWITCH": {"enabled": false}
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "0.3",
+  "description": "Remove one ingress rule for any address from a security group. The role of this document cannot touch a group that carries the tag managed = terraform: such a rule is corrected in code.",
+  "parameters": {
+    "SecurityGroupId": {"type": "String", "description": "Group that holds the rule", "allowedPattern": "^sg-[0-9a-f]{17}$"},
+    "RuleId": {"type": "String", "description": "Ingress rule", "allowedPattern": "^sgr-[0-9a-f]{17}$"}
+  },
+  "mainSteps": [
+    {
+      "name": "readRule",
+      "action": "aws:executeAwsApi",
+      "inputs": {"Service": "ec2", "Api": "DescribeSecurityGroupRules", "SecurityGroupRuleIds": ["{{ RuleId }}"]},
+      "outputs": [{"Name": "Rule", "Selector": "$.SecurityGroupRules[0]", "Type": "StringMap"}],
+      "onFailure": "Abort"
+    },
+    {
+      "name": "belongsToGroup",
+      "action": "aws:assertAwsResourceProperty",
+      "inputs": {"Service": "ec2", "Api": "DescribeSecurityGroupRules", "SecurityGroupRuleIds": ["{{ RuleId }}"], "PropertySelector": "$.SecurityGroupRules[0].GroupId", "DesiredValues": ["{{ SecurityGroupId }}"]},
+      "onFailure": "Abort"
+    },
+    {
+      "name": "isIngress",
+      "action": "aws:assertAwsResourceProperty",
+      "inputs": {"Service": "ec2", "Api": "DescribeSecurityGroupRules", "SecurityGroupRuleIds": ["{{ RuleId }}"], "PropertySelector": "$.SecurityGroupRules[0].IsEgress", "DesiredValues": ["False"]},
+      "onFailure": "Abort"
+    },
+    {
+      "name": "isOpenToAnyIpv4",
+      "action": "aws:assertAwsResourceProperty",
+      "inputs": {"Service": "ec2", "Api": "DescribeSecurityGroupRules", "SecurityGroupRuleIds": ["{{ RuleId }}"], "PropertySelector": "$.SecurityGroupRules[0].CidrIpv4", "DesiredValues": ["0.0.0.0/0"]},
+      "onFailure": "step:isOpenToAnyIpv6",
+      "nextStep": "revokeRule"
+    },
+    {
+      "name": "isOpenToAnyIpv6",
+      "action": "aws:assertAwsResourceProperty",
+      "inputs": {"Service": "ec2", "Api": "DescribeSecurityGroupRules", "SecurityGroupRuleIds": ["{{ RuleId }}"], "PropertySelector": "$.SecurityGroupRules[0].CidrIpv6", "DesiredValues": ["::/0"]},
+      "onFailure": "Abort"
+    },
+    {
+      "name": "revokeRule",
+      "action": "aws:executeAwsApi",
+      "inputs": {"Service": "ec2", "Api": "RevokeSecurityGroupIngress", "GroupId": "{{ SecurityGroupId }}", "SecurityGroupRuleIds": ["{{ RuleId }}"]},
+      "onFailure": "Abort",
+      "isEnd": true
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 locals {
-  environment = "dev"
+  environment = var.environment
   region      = "ca-central-1"
 
   # Names follow docs/deployment-configuration.md section 4: <project>-<env>-<type>[-<purpose>],
@@ -12,6 +12,11 @@ module "artifact_bucket" {
   source = "../../modules/s3_artifact_bucket"
 
   bucket_name = "${local.name_prefix}-s3-artifact"
+  artifact_encryption = var.artifact_key_ref == null ? null : {
+    region      = local.region
+    account_id  = var.aws_account_id
+    kms_key_arn = var.artifact_key_ref.keys["data"].key_arn
+  }
 }
 
 module "secret_metadata" {
@@ -19,13 +24,13 @@ module "secret_metadata" {
 
   name        = "${local.path_prefix}/secret/app"
   project_tag = var.project
-  # Seven days lets a destroyed DEV secret be restored and re-imported within a
-  # short window (docs/deployment-configuration.md section 9).
-  recovery_window_in_days = 7
+  # Recovery window for metadata; does not authorize deleting or restoring a secret.
+  recovery_window_in_days = local.environment == "prod" ? 30 : 7
 }
 
 module "lambda_workload" {
-  source = "../../modules/lambda_workload"
+  source                   = "../../modules/lambda_workload"
+  permissions_boundary_arn = var.permissions_boundary_arn
 
   function_name  = "${local.name_prefix}-lambda"
   role_name      = "${local.name_prefix}-role-lambda"

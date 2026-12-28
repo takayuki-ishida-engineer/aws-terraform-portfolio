@@ -113,8 +113,64 @@ def _validate_targets(scope, mwaa, dbt, target):
              and _digest(target.kubernetes_connection_sha256), "independent-binding-identities-required")
 
 
+def projected_values(values):
+    names = ("warehouse_input_database", "warehouse_input_schema", "warehouse_input_table")
+    column_key = "warehouse_projection_columns"
+    _require(type(values) is dict and set(values) == {*names, column_key}, "projection-fields")
+    cols = values[column_key]
+    _require(type(cols) is list and bool(cols), "projection-column-inventory")
+    tokens = [values[key] for key in names] + cols
+    _require(all(type(n) is str and re.fullmatch(r"[a-z][a-z0-9_]{0,62}", n)
+                 for n in tokens), "projection-identifier")
+    _require(len(cols) == len(set(cols)), "projection-duplicate-column")
+    return {**{key: values[key] for key in names}, column_key: list(cols)}
+
+
+def projection_binding(scope, generation, projection, expected):
+    values = projected_values(projection)
+    actual = _hash(_canonical({"scope": scope, "generation": generation, "vars": values}))
+    _require(_digest(expected) and actual == expected, "projection-not-reviewed")
+    return {"dbt_vars": values, "dbt_vars_sha256": actual}
+
+
+def reviewed_quality(doc, expected, scope, generation, projection_sha, now):
+    # Input is an OFFLINE projection delivered by the registered independent host.
+    # Neither an SDK call, an issuer, nor a source of trust; do not expose as a CLI.
+    keys = {"scope", "generation", "projection_sha256", "ruleset_sha256",
+            "release_ref_sha256", "emr_state", "dq_status", "required_rules",
+            "rule_results", "issued_at", "valid_until"}
+    _require(type(doc) is dict and set(doc) == keys, "quality-inventory")
+    _require(_digest(expected) and _hash(_canonical(doc)) == expected,
+             "quality-not-reviewed")
+    _require(doc["scope"] == scope and type(doc["generation"]) is int
+             and doc["generation"] == generation and _digest(projection_sha)
+             and doc["projection_sha256"] == projection_sha
+             and _digest(doc["ruleset_sha256"]) and _digest(doc["release_ref_sha256"]),
+             "quality-scope-or-generation")
+    _require(doc["emr_state"] == "SUCCESS" and doc["dq_status"] == "SUCCEEDED",
+             "quality-nonterminal-or-failed")
+    required, results = doc["required_rules"], doc["rule_results"]
+    _require(type(required) is list and 0 < len(required) <= 2048
+             and all(type(n) is str and 1 <= len(n) <= 255 and n == n.strip() for n in required)
+             and len(set(required)) == len(required), "quality-rule-inventory")
+    _require(type(results) is list and len(results) == len(required)
+             and all(type(r) is dict and set(r) == {"name", "result"}
+                     and type(r["name"]) is str and r["result"] == "PASS" for r in results)
+             and set(r["name"] for r in results) == set(required), "quality-rules-failed")
+    for k in ("issued_at", "valid_until"):
+        _require(type(doc[k]) is str and re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", doc[k]),
+            "quality-time-format")
+    start, end = _instant(doc["issued_at"]), _instant(doc["valid_until"])
+    _require(isinstance(now, datetime) and now.utcoffset() is not None
+             and start <= now < end, "quality-expired-or-future")
+    return end
+
+
 def build_package(*, envelopes, context_bytes, context_sha256, scope, mwaa_dbt, target,
-                  generation, source_commit, dag_bytes, reviewed_dag_sha256, expires_at, now):
+                  generation, source_commit, dag_bytes, reviewed_dag_sha256, expires_at, now,
+                  projection=None, reviewed_projection_sha256=None,
+                  quality=None, reviewed_quality_sha256=None):
     """Serialize verified inputs as one deterministic object. None means E072 is unselected.
 
     The caller supplies the trusted target, expected digests and clock from
@@ -170,6 +226,16 @@ def build_package(*, envelopes, context_bytes, context_sha256, scope, mwaa_dbt, 
     _require(source_commit in context["reviewed_commits"], "unreviewed-dag-source")
     _validate_targets(scope, receipts["E071"]["payload"], receipts["E072"]["payload"], target)
 
+    binding = {}
+    if scope["environment"] == "prod":
+        binding = projection_binding(scope, generation, projection, reviewed_projection_sha256)
+        cap = reviewed_quality(quality, reviewed_quality_sha256, scope, generation,
+                               binding["dbt_vars_sha256"], now)
+        deadline = _stamp(min(_instant(deadline), cap))
+        binding["quality_evidence_sha256"] = reviewed_quality_sha256
+    else:
+        _require(all(x is None for x in (projection, reviewed_projection_sha256, quality,
+                                         reviewed_quality_sha256)), "unexpected-projection")
     package = _canonical({
         "schema": "warehouse-dbt-offline-package-v1",
         "activation": "BLOCKED",
@@ -180,6 +246,7 @@ def build_package(*, envelopes, context_bytes, context_sha256, scope, mwaa_dbt, 
         "external_context_sha256": context_sha256,
         "edges": receipts,
         "deployment": {
+            **binding,
             "image_repository": target.image_repository,
             "kubernetes_connection_ref": target.kubernetes_connection_ref,
             "kubernetes_connection_sha256": target.kubernetes_connection_sha256,
@@ -218,5 +285,13 @@ def inspect_package(raw, *, pin, now):
              and _hash(obj["dag_source_utf8"].encode("utf-8")) == pin.dag_sha256, "dag-inventory-mismatch")
     _require(isinstance(obj["edges"], dict) and obj["edges"].keys() == {"E071", "E072"},
              "missing-or-extra-package-edge")
+    if pin.scope["environment"] == "prod":
+        dep = obj["deployment"]
+        _require(type(dep) is dict and set(dep) == {
+            "image_repository", "kubernetes_connection_ref", "kubernetes_connection_sha256",
+            "irsa_binding_sha256", "dbt_vars", "dbt_vars_sha256", "quality_evidence_sha256",
+        }, "projection-inventory")
+        _require(_digest(dep["quality_evidence_sha256"]), "quality-package-reference")
+        projection_binding(pin.scope, pin.generation, dep["dbt_vars"], dep["dbt_vars_sha256"])
     del obj["dag_source_utf8"]
     return obj

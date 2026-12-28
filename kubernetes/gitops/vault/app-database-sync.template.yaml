@@ -1,0 +1,21 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultDynamicSecret
+metadata:
+  name: app-db-credentials
+  namespace: "${project}-app"
+spec:
+  vaultAuthRef: app
+  mount: database
+  path: "${vault_database_credential_path}"
+  renewalPercent: 67
+  revoke: false
+  destination:
+    name: app-db-credentials
+    create: true
+    overwrite: false
+    type: Opaque
+    transformation:
+      excludeRaw: true
+      includes:
+        - '^username$'
+        - '^password$'

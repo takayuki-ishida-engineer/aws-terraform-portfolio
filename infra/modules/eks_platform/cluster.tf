@@ -2,6 +2,7 @@ resource "aws_cloudwatch_log_group" "cluster" {
   name                        = "/aws/eks/${local.cluster_name}/cluster"
   retention_in_days           = 30
   log_group_class             = "STANDARD"
+  kms_key_id                  = var.cluster_log_kms_key_arn
   deletion_protection_enabled = var.deletion_protection
   skip_destroy                = false
   tags                        = merge(var.tags, { Name = "/aws/eks/${local.cluster_name}/cluster", service = "eks" })
@@ -42,7 +43,7 @@ resource "aws_eks_cluster" "this" {
       provider { key_arn = encryption_config.value }
     }
   }
-  tags       = merge(var.tags, { Name = local.cluster_name, service = "eks" })
+  tags       = merge(var.tags, { Name = local.cluster_name, service = "eks" }, var.guardduty_agent_exclusion == null ? {} : { GuardDutyManaged = "false" })
   depends_on = [aws_iam_role_policy.cluster, aws_cloudwatch_log_group.cluster, aws_vpc_security_group_ingress_rule.cluster_nodes, aws_vpc_security_group_ingress_rule.cluster_clients, aws_vpc_security_group_egress_rule.cluster_nodes]
   lifecycle {
     postcondition {

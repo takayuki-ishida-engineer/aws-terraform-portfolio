@@ -336,7 +336,15 @@ def source_contract(sources=None):
         depends=re.search(r'depends_on=\[([^]]+)\]',compute);require(depends and dep in depends[1].split(','),'node_readiness_dependency:'+dep)
     require('depends_on=[aws_eks_node_group.this]' in addons and 'depends_on=[aws_iam_role_policy_attachment.cni]' in addons,'addon_ordering')
     require('url=aws_eks_cluster.this.identity[0].oidc[0].issuer' in iam and 'Federated=aws_iam_openid_connect_provider.cluster.arn' in iam,'actual_oidc_identity')
-    require('service_account_role_arn=aws_iam_role.cni.arn' in addons and addons.count('configuration_values=jsonencode({})')==3,'addon_identity_config')
+    # Every add-on has exactly one settings document at its own resource. kube-proxy and CoreDNS have no settings. The VPC CNI
+    # has one reviewed document, which is empty while both inputs are null. Only the VPC CNI has a role.
+    blocks=re.findall(r'resource"aws_eks_addon""(\w+)"\{(.*?)\}(?=resource"|$)',addons)
+    settings={'vpc_cni':['jsonencode(local.cni_configuration)'],'kube_proxy':['jsonencode({})'],'coredns':['jsonencode({})']}
+    default='cni_configuration=merge(var.network_policy_enforcement==null?{}:{enableNetworkPolicy="true"},length(local.cni_environment)==0?{}:{env=local.cni_environment})'
+    require(len(blocks)==addons.count('resource"aws_eks_addon"')==3 and addons.count('configuration_values=')==3 and
+        {name:re.findall(r'configuration_values=(.*?)preserve=',body) for name,body in blocks}==settings and
+        addons.count('cni_configuration=')==1 and default in addons and addons.count('service_account_role_arn=')==1 and
+        'service_account_role_arn=aws_iam_role.cni.arn' in dict(blocks)['vpc_cni'],'addon_identity_config')
     for filename in MODULE.glob('*.tf'):
         source=sources[child+filename.name]
         require(not re.search(r'(?m)^\s*(provider|data)\s+"',source),'no_child_provider_or_discovery')
@@ -361,6 +369,39 @@ def definitions(scope):
     if scope=='root':
         for v in positives.values():v['expected_scope']=dict(environment='dev',region='ca-central-1',partition='aws',account_id=v['aws_account_id'])
     return positives,negatives
+
+
+# The child module has a second fixture. It has no reviewed inventory here, but every declared run must pass exactly once.
+OTHER_FILE='tests/runtime_agent.tftest.hcl'
+OTHER_RUNS=['agent_is_managed_unless_excluded','excluded_test_cluster_is_tagged']
+
+
+def separate(events,scope):
+    """The events of the platform fixture alone, after the complete result of the second fixture was checked."""
+    if scope!='child':return events
+    other=[event for event in events if event.get('@testfile')==OTHER_FILE];events=copy.deepcopy([event for event in events if event.get('@testfile')!=OTHER_FILE])
+    require(all(event.get('type') in {'test_file','test_run','test_plan'} for event in other),'other_fixture_event')
+    require(sorted((event.get('@testrun'),event['test_run'].get('run'),event['test_run']['status']) for event in other if event['type']=='test_run' and 'status' in event['test_run'])
+        ==[(name,name,'pass') for name in OTHER_RUNS],'other_fixture_runs')
+    require([event['test_file']['status'] for event in other if event['type']=='test_file' and 'status' in event['test_file']]==['pass'],'other_fixture_completion')
+    abstracts=[event['test_abstract'] for event in events if event.get('type')=='test_abstract'];summaries=[event['test_summary'] for event in events if event.get('type')=='test_summary']
+    require(len(abstracts)==len(summaries)==1 and sorted(abstracts[0].pop(OTHER_FILE,[]))==OTHER_RUNS and type(summaries[0].get('passed')) is int,'other_fixture_declared')
+    summaries[0]['passed']-=len(OTHER_RUNS)
+    return events
+
+
+def separate_self_test(events,scope):
+    """A second fixture that is missing, failed, skipped, repeated or changed is refused."""
+    if scope!='child':return
+    last=max(i for i,event in enumerate(events) if event.get('@testfile')==OTHER_FILE and event['type']=='test_run')
+    def edited(change):
+        copied=copy.deepcopy(events);change(copied);return copied
+    def declared(rows):next(event for event in rows if event.get('type')=='test_abstract')['test_abstract'][OTHER_FILE].pop()
+    changes=[lambda rows:rows.pop(last),lambda rows:rows[last]['test_run'].update(status='fail'),lambda rows:rows[last]['test_run'].update(status='skip'),
+        lambda rows:rows.insert(last,rows[last]),lambda rows:rows[last].update({'@testrun':'other'}),declared,
+        lambda rows:rows.insert(last,{'type':'diagnostic','@testfile':OTHER_FILE}),
+        lambda rows:rows.__setitem__(slice(None),[event for event in rows if event.get('@testfile')!=OTHER_FILE])]
+    for number,change in enumerate(changes):rejected(lambda change=change:separate(edited(change),scope),'other_fixture:'+str(number))
 
 
 def verify_capture(events,scope,exit_code=0):
@@ -551,6 +592,17 @@ def self_test(events,scope,plans):
     for path,old,new in variants:
         require(old in sources[path],'source_mutation_witness:'+old);changed=sources.copy();changed[path]=changed[path].replace(old,new,1)
         source_mutations.append(rejected(lambda changed=changed:source_contract(changed),path+old))
+    # The settings and the role of the add-ons: missing, doubled, swapped, of another form, or not empty by default.
+    place='infra/modules/eks_platform/addons.tf';text=sources[place];cni,empty='jsonencode(local.cni_configuration)','jsonencode({})'
+    document,role='configuration_values        = ','service_account_role_arn    = aws_iam_role.cni.arn\n'
+    named='addon_name                  = "coredns"\n'
+    variants={'missing':text.replace(cni,empty),'twice':text.replace(empty,cni,1),'swapped':text.replace(cni,'@').replace(empty,cni,1).replace('@',empty),
+        'other_form':text.replace(cni,'jsonencode(merge(local.cni_configuration, { extra = "true" }))'),'second_document':text.replace(document+cni,document+cni+'\n  '+document+empty),
+        'not_empty':text.replace('var.network_policy_enforcement == null ? {} : { enable','var.network_policy_enforcement != null ? {} : { enable'),
+        'role_elsewhere':text.replace(role,'').replace(named,named+'  '+role)}
+    require(all(changed!=text for changed in variants.values()),'addon_settings_witness')
+    refused={rejected(lambda changed=changed:source_contract({**sources,place:changed}),'addon_settings:'+name) for name,changed in variants.items()}
+    require(len(refused)==len(variants)==7,'addon_settings_cases')
     categories={
         'generated_resource_contracts':len(mutations),
         'iam_trust_and_policy_json':9,
@@ -579,9 +631,11 @@ def main():
             for event in read_events(sys.stdin):print(json.dumps(event,separators=(',',':')))
             return 0
         require(args.scope and args.test_events,'scope_and_capture_required');source_contract()
-        with args.test_events.open() as stream:events=list(read_events(stream))
+        with args.test_events.open() as stream:captured=list(read_events(stream))
+        events=separate(captured,args.scope)
         report,plans=verify_capture(events,args.scope,args.terraform_exit_code)
-        if args.self_test:report.update(self_test(events,args.scope,plans))
+        if args.self_test:
+            separate_self_test(captured,args.scope);report.update(self_test(events,args.scope,plans))
         print(json.dumps(report,indent=2))
     except (ValueError,KeyError,TypeError,IndexError,OSError) as error:
         print('Platform verification failed: '+str(error),file=sys.stderr);return 1

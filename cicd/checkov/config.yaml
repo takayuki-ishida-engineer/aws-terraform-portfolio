@@ -1,0 +1,17 @@
+# Pre-implementation Checkov configuration (local branch asset). Scans Terraform
+# modules and roots and the Kubernetes manifests; soft-fail is off. Suppressions are
+# inline `checkov:skip` comments with a reason, reviewed like code.
+directory:
+  - infra
+  - kubernetes/apps
+  - kubernetes/gitops
+framework:
+  - terraform
+  - kubernetes
+  - helm
+download-external-modules: false
+soft-fail: false
+compact: true
+quiet: true
+output:
+  - cli

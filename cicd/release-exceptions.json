@@ -1,0 +1,5 @@
+{
+  "schema": "release-exceptions-v1",
+  "about": "Vulnerabilities that one image digest may be published with, for a limited time (AUD-93). The digest is that of a mirrored image or of the pinned base image of an own image. Each entry needs an Owner decision. HIGH lasts at most 30 days, MEDIUM at most 90. CRITICAL and known exploited findings are never accepted. Rules: cicd/contracts/release_exceptions.py.",
+  "exceptions": []
+}

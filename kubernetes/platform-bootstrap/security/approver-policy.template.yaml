@@ -1,0 +1,61 @@
+# Pre-implementation manifests (local branch asset, pass 9). Owner: protected bootstrap.
+# cert-manager runs with disableAutoApproval: true (kubernetes/addons/cert-manager/
+# values.yaml), so every CertificateRequest needs an approver. approver-policy
+# (kubernetes/addons/approver-policy) approves only requests that match this policy:
+# the PCA ClusterIssuer, ECDSA P-256, at most 90 days, and the exact DNS names below.
+# Anything else stays unapproved and is never signed.
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: "${project}-pca-end-entity"
+spec:
+  selector:
+    issuerRef:
+      group: awspca.cert-manager.io
+      kind: AWSPCAClusterIssuer
+      name: "${project}-pca"
+  allowed:
+    commonName:
+      required: false
+    dnsNames:
+      required: true
+      values:
+        # AWS Load Balancer Controller webhook Service (chart helper
+        # "<namePrefix>-webhook-service", namePrefix aws-load-balancer).
+        - "aws-load-balancer-webhook-service.kube-system.svc"
+        - "aws-load-balancer-webhook-service.kube-system.svc.cluster.local"
+    usages:
+      - "server auth"
+      - "digital signature"
+  constraints:
+    maxDuration: 2160h
+    privateKey:
+      algorithm: ECDSA
+      minSize: 256
+      maxSize: 256
+---
+# approver-policy evaluates a policy only for requesters bound to the "use" verb.
+# Only cert-manager's controller (which creates CertificateRequests from Certificates)
+# may use it, so a namespace user cannot request PCA certificates directly.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: "${project}-pca-end-entity-use"
+rules:
+  - apiGroups: ["policy.cert-manager.io"]
+    resources: ["certificaterequestpolicies"]
+    verbs: ["use"]
+    resourceNames: ["${project}-pca-end-entity"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: "${project}-pca-end-entity-use"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: "${project}-pca-end-entity-use"
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager

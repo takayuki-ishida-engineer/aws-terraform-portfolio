@@ -19,6 +19,20 @@
         "condition": "${var.configuration == null ? true : (var.scope.project == \"fixture\" && var.scope.environment == \"dev\" && var.scope.partition == \"aws\" && var.scope.account_id == \"000000000000\" && var.scope.region == \"ca-central-1\" && var.configuration.domain_name == \"backend.example.invalid\")}",
         "error_message": "Only the exact offline synthetic fixture is admitted. Operational activation remains blocked."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({ certificate_parameter_name = string })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "PKI activation is blocked pending Q3 approval. Leave this input null."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\", \"stg\", \"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\", var.scope.project)) && var.prepared_configuration.certificate_parameter_name == format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped PKI inputs and valid subject, lifetime or parameter constraints."
+        }
+      ]
     }
   },
   "resource": {
@@ -41,7 +55,7 @@
     },
     "aws_ssm_parameter": {
       "backend_client_certificate": {
-        "for_each": "${local.fixture_configuration == null ? {} : { candidate = local.fixture_configuration }}",
+        "for_each": "${var.prepared_configuration != null || local.fixture_configuration != null ? { candidate = { certificate_parameter_name = format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region) } } : {}}",
         "name": "${format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region)}",
         "description": "Backend client certificate ARN reference. The certificate workflow owns updating the ARN.",
         "type": "String",
@@ -65,6 +79,9 @@
     },
     "backend_client_parameter_name": {
       "value": "${try(aws_ssm_parameter.backend_client_certificate[\"candidate\"].name, null)}"
+    },
+    "certificate_parameter_candidate": {
+      "value": "${var.prepared_configuration == null ? null : { name = aws_ssm_parameter.backend_client_certificate[\"candidate\"].name, parameter_arn = aws_ssm_parameter.backend_client_certificate[\"candidate\"].arn, type = \"String\", initial_value = \"UNINITIALIZED\", terraform_ignores_value = true, prevent_destroy = true, rotation_status = \"BLOCKED\", activation_permitted = false }}"
     }
   },
   "locals": {

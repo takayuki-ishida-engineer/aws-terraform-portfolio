@@ -1,0 +1,35 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "chart": {
+    "name": "karpenter",
+    "reference": "oci://public.ecr.aws/karpenter/karpenter",
+    "version": "1.15.4",
+    "evidence": [
+      "https://github.com/aws/karpenter-provider-aws/releases (v1.15.4 marked Latest, read 2026-12-11)",
+      "https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/ (KARPENTER_VERSION=1.15.4, Pod Identity for managed node groups)",
+      "https://raw.githubusercontent.com/aws/karpenter-provider-aws/v1.15.4/website/content/en/preview/getting-started/getting-started-with-karpenter/cloudformation.yaml"
+    ],
+    "chart_blob_sha256": "0daed22a41390e042752498b2d5cdafc67a7f32a85e6872cecd42f330051e862",
+    "rendered_manifest_sha256": null,
+    "signature": "cosign verification per the official guide is NOT_RUN; only content digests are pinned",
+    "oci_manifest_digest": "sha256:4140326351e02d8e074d85ec4be90e1ff86d01c22f878b0231b4e69aabc840e2",
+    "chart_blob_observed": {
+      "at": "2026-12-11",
+      "method": "anonymous HTTPS/OCI GET; sha256 of the fetched bytes matched the published digest"
+    },
+    "controller_image": "public.ecr.aws/karpenter/controller:1.15.4@sha256:b3d0fa588cfe130f92ad21eab538cf88ce77fe72a1747b515b42b1b5de0fbedf (equals the chart values digest)"
+  },
+  "namespace": "kube-system",
+  "service_account": "karpenter",
+  "identity": "EKS Pod Identity (infra/modules/karpenter_controller aws_eks_pod_identity_association)",
+  "values_files": [
+    "values.yaml",
+    "values-controller.template.yaml"
+  ],
+  "lts_alternative": "v1.14.5 (LTS until 2027-07) if the Owner prefers an LTS line",
+  "blockers": [
+    "rendered manifest hash needs the reviewed renderer and is not computed",
+    "kubernetes/dependencies.lock.json and images.lock.json are bound to the runtime contract v5 evidence and stay unchanged; pins are kept in kubernetes/gitops/pins.preimplementation.json for a later add-on lock"
+  ]
+}

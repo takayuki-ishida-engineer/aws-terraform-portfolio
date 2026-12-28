@@ -1,0 +1,19 @@
+# Admits the brokers (IAM over TLS) in addition to the base policy. A NetworkPolicy knows no
+# security group: the groups of the nodes and of the brokers restrict the target.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-sample-api-streaming"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: "${vpc_cidr}"
+      ports:
+        - protocol: TCP
+          port: 9098

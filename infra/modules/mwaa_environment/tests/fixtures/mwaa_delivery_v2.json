@@ -1,0 +1,604 @@
+{
+  "purpose": "DUMMY for private mock plans only. No deployment, receipt, grant or running environment.",
+  "plan": {
+    "schema": "warehouse-dbt-publication-plan-v2",
+    "scope": {
+      "project": "fixture",
+      "account_id": "000000000000",
+      "environment": "prod",
+      "partition": "aws",
+      "region": "ca-central-1"
+    },
+    "generation": 7,
+    "runtime": {
+      "environment_name": "fixture",
+      "build": "fixture-only",
+      "airflow": "3.3.1",
+      "python": "3.12",
+      "constraints_sha256": "2ec5ba9155eae2d9ff8a6371a68714f82b32a7dd578e02d8cfc3a9c9af6e28d8",
+      "providers_sha256": "d2207b478981c1ca52a6ec080cb072014ade91d2116311b44459a5899eee4a91",
+      "requirements_sha256": "88da7f559db58b1853d63ffb87e9b5e8b891dacae8a72bb93a82142952135310",
+      "lock_sha256": "cb86f70302914bee95783cf90ad88b2026bd8859969ae82dd3830d34b3219216",
+      "b01_receipt_sha256": "51328d5ba47e7fb0b9b1787118d82a21f80813d6d1a3e8d31c289fea87642460"
+    },
+    "status": "HOLD",
+    "bucket_arn": "arn:aws:s3:::fixture-warehouse-dags",
+    "bucket_owner_account_id": "000000000000",
+    "writer_roles": {
+      "Code": "arn:aws:iam::000000000000:role/Code",
+      "Package": "arn:aws:iam::000000000000:role/Package",
+      "JobConfig": "arn:aws:iam::000000000000:role/JobConfig",
+      "Trust": "arn:aws:iam::000000000000:role/Trust"
+    },
+    "execution_role_arn": "arn:aws:iam::000000000000:role/fixture-mwaa",
+    "audit_role_arn": "arn:aws:iam::000000000000:role/fixture-audit",
+    "code_sha256": {
+      "warehouse_dbt.py": "a3f393f3ec34977258da9f454b19eabc45960c928ecf0fe1a4b6277490d74f81",
+      "warehouse_dbt_discovery.py": "04638fa4b460da53d25343e67ed4fe97e7ec217f43962dad911ea186adbd4648",
+      "warehouse_dbt_deployment.py": "54bd5d2056093ccd987318e614326ed8c58b02e009161368893fca2ba8622976",
+      "data_jobs.py": "fd44b0d79ac5ad4b3f9d08d20403c03b94fa2c2c5138d5a477682782854b0f85",
+      "data_operations.py": "c20c092f7accd26b2853432a2f1effb11ec78eb31b321b579a9207d466ff7ea5"
+    },
+    "job_config_sha256": "08ba15f6ae1f7f92c6845f34de988a5779dccb3b7821673583e09a7e142e2a44",
+    "reviewed_objects": {
+      "releases/7/dags/warehouse_dbt.py": {
+        "sha256": "a3f393f3ec34977258da9f454b19eabc45960c928ecf0fe1a4b6277490d74f81",
+        "version_id": "synthetic-0"
+      },
+      "releases/7/dags/warehouse_dbt_discovery.py": {
+        "sha256": "04638fa4b460da53d25343e67ed4fe97e7ec217f43962dad911ea186adbd4648",
+        "version_id": "synthetic-1"
+      },
+      "releases/7/dags/warehouse_dbt_deployment.py": {
+        "sha256": "54bd5d2056093ccd987318e614326ed8c58b02e009161368893fca2ba8622976",
+        "version_id": "synthetic-2"
+      },
+      "releases/7/dags/data_jobs.py": {
+        "sha256": "fd44b0d79ac5ad4b3f9d08d20403c03b94fa2c2c5138d5a477682782854b0f85",
+        "version_id": "synthetic-3"
+      },
+      "releases/7/dags/data_operations.py": {
+        "sha256": "c20c092f7accd26b2853432a2f1effb11ec78eb31b321b579a9207d466ff7ea5",
+        "version_id": "synthetic-4"
+      },
+      "releases/7/dags/warehouse-dbt.package.json": {
+        "sha256": "5b1e257039d8b6d5f94c419888ecc17c06c0443e9e4ce8706be68a524663eb51",
+        "version_id": "synthetic-5"
+      },
+      "releases/7/dags/data_jobs.json": {
+        "sha256": "08ba15f6ae1f7f92c6845f34de988a5779dccb3b7821673583e09a7e142e2a44",
+        "version_id": "synthetic-6"
+      },
+      "trust/7/startup.sh": {
+        "sha256": "c8e3554cf1db7717c7eaeb9dcd32d5f090cb403f7883cf87e468a14d9889e0e9",
+        "version_id": "synthetic-7"
+      },
+      "supply/7/requirements.txt": {
+        "sha256": "88da7f559db58b1853d63ffb87e9b5e8b891dacae8a72bb93a82142952135310",
+        "version_id": "synthetic-8"
+      }
+    },
+    "runtime_directory": "/usr/local/airflow/dags",
+    "dag_s3_path": "releases/7/dags",
+    "package_s3_key": "releases/7/dags/warehouse-dbt.package.json",
+    "job_config_s3_key": "releases/7/dags/data_jobs.json",
+    "startup_script_s3_path": "trust/7/startup.sh",
+    "startup_script_s3_object_version": "synthetic-7",
+    "requirements_s3_path": "supply/7/requirements.txt",
+    "requirements_s3_object_version": "synthetic-8",
+    "trust_sha256": "16987366450d6e181cba0f13ecb0ea8d380022099918ad97865e60c20dfa29ab",
+    "authority_sha256": "19f09bf521b3a123d09b3e4bfbb546c54157c5f450eb4304fb62d1501e54caac",
+    "warehouse_sha256": "7fbb9fa8430a0b943afe4b41e887cd044da2cd32dd7aabde48a0c3c69f5ba5c9",
+    "network_status": "AIRFLOW_CONSTRAINTS_NOT_CONFIRMED",
+    "destinations": {
+      "Code": [
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py"
+      ],
+      "Package": [
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json"
+      ],
+      "JobConfig": [
+        "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+      ],
+      "Trust": [
+        "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh"
+      ],
+      "Supply": [
+        "arn:aws:s3:::fixture-warehouse-dags/supply/7/requirements.txt"
+      ]
+    },
+    "bucket_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectUnassignedDagPublisher",
+          "Action": "s3:PutObject",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/*",
+          "Condition": {
+            "ArnNotEquals": {
+              "aws:PrincipalArn": [
+                "arn:aws:iam::000000000000:role/Code",
+                "arn:aws:iam::000000000000:role/Package",
+                "arn:aws:iam::000000000000:role/JobConfig"
+              ]
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectRemovalAndReplication",
+          "Action": [
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion",
+            "s3:ReplicateObject",
+            "s3:ReplicateDelete"
+          ],
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/*",
+            "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh",
+            "arn:aws:s3:::fixture-warehouse-dags/supply/7/requirements.txt"
+          ]
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectCodeWritesOutsideExactObjects",
+          "Action": "s3:*",
+          "NotResource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Code"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectOtherCodePublishers",
+          "Action": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py"
+          ],
+          "Condition": {
+            "ArnNotEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Code"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "CodePutOnly",
+          "NotAction": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Code"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectPackageWritesOutsideExactObjects",
+          "Action": "s3:*",
+          "NotResource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Package"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectOtherPackagePublishers",
+          "Action": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json"
+          ],
+          "Condition": {
+            "ArnNotEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Package"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "PackagePutOnly",
+          "NotAction": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Package"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectJobConfigWritesOutsideExactObjects",
+          "Action": "s3:*",
+          "NotResource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/JobConfig"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectOtherJobConfigPublishers",
+          "Action": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+          ],
+          "Condition": {
+            "ArnNotEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/JobConfig"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "JobConfigPutOnly",
+          "NotAction": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/JobConfig"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectTrustWritesOutsideExactObjects",
+          "Action": "s3:*",
+          "NotResource": [
+            "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Trust"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "RejectOtherTrustPublishers",
+          "Action": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh"
+          ],
+          "Condition": {
+            "ArnNotEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Trust"
+            }
+          }
+        },
+        {
+          "Effect": "Deny",
+          "Principal": "*",
+          "Sid": "TrustPutOnly",
+          "NotAction": "s3:PutObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh"
+          ],
+          "Condition": {
+            "ArnEquals": {
+              "aws:PrincipalArn": "arn:aws:iam::000000000000:role/Trust"
+            }
+          }
+        }
+      ]
+    },
+    "writer_identity_policies": {
+      "arn:aws:iam::000000000000:role/Code": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:PutObject",
+            "Resource": [
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": "s3:*",
+            "NotResource": [
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "NotAction": "s3:PutObject",
+            "Resource": "*"
+          }
+        ]
+      },
+      "arn:aws:iam::000000000000:role/Package": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:PutObject",
+            "Resource": [
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": "s3:*",
+            "NotResource": [
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "NotAction": "s3:PutObject",
+            "Resource": "*"
+          }
+        ]
+      },
+      "arn:aws:iam::000000000000:role/JobConfig": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:PutObject",
+            "Resource": [
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": "s3:*",
+            "NotResource": [
+              "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "NotAction": "s3:PutObject",
+            "Resource": "*"
+          }
+        ]
+      },
+      "arn:aws:iam::000000000000:role/Trust": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:PutObject",
+            "Resource": [
+              "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": "s3:*",
+            "NotResource": [
+              "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "NotAction": "s3:PutObject",
+            "Resource": "*"
+          }
+        ]
+      }
+    },
+    "execution_read_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "DeliveryBucketLocation",
+          "Effect": "Allow",
+          "Action": "s3:GetBucketLocation",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags"
+        },
+        {
+          "Sid": "ListSyncedDags",
+          "Effect": "Allow",
+          "Action": "s3:ListBucket",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags",
+          "Condition": {
+            "StringLike": {
+              "s3:prefix": "releases/7/dags/*"
+            }
+          }
+        },
+        {
+          "Sid": "ReadSealedDags",
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": [
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json",
+            "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json"
+          ]
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.json",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-6"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_jobs.py",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-3"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/data_operations.py",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-4"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse-dbt.package.json",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-5"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt.py",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-0"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_deployment.py",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-2"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/releases/7/dags/warehouse_dbt_discovery.py",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-1"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/supply/7/requirements.txt",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-8"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:GetObjectVersion",
+          "Resource": "arn:aws:s3:::fixture-warehouse-dags/trust/7/startup.sh",
+          "Condition": {
+            "StringEquals": {
+              "s3:VersionId": "synthetic-7"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "protections": {
+    "deny_insecure_transport": true,
+    "block_public_acls": true,
+    "ignore_public_acls": true,
+    "block_public_policy": true,
+    "restrict_public_buckets": true,
+    "versioning": "Enabled",
+    "object_ownership": "BucketOwnerEnforced",
+    "encryption": "AES256",
+    "deletion_protected": true
+  },
+  "tls": {
+    "Effect": "Deny",
+    "Principal": "*",
+    "Sid": "DenyInsecureTransport",
+    "Action": "s3:*",
+    "Resource": [
+      "arn:aws:s3:::fixture-warehouse-dags",
+      "arn:aws:s3:::fixture-warehouse-dags/*"
+    ],
+    "Condition": {
+      "Bool": {
+        "aws:SecureTransport": "false"
+      }
+    }
+  },
+  "freeze": {
+    "Effect": "Deny",
+    "Principal": "*",
+    "Sid": "FreezePublishedGeneration",
+    "NotAction": [
+      "s3:GetObject",
+      "s3:GetObjectVersion"
+    ],
+    "Resource": [
+      "arn:aws:s3:::fixture-warehouse-dags/releases/7/*",
+      "arn:aws:s3:::fixture-warehouse-dags/trust/7/*",
+      "arn:aws:s3:::fixture-warehouse-dags/supply/7/*"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "threat-names-v1",
+  "source": "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/",
+  "read_on": "2026-12-25",
+  "meaning": "A match is a strong lead that a person checks first. It never starts a containment on its own, and no match is no proof that an account is clean. Operators can change these names.",
+  "name_prefixes": ["artex", "artx"],
+  "user_agent_words": ["artex", "artx"],
+  "frameworks_named_by_aws": ["ARTEX", "Cairn", "CyberStrike", "CyberStrike AI", "HexStrike", "PentAGI", "RedAmon", "RedCell", "ScopeWeaver", "Strix", "Xalgorix"],
+  "own_names": [],
+  "examples": {
+    "resource": ["artex-i8831-verify", "artx864-durable-admin", "artex_i7774_apiprobe", "artx11420k-pod"],
+    "session": ["artx", "artx-readonly", "artx-pii"],
+    "user_agent": ["artex/1.0", "ARTEX-worker/1.0", "Mozilla/5.0 ARTeX", "artex-i12-canary"]
+  }
+}

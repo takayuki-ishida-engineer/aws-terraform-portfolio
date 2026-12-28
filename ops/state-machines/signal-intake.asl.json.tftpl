@@ -1,0 +1,90 @@
+{
+  "Comment": "Every operational signal becomes one record. An alarm counts only after a fresh read. Suppressed, stale and replayed signals are recorded and never open work. No state starts a repair.",
+  "StartAt": "Replayed",
+  "States": {
+    "Replayed": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$['replay-name']", "IsPresent": true, "Next": "ReplayOnly"},
+        {"Variable": "$['detail-type']", "StringEquals": "CloudWatch Alarm State Change", "Next": "ReadAlarm"}
+      ],
+      "Default": "EventIdentity"
+    },
+    "ReadAlarm": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:cloudwatch:describeAlarms",
+      "Parameters": {"AlarmNames.$": "States.Array($.detail.alarmName)", "AlarmTypes": ["MetricAlarm", "CompositeAlarm"]},
+      "ResultPath": "$.live",
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 4, "BackoffRate": 2}],
+      "Next": "AlarmState"
+    },
+    "AlarmState": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.live.CompositeAlarms[0].ActionsSuppressedBy", "IsPresent": true, "Next": "SuppressedOnly"},
+        {
+          "And": [
+            {"Variable": "$.detail.state.value", "StringEquals": "ALARM"},
+            {"Variable": "$.live.MetricAlarms[0].StateValue", "IsPresent": true},
+            {"Variable": "$.live.MetricAlarms[0].StateValue", "StringEquals": "ALARM"},
+            {"Variable": "$.live.MetricAlarms[0].ActionsEnabled", "BooleanEquals": true}
+          ],
+          "Next": "AlarmIdentity"
+        },
+        {
+          "And": [
+            {"Variable": "$.detail.state.value", "StringEquals": "ALARM"},
+            {"Variable": "$.live.CompositeAlarms[0].StateValue", "IsPresent": true},
+            {"Variable": "$.live.CompositeAlarms[0].StateValue", "StringEquals": "ALARM"},
+            {"Variable": "$.live.CompositeAlarms[0].ActionsEnabled", "BooleanEquals": true}
+          ],
+          "Next": "AlarmIdentity"
+        }
+      ],
+      "Default": "StaleOnly"
+    },
+    "ReplayOnly": {"Type": "Pass", "Parameters": {"name.$": "States.Format('replay|{}|{}|{}', $.source, $.id, $.time)", "status": "RECORDED_ONLY", "reason": "REPLAY", "event.$": "$"}, "Next": "Record"},
+    "SuppressedOnly": {"Type": "Pass", "Parameters": {"name.$": "States.Format('alarm|{}|{}', $.detail.alarmName, $.detail.state.timestamp)", "status": "RECORDED_ONLY", "reason": "SUPPRESSED", "event.$": "$"}, "Next": "Record"},
+    "StaleOnly": {"Type": "Pass", "Parameters": {"name.$": "States.Format('alarm|{}|{}', $.detail.alarmName, $.detail.state.timestamp)", "status": "RECORDED_ONLY", "reason": "NOT_IN_ALARM_NOW", "event.$": "$"}, "Next": "Record"},
+    "AlarmIdentity": {"Type": "Pass", "Parameters": {"name.$": "States.Format('alarm|{}|{}', $.detail.alarmName, $.detail.state.timestamp)", "status": "OPEN", "reason": "ALARM", "event.$": "$"}, "Next": "Record"},
+    "EventIdentity": {"Type": "Pass", "Parameters": {"name.$": "States.Format('event|{}|{}', $.source, $.id)", "status": "OPEN", "reason": "EVENT", "event.$": "$"}, "Next": "Record"},
+    "Record": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${findings_name}",
+        "ConditionExpression": "attribute_not_exists(PK)",
+        "Item": {
+          "PK": {"S.$": "States.Format('FINDING#{}', States.Hash($.name, 'SHA-256'))"},
+          "SK": {"S": "v#1"},
+          "status": {"S.$": "$.status"},
+          "reason": {"S.$": "$.reason"},
+          "signal": {"S.$": "$.name"},
+          "source": {"S.$": "$.event.source"},
+          "kind": {"S.$": "$.event['detail-type']"},
+          "event_id": {"S.$": "$.event.id"},
+          "occurred_at": {"S.$": "$.event.time"},
+          "recorded_at": {"S.$": "$$.State.EnteredTime"},
+          "workflow": {"S.$": "$$.Execution.Id"}
+        }
+      },
+      "ResultPath": null,
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["DynamoDB.InternalServerErrorException", "DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.ThrottlingException"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.problem", "Next": "AlreadyKnown"}],
+      "Next": "Tell"
+    },
+    "AlreadyKnown": {"Type": "Succeed"},
+    "Tell": {"Type": "Choice", "Choices": [{"Variable": "$.status", "StringEquals": "OPEN", "Next": "Notify"}], "Default": "Recorded"},
+    "Notify": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${topic}", "Subject": "Operational signal", "Message.$": "States.Format('{} {} {}', $.event.time, $.event.source, $.name)"},
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 4, "BackoffRate": 2}],
+      "Next": "Recorded"
+    },
+    "Recorded": {"Type": "Succeed"}
+  }
+}

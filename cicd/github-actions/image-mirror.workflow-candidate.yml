@@ -1,0 +1,181 @@
+# Pre-implementation workflow CANDIDATE (pass 10, pass 11; local branch asset). Not
+# active: it lives outside .github/workflows, never runs, and adopting it is a CI change
+# (high-risk, Full CI required, separate Owner decision). It needs real registry access
+# (ECR through GitHub OIDC). The application registry selector does not route platform mirrors.
+# No registry operation is authorized by this candidate.
+#
+# Approved mirror policy for third-party images (R5 "Third-party images: official
+# signature or approved mirror"), pass 11:
+# 1. Inventories: kubernetes/images.lock.json (runtime) and kubernetes/addon-images.lock.json
+#    (add-ons). The independent validator (kubernetes/tools/validate.py verify_image_lock)
+#    proves every pinned index digest of both locks from the committed raw manifest before
+#    anything is copied. An image that kubernetes/image-generations.json does not approve is refused.
+# 2. cicd/mirror/mirror-policy.json decides per upstream repository, fail closed:
+#    - keyless: cosign verify with the exact publisher certificate identity and issuer
+#      (no regexp);
+#    - publisher_key: cosign verify with the key from the publisher's documentation. The
+#      downloaded bytes must have the recorded key_sha256, which two people compared with the
+#      publisher's page. null refuses the image. Another key is a reviewed change, never a retry;
+#    - none_found, publisher_key_unconfirmed, or a publisher method that skips the
+#      transparency log: allowed=false and refused, until a recorded Owner decision
+#      (owner_decision) changes the entry. Without the log nobody learns from it that a key was
+#      misused, so the decision names how the publisher's notices are read. No decision exists
+#      and none is created here.
+#    An image that is not in the policy is refused. The digest-only copy of pass 10
+#    ("upstream_signature: not_configured") no longer exists.
+# 3. Legacy signatures (sha256-<digest>.sig) are verified with cosign v2.6.6; sigstore
+#    bundle v0.3 signatures (OCI referrers: Istio, Flux, Strimzi, Dynatrace, OpenTelemetry
+#    eBPF) with cosign v3.1.6 --new-bundle-format. Both come from
+#    cicd/tool-images.lock.json by digest.
+# 4. skopeo (pinned image) copies the whole index by digest (--all --preserve-digests);
+#    the mirrored digest is checked to be unchanged.
+# 5. The workflow signs the unchanged digest keyless and attests the mirror provenance
+#    (predicate type https://github.com/<repo>/cicd/attestations/image-mirror/v1,
+#    including the policy entry and the upstream verification result). The mirror
+#    ClusterImagePolicy accepts exactly this workflow on main.
+#
+# The operator-workstation tool scripts/local-workflow/mirror_images.py stays the
+# reviewed local path (copy and verify, no signature). Which one is authoritative is an
+# Owner decision.
+name: Image mirror (candidate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options: [dev, stg, prod]
+      purposes:
+        description: "Space-separated purposes from the runtime or the add-on image lock"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-mirror-${{ inputs.environment }}-ecr
+  cancel-in-progress: false
+
+env:
+  SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-mirror.yml@refs/heads/main
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
+  PREDICATE_TYPE: https://github.com/${{ github.repository }}/cicd/attestations/image-mirror/v1
+
+jobs:
+  mirror:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: image-mirror-${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (repository pin)
+        with:
+          persist-credentials: false
+      - name: Validate inputs, prove the lock offline and apply the mirror policy
+        env:
+          PURPOSES: ${{ inputs.purposes }}
+        run: |
+          for p in ${PURPOSES}; do [[ "${p}" =~ ^[a-z0-9-]{2,40}$ ]] || { echo "purpose invalid"; exit 1; }; done
+          python3 -I - <<'PY'
+          import json, os, re, sys
+          sys.path.insert(0, 'kubernetes/tools')
+          from validate import verify_image_lock
+          table = json.load(open('kubernetes/image-generations.json'))['images']
+          digests, lock = {}, {}
+          for name, addons in (('kubernetes/images.lock.json', False), ('kubernetes/addon-images.lock.json', True)):
+              digests |= verify_image_lock(addons=addons)  # DEV locks: same digests in every environment
+              lock |= {i['purpose']: i | {'lock_file': name} for i in json.load(open(name))['images']}
+          policy = json.load(open('cicd/mirror/mirror-policy.json'))['images']
+          wanted = os.environ['PURPOSES'].split()
+          if not wanted:
+              sys.exit('no purposes')
+          plan, refused = [], []
+          for p in wanted:
+              if p not in digests or p not in lock:
+                  refused.append(p + ': not in an image lock'); continue
+              if not (table[p]['approved'] is True and table[p]['active'] == lock[p]['digest']):
+                  refused.append(p + ': not approved in kubernetes/image-generations.json'); continue
+              entry = policy.get(lock[p]['source'])
+              if entry is None:
+                  refused.append(p + ': not in cicd/mirror/mirror-policy.json'); continue
+              if entry.get('allowed') is not True or entry.get('mode') not in ('keyless', 'publisher_key'):
+                  refused.append(p + ': ' + entry.get('refusal', 'not allowed') + ' (owner_decision: ' + str(entry.get('owner_decision')) + ')'); continue
+              if entry['mode'] == 'publisher_key' and not re.fullmatch('[0-9a-f]{64}', str(entry.get('key_sha256'))):
+                  refused.append(p + ': the SHA-256 of the publisher key is not recorded'); continue
+              if entry['mode'] == 'publisher_key' and entry.get('transparency_log_checked') is not True and not entry.get('owner_decision'):
+                  refused.append(p + ': transparency log not checked, and no Owner decision'); continue
+              plan.append({'purpose': p, 'lock_file': lock[p]['lock_file'], 'source': lock[p]['source'], 'tag': lock[p]['tag'], 'digest': lock[p]['digest'], 'policy': entry})
+          if refused:
+              sys.exit('Refused (fail closed):\n' + '\n'.join(refused))
+          json.dump(plan, open(os.environ['RUNNER_TEMP'] + '/mirror-plan.json', 'w'))
+          PY
+      - name: Install Cosign v2 and v3 (image digests from cicd/tool-images.lock.json)
+        run: bash cicd/github-actions/scripts/tools.sh install cosign cosign_v3
+      - name: Verify every upstream signature before any copy
+        run: |
+          while read -r item; do
+            source="$(jq -r .source <<<"${item}")"; digest="$(jq -r .digest <<<"${item}")"
+            upstream="${source}@${digest}"
+            mode="$(jq -r .policy.mode <<<"${item}")"; format="$(jq -r .policy.signature_format <<<"${item}")"
+            if [[ "${format}" == "bundle" ]]; then cmd=(cosign3 verify --new-bundle-format); else cmd=(cosign verify); fi
+            if [[ "${mode}" == "keyless" ]]; then
+              "${cmd[@]}" --certificate-identity "$(jq -r .policy.certificate_identity <<<"${item}")" \
+                --certificate-oidc-issuer "$(jq -r .policy.certificate_oidc_issuer <<<"${item}")" "${upstream}" > /dev/null
+            else
+              key_url="$(jq -r .policy.key_url <<<"${item}")"
+              [[ "${key_url}" =~ ^https:// ]] || { echo "publisher key URL must be HTTPS"; exit 1; }
+              mapfile -t extra < <(jq -r '.policy.extra_verify_flags[]?' <<<"${item}")
+              key_file="${RUNNER_TEMP}/publisher-key.txt"
+              curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 60 --output "${key_file}" "${key_url}"
+              printf '%s  %s\n' "$(jq -r .policy.key_sha256 <<<"${item}")" "${key_file}" | sha256sum --check --status \
+                || { echo "the publisher key differs from the recorded one"; exit 1; }
+              "${cmd[@]}" --key "${key_file}" "${extra[@]}" "${upstream}" > /dev/null
+            fi
+            echo "- upstream ${upstream}: ${mode} signature verified" >> "${GITHUB_STEP_SUMMARY}"
+          done < <(jq -c '.[]' "${RUNNER_TEMP}/mirror-plan.json")
+      - name: Target credentials (GitHub OIDC; fixed ECR platform mirror)
+        env:
+          ECR_MIRROR_ROLE_ARN: ${{ vars.ECR_MIRROR_ROLE_ARN }}
+        run: |
+          bash cicd/github-actions/scripts/oidc.sh aws "${ECR_MIRROR_ROLE_ARN}" image-mirror
+      - name: Copy by digest, sign and attest
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          PROJECT: ${{ vars.PROJECT }}
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          [[ "${PROJECT}" =~ ^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$ ]] || { echo "project invalid"; exit 1; }
+          [[ "${AWS_ACCOUNT_ID}" =~ ^[0-9]{12}$ ]] || { echo "account invalid"; exit 1; }
+          registry="${AWS_ACCOUNT_ID}.dkr.ecr.ca-central-1.amazonaws.com"
+          bash cicd/github-actions/scripts/oidc.sh registry-login ecr "${registry}"
+          export REGISTRY_AUTH_FILE="${RUNNER_TEMP}/registry-auth.json" DOCKER_CONFIG="${RUNNER_TEMP}/docker-config"
+          policy_sha256="$(sha256sum cicd/mirror/mirror-policy.json | cut -d' ' -f1)"
+          while read -r item; do
+            purpose="$(jq -r .purpose <<<"${item}")"; source="$(jq -r .source <<<"${item}")"
+            lock_file="$(jq -r .lock_file <<<"${item}")"; lock_sha256="$(sha256sum "${lock_file}" | cut -d' ' -f1)"
+            tag="$(jq -r .tag <<<"${item}")"; digest="$(jq -r .digest <<<"${item}")"
+            target="${registry}/${PROJECT}-${TARGET_ENVIRONMENT}-ecr-${purpose}"
+            bash cicd/github-actions/scripts/tools.sh run skopeo copy --all --preserve-digests \
+              "docker://${source}@${digest}" "docker://${target}:${tag}"
+            [[ "$(bash cicd/github-actions/scripts/tools.sh run skopeo inspect --raw "docker://${target}@${digest}" | sha256sum | cut -d' ' -f1)" == "${digest#sha256:}" ]] \
+              || { echo "mirrored digest changed for ${purpose}"; exit 1; }
+            jq -n --arg purpose "${purpose}" --arg source "${source}" --arg tag "${tag}" --arg digest "${digest}" \
+              --arg lock_file "${lock_file}" --arg lock_sha256 "${lock_sha256}" --arg policy_sha256 "${policy_sha256}" --argjson policy "$(jq -c .policy <<<"${item}")" \
+              --arg run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}" \
+              '{purpose:$purpose, source:$source, tag:$tag, digest:$digest, lock_file:$lock_file, lock_sha256:$lock_sha256, mirror_policy:"cicd/mirror/mirror-policy.json", mirror_policy_sha256:$policy_sha256, upstream_verification:$policy, run:$run}' > predicate.json
+            cosign sign --yes "${target}@${digest}"
+            cosign attest --yes --type "${PREDICATE_TYPE}" --predicate predicate.json "${target}@${digest}"
+            cosign verify --certificate-identity "${SIGNER_IDENTITY}" --certificate-oidc-issuer "${SIGNER_ISSUER}" "${target}@${digest}" > /dev/null
+            cosign verify-attestation --type "${PREDICATE_TYPE}" --certificate-identity "${SIGNER_IDENTITY}" \
+              --certificate-oidc-issuer "${SIGNER_ISSUER}" "${target}@${digest}" > /dev/null
+            echo "- ${purpose}: \`${target}@${digest}\`" >> "${GITHUB_STEP_SUMMARY}"
+          done < <(jq -c '.[]' "${RUNNER_TEMP}/mirror-plan.json")
+      - name: Remove credentials
+        if: ${{ always() }}
+        run: rm -rf "${RUNNER_TEMP}/registry-auth.json" "${RUNNER_TEMP}/docker-config"

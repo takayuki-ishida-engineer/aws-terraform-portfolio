@@ -1,0 +1,58 @@
+# Inactive Elastic Security candidate. ECK owns the standard agent-data mount.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: '${project}-security-lake-agent'
+  namespace: elastic
+automountServiceAccountToken: false
+---
+apiVersion: agent.k8s.elastic.co/v1alpha1
+kind: Agent
+metadata:
+  name: '${project}-security-lake-agent'
+  namespace: elastic
+spec:
+  version: '${elastic_stack_version}'
+  image: '${elastic_agent_private_image_ref}'
+  mode: fleet
+  fleetServerEnabled: false
+  policyID: '${project}-${environment}-security-lake'
+  kibanaRef:
+    name: '${project}-kibana'
+  fleetServerRef:
+    name: '${project}-fleet-server'
+  deployment:
+    replicas: 1
+    strategy:
+      type: Recreate
+    podTemplate:
+      spec:
+        serviceAccountName: '${project}-security-lake-agent'
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+        volumes:
+          - name: agent-data
+            persistentVolumeClaim:
+              claimName: '${security_lake_agent_state_pvc}'
+        containers:
+          - name: agent
+            securityContext:
+              allowPrivilegeEscalation: false
+              privileged: false
+              capabilities:
+                drop: [ALL]
+            env:
+              - name: AWS_REGION
+                value: ca-central-1
+              - name: AWS_DEFAULT_REGION
+                value: ca-central-1
+              - name: AWS_STS_REGIONAL_ENDPOINTS
+                value: regional
+              - name: AWS_EC2_METADATA_DISABLED
+                value: 'true'

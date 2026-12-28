@@ -1,0 +1,22 @@
+{
+  "Comment": "One isolated lane. Start and handoff are separately authorized. Never start the other lane.",
+  "StartAt": "Init",
+  "TimeoutSeconds": 2400,
+  "States": {
+    "Init": {"Type": "Pass", "Parameters": {"round": 0}, "Next": "Issue"},
+    "Issue": {
+      "Type": "Task", "Resource": "${issuer}", "Parameters": {}, "TimeoutSeconds": 4,
+      "ResultPath": "$.signed", "Next": "Install",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": null, "Next": "Delay"}]
+    },
+    "Install": {
+      "Type": "Task", "Resource": "${installer}", "Parameters": {"proof.$": "$.signed.proof", "signature.$": "$.signed.signature"},
+      "TimeoutSeconds": 4, "ResultPath": null, "Next": "Delay",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": null, "Next": "Delay"}]
+    },
+    "Delay": {"Type": "Wait", "Seconds": 10, "Next": "Count"},
+    "Count": {"Type": "Pass", "Parameters": {"round.$": "States.MathAdd($.round, 1)"}, "Next": "Continue"},
+    "Continue": {"Type": "Choice", "Choices": [{"Variable": "$.round", "NumericLessThan": 100, "Next": "Issue"}], "Default": "Handoff"},
+    "Handoff": {"Type": "Pass", "Result": {"status": "renewal_required"}, "End": true}
+  }
+}

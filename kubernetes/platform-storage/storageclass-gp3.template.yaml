@@ -1,0 +1,31 @@
+# Pre-implementation (local branch asset): default encrypted gp3 StorageClass for the
+# Amazon EBS CSI driver add-on (infra/modules/eks_cluster_addons ebs_csi_driver).
+# Parameters from kubernetes-sigs/aws-ebs-csi-driver docs/parameters.md (read
+# 2026-12-11): type, encrypted, kmsKeyId (full key ARN), csi.storage.k8s.io/fstype.
+# WaitForFirstConsumer binds the volume in the AZ of the scheduled Pod, which keeps
+# Karpenter's zone choice and the volume consistent. ${ebs_kms_key_arn} is the key
+# passed as ebs_csi_driver.kms_key_arn (the add-on role holds its grant permissions).
+# Nothing here is applied; no workload in this repository requests a volume yet.
+# Pass 8 backup: tagSpecification_N parameters (same parameters.md, "key=value") tag
+# every dynamically provisioned volume backup=standard and env=${env}, which the
+# backup_protection standard tier selects (AWS Backup EBS snapshots, retention per
+# environment in infra/modules/backup_protection). reclaimPolicy Retain keeps
+# the volume when a PVC is deleted, so a mistaken deletion is recoverable.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: "${project}-gp3-encrypted"
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+  kmsKeyId: "${ebs_kms_key_arn}"
+  csi.storage.k8s.io/fstype: ext4
+  tagSpecification_1: "backup=standard"
+  tagSpecification_2: "env=${env}"
+  tagSpecification_3: "project=${project}"
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer

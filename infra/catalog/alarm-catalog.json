@@ -1,0 +1,70 @@
+{
+  "schema": "alarm-catalog-v1",
+  "about": "Operational alarms by group. The module operations_alarms creates a group when all its resource names are given. A member alarm only shows its state. The composite alarm of the group is the one signal for people and for the intake, so one cause is one finding. band is the width of the expected range in standard deviations; without band the limit is fixed. Limits are starting values and change after 14 days of real data.",
+  "groups": {
+    "entrance": {
+      "runbook": "RB-02",
+      "text": "Requests fail or are slow at the entrance.",
+      "alarms": {
+        "api-5xx": {"namespace": "AWS/ApiGateway", "metric": "5XXError", "dimensions": {"ApiName": "api_name", "Stage": "api_stage"}, "statistic": "Sum", "period": 300, "above": 10},
+        "api-latency": {"namespace": "AWS/ApiGateway", "metric": "Latency", "dimensions": {"ApiName": "api_name", "Stage": "api_stage"}, "statistic": "p95", "period": 300, "band": 3},
+        "backend-no-target": {"namespace": "AWS/NetworkELB", "metric": "HealthyHostCount", "dimensions": {"LoadBalancer": "backend_load_balancer", "TargetGroup": "backend_target_group"}, "statistic": "Minimum", "period": 60, "below": 1, "missing": "breaching"}
+      }
+    },
+    "database": {
+      "runbook": "RB-02",
+      "text": "The database is close to a limit or blocks.",
+      "alarms": {
+        "cpu": {"namespace": "AWS/RDS", "metric": "CPUUtilization", "dimensions": {"DBClusterIdentifier": "database_cluster"}, "statistic": "Average", "period": 300, "above": 85},
+        "connections": {"namespace": "AWS/RDS", "metric": "DatabaseConnections", "dimensions": {"DBClusterIdentifier": "database_cluster"}, "statistic": "Average", "period": 300, "band": 3},
+        "deadlocks": {"namespace": "AWS/RDS", "metric": "Deadlocks", "dimensions": {"DBClusterIdentifier": "database_cluster"}, "statistic": "Sum", "period": 300, "above": 0},
+        "replica-lag": {"namespace": "AWS/RDS", "metric": "AuroraReplicaLagMaximum", "dimensions": {"DBClusterIdentifier": "database_cluster"}, "statistic": "Maximum", "period": 300, "above": 1000}
+      }
+    },
+    "streaming": {
+      "runbook": "STREAM-LAG",
+      "text": "A stream consumer falls behind or cannot save its state.",
+      "alarms": {
+        "consumer-lag": {"namespace": "AWS/Kafka", "metric": "MaxOffsetLag", "dimensions": {"Cluster Name": "stream_cluster", "Consumer Group": "stream_consumer_group", "Topic": "stream_topic"}, "statistic": "Maximum", "period": 300, "above": 10000},
+        "checkpoint-failed": {"namespace": "AWS/KinesisAnalytics", "metric": "numberOfFailedCheckpoints", "dimensions": {"Application": "stream_application"}, "statistic": "Maximum", "period": 300, "above": 0},
+        "restarts": {"namespace": "AWS/KinesisAnalytics", "metric": "fullRestarts", "dimensions": {"Application": "stream_application"}, "statistic": "Maximum", "period": 900, "above": 3}
+      }
+    },
+    "workflows": {
+      "runbook": "MWAA-FAILURE",
+      "text": "A data workflow failed or the scheduler stopped.",
+      "alarms": {
+        "task-failures": {"namespace": "AmazonMWAA", "metric": "TaskInstanceFailures", "dimensions": {"Function": "workflow_function", "Environment": "workflow_environment"}, "statistic": "Sum", "period": 300, "above": 0},
+        "scheduler-silent": {"namespace": "AmazonMWAA", "metric": "SchedulerHeartbeat", "dimensions": {"Function": "workflow_function", "Environment": "workflow_environment"}, "statistic": "Sum", "period": 300, "below": 1, "missing": "breaching"}
+      }
+    },
+    "kubernetes": {
+      "runbook": "WARNING-SURGE",
+      "text": "Many Kubernetes warnings in a short time.",
+      "log_filters": {
+        "warnings": {"log_group": "kubernetes_events_log_group", "pattern": "{ $.type = \"Warning\" }"},
+        "out-of-memory": {"log_group": "kubernetes_events_log_group", "pattern": "{ $.reason = \"OOMKilling\" }"}
+      },
+      "alarms": {
+        "warnings": {"log_filter": "warnings", "statistic": "Sum", "period": 300, "above": 50},
+        "out-of-memory": {"log_filter": "out-of-memory", "statistic": "Sum", "period": 300, "above": 0}
+      }
+    },
+    "log-anomalies": {
+      "runbook": "RB-02",
+      "text": "A log group shows a pattern that it never had before.",
+      "detectors": {"api": "api_log_group_arn", "events": "kubernetes_events_log_group_arn"},
+      "alarms": {
+        "api": {"detector": "api", "statistic": "Sum", "period": 900, "above": 0},
+        "events": {"detector": "events", "statistic": "Sum", "period": 900, "above": 0}
+      }
+    },
+    "log-delivery": {
+      "runbook": "RB-02",
+      "text": "The control plane log of the cluster stopped. It is always written, so its setting, its right or its key changed, or the delivery is late.",
+      "alarms": {
+        "cluster-silent": {"namespace": "AWS/Logs", "metric": "IncomingLogEvents", "dimensions": {"LogGroupName": "cluster_log_group"}, "statistic": "Sum", "period": 3600, "below": 1, "missing": "breaching"}
+      }
+    }
+  }
+}

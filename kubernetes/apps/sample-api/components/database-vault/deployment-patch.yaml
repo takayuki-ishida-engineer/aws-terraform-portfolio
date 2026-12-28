@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${project}-sample-api
+spec:
+  template:
+    spec:
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: app
+          env:
+            - name: DB_AUTH_MODE
+              value: vault_dynamic
+            - name: DB_HOST
+              value: "${db_host}"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "${db_name}"
+            - name: DB_CREDENTIAL_DIR
+              value: /mnt/db-credentials
+          volumeMounts:
+            - name: db-credentials
+              mountPath: /mnt/db-credentials
+              readOnly: true
+      volumes:
+        - name: db-credentials
+          secret:
+            secretName: app-db-credentials
+            optional: false
+            defaultMode: 0440
+            items:
+              - key: username
+                path: username
+              - key: password
+                path: password

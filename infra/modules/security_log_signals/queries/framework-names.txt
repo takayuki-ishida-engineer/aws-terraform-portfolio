@@ -1,0 +1,5 @@
+# Names of attack frameworks in any request value, session name or user agent. Own workload names are leads to discard.
+fields @timestamp, eventSource, eventName, userIdentity.arn, sourceIPAddress, userAgent
+| filter @message like /(?i)[":\/](${name})/ or userAgent like /(?i)(^|[ \/(])(${name})/
+| sort @timestamp asc
+| limit 10000

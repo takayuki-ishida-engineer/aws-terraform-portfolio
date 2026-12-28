@@ -76,3 +76,13 @@ variable "controller_oidc" {
     error_message = "Supply the actual same-account EKS OIDC provider ARN matching the exact Region issuer; no wildcard or unreviewed external issuer."
   }
 }
+
+variable "permissions_boundary_arn" {
+  description = "Permissions boundary of the load balancer controller role (class controller of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.permissions_boundary_arn))
+    error_message = "permissions_boundary_arn must be a customer managed policy ARN."
+  }
+}

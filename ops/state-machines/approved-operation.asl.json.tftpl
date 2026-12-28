@@ -1,0 +1,121 @@
+{
+  "Comment": "One approved operation: claim, start, wait, independent check, final note. Approval, execution and result are separate states.",
+  "StartAt": "Claim",
+  "States": {
+    "Claim": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${claim_function}",
+        "Payload": {"step": "claim", "operation.$": "$.operation", "requester.$": "$.requester", "approver.$": "$.approver", "workflow.$": "$$.Execution.Id"}
+      },
+      "ResultSelector": {"claim.$": "$.Payload"},
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 2, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "NothingStarted"}],
+      "Next": "RecordOnly"
+    },
+    "NothingStarted": {"Type": "Fail", "ErrorPath": "$.Error", "CausePath": "$.Cause"},
+    "RecordOnly": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.claim.kind", "StringEquals": "record", "Next": "Verified"}],
+      "Default": "StillApproved"
+    },
+    "StillApproved": {
+      "Type": "Choice",
+      "Choices": [
+        {"And": [{"Variable": "$$.State.EnteredTime", "TimestampLessThanPath": "$.claim.start_before"}, {"Variable": "$.claim.kind", "StringEquals": "ssm"}], "Next": "StartAutomation"},
+        {"And": [{"Variable": "$$.State.EnteredTime", "TimestampLessThanPath": "$.claim.start_before"}, {"Variable": "$.claim.kind", "StringEquals": "function"}], "Next": "RunFunction"}
+      ],
+      "Default": "TooLate"
+    },
+    "TooLate": {"Type": "Pass", "Result": {"result": "FAILED", "reason": "The approval ended before the start.", "evidence": null}, "ResultPath": "$.check", "Next": "Settle"},
+    "StartAutomation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:startAutomationExecution",
+      "Parameters": {"DocumentName.$": "$.claim.document", "DocumentVersion.$": "$.claim.version", "Parameters.$": "$.claim.input", "ClientToken.$": "$.claim.token", "Mode": "Auto"},
+      "ResultSelector": {"id.$": "$.AutomationExecutionId", "outputs": {}},
+      "ResultPath": "$.run",
+      "TimeoutSeconds": 60,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problem", "Next": "Unclear"}],
+      "Next": "NoteStart"
+    },
+    "NoteStart": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${claim_function}", "Payload": {"step": "started", "operation.$": "$.claim", "execution.$": "$.run.id"}},
+      "ResultPath": null,
+      "TimeoutSeconds": 60,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problem", "Next": "Unclear"}],
+      "Next": "Wait"
+    },
+    "Wait": {"Type": "Wait", "Seconds": 30, "Next": "Read"},
+    "Read": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:getAutomationExecution",
+      "Parameters": {"AutomationExecutionId.$": "$.run.id"},
+      "ResultSelector": {"status.$": "$.AutomationExecution.AutomationExecutionStatus", "outputs.$": "$.AutomationExecution..Outputs"},
+      "ResultPath": "$.seen",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 10, "MaxAttempts": 5, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problem", "Next": "Unclear"}],
+      "Next": "Ended"
+    },
+    "Ended": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.seen.status", "StringEquals": "Success", "Next": "Verify"},
+        {"Variable": "$.seen.status", "StringEquals": "Rejected", "Next": "Rejected"},
+        {
+          "And": [
+            {"Or": [{"Variable": "$.seen.status", "StringEquals": "Pending"}, {"Variable": "$.seen.status", "StringEquals": "InProgress"}, {"Variable": "$.seen.status", "StringEquals": "Waiting"}]},
+            {"Variable": "$$.State.EnteredTime", "TimestampLessThanPath": "$.claim.give_up_at"}
+          ],
+          "Next": "Wait"
+        }
+      ],
+      "Default": "Unclear"
+    },
+    "Rejected": {"Type": "Pass", "Result": {"result": "FAILED", "reason": "The second approval inside the document was refused. Nothing was changed.", "evidence": null}, "ResultPath": "$.check", "Next": "Settle"},
+    "RunFunction": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName.$": "States.Format('${function_prefix}{}', $.claim.duty)", "Payload": {"operation.$": "$.claim"}},
+      "ResultSelector": {"id.$": "$.SdkResponseMetadata.RequestId", "outputs.$": "$.Payload"},
+      "ResultPath": "$.run",
+      "TimeoutSeconds": 900,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problem", "Next": "Unclear"}],
+      "Next": "FunctionEnded"
+    },
+    "FunctionEnded": {"Type": "Pass", "Parameters": {"status": "Success", "outputs.$": "$.run.outputs"}, "ResultPath": "$.seen", "Next": "Verify"},
+    "Verify": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${verify_function}", "Payload": {"operation.$": "$.claim", "execution.$": "$.run.id", "outputs.$": "$.seen.outputs"}},
+      "ResultSelector": {"result.$": "$.Payload.result", "reason.$": "$.Payload.reason", "evidence.$": "$.Payload.evidence"},
+      "ResultPath": "$.check",
+      "TimeoutSeconds": 60,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problem", "Next": "Unclear"}],
+      "Next": "Settle"
+    },
+    "Unclear": {"Type": "Pass", "Result": {"result": "RECONCILE", "reason": "The effect or its check is unclear. The target stays locked until a person has read the live state.", "evidence": null}, "ResultPath": "$.check", "Next": "Settle"},
+    "Settle": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${claim_function}", "Payload": {"step": "settle", "operation.$": "$.claim", "result.$": "$.check.result", "reason.$": "$.check.reason", "evidence.$": "$.check.evidence"}},
+      "ResultSelector": {"status.$": "$.Payload.status"},
+      "ResultPath": "$.final",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problem", "Next": "NotVerified"}],
+      "Next": "Result"
+    },
+    "Result": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.final.status", "StringEquals": "VERIFIED", "Next": "Verified"}],
+      "Default": "NotVerified"
+    },
+    "Verified": {"Type": "Succeed"},
+    "NotVerified": {"Type": "Fail", "Error": "NotVerified", "Cause": "Read the operation record. FAILED changed nothing or was refused, RECONCILE keeps the target locked."}
+  }
+}

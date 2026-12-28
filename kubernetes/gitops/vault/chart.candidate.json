@@ -1,0 +1,63 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "selection": "secrets_management = hashicorp_vault",
+  "charts": [
+    {
+      "name": "vault",
+      "repository": "https://helm.releases.hashicorp.com",
+      "version": "0.35.0",
+      "app_version": "2.2.2",
+      "namespace": "vault",
+      "values_files": [
+        "values-server.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/hashicorp/vault-helm/releases (v0.35.0, read 2026-12-11)",
+        "https://developer.hashicorp.com/vault/docs/configuration/seal/awskms",
+        "https://developer.hashicorp.com/vault/docs/platform/k8s/helm/configuration"
+      ],
+      "chart_blob_sha256": "af113ee85a97e425dabd2c6a92f04cd46716a370c0dc4e66034d456647ada1de",
+      "rendered_manifest_sha256": null,
+      "url": "https://helm.releases.hashicorp.com/vault-0.35.0.tgz",
+      "chart_blob_observed": {
+        "at": "2026-12-11",
+        "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+      }
+    },
+    {
+      "name": "vault-secrets-operator",
+      "repository": "https://helm.releases.hashicorp.com",
+      "version": "2.0.0",
+      "namespace": "vault-secrets-operator-system",
+      "values_files": [
+        "values-vso.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/hashicorp/vault-secrets-operator/releases (v2.0.0, read 2026-12-11)",
+        "https://developer.hashicorp.com/vault/docs/platform/k8s/vso/api-reference",
+        "chart 2.0.0 values.yaml: defaultVaultConnection.address/caCertSecret/skipTLSVerify and controller.manager.image keys unchanged from the 1.x values used here"
+      ],
+      "chart_blob_sha256": "727352e3f1356212d235528979d8deebb1614ebbc5730c62bccb1094feef8bf1",
+      "rendered_manifest_sha256": null,
+      "app_version": "2.0.0",
+      "url": "https://helm.releases.hashicorp.com/vault-secrets-operator-2.0.0.tgz",
+      "chart_blob_observed": {
+        "at": "2026-12-11",
+        "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+      }
+    }
+  ],
+  "aws_dependencies": "infra/modules/vault_aws_dependencies (awskms seal key, Pod Identity role)",
+  "vault_configuration": "infra/modules/vault_platform_config via infra/services/prod/ca-central-1/vault-config (vault provider 5.14.0: Kubernetes auth, KV v2, policies, optional database secrets engine)",
+  "blockers": [
+    "Vault license: Vault 1.15+ is BUSL-1.1; Owner license acceptance is required before adoption",
+    "initialization (vault operator init) produces recovery keys and a root token outside Terraform; the custody procedure is not defined",
+    "Vault provider authentication needs a Vault token supplied outside the repository",
+    "rendered manifest hashes are not computed; the runtime lock files stay unchanged and the pins are kept in kubernetes/gitops/pins.preimplementation.json"
+  ],
+  "images": "kubernetes/gitops/pins.preimplementation.json (vault entries)",
+  "resolved": [
+    "database dynamic credentials: the connection password is set and rotated outside Terraform; Terraform holds no database password"
+  ]
+}

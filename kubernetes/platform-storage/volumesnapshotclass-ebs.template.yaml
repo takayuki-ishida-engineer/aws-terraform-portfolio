@@ -1,0 +1,23 @@
+# Pre-implementation (local branch asset, pass 8): CSI VolumeSnapshotClass for the
+# Amazon EBS CSI driver. Needs the snapshot-controller EKS add-on
+# (infra/modules/eks_cluster_addons snapshot_controller), which installs the
+# snapshot.storage.k8s.io/v1 CRDs and controller. Used for application-initiated
+# snapshots before risky changes (schema migration, Kafka or Elasticsearch upgrade);
+# scheduled protection of the same volumes is AWS Backup through the StorageClass tags.
+# deletionPolicy Retain keeps the EBS snapshot when the VolumeSnapshot object is
+# deleted (for example when the cluster is rebuilt), so it can be re-imported with a
+# pre-provisioned VolumeSnapshotContent. Snapshots are crash-consistent, not
+# application-consistent: quiesce or flush the workload first where it matters.
+# tagSpecification_N parameters are documented for the EBS CSI VolumeSnapshotClass in
+# kubernetes-sigs/aws-ebs-csi-driver docs (read 2026-12-11 for the StorageClass; the
+# snapshot parameters are an adoption-review item).
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: "${project}-ebs-snapshot"
+driver: ebs.csi.aws.com
+deletionPolicy: Retain
+parameters:
+  tagSpecification_1: "env=${env}"
+  tagSpecification_2: "project=${project}"
+  tagSpecification_3: "snapshot=manual"

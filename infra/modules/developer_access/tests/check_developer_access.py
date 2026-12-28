@@ -51,10 +51,11 @@ def only(items, code):
     return items[0]
 
 
-def check_plan(run, plan, expected, inputs=None):
+def check_plan(run, plan, expected, inputs=None, *, name_prefix=PREFIX_NAME, default_tags=None):
     """Check one positive plan; ``inputs`` holds vpc_id, vpc_cidr, subnet_id, ami_id."""
     inputs = inputs or {"vpc_id": "vpc-0123456789abcdef0", "vpc_cidr": "10.40.0.0/16",
                         "subnet_id": "subnet-0123456789abcdef0", "ami_id": "ami-0123456789abcdef0"}
+    resolved_tags = DEFAULT_TAGS if default_tags is None else default_tags
     changes = plan.get("resource_changes") or []
     require({c.get("address") for c in changes} == RESOURCES and len(changes) == len(RESOURCES), "resource_set:" + run)
     after = {}
@@ -63,19 +64,19 @@ def check_plan(run, plan, expected, inputs=None):
         after[change["address"]] = change["change"].get("after") or {}
     tags = expected["tags"]
     role, attach, profile = after["aws_iam_role.this"], after["aws_iam_role_policy_attachment.ssm"], after["aws_iam_instance_profile.this"]
-    require(role.get("name") == PREFIX_NAME + "-role-bastion" and json.loads(role.get("assume_role_policy", "{}")) == TRUST
-            and role.get("max_session_duration") == 3600 and role.get("tags") == {**tags, "Name": PREFIX_NAME + "-role-bastion", "service": "role"},
+    require(role.get("name") == name_prefix + "-role-bastion" and json.loads(role.get("assume_role_policy", "{}")) == TRUST
+            and role.get("max_session_duration") == 3600 and role.get("tags") == {**tags, "Name": name_prefix + "-role-bastion", "service": "role"},
             "role:" + run)
     require(attach.get("policy_arn") == SSM_POLICY and attach.get("role") == role["name"], "managed_policy:" + run)
-    require(profile.get("name") == PREFIX_NAME + "-profile-bastion" and profile.get("role") == role["name"]
-            and profile.get("tags") == {**tags, "Name": PREFIX_NAME + "-profile-bastion", "service": "profile"}, "instance_profile:" + run)
+    require(profile.get("name") == name_prefix + "-profile-bastion" and profile.get("role") == role["name"]
+            and profile.get("tags") == {**tags, "Name": name_prefix + "-profile-bastion", "service": "profile"}, "instance_profile:" + run)
     group, rule = after["aws_security_group.this"], after["aws_vpc_security_group_egress_rule.vpc_https"]
-    require(group.get("name") == PREFIX_NAME + "-sg-bastion" and group.get("vpc_id") == inputs["vpc_id"]
-            and group.get("tags") == {**tags, "Name": PREFIX_NAME + "-sg-bastion", "service": "sg"}, "security_group:" + run)
+    require(group.get("name") == name_prefix + "-sg-bastion" and group.get("vpc_id") == inputs["vpc_id"]
+            and group.get("tags") == {**tags, "Name": name_prefix + "-sg-bastion", "service": "sg"}, "security_group:" + run)
     require(rule.get("security_group_id") == group.get("id") and rule.get("cidr_ipv4") == inputs["vpc_cidr"]
             and rule.get("ip_protocol") == "tcp" and rule.get("from_port") == 443 and rule.get("to_port") == 443
             and not rule.get("cidr_ipv6") and not rule.get("prefix_list_id") and not rule.get("referenced_security_group_id")
-            and rule.get("tags") == {**tags, "Name": PREFIX_NAME + "-sg-bastion-out-vpc-https", "service": "sg"}, "egress_rule:" + run)
+            and rule.get("tags") == {**tags, "Name": name_prefix + "-sg-bastion-out-vpc-https", "service": "sg"}, "egress_rule:" + run)
     instance = after["aws_instance.this"]
     require(instance.get("ami") == inputs["ami_id"] and instance.get("instance_type") == expected["instance_type"]
             and instance.get("subnet_id") == inputs["subnet_id"] and instance.get("vpc_security_group_ids") == [group.get("id")]
@@ -87,8 +88,8 @@ def check_plan(run, plan, expected, inputs=None):
             and metadata.get("http_put_response_hop_limit") == 1 and metadata.get("instance_metadata_tags") == "disabled", "imdsv2:" + run)
     volume = only(instance.get("root_block_device"), "root_volume_shape:" + run)
     require(volume.get("encrypted") is True and volume.get("volume_type") == "gp3" and volume.get("delete_on_termination") is True
-            and volume.get("tags") == {**DEFAULT_TAGS, **tags, "Name": PREFIX_NAME + "-ec2-bastion-root", "service": "ec2"}, "root_volume:" + run)
-    require(instance.get("tags") == {**tags, "Name": PREFIX_NAME + "-ec2-bastion", "service": "ec2"}, "instance_tags:" + run)
+            and volume.get("tags") == {**resolved_tags, **tags, "Name": name_prefix + "-ec2-bastion-root", "service": "ec2"}, "root_volume:" + run)
+    require(instance.get("tags") == {**tags, "Name": name_prefix + "-ec2-bastion", "service": "ec2"}, "instance_tags:" + run)
 
 
 def source_contract(source=None):

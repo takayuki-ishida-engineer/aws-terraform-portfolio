@@ -33,8 +33,26 @@ resource "aws_cognito_user_pool" "this" {
       max_length = "2048"
     }
   }
+  dynamic "user_pool_add_ons" {
+    for_each = var.threat_protection ? ["ENFORCED"] : []
+    content {
+      advanced_security_mode = user_pool_add_ons.value
+    }
+  }
   # Names and tags follow docs/deployment-configuration.md sections 4 and 5.
   tags = merge(var.tags, { Name = "${var.name_prefix}-cognito", service = "cognito" })
+}
+# No notification e-mail: the pool has no verified sender. The findings stay in the user activity log and metrics.
+resource "aws_cognito_risk_configuration" "this" {
+  count        = var.threat_protection ? 1 : 0
+  region       = var.expected_scope.region
+  user_pool_id = aws_cognito_user_pool.this.id
+  compromised_credentials_risk_configuration {
+    event_filter = ["PASSWORD_CHANGE", "SIGN_IN"]
+    actions {
+      event_action = "BLOCK"
+    }
+  }
 }
 resource "aws_cognito_user_pool_domain" "this" {
   region                = var.expected_scope.region

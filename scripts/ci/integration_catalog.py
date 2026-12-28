@@ -567,7 +567,69 @@ def run_fu_fixture(root, tree, fu, record, count):
     return count
 
 
-def fixture_child(request):
+def observed_result(base, publish):
+    """Keep the original unittest result. Report actual starts and outcomes, including subtest failures."""
+    if publish is None:
+        return base
+
+    class Observed(base):
+        def startTest(self, test):
+            super().startTest(test)
+            self._outcome = "fail"
+            self._case = type(test).__name__ + "." + test._testMethodName
+            publish(self._case, "start")
+
+        def addSuccess(self, test):
+            super().addSuccess(test)
+            self._outcome = "pass"
+
+        def addSkip(self, test, reason):
+            super().addSkip(test, reason)
+            self._outcome = "skip"
+
+        def stopTest(self, test):
+            super().stopTest(test)
+            publish(self._case, self._outcome)
+
+    return Observed
+
+
+def local_suite(suite, observe, lane, path, **settings):
+    """FU methods have already been selected from the fixed inventory."""
+    import unittest
+    publish = None
+    if observe is not None:
+        def publish(case, state):
+            observe(lane, path, case, state)
+        for test in suite:
+            publish(type(test).__name__ + "." + test._testMethodName, "found")
+    runner = unittest.TextTestRunner(resultclass=observed_result(unittest.TextTestResult, publish), **settings)
+    return runner.run(suite)
+
+
+def local_native(output, observe, lane, path, names):
+    """Keep only observed test_run events. Never manufacture a result from an exit code."""
+    if observe is None:
+        return
+    if isinstance(output, bytes):
+        output = output.decode("utf-8")
+    for line in (output or "").splitlines():
+        if not line.startswith("{"):
+            continue
+        event = strict_json(line)
+        if event.get("type") != "test_run":
+            continue
+        run = event["test_run"]
+        name = run["run"]
+        require(name in names, "local_native_unknown")
+        if "status" in run:
+            require(run["status"] in ("pass", "fail", "error", "skip"), "local_native_status")
+            observe(lane, path, name, run["status"])
+        elif run.get("progress") == "starting":
+            observe(lane, path, name, "start")
+
+
+def fixture_child(request, *, publish=None):
     import unittest
     import importlib.util
     import sys
@@ -597,6 +659,9 @@ def fixture_child(request):
     actual = list(ids(suite))
     wanted = record["test_ids"]
     require(type(count) is int and count == len(wanted) == len(actual) and len(set(actual)) == len(actual) and set(actual) == set(wanted), "fu_test_inventory")
+    if publish is not None:
+        for name in actual:
+            publish(name, "found")
     class Result(unittest.TextTestResult):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
@@ -604,7 +669,7 @@ def fixture_child(request):
         def addSuccess(self, test):
             super().addSuccess(test)
             self.passed.append(type(test).__name__ + "." + test._testMethodName)
-    result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
+    result = unittest.TextTestRunner(verbosity=2, resultclass=observed_result(Result, publish)).run(suite)
     require(result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses and
             result.testsRun == count and sorted(result.passed) == sorted(wanted), "fu_test_outcome")
     return count
@@ -767,8 +832,8 @@ def run_contracts():
     root = Path(__file__).resolve().parents[2]
     base = comparison_base(root)
     base_tree = impact.Tree(base)
-    from main_fu_registry import (ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG, active_registry, execute_registry,
-                                  main_pull, permanent_registry, source_full_anchor, validate_anchor_recovery, validate_initial_anchors)
+    from main_fu_registry import (ANCHOR, LARGE_FULL_ANCHOR, WRITER_CATALOG, active_registry, main_pull,
+                                  permanent_registry, source_full_anchor, validate_anchor_recovery, validate_initial_anchors)
     if ANCHOR in base_tree.fileset:
         from datetime import datetime, timezone
         event_head = (impact.git("rev-parse", "HEAD^2").strip()
@@ -795,8 +860,12 @@ def run_contracts():
                                        tested_tree=tested_tree, now=datetime.now(timezone.utc))
             require(rows is not None or not source_full_anchor(base_tree), "main_fu_full_pending_pr_required")
             if rows is not None:
-                results = execute_registry(root, rows)
+                from prod_source_tests import run_registered
+                from registered_draft_inputs import run as run_drafts
+                results = run_drafts(root, rows)
                 print(json.dumps({"integration_contracts":"main-fu-registry","suites":results,"status":"passed"}, sort_keys=True))
+                registered = run_registered(root, base_tree, head_tree, rows)
+                print(json.dumps({"integration_contracts":"prod-source-tests", **registered, "status":"passed"}, sort_keys=True))
                 return 0
     approved = strict_json(base_tree.read(CONTRACT_PATH)) if CONTRACT_PATH in base_tree.fileset else {}
     changes = impact.diff(base, "HEAD")
@@ -876,6 +945,12 @@ if __name__ == "__main__":
     import sys
     import subprocess
     try:
+        if sys.argv[1:] == ["run-local-fixture-child"]:
+            def event_line(case, state):
+                print("\nLOCAL_CASE=" + json.dumps([case, state]), flush=True)
+            request = strict_json(sys.stdin.read(100_001))
+            print(json.dumps({"passed": fixture_child(request, publish=event_line)}))
+            sys.exit(0)
         if sys.argv[1:] == ["run-fixture-child"]:
             request = strict_json(sys.stdin.read(100_001))
             print(json.dumps({"passed": fixture_child(request)}))

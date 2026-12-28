@@ -3,3 +3,36 @@ crds:
   enabled: false
   keep: true
 disableAutoApproval: true
+# Images (pass 10): private ECR mirror pinned by the upstream index digest in
+# kubernetes/addon-images.lock.json (approval: kubernetes/image-generations.json). The
+# The image placeholders (repository, digest, ref and tag of one purpose) are filled by
+# kubernetes/tools/addon_values.py from the lock; it fails closed while the entry is
+# missing. Render with helm template --no-hooks (addon_values.HELM_FLAGS).
+# image.repository set: the chart then ignores imageRegistry/imageNamespace and renders
+# <repository>@<digest> (cert-manager v1.21.3 _helpers.tpl "image").
+image:
+  repository: "${image_repository:cert-manager-controller}"
+  digest: "${image_digest:cert-manager-controller}"
+webhook:
+  image:
+    repository: "${image_repository:cert-manager-webhook}"
+    digest: "${image_digest:cert-manager-webhook}"
+cainjector:
+  image:
+    repository: "${image_repository:cert-manager-cainjector}"
+    digest: "${image_digest:cert-manager-cainjector}"
+# acmesolver: rendered into the controller's --acme-http01-solver-image flag; ACME is not
+# used (Private CA only), but the flag must still point at a pinned mirror image.
+acmesolver:
+  image:
+    repository: "${image_repository:cert-manager-acmesolver}"
+    digest: "${image_digest:cert-manager-acmesolver}"
+# Leases stay in the own namespace: the chart default would write to kube-system. The Role is
+# limited to the two lease names (infra/catalog/cluster-access.json).
+global:
+  leaderElection:
+    namespace: cert-manager
+# startupapicheck is a post-install hook Job (excluded by --no-hooks) and its image is
+# not locked; disabled so no unpinned image can render.
+startupapicheck:
+  enabled: false

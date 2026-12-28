@@ -1,0 +1,46 @@
+# Source candidate only; never glob-install. Selected Vault backend and reviewed binding required.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "${sync_name}"
+  namespace: "${sync_namespace}"
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: "${sync_name}"
+  namespace: "${sync_namespace}"
+spec:
+  vaultConnectionRef: vault-secrets-operator-system/default
+  allowedNamespaces:
+    - "${sync_namespace}"
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: "${vault_vendor_role}"
+    serviceAccount: "${sync_name}"
+    audiences:
+      - vault
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: "${sync_name}"
+  namespace: "${sync_namespace}"
+spec:
+  vaultAuthRef: "${sync_name}"
+  mount: kv
+  type: kv-v2
+  path: "${vault_vendor_path}"
+  refreshAfter: 60s
+  hmacSecretData: true
+  destination:
+    name: "${sync_destination}"
+    create: true
+    overwrite: false
+    type: Opaque
+    transformation:
+      excludeRaw: true
+      includes:
+${vault_vendor_include_items}

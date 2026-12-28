@@ -1,0 +1,739 @@
+{
+  "status": "PREIMPLEMENTATION_CANDIDATE",
+  "install": false,
+  "note": "Technology Selection ALT / AND / OPTIONAL implementations outside the AWS-managed defaults. Chart versions, archive sha256 values and values keys were checked against the vendors' published charts on 2026-12-11 (kubernetes/gitops/pins.preimplementation.json). The protected kubernetes lock files are not updated. Use file-only CSI where applicable. O-22 sync covers only approved vendor cases. Operator credentials stay external. Operator-generated credentials remain blocked pending custody review. No credential values in Git or Terraform.",
+  "entries": [
+    {
+      "selection": "event_streaming = self_managed_kafka",
+      "chart": {
+        "name": "strimzi-kafka-operator",
+        "reference": "oci://quay.io/strimzi-helm/strimzi-kafka-operator",
+        "version": "1.3.1",
+        "oci_manifest_digest": "sha256:f50e7cc433b2ba5e271798ff41f239b2dbbf1257d610580ff2fa1acd71a6fd80",
+        "chart_layer_digest": "sha256:a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe"
+      },
+      "manifests": [
+        "strimzi/kafka.template.yaml",
+        "strimzi/topic.template.yaml",
+        "strimzi/user.template.yaml",
+        "strimzi/connect.template.yaml",
+        "strimzi/connector.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/strimzi/strimzi-kafka-operator/releases (1.3.1)",
+        "https://strimzi.io/docs/operators/latest/deploying.html (kafka.strimzi.io/v1, KRaft only, Kafka 4.3.2)"
+      ],
+      "blockers": [
+        "KAFKA_RC_PROVENANCE_PENDING",
+        "B08_ENCRYPTED_STORAGE_AZ_CAPACITY_PENDING",
+        "B09_SELECTION_ROUTE_PROJECTION_PENDING",
+        "B10_STREAM_REF_BACKEND_PENDING",
+        "B10_TRUSTED_HANDOFF_PENDING",
+        "B11_CRD_RBAC_PIN_NETWORK_PENDING",
+        "B11_KAFKA_MTLS_CUSTODY_PENDING",
+        "B11_CONNECT_PLUGIN_IDENTITY_PENDING",
+        "B11_FLINK_CONNECTIVITY_ARTIFACT_PENDING",
+        "B11_REPLAY_RECOVERY_PENDING",
+        "B12_TEST_SOURCE_PENDING",
+        "RUNTIME_UNVERIFIED",
+        "All paths inactive. Topic and user templates and projection exist. Actual names, ACLs, registration, credential delivery and authorization remain unverified.",
+        "storage uses the encrypted gp3 class (kubernetes/platform-storage), tagged backup=standard for AWS Backup EBS snapshots (crash-consistent only); Kafka recovery is replication (RF 3, min ISR 2, rack awareness) plus replay from producers or an S3 sink (pass 8)"
+      ],
+      "operator_values": "strimzi/operator-values.template.yaml",
+      "projection": "strimzi/resolve_streaming.py",
+      "source_contract": {
+        "version": 1,
+        "status": "SOURCE_CANDIDATE_INCOMPLETE",
+        "install": false,
+        "selection_field": "technology_selection_reference.or.event_streaming",
+        "kafka_version": "4.3.2",
+        "metadata_version": "4.3-IV0",
+        "namespace": "kafka",
+        "cluster_name": "${project}-kafka",
+        "bootstrap_expected": "${project}-kafka-kafka-bootstrap.kafka.svc.cluster.local:9093",
+        "operator_image_digest": "sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926",
+        "operand_image_digests": null,
+        "rendered_manifest_sha256": null,
+        "plugin_contract": null,
+        "stream_ref_v1_compatible": false,
+        "route_contract": "approved existing route projection required",
+        "identity": "mTLS",
+        "topic_owner": "Strimzi Topic Operator",
+        "user_owner": "Strimzi User Operator",
+        "connector_owner": "Strimzi KafkaConnector CR",
+        "activation_permitted": false,
+        "required_inputs": {
+          "strimzi/kafka.template.yaml": [
+            "project",
+            "kafka_storage_size",
+            "kafka_storage_class",
+            "kafka_broker_image",
+            "kafka_rack_init_image",
+            "kafka_client_peers_json",
+            "kafka_topic_operator_image",
+            "kafka_user_operator_image"
+          ],
+          "strimzi/operator-values.template.yaml": [
+            "strimzi_private_registry",
+            "strimzi_private_repository"
+          ],
+          "strimzi/topic.template.yaml": [
+            "kafka_topic_resource_name",
+            "project",
+            "kafka_topic_name",
+            "kafka_topic_partitions",
+            "kafka_topic_cleanup_policy",
+            "kafka_topic_retention_ms"
+          ],
+          "strimzi/user.template.yaml": [
+            "kafka_user_name",
+            "project",
+            "kafka_user_acls_json"
+          ],
+          "strimzi/connect.template.yaml": [
+            "kafka_connect_name",
+            "kafka_connect_image",
+            "kafka_bootstrap_servers",
+            "kafka_connect_group_id",
+            "kafka_connect_config_topic",
+            "kafka_connect_status_topic",
+            "kafka_connect_offset_topic",
+            "project",
+            "kafka_connect_user_name"
+          ],
+          "strimzi/connector.template.yaml": [
+            "kafka_connector_name",
+            "kafka_connect_name",
+            "kafka_connector_class",
+            "kafka_connector_tasks_max",
+            "kafka_connector_config_json"
+          ]
+        },
+        "projection_inputs": {
+          "selection": [
+            "interface_version",
+            "environment",
+            "or",
+            "and",
+            "optional",
+            "sha256"
+          ],
+          "scope": [
+            "project",
+            "environment",
+            "partition",
+            "account_id",
+            "region"
+          ],
+          "route_contract": [
+            "scope",
+            "route_catalog_sha256",
+            "routes",
+            "topics",
+            "clients",
+            "client_peers",
+            "storage",
+            "images",
+            "connects"
+          ],
+          "routes": [
+            "id",
+            "topics",
+            "requires_connect",
+            "requires_flink",
+            "replay_source_ref"
+          ],
+          "topics": [
+            "partitions",
+            "retention_ms",
+            "cleanup_policy"
+          ],
+          "clients": [
+            "purpose",
+            "route_id",
+            "read_topics",
+            "write_topics",
+            "consumer_groups",
+            "transactional_ids"
+          ],
+          "client_peers": [
+            "namespace",
+            "workload_label"
+          ],
+          "storage": [
+            "storage_class",
+            "storage_size"
+          ],
+          "images": [
+            "operator_registry",
+            "operator_repository",
+            "broker",
+            "rack_init",
+            "topic_operator",
+            "user_operator"
+          ],
+          "connects": [
+            "image",
+            "status_partitions",
+            "offset_partitions",
+            "internal_retention_ms"
+          ]
+        },
+        "source_evidence": {
+          "references": [
+            "https://github.com/strimzi/strimzi-kafka-operator/tree/1.3.1",
+            "https://docs.aws.amazon.com/MSKC/latest/mskc/API_KafkaClusterClientAuthentication.html",
+            "https://strimzi.io/docs/operators/1.3.0/deploying",
+            "https://strimzi.io/docs/operators/0.49.0/full/deploying",
+            "https://dist.apache.org/repos/dist/dev/kafka/4.3.2-rc3/kafka_2.13-4.3.2.tgz"
+          ],
+          "tag_blobs": {
+            "kafka-versions.yaml": "040710ab507fbdf0f2254572b6dca59494b41e43",
+            "packaging/examples/kafka/kafka-persistent.yaml": "cd292ea23f1fa8a41877f93c7faf305ae28327e1",
+            "packaging/examples/topic/kafka-topic.yaml": "29b1c6a9cbd32e449a8272d03baa727b8f2cf374",
+            "packaging/examples/user/kafka-user.yaml": "b0e0d6ee1780b35e43de15e2388a745070aed379",
+            "packaging/examples/connect/kafka-connect.yaml": "b4636b695113ca5dfdd0e2bf751847a32869b009",
+            "packaging/helm-charts/helm3/strimzi-kafka-operator/values.yaml": "15378b018de66ee215efc749ee7f65985948f38f",
+            "packaging/helm-charts/helm3/strimzi-kafka-operator/templates/_helpers.tpl": "e67e89c0c896e03023766fee6919df382987b94b",
+            "api/src/main/java/io/strimzi/api/kafka/model/connect/KafkaConnectSpec.java": "7194d81b749701c3d45d3c00005ae6de8047ef4c",
+            "api/src/main/java/io/strimzi/api/kafka/model/connector/KafkaConnectorSpec.java": "9bf5971154030700dd9f8c86f5bdd617a687f096",
+            "api/src/main/java/io/strimzi/api/kafka/model/connector/AbstractConnectorSpec.java": "702791644bb6bc0e7f0a5b57919daf86388fef62",
+            "api/src/main/java/io/strimzi/api/kafka/model/kafka/listener/GenericKafkaListener.java": "e615cf6ab2bf69665e882078dfd6dc7c402c78de",
+            "api/src/main/java/io/strimzi/api/kafka/model/kafka/listener/GenericKafkaListenerConfiguration.java": "d860b70ef7f166bd2e4a8ff8cc8a3c086dd4d761",
+            "api/src/main/java/io/strimzi/api/kafka/model/user/acl/AclRule.java": "3af0cf9767bac4662bd97007c8ff6c1b2c45a59f",
+            "api/src/main/java/io/strimzi/api/kafka/model/common/authentication/KafkaClientAuthenticationTls.java": "98946041ce0e0684bccb8868c8e6144b619b4ed8",
+            "api/src/main/java/io/strimzi/api/kafka/model/common/CertAndKeySecretSource.java": "5c9b4e769a20ac556f2b9066e86103cdfe59925d",
+            "api/src/main/java/io/strimzi/api/kafka/model/common/CertSecretSource.java": "7038afdf9e1ea663ed7ad5815026e126106e8224",
+            "api/src/main/java/io/strimzi/api/kafka/model/kafka/KafkaClusterSpec.java": "f9c37f3e7ccba6c3fbb0c8fee92248e911f47ae1"
+          },
+          "inventory": "kubernetes/gitops/pins.preimplementation.json. Prior OCI and operator digest observations only. No new verification. Adjacent documentation is explanatory. Fixed 1.3.1 API takes precedence."
+        },
+        "gates": {
+          "B08": "Require three eligible AZs in ca-central-1 and distinct nodes with encrypted RWO CSI Retain, WFFC, backup tags and KMS. Block two-zone placement for topology decision. Review quorum, AZ loss, maintenance, capacity and dual-role separation.",
+          "B09": [
+            "Only existing approved routes require streaming. No route creates nothing. MSK excludes Strimzi and uses IAM/SASL_SSL. Strimzi excludes MSK Cluster and MSK Connect. Preserve independent Flink and Firehose requirements. No fallback, mirroring, dual publish or invented sample-api client.",
+            "Use one GitOps owner after bootstrap readiness. Bind exact names and typed collections without arbitrary YAML. Reject unresolved placeholders, unrestricted peers, unapproved clients and schema gaps. Do not prune on deselection or adopt existing resources.",
+            "Require explicit schema, serialization, key semantics, producer acks=all and idempotence, offsets, replay authority, checkpoints and downstream deduplication. No exactly-once guarantee."
+          ],
+          "B10": "Retain stream-ref v1 and E013/E039/E040/E068/E069/E073/E089. Require approved backend-discriminated successor, independently verified generation, scope, route and selection digests, expiry, readiness, cluster UID, actual status.listeners, advertised brokers, SANs, CA fingerprint and origin, topics, schema versions, network and storage. No synthetic MSK ARN.",
+          "B11": [
+            "Kafka source references 4.3.2-rc3. Require formal release proof and signed private operator index mirror, all generated containers, init images, plugins, sidecars and webhooks. Version or digest changes require owner review.",
+            "Verify rendered CRDs, minDomains, storage class and operator images. Require exclusive bootstrap ownership, restricted RBAC, admission, operator API and DNS access, controlled broker/controller traffic and exact client namespace and pod labels. No public exposure.",
+            "Verify TLS hostname validation, principal mappings, CA, client key custody and rotation. No cross-namespace Secret copies or assumed O-22 exception. ACL wildcard host only for dynamic Pod IPs with exact mTLS identities, literal resources and restricted peers. Block extra Create, DescribeConfigs or idempotence permissions for separate review.",
+            "Bind actual generated Connect SA and dedicated AWS role to approved S3 prefix and KMS. Require private ECR, EKS Auth, Pod Identity, S3 and KMS routes, operator-only REST access and no static keys. Verify stopped behavior before adoption. No REST writer.",
+            "Require approved licensed plugin, dependency closure, converter and closed config allowlist with exact sink topics and bounded tasks. No arbitrary URLs, regex topics, secrets or security overrides. Review internal compaction, tombstones, offset lifecycle and sink replay. Source connectors require separate contracts.",
+            "Managed Flink needs DDL, hashed artifacts, connectors, private per-broker routes, compatible mTLS, schema and savepoints. Do not infer Firehose compatibility. Block unsupported delivery.",
+            "Review retention against outages and R6 recovery. Compaction does not guarantee deletion. Block missing replay or inadequate retention. No implicit topic, ACL, PVC or cluster deletion, partition reduction, offset reset, migration or cross-region copy."
+          ],
+          "B12": "Pending test source for backend and route matrix, input, scope, digest and handoff rejection, ACL collisions, credentials, network peers, pins, retention, stopped connectors, null gates, no fake ARN and fixture regressions."
+        }
+      }
+    },
+    {
+      "selection": "log_analytics = elastic_stack; ai_search = elasticsearch; siem = elastic_security (collection side)",
+      "chart": {
+        "name": "eck-operator",
+        "reference": "oci://docker.elastic.co/eck-charts/eck-operator",
+        "version": "3.6.0",
+        "oci_manifest_digest": "sha256:915db5855afc861080997065361df182969ebb9fd0478fa67e3875e3457b32ce",
+        "chart_layer_digest": "sha256:2497cb4a1bea637b86a50f3e2b5812766f4b84191ba04b5c2641397f7335ce04",
+        "verification": "RECORDED_DIGEST_MATCH_2026-12-12; not reverified in B07C-4; signatures and runtime unverified",
+        "upstream_image": "docker.elastic.co/eck/eck-operator:3.6.0@sha256:1090615b10ed356ec8094ef03fe6acb468be7ed2c7e9ce35e6776697ad7ed64f"
+      },
+      "manifests": [
+        "eck/elastic.template.yaml",
+        "eck/snapshot.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/elastic/cloud-on-k8s/releases (3.6.0)",
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s",
+        "kubernetes/gitops/pins.preimplementation.json",
+        "https://github.com/elastic/cloud-on-k8s/tree/v3.6.0",
+        "https://github.com/hashicorp/terraform-provider-aws/blob/v6.72.0/website/docs/r/eks_pod_identity_association.html.markdown",
+        "https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore/cloud-on-k8s",
+        "https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore/s3-repository",
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s/configuration-fleet",
+        "https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s/quickstart-fleet",
+        "https://www.elastic.co/docs/reference/integrations/amazon_security_lake",
+        "https://www.elastic.co/docs/reference/integrations/aws",
+        "https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html",
+        "https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html"
+      ],
+      "blockers": [
+        "B09_SELECTION_RENDER_PENDING",
+        "B10_TRUSTED_BINDINGS_PENDING",
+        "B11_OPERATOR_CRD_IMAGE_LICENSE_PENDING",
+        "B11_GENERATED_SECRET_CONTRACT_PENDING",
+        "B11_STORAGE_NETWORK_TLS_PENDING",
+        "B11_SNAPSHOT_IRSA_PENDING",
+        "B12_TEST_SOURCE_PENDING",
+        "B09_LOG_DELIVERY_PENDING",
+        "B09_AI_CONSUMER_PENDING",
+        "B09_FLEET_BOOTSTRAP_PENDING",
+        "B10_SUBSCRIBER_TRUST_PENDING",
+        "B11_FLEET_AGENT_SDK_ECS_PENDING",
+        "B11_EPR_PRIVATE_ROUTE_PENDING",
+        "Elastic license tier (Basic vs Enterprise) decides security features such as SIEM detections",
+        "the Elastic Stack version is an input checked against the ECK 3.6 support matrix",
+        "snapshot repository authentication (IRSA web identity token for repository-s3) is NOT_VERIFIED for the chosen Stack version; repository and SLM registration is an operator runbook step (pass 8)"
+      ],
+      "status": "SOURCE_CANDIDATE_INCOMPLETE",
+      "install": false,
+      "selection_match": {
+        "mode": "any",
+        "predicates": [
+          {
+            "section": "or",
+            "key": "log_analytics",
+            "value": "elastic_stack"
+          },
+          {
+            "section": "or",
+            "key": "ai_search",
+            "value": "elasticsearch"
+          },
+          {
+            "section": "or",
+            "key": "siem",
+            "value": "elastic_security"
+          }
+        ]
+      },
+      "resolver": "eck/resolve_elastic.py",
+      "operator_values": "eck/operator-values.template.yaml",
+      "conditional_manifests": {
+        "elastic_security": [
+          "eck/fleet-server.template.yaml",
+          "eck/security-lake-agent.template.yaml"
+        ]
+      },
+      "placeholders": {
+        "project": "Catalog project from verified scope",
+        "environment": "Matching dev, stg or prod scope",
+        "elastic_stack_version": "One approved Stack release compatible with ECK 3.6.0, licensing and selected integrations",
+        "eck_operator_private_repository": "Private ECR repository without tag matching the approved upstream digest and platform manifest",
+        "es_private_image_ref": "Approved private ECR Elasticsearch repo:Stack-version@sha256:digest",
+        "kibana_private_image_ref": "Approved private ECR Kibana repo:Stack-version@sha256:digest",
+        "elastic_agent_private_image_ref": "Approved private ECR Agent repo:Stack-version@sha256:digest for both security deployments",
+        "elastic_storage_class": "Reviewed encrypted RWO CSI class from storage owner",
+        "elastic_storage_size": "Approved positive capacity from storage owner",
+        "es_snapshot_bucket": "Dedicated snapshots producer bucket matching snapshot_binding.bucket_name",
+        "es_snapshot_role_arn": "Exact snapshot_binding.role_arn for ES IRSA",
+        "snapshot_retention": "14d dev/stg or 35d prod",
+        "fleet_server_state_pvc": "Dedicated existing encrypted same-scope Fleet Server claim",
+        "security_lake_agent_state_pvc": "Distinct existing encrypted same-scope collector claim",
+        "fleet_server_policy_id": "Reviewed dedicated policy with only the pinned fleet_server integration"
+      },
+      "identity_producer": {
+        "source": "platform-addons.eck_workload_identity_candidate[candidate]",
+        "outputs": [
+          "snapshot_binding",
+          "security_lake_agent_binding",
+          "status"
+        ],
+        "status": "NOT_READY"
+      },
+      "configuration_owners": [
+        "external-services.elastic",
+        "infra/modules/elastic_stack_config",
+        "infra/modules/elastic_security_lake_fleet"
+      ],
+      "handoff": {
+        "B09": [
+          "Use existing selection and renderer only. Keep Kustomize false. One shared cluster per selected environment, no SaaS fallback or automatic deletion. Reject unresolved, stale or mixed-scope inputs, arbitrary YAML, URL fragments, paths, free-form names and credentials. Require typed schema-safe substitution.",
+          "Project logs_enabled and security_detections exactly. Supply ai_search only when selected with approved model and dimensions. Require isolated named readers and writers, no unselected objects.",
+          "After CRD ownership and ES/Kibana TLS readiness, bind existing external-services Fleet host and output IDs, dedicated server policy, private EPR packages and CA trust. Use only verified same-cluster HTTPS hosts for xpack.fleet.agents.elasticsearch.hosts and xpack.fleet.agents.fleet_server.hosts. No default output, TLS bypass or duplicate collector policy in xpack.fleet.agentPolicies.",
+          "Enroll Fleet Server before configuring the Batch 06 collector policy with subscriber metadata. Bind collector identity before enrollment, then check ingestion and exact ECS stream. Never require final ingestion to create the subscriber."
+        ],
+        "B10": [
+          "Require strict JSON V2 envelope, independent expected canonical digest, producer receipt, selection digest, scope, commit/tree, state generation, freshness and readiness. V1 metadata cannot attest V2. No raw state or competing binder.",
+          "Verify cluster issuer, role, ServiceAccount uniqueness across IRSA and associations, storage, encryption, namespace, images, TLS endpoints and CA, operator configuration and selected credential backend. Verify subscriber role, source, queue, ExternalId, Fleet policy/host/output IDs and destination stream from authoritative producers."
+        ],
+        "B11": [
+          "Single C3/Bootstrap operator and CRD writer. Verify signed private chart, hooks, init and operand images, EPR and Agent artifacts. Review generated Secrets and API key custody under O-22/NEW-01 before enrollment.",
+          "Require supported nonroot admission, RBAC, private DNS, TLS/mTLS, network policy, authenticated operator access, STS, S3, SQS, EKS Auth and registry access without public, NAT or node role fallback.",
+          "Review sysctl, placement, zone and shard awareness, PDB, CPU/memory, disk watermarks, capacity and HA, tiers, warm allocation and ILM. No default storage, emptyDir, privileged workaround, scale-down or deletion approval.",
+          "Verify Agent data mount merge, separate single-writer claims, minimal writable paths, filesystem protections, enrollment rotation and no implicit discovery privileges. Block extra privileges. Persistent state cannot ensure exactly-once delivery.",
+          "Verify projected token ownership, SDK refresh, webhook behavior, subscriber trust and role chaining, S3 multipart prefix and KMS context, native restore and retention controls. See infra/modules/eck_workload_identity.",
+          "Require amazon_security_lake 2.10.1 parser, OCSF to ECS mapping including account and region, exact logs-amazon_security_lake.event template and selected namespace stream. Review shared template effects, spaces, roles, ILM and data isolation. Escalate any required cluster split to Owner.",
+          "Security Lake is primary. No duplicate CloudTrail polling or Firehose. Complementary events must be disjoint. Private Firehose HTTP ingress remains unresolved. New ingress, buckets or writers need approval."
+        ],
+        "B12": [
+          "Pending test source for eight selection outcomes, malformed scope, isolation, exact IAM and prefix conditions, null gates, manifests, ownership and regressions. Runtime verification deferred."
+        ]
+      },
+      "source_blobs": {
+        "elastic.template.yaml": "e5c03d80b5cdff0b000174b519448fd584e4f268",
+        "operator-values.template.yaml": "2df644d18aeb72a8ff095a008bfdf6ccf6448c91",
+        "snapshot.template.yaml": "e654fcb3f7df15ac9ea07ce1f4026a849122f443",
+        "elastic_stack_config/main.tf": "3affe5a008f98417d60ba25ab1a5b9d55799e4a8",
+        "elastic_stack_config/variables.tf": "e17ab3c6309db354ae6ecce9891fca0d97857387",
+        "preimpl-identities.tf": "675af2cab7c8f54c3adf31f145ce53778a13b91b",
+        "pkg/apis/elasticsearch/v1/elasticsearch_types.go": "c40e483aea8c87088aecd558acba0f44987f03e7",
+        "pkg/apis/kibana/v1/kibana_types.go": "dcfcb8779cb9165bed022c9d52d981ef40797a6d",
+        "pkg/apis/agent/v1alpha1/agent_types.go": "f3b61b005f8ca8272e30a638c59508755327dfff",
+        "deploy/eck-operator/values.yaml": "36e54b19c308bca446c8eb1a3ffbe7296cf57b33",
+        "deploy/eck-operator/templates/_helpers.tpl": "dc3187c385c2de104fa6d99c1edbad154b5f16cb"
+      }
+    },
+    {
+      "selection": "apm = datadog",
+      "chart": {
+        "name": "datadog-operator",
+        "repository": "https://helm.datadoghq.com",
+        "version": "2.33.0",
+        "app_version": "1.32.0",
+        "chart_blob_sha256": "e3e03573657cb97c880f650443f9ac9a0bc3bc8d17ee828076edd9eec808f841",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        },
+        "image": "registry.datadoghq.com/operator:1.32.0@sha256:20e54617bbc599fadf08ded288829f854c999d4f996698c1246d00ecac59a879 (tag@digest in candidate operator values, protected locks unchanged)"
+      },
+      "manifests": [
+        "apm/datadog-agent.template.yaml",
+        "apm/datadog-objectives.template.yaml",
+        "apm/datadog-operator-values.template.yaml",
+        "apm/datadog-otel-export.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "datadog-secret",
+        "keys": [
+          "api-key"
+        ],
+        "namespace": "datadog"
+      },
+      "operator_secret_contract": {
+        "name": "datadog-operator-secret",
+        "keys": [
+          "api-key",
+          "app-key"
+        ],
+        "namespace": "datadog"
+      },
+      "evidence": [
+        "https://github.com/DataDog/datadog-operator/blob/main/docs/configuration.v2alpha1.md",
+        "https://github.com/DataDog/datadog-operator/blob/v1.32.0/docs/configuration.v2alpha1.md",
+        "https://docs.datadoghq.com/opentelemetry/setup/otlp_ingest/traces/",
+        "https://docs.datadoghq.com/opentelemetry/setup/collector_exporter/"
+      ],
+      "blockers": [
+        "Datadog site and account contract",
+        "existing kubernetes/addons/datadog/m2a-selection.json stays BLOCKED until the Owner selects apm = datadog",
+        "Effective delivery through the candidate direct ADOT relay, secret delivery, effective selection, Agent image and admission compatibility, socket binding and runtime readiness remain blocked",
+        "Additional log collection requires a separately reviewed disjoint route",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "B07B/B09/B10 must bind namespace-specific secrets and tenant site. Verify fixed ADOT exporter compatibility, HTTP 202 handling, 15 MiB uncompressed payload limit, compute_stats behavior and O-23 otlp.<site> readiness.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "resolved": [
+        "Candidate disables native APM, instrumentation, admission mutation, Agent OTLP and log collection. DogStatsD retains only the Unix socket without a host port.",
+        "datadog_cloud_siem alone uses the B06C ingestion candidate without this Agent or operator. APM and SIEM retain independent signal routes when combined.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-datadog. Effective rendering and adoption remain pending.",
+        "Trace-only relay to https://otlp.${datadog_site} uses dd-api-key from namespace-local datadog-secret/api-key. compute_stats requests backend statistics from traces only. Agent APM, OTLP, automatic injection and log collection remain disabled. SIEM stays independent and the DogStatsD socket remains a candidate.",
+        "O-22 AWS CSI candidate datadog-agent requires apm=datadog. Destination datadog-secret in datadog with key api-key. Candidate datadog-operator has its own destination datadog-operator-secret with api-key and app-key, because only the Operator manages monitors and objectives.",
+        "O-22 AWS CSI candidate datadog-relay requires apm=datadog. Destination datadog-secret in ${project}-observability with keys api-key. Dedicated API-only source and identity separate from Agent and Operator. SIEM alone selects neither."
+      ],
+      "collector_secret_contract": {
+        "namespace": "${project}-observability",
+        "name": "datadog-secret",
+        "keys": [
+          "api-key"
+        ]
+      }
+    },
+    {
+      "selection": "apm = dynatrace",
+      "chart": {
+        "name": "dynatrace-operator",
+        "reference": "oci://public.ecr.aws/dynatrace/dynatrace-operator",
+        "version": "1.11.1",
+        "oci_manifest_digest": "sha256:b524fa6d747f76c46866a8bd17fc82e18c62aac0a72189897871a2f084a5f1a4",
+        "chart_layer_digest": "sha256:9a47232f2bb40f6fcdf2d2489568928dd8cea93202660768031eb7dc5be955c3"
+      },
+      "manifests": [
+        "apm/dynakube.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "dynakube-tokens",
+        "keys": [
+          "apiToken",
+          "dataIngestToken"
+        ]
+      },
+      "evidence": [
+        "https://github.com/Dynatrace/dynatrace-operator/releases (v1.11.1)",
+        "https://docs.dynatrace.com/docs/ingest-from/setup-on-k8s/reference/dynakube-parameters (v1beta6)",
+        "https://github.com/Dynatrace/dynatrace-operator/blob/v1.11.1/config/crd/bases/dynatrace.com_dynakubes.yaml"
+      ],
+      "blockers": [
+        "Tenant, actual token values, scopes and entitlements remain external",
+        "Effective rendering, ${project}-app namespace ownership and injection coordination with ADOT remain blocked pending effective B09/B10 binding",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "resolved": [
+        "Candidate selectors limit OneAgent application injection and metadata enrichment to ${project}-app. Node and cluster monitoring remain separate. Runtime behavior is unverified.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Java injection is false for OneAgent. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate dynatrace requires apm=dynatrace. Destination dynakube-tokens in dynatrace with keys apiToken, dataIngestToken."
+      ]
+    },
+    {
+      "selection": "apm = new_relic",
+      "chart": {
+        "name": "nri-bundle",
+        "repository": "https://helm-charts.newrelic.com",
+        "version": "9.0.3",
+        "chart_blob_sha256": "fbffe4663d0489a6dbb2966e8354991c91f2c0633d858da40cdf62738a389e4d",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
+      },
+      "manifests": [
+        "apm/newrelic-values.template.yaml",
+        "apm/newrelic-otel-export.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "newrelic-license",
+        "keys": [
+          "license-key"
+        ],
+        "values": "global.customSecretName / global.customSecretLicenseKey"
+      },
+      "evidence": [
+        "https://github.com/newrelic/helm-charts/releases (nri-bundle-9.0.3)",
+        "https://docs.newrelic.com/docs/opentelemetry/best-practices/opentelemetry-otlp/",
+        "https://github.com/newrelic/helm-charts/blob/nri-bundle-9.0.3/charts/nri-bundle/values.yaml"
+      ],
+      "blockers": [
+        "New Relic account, region and license key (external contract)",
+        "Existing values contain enabled image digest references; complete rendered image coverage and the ADOT relay/instrumentation image/CRD compatibility remain unverified and block activation.",
+        "Bind the selected route through the shared renderer and Handoff. Require explicit named Instrumentation without competing injection or export.",
+        "Confirm namespace ownership and selected backend Secret synchronization for the same tenant, provider region and Metric Streams account.",
+        "Pin compatible ADOT, Collector and Java versions and confirm generated Service, Pod labels, port and DNS.",
+        "Require approved NetworkPolicy, mesh, TLS and O-23 DNS/SNI firewall routing to the selected host and runtime acceptance.",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "resolved": [
+        "Candidate trace-only relay and Java Instrumentation using existing ADOT, OTLP/HTTP to New Relic HTTPS 443, api-key via newrelic-license/license-key; US/EU endpoint derived from existing provider region; infrastructure/event monitoring independent of CloudWatch Metric Streams; no SDK metric/log export or second operator.",
+        "${project}-newrelic in ${project}-app targets ${project}-newrelic-export-collector in ${project}-observability on TCP 4318. Derive newrelic_otlp_endpoint from endpoints.newrelic_region in the same scope. US maps to https://otlp.nr-data.net and EU to https://otlp.eu01.nr-data.net with no default.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-newrelic. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate newrelic requires apm=new_relic. Destination newrelic-license in ${project}-observability with keys license-key."
+      ]
+    },
+    {
+      "selection": "apm = splunk_observability_cloud",
+      "chart": {
+        "name": "splunk-otel-collector",
+        "repository": "https://signalfx.github.io/splunk-otel-collector-chart",
+        "version": "0.166.0",
+        "chart_blob_sha256": "8f1894f21e96302976b52baff9f558cda24330611112efdea2dd6aa9d4d790d8",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
+      },
+      "manifests": [
+        "apm/splunk-otel-values.template.yaml",
+        "apm/splunk-otel-instrumentation.template.yaml"
+      ],
+      "evidence": [
+        "https://github.com/signalfx/splunk-otel-collector-chart/releases (0.166.0)",
+        "https://github.com/signalfx/splunk-otel-collector-chart/blob/splunk-otel-collector-0.166.0/helm-charts/splunk-otel-collector/values.yaml",
+        "https://github.com/signalfx/splunk-otel-collector-chart/blob/splunk-otel-collector-0.166.0/helm-charts/splunk-otel-collector/templates/service-agent.yaml",
+        "https://github.com/signalfx/splunk-otel-collector-chart/blob/splunk-otel-collector-0.166.0/helm-charts/splunk-otel-collector/templates/daemonset.yaml"
+      ],
+      "blockers": [
+        "Splunk Observability Cloud realm and access token (external contract)",
+        "Existing values contain image digest references; complete coalesced/rendered image and ADOT instrumentation coverage not verified.",
+        "Require an approved realm matching endpoints.signalfx_api_url and tenant, namespace ownership and selected backend Secret synchronization.",
+        "Require a ready local agent on every eligible application node during scaling, drains and replacement. Confirm fixed chart coalescing, Service, ports, labels and trace pipeline.",
+        "Confirm control-plane and kube-proxy coverage without host networking, clusterReceiver and agent dependencies, and exact internal traffic permissions.",
+        "Require NetworkPolicy, mesh, TLS, DNS and O-23 firewall approval. No host port or cross-node fallback.",
+        "Bind one named Instrumentation through shared selection, renderer and Handoff with compatible ADOT and Java versions, no competing injection and runtime acceptance.",
+        "Reject invalid DNS labels and final Service names exceeding 63 characters before rendering. Do not truncate.",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "secret_contract": {
+        "name": "splunk-otel-collector",
+        "keys": [
+          "splunk_observability_access_token"
+        ],
+        "values": "secret.create=false, secret.name"
+      },
+      "resolved": [
+        "Existing 0.166.0 agent/clusterReceiver own the Splunk APM route; explicit clusterName; deterministic <project>-splunk-otel-agent Service in <project>-observability, node-local OTLP/HTTP traces from the named ADOT Java Instrumentation; no gateway, second operator, caller token forwarding or Splunk Platform log/metric/trace delivery.",
+        "Candidate uses same-scope ${cluster_name} without a new discovery IAM role. ${project}-splunk-observability targets the chart-owned local agent Service on TCP 4318.",
+        "Candidate intent only. hostNetwork=false and null hostPort overrides for OTLP, OTLP HTTP, Zipkin and both Jaeger ports. Policies pair app=${project}-sample-api in ${project}-app with ${project}/telemetry-route=splunk-observability and component=otel-collector-agent in ${project}-observability.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-splunk-observability. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate splunk-observability requires apm=splunk_observability_cloud. Destination splunk-otel-collector in ${project}-observability with keys splunk_observability_access_token."
+      ]
+    },
+    {
+      "selection": "apm = splunk_appdynamics",
+      "chart": null,
+      "manifests": [
+        "apm/appdynamics-otig-export.template.yaml",
+        "apm/appdynamics-otis-export.template.yaml",
+        "apm/appdynamics.parameters.json"
+      ],
+      "blockers": [
+        "the official AppDynamics Helm chart repository is marked unmaintained and redirects to a vendor download site; no verifiable chart version (the OTLP routes need no AppDynamics chart)",
+        "external inputs: controller account name, controller host, OTLP trace endpoint (region-specific; not confirmed from public pages), API key in Secret <project>-appdynamics-otel key x-api-key, OTIG package and its endpoint for STG/PROD",
+        "The migration FAQ lists May 31, 2027 for shutdown and the procedure lists April 1, 2027 for decommissioning. Pending vendor confirmation, DEV use must be strictly before 2027-04-01T00:00:00Z.",
+        "Explicit route only. DEV permits either route. STG and PROD require OTIG. No default, fallback or dual publishing. Require same-scope selection and selected-only rendering.",
+        "Account-specific OTIG deployment and configuration remain incomplete. Require package version, SHA-256, image digest, tenant enablement, owner, private receiver CIDR and matching port, CA/SAN, authentication and exact Controller egress.",
+        "Splunk OTel Collector 0.164.0 describes the vendor gateway base only. ADOT versions, CRDs, collector, exporter and Java compatibility remain unresolved.",
+        "Require selected backend secret delivery, exact <project>-appdynamics injection for sample-api only, verified Service and labels, effective NetworkPolicy, mesh, TLS, admission and O-23 approval.",
+        "Custom metric mapping remains open where required.",
+        "B09/B10 selection, trusted receipt and release binding, compatible pins, scoped secret delivery, network, mesh, admission and selected-only rendering remain open.",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "status": "SOURCE_CANDIDATE_INCOMPLETE",
+      "resolved": [
+        "OTIS candidate trace export uses OTLP over HTTP only, exporter otlphttp with header x-api-key; required resource attributes appdynamics.controller.account, appdynamics.controller.host (no scheme), appdynamics.controller.port 443, service.name (tier), service.namespace (application) (help.splunk.com AppDynamics SaaS 26.11.0, read 2026-12-12)",
+        "pass 7: OTIG is customer-hosted, receives OTLP gRPC/HTTP, ships as a Docker image tarball plus otel-collector-k8s.yaml from the Downloads portal; application name order appd.app.name, service.namespace, deployment.environment.name",
+        "sampling DEV 100 %, STG/PROD 10 % (appdynamics.parameters.json)",
+        "Both candidates accept sample-api traces only via OTLP/HTTP on TCP 4318. OTIS exports uncompressed HTTPS and OTIG exports gzip gRPC over verified TLS. SDK metric and log exports are disabled.",
+        "Environment sampling percentage / collector replicas / queue size are DEV 100/2/2000, STG 10/2/2000 and PROD 10/3/5000. Effective binding remains pending.",
+        "CF-46 provides candidate-only APM projection in cicd/promotion/release_lock.py. Named Java Instrumentation is <project>-appdynamics with one exclusive route and no default. Effective rendering and adoption remain pending.",
+        "O-22 AWS CSI candidate appdynamics-otis requires apm=splunk_appdynamics AND explicit otis_direct route AND dev before 2027-04-01T00:00:00Z. Destination ${project}-appdynamics-otel in ${project}-observability with keys x-api-key. OTIG credentials remain outside this mapping."
+      ],
+      "evidence": [
+        "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/migration-overview",
+        "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/frequently-asked-questions",
+        "https://help.splunk.com/en/appdynamics-saas/appdynamics-otis-to-otig-migration-guide/migration-procedure",
+        "https://help.splunk.com/en/appdynamics-saas/application-performance-monitoring/26.11.0/opentelemetry-ingestion-gateway-for-appdynamics",
+        "https://help.splunk.com/en/appdynamics-saas/application-performance-monitoring/26.11.0/splunk-appdynamics-for-opentelemetry/configure-the-opentelemetry-collector/configure-exporters",
+        "https://help.splunk.com/en/appdynamics-saas/release-notes-and-references/agents-release-notes/26.11.0/agent-enhancements"
+      ]
+    },
+    {
+      "selection": "siem = sumo_logic_cloud_siem",
+      "chart": {
+        "name": "sumologic",
+        "repository": "https://sumologic.github.io/sumologic-kubernetes-collection",
+        "version": "6.5.0",
+        "chart_blob_sha256": "0bc2c8a93c8546742449fea681cb0586da770797ef69e51d4717dc392acc08b9",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
+      },
+      "manifests": [
+        "siem/sumologic-values.template.yaml"
+      ],
+      "blockers": [
+        "Sumo Logic account, access ID/key and Cloud SIEM entitlement (external contract)",
+        "sourcelessModeAck is an Owner acknowledgement before upgrades",
+        "the chart setup job calls the Sumo Logic API from the cluster; its egress must be in the Network Firewall allowlist",
+        "Namespace unresolved. Block until approved release placement is established. AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "secret_contract": {
+        "name": "sumo-api-secret",
+        "keys": [
+          "SUMOLOGIC_ACCESSID",
+          "SUMOLOGIC_ACCESSKEY"
+        ],
+        "values": "sumologic.envFromSecret"
+      },
+      "resolved": [
+        "secret in Terraform state: the Firehose URL-token path stays excluded; in-cluster collection reads the access key from a Kubernetes Secret",
+        "O-22 AWS CSI candidate sumologic requires siem=sumo_logic_cloud_siem AND approved Kubernetes collector scope. Destination sumo-api-secret in a namespace pending placement approval with keys SUMOLOGIC_ACCESSID, SUMOLOGIC_ACCESSKEY."
+      ]
+    },
+    {
+      "selection": "solarwinds_observability = true (OPTIONAL)",
+      "chart": {
+        "name": "swo-k8s-collector",
+        "repository": "https://helm.solarwinds.com",
+        "version": "5.3.1",
+        "chart_blob_sha256": "e7a5a2756d3322170f9f712dc417a36f019a0285d871c2a44d8326936407c8f0",
+        "chart_blob_observed": {
+          "at": "2026-12-11",
+          "method": "anonymous HTTPS GET; sha256 matched the repository index digest"
+        }
+      },
+      "manifests": [
+        "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml"
+      ],
+      "blockers": [
+        "OPTIONAL: only when hybrid, network or data-center scope exists; no such scope is defined",
+        "external: SWO contract, OTEL ingestion endpoint of the contracted data center and the API token registered in the secrets backend",
+        "image digest of solarwinds/solarwinds-otel-collector:0.161.5 not observed (Docker Hub returned HTTP 429 on 2026-12-12)",
+        "Namespace unresolved. Block until approved release placement is established. AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "resolved": [
+        "token Secret reference: with otel.api_token empty the chart creates no Secret and every collector reads the existing Secret solarwinds-api-token, key SOLARWINDS_API_TOKEN (templates/_helpers.tpl common.secret and README Mandatory configuration, pinned 5.3.1 archive, read 2026-12-12)",
+        "O-22 AWS CSI candidate solarwinds requires solarwinds_observability=true AND approved hybrid scope. Destination solarwinds-api-token in a namespace pending placement approval with keys SOLARWINDS_API_TOKEN."
+      ]
+    },
+    {
+      "selection": "bmc_helix = true (OPTIONAL)",
+      "chart": null,
+      "manifests": [],
+      "blockers": [
+        "no BMC Helix API contract confirmed: docs.bmc.com and community.bmc.com return HTTP 403 to automated access, github.com/bmc-software has no public repositories, developers.bmc.com redirects to the community site (pass 6 and pass 7, 2026-12-12)",
+        "external inputs: Helix event ingestion endpoint (tenant host), authentication flow (static header or token exchange), payload field mapping, rate limits, retry semantics; supplied by the BMC tenant owner"
+      ],
+      "status": "IMPLEMENTED_EXTERNAL_INPUT_REQUIRED",
+      "terraform": [
+        "infra/modules/event_integration_adapter",
+        "infra/services/prod/ca-central-1/observability/preimpl-event-integration.tf",
+        "ops/lambdas/event_forwarder"
+      ],
+      "resolved": [
+        "pass 7: vendor-neutral adapter: SNS (CloudWatch alarms, Alertmanager SNS receiver) -> SQS with DLQ -> VPC Lambda -> HTTPS endpoint restricted to allowed_hosts; Secrets Manager runtime read of the auth value; DynamoDB dedupe; partial batch failures; DLQ, backlog, error and permanent-failure alarms"
+      ]
+    },
+    {
+      "selection": "pagerduty = true (AND)",
+      "chart": null,
+      "manifests": [
+        "pagerduty/alertmanagerconfig.template.yaml"
+      ],
+      "secret_contract": {
+        "name": "pagerduty-routing-key",
+        "keys": [
+          "routing-key"
+        ]
+      },
+      "blockers": [
+        "PagerDuty service and Events API v2 integration key are external",
+        "kube-prometheus-stack alertmanagerConfigSelector must match label alertmanagerConfig",
+        "AWS vendor sync requires trusted selection and scope binding, dedicated source and Pod Identity per purpose, admission controls, approved holder image, mount evidence and reviewed consumer reload."
+      ],
+      "resolved": [
+        "O-22 AWS CSI candidate pagerduty requires pagerduty=true AND approved Alertmanager delivery route. Destination pagerduty-routing-key in monitoring with keys routing-key."
+      ]
+    },
+    {
+      "selection": "artifact_registry = jfrog_artifactory",
+      "chart": null,
+      "terraform": "infra/modules/artifactory_repositories (provider jfrog/artifactory 12.11.14)",
+      "blockers": [
+        "Artifactory instance, licence and access token are external",
+        "image pull from EKS needs a registry credential or a pull-through design; ECR remains the default"
+      ]
+    }
+  ],
+  "credential_delivery": {
+    "projection": {
+      "schema_version": 2,
+      "catalog": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json",
+      "source": "kubernetes/gitops/alternatives/credential-delivery/resolve_delivery.py",
+      "status": "SOURCE_CANDIDATE_INCOMPLETE",
+      "install": false
+    },
+    "aws_secrets_manager": "Application mounts remain file-only. O-22 limits CSI sync to required vendor destinations with dedicated sources and identities. No competing manual writer or secret values in Git or Terraform. Installation remains disabled pending trusted binding.",
+    "aws_vendor_sync": {
+      "install": false,
+      "parameters": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json",
+      "template": "kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.template.yaml"
+    },
+    "hashicorp_vault": "Selected Vault and eligible vendor only. Use kubernetes/gitops/alternatives/credential-delivery/vendor-csi-sync.parameters.json vault_delivery with kubernetes/gitops/alternatives/credential-delivery/vendor-vso-sync.template.yaml for vendor-<purpose> at kv/data/vendors/<purpose>/credential. Require verified VSO TLS, trusted binding and exclusive destination ownership. No CSI coexistence or takeover."
+  }
+}

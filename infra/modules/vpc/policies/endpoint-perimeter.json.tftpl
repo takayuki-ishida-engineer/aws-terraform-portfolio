@@ -1,0 +1,6 @@
+[
+  {"Sid": "AccountPrincipalsOnly", "Effect": "Allow", "Principal": "*", "Action": "*", "Resource": "*",
+    "Condition": {"StringEquals": {"aws:PrincipalAccount": "${account}"}}},
+  {"Sid": "WebIdentityIntoThisAccount", "Effect": "Allow", "Principal": "*", "Action": "sts:AssumeRoleWithWebIdentity", "Resource": "*",
+    "Condition": {"StringEquals": {"aws:ResourceAccount": "${account}"}}}
+]

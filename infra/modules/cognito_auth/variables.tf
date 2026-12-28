@@ -23,6 +23,16 @@ variable "feature_plan" {
     error_message = "Invalid or unsafe feature_plan; provide explicitly reviewed configuration."
   }
 }
+variable "threat_protection" {
+  description = "Block compromised passwords and high-risk sign-ins, and ask for the second factor at a medium risk. Needs the PLUS feature plan, which is charged per active user."
+  type        = bool
+  default     = false
+  nullable    = false
+  validation {
+    condition     = !var.threat_protection || var.feature_plan == "PLUS"
+    error_message = "threat_protection needs feature_plan PLUS."
+  }
+}
 variable "allow_dev_loopback" {
   type     = bool
   nullable = false

@@ -4853,6 +4853,1886 @@
         "path": "infra/services/prod/ca-central-1/ops-automation",
         "status": "CANDIDATE",
         "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection/tests/technology_selection.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection_binding/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection_binding/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_protection/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_protection/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_protection/tests/backup_protection_mock.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_protection/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_protection/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/cost_guardrails/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/cost_guardrails/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/cost_guardrails/tests/cost_guardrails_mock.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/cost_guardrails/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-O",
+        "path": "infra/modules/cost_guardrails/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/dynamodb_gateway_endpoint/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/dynamodb_gateway_endpoint/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/dynamodb_gateway_endpoint/tests/dynamodb_gateway_endpoint_mock.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/dynamodb_gateway_endpoint/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/dynamodb_gateway_endpoint/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_policy/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_policy/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_policy/tests/network_firewall_policy_mock.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_policy/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_policy/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_rule_group/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_rule_group/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_rule_group/tests/network_firewall_rule_group_mock.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_rule_group/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_rule_group/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/security_lake_subscriber/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/security_lake_subscriber/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/security_lake_subscriber/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-S",
+        "path": "infra/modules/security_lake_subscriber/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/vpc_database_tier/main.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/vpc_database_tier/outputs.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/vpc_database_tier/tests/vpc_database_tier_mock.tftest.hcl",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/vpc_database_tier/variables.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "infra/modules/vpc_database_tier/versions.tf",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "GOV",
+        "path": ".claude",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "apps/sample-api",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "cicd",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "cicd/appdynamics",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "cicd/promotion",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "cicd/readers",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "cicd/security-lake",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "cicd/sumologic",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "GOV",
+        "path": "docs",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "CI-INT",
+        "path": "docs/step3/qualification",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/amp_ingest_identity",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/amp_query_identity",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/api_gateway_rest_private",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/artifactory_repositories",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_protection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/cloudwatch_observability_addon",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/cost_guardrails",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/database_access",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/datadog_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/datadog_integration",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/delivery_pipeline",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/dynamodb_gateway_endpoint",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/dynatrace_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/dynatrace_integration",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/eck_workload_identity",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/eks_cluster_addons",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/eks_zonal_node_groups",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/elastic_security_lake_fleet",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/elastic_stack_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/event_integration_adapter",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/grafana_alerting",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/grafana_slo_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/instance_schedule_controller",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/jfrog_platform_oidc",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/karpenter_controller",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/log_stream_forwarder",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/managed_grafana",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_policy",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_rule_group",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/newrelic_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/newrelic_integration",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/newrelic_metric_stream",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/opensearch_serverless_collection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/pagerduty_service",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/platform_addon_identities",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/redshift_serverless_warehouse",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/route53_dns",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/s3_purpose_buckets",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/saas_integration_role",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/security_lake_subscriber",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/solarwinds_observability_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/splunk_observability_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/splunk_observability_integration",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/splunk_platform_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/ssm_automation_runbooks",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/sumologic_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/sumologic_integration",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/technology_selection_binding",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/vault_aws_dependencies",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/vault_platform_config",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/vpc_database_tier",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/workload_identity",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "kubernetes/addons/approver-policy",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "RT-01",
+        "path": "kubernetes/addons/istio-cni",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "kubernetes/addons/secrets-store-csi",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "kubernetes/apps/data-workloads",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "kubernetes/apps/sample-api",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "kubernetes/gitops",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "kubernetes/gitops/vault",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "RT-01",
+        "path": "kubernetes/image-manifests",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "kubernetes/platform-bootstrap/security",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "kubernetes/platform-storage",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "RT-01",
+        "path": "kubernetes/tests",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "RT-01",
+        "path": "kubernetes/tools",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/api_edge_distribution",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/dns_firewall_policy",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/network_firewall_deployment",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/vpc_traffic_logs",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/waf_protection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/org_security_guardrails",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/account_security_defaults",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/permissions_boundaries",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/iam_audit_access",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/kms_domain_keys",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/audit_log_delivery",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/cloudtrail_data_events",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/guardduty_protection_plans",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/security_event_rules",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/security_lake_collection",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/security_log_signals",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/threat_response",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/protected_functions",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/approved_operations",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/certificate_rotation",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-S",
+        "path": "infra/modules/purpose_certificate_authorities",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/argocd_delivery",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/cluster_access_entries",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/application_messaging",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/backup_isolation",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/ec2_service_fleet",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/lake_access",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/postgres_cluster",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "infra/modules/capacity_schedule",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/cluster_alert_route",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/dashboard_sign_in",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/host_patching",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/log_archive_delivery",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/metrics_workspace",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/operations_alarms",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/operations_reports",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "infra/modules/service_canaries",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "infra/modules/address_plan",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "data/postgres-bootstrap",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "data/search-roles",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "data/security-lake",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-A",
+        "path": "data/vector-search",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-C",
+        "path": "kubernetes/platform-bootstrap/admission",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "DIRECTORY",
+        "owner": "PR-O",
+        "path": "ops/log_archive",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "GOV",
+        "path": "CLAUDE.md",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "GOV",
+        "path": "infra/services/prod/README.md",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "GUARD-01",
+        "path": "scripts/local-workflow/test_b_close_endpoint_guard.py",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "GUARD-01",
+        "path": "scripts/local-workflow/test_guard_g2_004_adapter.py",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "CI-INT",
+        "path": "tests/prod-source-tests.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/address-budget.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-A",
+        "path": "kubernetes/addon-charts.lock.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-C",
+        "path": "kubernetes/addons/contracts.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/account-limits.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/alarm-catalog.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/app-connections.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/cluster-access.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/cluster-profiles.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/data-contracts.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/encryption.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/event-routes.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/excluded-services.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/log-queries.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/managed-agents.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/network-flows.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/operations-policy.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/patch-sources.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/reuse.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/runbooks.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/signal-owners.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "main",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "INT",
+        "path": "infra/catalog/threat-names.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-A",
+        "path": "kubernetes/addon-images.lock.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
+      },
+      {
+        "allow_delete": false,
+        "branch": "integration",
+        "fu": null,
+        "match": "EXACT",
+        "owner": "PR-A",
+        "path": "kubernetes/image-generations.json",
+        "status": "CANDIDATE",
+        "write_mode": "EXCLUSIVE"
       }
     ]
   },

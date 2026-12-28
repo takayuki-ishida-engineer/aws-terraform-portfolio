@@ -58,6 +58,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handoff  # noqa: E402
 import preflight  # noqa: E402
 
+sys.path.insert(0, str(preflight.REPOSITORY / "cicd/contracts"))
+import image_generations  # noqa: E402
+
 sys.path.insert(0, str(preflight.REPOSITORY / "kubernetes/tools"))
 from validate import verify_image_lock  # noqa: E402  (vendored, integrity-checked libraries; offline)
 
@@ -89,6 +92,8 @@ class Image:
     media_type: str
     platforms: dict
     raw: bytes
+    # Digest to tag of approved earlier generations and signature objects (kubernetes/image-generations.json).
+    retained: dict = dataclasses.field(default_factory=dict)
 
     def expected(self):
         """Every manifest the repository must hold: the index and its child manifests, by digest."""
@@ -129,7 +134,7 @@ def lock_plan(purposes=None, lock=None, read=None):
         if "sha256:" + hashlib.sha256(raw).hexdigest() != digests[purpose]:
             raise MirrorError("image_lock_invalid:manifest_changed:" + purpose)
         images.append(Image(purpose, item["source"], item["tag"], item["digest"], item["media_type"],
-                            json.loads(json.dumps(item["platforms"])), raw))
+                            json.loads(json.dumps(item["platforms"])), raw, image_generations.retained(purpose)))
     return Plan(tuple(images), lock["registry"]["host"], lock["registry"]["repository"], tuple(sorted(items)))
 
 
@@ -287,6 +292,10 @@ def destination_state(aws, account_id, repository, image, env, strict=False):
             raise MirrorError("destination_identity_mismatch:" + image.purpose)
         if image.tag in tags and digest != image.digest:
             raise MirrorError("destination_tag_conflict:" + image.purpose + " (the immutable tag holds another digest)")
+        if digest in image.retained and digest not in allowed:
+            if any(tag != image.retained[digest] for tag in tags):
+                raise MirrorError("destination_unexpected_tag:" + image.purpose)
+            continue
         if digest not in allowed:
             raise MirrorError("destination_unexpected_image:" + image.purpose)
         if any(tag != image.tag for tag in tags):

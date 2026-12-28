@@ -12,8 +12,7 @@ GitHub deletes run logs and job summaries after its retention period (at most 90
 repository). The ledger keeps the structured, sanitized result for longer. It is not a copy of the full log.
 
 The tool reads local files only. It makes no network call, starts no emulator, needs no credential and
-never writes to GitHub. It sits outside the rehearsal workflow's trigger paths, so changing it or the
-ledger starts no Emulator run.
+never writes to GitHub. Changing it or the ledger starts no Emulator run.
 
 ## Files
 
@@ -21,8 +20,9 @@ ledger starts no Emulator run.
 | --- | --- |
 | `harvest.py` | `build` turns one run's metadata and job log into an entry. `index` regenerates `index.md`. `check` validates every entry, the index and the comparison with the run list snapshot. `KNOWN_HARNESSES` pins the harness versions whose runs can be PASS |
 | `test_harvest.py` | Offline negative, mutation and tamper tests. The `AWS Emulator offline contracts` workflow runs them, and `harvest.py check`, on every pull request and `main` push |
+| [`../ci/ledger_run_list.py`](../ci/ledger_run_list.py) | `entry` builds the entry of a run from saved API answers through `harvest.py`. `write` writes the run list snapshot, and `verify` lets a reviewer reproduce it. `expect` compares one registration with the runs that its decision names. PR Safety uses the same file to accept only a ledger that grew |
 | `docs/evidence/emulator-runs/<run_id>-attempt-<n>.json` | One entry per run and attempt |
-| `docs/evidence/emulator-runs/actions-runs.json` | Static snapshot of the Actions run list of both workflows, retrieved by the operator at the time in its `retrieved_at` field and committed with the entries |
+| `docs/evidence/emulator-runs/actions-runs.json` | Static snapshot of the Actions run list of both workflows, written by `ledger_run_list.py` from the answers that the operator saved at the time in its `retrieved_at` field, and committed with the entries |
 | `docs/evidence/emulator-runs/index.md` | Generated table of every entry, with the result of comparing the ledger with that snapshot |
 
 ## What an entry holds
@@ -86,40 +86,86 @@ ledger starts no Emulator run.
 
   It fails unless the ledger matches the snapshot (unavailable logs are only reported). It also fails if
   `index.md` differs from the regenerated index.
-- **Append-only.** `build` refuses to overwrite an existing entry. A correction is a new reviewed pull
-  request that states its reason.
+- **Append-only.** `build` refuses to overwrite an existing entry, `write` refuses a list in which an earlier run is
+  missing or changed, and PR Safety refuses a pull request that changes or removes an entry, adds a file under another
+  path or name, or holds a list or index that the tools do not write. A correction never rewrites an entry: a reviewed
+  pull request adds the reason and the history to the [Step 2 record](../../docs/step2-emulator-rehearsals.md).
 
 ## Registering a run
 
-Register each run in its own pull request, before the next `main` change or within 7 days of the run,
+Use a separate reviewed pull request for each run ID. Include all its outstanding attempts, in order. Do not mix
+different runs. If this would leave an incomplete snapshot, stop and preserve the inputs for a separate decision.
+No standing exception exists. Review each entry. Merge before the next `main` change or within 7 days of the earliest run,
 whichever comes first. Anything late or unrecoverable is recorded as EVIDENCE_GAP.
 
 1. Wait until the run has completed.
-2. Read the run's metadata, its job and its job log through the GitHub API (in Claude Code, the GitHub
-   connector), and the run list of both workflows.
-3. Write a meta file with the run, the job and its steps, and the log kind and line count. Use the field
-   names of an existing entry's `run` and `job`, without the URLs. Keep the raw log outside the repository.
-4. Run the build:
+2. Save the answers of the GitHub API in a new directory outside the repository (`ANSWERS` below). They hold names and
+   e-mail addresses, so they are never committed or attached. `API` is `repos/<owner>/<repository>/actions`:
+
+   | Answer | File |
+   | --- | --- |
+   | `API/runs/<run id>/attempts/<attempt>` | `ANSWERS/RUN.json` |
+   | `API/runs/<run id>/attempts/<attempt>/jobs?per_page=100` | `ANSWERS/JOBS.json` |
+   | `API/jobs/<job id>/logs`, only for a job that has steps | `ANSWERS/JOB.log` |
+   | `API/workflows/<file>/runs?per_page=100&page=<n>`, every page, for both workflow files | `ANSWERS/PAGES/<file>.<n>.json` |
+
+   Record UTC after all attempt reads and after the last inventory page. For an unexpected attempt or run,
+   preserve received answers, partial bytes and outstanding requests privately. Stop registration and never rerun.
+   Do not expand the authorized scope. The Owner must first freeze the ledger base, the previously approved run,
+   all outstanding IDs for preservation, the one run and its missing attempts for registration, their original commit IDs, workflow paths, branches and events,
+   and the read and registration scope. Do not proceed if another run remains outstanding. Retrieve every named attempt
+   independently in fresh directories. Read all pages of both workflows twice, check their latest state, preserve
+   every prior entry, and cover every missing intermediate attempt through the latest one. Use one subdirectory
+   per RUN-attempt-N for RUN.json, JOBS.json, the log or its documented absence and latest reads. Keep one PAGES
+   directory for the entire batch. A mismatch or incomplete capture stops the batch. Keep missing evidence as
+   EVIDENCE_GAP when it cannot be recovered within the applicable deadline. Do not fill gaps by hand.
+3. Copy `docs/evidence/emulator-runs` of the base commit into a new directory outside the repository (`COPY` below) and
+   build each approved entry there exactly once. In the example, ANSWERS is the attempt subdirectory for entry
+   and the batch directory for write. Use the same frozen pair of times throughout the batch:
 
    ```bash
-   python3 scripts/emulator-evidence/harvest.py build --meta META.json --log JOB.log --repo . --out docs/evidence/emulator-runs --harvested-at YYYY-MM-DDTHH:MM:SSZ
+   python3 scripts/ci/ledger_run_list.py entry --run ANSWERS/RUN.json --jobs ANSWERS/JOBS.json --log ANSWERS/JOB.log --repo . --harvested-at YYYY-MM-DDTHH:MM:SSZ --ledger COPY
    ```
 
-   `--registration` defaults to `regular`; `initial-backfill` was used only for the 2026-11-20 migration.
-
-5. Replace `actions-runs.json` with the run list just retrieved, with its `retrieved_at` time. Then regenerate
-   the index and check:
+   A cancelled run can have no job, or a job without a step. Then no log exists, and `--without-log no-job` or
+   `--without-log no-step` takes the place of `--log`. Use `--without-log gone` only when GitHub answers 404 or 410 for
+   the log of a job that has steps. The tool compares the reason with the answers, and the entry says what is not known.
+4. Write the run list and regenerate the index:
 
    ```bash
-   python3 scripts/emulator-evidence/harvest.py index docs/evidence/emulator-runs
+   python3 scripts/ci/ledger_run_list.py write --pages ANSWERS/PAGES --retrieved-at YYYY-MM-DDTHH:MM:SSZ --ledger COPY
    ```
+
+   ```bash
+   python3 scripts/emulator-evidence/harvest.py index COPY
+   ```
+
+5. The reviewer fetches every answer again, without the files of the operator, repeats steps 3 and 4 with the same two
+   times on another copy, and compares all N entries, the list and index byte for byte. `EARLIER.json` is `actions-runs.json` of the base
+   commit. This compares the run list alone:
+
+   ```bash
+   python3 scripts/ci/ledger_run_list.py verify --pages PAGES_OF_THE_REVIEWER --earlier EARLIER.json --ledger COPY
+   ```
+
+6. After the decision, run the commands of steps 3 and 4 again with `--ledger docs/evidence/emulator-runs` and the same
+   answers and times. They write the reviewed bytes. Do not copy the files and do not edit them.
+7. In the authorized verification, check the ledger and that the commit adds exactly the named entries (comma-separated, without spaces):
 
    ```bash
    python3 scripts/emulator-evidence/harvest.py check docs/evidence/emulator-runs
    ```
 
-6. Open the pull request. It needs its required CI (PR Safety CI, under the Owner
+   ```bash
+   python3 scripts/ci/ledger_run_list.py expect --base BASE --head HEAD --entries "$ENTRIES"
+   ```
+
+8. Open the pull request. It needs its required CI (PR Safety CI, under the Owner
    decision of 2026-11-23), independent review and Owner merge approval.
+
+A run that failed, was cancelled or stopped at its gate is registered in the same way. The tools stop when a run is still
+in progress, when a previous run disappears, a stable field changes, or a later attempt is outside the frozen set. Then change nothing by hand and start nothing
+again: keep the answers, record the EVIDENCE_GAP and ask the Owner.
 
 The workflows never write the ledger: they keep `contents: read` and push nothing.
 
@@ -157,8 +203,8 @@ change updates the pattern.
 
 ## Limitations
 
-- The metadata and the run list snapshot are transcribed from the GitHub API by the operator. The
-  following checks catch inconsistencies but cannot prove the transcription:
+- The metadata and the run list snapshot are copied by a tool from API answers that the operator saved. The
+  following checks catch inconsistencies but cannot prove the answers:
   - the run identity recorded inside the log;
   - step names against the workflow file;
   - timestamp order;

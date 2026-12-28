@@ -1,0 +1,18 @@
+{
+  "schema": "excluded-services-v1",
+  "about": "Services and tools that the approved design leaves out. The guard cicd/contracts/excluded_services.py refuses their resources, permissions, images and files. An allowed place names its reason; it never becomes a way to use the service.",
+  "excluded": [
+    {"name": "OPA and Conftest", "instead": "Pod Security Admission, ValidatingAdmissionPolicy, signatures", "text": "\\bconftest\\b", "files": ["*.rego"]},
+    {"name": "Dependabot version updates", "instead": "Renovate", "files": [".github/dependabot.yml", ".github/dependabot.yaml"]},
+    {"name": "Glue ETL, crawlers, EMR on EC2 and on EKS", "instead": "EMR Serverless, schemas as code", "text": "\"aws_glue_(job|crawler)\"|\"aws_emr_cluster\"|\"aws_emrcontainers_"},
+    {"name": "Cluster Autoscaler", "instead": "Karpenter", "text": "cluster-autoscaler"},
+    {"name": "Application Signals rights", "instead": "Datadog or OpenTelemetry", "text": "application-signals:|\"aws_applicationsignals_"},
+    {"name": "CloudWatch dashboards", "instead": "Grafana", "text": "\"aws_cloudwatch_dashboard\""},
+    {"name": "Amazon Managed Grafana", "instead": "Grafana in the cluster", "text": "\"aws_grafana_", "allowed": {"infra/catalog/encryption.json": "The table covers the data types of the older module as well.", "infra/modules/managed_grafana/": "Module of an older selection. PROD selects self_managed_grafana, and its root input stays null."}},
+    {"name": "X-Ray SDK and daemon", "instead": "OpenTelemetry SDK, ADOT", "text": "aws-xray-sdk|aws_xray_sdk|xray-daemon"},
+    {"name": "DevOps Guru and Bedrock", "instead": "Anomaly detection, investigations", "text": "\"aws_devopsguru_|\"aws_bedrock|\"bedrock:"},
+    {"name": "Redshift provisioned, MSK Serverless", "instead": "Redshift Serverless, MSK", "text": "\"aws_redshift_cluster\"|\"aws_msk_serverless_cluster\""},
+    {"name": "Athena", "instead": "Redshift, Spectrum, dbt", "text": "\"aws_athena_|\"athena:", "allowed": {"infra/modules/saas_integration_role/": "Stands in a Deny list."}},
+    {"name": "Detective, QuickSight, Firewall Manager, OpsCenter, Incident Manager, Resilience Hub, FIS", "instead": "Security Hub, Grafana, Terraform, approved operations", "text": "\"aws_(detective|quicksight|fms|ssmincidents|resiliencehub|fis)_|\"aws_ssm_ops_"}
+  ]
+}

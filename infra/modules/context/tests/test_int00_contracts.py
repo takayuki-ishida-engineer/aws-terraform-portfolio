@@ -25,6 +25,8 @@ REGISTRY = 'NEW_PURPOSES_ONLY (legacy 3 repositories stay AES256, OD-R03)'
 RESTRICTION = 'NEW_PURPOSES_ONLY_NO_LEGACY_AES256_CONVERSION'
 SCOPE_FIELDS = {'project', 'environment', 'partition', 'account_id', 'region'}
 T, F, B = 'TRUE', 'FALSE', 'BLOCKED'
+# This file is fixed after Writer epoch 2. A later reviewed W2 change may add only this interface.
+LATER_INTERFACES = {'vault-ref-prod-nolock-v2': 'CANDIDATE_PROD_E062_OFFLINE_ONLY'}
 
 
 def require(ok, message):
@@ -48,6 +50,142 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
                                      ensure_ascii=False).encode()).hexdigest()
 
+
+
+# INT-00 Q2 source witnesses: the expected paths are not discovered from the worktree.
+Q2_FAMILIES = {'alerts.d': 'main-fu-alerts-v1',
+               'feature_flags.d': 'main-fu-feature-flags-v1',
+               'routes.d': 'main-fu-routes-v1', 'schedulers.d': 'main-fu-schedulers-v1'}
+Q2_FUS = tuple(f'{prefix}{i}' for prefix, n in (('A', 6), ('C', 6), ('O', 7), ('S', 8))
+               for i in range(1, n + 1))
+Q2_FRAGMENTS = frozenset(f'{family}/{fu}.json' for family in Q2_FAMILIES for fu in Q2_FUS)
+Q2_FRAGMENT_COORDINATE_DIGEST = '6285ab33d2ab3897cbf02136f3e7d7476819587608d06f0d89003ea2ed0b0e0a'
+# Immutable earlier inline object: provenance does not come from current outputs.tf.
+Q2_V1_SOURCE = b'output "network" {\n  description = "Candidate minimal network interface; not automatically published and not proof of actual account authorization. No state/secret exposure."\n  value = {\n    interface_version                 = module.network.interface_version\n    scope                             = { environment = local.environment, region = local.region, partition = "aws", account_id = var.aws_account_id }\n    vpc_id                            = module.network.vpc_id\n    vpc_cidr                          = module.network.vpc_cidr\n    private_subnet_ids                = module.network.private_subnet_ids\n    public_subnet_ids                 = module.network.public_subnet_ids\n    subnet_azs                        = module.network.subnet_azs\n    private_route_table_id            = module.network.private_route_table_id\n    private_route_table_ids_by_az     = module.network.private_route_table_ids_by_az\n    private_route_table_ids_by_subnet = module.network.private_route_table_ids_by_subnet\n    public_route_table_id             = module.network.public_route_table_id\n    internet_gateway_id               = module.network.internet_gateway_id\n    nat_gateway_ids_by_az             = module.network.nat_gateway_ids_by_az\n    nat_eips_by_az                    = module.network.nat_eips_by_az\n    endpoint_ids                      = module.network.endpoint_ids\n    routing_mode                      = module.network.routing_mode\n  }\n}\n'
+Q2_CURRENT_PREFIX = b'output "network" {\n  description = "Candidate minimal network interface; not automatically published and not proof of actual account authorization. No state/secret exposure."\n  value       = local.network_v1\n}\n\nlocals {\n  network_v1 = {\n'
+Q2_CURRENT_SUFFIX = b'  }\n}\n\noutput "network_v2" {\n  description = "Additive projection from the same VPC resources. Availability Zone IDs come from the provider."\n  value = merge(local.network_v1, {\n    interface_version = 2\n    scope             = module.context.scope\n    subnet_az_ids     = module.network.subnet_az_ids\n  })\n}\n'
+
+
+def q2_blob(raw):
+    return hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+
+
+# A witness is outside the catalog. The offline gate separately fixes the
+# approved stage and Tree. Missing, orphaned or out-of-order inputs fail.
+CATALOG_STAGES = (
+    (16, 'infra/modules/api_edge_distribution/tests/api_edge_distribution_mock.tftest.hcl',
+     ('network-flows.json',)),
+    (18, 'infra/modules/audit_log_delivery/tests/audit_log_delivery_mock.tftest.hcl',
+     ('managed-agents.json', 'threat-names.json')),
+    (19, 'infra/modules/approved_operations/tests/approved_operations_mock.tftest.hcl',
+     ('operations-policy.json', 'runbooks.json')),
+    (21, 'infra/modules/argocd_delivery/tests/argocd_delivery_mock.tftest.hcl',
+     ('app-connections.json', 'cluster-access.json', 'cluster-profiles.json')),
+    (22, 'infra/modules/application_messaging/tests/application_messaging_mock.tftest.hcl',
+     ('data-contracts.json',)),
+    (23, 'infra/modules/capacity_schedule/tests/capacity_schedule_mock.tftest.hcl',
+     ('alarm-catalog.json', 'event-routes.json', 'excluded-services.json', 'log-queries.json', 'patch-sources.json', 'signal-owners.json')),
+    (24, 'infra/modules/address_plan/tests/address_plan_mock.tftest.hcl',
+     ('account-limits.json', 'address-budget.json', 'encryption.json', 'reuse.json')),
+)
+
+
+def q2_stage_paths(stages):
+    ordered = [stage for stage, _, _ in CATALOG_STAGES]
+    require(stages == ordered[:len(stages)], 'q2_stage_order')
+    return {item for _, _, batch in CATALOG_STAGES[:len(stages)] for item in batch}
+
+
+def q2_stage_witnesses(root):
+    manifest = root / 'tests/prod-source-tests.json'
+    require(not manifest.parent.is_symlink() and not manifest.is_symlink(), 'q2_stage_link')
+    rows = {}
+    if manifest.exists():
+        q2_regular(root, manifest)
+        register = q2_strict_json(manifest.read_bytes())
+        require(type(register) is dict and register.get('schema') == 'prod-source-tests-v1'
+                and type(register.get('tests')) is dict, 'q2_stage_register')
+        rows = register['tests']
+    stages = []
+    for stage, relative, _ in CATALOG_STAGES:
+        path = root / relative
+        require(not any(p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(root)),
+                'q2_stage_link')
+        require(path.exists() == (relative in rows), 'q2_stage_pair')
+        if relative in rows:
+            q2_regular(root, path)
+            row = rows[relative]
+            require(type(row) is dict and type(row.get('sha256')) is str
+                    and row['sha256'] == hashlib.sha256(path.read_bytes()).hexdigest(), 'q2_stage_bytes')
+            stages.append(stage)
+    return stages
+
+
+def q2_expected_catalog(paths, stages):
+    actual = list(paths)
+    extra = q2_stage_paths(stages)
+    expected = set(PATHS) | Q2_FRAGMENTS | extra
+    require(len(expected) == 117 + len(extra), 'q2_stage_collision')
+    require(len(set(PATHS)) == 9 and len(Q2_FRAGMENTS) == 108
+            and not set(PATHS).intersection(Q2_FRAGMENTS), 'q2_expected_catalog')
+    require(len(actual) == len(set(actual)) and set(actual) == expected, 'q2_catalog_membership')
+
+
+def q2_regular(root, path):
+    import stat
+    require(stat.S_ISDIR(root.lstat().st_mode), 'q2_root_type')
+    rel = path.relative_to(root)
+    for parent in rel.parents:
+        require(stat.S_ISDIR((root / parent).lstat().st_mode), 'q2_directory_type')
+    mode = path.lstat().st_mode
+    require(stat.S_ISREG(mode) and not (mode & 0o111), 'q2_regular_file')
+
+
+def q2_strict_json(raw):
+    def reject_constant(_):
+        raise ValueError('q2_non_json_constant')
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=unique, parse_constant=reject_constant)
+
+
+def q2_catalog(root):
+    entries = []
+    def walk(directory):
+        for p in directory.iterdir():
+            require(not p.is_symlink(), 'q2_catalog_symlink')
+            if p.is_dir():
+                require(not p.name.lower().endswith('.json'), 'q2_directory_as_json')
+                walk(p)
+            elif p.name.lower().endswith('.json'):
+                q2_regular(root, p)
+                entries.append(p.relative_to(root).as_posix())
+    require(not root.is_symlink() and root.is_dir(), 'q2_root_type')
+    walk(root)
+    q2_expected_catalog(entries, q2_stage_witnesses(ROOT))
+    fingerprints = []
+    for rel in sorted(entries):
+        raw = (root / rel).read_bytes()
+        doc = q2_strict_json(raw)
+        require(type(doc) is dict, 'q2_catalog_object')
+        if rel in Q2_FRAGMENTS:
+            family, name = rel.split('/')
+            require(doc.get('schema') == Q2_FAMILIES[family] and doc.get('fu') == name[:-5]
+                    and doc.get('status') == 'DRAFT_UNREGISTERED'
+                    and doc.get('authorizes_execution') is False, 'q2_fragment_identity')
+            fingerprints.append(rel + '\t' + q2_blob(raw) + '\n')
+    require(hashlib.sha256(''.join(fingerprints).encode()).hexdigest()
+            == Q2_FRAGMENT_COORDINATE_DIGEST, 'q2_fragment_generation')
+
+
+def q2_network_bytes(raw):
+    # Match the complete generation, including its public-output boundary; not a runtime assertion.
+    historical = Q2_V1_SOURCE
+    require(q2_blob(historical) == '01dc292e8c848d6b81a18b57f515191ba4d97be4',
+            'q2_historical_network_blob')
+    projection = historical.splitlines(keepends=True)[3:-2]
+    require(len(projection) == 16, 'q2_v1_projection')
+    require(raw == Q2_CURRENT_PREFIX + b''.join(projection) + Q2_CURRENT_SUFFIX,
+            'q2_network_projection')
+    require(q2_blob(raw) == '16bfb933fbf10c15e2563c11842b314a32622d4f', 'q2_network_generation')
 
 
 def profile_schema_valid(value, schema):
@@ -209,6 +347,18 @@ def acyclic(nodes, edges):
         visit(node)
 
 
+def earlier_interfaces(rows):
+    """Return the 33 original rows. Reject an unknown, repeated or differently classified addition."""
+    names = [row['interface_id'] for row in rows]
+    require(len(names) == len(set(names)), 'duplicate_interface')
+    later = [row for row in rows if row['interface_id'] in LATER_INTERFACES]
+    require(all(row['status'] == LATER_INTERFACES[row['interface_id']] and row['version'] == 2 for row in later),
+            'later_interface_class')
+    earlier = [row for row in rows if row['interface_id'] not in LATER_INTERFACES]
+    require(digest(earlier) == '74d943df587de7b1bb336bcff6bb465e52594fd40979b686fea83df6baef8654', 'unregistered_interface')
+    return earlier
+
+
 def owner_for(path, rules):
     matches = [r for r in rules if (r['match'] == 'EXACT' and r['path'] == path)
                or (r['match'] == 'DIRECTORY' and path.startswith(r['path'] + '/'))]
@@ -223,6 +373,8 @@ def owner_for(path, rules):
 class INT00Contracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        for rel in PATHS:
+            q2_regular(CAT, CAT / rel)
         cls.data = {p: read(CAT / p) for p in PATHS}
         cls.directories = cls.data['directories.json']
         cls.roots = {r['root_id']: r for r in cls.directories['roots']}
@@ -243,10 +395,38 @@ class INT00Contracts(unittest.TestCase):
                                {x['predicate_id']: x['expected'] for x in rows})
 
     def test_catalog_inventory(self):
-        self.assertEqual(set(PATHS), {str(p.relative_to(CAT)) for p in CAT.rglob('*.json')})
+        q2_catalog(CAT)
+        complete = sorted(set(PATHS) | Q2_FRAGMENTS)
+        for changed in (complete[1:], complete + ['unknown.json'], complete + complete[:1],
+                        [n if n != 'routes.d/A1.json' else 'routes.d/A7.json' for n in complete]):
+            with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                q2_expected_catalog(changed, [])
+        ordered = [stage for stage, _, _ in CATALOG_STAGES]
+        for size in range(len(ordered) + 1):
+            stages = ordered[:size]
+            additions = sorted(q2_stage_paths(stages))
+            approved = complete + additions
+            q2_expected_catalog(approved, stages)
+            for invalid in (approved[:-1], approved + ['unknown.json'], approved + approved[:1],
+                            approved[:-1] + ['unapproved.json']):
+                with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                    q2_expected_catalog(invalid, stages)
+            if size:
+                with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                    q2_expected_catalog(complete + sorted(q2_stage_paths(stages[:-1])), stages)
+            if size < len(ordered):
+                with self.assertRaisesRegex(ValueError, 'q2_catalog_membership'):
+                    q2_expected_catalog(approved + [CATALOG_STAGES[size][2][0]], stages)
+        for invalid in (ordered[1:], ordered[:1] * 2, ordered + [999]):
+            with self.assertRaisesRegex(ValueError, 'q2_stage_order'):
+                q2_stage_paths(invalid)
+        for invalid in (b'{"fu":"A1","fu":"A1"}', b'{"x":NaN}', b'{"x":Infinity}', b'{'):
+            with self.assertRaises(ValueError):
+                q2_strict_json(invalid)
         self.assertTrue(all(x['status'] == 'SOURCE_CONTRACT_ONLY_NO_EXECUTION_AUTHORITY' for x in self.data.values()))
         self.assertEqual((len(self.roots), len(self.nodes), len(self.dep['phase_edges']),
-                          len(self.interfaces['interfaces']), len(self.dep['predicates']), len(self.profiles)),
+                          len(earlier_interfaces(self.interfaces['interfaces'])), len(self.dep['predicates']),
+                          len(self.profiles)),
                          (20, 37, 92, 33, 66, 8))
         self.assertEqual(digest(self.directories['roots']),
                          '10273688a88cb05b371861687ed7a43538a9a50cecaa0aa3e0903d95c0f8b9a6')
@@ -298,7 +478,22 @@ class INT00Contracts(unittest.TestCase):
         self.assertEqual(set(interfaces), set(self.interfaces['requirements']))
         payloads = self.interfaces['interface_payload_schemas']
         self.assertEqual(set(payloads), set(interfaces) - {'network-v1', 'network-v2'})
-        self.assertEqual(digest(payloads), '873642981a98051f47fd03bde7dd19b1b77ccebde8ab0bc188293404fcade2b0')
+        self.assertEqual(digest({k: v for k, v in payloads.items() if k not in LATER_INTERFACES}),
+                         '873642981a98051f47fd03bde7dd19b1b77ccebde8ab0bc188293404fcade2b0')
+        for name in set(interfaces) & LATER_INTERFACES.keys():
+            requirement = self.interfaces['requirements'][name]
+            self.assertEqual(requirement['allowed_evidence_classes'], ['OFFLINE'])
+            self.assertIs(requirement['requires_approval'], True)
+        rows = self.interfaces['interfaces']
+        for changed in (rows[1:], rows + [dict(rows[0], interface_id='unknown-ref')],
+                        [dict(rows[0], status='APPROVED')] + rows[1:]):
+            with self.assertRaisesRegex(ValueError, 'unregistered_interface'):
+                earlier_interfaces(changed)
+        with self.assertRaisesRegex(ValueError, 'duplicate_interface'):
+            earlier_interfaces(rows + rows[:1])
+        later = {'interface_id': 'vault-ref-prod-nolock-v2', 'version': 2, 'status': 'LIVE'}
+        with self.assertRaisesRegex(ValueError, 'later_interface_class'):
+            earlier_interfaces([row for row in rows if row['interface_id'] != later['interface_id']] + [later])
         self.assertIn('payload_sha256', self.interfaces['interface_envelope_v2_schema']['required'])
         edges = self.dep['phase_edges']
         self.assertEqual({r['edge_id'] for r in edges}, {f'E{i:03d}' for i in range(1, 93)})
@@ -306,15 +501,36 @@ class INT00Contracts(unittest.TestCase):
                             and r['consumer'] in self.nodes and (r['required_when'] is None
                             or r['required_when'] in self.dep['predicates']) for r in edges))
         self.assertEqual({r['interface_id'] for r in edges if r['edge_id'] in ('E009','E010')}, {'network-v1'})
+        prod = self.dep.get('w1_prod_selection', {'edges': []})['edges']
+        prod_ids = [r['edge_id'] for r in prod]
+        self.assertEqual(len(prod_ids), len(set(prod_ids)))
+        self.assertTrue(all(re.fullmatch(r'E[0-9]{3}', i) and i > 'E092' for i in prod_ids))
+        self.assertTrue(all(r['on_missing'] == 'BLOCK' for r in prod))
 
     def test_legacy_contract(self):
         l = self.directories['legacy_contract']
         self.assertEqual(len({(r['root'], r['address']) for r in l['catalog']}), 101)
         self.assertEqual(digest({k:l[k] for k in ('catalog','providers','backends','historical_moved_blocks','registry_legacy_keys')}),
                          'ee3b754a4f67250e213269e0f0efa609f64e235d8ba9ecb61214f1f875c17ea8')
-        raw = (ROOT/'infra/services/dev/ca-central-1/network/outputs.tf').read_bytes()
-        self.assertEqual(hashlib.sha1(f'blob {len(raw)}\0'.encode()+raw).hexdigest(),
-                         '01dc292e8c848d6b81a18b57f515191ba4d97be4')
+        path = ROOT / 'infra/services/dev/ca-central-1/network/outputs.tf'
+        q2_regular(ROOT, path)
+        raw = path.read_bytes()
+        q2_network_bytes(raw)
+        for altered in (Q2_V1_SOURCE, raw.replace(b'var.aws_account_id', b'var.other_account', 1),
+                        raw.replace(b'    vpc_id ', b'    other_id ', 1),
+                        raw.replace(b'local.network_v1', b'module.context.scope', 1),
+                        raw.replace(b'interface_version = 2', b'interface_version = 1', 1),
+                        raw + b'output "other" {}\n'):
+            with self.assertRaisesRegex(ValueError, 'q2_network_projection'):
+                q2_network_bytes(altered)
+        v1 = self.interfaces['network_v1_schema']
+        v2 = self.interfaces['network_v2_schema']
+        self.assertEqual(digest(v2), '60f91a077497953f0848a512ce3cd04f943b4c4cb9e53d0517fdf85cd680f9a4')
+        self.assertEqual(set(v2['required']), set(v1['required']) | {'subnet_az_ids'})
+        self.assertEqual(set(v2['properties']), set(v2['required']))
+        self.assertFalse(v2['additionalProperties'])
+        self.assertEqual(v1['properties']['interface_version'], {'const': 1})
+        self.assertEqual(v2['properties']['interface_version'], {'const': 2})
         legacy = {r for r, row in self.roots.items() if row['legacy']}
         self.assertEqual(legacy, set(l['providers']))
         self.assertEqual(legacy, set(l['backends']))
@@ -389,7 +605,236 @@ class INT00Contracts(unittest.TestCase):
             ('ops-automation', 'PR-O', 'O4', ['O3', 'O5', 'O7']),
         ]
         catalog = self.data['ownership.json']['writer_catalog']
-        self.assertEqual(len(rules), 457)
+        self.assertEqual(len(rules), 645)
+        self.assertEqual(digest(catalog), '2fc52569ada3ea9054b5d73db8b281c8ed51e7be57a5f2978f85d960a142e832')
+        earlier = rules[:498]
+        self.assertEqual(digest(dict(catalog, rules=earlier)), '9a94005ce180924eac4a5483397b54be4f6655aa3a172b92a9f8e1728d024897')
+        self.assertEqual(digest(dict(catalog, rules=rules[:464])), '23ed5f131d4e0622975775541e6dd4d3f05ca4e01606de6bbe81d184cee20f0d')
+        rows4 = (
+            ('DIRECTORY', '.claude', 'GOV', 'main'),
+            ('DIRECTORY', 'apps/sample-api', 'PR-C', 'integration'),
+            ('DIRECTORY', 'cicd', 'PR-A', 'integration'),
+            ('DIRECTORY', 'cicd/appdynamics', 'PR-O', 'integration'),
+            ('DIRECTORY', 'cicd/promotion', 'PR-C', 'integration'),
+            ('DIRECTORY', 'cicd/readers', 'PR-C', 'integration'),
+            ('DIRECTORY', 'cicd/security-lake', 'PR-S', 'integration'),
+            ('DIRECTORY', 'cicd/sumologic', 'PR-O', 'integration'),
+            ('DIRECTORY', 'docs', 'GOV', 'main'),
+            ('DIRECTORY', 'docs/step3/qualification', 'CI-INT', 'main'),
+            ('DIRECTORY', 'infra/modules/amp_ingest_identity', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/amp_query_identity', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/api_gateway_rest_private', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/artifactory_repositories', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/backup_protection', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/cloudwatch_observability_addon', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/cost_guardrails', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/database_access', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/datadog_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/datadog_integration', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/delivery_pipeline', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/dynamodb_gateway_endpoint', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/dynatrace_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/dynatrace_integration', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/eck_workload_identity', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/eks_cluster_addons', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/eks_zonal_node_groups', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/elastic_security_lake_fleet', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/elastic_stack_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/event_integration_adapter', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/grafana_alerting', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/grafana_slo_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/instance_schedule_controller', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/jfrog_platform_oidc', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/karpenter_controller', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/log_stream_forwarder', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/managed_grafana', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/network_firewall_policy', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/network_firewall_rule_group', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/newrelic_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/newrelic_integration', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/newrelic_metric_stream', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/opensearch_serverless_collection', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/pagerduty_service', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/platform_addon_identities', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/redshift_serverless_warehouse', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/route53_dns', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/s3_purpose_buckets', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/saas_integration_role', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/security_lake_subscriber', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/solarwinds_observability_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/splunk_observability_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/splunk_observability_integration', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/splunk_platform_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/ssm_automation_runbooks', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/sumologic_config', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/sumologic_integration', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/technology_selection', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/technology_selection_binding', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/vault_aws_dependencies', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/vault_platform_config', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/vpc_database_tier', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/workload_identity', 'PR-C', 'integration'),
+            ('DIRECTORY', 'kubernetes/addons/approver-policy', 'PR-S', 'integration'),
+            ('DIRECTORY', 'kubernetes/addons/istio-cni', 'RT-01', 'main'),
+            ('DIRECTORY', 'kubernetes/addons/secrets-store-csi', 'PR-C', 'integration'),
+            ('DIRECTORY', 'kubernetes/apps/data-workloads', 'PR-A', 'integration'),
+            ('DIRECTORY', 'kubernetes/apps/sample-api', 'PR-C', 'integration'),
+            ('DIRECTORY', 'kubernetes/gitops', 'PR-C', 'integration'),
+            ('DIRECTORY', 'kubernetes/gitops/vault', 'PR-S', 'integration'),
+            ('DIRECTORY', 'kubernetes/image-manifests', 'RT-01', 'main'),
+            ('DIRECTORY', 'kubernetes/platform-bootstrap/security', 'PR-S', 'integration'),
+            ('DIRECTORY', 'kubernetes/platform-storage', 'PR-C', 'integration'),
+            ('DIRECTORY', 'kubernetes/tests', 'RT-01', 'main'),
+            ('DIRECTORY', 'kubernetes/tools', 'RT-01', 'main'),
+            ('DIRECTORY', 'infra/modules/api_edge_distribution', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/dns_firewall_policy', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/network_firewall_deployment', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/vpc_traffic_logs', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/waf_protection', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/org_security_guardrails', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/account_security_defaults', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/permissions_boundaries', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/iam_audit_access', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/kms_domain_keys', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/audit_log_delivery', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/cloudtrail_data_events', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/guardduty_protection_plans', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/security_event_rules', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/security_lake_collection', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/security_log_signals', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/threat_response', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/protected_functions', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/approved_operations', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/certificate_rotation', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/purpose_certificate_authorities', 'PR-S', 'integration'),
+            ('DIRECTORY', 'infra/modules/argocd_delivery', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/cluster_access_entries', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/application_messaging', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/backup_isolation', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/ec2_service_fleet', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/lake_access', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/postgres_cluster', 'PR-C', 'integration'),
+            ('DIRECTORY', 'infra/modules/capacity_schedule', 'PR-A', 'integration'),
+            ('DIRECTORY', 'infra/modules/cluster_alert_route', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/dashboard_sign_in', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/host_patching', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/log_archive_delivery', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/metrics_workspace', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/operations_alarms', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/operations_reports', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/service_canaries', 'PR-O', 'integration'),
+            ('DIRECTORY', 'infra/modules/address_plan', 'PR-C', 'integration'),
+            ('DIRECTORY', 'data/postgres-bootstrap', 'PR-C', 'integration'),
+            ('DIRECTORY', 'data/search-roles', 'PR-A', 'integration'),
+            ('DIRECTORY', 'data/security-lake', 'PR-A', 'integration'),
+            ('DIRECTORY', 'data/vector-search', 'PR-A', 'integration'),
+            ('DIRECTORY', 'kubernetes/platform-bootstrap/admission', 'PR-C', 'integration'),
+            ('DIRECTORY', 'ops/log_archive', 'PR-O', 'integration'),
+            ('EXACT', 'CLAUDE.md', 'GOV', 'main'),
+            ('EXACT', 'infra/services/prod/README.md', 'GOV', 'main'),
+            ('EXACT', 'scripts/local-workflow/test_b_close_endpoint_guard.py', 'GUARD-01', 'main'),
+            ('EXACT', 'scripts/local-workflow/test_guard_g2_004_adapter.py', 'GUARD-01', 'main'),
+            ('EXACT', 'tests/prod-source-tests.json', 'CI-INT', 'main'),
+            ('EXACT', 'infra/catalog/address-budget.json', 'INT', 'main'),
+            ('EXACT', 'kubernetes/addon-charts.lock.json', 'PR-A', 'integration'),
+            ('EXACT', 'kubernetes/addons/contracts.json', 'PR-C', 'integration'),
+            ('EXACT', 'infra/catalog/account-limits.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/alarm-catalog.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/app-connections.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/cluster-access.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/cluster-profiles.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/data-contracts.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/encryption.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/event-routes.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/excluded-services.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/log-queries.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/managed-agents.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/network-flows.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/operations-policy.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/patch-sources.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/reuse.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/runbooks.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/signal-owners.json', 'INT', 'main'),
+            ('EXACT', 'infra/catalog/threat-names.json', 'INT', 'main'),
+            ('EXACT', 'kubernetes/addon-images.lock.json', 'PR-A', 'integration'),
+            ('EXACT', 'kubernetes/image-generations.json', 'PR-A', 'integration'),
+        )
+        self.assertEqual(len(rows4), len(rules) - 498)
+        for i, (match, path, writer, branch) in enumerate(rows4, 498):
+            row = dict(allow_delete=False, branch=branch, fu=None, match=match,
+                       owner=writer, path=path, status='CANDIDATE', write_mode='EXCLUSIVE')
+            self.assertEqual(rules[i], row)
+            self.assertIs(rules[i]['allow_delete'], False)
+            probe = path if match == 'EXACT' else path + '/__writer_probe__'
+            self.assertEqual(owner_for(probe, rules), row)
+            with self.assertRaisesRegex(ValueError, 'ambiguous_writer'):
+                owner_for(probe, rules + [dict(row)])
+            if not any(path.startswith(other + '/') for _, other, _, _ in rows4):
+                with self.assertRaisesRegex(ValueError, 'no_writer'):
+                    owner_for(path + '.unlisted/__writer_probe__', rules)
+        rows3 = (
+            ('infra/modules/backup_protection/main.tf', 'PR-O'),
+            ('infra/modules/backup_protection/outputs.tf', 'PR-O'),
+            ('infra/modules/backup_protection/tests/backup_protection_mock.tftest.hcl', 'PR-O'),
+            ('infra/modules/backup_protection/variables.tf', 'PR-O'),
+            ('infra/modules/backup_protection/versions.tf', 'PR-O'),
+            ('infra/modules/cost_guardrails/main.tf', 'PR-O'),
+            ('infra/modules/cost_guardrails/outputs.tf', 'PR-O'),
+            ('infra/modules/cost_guardrails/tests/cost_guardrails_mock.tftest.hcl', 'PR-O'),
+            ('infra/modules/cost_guardrails/variables.tf', 'PR-O'),
+            ('infra/modules/cost_guardrails/versions.tf', 'PR-O'),
+            ('infra/modules/dynamodb_gateway_endpoint/main.tf', 'PR-C'),
+            ('infra/modules/dynamodb_gateway_endpoint/outputs.tf', 'PR-C'),
+            ('infra/modules/dynamodb_gateway_endpoint/tests/dynamodb_gateway_endpoint_mock.tftest.hcl', 'PR-C'),
+            ('infra/modules/dynamodb_gateway_endpoint/variables.tf', 'PR-C'),
+            ('infra/modules/dynamodb_gateway_endpoint/versions.tf', 'PR-C'),
+            ('infra/modules/network_firewall_policy/main.tf', 'PR-S'),
+            ('infra/modules/network_firewall_policy/outputs.tf', 'PR-S'),
+            ('infra/modules/network_firewall_policy/tests/network_firewall_policy_mock.tftest.hcl', 'PR-S'),
+            ('infra/modules/network_firewall_policy/variables.tf', 'PR-S'),
+            ('infra/modules/network_firewall_policy/versions.tf', 'PR-S'),
+            ('infra/modules/network_firewall_rule_group/main.tf', 'PR-S'),
+            ('infra/modules/network_firewall_rule_group/outputs.tf', 'PR-S'),
+            ('infra/modules/network_firewall_rule_group/tests/network_firewall_rule_group_mock.tftest.hcl', 'PR-S'),
+            ('infra/modules/network_firewall_rule_group/variables.tf', 'PR-S'),
+            ('infra/modules/network_firewall_rule_group/versions.tf', 'PR-S'),
+            ('infra/modules/security_lake_subscriber/main.tf', 'PR-S'),
+            ('infra/modules/security_lake_subscriber/outputs.tf', 'PR-S'),
+            ('infra/modules/security_lake_subscriber/variables.tf', 'PR-S'),
+            ('infra/modules/security_lake_subscriber/versions.tf', 'PR-S'),
+            ('infra/modules/vpc_database_tier/main.tf', 'PR-C'),
+            ('infra/modules/vpc_database_tier/outputs.tf', 'PR-C'),
+            ('infra/modules/vpc_database_tier/tests/vpc_database_tier_mock.tftest.hcl', 'PR-C'),
+            ('infra/modules/vpc_database_tier/variables.tf', 'PR-C'),
+            ('infra/modules/vpc_database_tier/versions.tf', 'PR-C'),
+        )
+        for i, (name, writer) in enumerate(rows3, 464):
+            row = dict(allow_delete=False, branch='integration', fu=None, match='EXACT',
+                       owner=writer, path=name, status='CANDIDATE', write_mode='EXCLUSIVE')
+            self.assertEqual(rules[i], row)
+            self.assertIs(rules[i]['allow_delete'], False)
+            self.assertEqual(owner_for(name, rules), row)
+            with self.assertRaisesRegex(ValueError, 'no_writer'):
+                owner_for(name, rules[:464])
+            with self.assertRaisesRegex(ValueError, 'no_writer'):
+                owner_for(name + '.unlisted', earlier)
+            with self.assertRaisesRegex(ValueError, 'ambiguous_writer'):
+                owner_for(name, rules + [dict(row)])
+        historic = dict(catalog, rules=rules[:457])
+        self.assertEqual(digest(historic), 'ca27da3632357f8bb96eed28f57b0511f28a14f8ad874cca72362a938643c2c0')
+        paths2 = ('infra/modules/technology_selection/main.tf', 'infra/modules/technology_selection/outputs.tf', 'infra/modules/technology_selection/tests/technology_selection.tftest.hcl', 'infra/modules/technology_selection/variables.tf', 'infra/modules/technology_selection/versions.tf', 'infra/modules/technology_selection_binding/main.tf', 'infra/modules/technology_selection_binding/versions.tf')
+        for n, name in enumerate(paths2, 457):
+            row = dict(allow_delete=False, branch='integration', fu=None, match='EXACT',
+                       owner='PR-C', path=name, status='CANDIDATE', write_mode='EXCLUSIVE')
+            self.assertEqual(rules[n], row)
+            self.assertIs(rules[n]['allow_delete'], False)
+            self.assertEqual(owner_for(name, rules), row)
+            with self.assertRaisesRegex(ValueError, 'no_writer'):
+                owner_for(name, rules[:457])
+            with self.assertRaisesRegex(ValueError, 'no_writer'):
+                owner_for(name + '.unlisted', earlier)
+            with self.assertRaisesRegex(ValueError, 'ambiguous_writer'):
+                owner_for(name, rules + [dict(row)])
         original = dict(catalog, rules=rules[:431])
         self.assertEqual(digest(original),
                          'bf4f61a1072b117e97197b37e9e6780d216c316c73c4c64a24db82d47f2d75e2')

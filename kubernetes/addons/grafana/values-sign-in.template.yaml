@@ -1,0 +1,40 @@
+# Layer after values.yaml: people sign in with the operator user pool (module dashboard_sign_in), never with the user pool
+# of the application. The client is public and uses PKCE, so there is no client secret that somebody has to store.
+# A person without one of the three groups is refused (role_attribute_strict). The local administrator stays for the case
+# that the user pool is not reachable; its files come from the secret store.
+# The groups come from the ID token, so its signature is checked with the keys of the same pool (Grafana 12.4 and later).
+grafana.ini:
+  server:
+    root_url: 'https://${grafana_host}/'
+    enforce_domain: true
+  security:
+    cookie_secure: true
+    cookie_samesite: lax
+    disable_gravatar: true
+  auth:
+    disable_login_form: true
+    disable_signout_menu: false
+    login_maximum_inactive_lifetime_duration: 8h
+    login_maximum_lifetime_duration: 24h
+  auth.basic:
+    enabled: false
+  auth.generic_oauth:
+    enabled: true
+    name: Operators
+    client_id: '${grafana_client_id}'
+    client_secret: ''
+    use_pkce: true
+    use_refresh_token: true
+    validate_id_token: true
+    jwk_set_url: '${operator_pool_keys_url}'
+    scopes: openid email
+    auth_url: 'https://${operator_pool_domain}/oauth2/authorize'
+    token_url: 'https://${operator_pool_domain}/oauth2/token'
+    api_url: 'https://${operator_pool_domain}/oauth2/userInfo'
+    allow_sign_up: true
+    allow_assign_grafana_admin: false
+    role_attribute_strict: true
+    role_attribute_path: >-
+      contains("cognito:groups"[*], 'grafana-admins') && 'Admin' ||
+      contains("cognito:groups"[*], 'grafana-editors') && 'Editor' ||
+      contains("cognito:groups"[*], 'grafana-viewers') && 'Viewer'

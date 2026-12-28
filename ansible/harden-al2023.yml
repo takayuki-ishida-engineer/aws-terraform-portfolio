@@ -1,0 +1,168 @@
+---
+# Pre-implementation pass 7 (local Source candidate, never run). Baseline hardening for
+# Amazon Linux 2023 images built by packer/*.pkr.hcl. Offline: no network repository is
+# enabled; packages come only from the approved, signed local RPM set
+# (prepare-ec2-service.yml). FU A5 stays BLOCKED (packer/m2a-ami-contract.json).
+#
+# Access model: no SSH. Operators use Session Manager (SSM agent, preinstalled on
+# AL2023). sshd is stopped and masked, and the image has no authorized keys.
+# Patching: images are immutable; a new AMI is built from the patched source AMI and
+# the hosts are replaced. SSM Patch Manager (O5) reports compliance between rebuilds.
+- name: Harden the Amazon Linux 2023 image
+  hosts: all
+  become: true
+  gather_facts: true
+  vars:
+    hardening_sysctl:
+      net.ipv4.ip_forward: 0
+      net.ipv4.conf.all.send_redirects: 0
+      net.ipv4.conf.default.send_redirects: 0
+      net.ipv4.conf.all.accept_redirects: 0
+      net.ipv4.conf.default.accept_redirects: 0
+      net.ipv4.conf.all.secure_redirects: 0
+      net.ipv4.conf.all.accept_source_route: 0
+      net.ipv4.conf.all.rp_filter: 1
+      net.ipv4.conf.all.log_martians: 1
+      net.ipv4.icmp_echo_ignore_broadcasts: 1
+      net.ipv4.tcp_syncookies: 1
+      net.ipv6.conf.all.accept_ra: 0
+      net.ipv6.conf.all.accept_redirects: 0
+      kernel.randomize_va_space: 2
+      kernel.kptr_restrict: 2
+      kernel.dmesg_restrict: 1
+      kernel.yama.ptrace_scope: 1
+      fs.suid_dumpable: 0
+      fs.protected_hardlinks: 1
+      fs.protected_symlinks: 1
+  tasks:
+    - name: Require Amazon Linux 2023
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Amazon'
+          - ansible_facts.distribution_major_version == '2023'
+
+    - name: Kernel and network parameters
+      ansible.posix.sysctl:
+        name: "{{ item.key }}"
+        value: "{{ item.value }}"
+        sysctl_file: /etc/sysctl.d/90-portfolio-hardening.conf
+        state: present
+        reload: true
+      loop: "{{ hardening_sysctl | dict2items }}"
+
+    - name: No core dumps
+      ansible.builtin.copy:
+        dest: /etc/security/limits.d/90-portfolio-nocore.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: "* hard core 0\n"
+
+    # Not stopped here: Packer's session_manager interface tunnels its own SSH session
+    # through SSM to this sshd. Masked, it never starts again from the captured image.
+    - name: Session Manager only - disable and mask sshd for the next boot
+      ansible.builtin.systemd:
+        name: sshd
+        enabled: false
+        masked: true
+
+    - name: No authorized keys in the image
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /root/.ssh/authorized_keys
+        - /home/ec2-user/.ssh/authorized_keys
+
+    - name: SSM agent enabled (Session Manager, Patch Manager inventory)
+      ansible.builtin.systemd:
+        name: amazon-ssm-agent
+        enabled: true
+
+    - name: Time from the Amazon Time Sync Service (link-local, no internet NTP)
+      ansible.builtin.copy:
+        dest: /etc/chrony.d/90-portfolio.sources
+        owner: root
+        group: root
+        mode: "0644"
+        content: "server 169.254.169.123 prefer iburst minpoll 4 maxpoll 4\n"
+
+    - name: chronyd enabled
+      ansible.builtin.systemd:
+        name: chronyd
+        enabled: true
+
+    - name: Audit rules (identity, privilege, time and module changes)
+      ansible.builtin.copy:
+        dest: /etc/audit/rules.d/90-portfolio.rules
+        owner: root
+        group: root
+        mode: "0640"
+        content: |
+          -w /etc/passwd -p wa -k identity
+          -w /etc/group -p wa -k identity
+          -w /etc/shadow -p wa -k identity
+          -w /etc/sudoers -p wa -k privilege
+          -w /etc/sudoers.d/ -p wa -k privilege
+          -a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time-change
+          -a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+          -a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k root-exec
+          -e 2
+
+    - name: auditd enabled
+      ansible.builtin.systemd:
+        name: auditd
+        enabled: true
+
+    - name: Journald persistent and bounded
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/90-portfolio.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Journal]
+          Storage=persistent
+          SystemMaxUse=512M
+          ForwardToSyslog=no
+
+    - name: Restrictive default umask for login shells
+      ansible.builtin.copy:
+        dest: /etc/profile.d/90-portfolio-umask.sh
+        owner: root
+        group: root
+        mode: "0644"
+        content: "umask 027\n"
+
+    - name: Sensitive file permissions
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        mode: "{{ item.mode }}"
+        owner: root
+        group: root
+      loop:
+        - { path: /etc/shadow, mode: "0000" }
+        - { path: /etc/gshadow, mode: "0000" }
+        - { path: /etc/crontab, mode: "0600" }
+
+    - name: Unused filesystems and protocols disabled
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/90-portfolio-blacklist.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          install cramfs /bin/false
+          install squashfs /bin/false
+          install udf /bin/false
+          install dccp /bin/false
+          install sctp /bin/false
+          install rds /bin/false
+          install tipc /bin/false
+
+    - name: Clear machine identity and cloud-init state before capture
+      ansible.builtin.shell: |
+        set -eu
+        truncate -s 0 /etc/machine-id
+        cloud-init clean --logs
+      changed_when: true

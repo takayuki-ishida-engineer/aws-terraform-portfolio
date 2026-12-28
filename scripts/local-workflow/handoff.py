@@ -26,7 +26,8 @@ TARGETS = ("platform", "developer-access")
 
 
 def terraform_output(terraform, root, name, env):
-    process = subprocess.run([terraform, "-chdir=" + str(root), "output", "-json", name], env=env,
+    process = subprocess.run([terraform, "-chdir=" + str(root), "output", "-json", name],
+                             env=dict(env, AWS_IGNORE_CONFIGURED_ENDPOINT_URLS="true"),
                              capture_output=True, text=True, check=False)
     if process.returncode != 0:
         raise preflight.PreflightError("terraform_output_failed:" + name + " (apply the root first)")
@@ -117,26 +118,38 @@ def assignment_span(text, key):
     return start, tokens[value - 1][3]
 
 
-def write_assignment(path, key, value):
-    """Replace or append `key = <value>` in a tfvars file; JSON is a valid HCL expression."""
-    rendered = key + " = " + json.dumps(value, indent=2, sort_keys=True)
-    if path.is_symlink() or (path.exists() and not path.is_file()):
-        raise preflight.PreflightError("unsafe_assignment_path")
-    raw = path.read_bytes() if path.is_file() else None
-    text = raw.decode("utf-8") if raw is not None else ""
+def write_assignment(path, key, value, *, preview=None):
+    """Use the same assignment parser/renderer for both handoffs. Preview has no file I/O."""
+    if preview is None:
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise preflight.PreflightError("unsafe_assignment_path")
+        raw = path.read_bytes() if path.is_file() else None
+    else:
+        raw = preview
+    text = (raw or b"").decode("utf-8")
     newline = "\r\n" if "\r\n" in text else "\n"
-    rendered = rendered.replace("\n", newline)
+    rendered = (key + " = " + json.dumps(value, indent=2, sort_keys=True)).replace("\n", newline)
     span = assignment_span(text, key)
     if span:
         text = text[:span[0]] + rendered + text[span[1]:]
+    elif preview is not None:
+        text += (("" if text.endswith("\n") or not text else newline) + rendered + newline)
     else:
         text = text.rstrip("\r\n") + (2 * newline if text.strip() else "") + rendered + newline
-    # Atomic replacement of the existing legacy tfvars; never add a competing auto.tfvars file.
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+    new = text.encode("utf-8")
+    if preview is not None:
+        return new
+    _replace_assignment_bytes(path, raw, new)
+
+
+def _replace_assignment_bytes(path, raw, after, *, mode=None, last_check=None):
+    with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent,
                                      prefix=".handoff-", suffix=".tfvars", delete=False) as stream:
         pending = Path(stream.name)
         try:
-            stream.write(text)
+            if mode is not None:
+                os.fchmod(stream.fileno(),mode)
+            stream.write(after)
             stream.flush()
             os.fsync(stream.fileno())
         except BaseException:
@@ -145,7 +158,15 @@ def write_assignment(path, key, value):
     try:
         if path.is_symlink() or (path.read_bytes() if path.is_file() else None) != raw:
             raise preflight.PreflightError("assignment_changed_before_replace")
-        os.replace(pending, path)
+        if last_check is not None:
+            last_check()
+        os.replace(pending,path)
+        if last_check is not None:
+            fd = os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
     finally:
         pending.unlink(missing_ok=True)
 

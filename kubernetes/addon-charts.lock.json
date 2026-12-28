@@ -1,0 +1,283 @@
+{
+  "schema": "addon-charts-v1",
+  "status": "BLOCKED_ARCHIVES_NOT_SUPPLIED",
+  "about": "Charts of the add-ons, apart from the four runtime charts of kubernetes/dependencies.lock.json, which stay unchanged. A chart can be installed only when its archive stands in kubernetes/vendor, has the SHA-256 below and names the same version, application version and definitions. archive = null: no archive is in the repository, so the chart is refused. archive_sha256 = null: only the source was read, and the digest is an external input.",
+  "charts": {
+    "aws-privateca-issuer": {
+      "version": "v1.14.0",
+      "app_version": "v1.14.0",
+      "source": "https://cert-manager.github.io/aws-privateca-issuer/aws-privateca-issuer-v1.14.0.tgz",
+      "archive_sha256": "209f4db48c245f6c0262700bbf64e4de9221e0a82c4a829ba51484435e841a0e",
+      "values": "kubernetes/addons/privateca-issuer/values.yaml",
+      "images": [
+        "privateca-issuer"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "cert-manager": {
+      "version": "v1.21.3",
+      "app_version": "v1.21.3",
+      "source": "https://charts.jetstack.io/charts/cert-manager-v1.21.3.tgz",
+      "archive_sha256": "9ec67938b2981d8b333af61b3fcf53e26b4f6f5deb7ccda3de4ea116bb373a17",
+      "values": "kubernetes/addons/cert-manager/values.yaml",
+      "images": [
+        "cert-manager-acmesolver",
+        "cert-manager-cainjector",
+        "cert-manager-controller",
+        "cert-manager-webhook"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "cert-manager-approver-policy": {
+      "version": "v0.29.0",
+      "app_version": "v0.29.0",
+      "source": "https://charts.jetstack.io/charts/cert-manager-approver-policy-v0.29.0.tgz",
+      "archive_sha256": "26ed4380e709a6e0ef87bd9a5e4633806f66bc39896977143be17e2e4aa9d766",
+      "values": "kubernetes/addons/approver-policy/values.yaml",
+      "images": [
+        "approver-policy"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "datadog-operator": {
+      "version": "2.33.0",
+      "app_version": "1.32.0",
+      "source": "https://github.com/DataDog/helm-charts/releases/download/datadog-operator-2.33.0/datadog-operator-2.33.0.tgz",
+      "archive_sha256": "e3e03573657cb97c880f650443f9ac9a0bc3bc8d17ee828076edd9eec808f841",
+      "values": "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml",
+      "images": [
+        "datadog-operator"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "dynatrace-operator": {
+      "version": "1.11.1",
+      "app_version": "1.11.1",
+      "source": "oci://public.ecr.aws/dynatrace/dynatrace-operator",
+      "manifest_digest": "sha256:b524fa6d747f76c46866a8bd17fc82e18c62aac0a72189897871a2f084a5f1a4",
+      "archive_sha256": "9a47232f2bb40f6fcdf2d2489568928dd8cea93202660768031eb7dc5be955c3",
+      "values": "kubernetes/gitops/alternatives/apm/dynatrace-operator-values.template.yaml",
+      "images": [
+        "dynatrace-operator"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "eck-operator": {
+      "version": "3.6.0",
+      "app_version": null,
+      "source": "oci://docker.elastic.co/eck-charts/eck-operator",
+      "manifest_digest": "sha256:915db5855afc861080997065361df182969ebb9fd0478fa67e3875e3457b32ce",
+      "archive_sha256": "2497cb4a1bea637b86a50f3e2b5812766f4b84191ba04b5c2641397f7335ce04",
+      "values": "kubernetes/gitops/alternatives/eck/operator-values.template.yaml",
+      "images": [
+        "eck-operator"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "flux2": {
+      "version": "2.20.0",
+      "app_version": "2.10.0",
+      "source": "https://github.com/fluxcd-community/helm-charts/releases/download/flux2-2.20.0/flux2-2.20.0.tgz",
+      "archive_sha256": "61965e50b3fb5b95d6a040dca7ea8833769ce8a0d218a9aed87c432fc76d14bc",
+      "values": "kubernetes/gitops/flux/values.template.yaml",
+      "images": [
+        "flux-cli",
+        "flux-helm-controller",
+        "flux-kustomize-controller",
+        "flux-notification-controller",
+        "flux-source-controller"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "grafana": {
+      "version": "14.6.1",
+      "app_version": "13.3.2",
+      "source": "https://github.com/grafana-community/helm-charts/tree/grafana-14.6.1/charts/grafana",
+      "archive_sha256": null,
+      "values": "kubernetes/addons/grafana/values.yaml",
+      "images": [],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "istio-cni": {
+      "version": "1.32.0",
+      "app_version": null,
+      "source": "https://github.com/istio/istio/tree/19cc19624069db78ce5c6940b7be94c540eecfb0/manifests/charts/istio-cni",
+      "archive_sha256": null,
+      "values": "kubernetes/addons/istio-cni/values.yaml",
+      "images": [
+        "install-cni"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "karpenter": {
+      "version": "1.15.4",
+      "app_version": "1.15.4",
+      "source": "oci://public.ecr.aws/karpenter/karpenter",
+      "manifest_digest": "sha256:4140326351e02d8e074d85ec4be90e1ff86d01c22f878b0231b4e69aabc840e2",
+      "archive_sha256": "0daed22a41390e042752498b2d5cdafc67a7f32a85e6872cecd42f330051e862",
+      "values": "kubernetes/gitops/karpenter/values-controller.template.yaml",
+      "images": [
+        "karpenter-controller"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "kube-prometheus-stack": {
+      "version": "96.2.1",
+      "app_version": "v0.95.2",
+      "source": "https://github.com/prometheus-community/helm-charts/tree/kube-prometheus-stack-96.2.1/charts/kube-prometheus-stack",
+      "archive_sha256": null,
+      "values": "kubernetes/addons/prometheus/values.yaml",
+      "images": [],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "nri-bundle": {
+      "version": "9.0.3",
+      "app_version": null,
+      "source": "https://github.com/newrelic/helm-charts/releases/download/nri-bundle-9.0.3/nri-bundle-9.0.3.tgz",
+      "archive_sha256": "fbffe4663d0489a6dbb2966e8354991c91f2c0633d858da40cdf62738a389e4d",
+      "values": "kubernetes/gitops/alternatives/apm/newrelic-values.template.yaml",
+      "images": [
+        "kube-state-metrics",
+        "newrelic-infrastructure-bundle",
+        "newrelic-k8s-events-forwarder",
+        "newrelic-k8s-metadata-injection",
+        "newrelic-nri-kube-events",
+        "newrelic-nri-kubernetes"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "policy-controller": {
+      "version": "0.10.8",
+      "app_version": "0.13.1",
+      "source": "https://github.com/sigstore/helm-charts/releases/download/policy-controller-0.10.8/policy-controller-0.10.8.tgz",
+      "archive_sha256": "71ecc9f1168dd7ad04b2f7456c2d492b5ca3e09a31883bb71f6369213ceeb814",
+      "values": "kubernetes/addons/policy-controller/values.yaml",
+      "images": [
+        "policy-controller"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "secrets-store-csi-driver": {
+      "version": "1.6.2",
+      "app_version": "1.6.2",
+      "source": "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-1.6.2.tgz",
+      "archive_sha256": "edd883f72bc915ca37c0cf0ca303de47ec15a13b281dd80282a2be271d322738",
+      "values": "kubernetes/addons/secrets-store-csi/values.template.yaml",
+      "images": [
+        "csi-node-driver-registrar",
+        "livenessprobe",
+        "secrets-store-csi-driver",
+        "secrets-store-csi-driver-crds"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "secrets-store-csi-driver-provider-aws": {
+      "version": "3.2.0",
+      "app_version": null,
+      "source": "https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/download/3.2.0/secrets-store-csi-driver-provider-aws-3.2.0.tgz",
+      "archive_sha256": "58a8fa3bf7c50bd5b073aebb2389aa390b050c7e86664753fe2058acbfc677aa",
+      "values": "kubernetes/addons/secrets-store-csi/values.template.yaml",
+      "images": [
+        "secrets-store-csi-provider-aws"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "splunk-otel-collector": {
+      "version": "0.166.0",
+      "app_version": "0.166.0",
+      "source": "https://github.com/signalfx/splunk-otel-collector-chart/releases/download/splunk-otel-collector-0.166.0/splunk-otel-collector-0.166.0.tgz",
+      "archive_sha256": "8f1894f21e96302976b52baff9f558cda24330611112efdea2dd6aa9d4d790d8",
+      "values": "kubernetes/gitops/alternatives/apm/splunk-otel-values.template.yaml",
+      "images": [
+        "splunk-ebpf-instrument",
+        "splunk-kube-webhook-certgen",
+        "splunk-otel-collector",
+        "splunk-ubi"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "strimzi-kafka-operator": {
+      "version": "1.3.1",
+      "app_version": "1.3.1",
+      "source": "oci://quay.io/strimzi-helm/strimzi-kafka-operator",
+      "manifest_digest": "sha256:f50e7cc433b2ba5e271798ff41f239b2dbbf1257d610580ff2fa1acd71a6fd80",
+      "archive_sha256": "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe",
+      "values": "kubernetes/gitops/alternatives/strimzi/operator-values.template.yaml",
+      "images": [
+        "strimzi-operator"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "sumologic": {
+      "version": "6.5.0",
+      "app_version": "6.5.0",
+      "source": "https://sumologic.github.io/sumologic-kubernetes-collection/sumologic-6.5.0.tgz",
+      "archive_sha256": "0bc2c8a93c8546742449fea681cb0586da770797ef69e51d4717dc392acc08b9",
+      "values": "kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml",
+      "images": [
+        "sumologic-busybox",
+        "sumologic-kube-state-metrics",
+        "sumologic-kubernetes-setup",
+        "sumologic-node-exporter",
+        "sumologic-opentelemetry-operator",
+        "sumologic-otel-collector"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "swo-k8s-collector": {
+      "version": "5.3.1",
+      "app_version": "0.161.5",
+      "source": "https://github.com/solarwinds/swi-k8s-opentelemetry-collector/releases/download/swo-k8s-collector-5.3.1/swo-k8s-collector-5.3.1.tgz",
+      "archive_sha256": "e7a5a2756d3322170f9f712dc417a36f019a0285d871c2a44d8326936407c8f0",
+      "values": "kubernetes/gitops/alternatives/apm/swo-k8s-collector-values.template.yaml",
+      "images": [
+        "kube-state-metrics-2-19-0",
+        "solarwinds-otel-collector"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "vault": {
+      "version": "0.35.0",
+      "app_version": "2.2.2",
+      "source": "https://helm.releases.hashicorp.com/vault-0.35.0.tgz",
+      "archive_sha256": "af113ee85a97e425dabd2c6a92f04cd46716a370c0dc4e66034d456647ada1de",
+      "values": "kubernetes/gitops/vault/chart.candidate.json",
+      "images": [
+        "vault"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    },
+    "vault-secrets-operator": {
+      "version": "2.0.0",
+      "app_version": "2.0.0",
+      "source": "https://helm.releases.hashicorp.com/vault-secrets-operator-2.0.0.tgz",
+      "archive_sha256": "727352e3f1356212d235528979d8deebb1614ebbc5730c62bccb1094feef8bf1",
+      "values": "kubernetes/gitops/vault/values-vso.template.yaml",
+      "images": [
+        "vault-secrets-operator"
+      ],
+      "archive": null,
+      "crds_sha256": null
+    }
+  }
+}

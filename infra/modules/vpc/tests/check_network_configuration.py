@@ -319,6 +319,51 @@ def verify_plan(plan, inputs, scope):
                 "subnet_az_id_provider_value")
         return values
 
+    # Legacy 16 and the extension cases deliberately omit PROD-only options.
+    # Do not equate a successful module plan or a mock endpoint with a live receipt.
+    if scope == "child":
+        require(inputs.get("inspection") is None and inputs.get("warehouse_s3_route_table_id") is None,
+                "legacy_fixture_intent_changed")
+        require(all(x.get("structured_policy") is None for x in inputs.get("gateway_endpoints", {}).values())
+                and not (interface or {}).get("policy_bindings") and (interface or {}).get("ingress_mode","legacy")=="legacy",
+                "legacy_endpoint_fixture_changed")
+        expected_outputs["inspection_active_azs"] = []
+        expected_outputs["firewall_subnet_ids_by_az"] = {}
+        expected_outputs["inspection_routing_candidate"] = {
+            "vpc_id":vpc, "protected_private_azs":[], "endpoint_bound_azs":[], "pending_azs":[],
+            "endpoint_ids_by_az":{}, "firewall_subnet_ids_by_az":{}, "protected_private_subnets":{},
+            "direct_nat_azs":sorted(nat.get("nat_az_by_private_az", {})), "status":"NOT_SELECTED",
+            "activation_permitted":False}
+        identity = {"interface_version":1, "vpc_id":vpc, "firewall":{}, "activation_permitted":False}
+        for tier in ("private","public"):
+            identity[tier] = {}
+            for name, subnet in inputs.get(tier+"_subnets",{}).items():
+                addr=address("aws_subnet",tier,name)
+                identity[tier][name]={"tier":tier,"subnet_id":ids[addr],"vpc_id":vpc,
+                    "cidr_block":subnet["cidr_block"],"availability_zone":subnet["availability_zone"],
+                    "availability_zone_id":read(addr,"availability_zone_id"),
+                    "route_table_id":read(address("aws_route_table_association",tier,name),"route_table_id")}
+        expected_outputs["subnet_identity_candidate"]=identity
+        conn={"interface_version":1,"vpc_id":vpc,"gateway":{},"interface":{},"activation_permitted":False}
+        for service, endpoint in inputs.get("gateway_endpoints",{}).items():
+            addr=address("aws_vpc_endpoint","gateway",service)
+            byaz={az:selected[az] for az in endpoint["private_route_table_azs"]}
+            conn["gateway"][service]={"endpoint_id":ids[addr],"service_name":read(addr,"service_name"),
+                "endpoint_type":"Gateway","state":read(addr,"state"),"prefix_list_id":read(addr,"prefix_list_id"),
+                "configured_private_route_table_ids_by_az":byaz,"configured_warehouse_route_table_id":None,
+                "configured_route_table_ids":sorted(byaz.values()),"observed_route_table_ids":sorted(read(addr,"route_table_ids")),
+                "policy_mode":"legacy","configured_policy_sha256":hashlib.sha256(endpoint["policy_json"].encode("utf-8")).hexdigest(),
+                "ecr_layer_download_requested":False,"binding_ids":[]}
+        for service in (interface or {}).get("services",[]):
+            addr=address("aws_vpc_endpoint","interface",service)
+            conn["interface"][service]={"endpoint_id":ids[addr],"service_name":read(addr,"service_name"),
+                "endpoint_type":"Interface","state":read(addr,"state"),"private_dns_enabled":True,
+                "subnet_ids":sorted(read(addr,"subnet_ids")),"security_group_ids":sorted(read(addr,"security_group_ids")),
+                "policy_mode":"service_default","configured_policy_sha256":None,"binding_ids":[],"ingress_mode":"legacy",
+                "configured_source_private_subnet_keys":[],"configured_source_cidrs":[inputs["vpc_cidr"]],
+                "network_interface_ids":sorted(read(addr,"network_interface_ids")),
+                "subnet_az_ids":{k:read(address("aws_subnet","private",k),"availability_zone_id") for k in interface["subnet_keys"]}}
+        expected_outputs["endpoint_connection_candidate"]=conn
     if scope == "root":
         expected_outputs["scope"] = dict(inputs["expected_scope"], environment="dev")
         v1 = expected_outputs
@@ -374,9 +419,17 @@ def source_contract(sources=None):
     require('depends_on=[aws_route.private_nat,aws_vpc_endpoint.gateway]' in main, "association_cutover_readiness")
     require('resource"aws_route_table""private_by_az"{' in routing and not re.search(r'\broute\s*(?:=|\{)', sources[child+"routing.tf"]), "no_inline_az_route_owner")
     require('route=[]' in main and 'gateway_id=aws_internet_gateway.this[0].id' in main, "legacy_route_ownership")
-    require('route_table_ids=[forazinsort(tolist(each.value.private_route_table_azs)):aws_route_table.private_by_az[az].idifcontains(local.private_azs,az)]' in endpoint, "endpoint_association_owner")
+    require('route_table_ids=toset(concat([forazinsort(tolist(each.value.private_route_table_azs)):aws_route_table.private_by_az[az].idifcontains(local.private_azs,az)],var.warehouse_s3_route_table_id==null?[]:[var.warehouse_s3_route_table_id]))' in endpoint, "endpoint_association_owner")
     interface_block = re.search(r'resource"aws_vpc_endpoint""interface"\{.*?\n\}', re.sub(r"(?m)#.*$", "", sources[child+"endpoints.tf"]).replace(" ", ""), re.S)
-    require(interface_block and 'policy' not in interface_block.group(0), "interface_endpoint_default_policy")
+    require(interface_block and 'policy=contains(keys(local.interface_policy_json),each.key)?local.interface_policy_json[each.key]:null' in interface_block.group(0)
+            and 'interface_policy_bindings=var.interface_endpoints==null?{}:var.interface_endpoints.policy_bindings' in endpoint,
+            "reviewed_interface_policy_or_service_default")
+    require('count=length(local.interface_services)>0&&try(var.interface_endpoints.ingress_mode=="legacy",false)?1:0' in endpoint
+            and 'resource"aws_vpc_security_group_ingress_rule""endpoints_https_scoped"{for_each=local.interface_source_cidrs' in endpoint
+            and 'cidr_ipv4=each.value' in endpoint and 'var.private_subnets[key].cidr_block' in endpoint,"reviewed_ingress_ownership")
+    require('dynamic"route"{for_each=local.' in main and 'vpc_endpoint_id=route.value.endpoint' in main
+            and '!contains(local.inspection_protected_azs,az)' in routing,
+            "inspection_and_inline_public_ownership")
     for expression in ('resource"aws_vpc_endpoint""interface"{for_each=local.interface_services',
                        'subnet_ids=[forkeyinsort(tolist(var.interface_endpoints.subnet_keys)):aws_subnet.private[key].id]',
                        'security_group_ids=[aws_security_group.endpoints[0].id]', 'private_dns_enabled=true',

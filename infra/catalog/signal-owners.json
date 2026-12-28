@@ -1,0 +1,73 @@
+{
+  "schema": "signal-owners-v1",
+  "status": "REVIEWED_SOURCE_DESIGN_NOT_OBSERVED",
+  "about": "One source, one collector, one store and one owner of the alarm for every signal and profile (design: telemetry routing matrix, X13). kubernetes/tools/signal_owners.py checks the Source and a rendered inventory against it. settings are exact values that a file of the profile must hold.",
+  "profiles": ["aws_native", "datadog"],
+  "application_scope": "For the selected sample-api only, replace the baseline trace route. Never compose it with the profile trace exporter. Baseline collectors cannot inject.",
+  "application_routes": {
+    "cloudwatch_application_signals": {"profile": "aws_native", "owner": "aws_application_signals", "routes": ["aws_application_signals"]},
+    "datadog": {"profile": "datadog", "owner": "adot", "routes": ["datadog_otlp_http"]},
+    "dynatrace": {"profile": "aws_native", "owner": "dynatrace_oneagent", "routes": ["dynatrace_oneagent"]},
+    "new_relic": {"profile": "aws_native", "owner": "adot", "routes": ["newrelic_otlp_http"]},
+    "splunk_observability_cloud": {"profile": "aws_native", "owner": "adot", "routes": ["splunk_agent_otlp_http"]},
+    "splunk_appdynamics": {"profile": "aws_native", "owner": "adot", "routes": ["otig_gateway", "otis_direct"]}
+  },
+  "signals": {
+    "aws-service-metrics": {"aws_native": {"source": "AWS services", "collector": "cloudwatch", "store": "CloudWatch", "alarm": "operations_alarms"}, "datadog": "aws_native"},
+    "container-metrics": {"aws_native": {"source": "kubelet", "collector": "cloudwatch-agent", "store": "CloudWatch", "alarm": "operations_alarms"}, "datadog": "aws_native"},
+    "kubernetes-state": {"aws_native": {"source": "Kubernetes API", "collector": "kube-state-metrics of kube-prometheus-stack", "store": "Prometheus", "alarm": "PrometheusRule"}, "datadog": "aws_native"},
+    "application-metrics": {"aws_native": {"source": "ServiceMonitor", "collector": "prometheus", "store": "Prometheus, optional AMP", "alarm": "PrometheusRule"}, "datadog": "aws_native"},
+    "container-logs": {"aws_native": {"source": "container output", "collector": "fluent-bit of the CloudWatch add-on", "store": "CloudWatch Logs, raw archive in S3", "alarm": "operations_alarms"}, "datadog": "aws_native"},
+    "kubernetes-events": {"aws_native": {"source": "Kubernetes API", "collector": "k8s-events collector", "store": "CloudWatch Logs", "alarm": "operations_alarms"}, "datadog": "aws_native"},
+    "traces": {
+      "aws_native": {"source": "OpenTelemetry SDK", "collector": "adot", "store": "X-Ray", "alarm": null},
+      "datadog": {"source": "OpenTelemetry SDK", "collector": "adot", "store": "Datadog (OTLP)", "alarm": "DatadogMonitor"}
+    },
+    "service-objectives": {
+      "aws_native": null,
+      "datadog": {"source": "metrics of the traces", "collector": "Datadog", "store": "Datadog", "alarm": "DatadogMonitor and DatadogSLO of the Datadog Operator"}
+    },
+    "security-findings": {"aws_native": {"source": "GuardDuty, Security Hub, Inspector, Macie", "collector": "EventBridge", "store": "response table", "alarm": "threat response"}, "datadog": "aws_native"},
+    "outside-checks": {"aws_native": {"source": "CloudWatch Synthetics", "collector": "service_canaries", "store": "CloudWatch", "alarm": "service_canaries"}, "datadog": "aws_native"},
+    "datadog-container-logs": {"aws_native": null, "datadog": "NOT_SELECTED: container logs go to CloudWatch Logs only. Security events reach a Datadog SIEM through the log stream forwarder when that SIEM is selected."}
+  },
+  "settings": {
+    "both": {
+      "kubernetes/addons/prometheus/values.yaml": {
+        "kubeStateMetrics.enabled": true, "nodeExporter.enabled": false, "grafana.enabled": false, "windowsMonitoring.enabled": false,
+        "kubeEtcd.enabled": false, "kubeScheduler.enabled": false, "kubeControllerManager.enabled": false, "kubeProxy.enabled": false,
+        "defaultRules.rules.etcd": false, "defaultRules.rules.kubeSchedulerAlerting": false, "defaultRules.rules.kubeSchedulerRecording": false,
+        "defaultRules.rules.kubeControllerManager": false, "defaultRules.rules.kubeProxy": false, "defaultRules.rules.windows": false
+      }
+    },
+    "datadog": {
+      "kubernetes/gitops/alternatives/apm/datadog-agent.template.yaml": {
+        "spec.features.apm.enabled": false, "spec.features.apm.instrumentation.enabled": false, "spec.features.admissionController.enabled": false,
+        "spec.features.logCollection.enabled": false, "spec.features.kubeStateMetricsCore.enabled": false, "spec.features.orchestratorExplorer.enabled": false,
+        "spec.features.eventCollection.collectKubernetesEvents": false, "spec.features.liveContainerCollection.enabled": false,
+        "spec.features.liveProcessCollection.enabled": false, "spec.features.processDiscovery.enabled": false, "spec.features.clusterChecks.enabled": false,
+        "spec.features.remoteConfiguration.enabled": false, "spec.features.npm.enabled": false, "spec.features.cws.enabled": false, "spec.features.cspm.enabled": false,
+        "spec.features.sbom.enabled": false, "spec.features.dogstatsd.unixDomainSocketConfig.enabled": true
+      },
+      "kubernetes/gitops/alternatives/apm/datadog-operator-values.template.yaml": {"installCRDs": true, "datadogMonitor.enabled": true, "datadogSLO.enabled": true, "datadogDashboard.enabled": false, "datadogCRDs.crds.datadogAgents": true, "datadogCRDs.crds.datadogMonitors": true, "datadogCRDs.crds.datadogSLOs": true, "datadogCRDs.crds.datadogDashboards": false, "datadogCRDs.crds.datadogGenericResources": false, "datadogCRDs.crds.datadogMetrics": false, "datadogCRDs.crds.datadogPodAutoscalers": false, "datadogCRDs.crds.datadogPodAutoscalerClusterProfiles": false, "datadogCRDs.crds.datadogCSIDrivers": false, "datadogCRDs.crds.datadogAgentInternals": true, "datadogCRDs.crds.datadogInstrumentations": false, "datadogAgent.enabled": true, "datadogAgentInternal.enabled": true, "datadogCSIDriver.enabled": false, "defaultDataPlaneEnabled.linux": true, "operatorMetricsEnabled": "false", "collectOperatorMetrics": false, "rbac.create": true, "serviceAccount.create": true, "serviceAccount.automountServiceAccountToken": true}
+    }
+  },
+  "render_must_not_contain": {
+    "both": {
+      "windows workload": "nodeSelector kubernetes.io/os = windows, or an image or a name with windows",
+      "second kube-state-metrics": "more than one Deployment of kube-state-metrics",
+      "node exporter": "DaemonSet node-exporter",
+      "automatic instrumentation": "Instrumentation resource or mutating webhook of the CloudWatch operator that watches Pods"
+    }
+  },
+  "rights": {
+    "refused_verbs": ["*", "bind", "escalate", "impersonate"],
+    "refused_resources": ["*", "pods/exec", "pods/attach", "secrets", "serviceaccounts/token"],
+    "secrets_namespace": "datadog",
+    "note": "The rendered roles of the Datadog Operator and Agent are compared with this list. The chart bytes are not locked yet (prerequisites B-02 and B-03)."
+  },
+  "secrets": {
+    "datadog-secret": {"keys": ["api-key"], "reader": "Datadog Agent"},
+    "datadog-operator-secret": {"keys": ["api-key", "app-key"], "reader": "Datadog Operator, because it manages monitors and objectives"}
+  }
+}

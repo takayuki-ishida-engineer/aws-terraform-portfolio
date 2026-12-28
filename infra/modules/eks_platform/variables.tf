@@ -171,6 +171,32 @@ variable "addon_versions" {
     error_message = "Each managed add-on needs an explicit vX.Y.Z-eksbuild.N version; availability/compatibility must be verified outside Codex."
   }
 }
+variable "network_policy_enforcement" {
+  description = "Kubernetes NetworkPolicy enforcement by the VPC CNI. Null keeps it off. Only the mode standard is accepted, and only with the runtime contract np2b and its approval, because Pods start without any policy for a short time and a missing allow rule stops traffic."
+  type        = object({ mode = string, runtime_contract = string, approval_id = string })
+  default     = null
+  validation {
+    condition = var.network_policy_enforcement == null ? true : (
+      var.network_policy_enforcement.mode == "standard" && var.network_policy_enforcement.runtime_contract == "np2b-v6" &&
+      can(regex("^OD-[A-Z0-9-]{3,40}$", var.network_policy_enforcement.approval_id))
+    )
+    error_message = "Enforcement needs the mode standard, the runtime contract np2b-v6 and the ID of its Owner decision."
+  }
+}
+
+variable "pod_addressing" {
+  description = "Addresses that the VPC CNI keeps per node (WARM_IP_TARGET, MINIMUM_IP_TARGET). Null keeps the default of the add-on, which reserves a whole network interface per node. infra/catalog/address-budget.json counts with a minimum of 10."
+  type        = object({ warm_ip_target = number, minimum_ip_target = number })
+  default     = null
+  validation {
+    condition = var.pod_addressing == null ? true : (
+      floor(var.pod_addressing.warm_ip_target) == var.pod_addressing.warm_ip_target && floor(var.pod_addressing.minimum_ip_target) == var.pod_addressing.minimum_ip_target &&
+      var.pod_addressing.warm_ip_target >= 1 && var.pod_addressing.warm_ip_target <= var.pod_addressing.minimum_ip_target && var.pod_addressing.minimum_ip_target <= 110
+    )
+    error_message = "Give whole numbers with 1 <= warm_ip_target <= minimum_ip_target <= 110."
+  }
+}
+
 variable "cluster_kms_key_arn" {
   description = "Optional approved same-account/Region symmetric customer key for secrets; null retains EKS >=1.28 AWS-owned envelope encryption. No key/grants created."
   type        = string
@@ -180,11 +206,29 @@ variable "cluster_kms_key_arn" {
     error_message = "Optional KMS reference must be a key ARN in the expected account and Region, not an alias or arbitrary cross-account key."
   }
 }
+variable "cluster_log_kms_key_arn" {
+  description = "Optional customer managed key of the control plane log group. Null keeps the encryption that CloudWatch Logs applies itself."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.cluster_log_kms_key_arn == null ? true : can(regex("^arn:aws:kms:${var.expected_scope.region}:${var.expected_scope.account_id}:key/[0-9a-f-]{36}$", var.cluster_log_kms_key_arn))
+    error_message = "cluster_log_kms_key_arn must be a key ARN in the expected account and Region."
+  }
+}
 variable "deletion_protection" {
   description = "Cluster and cluster log deletion protection default true. Disabling requires separate reviewed external plan/teardown approval."
   type        = bool
   default     = true
   nullable    = false
+}
+variable "guardduty_agent_exclusion" {
+  description = "Reason why GuardDuty must not manage its runtime agent on this cluster. Null keeps the cluster covered. An installed agent stays until it is removed (infra/catalog/managed-agents.json)."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.guardduty_agent_exclusion == null ? true : var.expected_scope.environment != "prod" && length(trimspace(var.guardduty_agent_exclusion)) >= 10
+    error_message = "A PROD cluster is never excluded. Elsewhere the exclusion needs a written reason."
+  }
 }
 variable "tags" {
   description = "Additional non-secret caller tags. The module-owned Name and service tags take precedence."
@@ -197,4 +241,24 @@ variable "default_tags" {
   type        = map(string)
   default     = {}
   nullable    = false
+}
+
+variable "node_permissions_boundary_arn" {
+  description = "Permissions boundary of the node role (class workload of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.node_permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.node_permissions_boundary_arn))
+    error_message = "node_permissions_boundary_arn must be a customer managed policy ARN."
+  }
+}
+
+variable "cni_permissions_boundary_arn" {
+  description = "Permissions boundary of the network plugin role (class controller of the permissions_boundaries module). Null keeps the role without a ceiling."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.cni_permissions_boundary_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.cni_permissions_boundary_arn))
+    error_message = "cni_permissions_boundary_arn must be a customer managed policy ARN."
+  }
 }

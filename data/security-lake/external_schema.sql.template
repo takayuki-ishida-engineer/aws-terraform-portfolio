@@ -1,0 +1,11 @@
+-- Read access of the warehouse to Security Lake. Security Lake owns the database, the tables and their grants;
+-- this statement creates only a name for them. A native copy of a table is never created.
+-- ${lake_database} is the resource link that the query subscriber receives, ${query_role_arn} a role with an explicit
+-- Lake Formation grant. The role is attached to the namespace and used by nobody else.
+CREATE EXTERNAL SCHEMA IF NOT EXISTS security_lake
+FROM DATA CATALOG
+DATABASE '${lake_database}'
+REGION '${region}'
+IAM_ROLE '${query_role_arn}';
+GRANT USAGE ON SCHEMA security_lake TO ROLE security_readonly;
+GRANT SELECT ON ALL TABLES IN SCHEMA security_lake TO ROLE security_readonly;

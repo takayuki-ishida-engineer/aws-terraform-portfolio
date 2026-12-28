@@ -1,0 +1,27 @@
+[
+  {"Sid": "KeepDetectionRunning", "Effect": "Deny", "Resource": "*", "Action": [
+    "access-analyzer:CreateArchiveRule", "access-analyzer:DeleteAnalyzer", "access-analyzer:UpdateArchiveRule", "cloudtrail:DeleteEventDataStore",
+    "cloudtrail:DeleteTrail", "cloudtrail:PutEventSelectors", "cloudtrail:PutInsightSelectors", "cloudtrail:StopLogging", "cloudtrail:UpdateTrail",
+    "config:DeleteConfigRule", "config:DeleteConfigurationRecorder", "config:DeleteDeliveryChannel", "config:DeleteRetentionConfiguration",
+    "config:StopConfigurationRecorder", "guardduty:CreateFilter", "guardduty:CreateIPSet", "guardduty:DeleteDetector", "guardduty:DeleteMembers",
+    "guardduty:DeletePublishingDestination", "guardduty:DisassociateFromAdministratorAccount", "guardduty:DisassociateMembers",
+    "guardduty:StopMonitoringMembers", "guardduty:UpdateDetector", "guardduty:UpdateFilter", "guardduty:UpdateIPSet", "inspector2:CreateFilter",
+    "inspector2:Disable", "inspector2:DisassociateMember", "inspector2:UpdateFilter", "macie2:DisableMacie",
+    "macie2:DisassociateFromAdministratorAccount", "securityhub:BatchDisableStandards", "securityhub:DisableImportFindingsForProduct",
+    "securityhub:DisableSecurityHub", "securityhub:DisableSecurityHubV2", "securityhub:DisassociateFromAdministratorAccount",
+    "securitylake:DeleteAwsLogSource", "securitylake:DeleteDataLake", "securitylake:DeleteSubscriber", "securitylake:UpdateDataLake"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "KeepLogs", "Effect": "Deny", "Resource": "*", "Action": [
+    "ec2:DeleteFlowLogs", "logs:DeleteLogGroup", "logs:DeleteLogStream", "logs:DeleteRetentionPolicy", "logs:DisassociateKmsKey",
+    "network-firewall:DeleteFirewall", "network-firewall:DisassociateSubnets", "network-firewall:UpdateFirewallDeleteProtection",
+    "network-firewall:UpdateLoggingConfiguration", "route53resolver:DeleteResolverQueryLogConfig", "route53resolver:DisassociateFirewallRuleGroup",
+    "route53resolver:DisassociateResolverQueryLogConfig", "route53resolver:UpdateFirewallConfig", "s3:BypassGovernanceRetention",
+    "wafv2:DeleteLoggingConfiguration", "wafv2:DeleteWebACL", "wafv2:DisassociateWebACL"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "KeepAgentCoverage", "Effect": "Deny", "Resource": "*",
+    "Action": ["ec2:CreateTags", "ec2:DeleteTags", "eks:TagResource", "eks:UntagResource"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}, "ForAnyValue:StringEquals": {"aws:TagKeys": ["GuardDutyManaged"]}}},
+  {"Sid": "KeepSecurityRules", "Effect": "Deny", "Resource": ["arn:aws:events:*:*:rule/${project}-*-rule-sec-*"],
+    "Action": ["events:DeleteRule", "events:DisableRule", "events:PutRule", "events:PutTargets", "events:RemoveTargets"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}}
+]

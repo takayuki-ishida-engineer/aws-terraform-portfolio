@@ -1,0 +1,42 @@
+{
+  "schema": "app-connection-v1",
+  "status": "BLOCKED",
+  "about": "Connections of the applications, separate from the runtime contracts np1-v5 and np2b-v6. Each connection names its flow in network-flows.json. A manifest that opens more or less than this table is refused (cicd/contracts/app_connections.py). BLOCKED until each connection was read back once.",
+  "apps": {
+    "sample-api": {
+      "namespace": "${project}-app",
+      "writer": "Argo CD project workloads",
+      "route": {"kind": "VirtualService", "file": "kubernetes/apps/sample-api/base/mesh.yaml", "gateway": "${project}-ingress/${project}-backend", "port": 8080},
+      "callers": [{"principal": "${trust_domain}/ns/${project}-ingress/sa/${project}-gateway", "port": 8080, "flow": "FL-ING-03"}],
+      "network_policy": "kubernetes/apps/sample-api/base/networkpolicy.yaml",
+      "egress": [
+        {"to": "k8s-app: kube-dns", "ports": [53, 53], "flow": "FL-DNS-02"},
+        {"to": "app: istiod", "ports": [15012], "flow": "FL-MESH-03"},
+        {"to": "cidr: \"${vpc_cidr}\"", "ports": [443, 5432], "flow": "FL-DB-01", "limit": "A NetworkPolicy knows no security group. The groups of the endpoints and of the database restrict the target."}
+      ],
+      "database": {"identity": "one of components/database-iam and components/database-vault, never both", "role": "dbuser of this application", "flow": "FL-DB-01"},
+      "optional": {
+        "streaming": {"network_policy": "kubernetes/apps/sample-api/components/streaming/networkpolicy.yaml", "ports": [9098], "flow": "FL-DATA-01", "right": "data_access.stream"},
+        "messaging": {"network_policy": null, "ports": [], "flow": "FL-AWS-01", "right": "data_access.queues and data_access.topics"},
+        "objects": {"network_policy": null, "ports": [], "flow": "FL-AWS-02", "right": "data_access.objects", "limit": "The base policy admits HTTPS inside the VPC only. With policy enforcement the reviewed S3 prefix list is needed as well."},
+        "search": {"network_policy": null, "ports": [], "flow": "FL-DATA-05", "right": "domain policy of the module opensearch and role mapping (data/search-roles)"}
+      },
+      "aws_identity": "Pod Identity role of the service account ${project}-sample-api",
+      "not_tested_live": ["mutual TLS of the stage", "policy enforcement of the VPC CNI", "database token"]
+    },
+    "data-workloads": {
+      "namespace": "${project}-data",
+      "writer": "Argo CD project workloads and, for single runs, MWAA (group portfolio:mwaa-dbt)",
+      "route": null,
+      "callers": [],
+      "network_policy": "kubernetes/apps/data-workloads/dbt-cronjob.template.yaml",
+      "egress": [
+        {"to": "cidr: \"${vpc_cidr}\"", "ports": [5439], "flow": "FL-DATA-02"},
+        {"to": "cidr: 169.254.170.23/32", "ports": [80], "flow": "FL-AWS-01", "limit": "Pod Identity agent on the same node"}
+      ],
+      "database": null,
+      "aws_identity": "Pod Identity role of the service account ${project}-dbt",
+      "not_tested_live": ["temporary warehouse credential", "start by MWAA"]
+    }
+  }
+}

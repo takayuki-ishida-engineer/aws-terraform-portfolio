@@ -306,7 +306,7 @@ runtime is in scope at a minimal development level.
 | Step | Work | Executor |
 | --- | --- | --- |
 | 1 | Make the existing DEV roots and the minimal Kubernetes runtime deploy-ready, without new features except those needed to deploy. **Closed 2026-11-24: SOURCE / OFFLINE COMPLETE (OD-01)** | Claude Code |
-| 2 | Emulator rehearsals of the real modules; the plan also named an end-to-end apply and destroy, which was not demonstrated (NOT_TESTED, OD-07). The rehearsals run automatically on a `main` change to their trigger paths (Owner decision 2026-11-20). **Closed 2026-11-24: COMPLETE with accepted, explicitly limited Emulator evidence (OD-02 to OD-07)**. Recorded in [Step 2 emulator rehearsals](step2-emulator-rehearsals.md) | Claude Code |
+| 2 | Emulator rehearsals of the real modules; the plan also named an end-to-end apply and destroy, which was not demonstrated (NOT_TESTED, OD-07). The rehearsals ran automatically on a `main` change to their trigger paths (Owner decision 2026-11-20) and now run only on the Owner's dispatch. **Closed 2026-11-24: COMPLETE with accepted, explicitly limited Emulator evidence (OD-02 to OD-07)**. Recorded in [Step 2 emulator rehearsals](step2-emulator-rehearsals.md) | Claude Code |
 | 3 | Add the remaining target services. NOT STARTED; after the documentation alignment and the formal handover (CI-PERF-01 is complete) | Codex, after an Owner-approved handover |
 | 4 | Core acceptance audit. NOT STARTED | Independent reviewer and Owner |
 

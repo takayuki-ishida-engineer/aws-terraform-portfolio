@@ -1,0 +1,56 @@
+{
+  "ops-workflow": [
+    {"Sid": "RunOwnFunctions", "Effect": "Allow", "Action": ["lambda:InvokeFunction"], "Resource": ${jsonencode(workflow_functions)}},
+    {"Sid": "StartReviewedDocuments", "Effect": "Allow", "Action": ["ssm:StartAutomationExecution"], "Resource": ${jsonencode(document_arns)}},
+    {"Sid": "ReadExecutions", "Effect": "Allow", "Action": ["ssm:GetAutomationExecution"], "Resource": "arn:aws:ssm:${region}:${account}:automation-execution/*"},
+    {"Sid": "HandOverDocumentRoles", "Effect": "Allow", "Action": ["iam:PassRole"], "Resource": ${jsonencode(document_roles)},
+      "Condition": {"StringEquals": {"iam:PassedToService": "ssm.amazonaws.com"}}},
+    {"Sid": "KeyOfThisWorkflow", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:EncryptionContext:aws:states:stateMachineArn": "${operations_machine}"}}}
+  ],
+  "ops-intake": [
+    {"Sid": "ReadAlarms", "Effect": "Allow", "Action": ["cloudwatch:DescribeAlarms"], "Resource": "*"},
+    {"Sid": "WriteFindings", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": "${findings_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["FINDING#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "TellPeople", "Effect": "Allow", "Action": ["sns:Publish"], "Resource": "${topic}"},
+    {"Sid": "KeyThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sns.${region}.amazonaws.com"]}}},
+    {"Sid": "KeyOfThisWorkflow", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:EncryptionContext:aws:states:stateMachineArn": "${intake_machine}"}}}
+  ],
+  "ops-report": [
+    {"Sid": "ReadUnusedAccess", "Effect": "Allow", "Action": ["access-analyzer:ListFindingsV2"], "Resource": "${analyzer}"},
+    {"Sid": "WriteReportOnce", "Effect": "Allow", "Action": ["s3:PutObject"], "Resource": "arn:aws:s3:::${evidence_bucket}/reports/unused-access/*",
+      "Condition": {"Null": {"s3:if-none-match": "false"}}},
+    {"Sid": "TellPeople", "Effect": "Allow", "Action": ["sns:Publish"], "Resource": "${topic}"},
+    {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ["${evidence_key}", "${operations_key}"],
+      "Condition": {"StringEquals": {"kms:ViaService": ["s3.${region}.amazonaws.com", "sns.${region}.amazonaws.com"]}}},
+    {"Sid": "KeyOfThisWorkflow", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:EncryptionContext:aws:states:stateMachineArn": "${report_machine}"}}}
+  ],
+  "ops-export": [
+    {"Sid": "ExportOperationTables", "Effect": "Allow", "Action": ["dynamodb:ExportTableToPointInTime"], "Resource": ${jsonencode(exported_tables)}},
+    {"Sid": "ReadExports", "Effect": "Allow", "Action": ["dynamodb:DescribeExport"], "Resource": ${jsonencode(export_arns)}},
+    {"Sid": "ReadAndCommitWindow", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:Query"], "Resource": "${analysis_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["ANALYSIS#export-*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "WriteExports", "Effect": "Allow", "Action": ["s3:AbortMultipartUpload", "s3:GetObject", "s3:PutObject", "s3:PutObjectAcl"],
+      "Resource": "arn:aws:s3:::${export_bucket}/exports/operations/*"},
+    {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ["${evidence_key}", "${operations_key}"],
+      "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "s3.${region}.amazonaws.com"]}}},
+    {"Sid": "KeyOfThisWorkflow", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:EncryptionContext:aws:states:stateMachineArn": "${export_machine}"}}}
+  ],
+  "ops-events": [
+    {"Sid": "ForwardToOperationsBus", "Effect": "Allow", "Action": ["events:PutEvents"], "Resource": "${bus}"},
+    {"Sid": "StartIntake", "Effect": "Allow", "Action": ["states:StartExecution"], "Resource": "${intake_machine}"}
+  ],
+  "ops-schedule": [
+    {"Sid": "StartReportsAndExports", "Effect": "Allow", "Action": ["states:StartExecution"], "Resource": ${jsonencode(scheduled_machines)}},
+    {"Sid": "KeepFailedStarts", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": "${failure_queue}"},
+    {"Sid": "KeyThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
+      "Condition": {"StringEquals": {"kms:ViaService": "sqs.${region}.amazonaws.com"}}}
+  ],
+  "ops-rollback": [
+    {"Sid": "ReadRollbackAlarm", "Effect": "Allow", "Action": ["cloudwatch:DescribeAlarms"], "Resource": "*"}
+  ]
+}

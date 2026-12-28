@@ -1,0 +1,19 @@
+[
+  {"Sid": "NoRootUser", "Effect": "Deny", "Action": "*", "Resource": "*", "Condition": {"ArnLike": {"aws:PrincipalArn": "arn:aws:iam::*:root"}}},
+  {"Sid": "StayInOrganization", "Effect": "Deny", "Action": ["account:CloseAccount", "organizations:LeaveOrganization"], "Resource": "*"},
+  {"Sid": "NoLongTermCredentials", "Effect": "Deny", "Resource": "*", "Action": [
+    "iam:CreateAccessKey", "iam:CreateLoginProfile", "iam:CreateServiceSpecificCredential", "iam:CreateUser", "iam:ResetServiceSpecificCredential",
+    "iam:UpdateLoginProfile", "iam:UploadSSHPublicKey", "iam:UploadSigningCertificate"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "FederationTrustByPlatformOnly", "Effect": "Deny", "Resource": "*", "Action": [
+    "iam:AddClientIDToOpenIDConnectProvider", "iam:CreateOpenIDConnectProvider", "iam:CreateSAMLProvider", "iam:DeleteOpenIDConnectProvider",
+    "iam:DeleteSAMLProvider", "iam:UpdateOpenIDConnectProviderThumbprint", "iam:UpdateSAMLProvider", "rolesanywhere:CreateTrustAnchor",
+    "rolesanywhere:EnableTrustAnchor", "rolesanywhere:UpdateTrustAnchor"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "KeepBoundaries", "Effect": "Deny", "Resource": "*", "Action": ["iam:DeleteRolePermissionsBoundary", "iam:DeleteUserPermissionsBoundary"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "ProtectSecurityRoles", "Effect": "Deny", "Resource": ["arn:aws:iam::*:role/${project}-*-role-sec-*"], "Action": [
+    "iam:AttachRolePolicy", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy", "iam:PutRolePermissionsBoundary", "iam:PutRolePolicy",
+    "iam:TagRole", "iam:UntagRole", "iam:UpdateAssumeRolePolicy", "iam:UpdateRole", "iam:UpdateRoleDescription"],
+    "Condition": {"ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}}
+]

@@ -1,0 +1,11 @@
+[
+  {"Sid": "ApprovedRegionsOnly", "Effect": "Deny", "Resource": "*", "NotAction": [
+    "access-analyzer:*", "account:*", "acm:*", "artifact:*", "aws-marketplace:*", "aws-portal:*", "billing:*", "budgets:*", "ce:*", "cloudfront:*",
+    "cloudtrail:LookupEvents", "config:*", "consolidatedbilling:*", "cur:*", "ec2:DescribeRegions", "freetier:*", "globalaccelerator:*", "health:*",
+    "iam:*", "invoicing:*", "kms:*", "notifications-contacts:*", "notifications:*", "organizations:*", "payments:*", "pricing:*",
+    "resource-explorer-2:*", "route53:*", "route53domains:*", "s3:GetAccountPublicAccessBlock", "s3:GetBucketLocation", "s3:GetBucketPolicyStatus",
+    "s3:GetBucketPublicAccessBlock", "s3:ListAllMyBuckets", "s3:PutAccountPublicAccessBlock", "savingsplans:*", "shield:*", "sso:*", "sts:*",
+    "support:*", "supportplans:*", "tag:GetResources", "tax:*", "trustedadvisor:*", "wafv2:*"],
+    "Condition": {"StringNotEquals": {"aws:RequestedRegion": ${jsonencode(regions)}}, "ArnNotLike": {"aws:PrincipalArn": ${jsonencode(exempt)}}}},
+  {"Sid": "UnusedServices", "Effect": "Deny", "Action": ${jsonencode(unused)}, "Resource": "*"}
+]

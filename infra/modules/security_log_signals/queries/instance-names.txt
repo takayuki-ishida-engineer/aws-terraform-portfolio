@@ -1,0 +1,6 @@
+# DNS names that one instance asked for, with the firewall decision.
+fields @timestamp, query_name, query_type, rcode, firewall_rule_action, firewall_domain_list_id
+| filter srcids.instance = "REPLACE_INSTANCE_ID"
+| stats count(*) as queries, min(@timestamp) as first, max(@timestamp) as last by query_name, firewall_rule_action
+| sort first asc
+| limit 10000

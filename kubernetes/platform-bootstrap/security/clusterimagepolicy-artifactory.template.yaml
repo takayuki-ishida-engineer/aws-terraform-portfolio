@@ -1,0 +1,58 @@
+# JFrog selects the application registry only. The locked mesh stays on ECR.
+# Inputs: project, environment, artifactory_host, ecr_registry, github_repository.
+# Application signaturePullSecrets names the existing refreshed credential. The
+# pinned controller resolves it in the admitted workload namespace.
+---
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: "${project}-signed-application-images"
+spec:
+  images:
+    - glob: "${artifactory_host}/${project}-${environment}-docker-local/synthetic-app*"
+    - glob: "${artifactory_host}/${project}-${environment}-docker-local/dbt*"
+  mode: enforce
+  authorities:
+    - name: github-actions-image-workflow
+      source:
+        - signaturePullSecrets:
+            - name: "${project}-registry-pull"
+      keyless:
+        url: https://fulcio.sigstore.dev
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-supply-chain\\.yml@refs/heads/main$"
+      ctlog:
+        url: https://rekor.sigstore.dev
+      attestations:
+        - name: sbom-cyclonedx
+          predicateType: https://cyclonedx.org/bom
+        - name: vulnerability-scan
+          predicateType: https://cosign.sigstore.dev/attestation/vuln/v1
+---
+# Mirrored upstream images that run inside governed namespaces: the Istio sidecar.
+# Copied by digest (skopeo copy --all --preserve-digests) by the image mirror workflow,
+# which signs the unchanged digest and attests where it came from (lock entry, upstream
+# source and tag, raw index SHA-256). Upstream publisher signatures are verified before
+# the copy where the publisher provides them (image-mirror workflow input); the
+# publisher identities are not recorded yet (external dependency).
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: "${project}-mirrored-mesh-images"
+spec:
+  images:
+    - glob: "${ecr_registry}/${project}-${environment}-ecr-istio-proxy*"
+  mode: enforce
+  authorities:
+    - name: github-actions-image-mirror
+      keyless:
+        url: https://fulcio.sigstore.dev
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subjectRegExp: "^https://github\\.com/${github_repository}/\\.github/workflows/image-mirror\\.yml@refs/heads/main$"
+      ctlog:
+        url: https://rekor.sigstore.dev
+      attestations:
+        - name: mirror-provenance
+          predicateType: "https://github.com/${github_repository}/cicd/attestations/image-mirror/v1"

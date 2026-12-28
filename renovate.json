@@ -1,16 +1,25 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "enabledManagers": ["github-actions", "terraform", "helm-values", "dockerfile"],
+  "description": ["Lists new releases of cicd/dependency-versions.json and changes nothing. Complete update pull requests come from scripts/ci/dependency_route.py. Switching this on needs a separate Owner decision."],
+  "enabled": false,
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^cicd/dependency-versions\\.json$/"],
+      "matchStrings": [
+        "\"datasource\": \"(?<datasource>docker|github-releases|github-tags|maven|pypi|terraform-provider)\",\\s+\"package\": \"(?<depName>[^\"]+)\",\\s+\"extract\": \"(?<extractVersion>[^\"]+)\",\\s+\"version\": \"(?<currentValue>[^\"]+)\""
+      ]
+    }
+  ],
   "automerge": false,
   "dependencyDashboard": {"enabled": true},
   "dependencyDashboardApproval": true,
   "minimumReleaseAge": "14 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
-  "packageRules": [
-    {
-      "matchManagers": ["github-actions", "dockerfile", "helm-values"],
-      "pinDigests": true
-    }
+  "prConcurrentLimit": 1,
+  "prBodyNotes": [
+    "Do not merge. This changes only the version row; the complete set comes from scripts/ci/dependency_route.py."
   ]
 }

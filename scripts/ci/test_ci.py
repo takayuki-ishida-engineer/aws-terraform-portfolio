@@ -1957,7 +1957,8 @@ def increased():
 def probe_count_increase_is_normal(module):
     report = module_analysis(module, {COUNTS: increased(), "scripts/local-workflow/k8s_runtime_apply.py": apply_fake_change()}).select(
         changes(COUNTS, "scripts/local-workflow/k8s_runtime_apply.py"))
-    assert report["selected"] == ["kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply"], "count increase selected " + str(report["selected"])
+    assert report["selected"] == ["kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply",
+                                  "emulator_contracts_ledger_tests"], "count increase selected " + str(report["selected"])
     assert not report["full_ci_required"], "Fake-only change with a count increase required Full CI"
 
 
@@ -2408,8 +2409,9 @@ class ImpactTests(unittest.TestCase):
 
     def test_local_workflow_changes_select_their_tests_only(self):
         self.assertEqual(analysis().select(changes("scripts/local-workflow/k8s_runtime_apply.py"))["selected"],
-                         ["kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply"])
-        self.assertEqual(analysis().select(changes("scripts/local-workflow/mirror_images.py"))["selected"], ["image_mirror"])
+                         ["kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply", "emulator_contracts_ledger_tests"])
+        self.assertEqual(analysis().select(changes("scripts/local-workflow/mirror_images.py"))["selected"],
+                         ["image_mirror", "emulator_contracts_ledger_tests"])
         probe_imports(impact)
         probe_dir_inputs(impact)
         check_dependency_overlays(self)
@@ -2564,6 +2566,11 @@ class SafetyCheckTests(unittest.TestCase):
         probe_syntax(safety_checks)
         safety_checks.syntax_problem("ok.py", b"x = 1\n")
         safety_checks.syntax_problem("ok.yml", b"a: [1]\n---\nb: 2\n")
+        block = b"a:\n${block_items}\nb: 2\n"
+        safety_checks.syntax_problem("ok.template.yaml", block)
+        for name, data in (("bad.yaml", block), ("bad.template.yaml", block + b"c: [\n"), ("bad.template.yaml", b"a:\n${x} y\nb: 2\n")):
+            with self.subTest(name=name, data=data), self.assertRaises(safety_checks.yaml.YAMLError):
+                safety_checks.syntax_problem(name, data)
 
     def test_changed_files_check(self):
         with tempfile.TemporaryDirectory() as folder:

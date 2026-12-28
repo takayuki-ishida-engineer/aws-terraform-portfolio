@@ -13,24 +13,55 @@
       "type": "object({ project = string, environment = string, partition = string, account_id = string, region = string })"
     },
     "configuration": {
-      "type": "object({ audit_logging = optional(object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })), threat_detection = optional(object({ analyzer_name = string, approved_standard_arns = set(string), macie_enabled = optional(bool, false), securityhub_unified = optional(bool, true) })), security_lake = optional(object({ key_arn = string, registration_role_arn = string, retention_days = number })), private_ca = optional(object({ organization = string, common_name = string })), certificate_automation = optional(object({ domain_name = string })) })",
+      "type": "object({ audit_logging = optional(object({ name = string, bucket_name = string, bucket_kms_arn = string, recorder_role_arn = string, config_channel_bucket = string })), threat_detection = optional(object({ analyzer_name = string, approved_standard_arns = set(string), macie_enabled = optional(bool, false), securityhub_unified = optional(bool, true) })), security_lake = optional(object({ key_arn = optional(string), registration_role_arn = optional(string), retention_days = optional(number), mode = optional(string), org_trail_arn = optional(string), existing_ref = optional(string), native_source_names = optional(set(string), []), subscriber = optional(object({ vendor = string, subscriber_account_id = string, external_id = string, source_names = set(string) })) })), private_ca = optional(object({ organization = string, common_name = string })), certificate_automation = optional(object({ domain_name = string })) })",
       "default": null,
       "validation": {
         "condition": "${var.configuration == null}",
         "error_message": "M2a draft only. Configuration must remain null pending Q3 authorization."
       }
+    },
+    "prepared_configuration": {
+      "type": "object({audit_logging=optional(object({ cloudtrail=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,expected_trail_arn=string,log_group_arn=optional(string),logs_role_arn=optional(string),insights=optional(bool,true)})), config=optional(object({name=string,bucket_name=string,bucket_arn=string,key_arn=string,recorder_role_arn=string,include_global_resource_types=bool,source_arn=string,object_lock_default_retention=bool})) })), threat_detection=optional(object({ service_modes=map(string),analyzer_name=optional(string),approved_standard_arns=set(string), guardduty_eks_audit_logs=optional(bool), macie_scan=optional(object({name=string,bucket_name=string,bucket_arn=string,sampling_percentage=number})) }))})",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.prepared_configuration == null}",
+          "error_message": "M2a draft only. prepared_configuration must remain null pending authorization."
+        },
+        {
+          "condition": "${var.prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\",\"stg\",\"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\",var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\",var.scope.project)) && (var.prepared_configuration.audit_logging != null || var.prepared_configuration.threat_detection != null), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped service bindings and explicit create choices."
+        }
+      ]
+    },
+    "pki_prepared_configuration": {
+      "type": "object({ private_ca = object({ root = object({ organization = string, common_name = string, validity_days = number }), subordinate = object({ organization = string, common_name = string, validity_days = number }) }), certificate_automation = object({ certificate_parameter_name = string }) })",
+      "default": null,
+      "validation": [
+        {
+          "condition": "${var.pki_prepared_configuration == null}",
+          "error_message": "PKI activation is blocked pending Q3 approval. Leave this input null."
+        },
+        {
+          "condition": "${var.pki_prepared_configuration == null ? true : try(var.configuration == null && var.scope.partition == \"aws\" && var.scope.region == \"ca-central-1\" && contains([\"dev\", \"stg\", \"prod\"], var.scope.environment) && can(regex(\"^[0-9]{12}$\", var.scope.account_id)) && can(regex(\"^[a-z]([a-z0-9-]{0,8}[a-z0-9])?$\", var.scope.project)) && alltrue([for subject in [var.pki_prepared_configuration.private_ca.root, var.pki_prepared_configuration.private_ca.subordinate] : ( subject.organization == trimspace(subject.organization) && can(regex(\"^[ -~]{1,64}$\", subject.organization)) && can(regex(\"^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$\", subject.common_name)) && subject.validity_days > 0 && floor(subject.validity_days) == subject.validity_days )]) && lower(var.pki_prepared_configuration.private_ca.root.common_name) != lower(var.pki_prepared_configuration.private_ca.subordinate.common_name) && var.pki_prepared_configuration.private_ca.root.validity_days <= 3650 && var.pki_prepared_configuration.private_ca.subordinate.validity_days <= var.pki_prepared_configuration.private_ca.root.validity_days - 1 && var.pki_prepared_configuration.certificate_automation.certificate_parameter_name == format(\"/%s/%s/%s/pki/backend-client-certificate-arn\", var.scope.project, var.scope.environment, var.scope.region), false)}",
+          "error_message": "Require exclusive prepared configuration with complete scoped PKI inputs and valid subject, lifetime or parameter constraints."
+        }
+      ]
     }
   },
   "module": {
     "audit_logging": {
       "source": "../../modules/audit_logging",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.audit_logging, null)}"
+      "configuration": "${try(var.configuration.audit_logging, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.audit_logging,null)}",
+      "audit_recording": "${var.audit_recording}"
     },
     "threat_detection": {
       "source": "../../modules/threat_detection",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.threat_detection, null)}"
+      "configuration": "${try(var.configuration.threat_detection, null)}",
+      "prepared_configuration": "${try(var.prepared_configuration.threat_detection,null)}"
     },
     "security_lake": {
       "source": "../../modules/security_lake",
@@ -40,12 +71,14 @@
     "private_ca": {
       "source": "../../modules/private_ca",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.private_ca, null)}"
+      "configuration": "${try(var.configuration.private_ca, null)}",
+      "prepared_configuration": "${try(var.pki_prepared_configuration.private_ca, null)}"
     },
     "certificate_automation": {
       "source": "../../modules/certificate_automation",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.certificate_automation, null)}"
+      "configuration": "${try(var.configuration.certificate_automation, null)}",
+      "prepared_configuration": "${try(var.pki_prepared_configuration.certificate_automation, null)}"
     }
   },
   "output": {
@@ -56,6 +89,18 @@
         "security_lake": "${module.security_lake}",
         "private_ca": "${module.private_ca}",
         "certificate_automation": "${module.certificate_automation}"
+      }
+    },
+    "audit_threat_resources_candidate": {
+      "value": {
+        "audit_logging": "${module.audit_logging.audit_resources_candidate}",
+        "threat_detection": "${module.threat_detection.threat_resources_candidate}"
+      }
+    },
+    "pki_resources_candidate": {
+      "value": {
+        "hierarchy": "${module.private_ca.pki_hierarchy_candidate}",
+        "parameter": "${module.certificate_automation.certificate_parameter_candidate}"
       }
     }
   }

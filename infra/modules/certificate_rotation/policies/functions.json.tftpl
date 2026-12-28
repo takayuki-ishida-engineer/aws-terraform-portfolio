@@ -1,0 +1,39 @@
+{
+  "read": [
+    {"Sid": "ListReceipts", "Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::${evidence_bucket}",
+      "Condition": {"StringLike": {"s3:prefix": ["certificates/*"]}}},
+    {"Sid": "ReadReceipts", "Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::${evidence_bucket}/certificates/*"},
+    {"Sid": "WriteReceiptOnce", "Effect": "Allow", "Action": ["s3:PutObject"], "Resource": "arn:aws:s3:::${evidence_bucket}/certificates/*",
+      "Condition": {"Null": {"s3:if-none-match": "false"}}},
+    {"Sid": "ListCertificates", "Effect": "Allow", "Action": ["acm:ListCertificates"], "Resource": "*"},
+    {"Sid": "ReadCertificates", "Effect": "Allow", "Action": ["acm:DescribeCertificate", "acm:GetCertificate", "acm:ListTagsForCertificate"],
+      "Resource": ${jsonencode(certificates)}},
+    {"Sid": "ReadReferences", "Effect": "Allow", "Action": ["ssm:GetParameter"], "Resource": ${jsonencode(parameters)}},
+    {"Sid": "ReadClaim", "Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": "${record_table}",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["INC#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "KeysThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": ["${evidence_key}", "${operations_key}"],
+      "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "s3.${region}.amazonaws.com"]}}}
+  ],
+  "cert-issue": [
+    {"Sid": "IssueClientCertificatesOnly", "Effect": "Allow", "Action": ["acm-pca:IssueCertificate"], "Resource": ${jsonencode(authorities)},
+      "Condition": {"StringEquals": {"acm-pca:TemplateArn": "arn:aws:acm-pca:::template/EndEntityClientAuthCertificate/V1"}}},
+    {"Sid": "ReadIssued", "Effect": "Allow", "Action": ["acm-pca:GetCertificate"], "Resource": ${jsonencode(authorities)}},
+    {"Sid": "ImportNewMarkedCertificate", "Effect": "Allow", "Action": ["acm:AddTagsToCertificate", "acm:ImportCertificate"], "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestTag/project": "${project}", "aws:RequestTag/rotation": ${jsonencode(sections)}}}}
+  ],
+  "cert-observe": [],
+  "cert-switch": [
+    {"Sid": "ReadOriginState", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+      "Resource": "arn:aws:dynamodb:${region}:${account}:table/${project}-prod-ddb-origin-state",
+      "Condition": {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["${origin_target}"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "ReadOriginLedger", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+      "Resource": "arn:aws:dynamodb:${region}:${account}:table/${project}-prod-ddb-origin-ledger",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["head#${origin_target}", "retired#${origin_target}#????????????????????????????????????????????????????????????????"]},
+        "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "WriteReferences", "Effect": "Allow", "Action": ["ssm:PutParameter"], "Resource": ${jsonencode(parameters)}}
+  ],
+  "cert-retire": [
+    {"Sid": "DeleteMarkedCertificate", "Effect": "Allow", "Action": ["acm:DeleteCertificate"], "Resource": ${jsonencode(certificates)},
+      "Condition": {"StringEquals": {"aws:ResourceTag/project": "${project}", "aws:ResourceTag/rotation": ${jsonencode(sections)}}}}
+  ]
+}

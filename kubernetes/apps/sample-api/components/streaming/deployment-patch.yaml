@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "${project}-sample-api"
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "${kafka_bootstrap_iam}"
+            - name: KAFKA_SECURITY_PROTOCOL
+              value: SASL_SSL
+            - name: KAFKA_SASL_MECHANISM
+              value: AWS_MSK_IAM
+            - name: SCHEMA_REGISTRY_NAME
+              value: "${schema_registry_name}"
+            - name: AWS_REGION
+              value: ca-central-1

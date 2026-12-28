@@ -1,0 +1,32 @@
+{
+  "schema": "managed-agents-v1",
+  "read_on": "2026-12-25",
+  "rule": "An agent of this list is installed and updated by the AWS service itself. It is no part of the private image mirror and never appears in Terraform, Helm, Argo CD or a pipeline. Every other image outside the mirror stays refused.",
+  "agents": {
+    "guardduty-eks": {
+      "owner": "Amazon GuardDuty",
+      "switched_by": "aws_guardduty_detector_feature RUNTIME_MONITORING / EKS_ADDON_MANAGEMENT",
+      "installs": "EKS add-on aws-guardduty-agent, one VPC endpoint and one security group with the tag GuardDutyManaged=true",
+      "eks_addon": "aws-guardduty-agent",
+      "images": "Chosen by GuardDuty. The digest is recorded in the readback after installation and is not pinned here.",
+      "excluded_by": {"resource": "EKS cluster", "tag": "GuardDutyManaged", "value": "false", "limit": "Stops the management. An installed agent stays."},
+      "after_disable": ["remove the add-on", "delete the VPC endpoint and its security group", "check that no agent Pod runs"],
+      "removal_owner": "PR-C"
+    },
+    "guardduty-ec2": {
+      "owner": "Amazon GuardDuty",
+      "switched_by": "aws_guardduty_detector_feature RUNTIME_MONITORING / EC2_AGENT_MANAGEMENT",
+      "installs": "SSM association for the instances that Systems Manager manages",
+      "eks_addon": null,
+      "images": null,
+      "excluded_by": {"resource": "EC2 instance", "tag": "GuardDutyManaged", "value": "false", "limit": "Stops the management. An installed agent stays."},
+      "after_disable": ["remove the agent package", "delete the VPC endpoint and its security group", "check that no association is left"],
+      "removal_owner": "PR-A"
+    }
+  },
+  "sources": [
+    "https://docs.aws.amazon.com/guardduty/latest/ug/how-runtime-monitoring-works-eks.html",
+    "https://docs.aws.amazon.com/guardduty/latest/ug/how-runtime-monitoring-works-ec2.html",
+    "https://docs.aws.amazon.com/guardduty/latest/ug/runtime-monitoring-agent-resource-clean-up.html"
+  ]
+}

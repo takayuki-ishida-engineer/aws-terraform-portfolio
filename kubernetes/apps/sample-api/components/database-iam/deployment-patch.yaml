@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "${project}-sample-api"
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: DB_HOST
+              value: "${db_host}"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "${db_name}"
+            - name: DB_USER
+              value: "${db_user}"
+            - name: AWS_REGION
+              value: ca-central-1

@@ -1,0 +1,36 @@
+# Rules of this project beside the default rules of the chart (KubePodCrashLooping and KubeJobFailed come from there).
+# Kubernetes state is judged here and nowhere else: no Datadog monitor and no CloudWatch alarm repeats these rules.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: "${project}-cluster-rules"
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: project-workloads
+      rules:
+        - alert: ContainerOutOfMemory
+          expr: |
+            sum by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"})
+              * on (namespace, pod, container)
+            sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[10m])) > 0
+          for: 1m
+          labels:
+            severity: warning
+            runbook: RB-03
+        - alert: DataJobFailed
+          expr: |
+            sum by (namespace, job_name) (kube_job_status_failed{namespace=~".*-data"}) > 0
+          for: 1m
+          labels:
+            severity: warning
+            runbook: DATA-QUALITY
+        - alert: EventCollectorMissing
+          expr: |
+            absent(kube_deployment_status_replicas_available{deployment=~".*-k8s-events"} > 0)
+          for: 15m
+          labels:
+            severity: warning
+            runbook: RB-02

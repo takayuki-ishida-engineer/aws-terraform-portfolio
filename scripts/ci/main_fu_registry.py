@@ -906,12 +906,17 @@ def unpacked_toolchain(mirror):
     return (values[0], str(mirror)), archive
 
 
-def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=False):
+def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=False, local=None):
     fixture = path.read_text(encoding="utf-8")
     need(len(re.findall(r'^mock_provider "aws"\s*\{', fixture, re.M)) == 1
          and set(re.findall(r'^run "([a-z0-9_]+)"', fixture, re.M)) == ids
          and re.findall(r"^\s*command\s*=\s*(\w+)", fixture, re.M) == ["plan"] * len(ids),
          "main_fu_mock_fixture_only")
+    if local is not None:
+        from integration_catalog import local_native
+        observe, source = local
+        for case in sorted(ids):
+            observe("fu-native", source, case, "found")
     binary_value, mirror_value = (toolchain if toolchain is not None else
         (os.environ.get("MAIN_FU_TERRAFORM_BINARY"), os.environ.get("MAIN_FU_PROVIDER_MIRROR")))
     need(binary_value and mirror_value, "main_fu_offline_toolchain_required")
@@ -933,9 +938,16 @@ def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=Fa
         subprocess.run([str(binary), "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color"],
                        cwd=directory, env=env, capture_output=True, check=True, timeout=90)
         report_flags = ["-verbose"] if verbose else []
-        result = subprocess.run([str(binary), "test", "-json", "-no-color", *report_flags,
-                                 "-filter=" + str(path.relative_to(directory))], cwd=directory,
-                                env=env, text=True, capture_output=True, check=True, timeout=90)
+        try:
+            result = subprocess.run([str(binary), "test", "-json", "-no-color", *report_flags,
+                                     "-filter=" + str(path.relative_to(directory))], cwd=directory,
+                                    env=env, text=True, capture_output=True, check=True, timeout=90)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            if local is not None:
+                local_native(error.stdout, observe, "fu-native", source, ids)
+            raise
+        if local is not None:
+            local_native(result.stdout, observe, "fu-native", source, ids)
     events = [strict_json(line) for line in result.stdout.splitlines() if line.startswith("{")]
     runs = [e["test_run"] for e in events if e.get("type") == "test_run" and "status" in e.get("test_run", {})]
     summaries = [e["test_summary"] for e in events if e.get("type") == "test_summary"]
@@ -945,7 +957,7 @@ def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=Fa
     return events
 
 
-def execute_registry(root, rows):
+def execute_registry(root, rows, *, observe=None):
     """Run exact identified tests on the regular CI checkout, after the Base check."""
     expectations = defaultdict(set)
     for fu, row in rows.items():
@@ -980,7 +992,8 @@ def execute_registry(root, rows):
                         need(issubclass(cls, unittest.TestCase) and method in unittest.defaultTestLoader.getTestCaseNames(cls),
                              "main_fu_python_test_id")
                         suite.addTest(cls(method))
-                    report = unittest.TextTestRunner().run(suite)
+                    from integration_catalog import local_suite
+                    report = local_suite(suite, observe, "fu-python", name)
                     need(report.wasSuccessful() and report.testsRun == len(ids) and not report.skipped
                          and not report.expectedFailures and not report.unexpectedSuccesses, "main_fu_python_outcome")
                 finally:
@@ -1008,8 +1021,11 @@ def execute_registry(root, rows):
                 natives.append((name, path, ids))
         if natives:
             # Each fixture has its own process, data directory and settings, and only reads the shared copy.
-            with ThreadPoolExecutor(max_workers=min(4, len(os.sched_getaffinity(0)))) as pool:
-                runs = {name: pool.submit(offline_mock, path, ids, toolchain=toolchain, unpacked_archive=archive)
+            # A local record keeps the order of its events, so it uses one worker.
+            workers = min(4, len(os.sched_getaffinity(0))) if observe is None else 1
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                runs = {name: pool.submit(offline_mock, path, ids, toolchain=toolchain, unpacked_archive=archive,
+                                          local=(observe, name) if observe is not None else None)
                         for name, path, ids in natives}
             for name, _path, ids in natives:
                 runs[name].result()

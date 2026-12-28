@@ -1,0 +1,63 @@
+{
+  "Comment": "RB-17: monthly report of unused roles, keys, passwords and permissions. It reads and reports. A person decides, and every change of a permission is a pull request.",
+  "StartAt": "FirstPage",
+  "States": {
+    "FirstPage": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:accessanalyzer:listFindingsV2",
+      "Parameters": {"AnalyzerArn": "${analyzer}", "Filter": {"status": {"Eq": ["ACTIVE"]}}, "MaxResults": 50},
+      "ResultPath": "$.page",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 4, "BackoffRate": 2}],
+      "Next": "FirstNumber"
+    },
+    "FirstNumber": {"Type": "Pass", "Parameters": {"value": 1}, "ResultPath": "$.number", "Next": "Store"},
+    "Store": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:s3:putObject",
+      "Parameters": {
+        "Bucket": "${evidence_bucket}",
+        "Key.$": "States.Format('reports/unused-access/{}/{}.json', $$.Execution.Name, $.number.value)",
+        "Body.$": "$.page.Findings",
+        "ContentType": "application/json",
+        "IfNoneMatch": "*"
+      },
+      "ResultPath": null,
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["S3.SdkClientException", "States.Timeout"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2}],
+      "Next": "More"
+    },
+    "More": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.number.value", "NumericGreaterThanEquals": 200, "Next": "TooMany"},
+        {"Variable": "$.page.NextToken", "IsPresent": true, "Next": "NextPage"}
+      ],
+      "Default": "Report"
+    },
+    "NextPage": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:accessanalyzer:listFindingsV2",
+      "Parameters": {"AnalyzerArn": "${analyzer}", "Filter": {"status": {"Eq": ["ACTIVE"]}}, "MaxResults": 50, "NextToken.$": "$.page.NextToken"},
+      "ResultPath": "$.page",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 4, "BackoffRate": 2}],
+      "Next": "NextNumber"
+    },
+    "NextNumber": {"Type": "Pass", "Parameters": {"value.$": "States.MathAdd($.number.value, 1)"}, "ResultPath": "$.number", "Next": "Store"},
+    "Report": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${topic}",
+        "Subject": "Unused permissions of this month",
+        "Message.$": "States.Format('{} pages below reports/unused-access/{}. Decide per role: keep with a reason, or remove by pull request.', $.number.value, $$.Execution.Name)"
+      },
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 4, "BackoffRate": 2}],
+      "Next": "Reported"
+    },
+    "Reported": {"Type": "Succeed"},
+    "TooMany": {"Type": "Fail", "Error": "TooManyFindings", "Cause": "More than 10,000 active findings. Read them in the service first."}
+  }
+}

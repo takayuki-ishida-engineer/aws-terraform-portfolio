@@ -533,8 +533,8 @@ workflow is queued or in progress, and verify the required CI again on the new H
 **After merge.** No Full CI re-run on the same tree. `scripts/ci/merge_check.py`
 confirms that the squash commit's only parent is the reviewed base `main`, that its
 tree equals the tree CI recorded as verified (`tested_tree`), and that this tree
-belongs to the reviewed HEAD; a mismatch stops further merges for investigation. Offline Contracts and, on its trigger paths, the Emulator rehearsal
-still run on the push to `main`.
+belongs to the reviewed HEAD; a mismatch stops further merges for investigation. Offline Contracts
+still runs on the push to `main`. The Emulator rehearsal runs only on the Owner's dispatch.
 
 **Branch Protection.** `main` is protected; its only required check is `PR Safety CI`
 (GitHub Actions, enforcement everyone), as independently confirmed for the Owner by

@@ -1,0 +1,15 @@
+# Layer after values.yaml only for AMP with prometheus_collector=true.
+# Require a trusted same-scope ingest binding and Pod Identity signer support.
+# AWS example queue settings require separate capacity review.
+prometheus:
+  prometheusSpec:
+    remoteWrite:
+      - name: amp-selected-workspace
+        url: '${amp_remote_write_url}'
+        sigv4:
+          region: '${aws_region}'
+        queueConfig:
+          maxSamplesPerSend: 1000
+          maxShards: 200
+          capacity: 2500
+    additionalRemoteWrite: []

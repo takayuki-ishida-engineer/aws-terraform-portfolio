@@ -2,7 +2,7 @@
 """Credential-free pinned Helm rendering, reviewed overlays and ordered runtime bundle."""
 import argparse,base64,copy,json,re,sys
 from pathlib import Path
-from common import ROOT,LOCK,docs,fill,helm,image_refs,metadata,names,parse,need,sha
+from common import ROOT,LOCK,docs,fill,helm,image_refs,load_lock,metadata,names,parse,need,sha
 SENTINELS={'caCert':'EXTERNAL_CA_REFERENCE_ONLY','cert':'EXTERNAL_CERT_REFERENCE_ONLY','key':'EXTERNAL_KEY_REFERENCE_ONLY'}
 READ_CLUSTER=[{'apiGroups':[''],'resources':['nodes','namespaces'],'verbs':['get','list','watch']},{'apiGroups':['networking.k8s.io'],'resources':['ingressclasses'],'verbs':['get','list','watch']},{'apiGroups':['elbv2.k8s.aws'],'resources':['ingressclassparams'],'verbs':['get','list','watch']}]
 def read_namespace(gateway):return [{'apiGroups':[''],'resources':['pods','services','endpoints'],'verbs':['get','list','watch']},{'apiGroups':[''],'resources':['events'],'verbs':['create','patch']},{'apiGroups':[''],'resources':['pods/status'],'verbs':['patch','update']},{'apiGroups':['discovery.k8s.io'],'resources':['endpointslices'],'verbs':['get','list','watch']},{'apiGroups':['networking.k8s.io'],'resources':['ingresses'],'verbs':['get','list','watch']},{'apiGroups':['elbv2.k8s.aws'],'resources':['targetgroupbindings'],'verbs':['get','list','watch']},{'apiGroups':['elbv2.k8s.aws'],'resources':['targetgroupbindings','targetgroupbindings/status'],'resourceNames':[gateway],'verbs':['patch','update']}]
@@ -22,9 +22,11 @@ def prune_injection_templates(text):
  need(after=={**before,'templates':{k:before['templates'][k] for k in KEPT_TEMPLATES}},'only the unused templates are removed')
  return pruned
 def resource(kind,name,ns='',api='v1',**body):return dict(apiVersion=api,kind=kind,metadata=dict(name=name,**({'namespace':ns} if ns else {})),**body)
-def render(d,tool,fixture=False):
+def render(d,tool,fixture=False,lock_path=None):
  metadata(d,fixture);c=d['controller_identity'];p=d['private_ingress'];r=d['runtime'];version=c['kubernetes_version'];stages={};raw_counts={}
- project=r['project'];N=names(project);REV=N['revision'];ING=N['ingress_namespace'];host,IMAGES=image_refs(d)
+ need(lock_path is None or not fixture,'the fixture renders from the reviewed DEV lock only')
+ lock,lock_sha=load_lock(lock_path)
+ project=r['project'];N=names(project);REV=N['revision'];ING=N['ingress_namespace'];host,IMAGES=image_refs(d,lock)
  namespaces=[]
  for name in ['istio-system',ING]:
   n=resource('Namespace',name);n['metadata']['labels']={'istio.io/dataplane-mode':'none','pod-security.kubernetes.io/enforce':'restricted','pod-security.kubernetes.io/enforce-version':'v'+version}
@@ -67,6 +69,18 @@ def render(d,tool,fixture=False):
  stages['base']=base
  values={'global':global_values,'image':IMAGES['istio-pilot'],'revision':REV,'autoscaleEnabled':False,'replicaCount':1,'resources':r['resources']['istiod'],'nodeSelector':{'topology.kubernetes.io/zone':c['active_workload_az']},'meshConfig':{'trustDomain':r['trust_domain'],'accessLogFile':'','defaultConfig':{'holdApplicationUntilProxyStarts':True}},'seccompProfile':{'type':'RuntimeDefault'},'env':{'PILOT_ENABLE_GATEWAY_API':'false','PILOT_ENABLE_GATEWAY_API_DEPLOYMENT_CONTROLLER':'false'}}
  values.update(base={'validationCABundle':''},istiodRemote={'injectionCABundle':''})
+ # Pass 9 (pre-implementation): istio-cni-system frame. Only when the istio-cni add-on
+ # selection says install=true (default false, so the reviewed output is unchanged):
+ # istiod 1.32.0 chart keys cni.enabled and taint.{enabled,namespace} switch injection
+ # from the privileged istio-init container to the CNI node agent and let istiod
+ # untaint nodes once the agent is ready. Adoption also needs the install-cni image in
+ # the add-on image lock.
+ if json.loads((ROOT/'kubernetes/addons/istio-cni/m2a-selection.json').read_text())['install'] is True:
+  # The CNI agent image must be locked and approved as an add-on before istiod is switched to
+  # CNI mode, or Pods would wait on an agent that cannot be pulled.
+  from addon_values import approved,image_lock
+  need(approved().get('install-cni')==image_lock(addons=True)['install-cni']['digest'],'istio-cni install needs the approved install-cni image')
+  values.update(cni={'enabled':True},taint={'enabled':True,'namespace':'istio-cni-system'})
  istiod=helm(tool,'istiod',values,'istio-system',version);raw_counts['istiod']=len(istiod)
  istiod=[o for o in istiod if '-gateway-controller-' not in o['metadata']['name']]
  for obj in istiod:
@@ -128,7 +142,7 @@ def render(d,tool,fixture=False):
   if isinstance(x,list):return [omit_null(v) for v in x]
   return x
  result=omit_null(result)
- return result,{'status':'rendered','runtime_contract_version':5,'image_lock_sha256':sha((ROOT/'kubernetes/images.lock.json').read_bytes()),'complete_v5':False,'actual_helm_renders':4,'helm_sha256':LOCK['helm']['binary_sha256'],'charts':{k:v['sha256'] for k,v in LOCK['charts'].items()},'input_sha256':sha(json.dumps(d,sort_keys=True,separators=(',',':')).encode()),'raw_chart_counts':raw_counts,'stages':{s:len(stages[s]) for s in order},'manifest_sha256':sha(json.dumps(result,sort_keys=True,separators=(',',':')).encode()),'resource_count':len(result)}
+ return result,{'status':'rendered','runtime_contract_version':5,'image_lock_sha256':lock_sha,'environment':c['scope']['environment'],'complete_v5':False,'actual_helm_renders':4,'helm_sha256':LOCK['helm']['binary_sha256'],'charts':{k:v['sha256'] for k,v in LOCK['charts'].items()},'input_sha256':sha(json.dumps(d,sort_keys=True,separators=(',',':')).encode()),'raw_chart_counts':raw_counts,'stages':{s:len(stages[s]) for s in order},'manifest_sha256':sha(json.dumps(result,sort_keys=True,separators=(',',':')).encode()),'resource_count':len(result)}
 def render_np2b_policies(project, bindings):
     """Build the five successor policies as an isolated render fragment."""
     from common import np2b_offline_inputs
@@ -211,6 +225,8 @@ def main():
     modes.add_argument("--np2b-receipt", type=Path)
     parser.add_argument("--np2b-receipt-sha256")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--image-lock", type=Path,
+                        help="STG/PROD: kubernetes/images.lock.json with only registry.repository set for that environment")
     args = parser.parse_args()
     data = parse(args.input.read_text())
     need(bool(args.np2b_receipt_sha256) == bool(args.np2b_receipt), "NP-2B receipt requires a fixed digest")
@@ -224,9 +240,9 @@ def main():
         need(args.fixture, "NP-2B requires explicit fixture mode")
         result, evidence = render_np2b(data, parse(args.np2b_offline_input.read_text()), args.helm)
     else:
-        result, evidence = render(data, args.helm, args.fixture)
+        result, evidence = render(data, args.helm, args.fixture, args.image_lock)
         from validate import verify
-        verify(result, data, args.fixture)
+        verify(result, data, args.fixture, args.image_lock)
     args.output.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": result}, indent=2) + "\n")
     print(json.dumps(evidence, indent=2))
 

@@ -23,7 +23,7 @@ conditions (the G01–G07 gates, the cumulative JPY 10,000 DEV limit, teardown w
 | --- | --- |
 | Tools | Terraform 1.17.x, AWS CLI v2 with the Session Manager plugin, kubectl, Python 3.11 or later, Git, OpenSSL 3 (Kubernetes certificates, §6), skopeo (image mirror, §6) |
 | Account | The dedicated DEV workload account; budget alarms in place |
-| Operator identity (F6) | Your own AWS CLI profile (`AWS_PROFILE`), never long-lived keys in files. It needs permissions to create and delete everything below. Includes `iam:PassRole` for the EKS cluster, node and Lambda roles and the developer access instance profile. A least-privilege operator role is deferred to Step 3 (finding F10) |
+| Operator identity (F6) | Your own AWS CLI profile, passed to the shell as short-lived credentials (`scripts/local-workflow/README.md`), never long-lived keys in files. It needs permissions to create and delete everything below. Includes `iam:PassRole` for the EKS cluster, node and Lambda roles and the developer access instance profile. A least-privilege operator role is deferred to Step 3 (finding F10) |
 | EKS bootstrap admin role (F6) | An existing IAM role you can assume for kubectl; its ARN goes into the platform root's `bootstrap_admin_role_arn` |
 | Local values | Each root's `local.auto.tfvars.example` copied to `local.auto.tfvars` and filled in. Use the same `project` and `aws_account_id` in every root |
 

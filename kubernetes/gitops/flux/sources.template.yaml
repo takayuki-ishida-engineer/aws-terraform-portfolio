@@ -1,0 +1,33 @@
+# Pre-implementation manifests (local branch asset), gitops = flux_cd.
+# Placeholders are rendered per environment; nothing is installed from this branch.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: "${project}-platform"
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: "${git_repository_url}"
+  ref:
+    # Reconcile only a reviewed, merged commit; a branch name is not used.
+    commit: "${git_commit_sha}"
+  ignore: |
+    /*
+    !/kubernetes/
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: karpenter
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://public.ecr.aws/karpenter/karpenter
+  ref:
+    # Manifest digest of chart 1.15.4 (kubernetes/gitops/pins.preimplementation.json,
+    # observed 2026-12-11). Flux uses the digest in preference to the tag.
+    tag: "1.15.4"
+    digest: "sha256:4140326351e02d8e074d85ec4be90e1ff86d01c22f878b0231b4e69aabc840e2"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy

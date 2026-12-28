@@ -1,0 +1,104 @@
+{
+  "Comment": "Incremental export of one operations table. Windows follow each other without gap or overlap: a window starts where the last completed one ended, and it is recorded once after the export, its manifest and its item count were read.",
+  "StartAt": "LastWindow",
+  "States": {
+    "LastWindow": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:dynamodb:query",
+      "Parameters": {
+        "TableName": "${analysis_name}",
+        "KeyConditionExpression": "PK = :p",
+        "ExpressionAttributeValues": {":p": {"S.$": "States.Format('ANALYSIS#export-{}', $.table)"}},
+        "ScanIndexForward": false,
+        "Limit": 1,
+        "ConsistentRead": true
+      },
+      "ResultPath": "$.last",
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 4, "BackoffRate": 2}],
+      "Next": "HasStart"
+    },
+    "HasStart": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.last.Items[0].window_end.S", "IsPresent": true, "Next": "Export"}],
+      "Default": "NoStart"
+    },
+    "NoStart": {"Type": "Fail", "Error": "NoStart", "Cause": "Record the end of the first full export as the first window. Nothing is guessed."},
+    "Export": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:dynamodb:exportTableToPointInTime",
+      "Parameters": {
+        "TableArn.$": "States.Format('${table_arn_prefix}{}', $.table)",
+        "S3Bucket": "${export_bucket}",
+        "S3Prefix.$": "States.Format('exports/operations/{}', $.table)",
+        "S3SseAlgorithm": "KMS",
+        "S3SseKmsKeyId": "${export_key}",
+        "ExportFormat": "DYNAMODB_JSON",
+        "ExportType": "INCREMENTAL_EXPORT",
+        "IncrementalExportSpecification": {"ExportFromTime.$": "$.last.Items[0].window_end.S", "ExportToTime.$": "$.window_end", "ExportViewType": "NEW_AND_OLD_IMAGES"},
+        "ClientToken.$": "States.Hash(States.Format('{}|{}', $.table, $.window_end), 'MD5')"
+      },
+      "ResultPath": "$.export",
+      "TimeoutSeconds": 60,
+      "Next": "Wait"
+    },
+    "Wait": {"Type": "Wait", "Seconds": 60, "Next": "Read"},
+    "Read": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:dynamodb:describeExport",
+      "Parameters": {"ExportArn.$": "$.export.ExportDescription.ExportArn"},
+      "ResultPath": "$.export",
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}],
+      "Next": "Ended"
+    },
+    "Ended": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.export.ExportDescription.ExportStatus", "StringEquals": "IN_PROGRESS", "Next": "Wait"},
+        {
+          "And": [
+            {"Variable": "$.export.ExportDescription.ExportStatus", "StringEquals": "COMPLETED"},
+            {"Variable": "$.export.ExportDescription.ExportManifest", "IsPresent": true},
+            {"Variable": "$.export.ExportDescription.ItemCount", "IsPresent": true}
+          ],
+          "Next": "ReadManifest"
+        }
+      ],
+      "Default": "NotExported"
+    },
+    "ReadManifest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:s3:headObject",
+      "Parameters": {"Bucket": "${export_bucket}", "Key.$": "$.export.ExportDescription.ExportManifest"},
+      "ResultPath": "$.manifest",
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2}],
+      "Next": "Commit"
+    },
+    "Commit": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${analysis_name}",
+        "ConditionExpression": "attribute_not_exists(PK)",
+        "Item": {
+          "PK": {"S.$": "States.Format('ANALYSIS#export-{}', $.table)"},
+          "SK": {"S.$": "$.last.Items[0].window_end.S"},
+          "window_end": {"S.$": "$.window_end"},
+          "export_arn": {"S.$": "$.export.ExportDescription.ExportArn"},
+          "manifest": {"S.$": "$.export.ExportDescription.ExportManifest"},
+          "manifest_etag": {"S.$": "$.manifest.ETag"},
+          "items": {"N.$": "States.Format('{}', $.export.ExportDescription.ItemCount)"},
+          "recorded_at": {"S.$": "$$.State.EnteredTime"}
+        }
+      },
+      "ResultPath": null,
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["DynamoDB.InternalServerErrorException", "DynamoDB.ThrottlingException"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2}],
+      "Next": "Exported"
+    },
+    "Exported": {"Type": "Succeed"},
+    "NotExported": {"Type": "Fail", "Error": "NotExported", "Cause": "The export failed or has no manifest. The window stays open and the next run starts at the same time."}
+  }
+}

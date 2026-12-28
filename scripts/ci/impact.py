@@ -25,6 +25,8 @@ required. Nothing here calls AWS, Kubernetes or any network service.
 import argparse
 import ast
 import collections
+from contextlib import contextmanager
+from contextvars import ContextVar
 import copy
 import difflib
 import functools
@@ -1135,9 +1137,50 @@ def protected_main_analysis(base, head, *, event_head=None, tested_tree=None):
     return Analysis(head_tree, base_tree, main_proposal=proposal)
 
 
+_LOCAL_MAIN = ContextVar("local_impact_main", default=None)
+
+
+def _local_identity(commit, tree):
+    """The caller independently pins the adopted main. Never infer it from a worktree alone."""
+    from integration_evidence import comparison_base
+
+    require(not any(k.startswith(("GITHUB_", "ACTIONS_", "GIT_")) for k in os.environ),
+            "local_impact_hosted_or_overridden")
+    require(SHA.fullmatch(commit) and SHA.fullmatch(tree), "local_impact_pin")
+    require(git("rev-parse", "--is-shallow-repository").strip() == "false"
+            and not git("replace", "-l").strip(), "local_impact_history")
+    for name in ("info/grafts", "objects/info/alternates"):
+        location = REPO / git("rev-parse", "--git-path", name).strip()
+        require(not location.exists() and not location.is_symlink(), "local_impact_history")
+    require(git("rev-parse", "--verify", "HEAD^{commit}").strip() == commit == comparison_base(REPO)
+            and git("rev-parse", "--verify", "HEAD^{tree}").strip() == tree, "local_impact_target")
+    require(not git("status", "--porcelain=v1", "--untracked-files=all", "--ignored")
+            and all(line.startswith("H ") for line in git("ls-files", "-v", "-z").split("\0") if line),
+            "local_impact_dirty")
+
+
+@contextmanager
+def local_adopted_main(commit, tree):
+    """Scope the two policy probes and the map check to one verified checkout."""
+    require(_LOCAL_MAIN.get() is None, "local_impact_nested")
+    _local_identity(commit, tree)
+    token = _LOCAL_MAIN.set((commit, tree))
+    try:
+        yield
+    finally:
+        _LOCAL_MAIN.reset(token)
+        _local_identity(commit, tree)
+
+
 def repository_analysis():
     """Use a protected main merge parent for the regular hosted map check."""
     from main_fu_registry import ANCHOR, main_pull
+    selected = _LOCAL_MAIN.get()
+    if selected is not None:
+        _local_identity(*selected)
+        analysis = protected_main_analysis(selected[0], "HEAD")
+        require(analysis.permanent_rows, "local_impact_registration_required")
+        return analysis
     if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
         pull = event["pull_request"]
@@ -1242,7 +1285,11 @@ def main(argv=None, *, lane_reader=None):
             report = read_report(args.report)
             bound_report(report)
             needs = integration_catalog.strict_json(os.environ["NEEDS_RESULTS"])
-            print("CI_SHARD_AGGREGATE=" + json.dumps(verify_job_results(report, needs, load_map(Tree())), sort_keys=True))
+            result = verify_job_results(report, needs, load_map(Tree()))
+            print("CI_SHARD_AGGREGATE=" + json.dumps(result, sort_keys=True))
+            from ci_record import evidence
+            trusted, full = evidence(report, result)
+            print("CI_EVIDENCE=" + json.dumps({"context": trusted, "evidence": full}, sort_keys=True))
         else:
             results = integration_catalog.strict_json(os.environ["STEP_RESULTS"])
             generated, report = verify(args.report, args.workflow, results, args.job)
