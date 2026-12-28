@@ -1,0 +1,3 @@
+##### hygiene 2026-12-28T23:47:24+00:00
+{"status": "passed", "mode": "self-test", "cases": 17}
+{"status": "passed", "mode": "repository", "aws_api_calls": 0}

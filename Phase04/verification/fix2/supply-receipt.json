@@ -1,0 +1,59 @@
+{
+ "finished_at": "2026-12-28T23:42:48+00:00",
+ "items": {
+  "files": {
+   "at": "2026-12-28T23:42:37+00:00",
+   "detail": {
+    "downloaded": 5
+   },
+   "ok": true
+  },
+  "gpgkit": {
+   "at": "2026-12-28T23:42:44+00:00",
+   "detail": {
+    "added_libraries": [
+     "libassuan.so.0"
+    ],
+    "mode": "proot",
+    "tried": {
+     "direct": "exit 1: sha256sum: <BIN>/gpgv: No such file or directory",
+     "namespace": "exit 125: P04_BLOCKED view namespace: [Errno 30] Read-only file system: '<PROC>/setgroups'",
+     "proot": "OK"
+    }
+   },
+   "ok": true
+  },
+  "history": {
+   "at": "2026-12-28T23:42:04+00:00",
+   "detail": {
+    "candidate": "07b715ce75a464a651bd4e4dc990446152ae6fa5",
+    "candidate_tree": "e9759b0acf6bb0454aec9aae5364126c4827f375",
+    "changed_files": 30,
+    "main": "35751afb7f3a4fbc5950687b34f8c6264ab847c4",
+    "main_tree": "dc117e266f96e64e415cf61c5df2b85a0c799a9f"
+   },
+   "ok": true
+  },
+  "node": {
+   "at": "2026-12-28T23:42:48+00:00",
+   "detail": "v24.24.0 from https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+   "ok": true
+  },
+  "provider": {
+   "at": "2026-12-28T23:42:44+00:00",
+   "detail": "packed mirror and unpacked provider verified",
+   "ok": true
+  },
+  "shims": {
+   "at": "2026-12-28T23:42:44+00:00",
+   "detail": "python <PYTHON>/bin/python3.12",
+   "ok": true
+  },
+  "terraform": {
+   "at": "2026-12-28T23:42:39+00:00",
+   "detail": "gpgv not available: SHA-256 pins only",
+   "ok": true
+  }
+ },
+ "started_at": "2026-12-28T23:42:03+00:00"
+}

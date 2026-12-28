@@ -1,0 +1,514 @@
+{
+ "carried": {
+  "ADD-JAVA-1": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-JAVA-2": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PROM-1": {
+   "reason": "読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "ADD-PROM-2": {
+   "reason": "読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "ADD-PY-O1": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S2": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S4": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S6A": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S6B": {
+   "reason": "読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-STATIC23": {
+   "reason": "読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "ADD-TF": {
+   "reason": "15ファイルの依存閉包に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "CI-account_policies": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-api": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-artifact_bucket": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-cloudwatch_logs": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-cognito": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-dev": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-developer_access": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-eks_platform": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-http_api": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-iam": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-image_mirror": {
+   "reason": "固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_certificates": {
+   "reason": "固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_runtime": {
+   "reason": "固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_runtime_apply": {
+   "reason": "固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_runtime_plan": {
+   "reason": "固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-lambda_workload": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-network": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-platform": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-private_ingress": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-provider_cache": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-r1_r2_guards": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-reference": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-registry": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-rest_core": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-root_integration": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-secrets": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-self_tests": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_after_cleanup": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_after_first_init": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_after_modules": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_final": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-terraform": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "CI-tfstate": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-toolkit": {
+   "reason": "対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-vpc": {
+   "reason": "DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "IC-FU": {
+   "reason": "FU登録と読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "IC-FU-TF": {
+   "reason": "FU登録と読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "LIM-MWAA": {
+   "reason": "根拠の試験と読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "OC-1": {
+   "reason": "Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "OC-2": {
+   "reason": "Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "OC-3": {
+   "reason": "Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "OC-4": {
+   "reason": "Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  }
+ },
+ "carried_ids": 53,
+ "complete": false,
+ "counts": {
+  "失敗": 2,
+  "成功": 10
+ },
+ "generated": "2026-12-28T23:51:27+00:00",
+ "items": {
+  "ADD-ENTRY": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:47:15+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/ADD-ENTRY.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 24.3,
+   "started": "2026-12-28T23:46:51+00:00",
+   "status": "成功",
+   "title": "公式入口 run.py <root> offline-mock の動作"
+  },
+  "ADD-PY-INT00": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:47:19+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/ADD-PY-INT00.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 0.6,
+   "started": "2026-12-28T23:47:18+00:00",
+   "status": "成功",
+   "title": "CI未実行のPython試験 test_int00_contracts.py"
+  },
+  "CI-ci_policy": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:51:27+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/CI-ci_policy.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 247.5,
+   "started": "2026-12-28T23:47:19+00:00",
+   "status": "成功",
+   "title": "CI方針・Workflow安全性・秘密情報・実操作ガード・P1 Trust"
+  },
+  "CI-closure": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:47:17+00:00",
+   "files": null,
+   "known_failure": "整合記録がまだR3のrun.pyを登録していない。Closure更新後に成功する見込み",
+   "log": "logs/CI-closure.attempt1.log",
+   "reason": "exit 1 in CI-closure",
+   "run": "fix2",
+   "seconds": 1.2,
+   "started": "2026-12-28T23:47:16+00:00",
+   "status": "失敗",
+   "title": "CI閉包と整合記録の照合"
+  },
+  "CI-committed_values": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:50:55+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/CI-committed_values.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 247.3,
+   "started": "2026-12-28T23:46:48+00:00",
+   "status": "成功",
+   "title": "DEV確定値・ローカル手順の事前検査・backend例"
+  },
+  "CI-format": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:47:23+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/CI-format.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 4.3,
+   "started": "2026-12-28T23:47:19+00:00",
+   "status": "成功",
+   "title": "Terraform書式"
+  },
+  "CI-hygiene": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:47:24+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/CI-hygiene.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 0.2,
+   "started": "2026-12-28T23:47:24+00:00",
+   "status": "成功",
+   "title": "ローカル専用ファイルの非追跡確認"
+  },
+  "IC-GATE": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:46:50+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/IC-GATE.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 2.8,
+   "started": "2026-12-28T23:46:48+00:00",
+   "status": "成功",
+   "title": "登録簿の履歴・固定値・網羅・件数"
+  },
+  "IC-PY": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:47:19+00:00",
+   "files": [
+    "cicd/contracts/test_account_owners.py",
+    "cicd/contracts/test_address_budget.py",
+    "cicd/contracts/test_app_connections.py",
+    "cicd/contracts/test_approved_delivery_scope.py",
+    "cicd/contracts/test_cluster_profile.py",
+    "cicd/contracts/test_data_contracts.py",
+    "cicd/contracts/test_encryption.py",
+    "cicd/contracts/test_event_routes.py",
+    "cicd/contracts/test_excluded_services.py",
+    "cicd/contracts/test_managed_agents.py",
+    "cicd/contracts/test_network_flows.py",
+    "cicd/contracts/test_operator_boundaries.py",
+    "cicd/contracts/test_release_exceptions.py",
+    "cicd/contracts/test_reuse.py",
+    "cicd/contracts/test_role_boundaries.py",
+    "cicd/contracts/test_root_plan.py",
+    "cicd/contracts/test_security_events.py",
+    "cicd/contracts/test_source_prevention.py",
+    "cicd/contracts/test_vault_certificate_policy.py",
+    "cicd/promotion/test_release_lock.py",
+    "cicd/promotion/test_selection_contract.py",
+    "kubernetes/tools/test_signal_owners.py",
+    "ops/lambdas/certificate_control/test_control.py",
+    "scripts/ci/test_ci_record.py",
+    "scripts/ci/test_dependency_proposal.py",
+    "scripts/ci/test_dependency_updates.py",
+    "scripts/ci/test_repository_rules.py"
+   ],
+   "known_failure": null,
+   "log": "logs/IC-PY.attempt1.log",
+   "reason": "exit 1 in IC-PY",
+   "run": "fix2",
+   "seconds": 31.0,
+   "started": "2026-12-28T23:46:48+00:00",
+   "status": "失敗",
+   "title": "登録済みPython試験"
+  },
+  "IC-TF": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:46:47+00:00",
+   "files": [
+    "infra/modules/certificate_rotation/tests/certificate_rotation_mock.tftest.hcl",
+    "infra/modules/security_event_rules/tests/security_event_rules_mock.tftest.hcl",
+    "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl",
+    "infra/services/prod/ca-central-1/api/tests/auth.tftest.hcl",
+    "infra/services/prod/ca-central-1/api/tests/backend_readiness.tftest.hcl",
+    "infra/services/prod/ca-central-1/api/tests/gated/private_integration.tftest.hcl",
+    "infra/services/prod/ca-central-1/api/tests/prod_bindings.tftest.hcl",
+    "infra/services/prod/ca-central-1/api/tests/threat_protection.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/gated/helix_route.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/gated/logs_and_events.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/gated/managed_dashboards.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/gated/metric_identities.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/gated/monitoring.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/preimpl_observability_wiring.tftest.hcl",
+    "infra/services/prod/ca-central-1/observability/tests/q1g_draft_contract.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/address_plan.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/cluster_settings.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/gated/data_exits.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/gated/workload_flows.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/platform.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/prefix_lists.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/account_security_defaults.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/audit_recording.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/audit_threat.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/certificate_rotation.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/detection.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/lake_reader.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/origin_revocation.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/threat_response.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/gated/workload_pki.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/q1g_draft_contract.tftest.hcl",
+    "infra/services/prod/ca-central-1/security-baseline/tests/w2_rotation.tftest.hcl"
+   ],
+   "known_failure": null,
+   "log": "logs/IC-TF.attempt1.log",
+   "reason": "",
+   "run": "fix2",
+   "seconds": 232.1,
+   "started": "2026-12-28T23:42:55+00:00",
+   "status": "成功",
+   "title": "登録済みTerraform mock（第二Scope・ゲート・読取検査を含む）"
+  },
+  "LIM-CATALOG": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:51:27+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": null,
+   "reason": "根拠 22 ケース",
+   "run": "fix2",
+   "seconds": null,
+   "started": null,
+   "status": "成功",
+   "title": "引渡しカタログ未完成の間、実入力を有効化しないこと"
+  },
+  "LIM-COGNITO": {
+   "attempt": 1,
+   "ended": "2026-12-28T23:51:27+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": null,
+   "reason": "根拠 9 ケース",
+   "run": "fix2",
+   "seconds": null,
+   "started": null,
+   "status": "成功",
+   "title": "Cognito公開サインイン用ドメインが閉じたままであること"
+  }
+ },
+ "only_known_failures_left": false,
+ "prior": {
+  "commit": "3514d0f1eb8bb51f498ec3f0e30fdccd938a78d9",
+  "evidence_commit": "e7cd62507e820faedcfc6ab6c0ec07e9bfd905f7",
+  "path": "Phase04/verification/fix1/RESULT.csv",
+  "tree": "dc117e266f96e64e415cf61c5df2b85a0c799a9f"
+ },
+ "runs": [
+  "fix2"
+ ],
+ "scope_ids": 12,
+ "targets": {
+  "fix2": {
+   "base": "35751afb7f3a4fbc5950687b34f8c6264ab847c4",
+   "commit": "07b715ce75a464a651bd4e4dc990446152ae6fa5",
+   "commit_ref": "refs/p04/candidate",
+   "tree": "e9759b0acf6bb0454aec9aae5364126c4827f375"
+  }
+ }
+}

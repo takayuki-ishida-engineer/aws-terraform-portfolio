@@ -1,0 +1,2 @@
+##### IC-GATE 2026-12-28T23:46:48+00:00
+{"expected": {"fu": 27, "fu_catalog": 27, "fu_files": 85, "fu_python": 144, "fu_terraform": 112, "gates": 149, "python_files": 75, "python_tests": 757, "readers": 3, "second_scope": 173, "static_only": 23, "terraform_files": 204, "terraform_tests": 1019}, "observed": {"fu": 27, "fu_catalog": 27, "fu_files": 85, "fu_python": 144, "fu_terraform": 112, "gates": 149, "python_files": 75, "python_tests": 757, "readers": 3, "second_scope": 173, "static_only": 23, "terraform_files": 204, "terraform_tests": 1019}}

@@ -1,0 +1,72 @@
+
+LOCAL_CASE=["ReuseTests.test_an_example_account_is_only_a_refused_value", "found"]
+
+LOCAL_CASE=["ReuseTests.test_comments_docstrings_and_tests_may_name_an_example", "found"]
+
+LOCAL_CASE=["ReuseTests.test_committed_source_agrees", "found"]
+
+LOCAL_CASE=["ReuseTests.test_each_kind_of_fixed_value_is_named", "found"]
+
+LOCAL_CASE=["ReuseTests.test_names_from_inputs_are_free", "found"]
+
+LOCAL_CASE=["ReuseTests.test_the_list_only_shrinks", "found"]
+
+LOCAL_CASE=["ReuseTests.test_an_example_account_is_only_a_refused_value", "start"]
+
+LOCAL_CASE=["ReuseTests.test_an_example_account_is_only_a_refused_value", "pass"]
+
+LOCAL_CASE=["ReuseTests.test_comments_docstrings_and_tests_may_name_an_example", "start"]
+
+LOCAL_CASE=["ReuseTests.test_comments_docstrings_and_tests_may_name_an_example", "pass"]
+
+LOCAL_CASE=["ReuseTests.test_committed_source_agrees", "start"]
+
+LOCAL_CASE=["ReuseTests.test_committed_source_agrees", "fail"]
+
+LOCAL_CASE=["ReuseTests.test_each_kind_of_fixed_value_is_named", "start"]
+
+LOCAL_CASE=["ReuseTests.test_each_kind_of_fixed_value_is_named", "pass"]
+
+LOCAL_CASE=["ReuseTests.test_names_from_inputs_are_free", "start"]
+
+LOCAL_CASE=["ReuseTests.test_names_from_inputs_are_free", "pass"]
+
+LOCAL_CASE=["ReuseTests.test_the_list_only_shrinks", "start"]
+
+LOCAL_CASE=["ReuseTests.test_the_list_only_shrinks", "pass"]
+test_an_example_account_is_only_a_refused_value (registered_fu_contracts.ReuseTests.test_an_example_account_is_only_a_refused_value) ... ok
+test_comments_docstrings_and_tests_may_name_an_example (registered_fu_contracts.ReuseTests.test_comments_docstrings_and_tests_may_name_an_example) ... ok
+test_committed_source_agrees (registered_fu_contracts.ReuseTests.test_committed_source_agrees) ... FAIL
+test_each_kind_of_fixed_value_is_named (registered_fu_contracts.ReuseTests.test_each_kind_of_fixed_value_is_named) ... ok
+test_names_from_inputs_are_free (registered_fu_contracts.ReuseTests.test_names_from_inputs_are_free) ... ok
+test_the_list_only_shrinks (registered_fu_contracts.ReuseTests.test_the_list_only_shrinks) ... ok
+
+======================================================================
+FAIL: test_committed_source_agrees (registered_fu_contracts.ReuseTests.test_committed_source_agrees)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<WORK>/runs/fix2/w/U-ic-py/ws/cicd/contracts/test_reuse.py", line 21, in test_committed_source_agrees
+    self.assertEqual(subject.check(ROOT), [])
+AssertionError: Lists differ: ['region:new place:cicd/dependency-versions.json:ca-central-1'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'region:new place:cicd/dependency-versions.json:ca-central-1'
+
+- ['region:new place:cicd/dependency-versions.json:ca-central-1']
++ []
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.902s
+
+FAILED (failures=1)
+Integration contracts failed closed: fu_test_outcome
+
+Traceback (most recent call last):
+  File "<PACKAGE>/adapters/ic.py", line 327, in <module>
+    {"gate": gate, "fu": fu, "_fu": fu_child, "fu-tf": fu_tf, "py": py, "_py": py_child, "tf": tf,
+  File "<PACKAGE>/adapters/ic.py", line 243, in py_child
+    prod.run_python(ROOT, path, rows_of("register")[path], observe=recorder())
+  File "<WORK>/runs/fix2/w/U-ic-py/ws/scripts/ci/prod_source_tests.py", line 417, in run_python
+    raise CatalogError("prod_python_outcome:" + path)
+integration_catalog.CatalogError: prod_python_outcome:cicd/contracts/test_reuse.py

@@ -1,0 +1,18 @@
+##### ADD-PY-INT00 2026-12-28T23:47:18+00:00
+test_catalog_inventory (test_int00_contracts.INT00Contracts.test_catalog_inventory) ... ok
+test_context_scope (test_int00_contracts.INT00Contracts.test_context_scope) ... ok
+test_dependency_cycles (test_int00_contracts.INT00Contracts.test_dependency_cycles) ... ok
+test_interface_ids (test_int00_contracts.INT00Contracts.test_interface_ids) ... ok
+test_legacy_contract (test_int00_contracts.INT00Contracts.test_legacy_contract) ... ok
+test_missing_producer (test_int00_contracts.INT00Contracts.test_missing_producer) ... ok
+test_open_consumers_block (test_int00_contracts.INT00Contracts.test_open_consumers_block) ... ok
+test_owner_single_writer (test_int00_contracts.INT00Contracts.test_owner_single_writer) ... ok
+test_profile_expectation (test_int00_contracts.INT00Contracts.test_profile_expectation) ... ok
+test_region_fail_closed (test_int00_contracts.INT00Contracts.test_region_fail_closed) ... ok
+test_root_catalog_digest (test_int00_contracts.INT00Contracts.test_root_catalog_digest) ... ok
+test_state_key_contract (test_int00_contracts.INT00Contracts.test_state_key_contract) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.282s
+
+OK

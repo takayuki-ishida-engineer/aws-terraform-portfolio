@@ -1,0 +1,157 @@
+##### P04 prelude 2026-12-28T23:46:48+00:00
+Initializing modules...
+- serverless_api in ../../../../stacks/serverless-api
+- context in ../../../../modules/context
+- serverless_api.secret_metadata in ../../../../modules/secrets_manager
+- serverless_api.http_api in ../../../../modules/api_gateway_http
+- serverless_api.lambda_workload in ../../../../modules/lambda_workload
+- serverless_api.artifact_bucket in ../../../../modules/s3_artifact_bucket
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+Initializing modules...
+- context in ../../../../modules/context
+- network in ../../../../modules/vpc
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+Initializing modules...
+- context in ../../../../modules/context
+- private_ingress in ../../../../modules/private_ingress
+- eks_platform in ../../../../modules/eks_platform
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+Initializing modules...
+- context in ../../../../modules/context
+- api_gateway_rest in ../../../../modules/api_gateway_rest
+- cognito_auth in ../../../../modules/cognito_auth
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+Initializing modules...
+- state_bucket in ../../../../modules/tfstate_bucket
+- context in ../../../../modules/context
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+Initializing modules...
+- context in ../../../../modules/context
+- repositories in ../../../../modules/ecr_repository
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+Initializing modules...
+- context in ../../../../modules/context
+- developer_access in ../../../../modules/developer_access
+
+Initializing provider plugins...
+- Reusing version 6.72.0 of hashicorp/aws from the dependency lock file
+- Using hashicorp/aws v6.72.0 from the shared cache directory
+
+Terraform has been successfully initialized!
+##### committed_values 2026-12-28T23:47:10+00:00
+test_live_preflight_refused_in_cloud_session_without_aws_calls (__main__.AutomationRefusalTests.test_live_preflight_refused_in_cloud_session_without_aws_calls) ... ok
+test_refusal_codes (__main__.AutomationRefusalTests.test_refusal_codes) ... ok
+test_backend_setting_findings (__main__.BackendTests.test_backend_setting_findings) ... ok
+test_bootstrap_root_stays_local (__main__.BackendTests.test_bootstrap_root_stays_local) ... ok
+test_incomplete_backend_files (__main__.BackendTests.test_incomplete_backend_files) ... ok
+test_live_state_bucket_findings (__main__.BackendTests.test_live_state_bucket_findings) ... ok
+test_local_value_reads_plain_strings_only (__main__.BackendTests.test_local_value_reads_plain_strings_only) ... ok
+test_override_must_stay_empty (__main__.BackendTests.test_override_must_stay_empty) ... ok
+test_repository_examples_pass_once_filled_in (__main__.BackendTests.test_repository_examples_pass_once_filled_in) ... ok
+test_tracked_backend_files_are_refused (__main__.BackendTests.test_tracked_backend_files_are_refused) ... ok
+test_unedited_examples_are_refused (__main__.BackendTests.test_unedited_examples_are_refused) ... ok
+test_deletes_every_version_and_marker_after_confirmation (__main__.EmptyBucketTests.test_deletes_every_version_and_marker_after_confirmation) ... ok
+test_refusals_delete_nothing (__main__.EmptyBucketTests.test_refusals_delete_nothing) ... ok
+test_wrong_account_and_failed_deletes (__main__.EmptyBucketTests.test_wrong_account_and_failed_deletes) ... ok
+test_CI10_catalog_bytes_and_digest (__main__.GuardContractTests.test_CI10_catalog_bytes_and_digest) ... ok
+test_CI11_unknown_root (__main__.GuardContractTests.test_CI11_unknown_root) ... ok
+test_CI12_backend_action_state_refusals (__main__.GuardContractTests.test_CI12_backend_action_state_refusals) ... ok
+test_CI13_saved_plan_and_approval_binding (__main__.GuardContractTests.test_CI13_saved_plan_and_approval_binding) ... <PYTHON>/lib/python3.12/zipfile/__init__.py:1625: UserWarning: Duplicate name: 'tfstate'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+ok
+test_handoff_parser_preserves_legacy_bytes_and_refuses_partial_writes (__main__.HandoffTests.test_handoff_parser_preserves_legacy_bytes_and_refuses_partial_writes) ... ok
+test_network_output_replaces_reference_in_both_roots (__main__.HandoffTests.test_network_output_replaces_reference_in_both_roots) ... ok
+test_other_account_and_missing_files_are_refused (__main__.HandoffTests.test_other_account_and_missing_files_are_refused) ... ok
+test_reference_is_appended_when_absent (__main__.HandoffTests.test_reference_is_appended_when_absent) ... ok
+test_refused_in_cloud_session (__main__.HandoffTests.test_refused_in_cloud_session) ... ok
+test_unapplied_network_stops (__main__.HandoffTests.test_unapplied_network_stops) ... ok
+test_committed_placeholders_are_refused (__main__.PreflightTests.test_committed_placeholders_are_refused) ... ok
+test_console_failure_stops (__main__.PreflightTests.test_console_failure_stops) ... ok
+test_effective_values_round_trip (__main__.PreflightTests.test_effective_values_round_trip) ... ok
+test_every_environment_input_must_be_set_locally (__main__.PreflightTests.test_every_environment_input_must_be_set_locally) ... ok
+test_live_account_and_catalog_failures (__main__.PreflightTests.test_live_account_and_catalog_failures) ... ok
+test_live_is_skipped_after_offline_findings (__main__.PreflightTests.test_live_is_skipped_after_offline_findings) ... ok
+test_live_refusals (__main__.PreflightTests.test_live_refusals) ... ok
+test_missing_local_file_is_refused (__main__.PreflightTests.test_missing_local_file_is_refused) ... ok
+test_offline_console_refuses_initialized_backend_before_any_process (__main__.PreflightTests.test_offline_console_refuses_initialized_backend_before_any_process) ... ok
+test_only_read_only_aws_commands_are_allowed (__main__.PreflightTests.test_only_read_only_aws_commands_are_allowed) ... ok
+test_other_account_in_reference_is_refused (__main__.PreflightTests.test_other_account_in_reference_is_refused) ... ok
+test_placeholder_patterns_per_root (__main__.PreflightTests.test_placeholder_patterns_per_root) ... ok
+test_ready_root_passes_offline_and_live (__main__.PreflightTests.test_ready_root_passes_offline_and_live) ... ok
+test_tracked_local_file_is_refused (__main__.PreflightTests.test_tracked_local_file_is_refused) ... ok
+test_unedited_example_values_are_refused (__main__.PreflightTests.test_unedited_example_values_are_refused) ... ok
+test_unignored_local_file_is_refused (__main__.PreflightTests.test_unignored_local_file_is_refused) ... ok
+test_creates_bucket_uploads_and_records_version (__main__.PublishArtifactTests.test_creates_bucket_uploads_and_records_version) ... ok
+test_existing_bucket_skips_apply (__main__.PublishArtifactTests.test_existing_bucket_skips_apply) ... ok
+test_only_serverless_api (__main__.PublishArtifactTests.test_only_serverless_api) ... ok
+test_refusals_change_nothing (__main__.PublishArtifactTests.test_refusals_change_nothing) ... ok
+test_apply_runs_exact_saved_plan_after_confirmation (__main__.RunTests.test_apply_runs_exact_saved_plan_after_confirmation) ... ok
+test_ci_is_refused_before_any_tool (__main__.RunTests.test_ci_is_refused_before_any_tool) ... ok
+test_cloud_session_is_refused_before_any_tool (__main__.RunTests.test_cloud_session_is_refused_before_any_tool) ... ok
+test_destroy_plans_destroy (__main__.RunTests.test_destroy_plans_destroy) ... ok
+test_every_root_is_refused_in_ci_and_cloud_before_any_tool (__main__.RunTests.test_every_root_is_refused_in_ci_and_cloud_before_any_tool) ... ok
+test_failed_plan_removes_partial_plan_and_stops (__main__.RunTests.test_failed_plan_removes_partial_plan_and_stops) ... ok
+test_failed_preflight_stops_before_plan (__main__.RunTests.test_failed_preflight_stops_before_plan) ... ok
+test_migrate_state_checks_before_moving_state (__main__.RunTests.test_migrate_state_checks_before_moving_state) ... ok
+test_migrate_state_refusals_change_nothing (__main__.RunTests.test_migrate_state_refusals_change_nothing) ... ok
+test_plan_never_applies (__main__.RunTests.test_plan_never_applies) ... ok
+test_s3_backend_init_passes_backend_settings (__main__.RunTests.test_s3_backend_init_passes_backend_settings) ... ok
+test_unignored_plan_path_is_refused (__main__.RunTests.test_unignored_plan_path_is_refused) ... ok
+test_wrong_confirmation_changes_nothing (__main__.RunTests.test_wrong_confirmation_changes_nothing) ... ok
+test_kubeconfig_keeps_tls_verification_and_stores_no_token (__main__.TunnelTests.test_kubeconfig_keeps_tls_verification_and_stores_no_token) ... ok
+test_kubeconfig_refuses_repository_path_and_bad_endpoint (__main__.TunnelTests.test_kubeconfig_refuses_repository_path_and_bad_endpoint) ... ok
+test_start_forwards_to_the_endpoint_through_the_host (__main__.TunnelTests.test_start_forwards_to_the_endpoint_through_the_host) ... ok
+test_tunnel_refused_in_ci (__main__.TunnelTests.test_tunnel_refused_in_ci) ... ok
+
+----------------------------------------------------------------------
+Ran 61 tests in 35.560s
+
+OK
+test_approval_expires_before_dispatch (test_guard_g2_004_adapter.negatives.<locals>.RejectUnverifiedPlan.test_approval_expires_before_dispatch) ... ok
+test_changed_fd_tail (test_guard_g2_004_adapter.negatives.<locals>.RejectUnverifiedPlan.test_changed_fd_tail) ... ok
+test_non_fd (test_guard_g2_004_adapter.negatives.<locals>.RejectUnverifiedPlan.test_non_fd) ... ok
+test_plan_changed_after_approval (test_guard_g2_004_adapter.negatives.<locals>.RejectUnverifiedPlan.test_plan_changed_after_approval) ... ok
+test_state_changed_before_dispatch (test_guard_g2_004_adapter.negatives.<locals>.RejectUnverifiedPlan.test_state_changed_before_dispatch) ... ok
+test_unsealed_fd (test_guard_g2_004_adapter.negatives.<locals>.RejectUnverifiedPlan.test_unsealed_fd) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.147s
+
+OK
+GUARD-01: 59 historical + 2 additions + 6 dispatch negatives passed.
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+Committed DEV values and preflight: {"api": {"active_normalized_addresses": ["module.api_gateway_rest.aws_api_gateway_authorizer.this", "module.api_gateway_rest.aws_api_gateway_rest_api.this", "module.cognito_auth.aws_cognito_managed_login_branding.this", "module.cognito_auth.aws_cognito_resource_server.this", "module.cognito_auth.aws_cognito_user_pool.this", "module.cognito_auth.aws_cognito_user_pool_client.this", "module.cognito_auth.aws_cognito_user_pool_domain.this"], "addresses_sha256": "63ffa774d5a03c884dd650d7b8a823c733d098d065d4dabb7dc61f2bdda3d591", "backend_examples": "valid", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id", "placeholder:callback_urls", "placeholder:logout_urls", "placeholder:default_redirect_uri"], "header_variable_blocks_removed": 0, "instance_addresses": ["module.api_gateway_rest.aws_api_gateway_authorizer.this", "module.api_gateway_rest.aws_api_gateway_rest_api.this", "module.cognito_auth.aws_cognito_managed_login_branding.this", "module.cognito_auth.aws_cognito_resource_server.this", "module.cognito_auth.aws_cognito_user_pool.this", "module.cognito_auth.aws_cognito_user_pool_client.this", "module.cognito_auth.aws_cognito_user_pool_domain.this"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 7, "root": "api", "synthetic_local_values": "passed"}, "developer-access": {"active_normalized_addresses": ["module.developer_access.aws_iam_instance_profile.this", "module.developer_access.aws_iam_role.this", "module.developer_access.aws_iam_role_policy_attachment.ssm", "module.developer_access.aws_instance.this", "module.developer_access.aws_security_group.this", "module.developer_access.aws_vpc_security_group_egress_rule.vpc_https"], "addresses_sha256": "3034c787ea030558bc2ede948406d4c7c3edfbc4569abba463574638f88ee032", "backend_examples": "valid", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id", "placeholder:network_reference"], "header_variable_blocks_removed": 0, "instance_addresses": ["module.developer_access.aws_iam_instance_profile.this", "module.developer_access.aws_iam_role.this", "module.developer_access.aws_iam_role_policy_attachment.ssm", "module.developer_access.aws_instance.this", "module.developer_access.aws_security_group.this", "module.developer_access.aws_vpc_security_group_egress_rule.vpc_https"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 6, "root": "developer-access", "synthetic_local_values": "passed"}, "network": {"active_normalized_addresses": ["module.network.aws_eip.nat", "module.network.aws_internet_gateway.this", "module.network.aws_nat_gateway.this", "module.network.aws_route.private_nat", "module.network.aws_route_table.private_by_az", "module.network.aws_route_table.public", "module.network.aws_route_table_association.private", "module.network.aws_route_table_association.public", "module.network.aws_security_group.endpoints", "module.network.aws_subnet.private", "module.network.aws_subnet.public", "module.network.aws_vpc.this", "module.network.aws_vpc_endpoint.interface", "module.network.aws_vpc_security_group_ingress_rule.endpoints_https"], "addresses_sha256": "e79cec312e9f6ea4e4a2f55f63406800c34f13ce7826e4ae8ca8bcf53ffd4f3d", "backend_examples": "valid", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id"], "header_variable_blocks_removed": 1, "instance_addresses": ["module.network.aws_eip.nat[\"ca-central-1a\"]", "module.network.aws_internet_gateway.this[0]", "module.network.aws_nat_gateway.this[\"ca-central-1a\"]", "module.network.aws_route.private_nat[\"ca-central-1a\"]", "module.network.aws_route_table.private_by_az[\"ca-central-1a\"]", "module.network.aws_route_table.private_by_az[\"ca-central-1b\"]", "module.network.aws_route_table.public[0]", "module.network.aws_route_table_association.private[\"private1\"]", "module.network.aws_route_table_association.private[\"private2\"]", "module.network.aws_route_table_association.public[\"public1\"]", "module.network.aws_route_table_association.public[\"public2\"]", "module.network.aws_security_group.endpoints[0]", "module.network.aws_subnet.private[\"private1\"]", "module.network.aws_subnet.private[\"private2\"]", "module.network.aws_subnet.public[\"public1\"]", "module.network.aws_subnet.public[\"public2\"]", "module.network.aws_vpc.this", "module.network.aws_vpc_endpoint.interface[\"ec2\"]", "module.network.aws_vpc_endpoint.interface[\"ec2messages\"]", "module.network.aws_vpc_endpoint.interface[\"ecr.api\"]", "module.network.aws_vpc_endpoint.interface[\"ecr.dkr\"]", "module.network.aws_vpc_endpoint.interface[\"elasticloadbalancing\"]", "module.network.aws_vpc_endpoint.interface[\"logs\"]", "module.network.aws_vpc_endpoint.interface[\"ssm\"]", "module.network.aws_vpc_endpoint.interface[\"ssmmessages\"]", "module.network.aws_vpc_endpoint.interface[\"sts\"]", "module.network.aws_vpc_security_group_ingress_rule.endpoints_https[0]"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 27, "root": "network", "synthetic_local_values": "passed"}, "platform": {"active_normalized_addresses": ["module.eks_platform.aws_cloudwatch_log_group.cluster", "module.eks_platform.aws_eks_access_entry.bootstrap", "module.eks_platform.aws_eks_access_policy_association.bootstrap", "module.eks_platform.aws_eks_addon.coredns", "module.eks_platform.aws_eks_addon.kube_proxy", "module.eks_platform.aws_eks_addon.vpc_cni", "module.eks_platform.aws_eks_cluster.this", "module.eks_platform.aws_eks_node_group.this", "module.eks_platform.aws_iam_openid_connect_provider.cluster", "module.eks_platform.aws_iam_role.cluster", "module.eks_platform.aws_iam_role.cni", "module.eks_platform.aws_iam_role.nodes", "module.eks_platform.aws_iam_role_policy.cluster", "module.eks_platform.aws_iam_role_policy_attachment.cni", "module.eks_platform.aws_iam_role_policy_attachment.nodes", "module.eks_platform.aws_launch_template.nodes", "module.eks_platform.aws_security_group.cluster", "module.eks_platform.aws_security_group.nodes", "module.eks_platform.aws_vpc_security_group_egress_rule.cluster_nodes", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_cluster", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_dns", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_https", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_https_prefix_list", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_peer_dns", "module.eks_platform.aws_vpc_security_group_ingress_rule.cluster_clients", "module.eks_platform.aws_vpc_security_group_ingress_rule.cluster_nodes", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_cluster", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_dns", "module.private_ingress.aws_iam_role.controller", "module.private_ingress.aws_iam_role_policy.controller", "module.private_ingress.aws_lb.this", "module.private_ingress.aws_lb_listener.https_passthrough", "module.private_ingress.aws_lb_target_group.gateway", "module.private_ingress.aws_security_group.nlb", "module.private_ingress.aws_security_group.vpc_link_client", "module.private_ingress.aws_vpc_security_group_egress_rule.client_nlb", "module.private_ingress.aws_vpc_security_group_egress_rule.cluster_istio_webhook", "module.private_ingress.aws_vpc_security_group_egress_rule.cluster_webhook", "module.private_ingress.aws_vpc_security_group_egress_rule.nlb_targets", "module.private_ingress.aws_vpc_security_group_egress_rule.nodes_istiod", "module.private_ingress.aws_vpc_security_group_ingress_rule.nlb_clients", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_istio_webhook", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_istiod", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_targets", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_webhook"], "addresses_sha256": "7c23d12a1e7dde7cb36cf08c5fc92daa06946bbd64bf41b15126066369ae32aa", "backend_examples": "valid", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id", "placeholder:bootstrap_admin_role_arn", "placeholder:network_reference"], "header_variable_blocks_removed": 1, "instance_addresses": ["module.eks_platform.aws_cloudwatch_log_group.cluster", "module.eks_platform.aws_eks_access_entry.bootstrap", "module.eks_platform.aws_eks_access_policy_association.bootstrap", "module.eks_platform.aws_eks_addon.coredns", "module.eks_platform.aws_eks_addon.kube_proxy", "module.eks_platform.aws_eks_addon.vpc_cni", "module.eks_platform.aws_eks_cluster.this", "module.eks_platform.aws_eks_node_group.this", "module.eks_platform.aws_iam_openid_connect_provider.cluster", "module.eks_platform.aws_iam_role.cluster", "module.eks_platform.aws_iam_role.cni", "module.eks_platform.aws_iam_role.nodes", "module.eks_platform.aws_iam_role_policy.cluster", "module.eks_platform.aws_iam_role_policy_attachment.cni", "module.eks_platform.aws_iam_role_policy_attachment.nodes[\"AmazonEC2ContainerRegistryPullOnly\"]", "module.eks_platform.aws_iam_role_policy_attachment.nodes[\"AmazonEKSWorkerNodePolicy\"]", "module.eks_platform.aws_launch_template.nodes", "module.eks_platform.aws_security_group.cluster", "module.eks_platform.aws_security_group.nodes", "module.eks_platform.aws_vpc_security_group_egress_rule.cluster_nodes[\"dns_tcp\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.cluster_nodes[\"dns_udp\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.cluster_nodes[\"https\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.cluster_nodes[\"kubelet\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_cluster", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_dns[\"tcp\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_dns[\"udp\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_https[\"<CIDR>\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_https_prefix_list[\"pl-7da54014\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_peer_dns[\"tcp\"]", "module.eks_platform.aws_vpc_security_group_egress_rule.nodes_peer_dns[\"udp\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.cluster_clients[\"<CIDR>\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.cluster_nodes", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_cluster[\"dns_tcp\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_cluster[\"dns_udp\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_cluster[\"https\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_cluster[\"kubelet\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_dns[\"tcp\"]", "module.eks_platform.aws_vpc_security_group_ingress_rule.nodes_dns[\"udp\"]", "module.private_ingress.aws_iam_role.controller", "module.private_ingress.aws_iam_role_policy.controller", "module.private_ingress.aws_lb.this", "module.private_ingress.aws_lb_listener.https_passthrough", "module.private_ingress.aws_lb_target_group.gateway", "module.private_ingress.aws_security_group.nlb", "module.private_ingress.aws_security_group.vpc_link_client", "module.private_ingress.aws_vpc_security_group_egress_rule.client_nlb", "module.private_ingress.aws_vpc_security_group_egress_rule.cluster_istio_webhook", "module.private_ingress.aws_vpc_security_group_egress_rule.cluster_webhook", "module.private_ingress.aws_vpc_security_group_egress_rule.nlb_targets", "module.private_ingress.aws_vpc_security_group_egress_rule.nodes_istiod", "module.private_ingress.aws_vpc_security_group_ingress_rule.nlb_clients", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_istio_webhook", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_istiod", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_targets", "module.private_ingress.aws_vpc_security_group_ingress_rule.nodes_webhook"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 55, "root": "platform", "synthetic_local_values": "passed"}, "registry": {"active_normalized_addresses": ["module.repositories.aws_ecr_repository.this"], "addresses_sha256": "f64cb59c34aabec4b43269d3f4c4d9bfbe649aea0f17ae3ea734ca00d0e032ba", "backend_examples": "valid", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id"], "header_variable_blocks_removed": 1, "instance_addresses": ["module.repositories.aws_ecr_repository.this[\"istio-pilot\"]", "module.repositories.aws_ecr_repository.this[\"istio-proxy\"]", "module.repositories.aws_ecr_repository.this[\"lbc\"]"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 3, "root": "registry", "synthetic_local_values": "passed"}, "serverless-api": {"active_normalized_addresses": ["module.serverless_api.module.artifact_bucket.aws_s3_bucket.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_ownership_controls.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_policy.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_public_access_block.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_server_side_encryption_configuration.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_versioning.this", "module.serverless_api.module.http_api.aws_apigatewayv2_api.this", "module.serverless_api.module.http_api.aws_apigatewayv2_integration.this", "module.serverless_api.module.http_api.aws_apigatewayv2_route.this", "module.serverless_api.module.http_api.aws_apigatewayv2_stage.this", "module.serverless_api.module.http_api.aws_cloudwatch_log_group.this", "module.serverless_api.module.http_api.aws_lambda_permission.this", "module.serverless_api.module.lambda_workload.aws_cloudwatch_log_group.this", "module.serverless_api.module.lambda_workload.aws_iam_role.this", "module.serverless_api.module.lambda_workload.aws_iam_role_policy.this", "module.serverless_api.module.lambda_workload.aws_lambda_function.this", "module.serverless_api.module.secret_metadata.aws_secretsmanager_secret.this"], "addresses_sha256": "c5333b2a4f65b2c52449ea50a8e58095481a83c8875e5b3856851a639e0bd3e9", "backend_examples": "valid", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id", "placeholder:artifact_object_version"], "header_variable_blocks_removed": 1, "instance_addresses": ["module.serverless_api.module.artifact_bucket.aws_s3_bucket.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_ownership_controls.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_policy.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_public_access_block.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_server_side_encryption_configuration.this", "module.serverless_api.module.artifact_bucket.aws_s3_bucket_versioning.this", "module.serverless_api.module.http_api.aws_apigatewayv2_api.this", "module.serverless_api.module.http_api.aws_apigatewayv2_integration.this", "module.serverless_api.module.http_api.aws_apigatewayv2_route.this", "module.serverless_api.module.http_api.aws_apigatewayv2_stage.this", "module.serverless_api.module.http_api.aws_cloudwatch_log_group.this", "module.serverless_api.module.http_api.aws_lambda_permission.this", "module.serverless_api.module.lambda_workload.aws_cloudwatch_log_group.this", "module.serverless_api.module.lambda_workload.aws_iam_role.this", "module.serverless_api.module.lambda_workload.aws_iam_role_policy.this", "module.serverless_api.module.lambda_workload.aws_lambda_function.this", "module.serverless_api.module.secret_metadata.aws_secretsmanager_secret.this"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 17, "root": "serverless-api", "synthetic_local_values": "passed"}, "tfstate": {"active_normalized_addresses": ["module.state_bucket.aws_s3_bucket.this", "module.state_bucket.aws_s3_bucket_lifecycle_configuration.this", "module.state_bucket.aws_s3_bucket_ownership_controls.this", "module.state_bucket.aws_s3_bucket_policy.this", "module.state_bucket.aws_s3_bucket_public_access_block.this", "module.state_bucket.aws_s3_bucket_server_side_encryption_configuration.this", "module.state_bucket.aws_s3_bucket_versioning.this"], "addresses_sha256": "9532ef38d92e7ff97b2fdfeb2247b38a009fc3e9eb0bc3ee2e536379a278c272", "backend_examples": "none (bootstrap root stays local)", "committed_values_refused": ["local_tfvars_missing", "placeholder:project", "placeholder:aws_account_id"], "header_variable_blocks_removed": 1, "instance_addresses": ["module.state_bucket.aws_s3_bucket.this", "module.state_bucket.aws_s3_bucket_lifecycle_configuration.this", "module.state_bucket.aws_s3_bucket_ownership_controls.this", "module.state_bucket.aws_s3_bucket_policy.this", "module.state_bucket.aws_s3_bucket_public_access_block.this", "module.state_bucket.aws_s3_bucket_server_side_encryption_configuration.this", "module.state_bucket.aws_s3_bucket_versioning.this"], "local_override_effective": true, "mock_plan": "pass", "planned_instance_count": 7, "root": "tfstate", "synthetic_local_values": "passed"}}
