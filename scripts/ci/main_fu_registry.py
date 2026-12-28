@@ -2,6 +2,7 @@
 import argparse
 import ast
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import datetime
 from hashlib import file_digest, sha1, sha256
@@ -11,11 +12,13 @@ import json
 import os
 from pathlib import Path
 import re
+from shutil import copyfileobj
 import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
 from integration_catalog import CatalogError, fields, safe_path, strict_json, unique_strings, validate_fragments
 
@@ -461,11 +464,11 @@ WRITER_STATE = "prod_writer_transition"
 WRITER_TEST = "infra/modules/context/tests/test_int00_contracts.py"
 WRITER_PATHS = {WRITER_CATALOG, WRITER_TEST}
 # As in RECOVERY_PATHS, compare Git names without importing the test suites.
-WRITER_CODE_BY_ROLE = {stem: "/".join(("scripts", "ci", stem + ".py")) for stem in (
-    "main_fu_registry", "integration_catalog", "test_main_fu_registry", "test_ci_integration")}
-WRITER_CONTROL_COMMON = {RECOVERY_CONTRACT, "scripts/ci/p1-trust-expected.json",
-                         *(WRITER_CODE_BY_ROLE[x] for x in ("main_fu_registry", "integration_catalog", "test_main_fu_registry"))}
-WRITER_CONTROL = WRITER_CONTROL_COMMON | {WRITER_CODE_BY_ROLE["test_ci_integration"]}
+WRITER_CONTROL = {
+    RECOVERY_CONTRACT, "scripts/ci/p1-trust-expected.json",
+    *("/".join(("scripts", "ci", stem + ".py")) for stem in (
+        "main_fu_registry", "integration_catalog", "test_main_fu_registry", "test_ci_integration")),
+}
 WRITER_ORIGIN = "7cef4e5bfe0a5bf4a0f9fc72cdae6ab0fb2b9eb6"
 WRITER_MANDATE = "cf387d1eb697a7c8e362e9aa860ecddcabbe520889990ff0b30ffa6bb9b0da32"
 # The automatic push workflow fires on the two business edits. Its acquisition
@@ -684,296 +687,46 @@ def legacy_writer_history(repo, accepted, base, head, original, current, propose
     check_files(proposed, int(stage == "C"))
 
 
-# W1 epoch 2 is finite. The old W0 predicate is retained for all historical edges.
-WR2_ORIGIN = "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
-WR2_POLICY = "w1_writer_policy"
-WR2_CONTROL = frozenset(WRITER_CONTROL_COMMON)
-# These are Git coordinates, not executed Python step inputs.
-WR2_COMPANIONS = {
-    "/".join(('.github', 'workflows') + ('aws-emulator-rehearsal' + '.yml',)): ["b0a4cbc7496553dc17da034e7e4de77f9f102599", "df6575b8f711907bba2f328c5a25e0a4a4f0d073"],
-    "/".join(('scripts', 'ci') + ('draft_large_change' + '.py',)): ["9b7de9aceb93ef45114177cff519d34a399cf682", "b0fb32b399a05641e9b534af89a48164d5dfd245"],
-    "/".join(('scripts', 'ci') + ('impact' + '.py',)): ["01ab037c477eab1515e9580b9862ef1d6cd59f40", "e45dcce7ea6832a191de3d689e9fc7266a6f8e40"],
-    "/".join(('scripts', 'ci') + ('impact_map' + '.json',)): ["7e5eebb8a74aafa3cf398927dbde42eaac6e0236", "f70414f799e4ef41e88dc5ccff6d9d1f1dc38ac0"],
-    "/".join(('scripts', 'ci') + ('safety_checks' + '.py',)): ["a2939a6c40f085af945dc83ef47a5380415f73e5", "db660d0e87dcd47dadef30653956f2068d9cbf54"],
-    "/".join(('scripts', 'ci') + ('test_ci' + '.py',)): ["e603c37ff476561ccfe365b2bd7aca0e2b391d3d", "bef9c8e6ac7c63417d7dbe00f3904ce79ea02da9"],
-    "/".join(('scripts', 'ci') + ('test_draft_large_change' + '.py',)): ["343a90e8ae50af7ede7bff3c5ef3a4c14334032c", "7dfea49fc3a0d00220e324ff2cb48fdcc8698f95"],
-    "/".join(('scripts', 'emulator-rehearsal') + ('prepare' + '.py',)): ["d4dde085c91c73f68ec729bbf3ac2b259b173df5", "56809ab3a48eaf9ca7ad4177775e3ced7a5c4fec"],
-    "/".join(('scripts', 'emulator-rehearsal') + ('summarize' + '.py',)): ["cde58b2e5e2bf3f6a1a9b606018742f8ffd65098", "0de68770fa2fae2ce3a2734a916235f01c0bd07d"],
-    "/".join(('scripts', 'emulator-rehearsal') + ('test_rehearse' + '.py',)): ["8384bbfcc6a6cee2247f01181565c546eda018bd", "5390eb005f8b10756b8ff58513652cc3df043476"],
-    "/".join(('scripts', 'emulator-rehearsal') + ('workflow_contract' + '.py',)): ["2749b13a960e6cabbcf0eb565b4d5acdbc531dc9", "6640dbfe5d49db8b0ba49ce261a08ac37200785e"]
-}
-WR2_PAIRS = {
-    WRITER_CATALOG: ("cda5023e7f77527b2e06607e10807e5a0901ecc0", "484be3977732261537cd93ac7154f65a438ab164"),
-    WRITER_TEST: ("7dfd1a43d817e7ab595c591293975d805ebcaadf", "010be87c57a43618bf75d54965d33d8ca6b8803e"),
-}
-WR2_LIMIT = " | W1 WR2. Exact protected-main writer transition only; independent review and readback required. No activation."
-
-
-def wr2_pins():
-    return {p: {"old": ["100644", "blob", a], "new": ["100644", "blob", b]}
-            for p, (a, b) in WR2_PAIRS.items()}
-
-
-def wr2_utc(stamp):
-    need(type(stamp) is str and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", stamp),
-         "wr2_utc")
-    try:
-        return datetime.fromisoformat(stamp)
-    except ValueError as exc:
-        raise CatalogError("wr2_utc") from exc
-
-
-def wr2_policy(policy):
-    # Policy is proposed only by CTRL. After its reviewed squash no PR can replace it.
-    fields(policy, {"schema", "origin", "registration_id", "generation", "parent_generation",
-                    "author", "registrar", "acceptor", "reviewer", "mandate_sha256",
-                    "scope_static_sha256", "edits"}, "wr2_policy_fields")
-    need(policy["schema"] == "w1-writer-policy-v1" and policy["origin"] == WR2_ORIGIN
-         and policy["registration_id"] == "W1-WR2-REG-2" and type(policy["generation"]) is int
-         and policy["generation"] == 2 and type(policy["parent_generation"]) is int
-         and policy["parent_generation"] == 1 and canonical(policy["edits"]) == canonical(wr2_pins()),
-         "wr2_policy_scope")
-    actors = [policy[k] for k in ("author", "registrar", "acceptor", "reviewer")]
-    need(all(type(a) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9@/._:-]{0,159}", a) for a in actors)
-         and len({a.casefold() for a in actors}) == 4, "wr2_separation")
-    hashes = policy["scope_static_sha256"]
-    fields(hashes, {"CTRL", "REG", "ACCEPT"}, "wr2_scope_list")
-    need(all(type(x) is str and HEX.fullmatch(x) and x != "0"*64
-             for x in (*hashes.values(), policy["mandate_sha256"])), "wr2_scope_digest")
-
-
-def wr2_record(policy, parent, issued, expiry):
-    return {"id": "W1-WR2-REG-2", "generation": 2, "parent_generation": 1,
-            "protected_base": parent, "issuer": policy["registrar"], "recipient": policy["acceptor"],
-            "mandate_sha256": policy["mandate_sha256"], "policy_sha256": digest(canonical(policy)),
-            "edits": wr2_pins(), "issued_at": issued, "expires_at": expiry}
-
-
-# W1-EXACT-04: finite negative-authority transition; the independent, current
-# repository protections and issuer evidence are required in addition to these bytes.
-WR2_ARCHIVE = "w1_writer_retirements"
-
-
-def wr2_changed(left, right):
-    return any((k in left) != (k in right) or canonical(left.get(k)) != canonical(right.get(k))
-               for k in (WRITER_STATE, WR2_POLICY, WR2_ARCHIVE))
-
-
-def wr2_recovery(before, after, parent, entries, now, origin, reg, ctrl, terminal, stage):
-    from integration_evidence import require_current_requalification
-    # Neither recovery transition may alter a Writer, test, Guard or code file.
-    need(len(entries) == 1 and entries[0][0] == RECOVERY_CONTRACT, "wr2_recovery_contract_only")
-    _, a, b = entries[0]
-    need(a and b and tuple(a[:2]) == tuple(b[:2]) == ("100644", "blob")
-         and a[2] != b[2] and re.fullmatch(r"[0-9a-f]{40}", parent), "wr2_recovery_regular")
-    old = before[WRITER_STATE]
-    need(type(origin.get("active_epoch")) is int and origin["active_epoch"] == 1
-         and origin.get("pending") is None and len(origin["consumed"]) == 1
-         and origin["consumed"][0]["registration"]["id"] == "W0-G3-20-REG-1"
-         and canonical(dict(old, pending=None)) == canonical(origin), "wr2_recovery_epoch")
-    pol = before[WR2_POLICY]
-    wr2_policy(pol)
-    history = before.get(WR2_ARCHIVE, [])
-    need(type(history) is list and (history or WR2_ARCHIVE not in before), "wr2_retired_history")
-    prevscope = before["core"]["closure"]
-    base_scope = {k:v for k,v in prevscope.items() if k != "security_record"}
-    # Existing code inventory without any new sources; only the Decision identity may change.
-    need(digest(canonical(dict(base_scope, decision="OD-W1-WR2-CTRL"))) == pol["scope_static_sha256"]["CTRL"],
-         "wr2_recovery_refreeze_required")
-    candidate = json.loads(canonical(before))
-    sec = after["core"]["closure"]["security_record"]
-    start, stop = wr2_utc(sec["checked_at"]), wr2_utc(sec["valid_until"])
-    need(start <= now < stop and 0 < (stop-start).total_seconds() <= 86400, "wr2_fresh_recovery")
-    if stage == "CANCEL":
-        need(ctrl is not None and terminal is None and parent == (reg or ctrl), "wr2_cancel_current")
-        rec = old["pending"]
-        need((reg is None and rec is None) or
-             (reg is not None and type(rec) is dict and rec["protected_base"] == ctrl
-              and wr2_utc(rec["expires_at"]) <= start), "wr2_cancel_unissued_or_expired")
-        rows = after.get(WR2_ARCHIVE)
-        need(type(rows) is list and len(rows) == len(history)+1 and rows[:-1] == history, "wr2_append_tombstone")
-        row = rows[-1]
-        need(type(row) is dict, "wr2_retirement_record")
-        mandate = row.get("withdrawal_mandate_sha256")
-        used = {pol["mandate_sha256"]} | {v for r in history for v in
-                (r["policy"]["mandate_sha256"], r["withdrawal_mandate_sha256"])}
-        need(type(mandate) is str and HEX.fullmatch(mandate) and mandate != "0"*64 and mandate not in used,
-             "wr2_new_withdrawal_authority")
-        ticket = {"schema":"w1-writer-retirement-v1", "reason":"EXPIRED_UNCONSUMED" if reg else "WITHDRAW_UNISSUED",
-                  "parent":parent, "control_commit":ctrl, "registration_commit":reg, "registration":rec,
-                  "policy":pol, "withdrawal_mandate_sha256":mandate}
-        need(canonical(row) == canonical(ticket), "wr2_retirement_binding")
-        candidate[WR2_ARCHIVE] = history+[ticket]
-        candidate[WRITER_STATE]["pending"] = None
-    else:
-        need(stage == "REARM" and ctrl is None and reg is None and terminal is not None and parent == terminal
-             and history and old["pending"] is None and canonical(history[-1]["policy"]) == canonical(pol),
-             "wr2_rearm_terminal_only")
-        nxt = after[WR2_POLICY]
-        wr2_policy(nxt)
-        need(all(canonical(nxt[k]) == canonical(pol[k]) for k in pol if k not in
-                 {"author","registrar","acceptor","reviewer","mandate_sha256"}), "wr2_rearm_fixed_scope")
-        used = {v for r in history for v in (r["policy"]["mandate_sha256"],r["withdrawal_mandate_sha256"])}
-        need(nxt["mandate_sha256"] not in used, "wr2_rearm_fresh_mandate")
-        ticket = {"schema":"w1-writer-rearm-v1", "parent":parent,
-                  "retirement_sha256":digest(canonical(history[-1])), "policy":nxt}
-        candidate[WR2_POLICY] = nxt
-    decision = "OD-W1-WR2-"+stage+"-"+digest(canonical(ticket)).upper()
-    scope = dict(base_scope, decision=decision)
-    prev = prevscope["security_record"]
-    expected = dict(prev, checked_at=sec["checked_at"], valid_until=sec["valid_until"],
-                    requalification=sec["requalification"], limits=prev["limits"]+[decision+WR2_LIMIT])
-    scope["security_record"] = expected
-    candidate["core"]["closure"] = scope
-    need(canonical(candidate) == canonical(after), "wr2_recovery_exact")
-    require_current_requalification(before, after, protected_base=parent)
-    return stage
-
-
-def wr2_edge(before, after, parent, entries, now, origin_state, reg, ctrl, terminal=None):
-    decision = after["core"]["closure"]["decision"]
-    for action in ("CANCEL","REARM"):
-        if type(decision) is str and decision.startswith("OD-W1-WR2-"+action+"-"):
-            return wr2_recovery(before, after, parent, entries, now, origin_state, reg, ctrl, terminal, action)
-    from integration_evidence import require_current_requalification
-    old, new = before[WRITER_STATE], after[WRITER_STATE]
-    need(type(origin_state) is dict and type(origin_state.get("active_epoch")) is int and
-         origin_state["active_epoch"] == 1 and origin_state["pending"] is None and len(origin_state["consumed"]) == 1
-         and origin_state["consumed"][0]["registration"]["id"] == "W0-G3-20-REG-1", "wr2_origin_state")
-    names = [name for name, _, _ in entries]
-    need(len(names) == len(set(names)) and all(a and b and tuple(a[:2]) == tuple(b[:2]) == ("100644", "blob")
-         and a[2] != b[2] for _, a, b in entries), "wr2_entry")
-    proposal = json.loads(canonical(before))
-    if WR2_POLICY not in before:
-        stage = "CTRL"
-        need(parent == WR2_ORIGIN and ctrl is None and reg is None
-             and canonical(old) == canonical(origin_state) and set(names) == WR2_CONTROL | set(WR2_COMPANIONS), "wr2_control")
-        need(not WR2_CONTROL.intersection(WR2_COMPANIONS)
-             and {p:[a[2],b[2]] for p,a,b in entries if p in WR2_COMPANIONS} == WR2_COMPANIONS,
-             "wr2_companion_pins")
-        policy = after.get(WR2_POLICY)
-        wr2_policy(policy)
-        proposal[WR2_POLICY] = policy
-    else:
-        policy = before[WR2_POLICY]
-        wr2_policy(policy)
-        need(ctrl is not None, "wr2_missing_control")
-        if old["pending"] is None:
-            stage = "REG"
-            need(ctrl == parent and reg is None and canonical(old) == canonical(origin_state)
-                 and names == [RECOVERY_CONTRACT], "wr2_reg_only")
-            record = new.get("pending")
-            need(type(record) is dict, "wr2_registration")
-            proposal[WRITER_STATE]["pending"] = record
-        else:
-            stage = "ACCEPT"
-            record = old["pending"]
-            need(reg == parent and ctrl == record.get("protected_base") and type(record) is dict
-                 and canonical(dict(old, pending=None)) == canonical(origin_state), "wr2_single_consume")
-            require_two_writer_edits([row for row in entries if row[0] != RECOVERY_CONTRACT], wr2_pins())
-            need(RECOVERY_CONTRACT in names, "wr2_missing_control_edit")
-            proposal[WRITER_STATE].update(active_epoch=2, pending=None, consumed=origin_state["consumed"] +
-                                          [{"registration": record, "registration_commit": parent}])
-        issued, expiry = record.get("issued_at"), record.get("expires_at")
-        a, b = wr2_utc(issued), wr2_utc(expiry)
-        need(a <= now < b and 0 < (b-a).total_seconds() <= 86400
-             and canonical(record) == canonical(wr2_record(policy, ctrl, issued, expiry)), "wr2_issuance")
-    scope = after["core"]["closure"]
-    previous = before["core"]["closure"]["security_record"]
-    security = scope["security_record"]
-    decision = "OD-W1-WR2-" + stage
-    need(scope["decision"] == decision and digest(canonical({k: v for k, v in scope.items() if k != "security_record"}))
-         == policy["scope_static_sha256"][stage], "wr2_static_projection")
-    for name, _, dest in entries:
-        if stage == "CTRL" and name in WR2_COMPANIONS:
-            # Exact mode, preimage and postimage checked above. Closure independently covers its entire scope.
-            need(WR2_COMPANIONS[name][1] == dest[2], "wr2_companion_identity")
-            continue
-        if name == RECOVERY_CONTRACT or stage == "ACCEPT" and name == WRITER_TEST:
-            continue
-        need(scope["delta_blobs"].get(name) == dest[2] and name+"="+dest[2] in scope["inventory"]["repository_paths"],
-             "wr2_qualified_path")
-    require_current_requalification(before, after, protected_base=parent)
-    permitted = dict(previous, limits=previous["limits"]+[decision+WR2_LIMIT], checked_at=security["checked_at"],
-                     valid_until=security["valid_until"], requalification=security["requalification"])
-    start, end = wr2_utc(security["checked_at"]), wr2_utc(security["valid_until"])
-    need(canonical(permitted) == canonical(security) and start <= now < end
-         and 0 < (end-start).total_seconds() <= 86400, "wr2_current_review")
-    if stage != "CTRL":
-        need(b <= end, "wr2_receipt_outlives_review")
-    proposal["core"]["closure"] = scope
-    need(canonical(proposal) == canonical(after), "wr2_extra_change")
-    return stage
+# Protected main up to this commit is replayed by the W0 rule above. Later edits of the
+# Writer files need an Owner admission on protected main (owner_admission.py).
+WRITER_W0_END = "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
 
 
 def writer_history(repo, accepted, base, head, original, current, proposed):
+    """Replay every protected step of the Writer files, then judge the proposal on top of them."""
     from datetime import timezone
     from draft_large_change import git, local_tree
     from impact import Tree
+    import owner_admission as owner
+
     def show(ref, fmt):
-        return git(repo, "show", "-s", "--format="+fmt, ref).decode().strip()
-    def doc(ref):
-        return strict_json(git(repo, "show", ref+":"+RECOVERY_CONTRACT).decode())
+        return git(repo, "show", "-s", "--format=" + fmt, ref).decode().strip()
+
+    def contract(ref):
+        return strict_json(git(repo, "show", ref + ":" + RECOVERY_CONTRACT).decode())
+
     chain = git(repo, "rev-list", "--first-parent", base.rev).decode().split()
-    if WR2_ORIGIN not in chain:
+    if WRITER_W0_END not in chain:
         return legacy_writer_history(repo, accepted, base, head, original, current, proposed)
-    origin = Tree(WR2_ORIGIN, cwd=repo)
-    snapshot = local_tree(repo, show(WR2_ORIGIN, "%T"))
+    origin = Tree(WRITER_W0_END, cwd=repo)
+    snapshot = local_tree(repo, show(WRITER_W0_END, "%T"))
     legacy_writer_history(repo, accepted, origin, origin, original, snapshot, snapshot)
-    starting = doc(WR2_ORIGIN)
-    need(WR2_POLICY not in starting and WR2_ARCHIVE not in starting, "wr2_initial_absence")
-    state = starting[WRITER_STATE]
-    def check_pins(tree, epoch):
-        for name, pair in WR2_PAIRS.items():
-            need(tree.get(name) == ("100644", "blob", pair[epoch-1]), "wr2_epoch_pin")
-    check_pins(snapshot, 1)
-    ctrl = reg = terminal = None
-    epoch = 1
-    prev = WR2_ORIGIN
-    for child in reversed(chain[:chain.index(WR2_ORIGIN)]):
-        need(show(child, "%P").split()[0] == prev, "wr2_first_parent")
-        paths = set(git(repo, "diff", "--name-only", "-z", prev, child, "--").decode().split("\0")) - {""}
-        old, new = doc(prev), doc(child)
-        changed = wr2_changed(old, new)
-        if not changed:
-            need(not (paths & WRITER_PATHS) and not (ctrl and epoch == 1), "wr2_unregistered_history")
-        else:
-            need(show(child, "%P") == prev, "wr2_squash_only")
-            entries = exact_entries(repo, show(prev,"%T"), show(child,"%T"))
-            stage = wr2_edge(old, new, prev, entries, datetime.fromisoformat(show(child,"%cI")), state, reg, ctrl, terminal)
-            if stage in ("CTRL", "REARM"):
-                ctrl, reg, terminal = child, None, None
-            elif stage == "CANCEL":
-                ctrl, reg, terminal = None, None, child
-            elif stage == "REG":
-                record = new[WRITER_STATE]["pending"]
-                need(datetime.fromisoformat(show(ctrl,"%cI")) <= wr2_utc(record["issued_at"]), "wr2_before_control")
-                prefix = "Writer-Registration-SHA256"
-                rows = [x for x in show(child,"%B").splitlines() if x.strip().lower().startswith(prefix.lower())]
-                need(rows == [prefix + ": " + digest(canonical(record))], "wr2_issuer_receipt")
-                reg = child
-            else:
-                epoch = 2
-        prev = child
-    check_pins(current, epoch)
-    before, after = [strict_json(t.read(RECOVERY_CONTRACT)) for t in (base,head)]
-    if not wr2_changed(before, after):
-        check_pins(proposed, epoch)
-        # A closed or synthetic readback may inspect the protected commit itself.
-        if ctrl and epoch == 1:
-            need(show(base.rev,"%T") == show(head.rev,"%T"), "wr2_adjacent_stages")
-        return
-    parents = show(head.rev,"%P").split()
-    need(len(parents)==2 and main_pull(base.rev,parents[1]), "wr2_owner_main")
-    event = strict_json(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-    need(event["action"] in ("opened","synchronize") and
-         event["sender"]["login"] == event["pull_request"]["user"]["login"] == "takayuki-ishida-engineer", "wr2_owner_pr")
-    entries = candidate_entries(base,head,parents[1],show(head.rev,"%T"))
-    stage = wr2_edge(before,after,base.rev,entries,datetime.now(timezone.utc),state,reg,ctrl,terminal)
-    if stage == "REG":
-        need(datetime.fromisoformat(show(ctrl,"%cI")) <= wr2_utc(after[WRITER_STATE]["pending"]["issued_at"]),
-             "wr2_before_control")
-    check_pins(proposed, 2 if stage == "ACCEPT" else 1)
+    parent, document, tree = WRITER_W0_END, contract(WRITER_W0_END), snapshot
+    for child in reversed(chain[:chain.index(WRITER_W0_END)]):
+        need(show(child, "%P").split()[0] == parent, "writer_first_parent")
+        merged, files = contract(child), local_tree(repo, show(child, "%T"))
+        owner.writer_edge(document, merged, parent, owner.writer_changes(tree, files, WRITER_PATHS),
+                          datetime.fromisoformat(show(child, "%cI")), WRITER_PATHS)
+        parent, document, tree = child, merged, files
+    need(all(tree.get(name) == current.get(name) for name in WRITER_PATHS), "writer_base_history")
+    record = owner.writer_edge(document, strict_json(head.read(RECOVERY_CONTRACT)), parent,
+                               owner.writer_changes(current, proposed, WRITER_PATHS),
+                               datetime.now(timezone.utc), WRITER_PATHS)
+    if record is not None:
+        parents = show(head.rev, "%P").split()
+        need(len(parents) == 2, "writer_main_pr")
+        owner.bind(record, base.rev, parents[1])
+        candidate_entries(base, head, parents[1], show(head.rev, "%T"))
 
 
 def permanent_registry(base, head):
@@ -1132,6 +885,27 @@ def prepare_ci_provider_mirror(url):
         staged.replace(archive)
 
 
+def unpacked_toolchain(mirror):
+    """Unpack the pinned provider once, so that parallel fixtures do not each unpack it again.
+
+    offline_mock still checks the archive, every unpacked byte and the Terraform binary per fixture.
+    """
+    values = [os.environ.get(name) for name in ("MAIN_FU_TERRAFORM_BINARY", "MAIN_FU_PROVIDER_MIRROR")]
+    need(all(values), "main_fu_offline_toolchain_required")
+    archive = Path(values[1]).resolve(strict=True) / AWS_PACKAGE
+    verify_provider_archive(archive)
+    package = mirror / AWS_UNPACKED
+    package.mkdir(parents=True)
+    with ZipFile(archive) as source:
+        need(sorted(source.namelist()) == sorted(AWS_MEMBERS), "main_fu_unpacked_inventory")
+        for name in AWS_MEMBERS:
+            with source.open(name) as packed, (package / name).open("xb") as target:
+                copyfileobj(packed, target, 1024 * 1024)
+            (package / name).chmod(0o755)
+    verify_unpacked_provider(mirror)
+    return (values[0], str(mirror)), archive
+
+
 def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=False):
     fixture = path.read_text(encoding="utf-8")
     need(len(re.findall(r'^mock_provider "aws"\s*\{', fixture, re.M)) == 1
@@ -1186,7 +960,7 @@ def execute_registry(root, rows):
             file = root / path
             need(file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
                  and digest(file.read_text(encoding="utf-8")) == expected, "main_fu_checkout_test_bytes")
-    passed = set()
+    passed, natives = set(), []
     with ExitStack() as context:
         mock_workspace = None
         for number, (name, ids) in enumerate(sorted(expectations.items())):
@@ -1211,6 +985,7 @@ def execute_registry(root, rows):
                          and not report.expectedFailures and not report.unexpectedSuccesses, "main_fu_python_outcome")
                 finally:
                     sys.path[:] = original_path
+                passed.update(name + "::" + case for case in ids)
             else:
                 need(name.endswith(".tftest.hcl"), "main_fu_test_kind")
                 if mock_workspace is None:
@@ -1219,6 +994,8 @@ def execute_registry(root, rows):
                     archive_url = os.environ.get("MAIN_FU_PROVIDER_ARCHIVE_URL")
                     if archive_url:
                         prepare_ci_provider_mirror(archive_url)
+                    toolchain, archive = unpacked_toolchain(
+                        Path(context.enter_context(TemporaryDirectory(prefix="main-fu-provider-unpacked-"))).resolve())
                 path = mock_workspace / name
                 fixture = path.read_text(encoding="utf-8")
                 need(digest(fixture) == digest((root / name).read_text(encoding="utf-8")), "main_fu_mock_git_identity")
@@ -1228,8 +1005,15 @@ def execute_registry(root, rows):
                 else:
                     # Child modules do not own deployable provider locks.
                     lock.write_bytes(lock_bytes)
-                offline_mock(path, ids)
-            passed.update(name + "::" + case for case in ids)
+                natives.append((name, path, ids))
+        if natives:
+            # Each fixture has its own process, data directory and settings, and only reads the shared copy.
+            with ThreadPoolExecutor(max_workers=min(4, len(os.sched_getaffinity(0)))) as pool:
+                runs = {name: pool.submit(offline_mock, path, ids, toolchain=toolchain, unpacked_archive=archive)
+                        for name, path, ids in natives}
+            for name, _path, ids in natives:
+                runs[name].result()
+                passed.update(name + "::" + case for case in ids)
     result = {"fu_" + fu.lower() + "_draft": {"checks": 1 + len(set(row["test_ids"]) & passed)}
               for fu, row in rows.items()}
     need(all(result["fu_" + fu.lower() + "_draft"]["checks"] == len(row["test_ids"])

@@ -22,6 +22,7 @@
       "r1_r2_guards",
       "kubernetes_runtime",
       "kubernetes_runtime_plan",
+      "kubernetes_runtime_apply",
       "kubernetes_certificates",
       "image_mirror",
       "cognito",
@@ -53,7 +54,10 @@
     ],
     "shard_runtime": [
       "kubernetes_runtime",
-      "kubernetes_runtime_plan",
+      "kubernetes_runtime_plan"
+    ],
+    "shard_runtime_apply": [
+      "kubernetes_runtime_apply",
       "kubernetes_certificates",
       "image_mirror"
     ],
@@ -181,6 +185,7 @@
       "r1_r2_guards",
       "kubernetes_runtime",
       "kubernetes_runtime_plan",
+      "kubernetes_runtime_apply",
       "kubernetes_certificates",
       "image_mirror",
       "cognito",
@@ -331,7 +336,8 @@
       ],
       "steps": [
         "kubernetes_runtime",
-        "kubernetes_runtime_plan"
+        "kubernetes_runtime_plan",
+        "kubernetes_runtime_apply"
       ],
       "reason": "Pinned charts, manifests, image and dependency locks and tools are rendered and validated by the runtime checks and the offline plan."
     },
@@ -353,9 +359,10 @@
         "scripts/ci/runtime_test_runner.py"
       ],
       "steps": [
-        "kubernetes_runtime_plan"
+        "kubernetes_runtime_plan",
+        "kubernetes_runtime_apply"
       ],
-      "reason": "Changes to the offline receipt/apply runner must execute the complete runtime test step and its prerequisite, as well as always-on CI policy tests. Full CI remains mandatory."
+      "reason": "Changes to the offline receipt/apply runner must execute both runtime test steps and their prerequisite, as well as always-on CI policy tests. Full CI remains mandatory."
     },
     {
       "id": "emulator-workflows",
@@ -472,16 +479,6 @@
       "reason": "Execute only the exact registered integration target; unregistered targets fail closed."
     },
     {
-      "id": "phase03-exact-large-full",
-      "paths": [
-        "docs/step3/qualification/phase03-large-full.json"
-      ],
-      "steps": [
-        "integration_contracts"
-      ],
-      "reason": "Validate the dedicated protected successor record before it can bind PR 145."
-    },
-    {
       "id": "initial-protected-main-full-anchors",
       "paths": [
         "docs/step3/qualification/main-fu-registry.json",
@@ -532,7 +529,6 @@
   ],
   "high_risk": {
     "ci": [
-      "docs/step3/qualification/phase03-large-full.json",
       ".github/**",
       "scripts/ci/**",
       "docs/step3/qualification/main-fu-registry.json",

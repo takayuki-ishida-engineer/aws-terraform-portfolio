@@ -4,9 +4,9 @@
 
 PR Safety keeps its protected check name. On a FULL run, the planner checks
 changed files once, authenticates Terraform and runs format, hygiene and CI
-policy before four bounded jobs. Each runner checks its own checkout and
+policy before five bounded jobs. Each runner checks its own checkout and
 closure. The aggregate independently reconstructs the plan, rejects unexpected
-outcomes and accounts for 44 logical checks. The separate Offline Contracts
+outcomes and accounts for 45 logical checks. The separate Offline Contracts
 run remains mandatory. IMPACT retains its selective Terraform and contracts
 paths. Direct Full and its integration wrapper retain their own job layouts.
 
@@ -44,6 +44,34 @@ For a defect, stop and retain the original failure evidence. Keep main intact
 before merge. A post-merge correction or revert must update the generator,
 both outputs, verifier and qualified closure together, with independent
 review, required CI and the usual protected merge procedure.
+
+## Admission of one later pull request, and shorter FULL runs (2026-12-28)
+
+**Owner admission** (`owner_admission.py`). Protected main can hold one `owner_admission`
+record in `integration_contract.json`. The Owner grants it by merging the pull request that
+adds it, so no pull request admits itself. The record names one pull request and head branch,
+has an expiry of at most 14 days, and allows only these two things:
+
+- an edit of the two Writer files, from and to the exact Git blobs in the record;
+- more than 300 changed files, but then every Full CI step runs.
+
+The admitted pull request must remove the record. A Writer edit also raises the epoch by one
+and appends the used record to `consumed`, and each later run replays that history. A wrong
+pull request, branch, actor, blob or date, a second use, or a missing changed file is refused.
+The record replaces none of the other checks, and it is not a review.
+
+**Repeated provider schemas** (`plan_events.py`). `terraform test -json -verbose` prints the
+whole AWS provider schema (about 20 MB) in every `test_plan` event, and the checkers spent
+most of their time parsing the copies. The filter passes the first copy of each schema and
+replaces later byte-identical copies with `null`. All plans, outcomes and diagnostics stay.
+
+**Runtime tests on two runners.** `kubernetes_runtime_plan` runs the plan and receipt suites.
+`kubernetes_runtime_apply` runs the status and apply suites and installs the pinned Helm
+itself. FULL mode gives the second step its own job (`shard_runtime_apply`).
+
+**Registered fixtures in parallel.** `integration_contracts` unpacks the pinned provider once
+and runs at most four Terraform fixtures at a time, each in its own process, data directory
+and settings. The archive, every unpacked byte and the Terraform binary are checked per fixture.
 
 ## CI-PERF-03 impact analysis and timing
 
@@ -114,7 +142,9 @@ State operation or additional cost is permitted.
 | `full_ci_trigger.py` | First Full CI step after checkout: refuses any trigger except a high-risk pull request or an Owner milestone dispatch for an exact HEAD |
 | `merge_check.py` | Post-merge tree check: squash parent is the reviewed base and the squash tree equals the tree CI verified |
 | `safety_checks.py` | `workflows`, `secrets`, `guards` (always-on) and `changed` (syntax and `git diff --check` of the changed files) |
-| `test_ci.py` | 74 unit and negative tests and 100 source mutations, run in the `ci_policy` step |
+| `owner_admission.py` | Single-use, expiring admission of one later pull request (Writer blobs, changed-file ceiling) |
+| `plan_events.py` | Replaces repeated provider schemas in recorded Terraform test events with `null` |
+| `test_ci.py` | 75 unit and negative tests and 100 source mutations, run in the `ci_policy` step |
 | `runtime_test_runner.py` | Adopted CI-PERF-01B runner (OD-PERF-02): bounded Linux fork-per-task execution of offline receipt/apply tests |
 
 ## Adopted runtime test runner (CI-PERF-01B, OD-PERF-02)
@@ -162,8 +192,8 @@ file descriptors or threads, a private process group, bounded deadlines and clea
 The existing Helm cache is prepared once in the isolated parent. Child mutable state
 is not shared. Result completeness, exit status, unittest lifecycle, baseline witnesses,
 and missing/duplicate/unknown IDs fail closed. The Runner change selects the runtime
-step and requires Full CI. Both runtime suite counts are explicitly loaded in that
-step and bound to the validated runner evidence. Failure diagnostics retain task ID,
+steps and requires Full CI. Each runtime suite count is explicitly loaded in the
+step that runs it (`--suite receipt` or `--suite apply`) and bound to the validated runner evidence. Failure diagnostics retain task ID,
 exception category and repository source frames on stderr, never raw worker output,
 exception messages, source text or locals. The generated PR Safety workflow must
 match the generator.
@@ -327,9 +357,9 @@ order. Over-approximation is deliberate: when in doubt a step runs.
 
 | Rule | Paths | Steps |
 | --- | --- | --- |
-| kubernetes-runtime | `kubernetes/**` except Markdown | kubernetes_runtime, kubernetes_runtime_plan |
+| kubernetes-runtime | `kubernetes/**` except Markdown | kubernetes_runtime, kubernetes_runtime_plan, kubernetes_runtime_apply |
 | ci-tooling | `scripts/ci/**`, Full CI and PR Safety workflows | always-on `ci_policy` (plus changed step definitions) |
-| runtime-test-runner | `scripts/ci/runtime_test_runner.py` | kubernetes_runtime_plan (and its prerequisite) |
+| runtime-test-runner | `scripts/ci/runtime_test_runner.py` | kubernetes_runtime_plan (and its prerequisite), kubernetes_runtime_apply |
 | emulator-workflows | `.github/workflows/aws-emulator-*.yml` | emulator contracts (unit, rehearsal gate) |
 | emulator-tooling | `scripts/emulator-{verification,rehearsal,evidence}/**`, `docs/evidence/**` | all four emulator contracts steps |
 | repository-hygiene | `scripts/repository-hygiene/**` | always-on `hygiene` |

@@ -661,7 +661,7 @@ jobs:
           python3 kubernetes/tests/check_runtime.py --np2b-offline --helm "$RUNNER_TEMP/v5-tools/helm"
           python3 -m unittest discover -s kubernetes/tools -p test_rotation_receipts.py
 
-      - name: Verify the Kubernetes runtime input builder, offline plan, read-only status, receipt safety foundation and fake apply engine (items 6c-A, 6c-B1, 6c-B3a, 6c-B3b-Apply-A)
+      - name: Verify the Kubernetes runtime input builder, offline plan, receipt safety foundation and refusals (items 6c-A, 6c-B3a)
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_plan') }}
         id: kubernetes_runtime_plan
         env:
@@ -673,10 +673,9 @@ jobs:
           # Fake terraform, synthetic public.json and the pinned Helm installed above only:
           # no cluster, no kubectl and no AWS API. The input builder is refused in CI; the
           # plan may start no process but the pinned Helm, and a source mutation removing
-          # each guard must be detected. status reads only a fake kubectl's synthetic cluster here
-          # and is refused in CI. The 6c-B3a receipt, journal and transport-contract tests use
-          # temporary local stores and fakes only; apply and destroy are refused before any input is read.
-          # The 6c-B3b-Apply-A engine runs only against an in-memory fake adapter and fake clock.
+          # each guard must be detected. The 6c-B3a receipt, journal and transport-contract tests use
+          # temporary local stores and fakes only; status, apply and destroy are refused in CI.
+          # The next step runs the status and apply suites.
           export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools/helm"
           python3 - <<'PYRUNTIMEPLAN'
           import sys, unittest
@@ -688,25 +687,19 @@ jobs:
           if not result.wasSuccessful() or result.skipped or result.testsRun != load("k8s_runtime_plan_tests")["tests"] or len(test_k8s_runtime.MUTATIONS) != load("k8s_runtime_plan_tests")["mutations"]:
               raise SystemExit("Kubernetes runtime input/plan tests failed, skipped or changed the reviewed counts.")
           print("Kubernetes runtime input/plan tests passed:", result.testsRun, "- guard mutations detected:", len(test_k8s_runtime.MUTATIONS))
-          import test_k8s_runtime_status
-          status_result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime_status))
-          if not status_result.wasSuccessful() or status_result.skipped or status_result.testsRun != load("k8s_runtime_status_tests")["tests"] or len(test_k8s_runtime_status.MUTATIONS) != load("k8s_runtime_status_tests")["mutations"]:
-              raise SystemExit("Kubernetes runtime status tests failed, skipped or changed the reviewed counts.")
-          print("Kubernetes runtime status tests passed (fake kubectl only):", status_result.testsRun, "- guard mutations detected:", len(test_k8s_runtime_status.MUTATIONS))
           PYRUNTIMEPLAN
-          # CI-PERF-01B candidate: bounded, independent offline receipt/apply processes.
+          # CI-PERF-01B candidate: bounded, independent offline receipt processes.
           # A passing candidate run does not authorize adoption or merge. The runner
           # relaunches its coordinator behind the same clean descriptor boundary.
-          python3 scripts/ci/runtime_test_runner.py --workers auto | tee "$RUNNER_TEMP/runtime-runner.jsonl"
-          python3 - "$RUNNER_TEMP/runtime-runner.jsonl" <<'PYRUNTIMECOUNTS'
+          python3 scripts/ci/runtime_test_runner.py --workers auto --suite receipt | tee "$RUNNER_TEMP/runtime-runner-receipt.jsonl"
+          python3 - "$RUNNER_TEMP/runtime-runner-receipt.jsonl" <<'PYRUNTIMECOUNTS'
           import sys
           sys.path.insert(0, "scripts/ci")
           from expected_counts import load
           from runtime_test_runner import read_evidence
           # Keep executable load calls in the Step: impact.py binds these suites to it.
-          suites = read_evidence(sys.argv[1], receipt_expected=load("k8s_runtime_receipt_tests"),
-                                 apply_expected=load("k8s_runtime_apply_tests"))
-          print("Kubernetes runtime receipt/apply reviewed counts and evidence verified:",
+          suites = read_evidence(sys.argv[1], suites=("receipt",), receipt_expected=load("k8s_runtime_receipt_tests"))
+          print("Kubernetes runtime receipt reviewed counts and evidence verified:",
                 [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
           PYRUNTIMECOUNTS
           python3 scripts/local-workflow/k8s_runtime.py plan --input kubernetes/tests/fixtures/runtime.json --helm "$K8S_RUNTIME_HELM" --fixture --format json > "$RUNNER_TEMP/runtime-plan.json"
@@ -744,6 +737,166 @@ jobs:
             echo "k8s_runtime.py receipt verify must not succeed in CI" >&2
             exit 1
           fi
+
+      - name: Verify that exactly the selected and always-on steps ran and passed
+        id: certify
+        if: ${{ always() }}
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_runtime
+
+  shard_runtime_apply:
+    name: PR Safety Runtime Apply
+    needs: [plan]
+    if: ${{ contains(fromJSON(needs.plan.outputs.selected_shards), 'shard_runtime_apply') }}
+    outputs:
+      receipt: ${{ steps.certify.outputs.receipt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      CHECKPOINT_DISABLE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+    steps:
+      - name: Check hosted kernel and Git before checkout
+        id: runner_gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          grep -Fxq 'ID=ubuntu' /etc/os-release
+          grep -Fxq 'VERSION_ID="24.04"' /etc/os-release
+          test -n "$ImageVersion"
+          test "$(uname -m)" = x86_64
+          release=$(uname -r)
+          case "$release" in
+            7.0.0-*-azure) minimum=1014 ;;
+            7.0.0-*-aws) minimum=1012 ;;
+            *) echo 'Unexpected kernel family' >&2; exit 1 ;;
+          esac
+          [[ "$release" =~ ^7[.]0[.]0-([1-9][0-9][0-9][0-9])-(azure|aws)$ ]]
+          abi=${BASH_REMATCH[1]}
+          (( abi > minimum ))
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -n "$GITHUB_REF"
+          test -z "${HTTP_PROXY:-}${HTTPS_PROXY:-}${ALL_PROXY:-}${http_proxy:-}${https_proxy:-}${all_proxy:-}"
+          git_path=$(type -P git)
+          test -x "$git_path"
+          version=$("$git_path" version)
+          [[ "$version" =~ ^git[[:space:]]version[[:space:]]([0-9]+[.][0-9]+[.][0-9]+)$ ]]
+          dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.56.1
+          test "$git_path" = /usr/bin/git
+          helper=$(env -i PATH=/usr/bin:/bin "$git_path" --exec-path)/git-remote-https
+          test -x "$helper"
+          deps=$(env -i PATH=/usr/bin:/bin ldd "$helper")
+          library=$(awk '$1 ~ /^libcurl(-gnutls)?[.]so[.]4$/ && $2 == "=>" {print $3}' <<< "$deps")
+          [[ "$library" =~ ^/(usr/)?lib/x86_64-linux-gnu/libcurl(-gnutls)?[.]so[.]4$ ]]
+          library=$(realpath -e "$library")
+          owner=$(dpkg-query -S "$library")
+          package=${owner%%: *}
+          case "$package" in
+            libcurl3t64-gnutls:amd64|libcurl4t64:amd64) ;;
+            *) exit 1 ;;
+          esac
+          revision=$(dpkg-query -W -f='${Version}' "$package")
+          # USN-9886-1: .16 is scoped to this isolated public HTTPS fetch only.
+          if test "$revision" != 8.5.0-2ubuntu10.16; then
+            dpkg --compare-versions "$revision" ge 8.5.0-2ubuntu10.17
+          fi
+          printf 'helper=%s libcurl=%s package=%s revision=%s\n' "$helper" "$library" "$package" "$revision"
+          printf 'Image=%s kernel=%s git=%s %s\n' "$ImageVersion" "$release" "$git_path" "$version"
+      - name: Fetch the exact public event commit with Git
+        id: checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = takayuki-ishida-engineer/aws-terraform-portfolio
+          test "$PWD" = "$GITHUB_WORKSPACE"
+          entries=$(ls -A .)
+          test -z "$entries"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) [[ "$GITHUB_REF" =~ ^refs/pull/[1-9][0-9]*/merge$ ]] ;;
+            push) test "$GITHUB_REF" = refs/heads/main ;;
+            *) exit 1 ;;
+          esac
+          git_bin=$(type -P git)
+          public_git() {
+            env -i PATH=/usr/bin:/bin HOME=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https GIT_LFS_SKIP_SMUDGE=1 "$git_bin" -c credential.helper= -c http.followRedirects=false -c core.hooksPath=/dev/null "$@"
+          }
+          public_git init -q --template=
+          public_git remote add origin https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio.git
+          public_git fetch --no-recurse-submodules --no-tags origin '+refs/heads/*:refs/remotes/origin/*' "+$GITHUB_REF:refs/ci/event"
+          test "$(public_git rev-parse --verify refs/ci/event)" = "$GITHUB_SHA"
+          public_git checkout --detach --no-recurse-submodules "$GITHUB_SHA"
+          test "$(public_git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          test "$(public_git rev-parse --is-shallow-repository)" = false
+          printf 'Git event %s %s\n' "$GITHUB_REF" "$GITHUB_SHA"
+
+      - name: Map changed files to the impacted Full CI steps (fail closed)
+        id: impact
+        env:
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/integration_evidence.py closure
+          python3 scripts/ci/impact.py select --event-head "$EVENT_HEAD_SHA" --report "$RUNNER_TEMP/pr-safety-impact.json" --github --sharded
+
+      - name: Bind local selection to successful plan
+        id: bind_plan
+        env:
+          PLAN_OUTPUTS: ${{ toJSON(needs.plan.outputs) }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/impact.py bind-plan --report "$RUNNER_TEMP/pr-safety-impact.json"
+
+      - name: Verify the Kubernetes runtime read-only status and fake apply engine (items 6c-B1, 6c-B3b-Apply-A)
+        if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_apply') }}
+        id: kubernetes_runtime_apply
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          # Needs no other step, so FULL mode runs it on its own runner beside the step above.
+          # status reads only a fake kubectl's synthetic cluster; the apply engine runs only
+          # against an in-memory fake adapter and fake clock: no cluster, kubectl or AWS API.
+          python3 kubernetes/tools/install_helm.py --destination "$RUNNER_TEMP/v5-tools-apply/helm"
+          export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools-apply/helm"
+          python3 - <<'PYRUNTIMESTATUS'
+          import sys, unittest
+          sys.path.insert(0, "scripts/local-workflow")
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_k8s_runtime_status
+          status_result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime_status))
+          if not status_result.wasSuccessful() or status_result.skipped or status_result.testsRun != load("k8s_runtime_status_tests")["tests"] or len(test_k8s_runtime_status.MUTATIONS) != load("k8s_runtime_status_tests")["mutations"]:
+              raise SystemExit("Kubernetes runtime status tests failed, skipped or changed the reviewed counts.")
+          print("Kubernetes runtime status tests passed (fake kubectl only):", status_result.testsRun, "- guard mutations detected:", len(test_k8s_runtime_status.MUTATIONS))
+          PYRUNTIMESTATUS
+          python3 scripts/ci/runtime_test_runner.py --workers auto --suite apply | tee "$RUNNER_TEMP/runtime-runner-apply.jsonl"
+          python3 - "$RUNNER_TEMP/runtime-runner-apply.jsonl" <<'PYAPPLYCOUNTS'
+          import sys
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          from runtime_test_runner import read_evidence
+          # Keep executable load calls in the Step: impact.py binds these suites to it.
+          suites = read_evidence(sys.argv[1], suites=("apply",), apply_expected=load("k8s_runtime_apply_tests"))
+          print("Kubernetes runtime apply reviewed counts and evidence verified:",
+                [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
+          PYAPPLYCOUNTS
 
       - name: Verify the DEV Kubernetes certificate script offline (finding F4)
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_certificates') }}
@@ -804,7 +957,7 @@ jobs:
           STEP_RESULTS: ${{ toJSON(steps) }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_runtime
+          python3 scripts/ci/impact.py verify --report "$RUNNER_TEMP/pr-safety-impact.json" --job shard_runtime_apply
 
   shard_terraform:
     name: PR Safety Terraform
@@ -1214,7 +1367,7 @@ jobs:
           umask 077
           # Reuse the root initialization, committed lock and job-local provider cache.
           python3 tests/check_required_inputs.py --terraform terraform
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/root-integration-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/root-integration-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1261,7 +1414,7 @@ jobs:
           PY
           checker="$GITHUB_WORKSPACE/infra/modules/vpc/tests/check_network_configuration.py"
           # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/network-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/network-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1308,7 +1461,7 @@ jobs:
           print("Actual rejected platform inputs:", report)
           PY
           checker="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/platform-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/platform-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1355,7 +1508,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           checker="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/eks_platform-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/eks_platform-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1401,7 +1554,7 @@ jobs:
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
           compact="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-          if terraform test -json -verbose -no-color | python3 "$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
+          if terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1438,7 +1591,7 @@ jobs:
           terraform validate -no-color
           checker="$GITHUB_WORKSPACE/infra/modules/vpc/tests/check_network_configuration.py"
           # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/vpc-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/vpc-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1471,7 +1624,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color
           terraform validate -no-color
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/secrets-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/secrets-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1528,7 +1681,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color
           terraform validate -no-color
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/account-policies-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/account-policies-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1585,7 +1738,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color
           terraform validate -no-color
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/iam-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/iam-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1631,7 +1784,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color
           terraform validate -no-color
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/cloudwatch-logs-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/cloudwatch-logs-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1757,7 +1910,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/lambda-workload-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/lambda-workload-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1816,7 +1969,7 @@ jobs:
           else
             missing_status=$?
           fi
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/artifact-bucket-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/artifact-bucket-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1894,7 +2047,7 @@ jobs:
                   raise SystemExit(f"Missing required {missing} was not independently rejected.")
               print(f"Missing required {missing}: rejected before resource planning.")
           PY
-          if terraform test -no-color -json -verbose > "$RUNNER_TEMP/http-api-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/http-api-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -1951,7 +2104,7 @@ jobs:
           python3 kubernetes/tests/check_runtime.py --np2b-offline --helm "$RUNNER_TEMP/v5-tools/helm"
           python3 -m unittest discover -s kubernetes/tools -p test_rotation_receipts.py
 
-      - name: Verify the Kubernetes runtime input builder, offline plan, read-only status, receipt safety foundation and fake apply engine (items 6c-A, 6c-B1, 6c-B3a, 6c-B3b-Apply-A)
+      - name: Verify the Kubernetes runtime input builder, offline plan, receipt safety foundation and refusals (items 6c-A, 6c-B3a)
         if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_plan') }}
         id: kubernetes_runtime_plan
         env:
@@ -1963,10 +2116,9 @@ jobs:
           # Fake terraform, synthetic public.json and the pinned Helm installed above only:
           # no cluster, no kubectl and no AWS API. The input builder is refused in CI; the
           # plan may start no process but the pinned Helm, and a source mutation removing
-          # each guard must be detected. status reads only a fake kubectl's synthetic cluster here
-          # and is refused in CI. The 6c-B3a receipt, journal and transport-contract tests use
-          # temporary local stores and fakes only; apply and destroy are refused before any input is read.
-          # The 6c-B3b-Apply-A engine runs only against an in-memory fake adapter and fake clock.
+          # each guard must be detected. The 6c-B3a receipt, journal and transport-contract tests use
+          # temporary local stores and fakes only; status, apply and destroy are refused in CI.
+          # The next step runs the status and apply suites.
           export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools/helm"
           python3 - <<'PYRUNTIMEPLAN'
           import sys, unittest
@@ -1978,25 +2130,19 @@ jobs:
           if not result.wasSuccessful() or result.skipped or result.testsRun != load("k8s_runtime_plan_tests")["tests"] or len(test_k8s_runtime.MUTATIONS) != load("k8s_runtime_plan_tests")["mutations"]:
               raise SystemExit("Kubernetes runtime input/plan tests failed, skipped or changed the reviewed counts.")
           print("Kubernetes runtime input/plan tests passed:", result.testsRun, "- guard mutations detected:", len(test_k8s_runtime.MUTATIONS))
-          import test_k8s_runtime_status
-          status_result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime_status))
-          if not status_result.wasSuccessful() or status_result.skipped or status_result.testsRun != load("k8s_runtime_status_tests")["tests"] or len(test_k8s_runtime_status.MUTATIONS) != load("k8s_runtime_status_tests")["mutations"]:
-              raise SystemExit("Kubernetes runtime status tests failed, skipped or changed the reviewed counts.")
-          print("Kubernetes runtime status tests passed (fake kubectl only):", status_result.testsRun, "- guard mutations detected:", len(test_k8s_runtime_status.MUTATIONS))
           PYRUNTIMEPLAN
-          # CI-PERF-01B candidate: bounded, independent offline receipt/apply processes.
+          # CI-PERF-01B candidate: bounded, independent offline receipt processes.
           # A passing candidate run does not authorize adoption or merge. The runner
           # relaunches its coordinator behind the same clean descriptor boundary.
-          python3 scripts/ci/runtime_test_runner.py --workers auto | tee "$RUNNER_TEMP/runtime-runner.jsonl"
-          python3 - "$RUNNER_TEMP/runtime-runner.jsonl" <<'PYRUNTIMECOUNTS'
+          python3 scripts/ci/runtime_test_runner.py --workers auto --suite receipt | tee "$RUNNER_TEMP/runtime-runner-receipt.jsonl"
+          python3 - "$RUNNER_TEMP/runtime-runner-receipt.jsonl" <<'PYRUNTIMECOUNTS'
           import sys
           sys.path.insert(0, "scripts/ci")
           from expected_counts import load
           from runtime_test_runner import read_evidence
           # Keep executable load calls in the Step: impact.py binds these suites to it.
-          suites = read_evidence(sys.argv[1], receipt_expected=load("k8s_runtime_receipt_tests"),
-                                 apply_expected=load("k8s_runtime_apply_tests"))
-          print("Kubernetes runtime receipt/apply reviewed counts and evidence verified:",
+          suites = read_evidence(sys.argv[1], suites=("receipt",), receipt_expected=load("k8s_runtime_receipt_tests"))
+          print("Kubernetes runtime receipt reviewed counts and evidence verified:",
                 [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
           PYRUNTIMECOUNTS
           python3 scripts/local-workflow/k8s_runtime.py plan --input kubernetes/tests/fixtures/runtime.json --helm "$K8S_RUNTIME_HELM" --fixture --format json > "$RUNNER_TEMP/runtime-plan.json"
@@ -2034,6 +2180,43 @@ jobs:
             echo "k8s_runtime.py receipt verify must not succeed in CI" >&2
             exit 1
           fi
+
+      - name: Verify the Kubernetes runtime read-only status and fake apply engine (items 6c-B1, 6c-B3b-Apply-A)
+        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_apply') }}
+        id: kubernetes_runtime_apply
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          # Needs no other step, so FULL mode runs it on its own runner beside the step above.
+          # status reads only a fake kubectl's synthetic cluster; the apply engine runs only
+          # against an in-memory fake adapter and fake clock: no cluster, kubectl or AWS API.
+          python3 kubernetes/tools/install_helm.py --destination "$RUNNER_TEMP/v5-tools-apply/helm"
+          export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools-apply/helm"
+          python3 - <<'PYRUNTIMESTATUS'
+          import sys, unittest
+          sys.path.insert(0, "scripts/local-workflow")
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_k8s_runtime_status
+          status_result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime_status))
+          if not status_result.wasSuccessful() or status_result.skipped or status_result.testsRun != load("k8s_runtime_status_tests")["tests"] or len(test_k8s_runtime_status.MUTATIONS) != load("k8s_runtime_status_tests")["mutations"]:
+              raise SystemExit("Kubernetes runtime status tests failed, skipped or changed the reviewed counts.")
+          print("Kubernetes runtime status tests passed (fake kubectl only):", status_result.testsRun, "- guard mutations detected:", len(test_k8s_runtime_status.MUTATIONS))
+          PYRUNTIMESTATUS
+          python3 scripts/ci/runtime_test_runner.py --workers auto --suite apply | tee "$RUNNER_TEMP/runtime-runner-apply.jsonl"
+          python3 - "$RUNNER_TEMP/runtime-runner-apply.jsonl" <<'PYAPPLYCOUNTS'
+          import sys
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          from runtime_test_runner import read_evidence
+          # Keep executable load calls in the Step: impact.py binds these suites to it.
+          suites = read_evidence(sys.argv[1], suites=("apply",), apply_expected=load("k8s_runtime_apply_tests"))
+          print("Kubernetes runtime apply reviewed counts and evidence verified:",
+                [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
+          PYAPPLYCOUNTS
 
       - name: Verify the DEV Kubernetes certificate script offline (finding F4)
         if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_certificates') }}
@@ -2096,7 +2279,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
-          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/cognito-tests.jsonl"
+          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/cognito-tests.jsonl"
           python3 "$GITHUB_WORKSPACE/infra/modules/cognito_auth/tests/verify.py" --events "$RUNNER_TEMP/cognito-tests.jsonl" --self-test > "$RUNNER_TEMP/cognito-verification.json"
           python3 tests/check_rejections.py --terraform terraform > "$RUNNER_TEMP/cognito-rejections.json"
           python3 - <<'PYAUTH'
@@ -2127,7 +2310,7 @@ jobs:
           set -euo pipefail
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
-          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
+          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
           python3 "$GITHUB_WORKSPACE/infra/modules/cognito_auth/tests/verify.py" --events "$RUNNER_TEMP/api-tests.jsonl" --root --self-test > "$RUNNER_TEMP/api-verification.json"
           python3 - <<'PYAUTH'
           import json,os
@@ -2148,7 +2331,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
-          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
+          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
           python3 tests/check_rest_core.py --events "$RUNNER_TEMP/rest-core.jsonl" > "$RUNNER_TEMP/rest-child-verification.json"
           python3 tests/check_rest_core.py --events "$RUNNER_TEMP/api-tests.jsonl" --root > "$RUNNER_TEMP/rest-root-verification.json"
           python3 tests/check_source.py terraform > "$RUNNER_TEMP/rest-source-verification.json"
@@ -2181,7 +2364,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-module-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-module-tests.jsonl"; then
             module_status=0
           else
             module_status=$?
@@ -2192,7 +2375,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           git diff --exit-code -- .terraform.lock.hcl
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-root-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-root-tests.jsonl"; then
             root_status=0
           else
             root_status=$?
@@ -2233,7 +2416,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/registry-module-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/registry-module-tests.jsonl"; then
             module_status=0
           else
             module_status=$?
@@ -2244,7 +2427,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           git diff --exit-code -- .terraform.lock.hcl
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/registry-root-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/registry-root-tests.jsonl"; then
             root_status=0
           else
             root_status=$?
@@ -2287,7 +2470,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-module-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-module-tests.jsonl"; then
             module_status=0
           else
             module_status=$?
@@ -2298,7 +2481,7 @@ jobs:
           terraform init -backend=false -input=false -no-color -lockfile=readonly
           terraform validate -no-color
           git diff --exit-code -- .terraform.lock.hcl
-          if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-root-tests.jsonl"; then
+          if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-root-tests.jsonl"; then
             root_status=0
           else
             root_status=$?
@@ -2440,7 +2623,7 @@ jobs:
 
   pr-safety:
     name: PR Safety CI
-    needs: [plan, shard_contracts, shard_registry, shard_runtime, shard_terraform]
+    needs: [plan, shard_contracts, shard_registry, shard_runtime, shard_runtime_apply, shard_terraform]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60

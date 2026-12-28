@@ -127,183 +127,139 @@ def writer_fixture():
 
 
 class MainRegistry(unittest.TestCase):
-    def test_wr2_exact_epoch_and_atomic_scope(self):
-        import main_fu_registry as m
-        from integration_evidence import requalification_scope_sha256
-        old = {"schema":"prod-writer-transition-v1","active_epoch":1,"pending":None,
-               "consumed":[{"registration":{"id":"W0-G3-20-REG-1"},"registration_commit":"1"*40}]}
-        role = {"schema":"w1-writer-policy-v1","origin":m.WR2_ORIGIN,"registration_id":"W1-WR2-REG-2",
-                "generation":2,"parent_generation":1,"author":"test-author","registrar":"test-issuer",
-                "acceptor":"test-acceptor","reviewer":"test-reviewer","mandate_sha256":"9"*64,
-                "scope_static_sha256":{},"edits":m.wr2_pins()}
-        mid, pend = "a"*40,"b"*40
-        clock = [f"2030-01-01T0{n}:00:00Z" for n in range(7)]
-        states = [json.loads(json.dumps(old)) for _ in range(4)]
-        src = {name: ("100644","blob","5"*40) for name in m.WR2_CONTROL}
-        target = {name: ("100644","blob","6"*40) for name in m.WR2_CONTROL}
-        control = [(name,src[name],target[name]) for name in sorted(src)]
-        extras = [(p, ("100644","blob",a), ("100644","blob",b)) for p,(a,b) in m.WR2_COMPANIONS.items()]
-        control += extras
-        cedit = [x for x in control if x[0] == m.RECOVERY_CONTRACT]
-        atom = cedit+[(p,tuple(v["old"]),tuple(v["new"])) for p,v in m.wr2_pins().items()]
-        context = {"core":{k:{} for k in ("closure_zip_sha256","finding_index_sha256","m1_m2_zip_sha256","dispositions")}}
-        prior_risk = {"limits":[],"checked_at":clock[0],"valid_until":clock[6],"readback":{}}
-        docs = []
-        for i,s in enumerate(("ORIGIN","CTRL","REG","ACCEPT")):
-            d = json.loads(json.dumps(context))
-            blobs = ({p:v[2] for p,v in target.items() if p != m.RECOVERY_CONTRACT} if i else {})
-            blobs[m.WRITER_CATALOG] = m.WR2_PAIRS[m.WRITER_CATALOG][int(i==3)]
-            scope = {"decision":"OD-W1-WR2-"+s,"delta_blobs":blobs,
-                     "inventory":{"repository_paths":sorted(p+"="+v for p,v in blobs.items())}}
-            if i:
-                role["scope_static_sha256"][s] = m.digest(m.canonical(scope))
-            risk = json.loads(json.dumps(prior_risk))
-            if i:
-                risk["checked_at"] = clock[i]
-                risk["limits"].append(scope["decision"]+m.WR2_LIMIT)
-            scope["security_record"] = risk
-            if i:
-                parent = (m.WR2_ORIGIN,mid,pend)[i-1]
-                risk["requalification"]={"protected_base":parent,"decision":scope["decision"],
-                                         "scope_sha256":requalification_scope_sha256(scope,parent)}
-            prior_risk = risk
-            d["core"]["closure"]=scope
-            d[m.WRITER_STATE]=states[i]
-            docs.append(d)
-        rec = m.wr2_record(role,mid,clock[2],clock[5])
-        states[2]["pending"]=rec
-        states[3].update(active_epoch=2,consumed=old["consumed"]+[{"registration":rec,"registration_commit":pend}])
-        for d in docs[1:]:
-            d[m.WR2_POLICY]=json.loads(json.dumps(role))
-        now=m.wr2_utc(clock[4])
-        for bad in (control[:-1],control[:-2]+control[-1:],control+extras[:1],control+[(extras[0][0]+".other",*extras[0][1:])],
-                    control[:-1]+[(extras[-1][0],extras[-1][1],("100644","blob","0"*40))]):
-            with self.assertRaises(m.CatalogError):
-                m.wr2_edge(docs[0],docs[1],m.WR2_ORIGIN,bad,now,old,None,None)
-        self.assertEqual(m.wr2_edge(docs[0],docs[1],m.WR2_ORIGIN,control,now,old,None,None),"CTRL")
-        self.assertEqual(m.wr2_edge(docs[1],docs[2],mid,cedit,now,old,None,mid),"REG")
-        self.assertEqual(m.wr2_edge(docs[2],docs[3],pend,atom,now,old,pend,mid),"ACCEPT")
-        for bad in (atom[:-1],atom+[atom[-1]],atom+[("extra",src[m.RECOVERY_CONTRACT],target[m.RECOVERY_CONTRACT])],
-                    atom[:-1]+[(atom[-1][0],atom[-1][1],("100755","blob",atom[-1][2][2]))]):
-            with self.assertRaises(CatalogError):
-                m.wr2_edge(docs[2],docs[3],pend,bad,now,old,pend,mid)
-        with self.assertRaises(CatalogError):
-            m.wr2_edge(docs[3],docs[2],pend,cedit,now,old,pend,mid)
-        with self.assertRaises(CatalogError):
-            m.wr2_edge(docs[2],docs[3],pend,atom,m.wr2_utc(clock[5]),old,pend,mid)
-        for change in ("actor","parent","history","scope","unrelated","decision"):
-            copy = json.loads(json.dumps(docs[2]))
-            if change=="actor": copy[m.WRITER_STATE]["pending"]["issuer"]="test-acceptor"
-            if change=="parent": copy[m.WRITER_STATE]["pending"]["protected_base"]=pend
-            if change=="history": copy[m.WRITER_STATE]["consumed"]=[]
-            if change=="scope": copy[m.WRITER_STATE]["pending"]["edits"].pop(m.WRITER_TEST)
-            if change=="unrelated": copy["unrelated"]=True
-            if change=="decision": copy["core"]["closure"]["decision"]="OD-OTHER"
-            with self.assertRaises(CatalogError):
-                m.wr2_edge(docs[1],copy,mid,cedit,now,old,None,mid)
-        for change in ("duplicate_actor","wildcard","boolean","extra_policy","new_path","digest"):
-            copy = json.loads(json.dumps(role))
-            if change=="duplicate_actor": copy["reviewer"]=copy["author"].upper()
-            if change=="wildcard": copy["registrar"]="*"
-            if change=="boolean": copy["parent_generation"]=True
-            if change=="extra_policy": copy["grant_all"]=True
-            if change=="new_path": copy["edits"]["sibling"]=copy["edits"][m.WRITER_TEST]
-            if change=="digest": copy["scope_static_sha256"]["REG"]="0"*64
-            with self.assertRaises(CatalogError):
-                m.wr2_policy(copy)
+    def test_owner_admission_exact_and_single_use(self):
+        import os
+        import main_fu_registry as registry
+        import owner_admission as owner
+        from draft_large_change import local_tree
+        from impact import Tree as GitTree
 
-        # Detached synthetic times and IDs; no repository/host operations.
-        from copy import deepcopy
-        def recovery_doc(before, stage, ticket, stamp):
-            out = deepcopy(before)
-            d = "OD-W1-WR2-"+stage+"-"+m.digest(m.canonical(ticket)).upper()
-            s = out["core"]["closure"]
-            s["decision"] = d
-            r = s["security_record"]
-            r["checked_at"] = stamp
-            r["valid_until"] = "2030-01-02T00:00:00Z"
-            r["limits"].append(d+m.WR2_LIMIT)
-            r["requalification"] = {"protected_base":ticket["parent"],"decision":d,
-                                    "scope_sha256":requalification_scope_sha256(s,ticket["parent"])}
-            return out
-        terminal = "c"*40
-        def cancel_doc(source, control_id, reg_id, stamp):
-            parent = reg_id or control_id
-            ticket = {"schema":"w1-writer-retirement-v1","reason":"EXPIRED_UNCONSUMED" if reg_id else "WITHDRAW_UNISSUED",
-                      "parent":parent,"control_commit":control_id,"registration_commit":reg_id,
-                      "registration":source[m.WRITER_STATE]["pending"],"policy":source[m.WR2_POLICY],
-                      "withdrawal_mandate_sha256":"8"*64}
-            out = recovery_doc(source, "CANCEL", ticket, stamp)
-            out[m.WR2_ARCHIVE] = source.get(m.WR2_ARCHIVE,[])+[ticket]
-            out[m.WRITER_STATE]["pending"] = None
-            return out
-        # The synthetic normal REG projection differs from CTRL only by Decision.
-        # A recovery edge must reject any unreviewed closure delta instead.
-        def recover(s,t,p,ts,reg_id,ctrl_id,closed):
-            return m.wr2_edge(s,t,p,cedit,m.wr2_utc(ts),old,reg_id,ctrl_id,closed)
-        unissued = cancel_doc(docs[1], mid, None, clock[3])
-        self.assertEqual(recover(docs[1],unissued,mid,clock[3],None,mid,None),"CANCEL")
-        retired = cancel_doc(docs[2], mid, pend, clock[5])
-        self.assertEqual(recover(docs[2],retired,pend,clock[5],pend,mid,None),"CANCEL")
-        self.assertEqual(retired[m.WRITER_STATE],old)
-        self.assertEqual(retired[m.WR2_ARCHIVE][0]["registration"],rec)
-        def rearm_doc(before,new_mandate,parent=terminal):
-            proposed = dict(role,mandate_sha256=new_mandate)
-            ticket = {"schema":"w1-writer-rearm-v1","parent":parent,
-                      "retirement_sha256":m.digest(m.canonical(before[m.WR2_ARCHIVE][-1])),"policy":proposed}
-            out = recovery_doc(before,"REARM",ticket,clock[6])
-            out[m.WR2_POLICY] = proposed
-            return out
-        rearmed=rearm_doc(retired,"7"*64)
-        self.assertEqual(recover(retired,rearmed,terminal,clock[6],None,None,terminal),"REARM")
-        for prohibited in ("old_mandate","wrong_parent","early","extra_edit","archive_change","active_epoch",
-                           "later_parent","replay"):
-            with self.subTest(prohibited=prohibited), self.assertRaises(CatalogError):
-                if prohibited=="old_mandate":
-                    recover(retired,rearm_doc(retired,role["mandate_sha256"]),terminal,clock[6],None,None,terminal)
-                elif prohibited=="wrong_parent":
-                    recover(docs[2],retired,terminal,clock[5],pend,mid,None)
-                elif prohibited=="early":
-                    recover(docs[2],cancel_doc(docs[2],mid,pend,clock[4]),pend,clock[4],pend,mid,None)
-                elif prohibited=="extra_edit":
-                    m.wr2_edge(docs[2],retired,pend,atom,m.wr2_utc(clock[5]),old,pend,mid)
-                elif prohibited=="later_parent":
-                    recover(retired,rearm_doc(retired,"7"*64,"f"*40),"f"*40,clock[6],None,None,terminal)
-                elif prohibited=="archive_change":
-                    changed=deepcopy(retired); changed[m.WR2_ARCHIVE][0]["registration"]=None
-                    recover(docs[2],changed,pend,clock[5],pend,mid,None)
-                elif prohibited=="active_epoch":
-                    changed=deepcopy(retired); changed[m.WRITER_STATE]["active_epoch"]=2
-                    recover(docs[2],changed,pend,clock[5],pend,mid,None)
-                else:
-                    recover(retired,docs[3],pend,clock[5],None,None,terminal)
-        # Follow the new control using a new actual parent/mandate in the fixture.
-        c2, r2 = "d"*40, "e"*40
-        tm = {h:f"2030-01-01T{h:02d}:00:00Z" for h in (7,8,9,10,11,12)}
-        rnew=m.wr2_record(rearmed[m.WR2_POLICY],c2,tm[7],tm[10])
-        def normal_after(source,klass,parent,at):
-            out=deepcopy(source); template=docs[2 if klass=="REG" else 3]["core"]["closure"]
-            sc={k:deepcopy(v) for k,v in template.items() if k!="security_record"}
-            rs=deepcopy(source["core"]["closure"]["security_record"])
-            rs.update(checked_at=at,valid_until=tm[12])
-            rs["limits"].append(sc["decision"]+m.WR2_LIMIT)
-            sc["security_record"]=rs
-            rs["requalification"]={"decision":sc["decision"],"protected_base":parent,
-                                   "scope_sha256":requalification_scope_sha256(sc,parent)}
-            out["core"]["closure"]=sc
-            return out
-        rr=normal_after(rearmed,"REG",c2,tm[7]);rr[m.WRITER_STATE]["pending"]=rnew
-        self.assertEqual(recover(rearmed,rr,c2,tm[8],None,c2,None),"REG")
-        done=normal_after(rr,"ACCEPT",r2,tm[8])
-        done[m.WRITER_STATE].update(active_epoch=2,pending=None,consumed=deepcopy(old["consumed"])+[
-            {"registration":rnew,"registration_commit":r2}])
-        self.assertEqual(m.wr2_edge(rr,done,r2,atom,m.wr2_utc(tm[9]),old,r2,c2),"ACCEPT")
-        self.assertEqual(done[m.WR2_ARCHIVE],retired[m.WR2_ARCHIVE])
-        with self.assertRaises(CatalogError):
-            bad=deepcopy(rr); bad[m.WRITER_STATE]["pending"]=rec
-            recover(rearmed,bad,c2,tm[8],None,c2,None)
-        with self.assertRaises(CatalogError):
-            recover(retired,rearmed,terminal,clock[6],None,None,None)
+        first, second = sorted(registry.WRITER_PATHS)
+        blob = {name: digit * 40 for name, digit in (("a0", "1"), ("a1", "2"), ("b0", "3"), ("b1", "4"))}
+        edits = {first: {"old": blob["a0"], "new": blob["a1"]}, second: {"old": blob["b0"], "new": blob["b1"]}}
+        record = {"schema": "owner-admission-v1", "id": "OD-FIXTURE-1", "pull_request": 7, "head_ref": "topic/one",
+                  "issued_at": "2030-01-01T00:00:00Z", "expires_at": "2030-01-03T00:00:00Z",
+                  "writer_edits": edits, "large_full": True}
+        state = {"schema": "prod-writer-transition-v1", "active_epoch": 1, "pending": None, "consumed": [{"id": 0}]}
+        before = {owner.STATE: state, owner.KEY: record}
+        parent, inside, late = "c" * 40, owner.instant("2030-01-02T00:00:00Z"), owner.instant("2030-01-03T00:00:00Z")
+        after = {owner.STATE: dict(state, active_epoch=2, consumed=[
+            {"id": 0}, {"registration": record, "registration_commit": parent}])}
+
+        def edge(old=before, new=after, change=edits, when=inside, origin=parent):
+            return owner.writer_edge(old, new, origin, change, when, registry.WRITER_PATHS)
+
+        self.assertEqual(edge(), record)
+        self.assertIsNone(edge(new=before, change={}))
+        self.assertIsNone(edge(old={owner.STATE: state}, change={}, new=before))
+        partial = {first: edits[first]}
+        wrong = {**edits, second: {"old": blob["b0"], "new": "5" * 40}}
+        for name, arguments, reason in (
+                ("no admission", {"old": {owner.STATE: state}}, "writer_not_admitted"),
+                ("replay", {"old": after}, "writer_not_admitted"),
+                ("one file", {"change": partial}, "writer_not_admitted"),
+                ("other bytes", {"change": wrong}, "writer_not_admitted"),
+                ("expired", {"when": late}, "admission_expired"),
+                ("early", {"when": owner.instant("2029-12-31T23:59:59Z")}, "admission_expired"),
+                ("kept", {"new": {**after, owner.KEY: record}}, "admission_not_consumed"),
+                ("other parent", {"origin": "d" * 40}, "writer_consumption_record"),
+                ("no epoch", {"new": {owner.STATE: state}}, "writer_consumption_record"),
+                ("state alone", {"change": {}}, "writer_state_without_edit")):
+            with self.subTest(name), self.assertRaisesRegex(CatalogError, reason):
+                edge(**arguments)
+        for change, reason in (({"id": "x"}, "identity"), ({"pull_request": True}, "pull_request"),
+                               ({"pull_request": 0}, "pull_request"), ({"head_ref": ""}, "pull_request"),
+                               ({"expires_at": record["issued_at"]}, "lifetime"),
+                               ({"expires_at": "2030-01-16T00:00:01Z"}, "lifetime"), ({"issued_at": "2030-01-01"}, "time"),
+                               ({"issued_at": "2030-02-31T00:00:00Z"}, "time"), ({"large_full": 1}, "scope"),
+                               ({"writer_edits": {"other": edits[first]}}, "scope"),
+                               ({"writer_edits": {}, "large_full": False}, "scope"),
+                               ({"writer_edits": {first: {"old": blob["a0"], "new": blob["a0"]}}}, "writer_blob"),
+                               ({"extra": 1}, "fields")):
+            with self.subTest(change), self.assertRaisesRegex(CatalogError, "admission.*" + reason):
+                owner.admission({owner.KEY: {**record, **change}}, registry.WRITER_PATHS)
+        plain = {name: ("100644", "blob", pair["old"]) for name, pair in edits.items()}
+        for entry in (None, ("100755", "blob", blob["a1"]), ("120000", "blob", blob["a1"])):
+            with self.assertRaisesRegex(CatalogError, "writer_entry"):
+                owner.writer_changes(plain, {**plain, first: entry}, registry.WRITER_PATHS)
+
+        # The two rules together on actual merge commits: exact PR, exact blobs, every changed file.
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            event_path = Path(tmp) / "event.json"
+
+            def git(*args, data=None, stamp="2030-01-01T12:00:00Z"):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args], cwd=root,
+                    input=data, text=True, env=dict(os.environ, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)).strip()
+
+            def commit(files, *parents, stamp="2030-01-01T12:00:00Z"):
+                for name, text in files.items():
+                    (root / name).parent.mkdir(parents=True, exist_ok=True)
+                    (root / name).write_text(text)
+                git("add", "-A")
+                return git("commit-tree", git("write-tree"), *(x for p in parents for x in ("-p", p)), "-m", "x", stamp=stamp)
+
+            git("init", "-q")
+            contract = registry.RECOVERY_CONTRACT
+            origin = commit({first: "a0", second: "b0", contract: json.dumps({owner.STATE: state})})
+            pins = {first: {"old": git("hash-object", "--stdin", data="a0"), "new": git("hash-object", "--stdin", data="a1")},
+                    second: {"old": git("hash-object", "--stdin", data="b0"), "new": git("hash-object", "--stdin", data="b1")}}
+            grant = {**record, "writer_edits": pins}
+            admitted = commit({contract: json.dumps({owner.STATE: state, owner.KEY: grant})}, origin)
+            used = {owner.STATE: dict(state, active_epoch=2, consumed=[
+                {"id": 0}, {"registration": grant, "registration_commit": admitted}])}
+            topic = commit({first: "a1", second: "b1", contract: json.dumps(used), "new.txt": "x"}, admitted)
+            merge = commit({}, admitted, topic)
+
+            def event(**change):
+                side = {"repo": {"full_name": "takayuki-ishida-engineer/aws-terraform-portfolio"}}
+                pull = {"number": 7, "user": {"login": owner.OWNER}, "base": {**side, "ref": "main", "sha": admitted},
+                        "head": {**side, "ref": "topic/one", "sha": topic}}
+                value = {"action": "synchronize", "sender": {"login": owner.OWNER}, "pull_request": pull}
+                pull.update(change.pop("pull", {}))
+                event_path.write_text(json.dumps({**value, **change}))
+
+            def history(base, head):
+                trees = [local_tree(root, git("rev-parse", rev + "^{tree}")) for rev in (origin, base, head)]
+                registry.writer_history(root, origin, GitTree(base, cwd=root), GitTree(head, cwd=root), *trees)
+
+            changes = [("A", "new.txt"), *(("M", name) for name in (first, second, contract))]
+
+            def large(listed=changes, head=merge, when=inside):
+                return owner.large_full(GitTree(admitted, cwd=root), GitTree(head, cwd=root), event_head=topic,
+                                        tested_tree=git("rev-parse", head + "^{tree}"), changes=listed, now=when)
+
+            environment = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": str(event_path)}
+            clock = patch.object(registry, "datetime", SimpleNamespace(
+                now=lambda _zone: inside, fromisoformat=datetime.fromisoformat))
+            with (patch.object(registry, "WRITER_W0_END", origin), patch.object(registry, "legacy_writer_history"),
+                  patch.dict(os.environ, environment), clock):
+                event()
+                history(admitted, merge)
+                self.assertRegex(large(), r"^OD-FIXTURE-1 PR 7 files=4 exact_delta_sha256=[0-9a-f]{64}$")
+                with self.assertRaisesRegex(CatalogError, "inventory"):
+                    large(changes[:-1])
+                with self.assertRaisesRegex(CatalogError, "expired"):
+                    large(when=late)
+                for change, reason in (({"pull": {"number": 8}}, "other_pull_request"), ({"action": "labeled"}, "owner_event"),
+                                       ({"sender": {"login": "someone"}}, "owner_event")):
+                    event(**change)
+                    for call in (large, lambda: history(admitted, merge)):
+                        with self.subTest(change), self.assertRaisesRegex(CatalogError, reason):
+                            call()
+                event()
+                # A squash inside the window is accepted as history; a late one or an unregistered edit is not.
+                squash = commit({}, admitted, stamp="2030-01-02T00:00:00Z")
+                history(squash, squash)
+                for stamp, base in (("2030-01-04T00:00:00Z", admitted), ("2030-01-02T00:00:00Z", origin)):
+                    refused = commit({}, base, stamp=stamp)
+                    with self.assertRaises(CatalogError):
+                        history(refused, refused)
+                with self.assertRaisesRegex(CatalogError, "not_admitted"):
+                    owner.large_full(GitTree(squash, cwd=root), GitTree(squash, cwd=root), event_head=topic,
+                                     tested_tree="", changes=changes, now=inside)
 
     def test_writer_registration_boundary_and_authority(self):
         from main_fu_registry import WRITER_STATE, writer_registration

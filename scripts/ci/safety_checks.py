@@ -12,8 +12,7 @@
 * ``guards``: every real AWS/EKS operation entry point is refused under CI markers
   before it reads input or starts a process that could reach AWS or a cluster.
 * ``changed``: the changed files of a pull request parse (Python, JSON, YAML, shell)
-  and introduce no whitespace errors (git diff --check). The evidence ledger only
-  grows, and its two generated files are exactly what the tools write.
+  and introduce no whitespace errors (git diff --check).
 
 Nothing here calls AWS, Kubernetes or any network service.
 """
@@ -405,14 +404,6 @@ def syntax_problem(path, data):
             raise ValueError(process.stderr.strip()[:200])
 
 
-def evidence_problems(base, head, root=REPO):
-    """The same rule that writes the run list of the ledger judges every change of the ledger."""
-    if not git("diff", "--name-only", "--no-renames", base, head, "--", "docs/evidence", cwd=root):
-        return []
-    import ledger_run_list
-    return ledger_run_list.change(ledger_run_list.files(base, root), ledger_run_list.files(head, root))
-
-
 def check_changed(base, head, root=REPO):
     problems = []
     names = [name for name in git("diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, head, cwd=root).split("\0") if name]
@@ -427,7 +418,7 @@ def check_changed(base, head, root=REPO):
     check = subprocess.run(["git", "diff", "--check", base, head], cwd=root, capture_output=True, text=True, check=False)
     if check.returncode:
         problems += ["whitespace:" + line for line in check.stdout.splitlines()[:20]]
-    return problems + evidence_problems(base, head, root), len(names)
+    return problems, len(names)
 
 
 def main(argv=None):

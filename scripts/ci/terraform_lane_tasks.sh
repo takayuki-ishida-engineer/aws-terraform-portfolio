@@ -9,7 +9,7 @@ set -euo pipefail
 umask 077
 # Reuse the root initialization, committed lock and job-local provider cache.
 python3 tests/check_required_inputs.py --terraform terraform
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/root-integration-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/root-integration-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -56,7 +56,7 @@ print("DEV network required-input rejections:", report)
 PY
 checker="$GITHUB_WORKSPACE/infra/modules/vpc/tests/check_network_configuration.py"
 # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/network-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/network-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -103,7 +103,7 @@ if report.get("status") != "passed" or report.get("aws_api_calls") != 0 or any(r
 print("Actual rejected platform inputs:", report)
 PY
 checker="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/platform-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/platform-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -150,7 +150,7 @@ set -euo pipefail
 umask 077
 terraform validate -no-color
 checker="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/eks_platform-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/eks_platform-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -196,7 +196,7 @@ set -euo pipefail
 umask 077
 terraform validate -no-color
 compact="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-if terraform test -json -verbose -no-color | python3 "$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
+if terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -234,7 +234,7 @@ umask 077
 terraform validate -no-color
 checker="$GITHUB_WORKSPACE/infra/modules/vpc/tests/check_network_configuration.py"
 # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/vpc-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/vpc-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -267,7 +267,7 @@ run/secrets)
 set -euo pipefail
 umask 077
 terraform validate -no-color
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/secrets-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/secrets-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -324,7 +324,7 @@ run/account_policies)
 set -euo pipefail
 umask 077
 terraform validate -no-color
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/account-policies-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/account-policies-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -381,7 +381,7 @@ run/iam)
 set -euo pipefail
 umask 077
 terraform validate -no-color
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/iam-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/iam-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -427,7 +427,7 @@ run/cloudwatch_logs)
 set -euo pipefail
 umask 077
 terraform validate -no-color
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/cloudwatch-logs-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/cloudwatch-logs-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -542,7 +542,7 @@ cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/serverless-api/.terraform.
 terraform init -backend=false -input=false -no-color -lockfile=readonly
 ( set -C; printf 'initialized\n' > "$LANE_READY" )
 terraform validate -no-color
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/lambda-workload-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/lambda-workload-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -601,7 +601,7 @@ if TF_DATA_DIR="$PWD/.terraform" terraform -chdir="$missing_dir" test -no-color 
 else
   missing_status=$?
 fi
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/artifact-bucket-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/artifact-bucket-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -679,7 +679,7 @@ for missing in inputs:
         raise SystemExit(f"Missing required {missing} was not independently rejected.")
     print(f"Missing required {missing}: rejected before resource planning.")
 PY
-if terraform test -no-color -json -verbose > "$RUNNER_TEMP/http-api-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" > "$RUNNER_TEMP/http-api-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -715,7 +715,7 @@ terraform init -backend=false -input=false -lockfile=readonly -no-color
 run/api)
 set -euo pipefail
 terraform validate -no-color
-terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
+terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
 python3 "$GITHUB_WORKSPACE/infra/modules/cognito_auth/tests/verify.py" --events "$RUNNER_TEMP/api-tests.jsonl" --root --self-test > "$RUNNER_TEMP/api-verification.json"
 python3 - <<'PYAUTH'
 import json,os
@@ -735,7 +735,7 @@ terraform init -backend=false -input=false -lockfile=readonly -no-color
 run/rest_core)
 set -euo pipefail
 terraform validate -no-color
-terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
+terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
 python3 tests/check_rest_core.py --events "$RUNNER_TEMP/rest-core.jsonl" > "$RUNNER_TEMP/rest-child-verification.json"
 python3 tests/check_rest_core.py --events "$RUNNER_TEMP/api-tests.jsonl" --root > "$RUNNER_TEMP/rest-root-verification.json"
 python3 tests/check_source.py terraform > "$RUNNER_TEMP/rest-source-verification.json"
@@ -781,7 +781,7 @@ root="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/tfstate"
 cd "$GITHUB_WORKSPACE/infra/modules/tfstate_bucket"
 terraform validate -no-color
 # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-module-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-module-tests.jsonl"; then
   module_status=0
 else
   module_status=$?
@@ -791,7 +791,7 @@ python3 tests/check_tfstate_bucket.py --test-events "$RUNNER_TEMP/tfstate-module
 cd "$root"
 terraform validate -no-color
 git diff --exit-code -- .terraform.lock.hcl
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-root-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/tfstate-root-tests.jsonl"; then
   root_status=0
 else
   root_status=$?
@@ -845,7 +845,7 @@ root="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/registry"
 cd "$GITHUB_WORKSPACE/infra/modules/ecr_repository"
 terraform validate -no-color
 # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/registry-module-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/registry-module-tests.jsonl"; then
   module_status=0
 else
   module_status=$?
@@ -855,7 +855,7 @@ python3 tests/check_ecr_repository.py --test-events "$RUNNER_TEMP/registry-modul
 cd "$root"
 terraform validate -no-color
 git diff --exit-code -- .terraform.lock.hcl
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/registry-root-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/registry-root-tests.jsonl"; then
   root_status=0
 else
   root_status=$?
@@ -911,7 +911,7 @@ root="$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/developer-access"
 cd "$GITHUB_WORKSPACE/infra/modules/developer_access"
 terraform validate -no-color
 # Stream away only repeated provider schemas; preserve full resource/diagnostic evidence.
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-module-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-module-tests.jsonl"; then
   module_status=0
 else
   module_status=$?
@@ -921,7 +921,7 @@ python3 tests/check_developer_access.py --test-events "$RUNNER_TEMP/developer-ac
 cd "$root"
 terraform validate -no-color
 git diff --exit-code -- .terraform.lock.hcl
-if terraform test -no-color -json -verbose | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-root-tests.jsonl"; then
+if terraform test -no-color -json -verbose | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$checker" --compact > "$RUNNER_TEMP/developer-access-root-tests.jsonl"; then
   root_status=0
 else
   root_status=$?

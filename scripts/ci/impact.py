@@ -500,119 +500,11 @@ def changed_lines(base_tree, head_tree, path):
             if line[:1] in "+-" and not line.startswith(("+++", "---"))]
 
 
-PHASE03 = "docs/step3/qualification/phase03-large-full.json"
-PHASE03_CONTRACT = "scripts/ci/integration_contract.json"
-
-
-def phase03_manifest(record, parent, now):
-    """One finite successor of the permanent registry. Never reuse the FU admission."""
-    from datetime import datetime
-    fields = {"schema", "decision", "parent", "issued_at", "expires_at", "paths",
-              "projection_sha256", "contract_template_sha256"}
-    require(type(record) is dict and set(record) == fields and
-            record["schema"] == "phase03-large-full-v1" and SHA.fullmatch(parent)
-            and record["parent"] == parent and type(record["decision"]) is str
-            and re.fullmatch(r"OD-[A-Z0-9]+(?:-[A-Z0-9]+)*", record["decision"]), "phase03_authority")
-    for key in ("projection_sha256", "contract_template_sha256"):
-        require(isinstance(record[key], str) and re.fullmatch("[0-9a-f]{64}", record[key])
-                and record[key] != "0"*64, "phase03_digest")
-    for key in ("issued_at", "expires_at"):
-        require(isinstance(record[key], str)
-                and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", record[key]), "phase03_time")
-    require(datetime.fromisoformat(record["issued_at"]) <= now < datetime.fromisoformat(record["expires_at"]),
-            "phase03_expired")
-    paths = record["paths"]
-    require(type(paths) is list and len(paths) > 300 and all(
-        type(row) is list and len(row) == 2 and row[0] in ("A","M") and type(row[1]) is str
-        and row[1] and not set(row[1].split("/")) & {"", ".", ".."} for row in paths), "phase03_paths")
-    names = [p for _, p in paths]
-    require(names == sorted(set(names)) and PHASE03 not in names
-            and ["M", PHASE03_CONTRACT] in paths, "phase03_inventory")
-
-
-def phase03_projection(entries, before, raw, parent):
-    """Bind every byte except two uniquely derivable fields, checked before substitution."""
-    from integration_evidence import require_current_requalification
-    new = integration_catalog.strict_json(raw)
-    require_current_requalification(before, new, protected_base=parent)
-    scope = new["core"]["closure"]
-    require(scope != before["core"]["closure"] and
-            compact({k:v for k,v in new.items() if k != "core"}) == compact({k:v for k,v in before.items() if k != "core"})
-            and compact({k:v for k,v in new["core"].items() if k != "closure"}) ==
-                compact({k:v for k,v in before["core"].items() if k != "closure"}), "phase03_closure_only")
-    def encoded():
-        return (json.dumps(new, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
-    def blob(data):
-        return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
-    require(encoded() == raw.encode(), "phase03_serialization")
-    approval = scope["security_record"]["requalification"]
-    approval["protected_base"] = approval["scope_sha256"] = None
-    template = encoded()
-    projected = copy.deepcopy(entries)
-    selected = [row for row in projected if row[0] == PHASE03_CONTRACT]
-    require(len(selected) == 1 and selected[0][1] and
-            tuple(selected[0][2]) == ("100644","blob",blob(raw.encode())), "phase03_contract_pin")
-    selected[0][2] = ("100644","blob",blob(template))
-    return projected, hashlib.sha256(template).hexdigest()
-
-
-def phase03_event(base, head, event_head, tested_tree):
-    from main_fu_registry import candidate_entries, main_pull
-    require(main_pull(base.rev, event_head), "phase03_main_only")
-    event = integration_catalog.strict_json(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    require(event["action"] in ("opened", "synchronize"), "phase03_event")
-    return event["pull_request"], candidate_entries(base, head, event_head, tested_tree)
-
-
-def phase03_registration(base, head, event_head, tested_tree):
-    from datetime import datetime, timezone
-    if PHASE03 in base.fileset:
-        require(PHASE03 in head.fileset and base.read(PHASE03) == head.read(PHASE03), "phase03_record_changed")
-        return
-    if PHASE03 not in head.fileset:
-        return
-    pull, rows = phase03_event(base, head, event_head, tested_tree)
-    require(pull["number"] != 145 and len(rows) == 1 and rows[0][:2] == [PHASE03, None],
-            "phase03_registration_only")
-    contract = integration_catalog.strict_json(base.read(PHASE03_CONTRACT))
-    state = contract["prod_writer_transition"]
-    require(state["active_epoch"] == 2 and state["pending"] is None, "phase03_writer_pending")
-    phase03_manifest(integration_catalog.strict_json(head.read(PHASE03)), base.rev, datetime.now(timezone.utc))
-
-
-def phase03_full(base, head, *, event_head, tested_tree, changes, now):
-    from main_fu_registry import exact_entries, validate_full_scope
-    require(PHASE03 in base.fileset and base.read(PHASE03) == head.read(PHASE03), "phase03_missing_authority")
-    pull, entries = phase03_event(base, head, event_head, tested_tree)
-    require(pull["number"] == 145 and pull["head"]["ref"] == "codex/phase03-03-source-fix-01",
-            "phase03_pr_identity")
-    record = integration_catalog.strict_json(base.read(PHASE03))
-    parents = git("show", "-s", "--format=%P", base.rev, cwd=base.cwd).split()
-    require(len(parents) == 1, "phase03_squash")
-    phase03_manifest(record, parents[0], now)
-    def tree(rev):
-        return git("rev-parse", "--verify", rev+"^{tree}", cwd=base.cwd).strip()
-    admitted = exact_entries(base.cwd, tree(parents[0]), tree(base.rev))
-    require(len(admitted) == 1 and admitted[0][:2] == [PHASE03, None], "phase03_not_immediate")
-    before = integration_catalog.strict_json(base.read(PHASE03_CONTRACT))
-    state = before["prod_writer_transition"]
-    require(state["active_epoch"] == 2 and state["pending"] is None, "phase03_writer_epoch")
-    projected, template = phase03_projection(entries, before, head.read(PHASE03_CONTRACT), base.rev)
-    require(template == record["contract_template_sha256"], "phase03_template")
-    # The existing validator checks ordered status/path, count, expiry and every projected old/new entry.
-    decision = validate_full_scope(dict(schema="main-large-full-v1", decision=record["decision"],
-        expires_at=record["expires_at"], paths=record["paths"], delta_sha256=record["projection_sha256"]),
-        projected, changes, now)
-    # Bind the unprojected, real delta into the plan and all receipts.
-    return decision + " exact_delta_sha256=" + digest(entries)
-
-
-
 class Analysis:
-    def __init__(self, head_tree, base_tree=None, *, main_proposal=None, permanent_rows=None):
+    def __init__(self, head_tree, base_tree=None, *, main_proposal=None, permanent_rows=None, admitted_proposal=None):
         self.head, self.base = head_tree, base_tree
         self.main_proposal = main_proposal
-        self.phase03_proposal = None
+        self.admitted_proposal = admitted_proposal
         self.permanent_rows = permanent_rows
         self.mapping = load_map(head_tree)
         self.steps = Steps(head_tree, self.mapping)
@@ -760,14 +652,16 @@ class Analysis:
     def select(self, changes):
         large_decision = None
         if len(changes) > self.mapping["max_changed_files"]:
-            proposal = self.phase03_proposal if self.permanent_rows is not None else self.main_proposal
+            # After the FU registration, only a single-use Owner admission on protected main applies.
+            proposal = self.admitted_proposal if self.permanent_rows is not None else self.main_proposal
             require(proposal is not None and self.base is not None,
                     "too_many_changed_files:%d>%d (protected main large FULL authorization required)"
                     % (len(changes), self.mapping["max_changed_files"]))
             from datetime import datetime, timezone
             from main_fu_registry import LARGE_FULL_ANCHOR, large_full_scope
+            from owner_admission import large_full
             event_head, tested_tree = proposal
-            authorize = phase03_full if self.permanent_rows is not None else large_full_scope
+            authorize = large_full if self.permanent_rows is not None else large_full_scope
             try:
                 large_decision = authorize(self.base, self.head, event_head=event_head,
                     tested_tree=tested_tree, changes=changes, now=datetime.now(timezone.utc))
@@ -803,7 +697,8 @@ class Analysis:
         if large_decision:
             selected = list(self.selectable)
             notes.append("Exact protected main large FULL: " + large_decision)
-            risks["protected-main-large-full"].append(PHASE03 if self.permanent_rows is not None else LARGE_FULL_ANCHOR)
+            risks["protected-main-large-full"].append(
+                integration_catalog.CONTRACT_PATH if self.permanent_rows is not None else LARGE_FULL_ANCHOR)
         automatic = large_decision is not None or any(matches(path, self.full_ci_paths()) for path in changed_paths)
         required = bool(risks)
         return {"selected": selected, "always": self.always,
@@ -891,7 +786,7 @@ def verdict(report):
 
 
 PLAN_KEYS = ("selected", "selected_shards", "base", "head", "tested_tree", "mode", "plan_sha256")
-TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene ci_policy dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards kubernetes_runtime kubernetes_runtime_plan kubernetes_certificates image_mirror cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit integration_contracts storage_final".split()
+TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene ci_policy dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards kubernetes_runtime kubernetes_runtime_plan kubernetes_runtime_apply kubernetes_certificates image_mirror cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit integration_contracts storage_final".split()
 GEN_FILES = (".github/workflows/pr-safety-ci.yml", "scripts/ci/terraform_lane_tasks.sh")
 
 
@@ -1178,7 +1073,7 @@ def verify_job_results(report, needs, mapping):
     target = set(report["always"]) | set(report["selected"])
     if report["mode"] == "FULL":
         target.update(mapping["steps"]["full_mode"])
-        require(len(target) == 44, "full_step_inventory")
+        require(len(target) == 45, "full_step_inventory")
     require(sorted(verified) == sorted(target), "logical_coverage")
     return {"status": "passed", "mode": report["mode"], "selected_shards": report["selected_shards"],
             "base": report["base"], "head": report["head"], "tested_tree": report["tested_tree"],
@@ -1225,11 +1120,8 @@ def protected_main_analysis(base, head, *, event_head=None, tested_tree=None):
     base_tree, head_tree = Tree(base), Tree(head)
     rows = permanent_registry(base_tree, head_tree)
     if rows is not None:
-        analysis = Analysis(head_tree, base_tree, permanent_rows=rows)
-        if event_head:
-            phase03_registration(base_tree, head_tree, event_head, tested_tree)
-            analysis.phase03_proposal = (event_head, tested_tree)
-        return analysis
+        return Analysis(head_tree, base_tree, permanent_rows=rows,
+                        admitted_proposal=(event_head, tested_tree) if event_head else None)
     anchor_change = event_head and ANCHOR in base_tree.fileset and any(
         path in head_tree.fileset and head_tree.read(path) != base_tree.read(path)
         for path in (ANCHOR, LARGE_FULL_ANCHOR) if path in base_tree.fileset)

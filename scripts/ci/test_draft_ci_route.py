@@ -262,7 +262,7 @@ class ExactRoute(unittest.TestCase):
                     "workflow": path, "job": 1 + ("PR Safety CI", *SHARDS, "static-contracts").index(name)}
         with patch("draft_ci_route.latest_ci_run", side_effect=case):
             result = full_and_offline(None, {})
-            self.assertEqual(len(result["full_shards"]), 5)
+            self.assertEqual(len(result["full_shards"]), 6)
             self.assertEqual(result["offline_contracts"]["run"], 4)
 
         def wrong_attempt(*args):

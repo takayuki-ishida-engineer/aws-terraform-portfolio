@@ -12,6 +12,7 @@ from functools import lru_cache
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -282,6 +283,18 @@ def probe_runner_explicit_counts(module):
                 path, receipt_expected={"tests": 2, "mutations": 4}, apply_expected={"tests": 1, "mutations": 1}))
             runner_rejects(module, "evidence_definition_inventory", lambda: module.read_evidence(
                 path, receipt_expected={"tests": 1, "mutations": 4}, apply_expected={"tests": 1, "mutations": 2}))
+            # Two jobs share the suites: each accepts its own complete suite and no other log.
+            expected = {"receipt_expected": {"tests": 1, "mutations": 4}, "apply_expected": {"tests": 1, "mutations": 1}}
+            for name in ("receipt", "apply"):
+                runner_rejects(module, "evidence_record_count",
+                               lambda name=name: module.read_evidence(path, suites=(name,), **expected))
+            runner_rejects(module, "evidence_suites", lambda: module.read_evidence(path, suites=(), **expected))
+            for name, item, other in (("receipt", receipt, "apply"), ("apply", apply, "receipt")):
+                path.write_text("\n".join(json.dumps(row) for row in ({"runtime_runner": "candidate"}, item)))
+                assert module.read_evidence(path, suites=(name,), **expected) == [item]
+                runner_rejects(module, "evidence_record_count", lambda: module.read_evidence(path, **expected))
+                runner_rejects(module, "evidence_suite_shape",
+                               lambda other=other: module.read_evidence(path, suites=(other,), **expected))
 
 
 @contextlib.contextmanager
@@ -328,8 +341,9 @@ def probe_runner_relaunch(module):
     def coordinate(args):
         raise AssertionError("coordinator started without the clean descriptor boundary")
     with mock.patch.object(module, "clean_exec", clean_exec), mock.patch.object(module, "coordinate", coordinate):
-        assert module.main(["--workers", "1"]) == 0
-    assert calls == [[sys.executable, str(Path(module.__file__).resolve()), "--workers", "1", "--clean-child"]], calls
+        assert module.main(["--workers", "1"]) == module.main(["--workers", "auto", "--suite", "apply"]) == 0
+    assert calls == [[sys.executable, str(Path(module.__file__).resolve()), "--workers", workers, "--suite", suite, "--clean-child"]
+                     for workers, suite in (("1", "all"), ("auto", "apply"))], calls
 
 
 def exit_status_in_child(module, returncode, block=()):
@@ -504,11 +518,54 @@ class RuntimeIntegrationTests(unittest.TestCase):
 
     def test_runner_only_change_selects_runtime(self):
         report = pair({}).select(changes("scripts/ci/runtime_test_runner.py"))
-        self.assertIn("kubernetes_runtime_plan", report["selected"])
-        self.assertIn("kubernetes_runtime", report["selected"])
+        self.assertLessEqual({"kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply"},
+                             set(report["selected"]))
         self.assertTrue(report["full_ci_required"] and report["full_ci_automatic"])
-        for suite in ("k8s_runtime_receipt_tests", "k8s_runtime_apply_tests"):
-            self.assertEqual(analysis().suite_steps[suite], {"kubernetes_runtime_plan"})
+        for suite, step in (("k8s_runtime_plan_tests", "kubernetes_runtime_plan"),
+                            ("k8s_runtime_receipt_tests", "kubernetes_runtime_plan"),
+                            ("k8s_runtime_status_tests", "kubernetes_runtime_apply"),
+                            ("k8s_runtime_apply_tests", "kubernetes_runtime_apply")):
+            self.assertEqual(analysis().suite_steps[suite], {step})
+        # The engines import each other: a change of any of them runs both runtime steps.
+        for path in sorted((REPO / "scripts/local-workflow").glob("k8s_runtime*.py")):
+            steps, _reasons = analysis().map_file(path.relative_to(REPO).as_posix())
+            self.assertLessEqual({"kubernetes_runtime_plan", "kubernetes_runtime_apply"}, set(steps), path.name)
+
+    def test_plan_event_filter_drops_only_repeated_schemas(self):
+        import plan_events
+        def event(name, schemas, **extra):
+            plan = {"format_version": "1.2", "provider_schemas": schemas, "resource_changes": [{"address": name}]}
+            return (json.dumps({"type": "test_plan", "@testrun": name, "test_plan": plan, **extra},
+                               separators=(",", ":")) + "\n").encode()
+        aws, other = {"aws": {"text": 'a "}" \u00e9 {'}}, {"other": {}}
+        note = b'{"type":"log","@message":"\\"provider_schemas\\":{} text"}\n'
+        lines = [b"plain text\n", note, event("a", aws), event("b", aws), event("c", other), event("d", aws),
+                 event("e", other), event("f", None), event("g", {"aws": {}})]
+        result = list(plan_events.compact(lines))
+        kept = {0, 1, 2, 4, 7, 8}
+        for index, (before, after) in enumerate(zip(lines, result, strict=True)):
+            self.assertEqual(before == after, index in kept, index)
+            if index >= 2:
+                before, after = json.loads(before), json.loads(after)
+                self.assertEqual(before["test_plan"].pop("provider_schemas") is None or index in kept,
+                                 after["test_plan"].pop("provider_schemas") is not None or index == 7)
+                self.assertEqual(before, after)
+        repeated = event("a", aws)
+        schema = repeated[repeated.index(b'"provider_schemas":'):repeated.index(b',"resource_changes"')]
+        for bad in (repeated.replace(b"test_plan\",", b"other\",", 1), b"{" + schema + b"}\n", b"x" + repeated,
+                    repeated.replace(schema, schema + b"," + schema), repeated.replace(b'"format', b'"@testrun":1,"@testrun":2,"format'),
+                    repeated[:-3] + b"\n", b'{"provider_schemas":{"aws"\n'):
+            with self.subTest(bad), self.assertRaises((ValueError, KeyError)):
+                list(plan_events.compact([event("a", aws), bad]))
+        # Every recorded plan of the Full CI passes through the filter, inside a pipefail step.
+        full = (REPO / FULL).read_text()
+        tests = [line for line in full.splitlines() if re.match(r"\s*(?:if )?terraform test .*-verbose", line)]
+        self.assertEqual(len(tests), 22)
+        self.assertTrue(all(re.search(r'-(?:verbose|no-color) \| python3 "\$GITHUB_WORKSPACE/scripts/ci/plan_events\.py" [|>]', line)
+                            for line in tests))
+        failing = subprocess.run([sys.executable, str(REPO / "scripts/ci/plan_events.py")], input=event("a", aws) + b"x" + repeated,
+                                 capture_output=True)
+        self.assertEqual((failing.returncode, failing.stderr), (1, b"Plan event filter failed closed: JSONDecodeError\n"))
 
     def test_failure_diagnostics_sanitized(self):
         # A known source location is retained; exception text, subTest parameters,
@@ -1900,7 +1957,7 @@ def increased():
 def probe_count_increase_is_normal(module):
     report = module_analysis(module, {COUNTS: increased(), "scripts/local-workflow/k8s_runtime_apply.py": apply_fake_change()}).select(
         changes(COUNTS, "scripts/local-workflow/k8s_runtime_apply.py"))
-    assert report["selected"] == ["kubernetes_runtime", "kubernetes_runtime_plan"], "count increase selected " + str(report["selected"])
+    assert report["selected"] == ["kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply"], "count increase selected " + str(report["selected"])
     assert not report["full_ci_required"], "Fake-only change with a count increase required Full CI"
 
 
@@ -2329,64 +2386,6 @@ class ImpactTests(unittest.TestCase):
     def test_unmapped_and_oversized_changes_fail_closed(self):
         self.assertIn("unmapped_paths", fails(analysis().select, changes("new-top-level/file.txt", "docs/a.md")))
         self.assertIn("too_many_changed_files", fails(analysis().select, changes(*["docs/x%d.md" % index for index in range(301)])))
-        from datetime import datetime, timezone
-        from integration_catalog import CatalogError
-        from integration_evidence import requalification_scope_sha256, EvidenceError
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        base, parent = "1"*40, "2"*40
-        now = datetime(2030, 1, 2, tzinfo=timezone.utc)
-        prior = {"decision":"OD-OLD", "security_record":{"checked_at":"2030-01-01T00:00:00Z","readback":{}}}
-        before = {"core": dict.fromkeys(("closure_zip_sha256","finding_index_sha256","m1_m2_zip_sha256","dispositions"))}
-        before["core"]["closure"] = prior
-        before["prod_writer_transition"] = {"active_epoch":2,"pending":None}
-        after = copy.deepcopy(before)
-        scope = after["core"]["closure"]
-        scope["decision"] = "OD-FIXTURE"
-        scope["security_record"].update(checked_at="2030-01-02T00:00:00Z", valid_until="2030-01-03T00:00:00Z",
-            requalification={"decision":"OD-FIXTURE", "protected_base":base})
-        scope["security_record"]["requalification"]["scope_sha256"] = requalification_scope_sha256(scope, base)
-        raw = json.dumps(after, indent=2) + "\n"
-        proposal = [("A","docs/item%03d.md"%i) for i in range(300)] + [("M",impact.PHASE03_CONTRACT)]
-        rows = [[p,None,("100644","blob","3"*40)] for _,p in proposal]
-        rows[-1][1] = ("100644","blob","4"*40)
-        rows[-1][2] = ("100644","blob",hashlib.sha1(b"blob %d\0"%len(raw.encode())+raw.encode()).hexdigest())
-        projected, template = impact.phase03_projection(rows, before, raw, base)
-        record = dict(schema="phase03-large-full-v1", decision="OD-FIXTURE", parent=parent,
-                      issued_at="2030-01-01T00:00:00Z", expires_at="2030-01-03T00:00:00Z",
-                      paths=[list(r) for r in proposal], projection_sha256=impact.digest(projected),
-                      contract_template_sha256=template)
-        impact.phase03_manifest(record, parent, now)
-        self.assertNotEqual(impact.digest(rows), impact.digest(projected))
-        for wrong in (dict(record,parent=base),dict(record,expires_at=record["issued_at"]),
-                      dict(record,paths=record["paths"][:-1]),dict(record,paths=record["paths"]*2),
-                      dict(record,projection_sha256="0"*64)):
-            with self.assertRaises(impact.ImpactError):
-                impact.phase03_manifest(wrong, parent, now)
-        with self.assertRaises(EvidenceError):
-            impact.phase03_projection(rows,before,raw,parent)
-        with self.assertRaises(impact.ImpactError):
-            impact.phase03_projection(rows,before,raw+" ",base)
-        with self.assertRaises(impact.ImpactError):
-            impact.phase03_projection(rows[:-1],before,raw,base)
-        event = {"number":145,"head":{"ref":"codex/phase03-03-source-fix-01"}}
-        def read_base(name):
-            return json.dumps(record if name == impact.PHASE03 else before)
-        left = SimpleNamespace(rev=base, cwd=REPO, fileset={impact.PHASE03}, read=read_base)
-        right = SimpleNamespace(read=lambda name: read_base(name) if name == impact.PHASE03 else raw)
-        def authorize():
-            return impact.phase03_full(left,right,event_head="a"*40,tested_tree="b"*40,
-                                       changes=proposal,now=now)
-        with (patch("impact.phase03_event",return_value=(event,rows)),
-              patch("impact.git",return_value=parent),
-              patch("main_fu_registry.exact_entries",return_value=[[impact.PHASE03,None,("100644","blob","8"*40)]])):
-            self.assertEqual(authorize(), "OD-FIXTURE exact_delta_sha256="+impact.digest(rows))
-            rows[0][2] = ("100644","blob","7"*40)
-            with self.assertRaisesRegex(CatalogError,"exact_delta"):
-                authorize()
-            event["number"] = 146
-            with self.assertRaisesRegex(impact.ImpactError,"pr_identity"):
-                authorize()
         probe_coverage(impact)
 
     def test_module_change_selects_sourcing_roots_and_prerequisites(self):
@@ -2409,7 +2408,7 @@ class ImpactTests(unittest.TestCase):
 
     def test_local_workflow_changes_select_their_tests_only(self):
         self.assertEqual(analysis().select(changes("scripts/local-workflow/k8s_runtime_apply.py"))["selected"],
-                         ["kubernetes_runtime", "kubernetes_runtime_plan"])
+                         ["kubernetes_runtime", "kubernetes_runtime_plan", "kubernetes_runtime_apply"])
         self.assertEqual(analysis().select(changes("scripts/local-workflow/mirror_images.py"))["selected"], ["image_mirror"])
         probe_imports(impact)
         probe_dir_inputs(impact)
