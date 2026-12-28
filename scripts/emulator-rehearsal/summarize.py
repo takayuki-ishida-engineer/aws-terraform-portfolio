@@ -2,9 +2,10 @@
 """Render the non-secret Step 2 rehearsal report as a readable job summary.
 
 Reads the container's gate rows plus the host-cleanup row, validates the run
-identity and completeness, and writes Markdown to $GITHUB_STEP_SUMMARY (stdout
-as well). Missing or partial evidence never renders as success: the exit code
-is 0 only for a complete PASS with every control, operation and cleanup PASS.
+identity and the exact roots, operations and controls of the chosen scenario,
+and writes Markdown to $GITHUB_STEP_SUMMARY (stdout as well). Missing or partial
+evidence never renders as success: the exit code is 0 only for a complete PASS
+with every control, operation and cleanup PASS.
 """
 import json
 import os
@@ -31,6 +32,13 @@ CONTROLS = {
 OPERATIONS = ['plan', 'create', 'api_create', 'read', 'update_plan', 'update', 'api_update', 'no_op',
               'teardown_plan', 'teardown', 'destroy_plan', 'destroy', 'state_empty', 'api_absence', 'baseline_preserved']
 REQUIRED_OPERATIONS = [o for o in OPERATIONS if not o.startswith('teardown')]
+# Roots of each dispatch choice. test_rehearse.py compares these with rehearse.py.
+SCOPES = {'all': {'network', 'api'}, 'network': {'network'}, 'network-full': {'network-full'},
+          'tfstate': {'tfstate'}, 'api': {'api'}}
+TEARDOWN_ROOTS = {'api'}
+ROOT_CONTROLS = ('9', '10', '11', '12', '13')
+IDENTITY = {'repository': 'GITHUB_REPOSITORY', 'workflow_ref': 'GITHUB_WORKFLOW_REF', 'event': 'GITHUB_EVENT_NAME',
+            'run_id': 'GITHUB_RUN_ID', 'run_attempt': 'GITHUB_RUN_ATTEMPT'}
 SAFE = re.compile(r'^[A-Za-z0-9 _.,;:/@()\-\[\]"=+]{0,300}$')
 
 
@@ -45,12 +53,19 @@ def text(value):
     return value.replace('|', '/')
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise Invalid('duplicate-json-key')
+    return fields
+
+
 def load(path):
     rows = []
     for line in Path(path).read_text().splitlines():
         if not line.strip():
             continue
-        row = json.loads(line)
+        row = json.loads(line, object_pairs_hook=unique_fields)
         if not isinstance(row, dict) or not isinstance(row.get('gate'), str) or not isinstance(row.get('status'), str):
             raise Invalid('row-shape')
         rows.append(row)
@@ -68,24 +83,42 @@ def evaluate(rows, env):
     host = rows[-1]['status'] if rows and rows[-1]['gate'] == 'host-cleanup' else 'MISSING'
     if host != 'PASS':
         problems.append('host cleanup ' + host)
+    if sum(r['gate'] == 'host-cleanup' for r in rows) > 1:
+        problems.append('host cleanup duplicated')
     if env.get('EXECUTION_STATUS', 'success') != 'success':
         problems.append('execution step ' + env.get('EXECUTION_STATUS', ''))
     if env.get('GITHUB_ACTIONS') == 'true' and env.get('CONSENT_ACCEPTED') != 'true':
         problems.append('run gate not accepted')
     if record is not None:
         execution = record.get('execution') or {}
+        scenario = env.get('SCENARIO', 'all')
+        if records[0]['status'] != 'PASS':
+            problems.append('summary gate failed')
+        if (scenario not in SCOPES or record.get('scenario_id') != scenario
+                or set(record.get('roots') or {}) != SCOPES[scenario]):
+            problems.append('scenario roots mismatch')
         if env.get('GITHUB_ACTIONS') == 'true':
             expected = env.get('GITHUB_RUN_ID', '') + '-' + env.get('GITHUB_RUN_ATTEMPT', '')
             if (execution.get('kind') != 'github-actions' or record.get('run_id') != expected
-                    or execution.get('run_id') != env.get('GITHUB_RUN_ID') or record.get('tested_sha') != env.get('TARGET_SHA')):
+                    or record.get('tested_sha') != env.get('TARGET_SHA') or env.get('GITHUB_RUN_ATTEMPT') != '1'
+                    or env.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
+                    or any(not env.get(name) or execution.get(key) != env[name] for key, name in IDENTITY.items())):
                 problems.append('run identity mismatch')
-        if any(record.get('controls', {}).get(k) != 'PASS' for k in CONTROLS):
+        elif execution.get('kind') != 'local':
+            problems.append('execution context mismatch')
+        if record.get('controls') != dict.fromkeys(CONTROLS, 'PASS'):
             problems.append('not every control PASS')
         roots = record.get('roots') or {}
         if not roots:
             problems.append('no root rehearsed')
         for name, root in sorted(roots.items()):
             ops = root.get('operations') or {}
+            if set(ops) != set(OPERATIONS if name in TEARDOWN_ROOTS else REQUIRED_OPERATIONS):
+                problems.append('root ' + name + ' operation set mismatch')
+            if root.get('controls') != dict.fromkeys(ROOT_CONTROLS, 'PASS'):
+                problems.append('root ' + name + ' controls incomplete')
+            if root.get('failure') is not None:
+                problems.append('root ' + name + ' failure recorded')
             if root.get('status') != 'PASS':
                 problems.append('root ' + name + ' ' + str(root.get('status')))
             if any(ops.get(k) != 'PASS' for k in REQUIRED_OPERATIONS) or any(v != 'PASS' for v in ops.values()):
@@ -104,7 +137,7 @@ def render(record, host, problems, rows, env):
     complete = not problems
     out = ['## AWS Emulator Step 2 rehearsal', '']
     out.append('**Result: ' + ('PASS** (every rehearsed root: all 14 controls, every lifecycle operation and cleanup)' if complete
-                               else 'INCOMPLETE** (' + text('; '.join(problems)) + ')'))
+                               else 'INCOMPLETE** (' + '; '.join(text(problem) for problem in problems) + ')'))
     out.append('')
     if record is None:
         out.append('No summary record was produced; the gate rows below are the only evidence.')
@@ -113,7 +146,7 @@ def render(record, host, problems, rows, env):
         return '\n'.join(out) + '\n'
     execution = record.get('execution') or {}
     if execution.get('kind') == 'github-actions':
-        trigger = {'push': 'automatic on push to main', 'workflow_dispatch': 'manual dispatch by the Owner'}.get(execution.get('event'), 'unknown trigger')
+        trigger = {'workflow_dispatch': 'manual dispatch by the Owner'}.get(execution.get('event'), 'unknown trigger')
         executed = ('GitHub Actions run [' + text(execution['run_id']) + ' (attempt ' + text(execution['run_attempt']) + ')](' +
                     text(execution['run_url']) + '), ' + trigger + ', workflow `' + text(execution['workflow_ref']) + '`, ' +
                     text(execution['runner']))
@@ -177,7 +210,7 @@ def main(argv=None):
         rows = load(argv[0])
         record, host, problems = evaluate(rows, env)
         markdown = render(record, host, problems, rows, env)
-    except (OSError, ValueError, KeyError, IndexError, TypeError, Invalid) as error:
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, Invalid) as error:
         markdown = '## AWS Emulator Step 2 rehearsal\n\n**Result: BLOCKED** (evidence unreadable: ' + type(error).__name__ + ')\n'
         problems = ['unreadable']
     print(markdown)
