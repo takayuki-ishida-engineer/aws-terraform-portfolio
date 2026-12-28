@@ -1,0 +1,2 @@
+{"case": "PkiWitness.test_OP01_OP03_IX02_AUD53_refuse_other_ca_expired_revoked_direct_and_no_scope", "lane": "add-python", "path": "docs/step3/pr-s/S6/test_origin_client_pki.py", "state": "pass"}
+{"case": "PkiWitness.test_OP01_OP03_IX02_AUD53_verified_client_and_scope", "lane": "add-python", "path": "docs/step3/pr-s/S6/test_origin_client_pki.py", "state": "pass"}

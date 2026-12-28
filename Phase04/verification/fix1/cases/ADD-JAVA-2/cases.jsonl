@@ -1,0 +1,8 @@
+{"case": "connectionIsReusedThenRenewedWithAFreshToken", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "databaseFailureCountsInMetrics", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "databaseRequiresNameUserAndRegion", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "databaseResultIsCachedAndFailsClosed", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "defaultsWithoutDatabase", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "metricsUseBoundedLabels", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "readinessNeedsTheSecretFile", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}
+{"case": "rejectsInvalidPorts", "lane": "java-full", "path": "apps/sample-api", "state": "pass"}

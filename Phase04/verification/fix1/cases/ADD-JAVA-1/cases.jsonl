@@ -1,0 +1,8 @@
+{"case": "connectionIsReusedThenRenewedWithAFreshToken", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "databaseFailureCountsInMetrics", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "databaseRequiresNameUserAndRegion", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "databaseResultIsCachedAndFailsClosed", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "defaultsWithoutDatabase", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "metricsUseBoundedLabels", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "readinessNeedsTheSecretFile", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}
+{"case": "rejectsInvalidPorts", "lane": "java-dockerfile", "path": "apps/sample-api", "state": "pass"}

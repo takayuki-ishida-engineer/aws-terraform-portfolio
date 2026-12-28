@@ -1,0 +1,8 @@
+##### ADD-PY-S6B 2026-12-28T17:20:58+00:00
+test_OP01_OP03_IX02_AUD53_refuse_other_ca_expired_revoked_direct_and_no_scope (test_origin_client_pki.PkiWitness.test_OP01_OP03_IX02_AUD53_refuse_other_ca_expired_revoked_direct_and_no_scope) ... ok
+test_OP01_OP03_IX02_AUD53_verified_client_and_scope (test_origin_client_pki.PkiWitness.test_OP01_OP03_IX02_AUD53_verified_client_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.484s
+
+OK

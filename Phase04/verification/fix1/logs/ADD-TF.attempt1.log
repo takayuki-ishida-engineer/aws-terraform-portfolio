@@ -1,0 +1,4 @@
+##### ADD-TF 2026-12-28T17:24:16+00:00
+12:24:16 fixtures=1 directories=1 already_passed=0 jobs=2
+12:24:31 PASS infra/services/dev/ca-central-1/edge fixtures=1 seconds=9
+P04_ALL_UNITS_PASSED

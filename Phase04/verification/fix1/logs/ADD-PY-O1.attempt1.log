@@ -1,0 +1,8 @@
+##### ADD-PY-O1 2026-12-28T17:20:57+00:00
+test_B09_exact_trace_only_egress_with_locked_site_tls_and_auth (test_trace_egress.TraceFlow.test_B09_exact_trace_only_egress_with_locked_site_tls_and_auth) ... ok
+test_B09_fail_closed_foreign_site_host_return_and_missing_receipt (test_trace_egress.TraceFlow.test_B09_fail_closed_foreign_site_host_return_and_missing_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK

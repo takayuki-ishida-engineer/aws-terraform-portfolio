@@ -1,0 +1,4 @@
+{"case": "sign_in_is_wired", "lane": "prod-native", "path": "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl", "state": "found"}
+{"case": "0", "lane": "gate", "path": "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl", "state": "refused"}
+{"case": "sign_in_is_wired", "lane": "prod-native", "path": "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl", "state": "start"}
+{"case": "sign_in_is_wired", "lane": "prod-native", "path": "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl", "state": "pass"}

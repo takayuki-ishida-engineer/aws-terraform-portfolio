@@ -1,0 +1,2 @@
+{"case": "TraceFlow.test_B09_exact_trace_only_egress_with_locked_site_tls_and_auth", "lane": "add-python", "path": "docs/step3/pr-o/O1/test_trace_egress.py", "state": "pass"}
+{"case": "TraceFlow.test_B09_fail_closed_foreign_site_host_return_and_missing_receipt", "lane": "add-python", "path": "docs/step3/pr-o/O1/test_trace_egress.py", "state": "pass"}

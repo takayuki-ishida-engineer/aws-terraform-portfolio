@@ -1,0 +1,8 @@
+##### ADD-PY-S2 2026-12-28T17:20:57+00:00
+test_IX_01_SC_02_SC_03_AUD45_organization_and_account_readback (test_identity_center_prerequisite.IdentityCenterPrerequisite.test_IX_01_SC_02_SC_03_AUD45_organization_and_account_readback) ... ok
+test_IX_01_SC_02_SC_03_AUD45_unsupported_instance_and_policy_mismatch (test_identity_center_prerequisite.IdentityCenterPrerequisite.test_IX_01_SC_02_SC_03_AUD45_unsupported_instance_and_policy_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK

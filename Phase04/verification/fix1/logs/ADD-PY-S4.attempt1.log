@@ -1,0 +1,10 @@
+##### ADD-PY-S4 2026-12-28T17:20:58+00:00
+test_B04_refuse_drift_and_incomplete_membership (test_control_readback.Controls.test_B04_refuse_drift_and_incomplete_membership) ... ok
+test_B04_selected_standard_set_distinct_from_regional_exceptions (test_control_readback.Controls.test_B04_selected_standard_set_distinct_from_regional_exceptions) ... ok
+test_IX01_SC02_AC08_AUD71_existing_sensor_with_scoped_owned_targets (test_control_readback.Controls.test_IX01_SC02_AC08_AUD71_existing_sensor_with_scoped_owned_targets) ... ok
+test_IX01_SC02_AC08_AUD71_reject_foreign_scan_or_singleton_mutation (test_control_readback.Controls.test_IX01_SC02_AC08_AUD71_reject_foreign_scan_or_singleton_mutation) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK

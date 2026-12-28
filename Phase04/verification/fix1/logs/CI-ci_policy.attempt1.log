@@ -1,0 +1,341 @@
+##### ci_policy 2026-12-28T17:20:56+00:00
+.........................Runtime mutation failed: x (crashed)
+.........Runtime failure diagnostic: {"exception": "AssertionError", "frames": [["scripts/ci/runtime_test_runner.py", 412, "child_entry"], ["scripts/ci/test_ci.py", 100, "crash"]], "kind": "worker_exception", "task": "crash"}
+Runtime failed task: crash
+....Runtime failed task: escaped
+...Runtime failed task: empty
+.Runtime failed task: bad
+....Runtime failed task: leaked
+.....Runtime failure diagnostic: {"exception": "ImportError", "frames": [["scripts/ci/runtime_test_runner.py", 412, "child_entry"], ["scripts/ci/test_ci.py", 485, "<lambda>"], ["scripts/ci/test_ci.py", 482, "crash"]], "kind": "worker_exception", "task": "assembly"}
+Runtime failed task: assembly
+Runtime failure diagnostic: {"exception": "SyntaxError", "frames": [["scripts/ci/runtime_test_runner.py", 412, "child_entry"], ["scripts/ci/test_ci.py", 485, "<lambda>"], ["scripts/ci/test_ci.py", 482, "crash"]], "kind": "worker_exception", "task": "assembly"}
+Runtime failed task: assembly
+.Runtime failure diagnostic: {"exception": "AssertionError", "frames": [["<external>", 58, "<external>"], ["<external>", 634, "<external>"], ["<external>", 589, "<external>"], ["scripts/ci/test_ci.py", 469, "body"], ["scripts/ci/runtime_test_runner.py", 840, "witness"], ["scripts/ci/test_ci.py", 466, "scenario_x"]], "kind": "test_failure", "task": "test_ci.BaselineFailure.test_body"}
+..........Runtime mutation failed: x (crashed)
+..Runtime failure diagnostic: {"exception": "AssertionError", "frames": [["<external>", 58, "<external>"], ["<external>", 539, "<external>"], ["scripts/ci/test_ci.py", 451, "body"]], "kind": "subtest_failure", "task": "test_ci.SubtestFailure.test_body"}
+.Runtime mutation failed: x (undetected)
+..........
+----------------------------------------------------------------------
+Ran 75 tests in 154.579s
+
+OK
+test_T37_exact (test_ci_integration.CIFixTests.test_T37_exact) ... ok
+test_T38_ci_path (test_ci_integration.CIFixTests.test_T38_ci_path) ... ok
+test_T39_workflow_path (test_ci_integration.CIFixTests.test_T39_workflow_path) ... ok
+test_T40_hygiene_path (test_ci_integration.CIFixTests.test_T40_hygiene_path) ... ok
+test_T41_foreign_suite (test_ci_integration.CIFixTests.test_T41_foreign_suite) ... ok
+test_T42_foreign_app (test_ci_integration.CIFixTests.test_T42_foreign_app) ... ok
+test_T43_wrong_workflow (test_ci_integration.CIFixTests.test_T43_wrong_workflow) ... ok
+test_T44_wrong_event (test_ci_integration.CIFixTests.test_T44_wrong_event) ... ok
+test_T45_strict_ancestor (test_ci_integration.CIFixTests.test_T45_strict_ancestor) ... ok
+test_T46_stale_base (test_ci_integration.CIFixTests.test_T46_stale_base) ... ok
+test_T47_foreign_base (test_ci_integration.CIFixTests.test_T47_foreign_base) ... ok
+test_T48_exact_manifest_and_reuse (test_ci_integration.CIFixTests.test_T48_exact_manifest_and_reuse) ... ok
+test_T49_writer (test_ci_integration.CIFixTests.test_T49_writer) ... ok
+test_T50_truncated_tree (test_ci_integration.CIFixTests.test_T50_truncated_tree) ... ok
+test_T51_300_ceiling (test_ci_integration.CIFixTests.test_T51_300_ceiling) ... ok
+test_T52_full_mode (test_ci_integration.CIFixTests.test_T52_full_mode) ... ok
+test_T53_canceled (test_ci_integration.CIFixTests.test_T53_canceled) ... ok
+test_T54_attempt (test_ci_integration.CIFixTests.test_T54_attempt) ... ok
+test_T55_head (test_ci_integration.CIFixTests.test_T55_head) ... ok
+test_T56_delete (test_ci_integration.CIFixTests.test_T56_delete) ... ok
+test_T57_known_lock (test_ci_integration.CIFixTests.test_T57_known_lock) ... ok
+test_T58_unknown_lock (test_ci_integration.CIFixTests.test_T58_unknown_lock) ... ok
+test_T59_unregistered_lock (test_ci_integration.CIFixTests.test_T59_unregistered_lock) ... ok
+test_T60_removed_lock (test_ci_integration.CIFixTests.test_T60_removed_lock) ... ok
+test_T61_foreign_lock (test_ci_integration.CIFixTests.test_T61_foreign_lock) ... ok
+test_T62_unknown_old_lock (test_ci_integration.CIFixTests.test_T62_unknown_old_lock) ... ok
+test_T63_traversal (test_ci_integration.CIFixTests.test_T63_traversal) ... ok
+test_T64_symlink (test_ci_integration.CIFixTests.test_T64_symlink) ... ok
+test_T65_registered_fragment (test_ci_integration.CIFixTests.test_T65_registered_fragment) ... ok
+test_T66_missing_registration (test_ci_integration.CIFixTests.test_T66_missing_registration) ... ok
+test_T67_digest (test_ci_integration.CIFixTests.test_T67_digest) ... ok
+test_T68_step (test_ci_integration.CIFixTests.test_T68_step) ... ok
+test_T69_generated_trigger_matrix (test_ci_integration.CIFixTests.test_T69_generated_trigger_matrix) ... ok
+test_T70_trusted_workflow_tamper (test_ci_integration.CIFixTests.test_T70_trusted_workflow_tamper) ... ok
+test_T71_exact_integration_base (test_ci_integration.CIFixTests.test_T71_exact_integration_base) ... ok
+test_T72_other_or_foreign_base (test_ci_integration.CIFixTests.test_T72_other_or_foreign_base) ... ok
+test_T73_full_required_rejected (test_ci_integration.CIFixTests.test_T73_full_required_rejected) ... ok
+test_T74_integration_step_reachable (test_ci_integration.CIFixTests.test_T74_integration_step_reachable) ... ok
+test_T75_not_registered (test_ci_integration.CIFixTests.test_T75_not_registered) ... ok
+test_T76_main_regression (test_ci_integration.CIFixTests.test_T76_main_regression) ... ok
+test_T77_forged_status_origin (test_ci_integration.CIFixTests.test_T77_forged_status_origin) ... ok
+test_T01_valid_catalog_and_count_fragments (test_ci_integration.CatalogTests.test_T01_valid_catalog_and_count_fragments) ... ok
+test_T02_unknown_fragment (test_ci_integration.CatalogTests.test_T02_unknown_fragment) ... ok
+test_T03_duplicate_owner_or_key (test_ci_integration.CatalogTests.test_T03_duplicate_owner_or_key) ... ok
+test_T04_missing_required_field (test_ci_integration.CatalogTests.test_T04_missing_required_field) ... ok
+test_T05_wrong_trusted_source_binding (test_ci_integration.CatalogTests.test_T05_wrong_trusted_source_binding) ... ok
+test_T06_exact_unchanged_floor (test_ci_integration.CatalogTests.test_T06_exact_unchanged_floor) ... ok
+test_T07_count_decrease (test_ci_integration.CatalogTests.test_T07_count_decrease) ... ok
+test_T08_deterministic_generated_readback (test_ci_integration.CatalogTests.test_T08_deterministic_generated_readback) ... ok
+test_T09_generated_drift (test_ci_integration.CatalogTests.test_T09_generated_drift) ... ok
+test_T23_first_invocation_ordering (test_ci_integration.CatalogTests.test_T23_first_invocation_ordering) ... ok
+test_T33_nonclosure_fu_and_evidence_changes_allowed (test_ci_integration.ClosureRegressionTests.test_T33_nonclosure_fu_and_evidence_changes_allowed) ... ok
+test_T34_unapproved_closure_changes_rejected (test_ci_integration.ClosureRegressionTests.test_T34_unapproved_closure_changes_rejected) ... ok
+test_T35_expired_record_unchanged_closure_is_due_not_accepted (test_ci_integration.ClosureRegressionTests.test_T35_expired_record_unchanged_closure_is_due_not_accepted) ... ok
+test_T36_expired_record_changed_closure_and_bad_scope_rejected (test_ci_integration.ClosureRegressionTests.test_T36_expired_record_changed_closure_and_bad_scope_rejected) ... ok
+test_T24_five_external_data_exact_receipts (test_ci_integration.ExternalReferenceTests.test_T24_five_external_data_exact_receipts) ... ok
+test_T25_changed_external_bytes (test_ci_integration.ExternalReferenceTests.test_T25_changed_external_bytes) ... ok
+test_T78_full_mode_registered (test_ci_integration.FullRouteTests.test_T78_full_mode_registered) ... ok
+test_T79_invalid_route_catalog (test_ci_integration.FullRouteTests.test_T79_invalid_route_catalog) ... ok
+test_T80_light_refuses_high_risk (test_ci_integration.FullRouteTests.test_T80_light_refuses_high_risk) ... ok
+test_T81_impact_base_route (test_ci_integration.FullRouteTests.test_T81_impact_base_route) ... ok
+test_T82_full_raw_receipt (test_ci_integration.FullRouteTests.test_T82_full_raw_receipt) ... ok
+test_T83_wrong_subject (test_ci_integration.FullRouteTests.test_T83_wrong_subject) ... ok
+test_T84_full_must_execute (test_ci_integration.FullRouteTests.test_T84_full_must_execute) ... ok
+test_T85_foreign_check (test_ci_integration.FullRouteTests.test_T85_foreign_check) ... ok
+test_T86_stale_attempt_and_duplicate_run (test_ci_integration.FullRouteTests.test_T86_stale_attempt_and_duplicate_run) ... ok
+test_T87_wrong_reusable_workflow (test_ci_integration.FullRouteTests.test_T87_wrong_reusable_workflow) ... ok
+test_T88_light_requires_skip (test_ci_integration.FullRouteTests.test_T88_light_requires_skip) ... ok
+test_T89_wrapper_workflow_tamper (test_ci_integration.FullRouteTests.test_T89_wrapper_workflow_tamper) ... ok
+test_T90_caller_refusals (test_ci_integration.FullRouteTests.test_T90_caller_refusals) ... ok
+test_T91_caller_exact (test_ci_integration.FullRouteTests.test_T91_caller_exact) ... ok
+test_T146_full_inventory (test_ci_integration.ParallelPolicyTests.test_T146_full_inventory) ... ok
+test_T147_valid_partial (test_ci_integration.ParallelPolicyTests.test_T147_valid_partial) ... ok
+test_T148_impact_in_place (test_ci_integration.ParallelPolicyTests.test_T148_impact_in_place) ... ok
+test_T149_reconstruction (test_ci_integration.ParallelPolicyTests.test_T149_reconstruction) ... ok
+test_T150_completion_order (test_ci_integration.ParallelPolicyTests.test_T150_completion_order) ... ok
+test_T151_full_receipts (test_ci_integration.ParallelPolicyTests.test_T151_full_receipts) ... ok
+test_T152_bad_partitions (test_ci_integration.ParallelPolicyTests.test_T152_bad_partitions) ... ok
+test_T153_wrong_skip (test_ci_integration.ParallelPolicyTests.test_T153_wrong_skip) ... ok
+test_T154_foreign_identity (test_ci_integration.ParallelPolicyTests.test_T154_foreign_identity) ... ok
+test_T155_tampered_plan (test_ci_integration.ParallelPolicyTests.test_T155_tampered_plan) ... ok
+test_T156_bad_receipt (test_ci_integration.ParallelPolicyTests.test_T156_bad_receipt) ... ok
+test_T157_logical_mismatch (test_ci_integration.ParallelPolicyTests.test_T157_logical_mismatch) ... ok
+test_T158_dual_or_missing_execution (test_ci_integration.ParallelPolicyTests.test_T158_dual_or_missing_execution) ... ok
+test_T159_unreviewed_extraction (test_ci_integration.ParallelPolicyTests.test_T159_unreviewed_extraction) ... ok
+test_T160_bad_preparation (test_ci_integration.ParallelPolicyTests.test_T160_bad_preparation) ... ok
+test_T161_unsafe_paths (test_ci_integration.ParallelPolicyTests.test_T161_unsafe_paths) ... ok
+test_T162_abnormal_exit (test_ci_integration.ParallelPolicyTests.test_T162_abnormal_exit) ... ok
+test_T163_cleanup_missing_or_partial (test_ci_integration.ParallelPolicyTests.test_T163_cleanup_missing_or_partial) ... ok
+test_T164_bad_child_output (test_ci_integration.ParallelPolicyTests.test_T164_bad_child_output) ... ok
+test_T165_lifecycle (test_ci_integration.ParallelPolicyTests.test_T165_lifecycle) ... ok
+test_T166_local_installation (test_ci_integration.ParallelPolicyTests.test_T166_local_installation) ... ok
+test_T167_missing_safety (test_ci_integration.ParallelPolicyTests.test_T167_missing_safety) ... ok
+test_T168_foreign_jobs (test_ci_integration.ParallelPolicyTests.test_T168_foreign_jobs) ... ok
+test_T169_false_full_and_offline (test_ci_integration.ParallelPolicyTests.test_T169_false_full_and_offline) ... ok
+test_T143_install_authenticated_binary_only (test_ci_integration.ProvenanceTests.test_T143_install_authenticated_binary_only) ... ok
+test_T144_refuse_unverified_archive_or_existing_install (test_ci_integration.ProvenanceTests.test_T144_refuse_unverified_archive_or_existing_install) ... ok
+test_T145_protected_closure_transaction_identity (test_ci_integration.ProvenanceTests.test_T145_protected_closure_transaction_identity) ... ok
+test_T19_valid_signer_archive_binary_and_path (test_ci_integration.ProvenanceTests.test_T19_valid_signer_archive_binary_and_path) ... ok
+test_T20_wrong_signer (test_ci_integration.ProvenanceTests.test_T20_wrong_signer) ... ok
+test_T21_wrong_archive_or_manifest_entry (test_ci_integration.ProvenanceTests.test_T21_wrong_archive_or_manifest_entry) ... ok
+test_T22_wrong_executable_or_path (test_ci_integration.ProvenanceTests.test_T22_wrong_executable_or_path) ... ok
+test_T100_unknown_path (test_ci_integration.RegDesignTests.test_T100_unknown_path) ... ok
+test_T101_v4_route (test_ci_integration.RegDesignTests.test_T101_v4_route) ... ok
+test_T102_v4_base (test_ci_integration.RegDesignTests.test_T102_v4_base) ... ok
+test_T103_wrong_mode (test_ci_integration.RegDesignTests.test_T103_wrong_mode) ... ok
+test_T104_version_gap (test_ci_integration.RegDesignTests.test_T104_version_gap) ... ok
+test_T105_replacement (test_ci_integration.RegDesignTests.test_T105_replacement) ... ok
+test_T106_v4_pin_required (test_ci_integration.RegDesignTests.test_T106_v4_pin_required) ... ok
+test_T107_v4_pin_mismatch (test_ci_integration.RegDesignTests.test_T107_v4_pin_mismatch) ... ok
+test_T108_v4_exact_pin (test_ci_integration.RegDesignTests.test_T108_v4_exact_pin) ... ok
+test_T109_no_implicit_fu_activation (test_ci_integration.RegDesignTests.test_T109_no_implicit_fu_activation) ... ok
+test_T92_pending (test_ci_integration.RegDesignTests.test_T92_pending) ... ok
+test_T93_exact_add (test_ci_integration.RegDesignTests.test_T93_exact_add) ... ok
+test_T94_active (test_ci_integration.RegDesignTests.test_T94_active) ... ok
+test_T95_partial (test_ci_integration.RegDesignTests.test_T95_partial) ... ok
+test_T96_drifted_base (test_ci_integration.RegDesignTests.test_T96_drifted_base) ... ok
+test_T97_active_delete (test_ci_integration.RegDesignTests.test_T97_active_delete) ... ok
+test_T98_unapproved (test_ci_integration.RegDesignTests.test_T98_unapproved) ... ok
+test_T99_wrong_blob_binding (test_ci_integration.RegDesignTests.test_T99_wrong_blob_binding) ... ok
+test_T110_multi_fu (test_ci_integration.RegRemediationTests.test_T110_multi_fu) ... ok
+test_T111_shared_writer_defense (test_ci_integration.RegRemediationTests.test_T111_shared_writer_defense) ... ok
+test_T112_mixed_schema (test_ci_integration.RegRemediationTests.test_T112_mixed_schema) ... ok
+test_T113_tree_byte_mismatch (test_ci_integration.RegRemediationTests.test_T113_tree_byte_mismatch) ... ok
+test_T114_activation_exact (test_ci_integration.RegRemediationTests.test_T114_activation_exact) ... ok
+test_T115_activation_missing (test_ci_integration.RegRemediationTests.test_T115_activation_missing) ... ok
+test_T116_activation_expired (test_ci_integration.RegRemediationTests.test_T116_activation_expired) ... ok
+test_T117_activation_wrong_id (test_ci_integration.RegRemediationTests.test_T117_activation_wrong_id) ... ok
+test_T118_activation_wrong_blob (test_ci_integration.RegRemediationTests.test_T118_activation_wrong_blob) ... ok
+test_T119_activation_wrong_digest (test_ci_integration.RegRemediationTests.test_T119_activation_wrong_digest) ... ok
+test_T120_activation_wrong_plan (test_ci_integration.RegRemediationTests.test_T120_activation_wrong_plan) ... ok
+test_T121_activation_wrong_v4 (test_ci_integration.RegRemediationTests.test_T121_activation_wrong_v4) ... ok
+test_T122_activation_prior_fu_allowed (test_ci_integration.RegRemediationTests.test_T122_activation_prior_fu_allowed) ... ok
+test_T123_activation_partial_prior (test_ci_integration.RegRemediationTests.test_T123_activation_partial_prior) ... ok
+test_T124_activation_replay (test_ci_integration.RegRemediationTests.test_T124_activation_replay) ... ok
+test_T125_activation_base_drift (test_ci_integration.RegRemediationTests.test_T125_activation_base_drift) ... ok
+test_T126_main_unprotected (test_ci_integration.RegRemediationTests.test_T126_main_unprotected) ... ok
+test_T127_runner_child_identity (test_ci_integration.RegRemediationTests.test_T127_runner_child_identity) ... ok
+test_T128_runner_child_symlink (test_ci_integration.RegRemediationTests.test_T128_runner_child_symlink) ... ok
+test_T129_runner_child_count (test_ci_integration.RegRemediationTests.test_T129_runner_child_count) ... ok
+test_T130_runner_child_skip (test_ci_integration.RegRemediationTests.test_T130_runner_child_skip) ... test_case (registered_fu_tmpehkv5quu.Draft.test_case) ... skipped 'fixture'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK (skipped=1)
+ok
+test_T131_runner_child_fail (test_ci_integration.RegRemediationTests.test_T131_runner_child_fail) ... test_case (registered_fu_tmpy03crspa.Draft.test_case) ... FAIL
+
+======================================================================
+FAIL: test_case (registered_fu_tmpy03crspa.Draft.test_case)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<FIXTURE>/fixture.py", line 3, in test_case
+    def test_case(self): self.fail("fixture")
+                         ^^^^^^^^^^^^^^^^^^^^
+AssertionError: fixture
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)
+ok
+test_T132_runner_child_wrong_id (test_ci_integration.RegRemediationTests.test_T132_runner_child_wrong_id) ... ok
+test_T133_runner_child_positive (test_ci_integration.RegRemediationTests.test_T133_runner_child_positive) ... test_case (registered_fu_tmp_7dd9v9d.Draft.test_case) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+ok
+test_T134_projection_registered (test_ci_integration.RegRemediationTests.test_T134_projection_registered) ... ok
+test_T135_activation_revoked (test_ci_integration.RegRemediationTests.test_T135_activation_revoked) ... ok
+test_T136_runner_parent_tree_identity (test_ci_integration.RegRemediationTests.test_T136_runner_parent_tree_identity) ... ok
+test_T137_activation_config_required (test_ci_integration.RegRemediationTests.test_T137_activation_config_required) ... ok
+test_T138_contract_target_activation_required (test_ci_integration.RegRemediationTests.test_T138_contract_target_activation_required) ... ok
+test_T139_anchor_target (test_ci_integration.RegRemediationTests.test_T139_anchor_target) ... ok
+test_T140_anchor_not_isolated (test_ci_integration.RegRemediationTests.test_T140_anchor_not_isolated) ... ok
+test_T141_anchor_record_exact (test_ci_integration.RegRemediationTests.test_T141_anchor_record_exact) ... ok
+test_T142_anchor_record_digest (test_ci_integration.RegRemediationTests.test_T142_anchor_record_digest) ... ok
+test_T10_prerequisite_and_companion_transitive_selection (test_ci_integration.ShardTests.test_T10_prerequisite_and_companion_transitive_selection) ... ok
+test_T11_unknown_impacted_step (test_ci_integration.ShardTests.test_T11_unknown_impacted_step) ... ok
+test_T12_incomplete_300_plus (test_ci_integration.ShardTests.test_T12_incomplete_300_plus) ... ok
+test_T13_complete_full_selection (test_ci_integration.ShardTests.test_T13_complete_full_selection) ... ok
+test_T14_exact_selected_unselected_results (test_ci_integration.ShardTests.test_T14_exact_selected_unselected_results) ... ok
+test_T15_selected_skip (test_ci_integration.ShardTests.test_T15_selected_skip) ... ok
+test_T16_unselected_success (test_ci_integration.ShardTests.test_T16_unselected_success) ... ok
+test_T17_missing_shard (test_ci_integration.ShardTests.test_T17_missing_shard) ... ok
+test_T18_cancelled_failed_incomplete (test_ci_integration.ShardTests.test_T18_cancelled_failed_incomplete) ... ok
+test_T26_unchanged_core_closure (test_ci_integration.TrustTests.test_T26_unchanged_core_closure) ... ok
+test_T27_unknown_executable_action_download (test_ci_integration.TrustTests.test_T27_unknown_executable_action_download) ... ok
+test_T28_fixed_finding_scope_and_reevaluation_trigger (test_ci_integration.TrustTests.test_T28_fixed_finding_scope_and_reevaluation_trigger) ... ok
+test_T29_stale_disposition_reuse (test_ci_integration.TrustTests.test_T29_stale_disposition_reuse) ... ok
+test_T30_exact_run_attempt_head_base_tree_app (test_ci_integration.TrustTests.test_T30_exact_run_attempt_head_base_tree_app) ... ok
+test_T31_reject_foreign_identity_queue_cancel_replay (test_ci_integration.TrustTests.test_T31_reject_foreign_identity_queue_cancel_replay) ... ok
+test_T32_post_squash_parent_tree_and_review (test_ci_integration.TrustTests.test_T32_post_squash_parent_tree_and_review) ... ok
+
+----------------------------------------------------------------------
+Ran 169 tests in 21.197s
+
+OK
+test_L01_serial_bounds_are_identical_on_both_hosts (test_w1_c3_legacy_successor.LegacySeven.test_L01_serial_bounds_are_identical_on_both_hosts) ... ok
+test_L02_reviewed_fourteen_edge_bijection (test_w1_c3_legacy_successor.LegacySeven.test_L02_reviewed_fourteen_edge_bijection) ... ok
+test_L03_valid_coordinates_confer_no_operation (test_w1_c3_legacy_successor.LegacySeven.test_L03_valid_coordinates_confer_no_operation) ... ok
+test_L04_reject_wrong_catalog_name_scope_and_extra (test_w1_c3_legacy_successor.LegacySeven.test_L04_reject_wrong_catalog_name_scope_and_extra) ... ok
+test_L05_shortest_trusted_cap_allows_equality_only_offline (test_w1_c3_legacy_successor.LegacySeven.test_L05_shortest_trusted_cap_allows_equality_only_offline) ... ok
+test_L06_reject_every_untrusted_or_expired_window (test_w1_c3_legacy_successor.LegacySeven.test_L06_reject_every_untrusted_or_expired_window) ... ok
+test_L07_any_missing_observation_refuses_the_entire_projection (test_w1_c3_legacy_successor.LegacySeven.test_L07_any_missing_observation_refuses_the_entire_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 6.167s
+
+OK
+test_screens_full_set_but_returns_no_receipt (test_w1_c3_candidate_reader.W1PassiveCandidate.test_screens_full_set_but_returns_no_receipt) ... ok
+test_unpinned_domain_source_is_refused (test_w1_c3_candidate_reader.W1PassiveCandidate.test_unpinned_domain_source_is_refused) ... ok
+test_requires_all_edges_and_no_foreign_edge (test_w1_c3_candidate_reader.W1PassiveCandidate.test_requires_all_edges_and_no_foreign_edge) ... ok
+test_no_duplicate_or_noncanonical_input_type (test_w1_c3_candidate_reader.W1PassiveCandidate.test_no_duplicate_or_noncanonical_input_type) ... ok
+test_raw_unexpected_and_missing_keys (test_w1_c3_candidate_reader.W1PassiveCandidate.test_raw_unexpected_and_missing_keys) ... ok
+test_bad_selection_values_and_scope (test_w1_c3_candidate_reader.W1PassiveCandidate.test_bad_selection_values_and_scope) ... ok
+test_mixed_generations_and_wrong_edge (test_w1_c3_candidate_reader.W1PassiveCandidate.test_mixed_generations_and_wrong_edge) ... ok
+test_last_row_each_deadline_is_binding (test_w1_c3_candidate_reader.W1PassiveCandidate.test_last_row_each_deadline_is_binding) ... ok
+test_utc_second_and_half_open_window (test_w1_c3_candidate_reader.W1PassiveCandidate.test_utc_second_and_half_open_window) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.125s
+
+OK
+test_safe_integer_type_and_bound (test_w1_c3_state_serial.W1StateSerial.test_safe_integer_type_and_bound) ... ok
+test_approval_and_observed_reject_bad_types_independently (test_w1_c3_state_serial.W1StateSerial.test_approval_and_observed_reject_bad_types_independently) ... ok
+test_metadata_parser_with_mocked_process_only (test_w1_c3_state_serial.W1StateSerial.test_metadata_parser_with_mocked_process_only) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK
+test_full_receipt_offline_only_and_readback_without_republication (test_w1_c3_registered_reader.RegisteredReader.test_full_receipt_offline_only_and_readback_without_republication) ... ok
+test_unregistered_and_wrong_role_and_generation (test_w1_c3_registered_reader.RegisteredReader.test_unregistered_and_wrong_role_and_generation) ... ok
+test_issuer_cannot_receive_or_self_appoint (test_w1_c3_registered_reader.RegisteredReader.test_issuer_cannot_receive_or_self_appoint) ... ok
+test_omitted_edge_or_extra_receipt_field (test_w1_c3_registered_reader.RegisteredReader.test_omitted_edge_or_extra_receipt_field) ... ok
+test_cross_scope_tree_state_and_input_mix (test_w1_c3_registered_reader.RegisteredReader.test_cross_scope_tree_state_and_input_mix) ... ok
+test_envelope_approval_and_evidence_bind_subject (test_w1_c3_registered_reader.RegisteredReader.test_envelope_approval_and_evidence_bind_subject) ... ok
+test_revoke_is_terminal_and_observable (test_w1_c3_registered_reader.RegisteredReader.test_revoke_is_terminal_and_observable) ... ok
+test_requires_both_fresh_observations (test_w1_c3_registered_reader.RegisteredReader.test_requires_both_fresh_observations) ... ok
+test_cutoff_equal_not_valid (test_w1_c3_registered_reader.RegisteredReader.test_cutoff_equal_not_valid) ... ok
+test_unique_approval_across_generation_rolls_back_no_subset (test_w1_c3_registered_reader.RegisteredReader.test_unique_approval_across_generation_rolls_back_no_subset) ... ok
+test_legacy_graph_and_catalog_remain_separate (test_w1_c3_registered_reader.RegisteredReader.test_legacy_graph_and_catalog_remain_separate) ... ok
+test_locked_database_exposes_no_partial_receipt (test_w1_c3_registered_reader.RegisteredReader.test_locked_database_exposes_no_partial_receipt) ... ok
+test_reject_clock_rollback_and_missing_guard_caps (test_w1_c3_registered_reader.RegisteredReader.test_reject_clock_rollback_and_missing_guard_caps) ... ok
+test_out_of_gen_prior_reg_and_author_alias_rejected (test_w1_c3_registered_reader.RegisteredReader.test_out_of_gen_prior_reg_and_author_alias_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 10.587s
+
+OK
+test_lifecycle_project_intent_and_retained_history (test_w1b_c3_formal_reader.FormalOffline.test_lifecycle_project_intent_and_retained_history) ... ok
+test_unread_generation_and_replay (test_w1b_c3_formal_reader.FormalOffline.test_unread_generation_and_replay) ... ok
+test_revoke_and_uncertain_time_terminate_without_handoff (test_w1b_c3_formal_reader.FormalOffline.test_revoke_and_uncertain_time_terminate_without_handoff) ... ok
+test_revoke_prior_to_consume_can_retire_but_not_consume (test_w1b_c3_formal_reader.FormalOffline.test_revoke_prior_to_consume_can_retire_but_not_consume) ... ok
+test_w1a_scope_not_a_registered_formal_scope (test_w1b_c3_formal_reader.FormalOffline.test_w1a_scope_not_a_registered_formal_scope) ... ok
+test_wrong_role_missing_approval_and_revoked_material (test_w1b_c3_formal_reader.FormalOffline.test_wrong_role_missing_approval_and_revoked_material) ... ok
+test_stale_grant_and_unrelated_receipt_do_not_consume_operation (test_w1b_c3_formal_reader.FormalOffline.test_stale_grant_and_unrelated_receipt_do_not_consume_operation) ... ok
+test_fence_prevents_rollback_below_independent_floor (test_w1b_c3_formal_reader.FormalOffline.test_fence_prevents_rollback_below_independent_floor) ... ok
+test_journal_restart_and_partial_publication (test_w1b_c3_formal_reader.FormalOffline.test_journal_restart_and_partial_publication) ... ok
+test_same_next_slot_cannot_be_written_twice (test_w1b_c3_formal_reader.FormalOffline.test_same_next_slot_cannot_be_written_twice) ... ok
+test_protected_listener_identity_and_local_peer (test_w1b_c3_formal_reader.FormalOffline.test_protected_listener_identity_and_local_peer) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.663s
+
+OK
+test_positive_all_edges_only_two_keys_independent_scope (test_w1b_r8_projection.R8Projection.test_positive_all_edges_only_two_keys_independent_scope) ... ok
+test_every_enum_and_both_boolean_values (test_w1b_r8_projection.R8Projection.test_every_enum_and_both_boolean_values) ... ok
+test_invalid_closed_types_dependency_or_context (test_w1b_r8_projection.R8Projection.test_invalid_closed_types_dependency_or_context) ... ok
+test_missing_sibling_scope_receipt_expiration (test_w1b_r8_projection.R8Projection.test_missing_sibling_scope_receipt_expiration) ... ok
+test_legacy_preview_is_pure_and_preserves_crlf (test_w1b_r8_projection.R8Projection.test_legacy_preview_is_pure_and_preserves_crlf) ... ok
+test_commit_last_gate_keeps_preimage_when_expired (test_w1b_r8_projection.R8Projection.test_commit_last_gate_keeps_preimage_when_expired) ... ok
+test_file_mode_and_pointer_rejection (test_w1b_r8_projection.R8Projection.test_file_mode_and_pointer_rejection) ... ok
+test_14_file_protocol_preflight_late_change_and_partial_recovery_boundary (test_w1b_r8_projection.R8Projection.test_14_file_protocol_preflight_late_change_and_partial_recovery_boundary) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.493s
+
+OK
+CI policy tooling tests passed: 75 - mutations detected: 100
+CI-INT contract fixtures passed: 169 - fixed negative cases detected: 121
+W1 C3 HOST7 passed exactly 7 approved identities
+W1 C3 PASSIVE9 passed exactly 9 approved identities
+W1 C3 SERIAL3 passed exactly 3 approved identities
+W1 C3 REGISTERED14 passed exactly 14 approved identities
+...................
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+s
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK (skipped=1)
+.hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+....................................
+----------------------------------------------------------------------
+Ran 55 tests in 27.014s
+
+OK
+P1 Trust: 55 cases, 0 skips
+{"status": "passed", "check": "pr-safety-workflow-generated"}
+{"status": "passed", "tracked_files_mapped": 2296, "configurations": 196, "selectable_steps": 36, "always_steps": 8}
+{"status": "passed", "check": "workflows", "workflows": 7}
+{"status": "passed", "check": "secrets", "tracked_files_scanned": 2296}
+{"status": "passed", "check": "guards", "refusals_verified": 15}

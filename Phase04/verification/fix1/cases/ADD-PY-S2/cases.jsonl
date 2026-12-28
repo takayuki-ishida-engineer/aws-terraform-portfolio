@@ -1,0 +1,2 @@
+{"case": "IdentityCenterPrerequisite.test_IX_01_SC_02_SC_03_AUD45_organization_and_account_readback", "lane": "add-python", "path": "docs/step3/pr-s/S2/test_identity_center_prerequisite.py", "state": "pass"}
+{"case": "IdentityCenterPrerequisite.test_IX_01_SC_02_SC_03_AUD45_unsupported_instance_and_policy_mismatch", "lane": "add-python", "path": "docs/step3/pr-s/S2/test_identity_center_prerequisite.py", "state": "pass"}

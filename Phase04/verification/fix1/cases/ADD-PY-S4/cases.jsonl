@@ -1,0 +1,4 @@
+{"case": "Controls.test_B04_refuse_drift_and_incomplete_membership", "lane": "add-python", "path": "docs/step3/pr-s/S4/test_control_readback.py", "state": "pass"}
+{"case": "Controls.test_B04_selected_standard_set_distinct_from_regional_exceptions", "lane": "add-python", "path": "docs/step3/pr-s/S4/test_control_readback.py", "state": "pass"}
+{"case": "Controls.test_IX01_SC02_AC08_AUD71_existing_sensor_with_scoped_owned_targets", "lane": "add-python", "path": "docs/step3/pr-s/S4/test_control_readback.py", "state": "pass"}
+{"case": "Controls.test_IX01_SC02_AC08_AUD71_reject_foreign_scan_or_singleton_mutation", "lane": "add-python", "path": "docs/step3/pr-s/S4/test_control_readback.py", "state": "pass"}

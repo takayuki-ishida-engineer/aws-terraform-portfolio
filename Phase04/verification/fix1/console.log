@@ -1,0 +1,42 @@
+NOTE CI-terraform and CI-closure see the pinned gpg/gpgv of the package at <BIN> (proot); the machine is unchanged
+target 3514d0f1eb8bb51f498ec3f0e30fdccd938a78d9 tree dc117e266f96e64e415cf61c5df2b85a0c799a9f cpus 4 memory 13.6 GB checks 21
+12:19:32 start IC-TF
+12:19:51 成功 IC-TF 18s 
+12:19:51 start ADD-JAVA-1
+12:19:51 start CI-committed_values
+12:19:51 start IC-PY
+12:20:05 成功 ADD-JAVA-1 14s 
+12:20:05 start ADD-JAVA-2
+12:20:20 成功 ADD-JAVA-2 16s 
+12:20:22 start IC-GATE
+12:20:25 成功 IC-GATE 3s 
+12:20:25 start ADD-ENTRY
+12:20:44 成功 ADD-ENTRY 19s 
+12:20:44 start CI-terraform
+12:20:53 成功 CI-terraform 9s 
+12:20:53 start CI-closure
+12:20:56 成功 IC-PY 64s 
+12:20:56 start CI-ci_policy
+12:20:57 成功 CI-closure 4s 
+12:20:57 start ADD-PY-O1
+12:20:57 成功 ADD-PY-O1 0s 
+12:20:57 start ADD-PY-S2
+12:20:58 成功 ADD-PY-S2 0s 
+12:20:58 start ADD-PY-S4
+12:20:58 成功 ADD-PY-S4 0s 
+12:20:58 start ADD-PY-S6A
+12:20:58 成功 ADD-PY-S6A 0s 
+12:20:58 start ADD-PY-S6B
+12:20:59 成功 ADD-PY-S6B 1s 
+12:20:59 start ADD-PY-INT00
+12:20:59 成功 ADD-PY-INT00 0s 
+12:23:41 成功 CI-committed_values 230s 
+12:23:42 start IC-FU
+12:24:15 成功 IC-FU 33s 
+12:24:16 start ADD-TF
+12:24:31 成功 ADD-TF 15s 
+12:24:53 成功 CI-ci_policy 237s 
+report <WORK>/runs/fix1/REPORT.md
+evidence <WORK>/runs/fix1/evidence.tar.gz sha256 a73214a44ab744c4ee9dba416883e76223f1846b8bbfc893d5ba393287c0076a
+counts {'成功': 21} not_selected 44 complete False
+P04_FINISHED fix1 exit 0
