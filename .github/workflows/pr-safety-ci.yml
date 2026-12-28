@@ -1554,7 +1554,7 @@ jobs:
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
           compact="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-          if terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
+          if terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
             test_status=0
           else
             test_status=$?
@@ -2279,7 +2279,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
-          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/cognito-tests.jsonl"
+          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/cognito-tests.jsonl"
           python3 "$GITHUB_WORKSPACE/infra/modules/cognito_auth/tests/verify.py" --events "$RUNNER_TEMP/cognito-tests.jsonl" --self-test > "$RUNNER_TEMP/cognito-verification.json"
           python3 tests/check_rejections.py --terraform terraform > "$RUNNER_TEMP/cognito-rejections.json"
           python3 - <<'PYAUTH'
@@ -2310,7 +2310,7 @@ jobs:
           set -euo pipefail
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
-          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
+          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
           python3 "$GITHUB_WORKSPACE/infra/modules/cognito_auth/tests/verify.py" --events "$RUNNER_TEMP/api-tests.jsonl" --root --self-test > "$RUNNER_TEMP/api-verification.json"
           python3 - <<'PYAUTH'
           import json,os
@@ -2331,7 +2331,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/infra/services/dev/ca-central-1/api/.terraform.lock.hcl" .terraform.lock.hcl
           terraform init -backend=false -input=false -lockfile=readonly -no-color
           terraform validate -no-color
-          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
+          terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
           python3 tests/check_rest_core.py --events "$RUNNER_TEMP/rest-core.jsonl" > "$RUNNER_TEMP/rest-child-verification.json"
           python3 tests/check_rest_core.py --events "$RUNNER_TEMP/api-tests.jsonl" --root > "$RUNNER_TEMP/rest-root-verification.json"
           python3 tests/check_source.py terraform > "$RUNNER_TEMP/rest-source-verification.json"

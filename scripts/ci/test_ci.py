@@ -561,7 +561,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
         full = (REPO / FULL).read_text()
         tests = [line for line in full.splitlines() if re.match(r"\s*(?:if )?terraform test .*-verbose", line)]
         self.assertEqual(len(tests), 22)
-        self.assertTrue(all(re.search(r'-(?:verbose|no-color) \| python3 "\$GITHUB_WORKSPACE/scripts/ci/plan_events\.py" [|>]', line)
+        self.assertTrue(all(re.search(r'-(?:verbose|no-color) \| python3 "\$GITHUB_WORKSPACE/scripts/ci/plan_events\.py" (?:\| python3|>) "\$', line)
                             for line in tests))
         failing = subprocess.run([sys.executable, str(REPO / "scripts/ci/plan_events.py")], input=event("a", aws) + b"x" + repeated,
                                  capture_output=True)

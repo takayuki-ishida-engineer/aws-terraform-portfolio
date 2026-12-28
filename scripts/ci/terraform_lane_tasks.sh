@@ -196,7 +196,7 @@ set -euo pipefail
 umask 077
 terraform validate -no-color
 compact="$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py"
-if terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
+if terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$compact" --compact > "$RUNNER_TEMP/ingress-tests.jsonl"; then
   test_status=0
 else
   test_status=$?
@@ -715,7 +715,7 @@ terraform init -backend=false -input=false -lockfile=readonly -no-color
 run/api)
 set -euo pipefail
 terraform validate -no-color
-terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
+terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/api-tests.jsonl"
 python3 "$GITHUB_WORKSPACE/infra/modules/cognito_auth/tests/verify.py" --events "$RUNNER_TEMP/api-tests.jsonl" --root --self-test > "$RUNNER_TEMP/api-verification.json"
 python3 - <<'PYAUTH'
 import json,os
@@ -735,7 +735,7 @@ terraform init -backend=false -input=false -lockfile=readonly -no-color
 run/rest_core)
 set -euo pipefail
 terraform validate -no-color
-terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3"$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
+terraform test -json -verbose -no-color | python3 "$GITHUB_WORKSPACE/scripts/ci/plan_events.py" | python3 "$GITHUB_WORKSPACE/infra/modules/eks_platform/tests/check_platform_configuration.py" --compact > "$RUNNER_TEMP/rest-core.jsonl"
 python3 tests/check_rest_core.py --events "$RUNNER_TEMP/rest-core.jsonl" > "$RUNNER_TEMP/rest-child-verification.json"
 python3 tests/check_rest_core.py --events "$RUNNER_TEMP/api-tests.jsonl" --root > "$RUNNER_TEMP/rest-root-verification.json"
 python3 tests/check_source.py terraform > "$RUNNER_TEMP/rest-source-verification.json"
