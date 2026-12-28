@@ -24,7 +24,7 @@ run "cloudwatch_addon_refused" {
   command = plan
   variables {
     cloudwatch_observability_addon = {
-      addon_version = "v4.0.0-eksbuild.1"
+      addon_version = "v7.0.1-eksbuild.1"
       selection_reference = {
         interface_version = 1
         environment       = "prod"

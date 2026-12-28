@@ -4,6 +4,10 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
+AGENT = "169.254.170.23/32"
+IDENTITY = re.compile(r"Pod Identity role of the service account (\S+)")
+AGENT_RULE = re.compile(r"^ +- to:\n +- ipBlock:\n +cidr: " + re.escape(AGENT)
+                        + r"\n +ports:\n +- protocol: TCP\n +port: 80 *\n?(?= +- to:|\Z)", re.M)
 
 
 def ports(text):
@@ -16,6 +20,21 @@ def network_policy(text):
     spec = part[part.index("\nspec:"):]
     ingress, egress = spec.find("\n  ingress:"), spec.find("\n  egress:")
     return spec[ingress:egress] if ingress >= 0 else "", spec[egress:] if egress >= 0 else ""
+
+
+def identity_findings(name, row, outbound, read):
+    """A Pod with a Pod Identity role runs under the named account and reaches the agent of its node, on this one port."""
+    account = IDENTITY.fullmatch(row["aws_identity"] or "")
+    if account is None:
+        return [] if row["aws_identity"] is None else [f"{name}: aws_identity"]
+    found = []
+    if re.findall(r'^\s*serviceAccountName: "?([^"\s]+)"?\s*$', read(row["workload"]), re.M) != [account[1]]:
+        found.append(f"{name}: service account")
+    if len(AGENT_RULE.findall(outbound)) != 1 or ports(outbound).count(80) != 1:
+        found.append(f"{name}: Pod Identity agent")
+    if [link["ports"] for link in row["egress"] if link["to"] == "cidr: " + AGENT] != [[80]]:
+        found.append(f"{name}: Pod Identity agent in the table")
+    return found
 
 
 def findings(name, row, read, flows):
@@ -36,6 +55,7 @@ def findings(name, row, read, flows):
     extra = [port for port in ports(outbound) if port not in wanted + [53, 443, 15012]]
     if missing or extra:
         found.append(f"{name}: egress ports missing {missing} extra {extra}")
+    found += identity_findings(name, row, outbound, read)
     if row["route"]:
         mesh = read(row["route"]["file"])
         principals = re.findall(r'^\s*- "(\$\{trust_domain\}/[^"]+)"', mesh, re.M)

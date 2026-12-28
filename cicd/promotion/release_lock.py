@@ -322,7 +322,8 @@ APM_DIR = "kubernetes/gitops/alternatives/apm"
 APM_ROUTES = {
     "cloudwatch_application_signals": (
         "aws_application_signals", "true", "aws_application_signals",
-        ("kubernetes/addons/cloudwatch-observability/m2a-selection.json",),
+        ("kubernetes/addons/cloudwatch-observability/m2a-selection.json",
+         "kubernetes/addons/cloudwatch-observability/application-signals-egress.template.yaml"),
         "Confirm managed Java injection and Auto Monitor exclusivity.",
     ),
     "datadog": (

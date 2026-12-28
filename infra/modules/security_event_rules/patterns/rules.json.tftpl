@@ -62,7 +62,7 @@
     "global": false, "read_only": true, "notify": true,
     "pattern": {"source": ["aws.secretsmanager"], "detail-type": ["AWS API Call via CloudTrail"], "detail": {
       "eventName": ["BatchGetSecretValue", "GetSecretValue"],
-      "userIdentity": {"sessionContext": {"sessionIssuer": {"arn": [{"anything-but": ${jsonencode(secret_readers)}}]}}}}}
+      "userIdentity": {"sessionContext": {"sessionIssuer": {"arn": [{"exists": false}, {"anything-but": ${jsonencode(secret_readers)}}]}}}}}
   },
   "credentials-exposed": {
     "global": true, "read_only": false, "notify": true,

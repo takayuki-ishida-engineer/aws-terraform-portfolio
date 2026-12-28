@@ -34,6 +34,12 @@ override_resource {
   values          = { qualified_arn = "arn:aws:lambda:ca-central-1:000000000000:function:fixture-prod-lambda-origin-admission:5" }
 }
 
+override_resource {
+  override_during = plan
+  target          = aws_cloudwatch_log_group.origin_admission["prod"]
+  values          = { arn = "arn:aws:logs:ca-central-1:000000000000:log-group:/aws/lambda/fixture-prod-lambda-origin-admission" }
+}
+
 variables {
   prod_origin_authorization = {
     api                  = "a1b2c3d4e5"
@@ -156,6 +162,19 @@ run "every_route_has_its_scope_and_the_private_path" {
   assert {
     condition     = output.api_reference_candidate.status == "BLOCKED" && !output.private_integration_receipt_check.activation_permitted
     error_message = "A complete plan is still no permission to activate."
+  }
+}
+
+run "the_admission_reader_uses_the_table_key_only_through_dynamodb" {
+  command = plan
+  assert {
+    condition = jsonencode([for s in jsondecode(aws_iam_role_policy.origin_admission["prod"].policy).Statement : s if anytrue([for action in flatten([s.Action]) : startswith(action, "kms:")])]) == jsonencode([{
+      Effect    = "Allow"
+      Action    = "kms:Decrypt"
+      Resource  = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000003"
+      Condition = { StringEquals = { "kms:ViaService" = "dynamodb.ca-central-1.amazonaws.com" } }
+    }])
+    error_message = "The reader decrypts with the operations key through DynamoDB and has no other key right."
   }
 }
 

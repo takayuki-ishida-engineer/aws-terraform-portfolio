@@ -1,0 +1,65 @@
+# Pre-implementation manifests (local branch asset). Owner: protected bootstrap. Used only with
+# secrets_management = hashicorp_vault; nothing here installs anything. cert-manager runs with
+# disableAutoApproval: true, and the base policy (kubernetes/platform-bootstrap/security/
+# approver-policy.template.yaml) stays limited to the load balancer webhook. This policy approves
+# exactly the certificate of certificate.template.yaml: namespace vault, the same issuer, the seven
+# DNS names, server and client authentication, ECDSA P-256 and at most 90 days.
+# In the two wildcard names approver-policy reads "*" as any text, so it also admits deeper names
+# below vault-internal. The namespace and the requester limit who can ask for them.
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: "${project}-vault-tls"
+spec:
+  selector:
+    issuerRef:
+      group: awspca.cert-manager.io
+      kind: AWSPCAClusterIssuer
+      name: "${pca_cluster_issuer_name}"
+    namespace:
+      matchNames:
+        - vault
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - vault
+        - vault.vault.svc
+        - vault.vault.svc.cluster.local
+        - vault-active.vault.svc
+        - vault-internal
+        - "*.vault-internal"
+        - "*.vault-internal.vault.svc.cluster.local"
+    usages:
+      - server auth
+      - client auth
+  constraints:
+    maxDuration: 2160h
+    privateKey:
+      algorithm: ECDSA
+      minSize: 256
+      maxSize: 256
+---
+# Only cert-manager's controller creates requests from Certificates, so only it may use the policy.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: "${project}-vault-tls-use"
+rules:
+  - apiGroups: ["policy.cert-manager.io"]
+    resources: ["certificaterequestpolicies"]
+    verbs: ["use"]
+    resourceNames: ["${project}-vault-tls"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: "${project}-vault-tls-use"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: "${project}-vault-tls-use"
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager

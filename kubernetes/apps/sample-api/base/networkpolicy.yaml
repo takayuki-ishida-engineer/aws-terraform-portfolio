@@ -1,8 +1,9 @@
 # Allow rules on top of the platform's namespace default deny
 # (kubernetes/platform/istio/application-security.yaml, NP-1). Ingress only from the
 # ingress gateway Pods; egress to DNS, istiod xDS (15012, as in the NP-2B app-egress
-# contract) and in-VPC destinations (VPC interface endpoints on 443, the database on
-# 5432). Requires a NetworkPolicy engine (VPC CNI network policy agent).
+# contract), the EKS Pod Identity agent of the same node (169.254.170.23, TCP 80) and
+# in-VPC destinations (VPC interface endpoints on 443, the database on 5432). Requires a
+# NetworkPolicy engine (VPC CNI network policy agent).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -48,6 +49,12 @@ spec:
       ports:
         - protocol: TCP
           port: 15012
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - protocol: TCP
+          port: 80
     - to:
         - ipBlock:
             cidr: "${vpc_cidr}"

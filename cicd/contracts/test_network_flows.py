@@ -55,6 +55,38 @@ class NetworkFlowTests(unittest.TestCase):
         self.refused("unsupported_rule_form", subject.terraform_rules, {"infra/modules/sample/main.tf.json": json.dumps(
             {"resource": {"aws_security_group": {"x": {"egress": []}}}})})
 
+    def test_a_policy_alone_is_no_path_between_nodes(self):
+        policy = {"rules": [], "policies": ["kubernetes/a.yaml"]}
+        self.refused("flow_without_rule_or_reason", subject.load, json.dumps(catalog(**policy)))
+        self.refused("flow_without_rule_or_reason", subject.load, json.dumps(catalog(no_rule="same node")))
+        self.refused("no_rule_reason", subject.load, json.dumps(catalog(**policy, no_rule="later")))
+        self.refused("no_rule_reason", subject.load, json.dumps(catalog(**policy, no_rule="no connection")))
+        subject.load(json.dumps(catalog(**policy, no_rule="same node")))
+        rules = subject.terraform_rules({"infra/modules/sample/main.tf": RULE})
+        borrowed = catalog()
+        borrowed["flows"].append(catalog(id="FL-T-02", rules=[], shared=[NAME])["flows"][0])
+        subject.compare(subject.load(json.dumps(borrowed)), rules, set())
+        borrowed["flows"][1]["shared"] = [NAME + "x"]
+        self.refused("shared_rule_missing", subject.compare, borrowed, rules, set())
+
+    def test_a_port_table_counts_row_by_row(self):
+        path = "infra/services/prod/sample/flows.tf"
+        table = ("locals {\n  workload_node_table = {\n    api  = { port = 8080, use = local.open }\n"
+                 "    data = { port = 9090, use = local.open || local.more }\n  }\n}\n")
+        out, back = (f'resource "aws_vpc_security_group_{way}_rule" "peer" {{\n  for_each = local.workload_node_rules\n  ip_protocol = "tcp"\n}}\n'
+                     for way in ("egress", "ingress"))
+        rules = subject.terraform_rules({path: table + out + back})
+        names = [f"{path}#{way}.peer[{row}]" for way in ("egress", "ingress") for row in ("api", "data")]
+        self.assertEqual(sorted(rules), sorted(names))
+        both = {"ports": [8080, 9090]}
+        subject.compare(catalog(**both, rules=names), rules, set())
+        self.refused("port_difference", subject.compare, catalog(ports=[8080], rules=names), rules, set())
+        self.refused("rule_without_flow", subject.compare, catalog(**both, rules=names[:3]), rules, set())
+        single = subject.terraform_rules({path: table + out})
+        self.refused("rule_without_counterpart", subject.compare, catalog(**both, rules=names[:2]), single, set())
+        for broken in (table.replace("9090", "8080"), table.replace("port = 9090", "port = var.port"), table.replace("node_table", "other_table")):
+            self.refused("rule_table", subject.terraform_rules, {path: broken + out + back})
+
     def test_catalog_shape(self):
         subject.load(json.dumps(catalog()))
         doubled = catalog()

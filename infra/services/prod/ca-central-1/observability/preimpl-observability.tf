@@ -39,6 +39,11 @@ variable "cloudwatch_observability_addon" {
     condition     = var.cloudwatch_observability_addon == null
     error_message = "M2a draft only. cloudwatch_observability_addon must remain null pending authorization."
   }
+  # The network path of the agent was reviewed with this version. cicd/dependency-versions.json owns the value.
+  validation {
+    condition     = var.cloudwatch_observability_addon == null ? true : var.cloudwatch_observability_addon.addon_version == "v7.0.1-eksbuild.1"
+    error_message = "cloudwatch_observability_addon must use the adopted add-on version."
+  }
   # V1 integrity only. Independent scope and authority require the V2 handoff.
   validation {
     condition = var.cloudwatch_observability_addon == null ? true : try(

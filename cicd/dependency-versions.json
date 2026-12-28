@@ -86,6 +86,10 @@
     "origin-admission": [
       "HOLD for cryptography, PyJWT and every Python 3.13 arm64 dependency. No release is selected. Require reviewed publisher signatures, SHA-256, wheel tags, complete dependency closure, SBOM and builder digest before a separate approval.",
       "Update ops/lambdas/artifacts.json, the reviewed image and the offline wheel inventory together. Do not auto-propose unresolved dependencies."
+    ],
+    "eks-addon": [
+      "Read the default add-on version of the cluster version and its configuration schema with aws eks describe-addon-versions and describe-addon-configuration. Only the Operator has this access.",
+      "Render the public chart of the same release with the settings of the module, then compare network mode, ports, labels, images and collected signals with the network policies and infra/catalog/signal-owners.json."
     ]
   },
   "dependencies": {
@@ -1542,10 +1546,30 @@
       "places": [
         "kubernetes/dependencies.lock.json :: \"source\": \"https://github.com/kubernetes/kubernetes/blob/v{version}/api/openapi-spec/swagger.json\", \"source_git_blob\": \"{blob}\""
       ]
+    },
+    "eks addon amazon-cloudwatch-observability": {
+      "datasource": "manual",
+      "package": "amazon-cloudwatch-observability",
+      "extract": "^(?<version>.+)$",
+      "version": "v7.0.1-eksbuild.1",
+      "allowed": "7",
+      "official": "https://aws.amazon.com/",
+      "procedure": "eks-addon",
+      "follow": {},
+      "digests": [],
+      "generated": [],
+      "previous": null,
+      "refused": {},
+      "places": [
+        "kubernetes/addons/cloudwatch-observability/m2a-selection.json :: \"addon_version\": \"{version}\"",
+        "infra/services/prod/ca-central-1/observability/preimpl-observability.tf :: addon_version == \"{version}\"",
+        "infra/services/prod/ca-central-1/observability/tests/preimpl_observability_wiring.tftest.hcl :: addon_version = \"{version}\"",
+        "infra/services/prod/ca-central-1/observability/tests/gated/logs_and_events.tftest.hcl :: { addon_version = \"{version}\""
+      ]
     }
   },
   "excluded": {
-    "eks cluster version and add-on versions": "Operator inputs of the platform Roots. They are chosen when a real cluster is planned and must match the kubectl and schema lines.",
+    "eks cluster version and add-on versions": "Operator inputs of the platform Roots. They are chosen when a real cluster is planned and must match the kubectl and schema lines. The CloudWatch add-on of the observability Root has its own row.",
     "external terraform modules": "None in use. Every module source is a local path.",
     "github-hosted runner tools": "AWS CLI, jq, curl, Docker and GnuPG come with the ubuntu-24.04 runner image. The provenance check stops when the pinned GnuPG files change.",
     "placeholder tools": "k9s, psql and cosign in the build host files have no version yet. REQUIRED_VERSION_PIN stops a build until an approved value is entered.",
