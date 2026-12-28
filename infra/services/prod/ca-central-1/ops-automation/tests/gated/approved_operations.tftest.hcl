@@ -50,3 +50,27 @@ run "switching_on_here_is_refused" {
   }
   expect_failures = [var.approved_operations_design]
 }
+
+run "origin_target_reaches_only_verify" {
+  command = plan
+  variables {
+    approved_operations_design = {
+      artifact          = { s3_bucket = "project-prod-s3-artifacts", s3_key = "lambda/approved-operations.zip", s3_object_version = "synthetic-v1" }
+      approver_role_ids = ["AROAEXAMPLERESPONDER"]
+      origin_target     = "origin.invalid"
+      analyzer_name     = "project-prod-unused"
+      keys = {
+        operations = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000003"
+        evidence   = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000004"
+        logs       = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001"
+      }
+      targets = { functions = ["project-prod-lambda-api"] }
+    }
+  }
+  assert {
+    condition = alltrue([for role, p in module.approved_operations["this"].role_policies :
+      strcontains(p.policy, "head#origin.invalid") == (role == "ops-verify")
+    ]) && !output.approved_operations_candidate.activation_permitted
+    error_message = "Only the independent verifier receives the origin ledger target behind the closed gate."
+  }
+}

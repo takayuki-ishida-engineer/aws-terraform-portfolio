@@ -3,12 +3,14 @@
 VERIFIED needs the expected state in the service itself, not the success message of the automation. The raw facts go to the
 locked evidence bucket; the workflow gets only the pointer (bucket, key, version, digest).
 """
+import base64
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
 
 import claim
+import origin_state
 
 
 def redrive(clients, config, operation):
@@ -64,11 +66,33 @@ def replayed(clients, config, operation):
 
 def certificate(clients, config, operation):
     """The function names the state that it left behind; this role reads the same facts from the services."""
-    if (operation["target"] == "origin-client" and operation.get("runbook") == "CERT-SWITCH"
-            and config.get("require_origin_admission", False)):
-        # Until an independently verified state and generation are available, never infer
-        # admission from ACM ISSUED or from a parameter write.
-        return {"origin": "independent_readback_required"}, False
+    if operation["target"] == "origin-client" and operation.get("runbook") == "CERT-SWITCH":
+        if config.get("require_origin_admission") is not True:
+            return {"origin": "independent_readback_required"}, False
+        try:
+            facts, matches = certificate_facts(clients, config, operation)
+            arn = facts["parameter"]
+            if (not matches or type(facts["version"]) is not int or facts["version"] < 1
+                    or type(operation["outputs"]["parameter"]["version"]) is not int
+                    or facts["certificates"].get(arn) != "ISSUED" or not arn.startswith("arn:aws:acm:us-east-1:")):
+                return facts, False
+            pem = clients["acm:us-east-1"].get_certificate(CertificateArn=arn)["Certificate"]
+            lines = pem.strip().splitlines()
+            if len(lines) < 3 or lines[0] != "-----BEGIN CERTIFICATE-----" or lines[-1] != "-----END CERTIFICATE-----":
+                return facts, False
+            der = base64.b64decode("".join(lines[1:-1]), validate=True)
+            if not der:
+                return facts, False
+            digest = hashlib.sha256(der).hexdigest()
+            state = origin_state.read(clients, config, digest)
+            facts["origin"] = {"certificate_sha256": digest, "generation": state["generation"], "applied": state["applied"]}
+            return facts, origin_state.admitted(state, digest)
+        except Exception:
+            return {"origin": "independent_readback_required"}, False
+    return certificate_facts(clients, config, operation)
+
+
+def certificate_facts(clients, config, operation):
     wanted = operation["outputs"]
     row = clients["ssm"].get_parameter(Name=config["certificate_parameters"][operation["target"]])["Parameter"]
     states = {}
@@ -100,4 +124,5 @@ def verify(clients, config, message, moment):
 def handler(event, context):
     config = {"lock_table": os.environ["LOCK_TABLE"], "evidence_bucket": os.environ["EVIDENCE_BUCKET"], "certificate_parameters": json.loads(os.environ["CERTIFICATE_PARAMETERS"])}
     config["require_origin_admission"] = True
+    config.update(project=os.environ.get("PROJECT"), origin_target=os.environ.get("ORIGIN_TARGET"))
     return verify(claim.CLIENTS, config, event, datetime.now(timezone.utc))

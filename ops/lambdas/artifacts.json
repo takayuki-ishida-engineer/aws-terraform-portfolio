@@ -71,6 +71,7 @@
       "files": {
         "claim.py": "ops/lambdas/approved_operations/claim.py", "policy.py": "ops/lambdas/approved_operations/policy.py",
         "redrive.py": "ops/lambdas/approved_operations/redrive.py", "runbooks.json": "infra/catalog/runbooks.json",
+        "origin_state.py": "ops/lambdas/approved_operations/origin_state.py",
         "verify.py": "ops/lambdas/approved_operations/verify.py"
       },
       "generated": [], "dependencies": {}
@@ -79,6 +80,7 @@
       "runtime": "python3.13", "architecture": "arm64", "module": "infra/modules/certificate_rotation",
       "handlers": ["rotate.issue_handler", "rotate.observe_handler", "rotate.retire_handler", "rotate.switch_handler"],
       "files": {
+        "origin_state.py": "ops/lambdas/approved_operations/origin_state.py",
         "chain.py": "ops/lambdas/certificate_rotation/chain.py", "claim.py": "ops/lambdas/approved_operations/claim.py",
         "policy.py": "ops/lambdas/approved_operations/policy.py", "rotate.py": "ops/lambdas/certificate_rotation/rotate.py",
         "runbooks.json": "infra/catalog/runbooks.json", "x509.py": "ops/lambdas/certificate_rotation/x509.py"

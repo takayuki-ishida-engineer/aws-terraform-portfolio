@@ -60,3 +60,12 @@ Two failures of one runbook within an hour close it for this hour.
 and judges every call by the committed role policies. It covers the regular path, both people, changed requests, expired
 and repeated approvals, the stop flag during the claim, limits, unclear and failed results, the circuit breaker, message
 redrive, signals, reports, exports, documents and key retirement. The execution belongs to the verification phase.
+
+## Independent origin certificate check
+
+The PROD approved_operations_design.origin_target must match the security baseline origin_revocation.target.
+Both designs remain gated. Null omits the additional permissions and prevents verification.
+For origin-client CERT-SWITCH (including rollback), ops-verify checks the live SSM value and version and the
+expected ACM states. It gets the referenced issued certificate in us-east-1, hashes its DER bytes and reads
+the control state, ledger head and leaf retirement marker together. Only matching admission yields VERIFIED.
+Uncertain or failed reads yield RECONCILE. No switch-supplied digest, proof or cached decision is trusted.

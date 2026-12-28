@@ -35,6 +35,17 @@ unknown certificate with the tags of the rotation and an early expiry raise an a
 same operation with a new approval finds a finished effect and only adds the receipt. An unknown certificate is removed
 with `CERT-RETIRE` and step `orphan`: its tags, its fingerprint and its use are checked, never the tag alone.
 
+## Origin switch and rollback
+
+In PROD, before writing SSM or completing a missing receipt, cert-switch reads the domain, ledger head and
+retirement marker for the selected DER SHA-256 in one TransactGetItems. Rollback selects the old leaf.
+The domain must be running, not pending, and at the same positive generation as the head. Received, applied,
+head sequence and head applied must agree. The leaf needs an approved slot and no retirement marker.
+Missing settings, incomplete reads and conflicting records stop the operation. No proof is read here.
+
+DynamoDB and the SSM write are separate operations. The independent verifier reads again after the switch.
+A later revocation can therefore require reconciliation. The authorizer still enforces proof signature and expiry.
+
 ## Origin denial and CA retirement
 
 The portfolio has no live authorization path. A disabled production proposal replaces Cognito-only authentication

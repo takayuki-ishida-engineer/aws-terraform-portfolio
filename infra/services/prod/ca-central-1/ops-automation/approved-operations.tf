@@ -19,6 +19,7 @@ variable "approved_operations_design" {
     keys              = object({ operations = string, evidence = string, logs = string })
     approver_role_ids = set(string)
     analyzer_name     = string
+    origin_target     = optional(string)
     decisions         = optional(map(string), {})
     recipients        = optional(map(object({ protocol = string, endpoint = string })), {})
     targets = optional(object({
@@ -52,6 +53,7 @@ module "approved_operations" {
 
   scope                = module.context.scope
   enabled              = each.value.enabled
+  origin_target        = each.value.origin_target
   artifact             = each.value.artifact
   keys                 = each.value.keys
   evidence_bucket_name = "${module.context.scope.project}-${module.context.scope.environment}-s3-evidence"

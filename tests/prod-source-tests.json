@@ -671,14 +671,17 @@
     },
     "infra/modules/approved_operations/tests/approved_operations_mock.tftest.hcl": {
       "second_scope": true,
-      "sha256": "0fed7f3864d05a8f0743a8a82717777cf16265a6aa6fd5d99e2d4a9b62e8e1b3",
+      "sha256": "6274acb46e52dd39776890a314fa757f6771340dbde8ab0f01bd781d653ad986",
       "tests": [
         "decision_needs_its_id",
         "definitions_name_the_functions_of_this_module",
         "documents_pin_what_people_must_not_choose",
         "foreign_table_is_refused",
+        "invalid_origin_domain_is_refused",
         "nothing_runs_before_activation",
+        "null_omits_origin_reads",
         "one_role_per_step",
+        "origin_reads_are_isolated",
         "response_functions_are_no_target",
         "without_a_database_there_is_no_restore"
       ]
@@ -746,9 +749,11 @@
     },
     "infra/modules/certificate_rotation/tests/certificate_rotation_mock.tftest.hcl": {
       "second_scope": true,
-      "sha256": "502c983d5eae5a5738cf87e0f99cc78cac89b322c1e8c3c0c770c28d6a8beab8",
+      "sha256": "88846689052698cea3c4fef52d07eb7af121251a6cfa85ffd4efb2de365f0f7e",
       "tests": [
         "issuing_switching_and_deleting_are_separate",
+        "null_omits_origin_reads",
+        "origin_reads_are_isolated",
         "schedules_wait_for_the_activation",
         "server_template_is_refused",
         "shared_ca_is_refused"
@@ -2762,9 +2767,10 @@
           "path": "infra/services/prod/ca-central-1/ops-automation/approved-operations.tf"
         }
       ],
-      "sha256": "937051d79084be69bded8567e0bd186fe073d1241643e43c6610c35127365d25",
+      "sha256": "dbf1800c302551f07fc54721e3a52ca10fe3db561c6beb4fb8af4b14f32d0dda",
       "tests": [
         "operations_are_wired_and_switched_off",
+        "origin_target_reaches_only_verify",
         "switching_on_here_is_refused"
       ]
     },
@@ -3532,7 +3538,7 @@
       ]
     },
     "ops/lambdas/approved_operations/test_approved_operations.py": {
-      "sha256": "3339b1f8263980e44177c6faa1a44327d0a9fe90751927c81e68435b009a61b4",
+      "sha256": "dcb024cd4e1881a8bcfd049e6d1b927b5a119ad8d649700aa7f0cc7440111b7c",
       "tests": [
         "ContractTests.test_a_cluster_snapshot_has_a_name_that_the_service_accepts",
         "ContractTests.test_document_and_catalog_accept_the_same_values",
@@ -3556,6 +3562,8 @@
         "OperationTests.test_results_of_the_automation",
         "OperationTests.test_success_message_without_the_expected_state_is_not_verified",
         "OperationTests.test_unclear_result_keeps_the_target_locked_until_people_settle_it",
+        "OriginReadbackTests.test_origin_read_scope",
+        "OriginReadbackTests.test_origin_uses_live_der_and_a_fresh_snapshot",
         "OriginReadbackTests.test_switch_is_not_admission",
         "PolicyTests.test_committed_baseline_enables_nothing",
         "PolicyTests.test_exposure_closure_needs_the_owner_decision",
@@ -3610,7 +3618,7 @@
       ]
     },
     "ops/lambdas/certificate_rotation/test_certificate_rotation.py": {
-      "sha256": "2ae01a2726d37d280777bf0e98e059cc016bab8addfe882ad750b4515729d37f",
+      "sha256": "5ef1cf845aeb1d4491522554804ac084fde9a450ffe4f0a6f377059f03693870",
       "tests": [
         "AdmissionTests.test_rollback_cannot_readmit_revoked_leaf",
         "ChainTests.test_chain_keeps_the_older_receipt_untouched",
@@ -3622,6 +3630,9 @@
         "RotationTests.test_each_duty_has_only_its_own_right",
         "RotationTests.test_foreign_certificate_without_the_tags_is_left_alone",
         "RotationTests.test_missing_receipt_is_added_without_a_second_effect",
+        "RotationTests.test_origin_read_scope",
+        "RotationTests.test_origin_rollback_reads_the_old_leaf",
+        "RotationTests.test_origin_uncertain_snapshot_blocks_writes",
         "RotationTests.test_orphan_blocks_the_next_issue_until_people_remove_it",
         "RotationTests.test_rollback_and_new_start",
         "RotationTests.test_steps_in_another_order_are_refused",

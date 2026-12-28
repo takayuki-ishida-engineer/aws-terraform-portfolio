@@ -41,6 +41,7 @@ def arn(service, name):
 
 DEAD, SOURCE = arn("sqs", PREFIX + "-sqs-orders-dlq"), arn("sqs", PREFIX + "-sqs-orders")
 VALUES = {
+    "origin_target": "origin.invalid",
     "account": ACCOUNT, "region": REGION, "project": "project", "environment": "prod", "prefix": PREFIX, "request_table": arn("dynamodb", f"table/{PREFIX}-ddb-response"),
     "record_table": arn("dynamodb", "table/ops-operations"), "lock_table": arn("dynamodb", "table/ops-idempotency"),
     "findings_table": arn("dynamodb", "table/ops-findings"), "findings_name": "ops-findings", "analysis_table": arn("dynamodb", "table/ops-analysis"),
@@ -428,6 +429,67 @@ class RedriveTests(Case):
 
 
 class OriginReadbackTests(unittest.TestCase):
+    def test_origin_uses_live_der_and_a_fresh_snapshot(self):
+        target = VALUES["origin_target"]
+        digest = hashlib.sha256(b"abc").hexdigest()
+        live = f"arn:aws:acm:us-east-1:{ACCOUNT}:certificate/00000000-0000-0000-0000-000000000001"
+        config = {"project": "project", "origin_target": target, "require_origin_admission": True,
+                  "certificate_parameters": {"origin-client": "/origin"}, "evidence_bucket": "evidence"}
+        message = {"operation": {"runbook": "CERT-SWITCH", "target": "origin-client", "incident": "INC-1",
+                                 "operation": "op-1", "attempt": 1},
+                   "outputs": {"parameter": {"value": live, "version": 2}, "present": [live], "absent": [],
+                               "certificate_sha256": "0" * 64}}
+        acm, db, ssm, s3 = mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock()
+        clients = {"ssm": ssm, "acm:us-east-1": acm, "dynamodb": db, "s3": s3}
+        s3.put_object.return_value = {"VersionId": "v1"}
+        ssm.get_parameter.return_value = {"Parameter": {"Value": live, "Version": 2}}
+        acm.describe_certificate.return_value = {"Certificate": {"Status": "ISSUED"}}
+        acm.get_certificate.return_value = {"Certificate": "-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----"}
+        slot = {"ca": {"S": "a" * 64}, "serial": {"S": "1"}, "status": {"S": "approved"},
+                "issued_generation": {"N": "1"}, "until": {"N": "2000000000"}}
+        state = {"pk": {"S": target}, "stopped": {"BOOL": False}, "pending": {"BOOL": False},
+                 "generation": {"N": "1"}, "received": {"N": "0"}, "applied": {"N": "0"},
+                 "slots": {"M": {digest: {"M": slot}}}}
+        head = {"pk": {"S": "head#" + target}, "generation": {"N": "1"}, "seq": {"N": "0"}, "applied": {"N": "0"}}
+        db.transact_get_items.return_value = {"Responses": [{"Item": state}, {"Item": head}, {}]}
+        self.assertEqual(verify.verify(clients, config, message, START)["result"], "VERIFIED")
+        acm.get_certificate.assert_called_once_with(CertificateArn=live)
+        db.transact_get_items.assert_called_once_with(TransactItems=[
+            {"Get": {"TableName": "project-prod-ddb-origin-" + table, "Key": {"pk": {"S": key}}}}
+            for table, key in [("state", target), ("ledger", "head#" + target), ("ledger", "retired#" + target + "#" + digest)]])
+        ssm.get_parameter.return_value["Parameter"]["Version"] = 3
+        self.assertEqual(verify.verify(clients, config, message, START)["result"], "RECONCILE")
+        ssm.get_parameter.return_value["Parameter"]["Version"] = 2
+        acm.describe_certificate.return_value["Certificate"]["Status"] = "REVOKED"
+        self.assertEqual(verify.verify(clients, config, message, START)["result"], "RECONCILE")
+        acm.describe_certificate.return_value["Certificate"]["Status"] = "ISSUED"
+        self.assertEqual(verify.verify(clients, dict(config, origin_target=None), message, START)["result"], "RECONCILE")
+        state["pending"] = {"BOOL": True}
+        self.assertEqual(verify.verify(clients, config, message, START)["result"], "RECONCILE")
+        state["pending"] = {"BOOL": False}
+        db.transact_get_items.side_effect = TimeoutError
+        self.assertEqual(verify.verify(clients, config, message, START)["result"], "RECONCILE")
+        db.transact_get_items.side_effect = None
+        acm.get_certificate.side_effect = TimeoutError
+        self.assertEqual(verify.verify(clients, config, message, START)["result"], "RECONCILE")
+
+    def test_origin_read_scope(self):
+        target = VALUES["origin_target"]
+        for role, policy in POLICIES.items():
+            expected = "allow" if role == "ops-verify" else "none"
+            for table, key in [("state", target), ("ledger", "head#" + target), ("ledger", "retired#" + target + "#" + "a" * 64)]:
+                resource = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/project-prod-ddb-origin-{table}"
+                with self.subTest(role=role, key=key):
+                    self.assertEqual(iam_policy.decide(policy, "dynamodb:GetItem", resource, dynamodb__LeadingKeys=[key]), expected)
+                    self.assertEqual(iam_policy.decide(policy, "dynamodb:GetItem", resource), "none")
+                    for wrong in ["proof#" + target, "head#other.invalid", "retired#" + target + "#short"]:
+                        self.assertEqual(iam_policy.decide(policy, "dynamodb:GetItem", resource, dynamodb__LeadingKeys=[key, wrong]), "none")
+                    for action in ["PutItem", "UpdateItem", "DeleteItem"]:
+                        self.assertEqual(iam_policy.decide(policy, "dynamodb:" + action, resource, dynamodb__LeadingKeys=[key]), "none")
+            for region in [REGION, "us-east-1"]:
+                resource = f"arn:aws:acm:{region}:{ACCOUNT}:certificate/example"
+                self.assertEqual(iam_policy.decide(policy, "acm:GetCertificate", resource), expected if region == "us-east-1" else "none")
+
     def test_switch_is_not_admission(self):
         facts, passed = verify.certificate({}, {"require_origin_admission": True},
                                            {"runbook": "CERT-SWITCH", "target": "origin-client"})

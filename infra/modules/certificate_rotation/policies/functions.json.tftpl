@@ -23,6 +23,13 @@
   ],
   "cert-observe": [],
   "cert-switch": [
+    {"Sid": "ReadOriginState", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+      "Resource": "arn:aws:dynamodb:${region}:${account}:table/${project}-prod-ddb-origin-state",
+      "Condition": {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["${origin_target}"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+    {"Sid": "ReadOriginLedger", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+      "Resource": "arn:aws:dynamodb:${region}:${account}:table/${project}-prod-ddb-origin-ledger",
+      "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["head#${origin_target}", "retired#${origin_target}#????????????????????????????????????????????????????????????????"]},
+        "Null": {"dynamodb:LeadingKeys": "false"}}},
     {"Sid": "WriteReferences", "Effect": "Allow", "Action": ["ssm:PutParameter"], "Resource": ${jsonencode(parameters)}}
   ],
   "cert-retire": [

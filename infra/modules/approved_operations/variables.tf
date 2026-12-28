@@ -161,3 +161,18 @@ variable "other_targets" {
     error_message = "The targets of these runbooks have their own input."
   }
 }
+
+variable "origin_target" {
+  description = "Production origin domain from the reviewed revocation configuration. Null grants no origin reads."
+  type        = string
+  default     = null
+  validation {
+    condition = var.origin_target == null ? true : (
+      var.scope.environment == "prod" && length(var.origin_target) <= 253 &&
+      length(split(".", var.origin_target)) > 1 && alltrue([
+        for label in split(".", var.origin_target) : can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", label))
+      ])
+    )
+    error_message = "Use the lower-case production origin domain with valid DNS labels."
+  }
+}

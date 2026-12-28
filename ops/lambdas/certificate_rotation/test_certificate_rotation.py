@@ -28,8 +28,9 @@ CA = {name: f"arn:aws:acm-pca:{REGION}:{ACCOUNT}:certificate-authority/00000000-
 TEMPLATE = "arn:aws:acm-pca:::template/EndEntityClientAuthCertificate/V1"
 RULES = {name: {"authority_arn": CA[name], "template_arn": TEMPLATE, "leaf_days": 90, "common_name": name + ".project-prod", "region": region, "parameter_name": PATH % name}
          for name, region in (("origin-client", "us-east-1"), ("backend-client", REGION))}
-CONFIG = {"project": "project", "environment": "prod", "evidence_bucket": BUCKET, "record_table": "ops-operations", "sections": RULES}
-VALUES = {"region": REGION, "project": "project", "evidence_bucket": BUCKET, "evidence_key": "key", "operations_key": "key", "sections": sorted(RULES),
+ORIGIN = "origin.invalid"
+CONFIG = {"origin_target": ORIGIN, "project": "project", "environment": "prod", "evidence_bucket": BUCKET, "record_table": "ops-operations", "sections": RULES}
+VALUES = {"account": ACCOUNT, "origin_target": ORIGIN, "region": REGION, "project": "project", "evidence_bucket": BUCKET, "evidence_key": "key", "operations_key": "key", "sections": sorted(RULES),
           "record_table": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/ops-operations", "authorities": sorted(CA.values()),
           "certificates": [f"arn:aws:acm:{r}:{ACCOUNT}:certificate/*" for r in (REGION, "us-east-1")],
           "parameters": [f"arn:aws:ssm:{REGION}:{ACCOUNT}:parameter{PATH % name}" for name in RULES]}
@@ -107,6 +108,15 @@ class Client:
         row = self.a.items.get((Key["PK"]["S"], Key["SK"]["S"]))
         return {"Item": {"doc": {"S": json.dumps(row)}, "version": {"N": "1"}}} if row else {}
 
+    def transact_get_items(self, TransactItems):
+        for request in TransactItems:
+            get = request["Get"]
+            self.ask("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/" + get["TableName"],
+                     dynamodb__LeadingKeys=[get["Key"]["pk"]["S"]])
+        if self.a.snapshot is None:
+            raise TimeoutError
+        return self.a.snapshot
+
     def get_parameter(self, Name):
         self.ask("ssm:GetParameter", f"arn:aws:ssm:{REGION}:{ACCOUNT}:parameter{Name}")
         value, version = self.a.parameters[Name]
@@ -166,6 +176,7 @@ class RotationTests(unittest.TestCase):
 
     def setUp(self):
         self.a, self.time, self.number = Account(), START, 0
+        self.config = CONFIG.copy()
         self.crypto = Crypto(lambda: self.time)
 
     # helpers
@@ -187,7 +198,7 @@ class RotationTests(unittest.TestCase):
     def act(self, duty, operation):
         clients = self.a.clients(duty)
         run = {"cert-observe": rotate.dual, "cert-switch": rotate.switch, "cert-retire": rotate.retire}[duty]
-        result = run(clients, CONFIG, operation, self.time)
+        result = run(clients, self.config, operation, self.time)
         config = {"certificate_parameters": {name: row["parameter_name"] for name, row in RULES.items()}}
         self.assertTrue(verify.certificate(self.a.clients("cert-observe"), config, {**operation, "outputs": result})[1])
         return result
@@ -195,9 +206,22 @@ class RotationTests(unittest.TestCase):
     def look(self):
         return rotate.observe(self.a.clients("cert-observe"), CONFIG, self.section, self.time)
 
+    def register(self, which):
+        leaf = self.rows()[-1][which]["certificate_sha256"]
+        slot = {"ca": {"S": "a" * 64}, "serial": {"S": "1"}, "status": {"S": "approved"},
+                "issued_generation": {"N": "1"}, "until": {"N": "2000000000"}}
+        state = {"pk": {"S": ORIGIN}, "generation": {"N": "2"}, "stopped": {"BOOL": False},
+                 "pending": {"BOOL": False}, "received": {"N": "1"}, "applied": {"N": "1"},
+                 "slots": {"M": {leaf: {"M": slot}}}}
+        head = {"pk": {"S": "head#" + ORIGIN}, "seq": {"N": "1"}, "generation": {"N": "2"}, "applied": {"N": "1"}}
+        self.a.snapshot = {"Responses": [{"Item": state}, {"Item": head}, {}]}
+        return leaf
+
     def first(self):
         self.schedule()
         self.step("cert-observe", evidence_sha256="b" * 64)
+        if self.section == "origin-client":
+            self.register("new")
         self.step("cert-switch", step="switch")
 
     def refused(self, reason, duty, **parameters):
@@ -240,6 +264,60 @@ class RotationTests(unittest.TestCase):
         self.section, self.region = "origin-client", "us-east-1"
         self.first()
         self.assertTrue(self.look()["reference"]["certificate_arn"].startswith("arn:aws:acm:us-east-1:"))
+
+    def test_origin_rollback_reads_the_old_leaf(self):
+        self.section, self.region = "origin-client", "us-east-1"
+        self.first()
+        old = self.a.parameters[PATH % self.section][0]
+        self.time += timedelta(days=32)
+        self.schedule()
+        self.step("cert-observe", evidence_sha256="c" * 64)
+        self.register("new")
+        self.step("cert-switch", step="switch")
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="rollback")
+        self.register("old")
+        self.step("cert-switch", step="rollback")
+        self.assertEqual(self.a.parameters[PATH % self.section], [old, 4])
+
+    def test_origin_uncertain_snapshot_blocks_writes(self):
+        self.section, self.region = "origin-client", "us-east-1"
+        self.schedule()
+        self.step("cert-observe", evidence_sha256="b" * 64)
+        leaf = self.register("new")
+        original = self.a.snapshot
+        for index, key, value in [
+            (0, "stopped", {"BOOL": True}), (0, "pending", {"BOOL": True}), (0, "pending", {"N": "0"}),
+            (0, "received", {"N": "2"}), (0, "applied", None), (0, "generation", {"N": "2.0"}),
+            (1, "seq", {"N": "2"}), (1, "applied", {"N": "0"}), (1, "generation", {"N": "3"}),
+            (1, "pk", {"S": "head#other.invalid"}), (0, "slots", {"M": {}}),
+        ]:
+            with self.subTest(key=key, value=value):
+                self.a.snapshot = copy.deepcopy(original)
+                item = self.a.snapshot["Responses"][index]["Item"]
+                if value is None:
+                    del item[key]
+                else:
+                    item[key] = value
+                self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
+        rows = original["Responses"]
+        self.a.snapshot = original
+        rows[0]["Item"]["received"] = rows[1]["Item"]["seq"] = {"N": "2"}
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
+        self.register("new")
+        self.a.snapshot["Responses"][2] = {"Item": {"pk": {"S": "retired#" + ORIGIN + "#" + leaf},
+                                                   "seq": {"N": "1"}, "t0": {"N": "1"}}}
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
+        self.register("new")
+        self.a.snapshot["Responses"][0]["Item"]["slots"]["M"][leaf]["M"]["status"] = {"S": "pending"}
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
+        self.register("new")
+        del self.config["origin_target"]
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
+        self.config["origin_target"] = ORIGIN
+        self.a.snapshot["Responses"].pop()
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
+        self.a.snapshot = None
+        self.refused("origin_admission_unconfirmed", "cert-switch", step="switch")
 
     # refusals
     def test_steps_in_another_order_are_refused(self):
@@ -319,6 +397,20 @@ class RotationTests(unittest.TestCase):
         self.assertIn("parameter", self.look()["differences"])
 
     # rights and secrets
+    def test_origin_read_scope(self):
+        target = VALUES["origin_target"]
+        for role, policy in POLICIES.items():
+            expected = "allow" if role == "cert-switch" else "none"
+            for table, key in [("state", target), ("ledger", "head#" + target), ("ledger", "retired#" + target + "#" + "a" * 64)]:
+                resource = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/project-prod-ddb-origin-{table}"
+                with self.subTest(role=role, key=key):
+                    self.assertEqual(iam_policy.decide(policy, "dynamodb:GetItem", resource, dynamodb__LeadingKeys=[key]), expected)
+                    self.assertEqual(iam_policy.decide(policy, "dynamodb:GetItem", resource), "none")
+                    for wrong in ["proof#" + target, "head#other.invalid", "retired#" + target + "#short"]:
+                        self.assertEqual(iam_policy.decide(policy, "dynamodb:GetItem", resource, dynamodb__LeadingKeys=[key, wrong]), "none")
+                    for action in ["PutItem", "UpdateItem", "DeleteItem"]:
+                        self.assertEqual(iam_policy.decide(policy, "dynamodb:" + action, resource, dynamodb__LeadingKeys=[key]), "none")
+
     def test_each_duty_has_only_its_own_right(self):
         effects = {"acm-pca:IssueCertificate": "cert-issue", "acm:ImportCertificate": "cert-issue", "ssm:PutParameter": "cert-switch", "acm:DeleteCertificate": "cert-retire"}
         for duty, rows in POLICIES.items():

@@ -79,3 +79,40 @@ run "server_template_is_refused" {
   }
   expect_failures = [var.sections]
 }
+
+run "null_omits_origin_reads" {
+  command = plan
+  assert {
+    condition     = alltrue([for p in values(output.role_policies) : !strcontains(p.policy, "-ddb-origin-") && !strcontains(p.boundary, "-ddb-origin-")])
+    error_message = "The default grants no access to origin tables."
+  }
+}
+
+run "origin_reads_are_isolated" {
+  command = plan
+  variables {
+    origin_control = {
+      target            = "origin.invalid"
+      boundary_arn      = "arn:aws:iam::000000000000:policy/origin"
+      administrator_arn = "arn:aws:iam::000000000000:role/origin"
+      sender_table_arn  = "arn:aws:dynamodb:ca-central-1:000000000000:table/sender"
+      sender_key        = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
+      bucket            = "project-prod-s3-artifacts"
+      object_key        = "lambda/control.zip"
+      object_version    = "synthetic-v1"
+      code_hash         = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+  }
+  assert {
+    condition = alltrue([for role, p in output.role_policies :
+      alltrue([for doc in [p.policy, p.boundary] :
+        length([for s in jsondecode(doc).Statement : s if strcontains(jsonencode(s.Resource), "-ddb-origin-")]) == (role == "cert-switch" ? 2 : 0) &&
+        alltrue([for s in jsondecode(doc).Statement :
+          s.Effect == "Allow" && join(",", s.Action) == "dynamodb:GetItem" && s.Condition.Null["dynamodb:LeadingKeys"] == "false"
+          if strcontains(jsonencode(s.Resource), "-ddb-origin-")
+        ])
+      ])
+    ])
+    error_message = "Only cert-switch can read the two tables with explicit keys."
+  }
+}

@@ -24,8 +24,11 @@ locals {
   parameter_names = { for section in keys(var.sections) : section => "/${var.scope.project}/${var.scope.environment}/${local.region}/pki/${section}-certificate-arn" }
   duties          = ["cert-issue", "cert-observe", "cert-retire", "cert-switch"]
 
-  statements = jsondecode(templatefile("${path.module}/policies/functions.json.tftpl", {
+  origin_target = can(regex("^[a-z0-9-]+([.][a-z0-9-]+)+$", local.oc.target)) ? local.oc.target : null
+  statements    = jsondecode(templatefile("${path.module}/policies/functions.json.tftpl", {
     region          = local.region
+    account         = local.account
+    origin_target   = local.origin_target == null ? "" : local.origin_target
     project         = var.scope.project
     evidence_bucket = var.evidence_bucket_name
     evidence_key    = var.keys.evidence
@@ -58,8 +61,12 @@ module "functions" {
     name                 = "${local.prefix}-lambda-${duty}"
     description          = "Client certificate rotation: ${trimprefix(duty, "cert-")}."
     handler              = "rotate.${trimprefix(duty, "cert-")}_handler"
-    statements           = jsonencode(concat(local.statements.read, local.statements[duty]))
-    environment          = local.environment
+    statements           = jsonencode(concat(local.statements.read, [
+      for s in local.statements[duty] : s if local.origin_target != null || !startswith(s.Sid, "ReadOrigin")
+    ]))
+    environment          = merge(local.environment, duty == "cert-switch" && local.origin_target != null ? {
+      ORIGIN_TARGET = local.origin_target
+    } : {})
     timeout              = 120
     reserved_concurrency = 1
   } }
