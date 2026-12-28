@@ -1,6 +1,6 @@
 # バックアップと隔離復旧
 
-[機能索引](README.md) · [main 35751afb](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4)
+[機能索引](README.md) · [R3 実装 07b715ce（main 未 Merge）](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5)
 
 ## 設計と制約
 
@@ -8,10 +8,10 @@
 
 ## 関連する実装と仕様
 
-- [docs/data-services.md](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/docs/data-services.md)
-- [infra/catalog/runbooks.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/catalog/runbooks.json)
+- [docs/data-services.md](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/docs/data-services.md)
+- [infra/catalog/runbooks.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/runbooks.json)
 
-## PROD · [backup](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/backup)
+## PROD · [backup](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/backup)
 
 **入力変数**　`backup_alarm_reference`, `backup_backend_reference`, `backup_config_reference`, `backup_database_reference`, `backup_explicit_resource_reference`, `backup_isolation`, `backup_key_reference`, `backup_protection`, `backup_restore_isolation_reference`, `backup_search_snapshot_reference`, `backup_storage_reference`, `backup_warehouse_reference`, `configuration`, `operator_inputs`, `scope`
 
@@ -21,14 +21,14 @@
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[isolation.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/backup/isolation.tf)|`backup_isolation`|[backup_isolation](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_isolation)|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/backup/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/context) → [構成選択と環境境界](foundation.md)|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/backup/main.tf.json)|`backup_plan`|[backup_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_plan)|
-|[preimpl-backup-protection.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/backup/preimpl-backup-protection.tf)|`backup_protection`|[backup_protection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_protection)|
+|[isolation.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/backup/isolation.tf)|`backup_isolation`|[backup_isolation](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_isolation)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/backup/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/context) → [構成選択と環境境界](foundation.md)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/backup/main.tf.json)|`backup_plan`|[backup_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_plan)|
+|[preimpl-backup-protection.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/backup/preimpl-backup-protection.tf)|`backup_protection`|[backup_protection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_protection)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/backup/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/backup/tests)
 
-## DEV · [backup](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/backup)
+## DEV · [backup](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/backup)
 
 **入力変数**　`configuration`, `operator_inputs`, `scope`
 
@@ -38,14 +38,14 @@
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/backup/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/context) → [構成選択と環境境界](foundation.md)|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/backup/main.tf.json)|`backup_plan`|[backup_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_plan)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/backup/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/context) → [構成選択と環境境界](foundation.md)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/backup/main.tf.json)|`backup_plan`|[backup_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_plan)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/backup/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/backup/tests)
 
 ## 他の構成から受け取る情報
 
-[依存関係表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/catalog/dependencies.json) の宣言を受取側ごとに掲載。条件欄の「—」は required_when の指定なし。
+[依存関係表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/dependencies.json) の宣言を受取側ごとに掲載。条件欄の「—」は required_when の指定なし。
 
 |ID|提供元 → 受取先|契約|条件|不足時|
 |---|---|---|---|---|
@@ -61,6 +61,6 @@
 
 |モジュール|リソース型|子モジュール|試験定義|
 |---|---|---|---|
-|[backup_isolation](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_isolation)|`aws_backup_logically_air_gapped_vault`, `aws_backup_plan`, `aws_backup_region_settings`, `aws_backup_selection`, `aws_backup_vault_lock_configuration`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_isolation/tests)|
-|[backup_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_plan)|`aws_backup_logically_air_gapped_vault`, `aws_backup_plan`, `aws_backup_restore_testing_plan`, `aws_backup_restore_testing_selection`, `aws_backup_selection`, `aws_backup_vault`, `aws_backup_vault_lock_configuration`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_plan/tests)|
-|[backup_protection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_protection)|`aws_backup_framework`, `aws_backup_plan`, `aws_backup_restore_testing_plan`, `aws_backup_restore_testing_selection`, `aws_backup_selection`, `aws_backup_vault`, `aws_backup_vault_lock_configuration`, `aws_backup_vault_notifications`, `aws_backup_vault_policy`, `aws_cloudwatch_event_rule`, `aws_cloudwatch_event_target`, `aws_cloudwatch_metric_alarm`, `aws_iam_role`, `aws_iam_role_policy`, `aws_iam_role_policy_attachment`, `aws_sns_topic`, `aws_sns_topic_policy`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/backup_protection/tests)|
+|[backup_isolation](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_isolation)|`aws_backup_logically_air_gapped_vault`, `aws_backup_plan`, `aws_backup_region_settings`, `aws_backup_selection`, `aws_backup_vault_lock_configuration`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_isolation/tests)|
+|[backup_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_plan)|`aws_backup_logically_air_gapped_vault`, `aws_backup_plan`, `aws_backup_restore_testing_plan`, `aws_backup_restore_testing_selection`, `aws_backup_selection`, `aws_backup_vault`, `aws_backup_vault_lock_configuration`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_plan/tests)|
+|[backup_protection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_protection)|`aws_backup_framework`, `aws_backup_plan`, `aws_backup_restore_testing_plan`, `aws_backup_restore_testing_selection`, `aws_backup_selection`, `aws_backup_vault`, `aws_backup_vault_lock_configuration`, `aws_backup_vault_notifications`, `aws_backup_vault_policy`, `aws_cloudwatch_event_rule`, `aws_cloudwatch_event_target`, `aws_cloudwatch_metric_alarm`, `aws_iam_role`, `aws_iam_role_policy`, `aws_iam_role_policy_attachment`, `aws_sns_topic`, `aws_sns_topic_policy`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/backup_protection/tests)|

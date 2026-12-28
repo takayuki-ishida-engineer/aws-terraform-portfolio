@@ -1,6 +1,6 @@
 # データベースとオブジェクト保存
 
-[機能索引](README.md) · [main 35751afb](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4)
+[機能索引](README.md) · [R3 実装 07b715ce（main 未 Merge）](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5)
 
 ## 設計と制約
 
@@ -8,11 +8,11 @@ RDS PostgreSQL と Aurora 用の入力を区別し、接続元の制約は datab
 
 ## 関連する実装と仕様
 
-- [docs/data-services.md](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/docs/data-services.md)
-- [data/postgres-bootstrap](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/data/postgres-bootstrap)
-- [infra/catalog/data-contracts.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/catalog/data-contracts.json)
+- [docs/data-services.md](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/docs/data-services.md)
+- [data/postgres-bootstrap](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/data/postgres-bootstrap)
+- [infra/catalog/data-contracts.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/data-contracts.json)
 
-## PROD · [database](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database)
+## PROD · [database](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database)
 
 **入力変数**　`address_plan`, `configuration`, `database_access`, `database_compute_reference`, `database_key_ref`, `database_network_reference`, `legacy_database_engine`, `operator_inputs`, `postgres_design`, `scope`, `selection_receipt_candidate`, `technology_selection_reference`, `w1_consumer_scope`
 
@@ -22,16 +22,16 @@ RDS PostgreSQL と Aurora 用の入力を区別し、接続元の制約は datab
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[address-plan.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/address-plan.tf)|`address_plan`|[address_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/address_plan) → [VPC・名前解決・通信制御](network.md)|
-|[database-access.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/database-access.tf)|`database_access`|[database_access](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/database_access)|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/context) → [構成選択と環境境界](foundation.md)|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/main.tf.json)|`rds_postgres`|[rds_postgres](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/rds_postgres)|
-|[postgres-cluster.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/postgres-cluster.tf)|`postgres_cluster`|[postgres_cluster](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/postgres_cluster)|
-|[technology-selection-input.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/technology-selection-input.tf)|`selection_binding`|[technology_selection_binding](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/technology_selection_binding) → [構成選択と環境境界](foundation.md)|
+|[address-plan.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/address-plan.tf)|`address_plan`|[address_plan](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/address_plan) → [VPC・名前解決・通信制御](network.md)|
+|[database-access.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/database-access.tf)|`database_access`|[database_access](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/database_access)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/context) → [構成選択と環境境界](foundation.md)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/main.tf.json)|`rds_postgres`|[rds_postgres](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/rds_postgres)|
+|[postgres-cluster.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/postgres-cluster.tf)|`postgres_cluster`|[postgres_cluster](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/postgres_cluster)|
+|[technology-selection-input.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/technology-selection-input.tf)|`selection_binding`|[technology_selection_binding](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection_binding) → [構成選択と環境境界](foundation.md)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/database/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/database/tests)
 
-## PROD · [storage](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/storage)
+## PROD · [storage](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/storage)
 
 **入力変数**　`aws_account_id`, `prefix_candidate`, `project`, `s3_inventory`
 
@@ -41,11 +41,11 @@ RDS PostgreSQL と Aurora 用の入力を区別し、接続元の制約は datab
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[main.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/storage/main.tf)|`s3_purpose_buckets`|[s3_purpose_buckets](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/s3_purpose_buckets)|
+|[main.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/storage/main.tf)|`s3_purpose_buckets`|[s3_purpose_buckets](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/s3_purpose_buckets)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/prod/ca-central-1/storage/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/storage/tests)
 
-## DEV · [database](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/database)
+## DEV · [database](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/database)
 
 **入力変数**　`configuration`, `operator_inputs`, `scope`
 
@@ -55,14 +55,14 @@ RDS PostgreSQL と Aurora 用の入力を区別し、接続元の制約は datab
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/database/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/context) → [構成選択と環境境界](foundation.md)|
-|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/database/main.tf.json)|`rds_postgres`|[rds_postgres](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/rds_postgres)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/database/main.tf.json)|`context`|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/context) → [構成選択と環境境界](foundation.md)|
+|[main.tf.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/database/main.tf.json)|`rds_postgres`|[rds_postgres](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/rds_postgres)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/services/dev/ca-central-1/database/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/dev/ca-central-1/database/tests)
 
 ## 他の構成から受け取る情報
 
-[依存関係表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/catalog/dependencies.json) の宣言を受取側ごとに掲載。条件欄の「—」は required_when の指定なし。
+[依存関係表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/dependencies.json) の宣言を受取側ごとに掲載。条件欄の「—」は required_when の指定なし。
 
 |ID|提供元 → 受取先|契約|条件|不足時|
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ RDS PostgreSQL と Aurora 用の入力を区別し、接続元の制約は datab
 
 |モジュール|リソース型|子モジュール|試験定義|
 |---|---|---|---|
-|[database_access](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/database_access)|`aws_db_parameter_group`, `aws_db_subnet_group`, `aws_rds_cluster_parameter_group`, `aws_security_group`, `aws_vpc_security_group_ingress_rule`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/database_access/tests)|
-|[postgres_cluster](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/postgres_cluster)|`aws_cloudwatch_log_group`, `aws_iam_role`, `aws_iam_role_policy_attachment`, `aws_rds_cluster`, `aws_rds_cluster_instance`, `aws_rds_cluster_parameter_group`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/postgres_cluster/tests)|
-|[rds_postgres](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/rds_postgres)|`aws_db_instance`, `aws_rds_cluster`, `aws_rds_cluster_instance`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/rds_postgres/tests)|
-|[s3_purpose_buckets](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/s3_purpose_buckets)|`aws_s3_bucket`, `aws_s3_bucket_lifecycle_configuration`, `aws_s3_bucket_logging`, `aws_s3_bucket_notification`, `aws_s3_bucket_object_lock_configuration`, `aws_s3_bucket_ownership_controls`, `aws_s3_bucket_policy`, `aws_s3_bucket_public_access_block`, `aws_s3_bucket_server_side_encryption_configuration`, `aws_s3_bucket_versioning`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/35751afb7f3a4fbc5950687b34f8c6264ab847c4/infra/modules/s3_purpose_buckets/tests)|
+|[database_access](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/database_access)|`aws_db_parameter_group`, `aws_db_subnet_group`, `aws_rds_cluster_parameter_group`, `aws_security_group`, `aws_vpc_security_group_ingress_rule`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/database_access/tests)|
+|[postgres_cluster](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/postgres_cluster)|`aws_cloudwatch_log_group`, `aws_iam_role`, `aws_iam_role_policy_attachment`, `aws_rds_cluster`, `aws_rds_cluster_instance`, `aws_rds_cluster_parameter_group`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/postgres_cluster/tests)|
+|[rds_postgres](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/rds_postgres)|`aws_db_instance`, `aws_rds_cluster`, `aws_rds_cluster_instance`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/rds_postgres/tests)|
+|[s3_purpose_buckets](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/s3_purpose_buckets)|`aws_s3_bucket`, `aws_s3_bucket_lifecycle_configuration`, `aws_s3_bucket_logging`, `aws_s3_bucket_notification`, `aws_s3_bucket_object_lock_configuration`, `aws_s3_bucket_ownership_controls`, `aws_s3_bucket_policy`, `aws_s3_bucket_public_access_block`, `aws_s3_bucket_server_side_encryption_configuration`, `aws_s3_bucket_versioning`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/s3_purpose_buckets/tests)|
