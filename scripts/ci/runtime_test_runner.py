@@ -1025,22 +1025,25 @@ def verify_suite_evidence(item, module_name, expected, table, group, inline):
             "evidence_baseline_inventory")
 
 
-def read_evidence(path, *, receipt_expected=None, apply_expected=None):
+SUITES = ("receipt", "apply")
+
+
+def read_evidence(path, *, suites=SUITES, receipt_expected=None, apply_expected=None):
     """Accept complete candidate logs against reviewed counts, not a printed PASS line."""
     from expected_counts import load
+    require(suites in (SUITES, *((name,) for name in SUITES)), "evidence_suites")
     if receipt_expected is None:
         receipt_expected = load("k8s_runtime_receipt_tests")
     if apply_expected is None:
         apply_expected = load("k8s_runtime_apply_tests")
+    rules = {"receipt": ("test_k8s_runtime_receipt", receipt_expected, DESTROY_BASELINES, "engine", DESTROY_INLINE),
+             "apply": ("test_k8s_runtime_apply", apply_expected, APPLY_BASELINES, "apply", APPLY_INLINE)}
     records = [strict_json(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
-    require(len(records) == 3 and all(type(record) is dict for record in records), "evidence_record_count")
+    require(len(records) == 1 + len(suites) and all(type(record) is dict for record in records), "evidence_record_count")
     require(records[0].get("runtime_runner") == "candidate", "evidence_header")
-    suites = records[1:]
-    verify_suite_evidence(suites[0], "test_k8s_runtime_receipt", receipt_expected,
-                          DESTROY_BASELINES, "engine", DESTROY_INLINE)
-    verify_suite_evidence(suites[1], "test_k8s_runtime_apply", apply_expected,
-                          APPLY_BASELINES, "apply", APPLY_INLINE)
-    return suites
+    for record, name in zip(records[1:], suites):
+        verify_suite_evidence(record, *rules[name])
+    return records[1:]
 
 
 def compare_evidence(left, right):
@@ -1055,6 +1058,8 @@ def main(argv=None):
     mode.add_argument("--compare", nargs=2, metavar=("SERIAL_JSONL", "PARALLEL_JSONL"))
     mode.add_argument("--clean-python-stdin", action="store_true",
                       help="run the Python program on stdin in a fresh process with only stdin/stdout/stderr")
+    parser.add_argument("--suite", choices=("all", *SUITES), default="all",
+                        help="run one complete suite, so that two CI jobs can share the work")
     parser.add_argument("--clean-child", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.compare:
@@ -1067,7 +1072,7 @@ def main(argv=None):
     if not args.clean_child:
         # Every coordinator run starts behind the clean descriptor boundary.
         return exit_status(clean_exec([sys.executable, str(Path(__file__).resolve()),
-                                       "--workers", args.workers, "--clean-child"]))
+                                       "--workers", args.workers, "--suite", args.suite, "--clean-child"]))
     return coordinate(args)
 
 
@@ -1105,11 +1110,13 @@ def coordinate(args):
                  if item[-1].__name__ in DESTROY_INLINE.values()} == DESTROY_INLINE, "rc2_inventory_mismatch")
         require({item[0]: item[-1].__name__ for item in apply.MUTATIONS
                  if item[-1].__name__ in APPLY_INLINE.values()} == APPLY_INLINE, "apply_inline_inventory_mismatch")
-        run_runtime_suite(receipt, destroy, destroy.ENGINE_MUTATIONS, DESTROY_BASELINES,
-                          set(DESTROY_INLINE.values()), destroy.DestroyEngineMutationTests,
-                          workers, deadline, load("k8s_runtime_receipt_tests"), cache=apply.CACHE, fingerprint=fingerprint)
-        run_runtime_suite(apply, apply, apply.MUTATIONS, APPLY_BASELINES, set(APPLY_INLINE.values()),
-                          apply.MutationTests, workers, deadline, load("k8s_runtime_apply_tests"), cache=apply.CACHE, fingerprint=fingerprint)
+        if args.suite in ("all", "receipt"):
+            run_runtime_suite(receipt, destroy, destroy.ENGINE_MUTATIONS, DESTROY_BASELINES,
+                              set(DESTROY_INLINE.values()), destroy.DestroyEngineMutationTests,
+                              workers, deadline, load("k8s_runtime_receipt_tests"), cache=apply.CACHE, fingerprint=fingerprint)
+        if args.suite in ("all", "apply"):
+            run_runtime_suite(apply, apply, apply.MUTATIONS, APPLY_BASELINES, set(APPLY_INLINE.values()),
+                              apply.MutationTests, workers, deadline, load("k8s_runtime_apply_tests"), cache=apply.CACHE, fingerprint=fingerprint)
     return 0
 
 

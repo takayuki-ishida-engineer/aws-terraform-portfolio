@@ -430,7 +430,7 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(check_floor(contract, impact.load_map(impact.Tree()), counts))
         self.assertEqual({suite: counts[suite] for suite in contract["baseline_counts"]},
                          contract["baseline_counts"])
-        self.assertEqual(counts["ci_policy"], {"tests": 74, "mutations": 100})
+        self.assertEqual(counts["ci_policy"], {"tests": 75, "mutations": 100})
 
     def test_T07_count_decrease(self):
         import expected_counts
@@ -450,14 +450,16 @@ class CatalogTests(unittest.TestCase):
         import impact
         workflow = impact.yaml.safe_load(observed)
         jobs = workflow["jobs"]
-        self.assertEqual(set(jobs), {"plan", "shard_terraform", "shard_contracts", "shard_registry", "shard_runtime", "pr-safety"})
+        self.assertEqual(set(jobs), {"plan", "shard_terraform", "shard_contracts", "shard_registry", "shard_runtime",
+                                     "shard_runtime_apply", "pr-safety"})
         self.assertEqual(jobs["pr-safety"]["name"], "PR Safety CI")
-        self.assertEqual(jobs["pr-safety"]["needs"], ["plan", "shard_contracts", "shard_registry", "shard_runtime", "shard_terraform"])
+        self.assertEqual(jobs["pr-safety"]["needs"], ["plan", "shard_contracts", "shard_registry", "shard_runtime",
+                                                      "shard_runtime_apply", "shard_terraform"])
         self.assertEqual(jobs["pr-safety"]["if"], "$" + "{{ always() }}")
         self.assertNotIn("if", jobs["plan"])
         self.assertEqual(pr_safety_workflow.generate_lane_tasks().encode(),
                          (root / "scripts/ci/terraform_lane_tasks.sh").read_bytes())
-        for shard in ("shard_terraform", "shard_contracts", "shard_registry", "shard_runtime"):
+        for shard in ("shard_terraform", "shard_contracts", "shard_registry", "shard_runtime", "shard_runtime_apply"):
             self.assertEqual(jobs[shard]["needs"], ["plan"])
             self.assertEqual(jobs[shard]["if"], "$" + "{{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + shard + "') }}")
 
@@ -888,8 +890,10 @@ class CIFixTests(unittest.TestCase):
                 expected_risk["real-operation-guard-change"] = [path]
             self.assertEqual(y["high_risk"], expected_risk, path)
             self.assertEqual(set(protected_result["selected"]) - set(y["selected"]), set(), path)
+            # The status and apply suites left kubernetes_runtime_plan for a step of their own.
+            split = {"kubernetes_runtime_apply"} if "kubernetes_runtime_plan" in protected_result["selected"] else set()
             self.assertEqual(set(y["selected"]) - set(protected_result["selected"]),
-                             additional_by_path.get(path, set()), path)
+                             additional_by_path.get(path, set()) | split, path)
         # Guard-change detection stays content-sensitive on the current map:
         # a synthetic real-operation line is detected; a benign line is not.
         guard="scripts/local-workflow/preflight.py";text=cur.read(guard)
@@ -1023,12 +1027,12 @@ class FullRouteTests(unittest.TestCase):
         with patch.object(premerge,'latest_ci_run',side_effect=lambda api,pr,name,path:copy.deepcopy(receipts[name])) as latest, patch.object(premerge,'latest_wrapper_readback',return_value=row) as wrapper:
             result=premerge.required_route_runs(API(),self.pr,{'mode':'FULL'})
             self.assertEqual(result[2],row)
-            self.assertEqual(result[0]['full_shards'],[receipts[name] for name in ('PR Safety plan','PR Safety contracts','PR Safety Terraform','PR Safety Runtime','PR Safety Registry')])
+            self.assertEqual(result[0]['full_shards'],[receipts[name] for name in ('PR Safety plan','PR Safety contracts','PR Safety Terraform','PR Safety Runtime','PR Safety Runtime Apply','PR Safety Registry')])
             self.assertEqual({call.args[2] for call in latest.call_args_list},set(receipts))
             wrapper.assert_called_once_with(unittest.mock.ANY,self.pr,'FULL',{100,101})
 
     def safety_receipts(self):
-        names=('PR Safety CI','static-contracts','PR Safety plan','PR Safety contracts','PR Safety Terraform','PR Safety Runtime','PR Safety Registry')
+        names=('PR Safety CI','static-contracts','PR Safety plan','PR Safety contracts','PR Safety Terraform','PR Safety Runtime','PR Safety Runtime Apply','PR Safety Registry')
         return {name:{'run':101 if name=='static-contracts' else 100,'attempt':1,'job':200+i,'check':200+i, 'job_names':[n for n in names if n!='static-contracts'],
                       'suite':301 if name=='static-contracts' else 300,'app':15368,
                       'workflow':premerge.CHECKS['static-contracts' if name=='static-contracts' else 'PR Safety CI'][0],
@@ -1467,7 +1471,8 @@ class ParallelPolicyTests(unittest.TestCase):
         expected = {
             "plan":"format hygiene ci_policy",
             "shard_registry":"integration_contracts",
-            "shard_runtime":"kubernetes_runtime kubernetes_runtime_plan kubernetes_certificates image_mirror",
+            "shard_runtime":"kubernetes_runtime kubernetes_runtime_plan",
+            "shard_runtime_apply":"kubernetes_runtime_apply kubernetes_certificates image_mirror",
             "shard_contracts":"emulator_contracts_unit emulator_contracts_rehearsal emulator_contracts_ledger_tests emulator_contracts_ledger_check",
             "shard_terraform":("provider_cache disk_cleanup storage_after_cleanup terraform storage_final "
                  "dev storage_after_first_init cognito committed_values toolkit storage_after_modules "
@@ -1477,15 +1482,16 @@ class ParallelPolicyTests(unittest.TestCase):
         for job, identifiers in expected.items():
             actual = strict_json(n[job]["outputs"]["receipt"])
             self.assertEqual(actual["logical_ids"],sorted(identifiers.split()))
-        self.assertEqual((len(r["selected"]), len(r["selected_shards"])), (35,4))
-        self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],44)
+        self.assertEqual((len(r["selected"]), len(r["selected_shards"])), (36,5))
+        self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],45)
         self.assertEqual([len(self.i.inventory(r,self.mapping,j)[2]) for j in
-                          ("plan","shard_contracts","shard_registry","shard_runtime","shard_terraform")], [3,4,1,4,32])
+                          ("plan","shard_contracts","shard_registry","shard_runtime","shard_runtime_apply",
+                           "shard_terraform")], [3,4,1,2,3,32])
 
     def test_T147_valid_partial(self):
         r,n = self.fixture(False)
         self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],8)
-        self.assertEqual(sum(v["result"]=="skipped" for v in n.values()),3)
+        self.assertEqual(sum(v["result"]=="skipped" for v in n.values()),4)
         n["shard_registry"]["outputs"]={"receipt":""}
         self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],8)
         import test_ci
@@ -1499,14 +1505,16 @@ class ParallelPolicyTests(unittest.TestCase):
         self.assertTrue({"dev","storage_after_first_init","vpc","network"} <= set(real["selected"]))
         self.assertEqual(self.i.sharded_report(self.mapping,real)["mode"],"FULL")
         items=(("infra/modules/vpc/"+"outputs.tf", {"dev","storage_after_first_init","vpc","network"}),
-               ("scripts/local-workflow/"+"k8s_runtime_apply.py", {"kubernetes_runtime","kubernetes_runtime_plan"}))
+               ("scripts/local-workflow/"+"k8s_runtime_apply.py",
+                {"kubernetes_runtime","kubernetes_runtime_plan","kubernetes_runtime_apply"}))
         for path,expected in items:
             with self.subTest(path=path):
                 report=analysis.select([("M",path)])
                 partial=self.i.sharded_report(self.mapping,report)
                 self.assertEqual(partial["mode"],"IMPACT")
                 if path.endswith("k8s_runtime_apply.py"):
-                    self.assertEqual(report["selected"], ["kubernetes_runtime", "kubernetes_runtime_plan"])
+                    self.assertEqual(report["selected"], ["kubernetes_runtime", "kubernetes_runtime_plan",
+                                                          "kubernetes_runtime_apply"])
                     self.assertEqual(partial["selected"], report["selected"])
                 _,live,owned=self.i.inventory(partial,self.mapping,"shard_terraform")
                 self.assertTrue(expected <= live and expected <= set(owned))
@@ -1752,7 +1760,7 @@ class ParallelPolicyTests(unittest.TestCase):
                         job=1+(names+["static-contracts"]).index(name))
         with patch.object(draft_ci_route,"latest_ci_run",side_effect=case):
             value = draft_ci_route.full_and_offline(None,{})
-        self.assertEqual(len(value["full_shards"]),5)
+        self.assertEqual(len(value["full_shards"]),6)
         self.assertEqual(value["offline_contracts"]["run"],20)
         api=CIFixAPI()
         pr,_=premerge.bind_pull(api,api.event,api.base)

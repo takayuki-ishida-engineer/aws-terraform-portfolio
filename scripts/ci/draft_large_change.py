@@ -137,11 +137,26 @@ def full_coverage(steps, expected_counts, actual, *, head, tree, baseline_steps,
     return "OBSERVED_FULL_COVERAGE"
 
 
-def w6_path_plan(paths, workflow_triggers, *, result_head, result_tree):
-    """Determine applicable W6 without using GitHub's changed-path sample."""
+W6_NEED = ("feature_complete", "material_impact", "scheduled_full_check")
+
+
+def w6_path_plan(paths, workflow_triggers, *, result_head, result_tree, historical=False, assessment=None):
+    """Record whether one merge needs a rehearsal. The Owner's dispatch is its only start.
+
+    ``historical`` replays the path rule that applied to receipts of automatic runs.
+    """
     require(OID.fullmatch(result_head) and OID.fullmatch(result_tree), "w6-subject")
     require(isinstance(paths, list) and paths and all(safe_path(p) for p in paths), "w6-inventory")
     require(len(paths) == len(set(paths)), "w6-duplicate-path")
+    if not historical:
+        require(set(workflow_triggers) == {"workflow_dispatch"}, "w6-manual-trigger")
+        require(type(assessment) is dict and set(assessment) == {*W6_NEED, "reason"}
+                and all(type(assessment[key]) is bool for key in W6_NEED)
+                and type(assessment["reason"]) is str and assessment["reason"].strip(), "w6-assessment")
+        required = any(assessment[key] for key in W6_NEED)
+        return {"head": result_head, "tree": result_tree, "matches": [], "required": required,
+                "manual": True, "assessment": dict(assessment),
+                "disposition": "AUTHORIZE_OWNER_DISPATCH" if required else "NOT_APPLICABLE"}
     push = workflow_triggers["push"]
     require(push.get("branches") == ["main"] and set(push) == {"branches", "paths"}
             and "workflow_dispatch" in workflow_triggers, "w6-trigger-contract")
@@ -157,11 +172,12 @@ def w6_path_plan(paths, workflow_triggers, *, result_head, result_tree):
 def w6_trigger_reservation(paths, workflow_triggers, *, result_head, result_tree, unchanged_workflow):
     """Prove matching within any ordering of the documented 300-path window.
 
+    Historical: it applied while a push to main could start the rehearsal.
     This bounds only path-filter eligibility for the planned main transition.
     Event delivery and successful Owner-gated execution need actual readback.
     """
     require(unchanged_workflow is True, "w6-trigger-workflow-not-pinned")
-    plan = w6_path_plan(paths, workflow_triggers, result_head=result_head, result_tree=result_tree)
+    plan = w6_path_plan(paths, workflow_triggers, result_head=result_head, result_tree=result_tree, historical=True)
     sample_size = min(GITHUB_PATH_WINDOW, len(paths))
     nonmatching = len(paths) - len(plan["matches"])
     minimum = max(0, sample_size - nonmatching)
@@ -187,8 +203,8 @@ def w6_checkpoint(plan, observed, *, latest_attempt=None, readback_tree=None, di
     require(type(run["id"]) is int and run["id"] > 0 and type(run["attempt"]) is int
             and run["attempt"] == latest_attempt == 1 and run["head_sha"] == tested.get("sha") == plan["head"]
             and readback_tree == plan["tree"], "w6-exact-attempt-tree")
-    require(run["event"] == "push" or (run["event"] == "workflow_dispatch" and dispatch_authorized),
-            "w6-unauthorized-dispatch")
+    require((run["event"] == "push" and not plan.get("manual"))
+            or (run["event"] == "workflow_dispatch" and dispatch_authorized), "w6-unauthorized-dispatch")
     require(observed["workflow"]["file"] == W6_FILE and run["head_branch"] == "main"
             and run["status"] == "completed" and run["conclusion"] == "success"
             and run["actor_is_repository_owner"] is True and run["triggering_actor_is_repository_owner"] is True,

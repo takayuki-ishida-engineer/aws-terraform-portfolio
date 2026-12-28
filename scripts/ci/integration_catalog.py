@@ -42,12 +42,14 @@ FULL_LANES = {
     "B": "network platform eks_platform private_ingress vpc api rest_core tfstate registry developer_access cloudwatch_logs".split(),
 }
 PLAN_CHECKS = ("format", "hygiene", "ci_policy")
-RUNTIME = tuple("kubernetes_runtime kubernetes_runtime_plan kubernetes_certificates image_mirror".split())
+RUNTIME = ("kubernetes_runtime", "kubernetes_runtime_plan")
+RUNTIME_APPLY = ("kubernetes_runtime_apply", "kubernetes_certificates", "image_mirror")
 REGISTRY = ("integration_contracts",)
 CONTRACTS = tuple("emulator_contracts_unit emulator_contracts_rehearsal emulator_contracts_ledger_tests emulator_contracts_ledger_check".split())
 JOB_NAMES = {
     "plan": "PR Safety plan", "shard_contracts": "PR Safety contracts",
     "shard_terraform": "PR Safety Terraform", "shard_runtime": "PR Safety Runtime",
+    "shard_runtime_apply": "PR Safety Runtime Apply",
     "shard_registry": "PR Safety Registry", "pr-safety": "PR Safety CI",
 }
 PHYSICAL = tuple(sorted(name for name in JOB_NAMES if name.startswith("shard_")))
@@ -64,9 +66,10 @@ def require_layout(mapping):
     for full in (False, True):
         wanted = {"shard_terraform": set(tf), "shard_contracts": set(CONTRACTS)}
         if full:
-            wanted.update(shard_registry=set(REGISTRY), shard_runtime=set(RUNTIME))
+            wanted.update(shard_registry=set(REGISTRY), shard_runtime=set(RUNTIME),
+                          shard_runtime_apply=set(RUNTIME_APPLY))
         else:
-            wanted["shard_terraform"].update(RUNTIME + REGISTRY)
+            wanted["shard_terraform"].update(RUNTIME + RUNTIME_APPLY + REGISTRY)
         actual = shard_catalog(mapping, full=full)
         require({name: set(group) for name, group in actual.items()} == wanted, "foreign_partition")
     return True

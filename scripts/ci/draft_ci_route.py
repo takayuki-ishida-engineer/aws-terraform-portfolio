@@ -295,7 +295,7 @@ def full_and_offline(api, pr):
     fields = ("run", "attempt", "suite", "app", "workflow", "head", "current_base", "tree", "pr", "merge")
     require(all(all(row[k] == safety[k] for k in fields) for row in shards), "full-shard-origin")
     require(safety["attempt"] == 1 and exact_safety_jobs(safety.get("job_names")), "full-shard-inventory")
-    require(len({row["job"] for row in [safety, *shards]}) == 6, "full-shard-duplicate")
+    require(len({row["job"] for row in [safety, *shards]}) == 1 + len(SHARDS), "full-shard-duplicate")
     require(offline["run"] != safety["run"] and offline["suite"] != safety["suite"]
             and offline["job"] not in {r["job"] for r in [safety, *shards]}
             and safety["workflow"] == SAFETY and offline["workflow"] == OFFLINE and offline["attempt"] == 1

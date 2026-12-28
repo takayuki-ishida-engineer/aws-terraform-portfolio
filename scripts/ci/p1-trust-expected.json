@@ -17,6 +17,7 @@
     "test_large_full_requires_exact_unchanged_base_record",
     "test_missing_forged_misbound_fragments_and_test_sources_refused",
     "test_offline_workspace_refuses_an_unpinned_lock_or_export_filtered_tree",
+    "test_owner_admission_exact_and_single_use",
     "test_p1_roster_does_not_drop_prior_or_duplicate_cases",
     "test_protected_anchor_binds_all_fu_bytes_expiry_and_tested_tree",
     "test_registered_runner_emits_exact_suite_and_rejects_skip",

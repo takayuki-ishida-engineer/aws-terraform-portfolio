@@ -127,6 +127,140 @@ def writer_fixture():
 
 
 class MainRegistry(unittest.TestCase):
+    def test_owner_admission_exact_and_single_use(self):
+        import os
+        import main_fu_registry as registry
+        import owner_admission as owner
+        from draft_large_change import local_tree
+        from impact import Tree as GitTree
+
+        first, second = sorted(registry.WRITER_PATHS)
+        blob = {name: digit * 40 for name, digit in (("a0", "1"), ("a1", "2"), ("b0", "3"), ("b1", "4"))}
+        edits = {first: {"old": blob["a0"], "new": blob["a1"]}, second: {"old": blob["b0"], "new": blob["b1"]}}
+        record = {"schema": "owner-admission-v1", "id": "OD-FIXTURE-1", "pull_request": 7, "head_ref": "topic/one",
+                  "issued_at": "2030-01-01T00:00:00Z", "expires_at": "2030-01-03T00:00:00Z",
+                  "writer_edits": edits, "large_full": True}
+        state = {"schema": "prod-writer-transition-v1", "active_epoch": 1, "pending": None, "consumed": [{"id": 0}]}
+        before = {owner.STATE: state, owner.KEY: record}
+        parent, inside, late = "c" * 40, owner.instant("2030-01-02T00:00:00Z"), owner.instant("2030-01-03T00:00:00Z")
+        after = {owner.STATE: dict(state, active_epoch=2, consumed=[
+            {"id": 0}, {"registration": record, "registration_commit": parent}])}
+
+        def edge(old=before, new=after, change=edits, when=inside, origin=parent):
+            return owner.writer_edge(old, new, origin, change, when, registry.WRITER_PATHS)
+
+        self.assertEqual(edge(), record)
+        self.assertIsNone(edge(new=before, change={}))
+        self.assertIsNone(edge(old={owner.STATE: state}, change={}, new=before))
+        partial = {first: edits[first]}
+        wrong = {**edits, second: {"old": blob["b0"], "new": "5" * 40}}
+        for name, arguments, reason in (
+                ("no admission", {"old": {owner.STATE: state}}, "writer_not_admitted"),
+                ("replay", {"old": after}, "writer_not_admitted"),
+                ("one file", {"change": partial}, "writer_not_admitted"),
+                ("other bytes", {"change": wrong}, "writer_not_admitted"),
+                ("expired", {"when": late}, "admission_expired"),
+                ("early", {"when": owner.instant("2029-12-31T23:59:59Z")}, "admission_expired"),
+                ("kept", {"new": {**after, owner.KEY: record}}, "admission_not_consumed"),
+                ("other parent", {"origin": "d" * 40}, "writer_consumption_record"),
+                ("no epoch", {"new": {owner.STATE: state}}, "writer_consumption_record"),
+                ("state alone", {"change": {}}, "writer_state_without_edit")):
+            with self.subTest(name), self.assertRaisesRegex(CatalogError, reason):
+                edge(**arguments)
+        for change, reason in (({"id": "x"}, "identity"), ({"pull_request": True}, "pull_request"),
+                               ({"pull_request": 0}, "pull_request"), ({"head_ref": ""}, "pull_request"),
+                               ({"expires_at": record["issued_at"]}, "lifetime"),
+                               ({"expires_at": "2030-01-16T00:00:01Z"}, "lifetime"), ({"issued_at": "2030-01-01"}, "time"),
+                               ({"issued_at": "2030-02-31T00:00:00Z"}, "time"), ({"large_full": 1}, "scope"),
+                               ({"writer_edits": {"other": edits[first]}}, "scope"),
+                               ({"writer_edits": {}, "large_full": False}, "scope"),
+                               ({"writer_edits": {first: {"old": blob["a0"], "new": blob["a0"]}}}, "writer_blob"),
+                               ({"extra": 1}, "fields")):
+            with self.subTest(change), self.assertRaisesRegex(CatalogError, "admission.*" + reason):
+                owner.admission({owner.KEY: {**record, **change}}, registry.WRITER_PATHS)
+        plain = {name: ("100644", "blob", pair["old"]) for name, pair in edits.items()}
+        for entry in (None, ("100755", "blob", blob["a1"]), ("120000", "blob", blob["a1"])):
+            with self.assertRaisesRegex(CatalogError, "writer_entry"):
+                owner.writer_changes(plain, {**plain, first: entry}, registry.WRITER_PATHS)
+
+        # The two rules together on actual merge commits: exact PR, exact blobs, every changed file.
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            event_path = Path(tmp) / "event.json"
+
+            def git(*args, data=None, stamp="2030-01-01T12:00:00Z"):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args], cwd=root,
+                    input=data, text=True, env=dict(os.environ, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)).strip()
+
+            def commit(files, *parents, stamp="2030-01-01T12:00:00Z"):
+                for name, text in files.items():
+                    (root / name).parent.mkdir(parents=True, exist_ok=True)
+                    (root / name).write_text(text)
+                git("add", "-A")
+                return git("commit-tree", git("write-tree"), *(x for p in parents for x in ("-p", p)), "-m", "x", stamp=stamp)
+
+            git("init", "-q")
+            contract = registry.RECOVERY_CONTRACT
+            origin = commit({first: "a0", second: "b0", contract: json.dumps({owner.STATE: state})})
+            pins = {first: {"old": git("hash-object", "--stdin", data="a0"), "new": git("hash-object", "--stdin", data="a1")},
+                    second: {"old": git("hash-object", "--stdin", data="b0"), "new": git("hash-object", "--stdin", data="b1")}}
+            grant = {**record, "writer_edits": pins}
+            admitted = commit({contract: json.dumps({owner.STATE: state, owner.KEY: grant})}, origin)
+            used = {owner.STATE: dict(state, active_epoch=2, consumed=[
+                {"id": 0}, {"registration": grant, "registration_commit": admitted}])}
+            topic = commit({first: "a1", second: "b1", contract: json.dumps(used), "new.txt": "x"}, admitted)
+            merge = commit({}, admitted, topic)
+
+            def event(**change):
+                side = {"repo": {"full_name": "takayuki-ishida-engineer/aws-terraform-portfolio"}}
+                pull = {"number": 7, "user": {"login": owner.OWNER}, "base": {**side, "ref": "main", "sha": admitted},
+                        "head": {**side, "ref": "topic/one", "sha": topic}}
+                value = {"action": "synchronize", "sender": {"login": owner.OWNER}, "pull_request": pull}
+                pull.update(change.pop("pull", {}))
+                event_path.write_text(json.dumps({**value, **change}))
+
+            def history(base, head):
+                trees = [local_tree(root, git("rev-parse", rev + "^{tree}")) for rev in (origin, base, head)]
+                registry.writer_history(root, origin, GitTree(base, cwd=root), GitTree(head, cwd=root), *trees)
+
+            changes = [("A", "new.txt"), *(("M", name) for name in (first, second, contract))]
+
+            def large(listed=changes, head=merge, when=inside):
+                return owner.large_full(GitTree(admitted, cwd=root), GitTree(head, cwd=root), event_head=topic,
+                                        tested_tree=git("rev-parse", head + "^{tree}"), changes=listed, now=when)
+
+            environment = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": str(event_path)}
+            clock = patch.object(registry, "datetime", SimpleNamespace(
+                now=lambda _zone: inside, fromisoformat=datetime.fromisoformat))
+            with (patch.object(registry, "WRITER_W0_END", origin), patch.object(registry, "legacy_writer_history"),
+                  patch.dict(os.environ, environment), clock):
+                event()
+                history(admitted, merge)
+                self.assertRegex(large(), r"^OD-FIXTURE-1 PR 7 files=4 exact_delta_sha256=[0-9a-f]{64}$")
+                with self.assertRaisesRegex(CatalogError, "inventory"):
+                    large(changes[:-1])
+                with self.assertRaisesRegex(CatalogError, "expired"):
+                    large(when=late)
+                for change, reason in (({"pull": {"number": 8}}, "other_pull_request"), ({"action": "labeled"}, "owner_event"),
+                                       ({"sender": {"login": "someone"}}, "owner_event")):
+                    event(**change)
+                    for call in (large, lambda: history(admitted, merge)):
+                        with self.subTest(change), self.assertRaisesRegex(CatalogError, reason):
+                            call()
+                event()
+                # A squash inside the window is accepted as history; a late one or an unregistered edit is not.
+                squash = commit({}, admitted, stamp="2030-01-02T00:00:00Z")
+                history(squash, squash)
+                for stamp, base in (("2030-01-04T00:00:00Z", admitted), ("2030-01-02T00:00:00Z", origin)):
+                    refused = commit({}, base, stamp=stamp)
+                    with self.assertRaises(CatalogError):
+                        history(refused, refused)
+                with self.assertRaisesRegex(CatalogError, "not_admitted"):
+                    owner.large_full(GitTree(squash, cwd=root), GitTree(squash, cwd=root), event_head=topic,
+                                     tested_tree="", changes=changes, now=inside)
+
     def test_writer_registration_boundary_and_authority(self):
         from main_fu_registry import WRITER_STATE, writer_registration
         a, b, c, control, delta, now = writer_fixture()

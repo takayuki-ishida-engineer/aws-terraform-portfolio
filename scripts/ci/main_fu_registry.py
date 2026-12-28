@@ -2,6 +2,7 @@
 import argparse
 import ast
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import datetime
 from hashlib import file_digest, sha1, sha256
@@ -11,11 +12,13 @@ import json
 import os
 from pathlib import Path
 import re
+from shutil import copyfileobj
 import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
 from integration_catalog import CatalogError, fields, safe_path, strict_json, unique_strings, validate_fragments
 
@@ -582,7 +585,7 @@ WRITER_LIMIT = (" | Owner W0-G3-20. Only the independently reviewed pinned trans
                 "Only C permits the existing isolated automatic rehearsal with all controls. No live activation.")
 
 
-def writer_history(repo, accepted, base, head, original, current, proposed):
+def legacy_writer_history(repo, accepted, base, head, original, current, proposed):
     """Replay protected edges at squash time, then validate a proposal without granting it authority."""
     from datetime import timezone
     from draft_large_change import git
@@ -682,6 +685,48 @@ def writer_history(repo, accepted, base, head, original, current, proposed):
         need(all(current.get(name) == ("100644", "blob", pair[0]) for name, pair in SAFETY_PAIRS.items()),
              "writer_safety_preimage")
     check_files(proposed, int(stage == "C"))
+
+
+# Protected main up to this commit is replayed by the W0 rule above. Later edits of the
+# Writer files need an Owner admission on protected main (owner_admission.py).
+WRITER_W0_END = "761eeaaa94d0c35d9e06d40b3822e0f339b7d364"
+
+
+def writer_history(repo, accepted, base, head, original, current, proposed):
+    """Replay every protected step of the Writer files, then judge the proposal on top of them."""
+    from datetime import timezone
+    from draft_large_change import git, local_tree
+    from impact import Tree
+    import owner_admission as owner
+
+    def show(ref, fmt):
+        return git(repo, "show", "-s", "--format=" + fmt, ref).decode().strip()
+
+    def contract(ref):
+        return strict_json(git(repo, "show", ref + ":" + RECOVERY_CONTRACT).decode())
+
+    chain = git(repo, "rev-list", "--first-parent", base.rev).decode().split()
+    if WRITER_W0_END not in chain:
+        return legacy_writer_history(repo, accepted, base, head, original, current, proposed)
+    origin = Tree(WRITER_W0_END, cwd=repo)
+    snapshot = local_tree(repo, show(WRITER_W0_END, "%T"))
+    legacy_writer_history(repo, accepted, origin, origin, original, snapshot, snapshot)
+    parent, document, tree = WRITER_W0_END, contract(WRITER_W0_END), snapshot
+    for child in reversed(chain[:chain.index(WRITER_W0_END)]):
+        need(show(child, "%P").split()[0] == parent, "writer_first_parent")
+        merged, files = contract(child), local_tree(repo, show(child, "%T"))
+        owner.writer_edge(document, merged, parent, owner.writer_changes(tree, files, WRITER_PATHS),
+                          datetime.fromisoformat(show(child, "%cI")), WRITER_PATHS)
+        parent, document, tree = child, merged, files
+    need(all(tree.get(name) == current.get(name) for name in WRITER_PATHS), "writer_base_history")
+    record = owner.writer_edge(document, strict_json(head.read(RECOVERY_CONTRACT)), parent,
+                               owner.writer_changes(current, proposed, WRITER_PATHS),
+                               datetime.now(timezone.utc), WRITER_PATHS)
+    if record is not None:
+        parents = show(head.rev, "%P").split()
+        need(len(parents) == 2, "writer_main_pr")
+        owner.bind(record, base.rev, parents[1])
+        candidate_entries(base, head, parents[1], show(head.rev, "%T"))
 
 
 def permanent_registry(base, head):
@@ -840,6 +885,27 @@ def prepare_ci_provider_mirror(url):
         staged.replace(archive)
 
 
+def unpacked_toolchain(mirror):
+    """Unpack the pinned provider once, so that parallel fixtures do not each unpack it again.
+
+    offline_mock still checks the archive, every unpacked byte and the Terraform binary per fixture.
+    """
+    values = [os.environ.get(name) for name in ("MAIN_FU_TERRAFORM_BINARY", "MAIN_FU_PROVIDER_MIRROR")]
+    need(all(values), "main_fu_offline_toolchain_required")
+    archive = Path(values[1]).resolve(strict=True) / AWS_PACKAGE
+    verify_provider_archive(archive)
+    package = mirror / AWS_UNPACKED
+    package.mkdir(parents=True)
+    with ZipFile(archive) as source:
+        need(sorted(source.namelist()) == sorted(AWS_MEMBERS), "main_fu_unpacked_inventory")
+        for name in AWS_MEMBERS:
+            with source.open(name) as packed, (package / name).open("xb") as target:
+                copyfileobj(packed, target, 1024 * 1024)
+            (package / name).chmod(0o755)
+    verify_unpacked_provider(mirror)
+    return (values[0], str(mirror)), archive
+
+
 def offline_mock(path, ids, *, toolchain=None, unpacked_archive=None, verbose=False):
     fixture = path.read_text(encoding="utf-8")
     need(len(re.findall(r'^mock_provider "aws"\s*\{', fixture, re.M)) == 1
@@ -894,7 +960,7 @@ def execute_registry(root, rows):
             file = root / path
             need(file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
                  and digest(file.read_text(encoding="utf-8")) == expected, "main_fu_checkout_test_bytes")
-    passed = set()
+    passed, natives = set(), []
     with ExitStack() as context:
         mock_workspace = None
         for number, (name, ids) in enumerate(sorted(expectations.items())):
@@ -919,6 +985,7 @@ def execute_registry(root, rows):
                          and not report.expectedFailures and not report.unexpectedSuccesses, "main_fu_python_outcome")
                 finally:
                     sys.path[:] = original_path
+                passed.update(name + "::" + case for case in ids)
             else:
                 need(name.endswith(".tftest.hcl"), "main_fu_test_kind")
                 if mock_workspace is None:
@@ -927,6 +994,8 @@ def execute_registry(root, rows):
                     archive_url = os.environ.get("MAIN_FU_PROVIDER_ARCHIVE_URL")
                     if archive_url:
                         prepare_ci_provider_mirror(archive_url)
+                    toolchain, archive = unpacked_toolchain(
+                        Path(context.enter_context(TemporaryDirectory(prefix="main-fu-provider-unpacked-"))).resolve())
                 path = mock_workspace / name
                 fixture = path.read_text(encoding="utf-8")
                 need(digest(fixture) == digest((root / name).read_text(encoding="utf-8")), "main_fu_mock_git_identity")
@@ -936,8 +1005,15 @@ def execute_registry(root, rows):
                 else:
                     # Child modules do not own deployable provider locks.
                     lock.write_bytes(lock_bytes)
-                offline_mock(path, ids)
-            passed.update(name + "::" + case for case in ids)
+                natives.append((name, path, ids))
+        if natives:
+            # Each fixture has its own process, data directory and settings, and only reads the shared copy.
+            with ThreadPoolExecutor(max_workers=min(4, len(os.sched_getaffinity(0)))) as pool:
+                runs = {name: pool.submit(offline_mock, path, ids, toolchain=toolchain, unpacked_archive=archive)
+                        for name, path, ids in natives}
+            for name, _path, ids in natives:
+                runs[name].result()
+                passed.update(name + "::" + case for case in ids)
     result = {"fu_" + fu.lower() + "_draft": {"checks": 1 + len(set(row["test_ids"]) & passed)}
               for fu, row in rows.items()}
     need(all(result["fu_" + fu.lower() + "_draft"]["checks"] == len(row["test_ids"])
