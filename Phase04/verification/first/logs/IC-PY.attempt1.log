@@ -1,0 +1,163 @@
+##### IC-PY 2026-12-28T10:37:36+00:00
+05:37:37 units=1 already_passed=0 jobs=2
+05:37:38 PASS scripts/ci/test_prod_source_tests.py
+05:37:38 units=73 already_passed=0 jobs=2
+05:37:39 PASS cicd/appdynamics/test_configure_controller.py
+05:37:39 PASS cicd/contracts/test_account_owners.py
+05:37:40 PASS cicd/contracts/test_app_connections.py
+05:37:41 PASS cicd/contracts/test_approved_delivery_scope.py
+05:37:41 PASS cicd/contracts/test_address_budget.py
+05:37:42 PASS cicd/contracts/test_change_class.py
+05:37:42 PASS cicd/contracts/test_artifacts.py
+05:37:43 PASS cicd/contracts/test_data_contracts.py
+05:37:43 PASS cicd/contracts/test_cluster_profile.py
+05:37:44 PASS cicd/contracts/test_encryption.py
+05:37:44 PASS cicd/contracts/test_event_routes.py
+05:37:45 PASS cicd/contracts/test_history_scan.py
+05:37:46 PASS cicd/contracts/test_excluded_services.py
+05:37:46 PASS cicd/contracts/test_iam_boundary.py
+05:37:47 PASS cicd/contracts/test_image_generations.py
+05:37:47 PASS cicd/contracts/test_managed_agents.py
+05:37:47 PASS cicd/contracts/test_network_flows.py
+05:37:48 PASS cicd/contracts/test_operator_boundaries.py
+05:37:48 PASS cicd/contracts/test_packer_offline.py
+05:37:48 PASS cicd/contracts/test_production_origin.py
+05:37:49 PASS cicd/contracts/test_profile_rules.py
+05:37:49 PASS cicd/contracts/test_release_exceptions.py
+05:37:50 PASS cicd/contracts/test_role_boundaries.py
+05:37:50 PASS cicd/contracts/test_root_plan.py
+05:37:51 PASS cicd/contracts/test_security_events.py
+05:37:52 PASS cicd/contracts/test_reuse.py
+05:37:52 PASS cicd/contracts/test_signatures.py
+05:37:53 PASS cicd/contracts/test_supply_inventory.py
+05:37:53 PASS cicd/contracts/test_source_prevention.py
+05:37:53 PASS cicd/promotion/test_approved_delivery.py
+05:37:54 PASS cicd/promotion/test_promote.py
+05:37:55 PASS cicd/promotion/test_release_lock.py
+05:37:55 PASS cicd/security-lake/test_configure_datadog_subscriber.py
+05:37:56 PASS cicd/promotion/test_selection_contract.py
+05:37:56 PASS cicd/sonarqube/test_configure_project.py
+05:37:57 PASS cicd/sumologic/test_configure_source.py
+05:37:57 PASS data/dags/test_data_operations.py
+05:37:57 PASS data/dags/test_data_jobs.py
+05:37:58 PASS data/dags/test_warehouse_dbt_prod.py
+05:37:59 PASS data/dbt/test_check_models.py
+05:37:59 PASS data/postgres-bootstrap/test_render_bootstrap.py
+05:38:00 PASS data/dags/test_mwaa_delivery_v2.py
+05:38:00 PASS data/search-roles/test_render_roles.py
+05:38:01 PASS data/vector-search/test_vector_client.py
+05:38:01 PASS kubernetes/platform-bootstrap/admission/test_render_admission.py
+05:38:02 PASS kubernetes/tests/check_environment_lock.py
+05:38:02 PASS kubernetes/tests/test_addon_images.py
+05:38:02 PASS kubernetes/tests/test_credential_delivery.py
+05:38:03 PASS kubernetes/tools/test_addon_contract.py
+05:38:04 FAIL(1) ops/canaries/test_canary.py
+05:38:04 PASS kubernetes/tools/test_signal_owners.py
+05:38:05 PASS ops/lambdas/certificate_admission/test_authorize.py
+05:38:05 PASS ops/lambdas/approved_operations/test_approved_operations.py
+05:38:06 PASS ops/lambdas/certificate_rotation/test_certificate_rotation.py
+05:38:07 PASS ops/lambdas/certificate_control/test_control.py
+05:38:07 PASS ops/lambdas/instance_schedule/test_instance_schedule.py
+05:38:07 PASS ops/lambdas/event_forwarder/test_forwarder.py
+05:38:08 PASS ops/lambdas/operations_reports/test_operations_reports.py
+05:38:08 PASS ops/lambdas/test_w6_approval_intent.py
+05:38:09 PASS ops/lambdas/test_w6_atomic_readback.py
+05:38:10 PASS ops/log_archive/test_read_archive.py
+05:38:11 PASS ops/lambdas/threat_response/test_threat_response.py
+05:38:11 PASS scripts/ci/test_a_close_expected_counts.py
+05:38:11 PASS scripts/ci/test_b_close_b05.py
+05:38:12 PASS scripts/ci/test_b_close_partials.py
+05:38:12 PASS scripts/ci/test_ci_record.py
+05:38:13 PASS scripts/ci/test_dependency_proposal.py
+05:38:14 PASS scripts/ci/test_dependency_route.py
+05:38:15 PASS scripts/ci/test_dev_inventory.py
+05:38:16 PASS scripts/ci/test_draft_queue_readback.py
+05:38:17 PASS scripts/ci/test_registered_draft_inputs.py
+05:38:20 PASS scripts/ci/test_repository_rules.py
+05:38:40 PASS scripts/ci/test_dependency_updates.py
+
+===== P04_FAILED_UNIT ops/canaries/test_canary.py
+name(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://localhost/')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid:8443/')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.014s
+
+FAILED (errors=11)
+Integration contracts failed closed: fu_test_outcome
+
+Traceback (most recent call last):
+  File "/tmp/p04pkg/P04/adapters/ic.py", line 319, in <module>
+    {"gate": gate, "fu": fu, "_fu": fu_child, "fu-tf": fu_tf, "py": py, "_py": py_child, "tf": tf,
+  File "/tmp/p04pkg/P04/adapters/ic.py", line 235, in py_child
+    prod.run_python(ROOT, path, rows_of("register")[path], observe=recorder())
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/scripts/ci/prod_source_tests.py", line 417, in run_python
+    raise CatalogError("prod_python_outcome:" + path)
+integration_catalog.CatalogError: prod_python_outcome:ops/canaries/test_canary.py
+
+1 unit(s) failed

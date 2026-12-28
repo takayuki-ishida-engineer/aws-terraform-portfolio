@@ -1,0 +1,12 @@
+##### ADD-PY-S6B 2026-12-28T10:43:12+00:00
+Failed to import test module: test_origin_client_pki
+Traceback (most recent call last):
+  File "<PYTHON_RUNTIME>/lib/python3.12/unittest/loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-add-py/ws/docs/step3/pr-s/S6/test_origin_client_pki.py", line 9, in <module>
+    from origin_client_pki import validate_client
+  File "/tmp/p04/runs/first/w/U-add-py/ws/docs/step3/pr-s/S6/origin_client_pki.py", line 8, in <module>
+    from integration_catalog import strict_json
+ModuleNotFoundError: No module named 'integration_catalog'
+

@@ -1,0 +1,67 @@
+rule_files: ["rules-under-test.yaml"]
+evaluation_interval: 1m
+tests:
+  # 対象系列なし
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="project-observability", deployment="other"}'
+        values: "1x25"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: EventCollectorMissing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: EventCollectorMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: RB-02}
+      - eval_time: 16m
+        alertname: EventCollectorMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: RB-02}
+  # 利用可能数ゼロ
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="project-observability", deployment="project-k8s-events"}'
+        values: "0x25"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: EventCollectorMissing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: EventCollectorMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: RB-02}
+      - eval_time: 16m
+        alertname: EventCollectorMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: RB-02}
+  # 発報後復旧
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="project-observability", deployment="project-k8s-events"}'
+        values: "0x16 1x8"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: EventCollectorMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, runbook: RB-02}
+      - eval_time: 17m
+        alertname: EventCollectorMissing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EventCollectorMissing
+        exp_alerts: []
+  # 停止と正常が同居
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="project-observability", deployment="project-k8s-events"}'
+        values: "0x25"
+      - series: 'kube_deployment_status_replicas_available{namespace="project-observability", deployment="second-k8s-events"}'
+        values: "1x25"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: EventCollectorMissing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EventCollectorMissing
+        exp_alerts: []

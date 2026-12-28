@@ -1,0 +1,39 @@
+{
+ "blocked": {
+  "ADD-JAVA-1": "supply:maven: RuntimeError: JDK 21 or later is missing (setup.sh installs it)",
+  "ADD-JAVA-2": "supply:maven: RuntimeError: JDK 21 or later is missing (setup.sh installs it)"
+ },
+ "facts": {
+  "at": "2026-12-28T10:08:09+00:00",
+  "base": "56c279229f909396e5d6ec8851717ed6e4bd586f",
+  "bash": "/usr/bin/bash",
+  "commit": "56c279229f909396e5d6ec8851717ed6e4bd586f",
+  "cpus": 4,
+  "df": "/usr/bin/df",
+  "disk_free_gb": 30.6,
+  "du": "/usr/bin/du",
+  "find": "/usr/bin/find",
+  "git": "/usr/local/bin/git",
+  "gpg": {
+   "/usr/bin/gpg": "7c9d2f9416aabcd10199e2984439f49612644a948279ac56bdf70d69c8958ddf",
+   "/usr/bin/gpgv": null
+  },
+  "gpg_equals_ci_pin": false,
+  "grep": "/usr/bin/grep",
+  "memory_gb": 16.0,
+  "node": null,
+  "openssl": "/usr/bin/openssl",
+  "python": "<PYTHON_RUNTIME>/bin/python3.12",
+  "reference_age_hours": 1.0,
+  "root": false,
+  "system": "Linux 6.18.64",
+  "tar": "/usr/bin/tar",
+  "tree": "accc21abf0d46094cd337281ff78c3044b0aa62f",
+  "work": "/tmp/p04"
+ },
+ "fatal": [],
+ "notes": [
+  "node is not in /usr/local/bin:/usr/bin:/bin",
+  "gpg/gpgv are not the bytes that CI pins: CI-terraform and CI-closure may end as 実行不能"
+ ]
+}

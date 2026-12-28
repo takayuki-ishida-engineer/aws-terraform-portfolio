@@ -1,0 +1,253 @@
+gistered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='http://api.example.invalid/') ... ERROR
+  test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid/REDACTED-USERINFO') ... ERROR
+  test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid/?key=1') ... ERROR
+  test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://192.0.2.1/') ... ERROR
+  test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://localhost/') ... ERROR
+  test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid:8443/') ... ERROR
+  test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='') ... ERROR
+
+======================================================================
+ERROR: test_failure_text_holds_no_answer_and_no_address (registered_fu_canaries.CanaryTests.test_failure_text_holds_no_answer_and_no_address) (changes={'status': 503})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 55, in test_failure_text_holds_no_answer_and_no_address
+    result = run(**changes)
+             ^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_failure_text_holds_no_answer_and_no_address (registered_fu_canaries.CanaryTests.test_failure_text_holds_no_answer_and_no_address) (changes={'chunks': 65})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 55, in test_failure_text_holds_no_answer_and_no_address
+    result = run(**changes)
+             ^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_healthy_endpoint_without_headers_or_body_in_the_report (registered_fu_canaries.CanaryTests.test_healthy_endpoint_without_headers_or_body_in_the_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 43, in test_healthy_endpoint_without_headers_or_body_in_the_report
+    result = run()
+             ^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_older_runtime_name_still_works (registered_fu_canaries.CanaryTests.test_older_runtime_name_still_works)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 50, in test_older_runtime_name_still_works
+    self.assertEqual(run(old=True)["seen"]["library"], "Synthetics")
+                     ^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='http://api.example.invalid/')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid/REDACTED-USERINFO')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid/?key=1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://192.0.2.1/')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://localhost/')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='https://api.example.invalid:8443/')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_unsafe_addresses_are_refused_before_any_request (registered_fu_canaries.CanaryTests.test_unsafe_addresses_are_refused_before_any_request) (endpoint='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 62, in test_unsafe_addresses_are_refused_before_any_request
+    result = run(endpoint=endpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/ops/canaries/test_canary.py", line 37, in run
+    done = subprocess.run([shutil.which("node"), "-e", DRIVER, json.dumps(values), str(HERE / "canary.js")], capture_output=True, text=True, timeout=30, check=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "<PYTHON_RUNTIME>/lib/python3.12/subprocess.py", line 1826, in _execute_child
+    and os.path.dirname(executable)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 181, in dirname
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.014s
+
+FAILED (errors=11)
+Integration contracts failed closed: fu_test_outcome
+
+Traceback (most recent call last):
+  File "/tmp/p04pkg/P04/adapters/ic.py", line 319, in <module>
+    {"gate": gate, "fu": fu, "_fu": fu_child, "fu-tf": fu_tf, "py": py, "_py": py_child, "tf": tf,
+  File "/tmp/p04pkg/P04/adapters/ic.py", line 235, in py_child
+    prod.run_python(ROOT, path, rows_of("register")[path], observe=recorder())
+  File "/tmp/p04/runs/first/w/U-ic-py/ws/scripts/ci/prod_source_tests.py", line 417, in run_python
+    raise CatalogError("prod_python_outcome:" + path)
+integration_catalog.CatalogError: prod_python_outcome:ops/canaries/test_canary.py

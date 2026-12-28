@@ -1,0 +1,109 @@
+##### ci_policy 2026-12-28T10:38:40+00:00
+................E.....E..E........Runtime failure diagnostic: {"exception": "AssertionError", "frames": [["scripts/ci/runtime_test_runner.py", 412, "child_entry"], ["scripts/ci/test_ci.py", 100, "crash"]], "kind": "worker_exception", "task": "crash"}
+Runtime failed task: crash
+....Runtime failed task: escaped
+...Runtime failed task: empty
+.Runtime failed task: bad
+....Runtime failed task: leaked
+.....Runtime failure diagnostic: {"exception": "ImportError", "frames": [["scripts/ci/runtime_test_runner.py", 412, "child_entry"], ["scripts/ci/test_ci.py", 485, "<lambda>"], ["scripts/ci/test_ci.py", 482, "crash"]], "kind": "worker_exception", "task": "assembly"}
+Runtime failed task: assembly
+Runtime failure diagnostic: {"exception": "SyntaxError", "frames": [["scripts/ci/runtime_test_runner.py", 412, "child_entry"], ["scripts/ci/test_ci.py", 485, "<lambda>"], ["scripts/ci/test_ci.py", 482, "crash"]], "kind": "worker_exception", "task": "assembly"}
+Runtime failed task: assembly
+.Runtime failure diagnostic: {"exception": "AssertionError", "frames": [["<external>", 58, "<external>"], ["<external>", 634, "<external>"], ["<external>", 589, "<external>"], ["scripts/ci/test_ci.py", 469, "body"], ["scripts/ci/runtime_test_runner.py", 840, "witness"], ["scripts/ci/test_ci.py", 466, "scenario_x"]], "kind": "test_failure", "task": "test_ci.BaselineFailure.test_body"}
+..........Runtime mutation failed: x (crashed)
+..Runtime failure diagnostic: {"exception": "AssertionError", "frames": [["<external>", 58, "<external>"], ["<external>", 539, "<external>"], ["scripts/ci/test_ci.py", 451, "body"]], "kind": "subtest_failure", "task": "test_ci.SubtestFailure.test_body"}
+.Runtime mutation failed: x (undetected)
+..........
+======================================================================
+ERROR: test_map_is_consistent_and_covers_every_tracked_file (test_ci.ImpactTests.test_map_is_consistent_and_covers_every_tracked_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 576, in check_map
+    self.fragments = integration_catalog.base_fragments(None, self.head, self.mapping, counts)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/integration_catalog.py", line 683, in base_fragments
+    require(not documents, "unregistered_fragment_before_trusted_catalog")
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/integration_catalog.py", line 16, in require
+    raise CatalogError(message)
+integration_catalog.CatalogError: unregistered_fragment_before_trusted_catalog
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/test_ci.py", line 2140, in test_map_is_consistent_and_covers_every_tracked_file
+    self.assertEqual(impact.repository_analysis().coverage(), len(tree().files))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 1196, in repository_analysis
+    return Analysis(Tree())
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 514, in __init__
+    self.check_map()
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 578, in check_map
+    raise ImpactError("expected_counts_invalid:" + str(error)) from error
+impact.ImpactError: expected_counts_invalid:unregistered_fragment_before_trusted_catalog
+
+======================================================================
+ERROR: test_unmapped_and_oversized_changes_fail_closed (test_ci.ImpactTests.test_unmapped_and_oversized_changes_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 576, in check_map
+    self.fragments = integration_catalog.base_fragments(None, self.head, self.mapping, counts)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/integration_catalog.py", line 683, in base_fragments
+    require(not documents, "unregistered_fragment_before_trusted_catalog")
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/integration_catalog.py", line 16, in require
+    raise CatalogError(message)
+integration_catalog.CatalogError: unregistered_fragment_before_trusted_catalog
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/test_ci.py", line 2390, in test_unmapped_and_oversized_changes_fail_closed
+    probe_coverage(impact)
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/test_ci.py", line 1585, in probe_coverage
+    rows = impact.repository_analysis().fragments["registrations"] if all_paths() & tree().fileset else None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 1196, in repository_analysis
+    return Analysis(Tree())
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 514, in __init__
+    self.check_map()
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 578, in check_map
+    raise ImpactError("expected_counts_invalid:" + str(error)) from error
+impact.ImpactError: expected_counts_invalid:unregistered_fragment_before_trusted_catalog
+
+======================================================================
+ERROR: test_each_guard_mutation_is_detected (test_ci.MutationTests.test_each_guard_mutation_is_detected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 576, in check_map
+    self.fragments = integration_catalog.base_fragments(None, self.head, self.mapping, counts)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/integration_catalog.py", line 683, in base_fragments
+    require(not documents, "unregistered_fragment_before_trusted_catalog")
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/integration_catalog.py", line 16, in require
+    raise CatalogError(message)
+integration_catalog.CatalogError: unregistered_fragment_before_trusted_catalog
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/test_ci.py", line 2657, in test_each_guard_mutation_is_detected
+    probe(module)
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/test_ci.py", line 1585, in probe_coverage
+    rows = impact.repository_analysis().fragments["registrations"] if all_paths() & tree().fileset else None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 1196, in repository_analysis
+    return Analysis(Tree())
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 514, in __init__
+    self.check_map()
+  File "/tmp/p04/runs/first/w/U-ci_policy/ws/scripts/ci/impact.py", line 578, in check_map
+    raise ImpactError("expected_counts_invalid:" + str(error)) from error
+impact.ImpactError: expected_counts_invalid:unregistered_fragment_before_trusted_catalog
+
+----------------------------------------------------------------------
+Ran 75 tests in 93.401s
+
+FAILED (errors=3)
+CI policy tooling tests failed, skipped or changed the reviewed counts.

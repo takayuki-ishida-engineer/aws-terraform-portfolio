@@ -1,0 +1,1456 @@
+{
+ "bodies": {
+  "provider_cache": "e2a4b9dfeef16a73c8b7bcbafe1247e278c157c91e63b31df932fe40b0d13904"
+ },
+ "outside": [
+  {
+   "id": "G-checkout",
+   "reason": "GitHub上のcheckout。ローカルは同じcommitの履歴付き複製で代替",
+   "title": "CI工程 checkout"
+  },
+  {
+   "id": "G-trigger",
+   "reason": "GitHubイベント・PR・HEADの照合",
+   "title": "CI工程 trigger"
+  },
+  {
+   "id": "G-disk_cleanup",
+   "reason": "GitHub runner専用の削除処理",
+   "title": "CI工程 disk_cleanup"
+  },
+  {
+   "id": "G-integration_contracts",
+   "reason": "IC-*がID単位で全範囲を実行",
+   "title": "CI工程 integration_contracts"
+  },
+  {
+   "id": "G-summary",
+   "reason": "GitHubの結果表",
+   "title": "CI工程 summary"
+  },
+  {
+   "id": "G-PR",
+   "reason": "GitHubのPRイベントが必要。最新PR HEADの必須CIで確認する",
+   "title": "PRイベントに結び付く経路（差分登録・Impact・P1の保護名簿）"
+  },
+  {
+   "id": "G-VENDOR",
+   "reason": "約14種のProviderに承認済みlockがない。供給網の承認後に対象とする（ADD-STATIC23は静的検査のみ）",
+   "title": "Vendor Provider用fixture 23件の実行"
+  },
+  {
+   "id": "G-MWAA",
+   "reason": "修正済みruntimeと依存制約の確認待ち（PR #145の保留条件）",
+   "title": "MWAAの実行環境での配布"
+  },
+  {
+   "id": "G-CATALOG",
+   "reason": "登録カタログが未完成。完成と採用の決定後に正例を作る",
+   "title": "引渡しの実入力による成功経路"
+  },
+  {
+   "id": "G-DBT",
+   "reason": "承認済みwheelがない",
+   "title": "dbt imageの入力照合"
+  },
+  {
+   "id": "G-IMAGE",
+   "reason": "runtime image digestとRDS CAの固定値がREQUIREDの置き場所のまま。Dockerが必要",
+   "title": "sample-api等のimage build"
+  },
+  {
+   "id": "G-EMULATOR",
+   "reason": "Ownerの起動だけが認められる。今回は不要（対象機能の契約はOC-1〜4で確認）",
+   "title": "AWS Emulatorリハーサル"
+  },
+  {
+   "id": "G-AWS",
+   "reason": "禁止事項。オフライン結果から推定しない",
+   "title": "実AWSでのplan・apply・権限・通信"
+  }
+ ],
+ "schema": "p04-plan-v1",
+ "target": {
+  "bundle": "main-56c27922.bundle",
+  "bundle_sha256": "d9ad20d85e38507c7df617dd6cb1f15e274add197cf6633fe066556cdbc4f3e8",
+  "commit": "56c279229f909396e5d6ec8851717ed6e4bd586f",
+  "tree": "accc21abf0d46094cd337281ff78c3044b0aa62f"
+ },
+ "units": [
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-root",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: provider_cache",
+     "body_sha256": "e2a4b9dfeef16a73c8b7bcbafe1247e278c157c91e63b31df932fe40b0d13904",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-provider_cache",
+     "needs": [],
+     "step": "provider_cache",
+     "timeout": 1200,
+     "title": "Provider領域と計測器の準備",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: storage_after_cleanup",
+     "body_sha256": "c27e97ba344e4a772219938ac2bee3682f84ac1de479e19dea65f3843a92ad17",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-storage_after_cleanup",
+     "needs": [
+      "CI-provider_cache"
+     ],
+     "step": "storage_after_cleanup",
+     "timeout": 1200,
+     "title": "保存領域の計測（初期）",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: dev",
+     "body_sha256": "b86446fa85678c870f6b72b5ac57c0ee3ab115229f0191434ebbeb39aea5ffa5",
+     "count": "",
+     "cwd": "infra/services/dev/ca-central-1/serverless-api",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-dev",
+     "needs": [],
+     "step": "dev",
+     "timeout": 1200,
+     "title": "DEV serverless-api Rootのinit・validate・lock",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: storage_after_first_init",
+     "body_sha256": "0c87775f53278e36d508dbef35b7969e6448ba38c615cb97ce3cbfa4e1409c14",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-storage_after_first_init",
+     "needs": [
+      "CI-provider_cache",
+      "CI-dev"
+     ],
+     "step": "storage_after_first_init",
+     "timeout": 1200,
+     "title": "最初のinit後のProvider共有計測",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: root_integration",
+     "body_sha256": "d5d9013294a1661e611b3b9214ed7b77138a4ad04ecf14c261ee536aa56ce96d",
+     "count": "",
+     "cwd": "infra/services/dev/ca-central-1/serverless-api",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-root_integration",
+     "needs": [
+      "CI-dev"
+     ],
+     "step": "root_integration",
+     "timeout": 1200,
+     "title": "DEV serverless-api Rootの結合plan・必須入力・mutation",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: storage_final",
+     "body_sha256": "7c96e7b8e9c9686527fc01e4c8973dd7af42654978bd50f22c1d794f3ab51ba3",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-storage_final",
+     "needs": [
+      "CI-provider_cache"
+     ],
+     "step": "storage_final",
+     "timeout": 1200,
+     "title": "保存領域の最終計測",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 80
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-format",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: format",
+     "body_sha256": "dcb7889d80c9f760bc289b3d4591a36ec0f1606ba2fe97a808a774ef2e603c3e",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-format",
+     "needs": [],
+     "step": "format",
+     "timeout": 1200,
+     "title": "Terraform書式",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 10
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-hygiene",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: hygiene",
+     "body_sha256": "6d3bdfd8f7bcdf7d74ec67c72d0cd49a7727483d78e7f88321cf982036c71104",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-hygiene",
+     "needs": [],
+     "step": "hygiene",
+     "timeout": 1200,
+     "title": "ローカル専用ファイルの非追跡確認",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 5
+  },
+  {
+   "cache": false,
+   "cpus": 2,
+   "id": "U-ci_policy",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: ci_policy",
+     "body_sha256": "d41073f3e5581a49996ae738ce26539889504261140c89da387b3be34a03f463",
+     "count": "mutations=100、tests=75",
+     "cwd": null,
+     "env": {
+      "KUBECONFIG": "/dev/null"
+     },
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-ci_policy",
+     "needs": [],
+     "step": "ci_policy",
+     "timeout": 1800,
+     "title": "CI方針・Workflow安全性・秘密情報・実操作ガード・P1 Trust",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 1.0,
+   "seconds": 141
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-network",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: network",
+     "body_sha256": "f75ad8bc06648220c18de3f7bdbbce7b20938d8af18fe8b4e46bca87359c4abe",
+     "count": "capture_failure_injections=22、native_tests=15、negative_cases=9、policy_structure_mutations=33、positive_plans=6、semantic_mutations=84、source_dependency_mutations=14",
+     "cwd": "infra/services/dev/ca-central-1/network",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-network",
+     "needs": [],
+     "step": "network",
+     "timeout": 1200,
+     "title": "DEV network Root",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-platform",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: platform",
+     "body_sha256": "69b22874ec494225b29f1ef7f042a0441501e060c7ea28d1aa8a4ca1bb8cb23d",
+     "count": "capture_failure_injections=21、native_tests=40、negative_cases=33、positive_plans=7、semantic_mutations=79、source_dependency_mutations=10",
+     "cwd": "infra/services/dev/ca-central-1/platform",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-platform",
+     "needs": [],
+     "step": "platform",
+     "timeout": 1200,
+     "title": "DEV platform Root（EKS）",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 90
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-eks_platform",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: eks_platform",
+     "body_sha256": "36e687ad10094a6f7ce82e08b7b9dd60b67c5eafa7d69ecf88e38555973aaa2b",
+     "count": "capture_failure_injections=21、native_tests=55、negative_cases=47、positive_plans=8、semantic_mutations=79、source_dependency_mutations=10",
+     "cwd": "infra/modules/eks_platform",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-eks_platform",
+     "needs": [],
+     "step": "eks_platform",
+     "timeout": 1200,
+     "title": "EKS module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 90
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-private_ingress",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: private_ingress",
+     "body_sha256": "ad88b47f49abc08a4450b3a7ac52e5c50a1e2e3cf35e7bd4e61eb8c5b638b71b",
+     "count": "capture_failure_injections=21、iam_policy_mutations=12、native_tests=36、negative_cases=29、positive_plans=7、semantic_mutations=63、source_dependency_mutations=8",
+     "cwd": "infra/modules/private_ingress",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-private_ingress",
+     "needs": [],
+     "step": "private_ingress",
+     "timeout": 1200,
+     "title": "Private Ingress module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-vpc",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: vpc",
+     "body_sha256": "67bfccd758ebfb7e310b3bd9969019a99ec61dc760590a1067120299da990828",
+     "count": "capture_failure_injections=22、native_tests=84、negative_cases=66、policy_structure_mutations=33、positive_plans=18、semantic_mutations=45、source_dependency_mutations=14",
+     "cwd": "infra/modules/vpc",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-vpc",
+     "needs": [],
+     "step": "vpc",
+     "timeout": 1200,
+     "title": "VPC module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-secrets",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: secrets",
+     "body_sha256": "df7939c7cf1a50604db074ee5f3589e16914a2950ecf994daee8669bd66f946f",
+     "count": "native_tests=31",
+     "cwd": "infra/modules/secrets_manager",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-secrets",
+     "needs": [],
+     "step": "secrets",
+     "timeout": 1200,
+     "title": "Secrets Manager module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 30
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-cloudwatch_logs",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: cloudwatch_logs",
+     "body_sha256": "b84d83b88f295165fffe09863265a2b745c9caa7c7c4a1aded20210b6d774a11",
+     "count": "native_tests=57、rejected_plans=37",
+     "cwd": "infra/modules/cloudwatch_logs",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-cloudwatch_logs",
+     "needs": [],
+     "step": "cloudwatch_logs",
+     "timeout": 1200,
+     "title": "CloudWatch Logs module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 30
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-account_policies",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: account_policies",
+     "body_sha256": "1ecd0d9ebba9fac5420c6b098e4a3ae41af6580c3e5960c1e71d8e03ad9586d4",
+     "count": "native_tests=24",
+     "cwd": "infra/modules/iam_account_policies",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "exports": [
+      "account-policies-tests.jsonl"
+     ],
+     "id": "CI-account_policies",
+     "needs": [],
+     "step": "account_policies",
+     "timeout": 1200,
+     "title": "アカウント別IAM policy module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 40
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-iam",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: iam",
+     "body_sha256": "0422f95c17e5f0debd514760ca27738dfef83f323705f38a8a9cc2676f943bf9",
+     "count": "native_tests=39",
+     "cwd": "infra/modules/iam_access",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "exports": [
+      "iam-tests.jsonl"
+     ],
+     "id": "CI-iam",
+     "needs": [],
+     "step": "iam",
+     "timeout": 1200,
+     "title": "IAM module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 40
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-authorization",
+   "identity": true,
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: reference",
+     "body_sha256": "6bb0058a33bbc859f87bb7a0bed09a884619c18ce4e49c062d30fd3960a44131",
+     "count": "",
+     "cwd": "infra/modules/iam_access",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-reference",
+     "imports": [
+      [
+       "CI-iam",
+       "iam-tests.jsonl"
+      ],
+      [
+       "CI-account_policies",
+       "account-policies-tests.jsonl"
+      ]
+     ],
+     "needs": [
+      "CI-iam",
+      "CI-account_policies"
+     ],
+     "step": "reference",
+     "timeout": 1200,
+     "title": "生成IAM policyと公式認可リファレンスの照合",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: self_tests",
+     "body_sha256": "006dcf2b7edf750578c09cc305f5a05501189bc78f7a8bb0746db6fff4b75417",
+     "count": "",
+     "cwd": "infra/modules/iam_access",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-self_tests",
+     "needs": [],
+     "step": "self_tests",
+     "timeout": 1200,
+     "title": "認可チェッカーの負例",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: lambda_workload",
+     "body_sha256": "89f82821a9251a4a916348dfa721e8673552dee244cf6a03457a77c53f42b0d8",
+     "count": "capture_failure_injections=44、matrix_cases=2025、native_tests=189、negative_plans=144、positive_plans=45、reference_failure_injections=5、semantic_mutation_count=14、source_dependency_mutations=3、workload_capture_failure_injections=7、workload_semantic_mutation_count=15",
+     "cwd": "infra/modules/lambda_workload",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-lambda_workload",
+     "needs": [
+      "CI-reference"
+     ],
+     "step": "lambda_workload",
+     "timeout": 1200,
+     "title": "Lambda workload moduleと実行policy",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-toolkit",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: toolkit",
+     "body_sha256": "2d2d0674242ff10aaca5194493b5f926a1bc2311ffac568ca9c4eae97e0ec305",
+     "count": "tests=153",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-toolkit",
+     "imports": [
+      [
+       "CI-iam",
+       "iam-tests.jsonl"
+      ],
+      [
+       "CI-account_policies",
+       "account-policies-tests.jsonl"
+      ]
+     ],
+     "needs": [
+      "CI-iam",
+      "CI-account_policies"
+     ],
+     "step": "toolkit",
+     "timeout": 1200,
+     "title": "AWS policy検証ツールのオフライン試験",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 1.0,
+   "seconds": 30
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-artifact_bucket",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: artifact_bucket",
+     "body_sha256": "fdb7439db8fc5e3f9dae818952ae3be5cc3a9d565e9f0a749a2df8b2facb2004",
+     "count": "capture_failure_injections=18、native_tests=37、negative_plans=30、positive_plans=7、semantic_mutation_count=17",
+     "cwd": "infra/modules/s3_artifact_bucket",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-artifact_bucket",
+     "needs": [],
+     "step": "artifact_bucket",
+     "timeout": 1200,
+     "title": "S3 artifact bucket module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 40
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-http_api",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: http_api",
+     "body_sha256": "63c816260dda68ea23b96082b247faafdd34ab9b87a06c6285991fd6415dd7cf",
+     "count": "capture_failure_injections=25、native_tests=100、negative_plans=74、positive_plans=26、semantic_mutation_count=28、source_dependency_mutations=4",
+     "cwd": "infra/modules/api_gateway_http",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-http_api",
+     "needs": [],
+     "step": "http_api",
+     "timeout": 1200,
+     "title": "HTTP API module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 50
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-r1_r2_guards",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: r1_r2_guards",
+     "body_sha256": "8504780e730034d5bef63e966392b157e85184eceed0b727d606eb8566c93e50",
+     "count": "",
+     "cwd": "infra/modules/api_gateway_http",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-r1_r2_guards",
+     "needs": [],
+     "step": "r1_r2_guards",
+     "timeout": 1200,
+     "title": "R1・R2の所有と移動ガード",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 5
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-kubernetes_runtime",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: kubernetes_runtime",
+     "body_sha256": "044760ef408f60abfa1e3629f29f2a60562d0bde68c02bd219321b2d354021be",
+     "count": "actual_helm_renders=8、cabundle_render_faults=3、evidence_faults=30、image_lock_faults=38、injection_template_faults=5、negative_cases=54、positive_configurations=2、resource_count=62、schema_checked_objects=124、semantic_mutations=139",
+     "cwd": null,
+     "env": {
+      "KUBECONFIG": "/dev/null"
+     },
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-kubernetes_runtime",
+     "needs": [],
+     "step": "kubernetes_runtime",
+     "timeout": 1200,
+     "title": "Kubernetes runtimeの描画・schema・TLS・RBAC・mutation",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 1.5,
+   "seconds": 44
+  },
+  {
+   "cache": false,
+   "cpus": 3,
+   "id": "U-kubernetes_runtime_plan",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: kubernetes_runtime_plan",
+     "body_sha256": "deef8f9053d93a8641774f04e5829869cc27860e2ef9d5ce4b81964e500ba8cb",
+     "count": "mutations=39、tests=29、mutations=382、tests=144",
+     "cwd": null,
+     "env": {
+      "KUBECONFIG": "/dev/null"
+     },
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-kubernetes_runtime_plan",
+     "needs": [],
+     "prelude": "python3 kubernetes/tools/install_helm.py --destination \"$RUNNER_TEMP/v5-tools/helm\"\n",
+     "step": "kubernetes_runtime_plan",
+     "timeout": 3600,
+     "title": "Kubernetes runtimeの入力・offline plan・receipt・拒否",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 4.0,
+   "seconds": 455
+  },
+  {
+   "cache": false,
+   "cpus": 3,
+   "id": "U-kubernetes_runtime_apply",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: kubernetes_runtime_apply",
+     "body_sha256": "d76f502021d5a9fae26bf1bf7b08b145db4e248eaccde4f7e6279a1e5ed47fb2",
+     "count": "mutations=32、tests=21、mutations=163、tests=58",
+     "cwd": null,
+     "env": {
+      "KUBECONFIG": "/dev/null"
+     },
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-kubernetes_runtime_apply",
+     "needs": [],
+     "step": "kubernetes_runtime_apply",
+     "timeout": 2400,
+     "title": "Kubernetes runtimeの参照専用statusと模擬apply",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 4.0,
+   "seconds": 186
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-kubernetes_certificates",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: kubernetes_certificates",
+     "body_sha256": "837a81de014982e1bb9ff75ac20d5697d4b56b4f1771a40b07e5b692d3166c8b",
+     "count": "tests=29",
+     "cwd": null,
+     "env": {
+      "KUBECONFIG": "/dev/null"
+     },
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-kubernetes_certificates",
+     "needs": [],
+     "step": "kubernetes_certificates",
+     "timeout": 1200,
+     "title": "DEV証明書スクリプト",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 9
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-image_mirror",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: image_mirror",
+     "body_sha256": "f93da7548aec042f1d270133ffd10b3b3c0c00e940656ac2bb903056817a6bcd",
+     "count": "mutations=29、tests=29",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-image_mirror",
+     "needs": [],
+     "step": "image_mirror",
+     "timeout": 1200,
+     "title": "Private ECR image mirrorスクリプト",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 18
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-cognito",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: cognito",
+     "body_sha256": "97429691fd7d89b07bc114e803ef6b3d834cf2d3448d3863d345600590df4d33",
+     "count": "evidence_faults=13、native_tests=50、negative_tests=44、positive_plans=6、security_mutations=32",
+     "cwd": "infra/modules/cognito_auth",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-cognito",
+     "needs": [],
+     "step": "cognito",
+     "timeout": 1800,
+     "title": "Cognito module",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 92
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-api",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: api",
+     "body_sha256": "a3ea503c3300df43ba111bdd7897dc8a16c6a1a3608d0c0c28f25b31fe944442",
+     "count": "evidence_faults=13、native_tests=48、negative_tests=42、positive_plans=6、security_mutations=32",
+     "cwd": "infra/services/dev/ca-central-1/api",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-api",
+     "needs": [],
+     "step": "api",
+     "timeout": 1200,
+     "title": "DEV api Root",
+     "type": "step"
+    },
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: rest_core",
+     "body_sha256": "32d2e9224bfd75250b28dad2cb494ccdff03813f9aa08f1ce479d49ea7e23e78",
+     "count": "evidence_faults=9、native_tests=20、negative_tests=19、positive_plans=1、security_mutations=13、evidence_faults=9、native_tests=48、negative_tests=42、positive_plans=6、security_mutations=13",
+     "cwd": "infra/modules/api_gateway_rest",
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-rest_core",
+     "needs": [
+      "CI-api"
+     ],
+     "step": "rest_core",
+     "timeout": 1800,
+     "title": "REST API moduleと拡張契約",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 100
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-tfstate",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: tfstate",
+     "body_sha256": "b1c92258a020597a1cc75864367e55e7fd7f8860fc8cfed0f1b8c07980d1d6ec",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-tfstate",
+     "needs": [],
+     "step": "tfstate",
+     "timeout": 1200,
+     "title": "DEV State bucket moduleとRoot",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-registry",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: registry",
+     "body_sha256": "10151b92433f1eb1c95f3718ebc105e222c00ce7ee6976deacb3b1aabab44a24",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-registry",
+     "needs": [],
+     "step": "registry",
+     "timeout": 1200,
+     "title": "DEV ECR registry moduleとRoot",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-developer_access",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: developer_access",
+     "body_sha256": "52f05d40d2b3ad7667a00ce29672f50c9c4fa8eea9e7837d7830e937149970ef",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-developer_access",
+     "needs": [],
+     "step": "developer_access",
+     "timeout": 1200,
+     "title": "Developer access moduleとRoot",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-committed_values",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: committed_values",
+     "body_sha256": "b8e9663610e19055574c771a6ce16c2fe448ea19c645d2ec4cc4e5bba450a169",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-committed_values",
+     "needs": [],
+     "prelude": "for root in serverless-api network platform api tfstate registry developer-access; do\n  (cd \"infra/services/dev/ca-central-1/$root\" && terraform init -backend=false -input=false -no-color -lockfile=readonly)\ndone\n",
+     "step": "committed_values",
+     "timeout": 1800,
+     "title": "DEV確定値・ローカル手順の事前検査・backend例",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 150
+  },
+  {
+   "cache": true,
+   "cpus": 1,
+   "id": "U-storage_after_modules",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: storage_after_modules",
+     "before": [
+      "provider_cache"
+     ],
+     "body_sha256": "cc1836cfd1a9d7c2ab45c368dc4d600f5328a696a9468b87b4f05fc573253c93",
+     "count": "22構成",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0（件数・mutation検出は本文が照合）",
+     "id": "CI-storage_after_modules",
+     "needs": [],
+     "prelude": "for root in serverless-api network platform api tfstate registry developer-access; do\n  (cd \"infra/services/dev/ca-central-1/$root\" && terraform init -backend=false -input=false -no-color -lockfile=readonly)\ndone\nfor name in vpc secrets_manager iam_account_policies iam_access lambda_workload cloudwatch_logs s3_artifact_bucket api_gateway_http eks_platform private_ingress cognito_auth api_gateway_rest tfstate_bucket developer_access ecr_repository; do\n  cp infra/services/dev/ca-central-1/serverless-api/.terraform.lock.hcl \"infra/modules/$name/.terraform.lock.hcl\"\n  (cd \"infra/modules/$name\" && terraform init -backend=false -input=false -no-color -lockfile=readonly)\ndone\n",
+     "step": "storage_after_modules",
+     "timeout": 1800,
+     "title": "22構成のProvider共有",
+     "type": "step"
+    }
+   ],
+   "memory_gb": 3.0,
+   "seconds": 60
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-supply-chain",
+   "items": [
+    {
+     "basis": ".github/workflows/terraform-offline-ci.yml の id: terraform",
+     "body_sha256": "5af360405a13aa6f783e6492a314d000483ab14b5a78d08fd67810bd11929402",
+     "count": "",
+     "cwd": null,
+     "expect": "CI工程の本文が終了コード0。GPG実体がCIの固定値と違う環境では実行不能",
+     "id": "CI-terraform",
+     "needs": [],
+     "step": "terraform",
+     "timeout": 1200,
+     "title": "Terraform公式導入手順（署名・GPG固定値）",
+     "type": "step"
+    },
+    {
+     "basis": "pr-safety-ci.yml・terraform-offline-ci.yml のclosure呼出し",
+     "command": "python3 scripts/ci/integration_evidence.py closure\n",
+     "count": "",
+     "cwd": null,
+     "expect": "終了コード0とCI_CLOSURE_DIFFの出力。GPG等の実体が固定値と違う環境では実行不能",
+     "id": "CI-closure",
+     "must_print": [
+      "CI_CLOSURE_DIFF="
+     ],
+     "needs": [],
+     "timeout": 600,
+     "title": "CI閉包と整合記録の照合",
+     "type": "command"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 15
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-contracts",
+   "items": [
+    {
+     "basis": ".github/workflows/aws-emulator-contracts.yml",
+     "command": "python3 scripts/emulator-verification/tests/test_verification.py\n",
+     "count": "",
+     "cwd": null,
+     "expect": "終了コード0",
+     "id": "OC-1",
+     "needs": [],
+     "timeout": 900,
+     "title": "Emulator安全制御の契約試験",
+     "type": "command"
+    },
+    {
+     "basis": ".github/workflows/aws-emulator-contracts.yml",
+     "command": "python3 scripts/emulator-rehearsal/test_rehearse.py\n",
+     "count": "",
+     "cwd": null,
+     "expect": "終了コード0",
+     "id": "OC-2",
+     "needs": [],
+     "timeout": 900,
+     "title": "Emulatorリハーサルの契約試験",
+     "type": "command"
+    },
+    {
+     "basis": ".github/workflows/aws-emulator-contracts.yml",
+     "command": "python3 scripts/emulator-evidence/test_harvest.py\n",
+     "count": "",
+     "cwd": null,
+     "expect": "終了コード0",
+     "id": "OC-3",
+     "needs": [],
+     "timeout": 900,
+     "title": "証跡台帳の収集試験",
+     "type": "command"
+    },
+    {
+     "basis": ".github/workflows/aws-emulator-contracts.yml",
+     "command": "python3 scripts/emulator-evidence/harvest.py check docs/evidence/emulator-runs\n",
+     "count": "",
+     "cwd": null,
+     "expect": "終了コード0",
+     "id": "OC-4",
+     "needs": [],
+     "timeout": 900,
+     "title": "証跡台帳の整合",
+     "type": "command"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 20
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-ic-gate",
+   "items": [
+    {
+     "basis": "scripts/ci/main_fu_registry.py、registered_draft_inputs.py、main_fu_draft_inventory.json、tests/prod-source-tests.json、scripts/ci/prod_source_tests.py",
+     "command": "python3 -B \"$P04_DATA/../adapters/ic.py\" gate\n",
+     "count": "登録総数の照合",
+     "cwd": null,
+     "expect": "登録簿の事前検査がすべて成立し、固定した件数と完全一致",
+     "id": "IC-GATE",
+     "needs": [],
+     "timeout": 900,
+     "title": "登録簿の履歴・固定値・網羅・件数",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 1.0,
+   "seconds": 30
+  },
+  {
+   "cache": false,
+   "cpus": 2,
+   "id": "U-ic-fu",
+   "items": [
+    {
+     "basis": "scripts/ci/main_fu_registry.py、registered_draft_inputs.py、main_fu_draft_inventory.json",
+     "cases": {
+      "catalog": 27,
+      "fu-present": 20,
+      "fu-python": 144
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/ic.py\" fu\n",
+     "count": "FU 27、Python 144、現行入力 20",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "IC-FU",
+     "needs": [],
+     "timeout": 900,
+     "title": "FU登録27件のカタログ・Python・現行入力",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 0.7,
+   "per_job": true,
+   "seconds": 60
+  },
+  {
+   "cache": false,
+   "cpus": 2,
+   "id": "U-ic-fu-tf",
+   "items": [
+    {
+     "basis": "scripts/ci/main_fu_registry.py、registered_draft_inputs.py、main_fu_draft_inventory.json",
+     "cases": {
+      "fu-native": 112
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/ic.py\" fu-tf\n",
+     "count": "112",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "IC-FU-TF",
+     "needs": [],
+     "timeout": 5400,
+     "title": "FU登録のTerraform mock",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 2.2,
+   "per_job": true,
+   "seconds": 400
+  },
+  {
+   "cache": false,
+   "cpus": 2,
+   "id": "U-ic-py",
+   "items": [
+    {
+     "basis": "tests/prod-source-tests.json、scripts/ci/prod_source_tests.py",
+     "cases": {
+      "prod-python": 748
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/ic.py\" py\n",
+     "count": "74ファイル 748件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "IC-PY",
+     "needs": [],
+     "timeout": 3600,
+     "title": "登録済みPython試験",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 0.7,
+   "per_job": true,
+   "seconds": 200
+  },
+  {
+   "cache": false,
+   "cpus": 4,
+   "id": "U-ic-tf",
+   "items": [
+    {
+     "basis": "tests/prod-source-tests.json、scripts/ci/prod_source_tests.py",
+     "cases": {
+      "gate": 148,
+      "prod-native": 1003,
+      "reader": 3,
+      "second": 171
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/ic.py\" tf\n",
+     "count": "203ファイル 1003件、第二Scope 171、ゲート 148、読取検査 3",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "IC-TF",
+     "needs": [],
+     "timeout": 9000,
+     "title": "登録済みTerraform mock（第二Scope・ゲート・読取検査を含む）",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 2.2,
+   "per_job": true,
+   "seconds": 900
+  },
+  {
+   "cache": false,
+   "cpus": 2,
+   "id": "U-add-tf",
+   "items": [
+    {
+     "basis": "run.pyのoffline-mock対象13 Root、backup_plan、integration_test_expectations.INT-00",
+     "cases": {
+      "prod-native": 31
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/ic.py\" tf fixtures.json\n",
+     "count": "15ファイル 31件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-TF",
+     "needs": [],
+     "timeout": 2400,
+     "title": "CI未実行のTerraform mock（DEV 13 Root・Backup Q2R・INT-00）",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 2.2,
+   "per_job": true,
+   "seconds": 60
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-add-py",
+   "items": [
+    {
+     "basis": "docs/step3/pr-o/O1/test_trace_egress.py",
+     "cases": {
+      "add-python": 2
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" python docs/step3/pr-o/O1/test_trace_egress.py\n",
+     "count": "2件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PY-O1",
+     "needs": [],
+     "timeout": 300,
+     "title": "CI未実行のPython試験 test_trace_egress.py",
+     "type": "adapter"
+    },
+    {
+     "basis": "docs/step3/pr-s/S2/test_identity_center_prerequisite.py",
+     "cases": {
+      "add-python": 2
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" python docs/step3/pr-s/S2/test_identity_center_prerequisite.py\n",
+     "count": "2件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PY-S2",
+     "needs": [],
+     "timeout": 300,
+     "title": "CI未実行のPython試験 test_identity_center_prerequisite.py",
+     "type": "adapter"
+    },
+    {
+     "basis": "docs/step3/pr-s/S4/test_control_readback.py",
+     "cases": {
+      "add-python": 4
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" python docs/step3/pr-s/S4/test_control_readback.py\n",
+     "count": "4件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PY-S4",
+     "needs": [],
+     "timeout": 300,
+     "title": "CI未実行のPython試験 test_control_readback.py",
+     "type": "adapter"
+    },
+    {
+     "basis": "docs/step3/pr-s/S6/test_certificate_parameter.py",
+     "cases": {
+      "add-python": 1
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" python docs/step3/pr-s/S6/test_certificate_parameter.py\n",
+     "count": "1件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PY-S6A",
+     "needs": [],
+     "timeout": 300,
+     "title": "CI未実行のPython試験 test_certificate_parameter.py",
+     "type": "adapter"
+    },
+    {
+     "basis": "docs/step3/pr-s/S6/test_origin_client_pki.py",
+     "cases": {
+      "add-python": 2
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" python docs/step3/pr-s/S6/test_origin_client_pki.py\n",
+     "count": "2件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PY-S6B",
+     "needs": [],
+     "timeout": 300,
+     "title": "CI未実行のPython試験 test_origin_client_pki.py",
+     "type": "adapter"
+    },
+    {
+     "basis": "infra/modules/context/tests/test_int00_contracts.py",
+     "cases": {
+      "add-python": 12
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" python infra/modules/context/tests/test_int00_contracts.py\n",
+     "count": "12件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PY-INT00",
+     "needs": [],
+     "timeout": 300,
+     "title": "CI未実行のPython試験 test_int00_contracts.py",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 15
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-add-prom",
+   "items": [
+    {
+     "basis": "kubernetes/addons/prometheus/rules_test.yaml",
+     "cases": {
+      "prometheus": 4
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" prometheus original\n",
+     "count": "4件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PROM-1",
+     "needs": [],
+     "timeout": 300,
+     "title": "Prometheus警報規則（リポジトリの4期待）",
+     "type": "adapter"
+    },
+    {
+     "basis": "R3 Outside/Prometheusの追加案。EventCollectorMissing規則の本文（for: 15m、全体不在）から導いた期待",
+     "cases": {
+      "prometheus": 11
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" prometheus added\n",
+     "count": "11件",
+     "cwd": null,
+     "expect": "全ケース成功、スキップ0、件数一致",
+     "id": "ADD-PROM-2",
+     "needs": [],
+     "timeout": 300,
+     "title": "Prometheus警報規則（収集器停止・復旧の11期待）",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 5
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-add-java",
+   "items": [
+    {
+     "basis": "apps/sample-api/Dockerfile、pom.xml",
+     "cases": {
+      "java-dockerfile": 8
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" java dockerfile\n",
+     "count": "8件",
+     "cwd": null,
+     "expect": "go-offlineで得た依存だけで mvn --offline verify が成功し、8試験成功、jar生成",
+     "id": "ADD-JAVA-1",
+     "known_issue": "P04-KI-02: go-offlineだけでは試験実行に必要な org.apache.maven.surefire:surefire-junit-platform:3.6.1 が取得されず、Dockerfileの mvn --offline verify が失敗する見込み（準備時に、実pom.xmlと架空の空Sourceの組合せで同じ失敗を観測。実Sourceでは未実行）",
+     "needs": [],
+     "timeout": 1200,
+     "title": "sample-apiのDockerfileと同じ順のオフラインbuild",
+     "type": "adapter"
+    },
+    {
+     "basis": "apps/sample-api/src/test",
+     "cases": {
+      "java-full": 8
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" java full\n",
+     "count": "8件",
+     "cwd": null,
+     "expect": "8試験成功、jar生成",
+     "id": "ADD-JAVA-2",
+     "needs": [],
+     "timeout": 1200,
+     "title": "sample-apiの機能試験（Surefire Providerを補った依存）",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 1.5,
+   "seconds": 90
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-add-static",
+   "items": [
+    {
+     "basis": "tests/prod-source-tests.json、scripts/ci/prod_source_tests.py の static_only",
+     "cases": {
+      "static-only": 23
+     },
+     "command": "python3 -B \"$P04_DATA/../adapters/add.py\" static\n",
+     "count": "23件の静的検査",
+     "cwd": null,
+     "expect": "SHA・run名・plan限定・Provider全mock・変数と出力の宣言が一致。成功しても試験の実行とは数えない",
+     "id": "ADD-STATIC23",
+     "needs": [],
+     "timeout": 300,
+     "title": "Vendor Provider用fixture 23件の静的検査（実行ではない）",
+     "type": "adapter"
+    }
+   ],
+   "memory_gb": 0.5,
+   "seconds": 5
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-add-entry",
+   "items": [
+    {
+     "basis": "scripts/local-workflow/run.py",
+     "command": "python3 scripts/local-workflow/run.py kms offline-mock --terraform \"$P04_TERRAFORM\" --provider-mirror \"$P04_MIRROR\"\n",
+     "count": "1 Root",
+     "cwd": null,
+     "expect": "終了コード0と OFFLINE_MOCK_PASS",
+     "id": "ADD-ENTRY",
+     "known_issue": "P04-KI-01: scripts/local-workflow/run.py の OFFLINE_INFRA_TREE が古いTreeを固定しており、現行の HEAD:infra と一致しないため、offline_mock_unreviewed_infra で拒否される見込み（静的な読み取りによる予測。実行結果ではない）",
+     "must_print": [
+      "OFFLINE_MOCK_PASS"
+     ],
+     "needs": [],
+     "timeout": 600,
+     "title": "公式入口 run.py <root> offline-mock の動作",
+     "type": "command"
+    }
+   ],
+   "memory_gb": 2.5,
+   "seconds": 20
+  },
+  {
+   "cache": false,
+   "cpus": 1,
+   "id": "U-limits",
+   "items": [
+    {
+     "basis": "cicd/contracts/test_source_prevention.py、access/tests/gated/operator_sign_in.tftest.hcl",
+     "count": "",
+     "evidence": [
+      [
+       "IC-PY",
+       "cicd/contracts/test_source_prevention.py",
+       "prod-python"
+      ],
+      [
+       "IC-TF",
+       "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl",
+       "gate"
+      ]
+     ],
+     "expect": "閉鎖の試験と有効化ゲートの拒否がこの実行で成功",
+     "id": "LIM-COGNITO",
+     "needs": [
+      "IC-PY",
+      "IC-TF"
+     ],
+     "timeout": 0,
+     "title": "Cognito公開サインイン用ドメインが閉じたままであること",
+     "type": "derived"
+    },
+    {
+     "basis": "data/dags/test_mwaa_delivery_v2.py",
+     "count": "",
+     "evidence": [
+      [
+       "IC-PY",
+       "data/dags/test_mwaa_delivery_v2.py",
+       "prod-python"
+      ]
+     ],
+     "expect": "runtime差異・制約・lock・期限の拒否試験がこの実行で成功",
+     "id": "LIM-MWAA",
+     "needs": [
+      "IC-PY"
+     ],
+     "timeout": 0,
+     "title": "MWAA配布が保留条件どおり拒否されること",
+     "type": "derived"
+    },
+    {
+     "basis": "cicd/promotion/test_selection_contract.py、handoff_binding.py",
+     "count": "",
+     "evidence": [
+      [
+       "IC-PY",
+       "cicd/promotion/test_selection_contract.py",
+       "prod-python"
+      ]
+     ],
+     "expect": "選択契約・引渡し束の拒否試験がこの実行で成功",
+     "id": "LIM-CATALOG",
+     "needs": [
+      "IC-PY"
+     ],
+     "timeout": 0,
+     "title": "引渡しカタログ未完成の間、実入力を有効化しないこと",
+     "type": "derived"
+    }
+   ],
+   "memory_gb": 0.1,
+   "seconds": 0
+  }
+ ]
+}

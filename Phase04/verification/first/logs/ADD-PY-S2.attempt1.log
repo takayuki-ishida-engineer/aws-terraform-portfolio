@@ -1,0 +1,12 @@
+##### ADD-PY-S2 2026-12-28T10:43:11+00:00
+Failed to import test module: test_identity_center_prerequisite
+Traceback (most recent call last):
+  File "<PYTHON_RUNTIME>/lib/python3.12/unittest/loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/p04/runs/first/w/U-add-py/ws/docs/step3/pr-s/S2/test_identity_center_prerequisite.py", line 7, in <module>
+    from identity_center_prerequisite import INSTANCE_FIELDS, POLICY, verify_access_prerequisite
+  File "/tmp/p04/runs/first/w/U-add-py/ws/docs/step3/pr-s/S2/identity_center_prerequisite.py", line 5, in <module>
+    from integration_catalog import strict_json
+ModuleNotFoundError: No module named 'integration_catalog'
+

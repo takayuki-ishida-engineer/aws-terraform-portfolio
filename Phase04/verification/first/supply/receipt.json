@@ -1,0 +1,69 @@
+{
+ "finished_at": "2026-12-28T10:08:05+00:00",
+ "items": {
+  "files": {
+   "at": "2026-12-28T09:08:05+00:00",
+   "detail": {
+    "downloaded": 9
+   },
+   "ok": true
+  },
+  "history": {
+   "at": "2026-12-28T09:07:15+00:00",
+   "detail": "56c279229f909396e5d6ec8851717ed6e4bd586f accc21abf0d46094cd337281ff78c3044b0aa62f",
+   "ok": true
+  },
+  "maven": {
+   "at": "2026-12-28T10:08:05+00:00",
+   "detail": "RuntimeError: JDK 21 or later is missing (setup.sh installs it)",
+   "ok": false
+  },
+  "promtool": {
+   "at": "2026-12-28T09:08:20+00:00",
+   "detail": "promtool verified",
+   "ok": true
+  },
+  "provider": {
+   "at": "2026-12-28T09:08:13+00:00",
+   "detail": "packed mirror and unpacked provider verified",
+   "ok": true
+  },
+  "references": {
+   "at": "2026-12-28T09:08:16+00:00",
+   "detail": {
+    "ec2": {
+     "at": "2026-12-28T09:08:14+00:00",
+     "sha256": "3332115b6d500bfe25ebe641081e07c5593f4c1c04a1a8795a503524aae29cb4"
+    },
+    "kms": {
+     "at": "2026-12-28T09:08:16+00:00",
+     "sha256": "4175cf7ad15c23730dee3dd071093b6a6c071a92741f8cf843a0a6855282a3d2"
+    },
+    "logs": {
+     "at": "2026-12-28T09:08:15+00:00",
+     "sha256": "ed7fc383c98507ec0bc31f639662f52a264471c6c437e4435e054d486cf60e51"
+    },
+    "secretsmanager": {
+     "at": "2026-12-28T09:08:15+00:00",
+     "sha256": "020d434f4c07ecfc0ab7b8304b877323c5e3db06a01e872c7c192b18431f15e1"
+    },
+    "sso": {
+     "at": "2026-12-28T09:08:15+00:00",
+     "sha256": "31629e675454b7804135ce34f43c38badebb35d9ae11782682a60a34dc698374"
+    }
+   },
+   "ok": true
+  },
+  "shims": {
+   "at": "2026-12-28T09:08:16+00:00",
+   "detail": "python <PYTHON_RUNTIME>/bin/python3.12",
+   "ok": true
+  },
+  "terraform": {
+   "at": "2026-12-28T09:08:06+00:00",
+   "detail": "gpgv not available: SHA-256 pins only",
+   "ok": true
+  }
+ },
+ "started_at": "2026-12-28T10:08:05+00:00"
+}

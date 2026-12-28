@@ -1,0 +1,108 @@
+{
+ "infra/modules/backup_plan/tests/q2r_mock.tftest.hcl": {
+  "sha256": "3d0c61a2e167aa70fe65e493b77908aab95c1f179616a1d63d5114c0bfab1696",
+  "tests": [
+   "non_synthetic_scope_refused",
+   "synthetic_contract",
+   "vault_lock_outside_periodic_slice_refused"
+  ]
+ },
+ "infra/modules/context/tests/context.tftest.hcl": {
+  "sha256": "e9b3ee28ed00e1b290fee02477b217268297dadd16f4894ec5ac00f485fd794b",
+  "tests": [
+   "context_invalid_scope",
+   "context_valid"
+  ]
+ },
+ "infra/services/dev/ca-central-1/access/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "ed432909f9752e3dec5bbb5b16133b9801b4d53d00d17b999a87cb5b00797564",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/backup/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "b3eb9109d7aed06a11bc4fade5cae64054b7f6aebb546bf0fdb03137d1a65fe4",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/data-streaming/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "a6846ffc9c8d1608939dd5829019b0910510b694644d6ad6f319d52f3cb20f4a",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/data-warehouse/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "b794593b399db8ebc10a0a02df324758ec921730370482ace5cbff06cb00e4f2",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/database/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "f6dda358dd2120913c54d85c4725221d91ba2ad2002d253b15afb714d80f0aba",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/ec2-service/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "a258f994681b2690597696718b88119c1e074a5a1f6b2c0f0edced641da18682",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/edge/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "c1d00fc3040a561635dd934c3dc05785e08831b9a0850816e7c85074027a67e0",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/kms/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "d893d8374b2ffadfa0fc83e68ee5230ec4dbb016b9fa4f8b7e0cb1b5110b8832",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/network-protection/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "b7849586fa600e850feb19073fcb22455a4216837524e6496ff259c6015ca46d",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/observability/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "9de16f0ed084710c4b18a47c2dcd337ae76bc54a24a8f18eb0b98996b3e1e8d7",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/ops-automation/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "731f3e173e7718775ef11bdcf3896cec052646efc790c1d649f89b9476062446",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/platform-addons/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "9a7e2a5da1b86caeb03b794e44ed0a01af84a2e121552d9990f0c3634679a6a2",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ },
+ "infra/services/dev/ca-central-1/security-baseline/tests/q1g_draft_contract.tftest.hcl": {
+  "sha256": "3576f5506dfd65913b01371a0b428900b468c2770b0af0375f2ffd2ef9434501",
+  "tests": [
+   "canonical_local_draft_scope",
+   "wrong_environment_refused"
+  ]
+ }
+}
