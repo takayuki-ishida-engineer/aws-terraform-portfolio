@@ -1377,7 +1377,8 @@
       "previous": null,
       "refused": {},
       "places": [
-        "apps/sample-api/pom.xml :: <artifactId>maven-surefire-plugin</artifactId> <version>{version}</version>"
+        "apps/sample-api/pom.xml :: <artifactId>maven-surefire-plugin</artifactId> <version>{version}</version>",
+        "apps/sample-api/pom.xml :: <artifactId>surefire-junit-platform</artifactId> <version>{version}</version>"
       ]
     },
     "maven shade plugin": {
