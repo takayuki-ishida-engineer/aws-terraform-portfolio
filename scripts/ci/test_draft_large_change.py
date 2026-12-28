@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from draft_large_change import full_coverage, git, qualify_delta, w6_checkpoint, w6_path_plan
+from draft_large_change import W6_NEED, full_coverage, git, qualify_delta, w6_checkpoint, w6_path_plan
 from draft_trusted_manifest import Rejected
 from safety_checks import triggers, yaml
 
@@ -55,7 +55,7 @@ class LargeChange(unittest.TestCase):
             record = qualify_delta(repo, base, head, get, expected, writers=owners)
             self.assertEqual(record["path_count"], 302)
             plan = w6_path_plan(record["changed_paths"], {"push":{"branches":["main"], "paths":["infra/**"]},
-                                                           "workflow_dispatch":{}}, result_head=head,
+                                                           "workflow_dispatch":{}}, historical=True, result_head=head,
                                 result_tree=record["head_tree"])
             self.assertEqual(plan["matches"], ["infra/root/main.tf"])
             self.assertEqual(w6_checkpoint(plan, None), "HOLD_W6_MISSING")
@@ -119,8 +119,9 @@ class LargeChange(unittest.TestCase):
 
     def test_w6_first_attempt_tree_cleanup_and_manual_authority_are_required(self):
         receipt = json.loads((ROOT / "docs/evidence/emulator-runs/44988721098-attempt-1.json").read_text())
-        workflow = triggers(yaml.safe_load((ROOT / ".github/workflows/aws-emulator-rehearsal.yml").read_text()))
-        plan = w6_path_plan(["infra/modules/fixture.tf"], workflow, result_head=receipt["tested"]["sha"],
+        # This receipt is from an automatic run, so it is checked with the trigger of that time.
+        workflow = {"push": {"branches": ["main"], "paths": ["infra/**"]}, "workflow_dispatch": {}}
+        plan = w6_path_plan(["infra/modules/fixture.tf"], workflow, historical=True, result_head=receipt["tested"]["sha"],
                             result_tree="d"*40)
         kw = dict(latest_attempt=1, readback_tree=plan["tree"])
         self.assertEqual(w6_checkpoint(plan, receipt, **kw), "OBSERVED_W6")
@@ -140,8 +141,29 @@ class LargeChange(unittest.TestCase):
         with self.assertRaisesRegex(Rejected, "w6-unauthorized-dispatch"):
             w6_checkpoint(plan, receipt, **kw)
         self.assertEqual(w6_checkpoint(plan, None, dispatch_authorized=True), "HOLD_W6_OWNER_DISPATCH_DECISION")
-        self.assertEqual(w6_checkpoint(w6_path_plan(["docs/readme.md"], workflow, result_head=plan["head"],
+        self.assertEqual(w6_checkpoint(w6_path_plan(["docs/readme.md"], workflow, historical=True, result_head=plan["head"],
                                                   result_tree=plan["tree"]), None), "NOT_APPLICABLE")
+        # The committed workflow has only the Owner's dispatch: the need is assessed, not derived from paths.
+        live = triggers(yaml.safe_load((ROOT / ".github/workflows/aws-emulator-rehearsal.yml").read_text()))
+        subject = {"result_head": plan["head"], "result_tree": plan["tree"]}
+        no_need = {**dict.fromkeys(W6_NEED, False), "reason": "fixture"}
+        self.assertEqual(w6_checkpoint(w6_path_plan(["infra/example.tf"], live, assessment=no_need, **subject), None),
+                         "NOT_APPLICABLE")
+        pushed = deepcopy(receipt)
+        pushed["run"]["event"] = "push"
+        for key in W6_NEED:
+            manual = w6_path_plan(["docs/readme.md"], live, assessment={**no_need, key: True}, **subject)
+            self.assertEqual(w6_checkpoint(manual, None), "HOLD_W6_MISSING")
+            self.assertEqual(w6_checkpoint(manual, receipt, dispatch_authorized=True, **kw), "OBSERVED_W6")
+            with self.assertRaisesRegex(Rejected, "w6-unauthorized-dispatch"):
+                w6_checkpoint(manual, receipt, **kw)
+            with self.assertRaisesRegex(Rejected, "w6-unauthorized-dispatch"):
+                w6_checkpoint(manual, pushed, dispatch_authorized=True, **kw)
+        for bad in (None, {}, {**no_need, "reason": " "}, {**no_need, "material_impact": None}, {**no_need, "extra": True}):
+            with self.assertRaisesRegex(Rejected, "w6-assessment"):
+                w6_path_plan(["infra/example.tf"], live, assessment=bad, **subject)
+        with self.assertRaisesRegex(Rejected, "w6-manual-trigger"):
+            w6_path_plan(["infra/example.tf"], workflow, assessment=no_need, **subject)
 
 
 if __name__ == "__main__":

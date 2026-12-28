@@ -472,6 +472,16 @@
       "reason": "Execute only the exact registered integration target; unregistered targets fail closed."
     },
     {
+      "id": "phase03-exact-large-full",
+      "paths": [
+        "docs/step3/qualification/phase03-large-full.json"
+      ],
+      "steps": [
+        "integration_contracts"
+      ],
+      "reason": "Validate the dedicated protected successor record before it can bind PR 145."
+    },
+    {
       "id": "initial-protected-main-full-anchors",
       "paths": [
         "docs/step3/qualification/main-fu-registry.json",
@@ -522,6 +532,7 @@
   ],
   "high_risk": {
     "ci": [
+      "docs/step3/qualification/phase03-large-full.json",
       ".github/**",
       "scripts/ci/**",
       "docs/step3/qualification/main-fu-registry.json",

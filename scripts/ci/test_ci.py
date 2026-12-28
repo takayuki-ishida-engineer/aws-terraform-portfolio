@@ -1655,10 +1655,21 @@ def probe_pinned(module):
 
 def probe_triggers(module):
     probe_workflow(module, "terraform-offline-ci.yml", "  workflow_dispatch:\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n", ":triggers:")
+    for event in ("  push:\n    branches: [main]\n", "  push:\n    branches: [main]\n    paths: [infra/**]\n",
+                  "  pull_request:\n    branches: [main]\n", "  schedule:\n    - cron: 0 3 * * 1\n", "  workflow_call:\n"):
+        probe_workflow(module, "aws-emulator-rehearsal.yml", "  workflow_dispatch:\n", event + "  workflow_dispatch:\n", ":triggers:")
 
 
 def probe_rehearsal(module):
-    probe_workflow(module, "aws-emulator-rehearsal.yml", "      - infra/**\n", "      - infra/**\n      - docs/**\n", "rehearsal-trigger-paths-changed")
+    name, label = "aws-emulator-rehearsal.yml", "rehearsal-dispatch-inputs-changed"
+    text = workflow_text(name)
+    assert module.check_workflow(name, text, impact_map()) == [], "the committed dispatch is refused"
+    for old, new in (("        default: all\n", "        default: api\n"), ("        default: all\n", ""),
+                     ("        required: true\n", "        required: false\n"), ("        type: choice\n", "        type: string\n"),
+                     ("          - api\n", ""), ("          - api\n", "          - api\n          - platform\n"),
+                     ("      scenario:\n", "      root:\n"),
+                     (text[text.index("    inputs:\n"):text.index("permissions:\n")], "")):
+        probe_workflow(module, name, old, new, label)
 
 
 def probe_high_risk_paths(module):
@@ -1972,7 +1983,7 @@ MUTATIONS = [
     (SAFETY_CHECKS, 'if data.get("permissions") != {"contents": "read"}:', 'if False:', probe_permissions),
     (SAFETY_CHECKS, 'if not PINNED.match(uses):', 'if False:', probe_pinned),
     (SAFETY_CHECKS, 'elif set(on) != ALLOWED_TRIGGERS[name]:', 'elif False:', probe_triggers),
-    (SAFETY_CHECKS, 'if push.get("branches") != ["main"] or push.get("paths") != REHEARSAL_PATHS:', 'if False:', probe_rehearsal),
+    (SAFETY_CHECKS, 'if on.get("workflow_dispatch") != REHEARSAL_DISPATCH:', 'if False:', probe_rehearsal),
     (SAFETY_CHECKS, 'if "pull_request" in on:', 'if False:', probe_high_risk_paths),
     (SAFETY_CHECKS, 'if pull != {"branches": ["main", "integration/**"]}:', 'if False:', probe_every_pr),
     (SAFETY_CHECKS, '.get("persist-credentials") is not False:', '.get("persist-credentials") is None and False:', probe_persist),
@@ -2271,8 +2282,25 @@ class ImpactTests(unittest.TestCase):
                 linked.unlink()
 
                 # Reconstruct the last historical insertion as a single-row fixture.
+                # The guard admits one push run only, so runs dispatched after the
+                # newest push run are left out of this isolated copy.
                 full = json.loads(current[snapshot])
                 rows = full["workflows"][hook["REHEARSAL"]]
+                later = set()
+                while rows[0]["event"] != "push":
+                    row = rows.pop(0)
+                    later |= {f'{row["id"]}-attempt-{n}.json' for n in range(1, row["attempt"] + 1)}
+                if later:
+                    for name in later:
+                        (ledger / name).unlink()
+                    manifest = [v for v in manifest if v.split("=")[0] not in later]
+                    tool = runpy.run_path(str(root / validator))
+                    entries = {}
+                    for path in ledger.glob("*-attempt-*.json"):
+                        entry = json.loads(path.read_bytes())
+                        entries[entry["run"]["id"], entry["run"]["attempt"]] = entry
+                    current[snapshot] = hook["serialize_snapshot"](full)
+                    current[index] = tool["render_index"](entries, full, tool["reconcile"](full, entries)).encode()
                 latest = rows.pop(0)
                 stamp = "2026-11-22T00:00:00Z"
                 full["retrieved_at"] = stamp
@@ -2301,6 +2329,64 @@ class ImpactTests(unittest.TestCase):
     def test_unmapped_and_oversized_changes_fail_closed(self):
         self.assertIn("unmapped_paths", fails(analysis().select, changes("new-top-level/file.txt", "docs/a.md")))
         self.assertIn("too_many_changed_files", fails(analysis().select, changes(*["docs/x%d.md" % index for index in range(301)])))
+        from datetime import datetime, timezone
+        from integration_catalog import CatalogError
+        from integration_evidence import requalification_scope_sha256, EvidenceError
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        base, parent = "1"*40, "2"*40
+        now = datetime(2030, 1, 2, tzinfo=timezone.utc)
+        prior = {"decision":"OD-OLD", "security_record":{"checked_at":"2030-01-01T00:00:00Z","readback":{}}}
+        before = {"core": dict.fromkeys(("closure_zip_sha256","finding_index_sha256","m1_m2_zip_sha256","dispositions"))}
+        before["core"]["closure"] = prior
+        before["prod_writer_transition"] = {"active_epoch":2,"pending":None}
+        after = copy.deepcopy(before)
+        scope = after["core"]["closure"]
+        scope["decision"] = "OD-FIXTURE"
+        scope["security_record"].update(checked_at="2030-01-02T00:00:00Z", valid_until="2030-01-03T00:00:00Z",
+            requalification={"decision":"OD-FIXTURE", "protected_base":base})
+        scope["security_record"]["requalification"]["scope_sha256"] = requalification_scope_sha256(scope, base)
+        raw = json.dumps(after, indent=2) + "\n"
+        proposal = [("A","docs/item%03d.md"%i) for i in range(300)] + [("M",impact.PHASE03_CONTRACT)]
+        rows = [[p,None,("100644","blob","3"*40)] for _,p in proposal]
+        rows[-1][1] = ("100644","blob","4"*40)
+        rows[-1][2] = ("100644","blob",hashlib.sha1(b"blob %d\0"%len(raw.encode())+raw.encode()).hexdigest())
+        projected, template = impact.phase03_projection(rows, before, raw, base)
+        record = dict(schema="phase03-large-full-v1", decision="OD-FIXTURE", parent=parent,
+                      issued_at="2030-01-01T00:00:00Z", expires_at="2030-01-03T00:00:00Z",
+                      paths=[list(r) for r in proposal], projection_sha256=impact.digest(projected),
+                      contract_template_sha256=template)
+        impact.phase03_manifest(record, parent, now)
+        self.assertNotEqual(impact.digest(rows), impact.digest(projected))
+        for wrong in (dict(record,parent=base),dict(record,expires_at=record["issued_at"]),
+                      dict(record,paths=record["paths"][:-1]),dict(record,paths=record["paths"]*2),
+                      dict(record,projection_sha256="0"*64)):
+            with self.assertRaises(impact.ImpactError):
+                impact.phase03_manifest(wrong, parent, now)
+        with self.assertRaises(EvidenceError):
+            impact.phase03_projection(rows,before,raw,parent)
+        with self.assertRaises(impact.ImpactError):
+            impact.phase03_projection(rows,before,raw+" ",base)
+        with self.assertRaises(impact.ImpactError):
+            impact.phase03_projection(rows[:-1],before,raw,base)
+        event = {"number":145,"head":{"ref":"codex/phase03-03-source-fix-01"}}
+        def read_base(name):
+            return json.dumps(record if name == impact.PHASE03 else before)
+        left = SimpleNamespace(rev=base, cwd=REPO, fileset={impact.PHASE03}, read=read_base)
+        right = SimpleNamespace(read=lambda name: read_base(name) if name == impact.PHASE03 else raw)
+        def authorize():
+            return impact.phase03_full(left,right,event_head="a"*40,tested_tree="b"*40,
+                                       changes=proposal,now=now)
+        with (patch("impact.phase03_event",return_value=(event,rows)),
+              patch("impact.git",return_value=parent),
+              patch("main_fu_registry.exact_entries",return_value=[[impact.PHASE03,None,("100644","blob","8"*40)]])):
+            self.assertEqual(authorize(), "OD-FIXTURE exact_delta_sha256="+impact.digest(rows))
+            rows[0][2] = ("100644","blob","7"*40)
+            with self.assertRaisesRegex(CatalogError,"exact_delta"):
+                authorize()
+            event["number"] = 146
+            with self.assertRaisesRegex(impact.ImpactError,"pr_identity"):
+                authorize()
         probe_coverage(impact)
 
     def test_module_change_selects_sourcing_roots_and_prerequisites(self):

@@ -737,6 +737,7 @@ def writer_catalog_bootstrap(root, base, head, changes):
 def require_inactive_writer_transition(before, after):
     key = "prod_writer_transition"
     require(type(before) is dict and type(after) is dict, "writer_contract")
+    require("w1_writer_policy" not in before and "w1_writer_policy" not in after, "wr2_inactive_only")
     if key not in before and key not in after:
         return
     require(key in after, "writer_transition_removed")

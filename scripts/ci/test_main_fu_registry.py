@@ -127,6 +127,184 @@ def writer_fixture():
 
 
 class MainRegistry(unittest.TestCase):
+    def test_wr2_exact_epoch_and_atomic_scope(self):
+        import main_fu_registry as m
+        from integration_evidence import requalification_scope_sha256
+        old = {"schema":"prod-writer-transition-v1","active_epoch":1,"pending":None,
+               "consumed":[{"registration":{"id":"W0-G3-20-REG-1"},"registration_commit":"1"*40}]}
+        role = {"schema":"w1-writer-policy-v1","origin":m.WR2_ORIGIN,"registration_id":"W1-WR2-REG-2",
+                "generation":2,"parent_generation":1,"author":"test-author","registrar":"test-issuer",
+                "acceptor":"test-acceptor","reviewer":"test-reviewer","mandate_sha256":"9"*64,
+                "scope_static_sha256":{},"edits":m.wr2_pins()}
+        mid, pend = "a"*40,"b"*40
+        clock = [f"2030-01-01T0{n}:00:00Z" for n in range(7)]
+        states = [json.loads(json.dumps(old)) for _ in range(4)]
+        src = {name: ("100644","blob","5"*40) for name in m.WR2_CONTROL}
+        target = {name: ("100644","blob","6"*40) for name in m.WR2_CONTROL}
+        control = [(name,src[name],target[name]) for name in sorted(src)]
+        extras = [(p, ("100644","blob",a), ("100644","blob",b)) for p,(a,b) in m.WR2_COMPANIONS.items()]
+        control += extras
+        cedit = [x for x in control if x[0] == m.RECOVERY_CONTRACT]
+        atom = cedit+[(p,tuple(v["old"]),tuple(v["new"])) for p,v in m.wr2_pins().items()]
+        context = {"core":{k:{} for k in ("closure_zip_sha256","finding_index_sha256","m1_m2_zip_sha256","dispositions")}}
+        prior_risk = {"limits":[],"checked_at":clock[0],"valid_until":clock[6],"readback":{}}
+        docs = []
+        for i,s in enumerate(("ORIGIN","CTRL","REG","ACCEPT")):
+            d = json.loads(json.dumps(context))
+            blobs = ({p:v[2] for p,v in target.items() if p != m.RECOVERY_CONTRACT} if i else {})
+            blobs[m.WRITER_CATALOG] = m.WR2_PAIRS[m.WRITER_CATALOG][int(i==3)]
+            scope = {"decision":"OD-W1-WR2-"+s,"delta_blobs":blobs,
+                     "inventory":{"repository_paths":sorted(p+"="+v for p,v in blobs.items())}}
+            if i:
+                role["scope_static_sha256"][s] = m.digest(m.canonical(scope))
+            risk = json.loads(json.dumps(prior_risk))
+            if i:
+                risk["checked_at"] = clock[i]
+                risk["limits"].append(scope["decision"]+m.WR2_LIMIT)
+            scope["security_record"] = risk
+            if i:
+                parent = (m.WR2_ORIGIN,mid,pend)[i-1]
+                risk["requalification"]={"protected_base":parent,"decision":scope["decision"],
+                                         "scope_sha256":requalification_scope_sha256(scope,parent)}
+            prior_risk = risk
+            d["core"]["closure"]=scope
+            d[m.WRITER_STATE]=states[i]
+            docs.append(d)
+        rec = m.wr2_record(role,mid,clock[2],clock[5])
+        states[2]["pending"]=rec
+        states[3].update(active_epoch=2,consumed=old["consumed"]+[{"registration":rec,"registration_commit":pend}])
+        for d in docs[1:]:
+            d[m.WR2_POLICY]=json.loads(json.dumps(role))
+        now=m.wr2_utc(clock[4])
+        for bad in (control[:-1],control[:-2]+control[-1:],control+extras[:1],control+[(extras[0][0]+".other",*extras[0][1:])],
+                    control[:-1]+[(extras[-1][0],extras[-1][1],("100644","blob","0"*40))]):
+            with self.assertRaises(m.CatalogError):
+                m.wr2_edge(docs[0],docs[1],m.WR2_ORIGIN,bad,now,old,None,None)
+        self.assertEqual(m.wr2_edge(docs[0],docs[1],m.WR2_ORIGIN,control,now,old,None,None),"CTRL")
+        self.assertEqual(m.wr2_edge(docs[1],docs[2],mid,cedit,now,old,None,mid),"REG")
+        self.assertEqual(m.wr2_edge(docs[2],docs[3],pend,atom,now,old,pend,mid),"ACCEPT")
+        for bad in (atom[:-1],atom+[atom[-1]],atom+[("extra",src[m.RECOVERY_CONTRACT],target[m.RECOVERY_CONTRACT])],
+                    atom[:-1]+[(atom[-1][0],atom[-1][1],("100755","blob",atom[-1][2][2]))]):
+            with self.assertRaises(CatalogError):
+                m.wr2_edge(docs[2],docs[3],pend,bad,now,old,pend,mid)
+        with self.assertRaises(CatalogError):
+            m.wr2_edge(docs[3],docs[2],pend,cedit,now,old,pend,mid)
+        with self.assertRaises(CatalogError):
+            m.wr2_edge(docs[2],docs[3],pend,atom,m.wr2_utc(clock[5]),old,pend,mid)
+        for change in ("actor","parent","history","scope","unrelated","decision"):
+            copy = json.loads(json.dumps(docs[2]))
+            if change=="actor": copy[m.WRITER_STATE]["pending"]["issuer"]="test-acceptor"
+            if change=="parent": copy[m.WRITER_STATE]["pending"]["protected_base"]=pend
+            if change=="history": copy[m.WRITER_STATE]["consumed"]=[]
+            if change=="scope": copy[m.WRITER_STATE]["pending"]["edits"].pop(m.WRITER_TEST)
+            if change=="unrelated": copy["unrelated"]=True
+            if change=="decision": copy["core"]["closure"]["decision"]="OD-OTHER"
+            with self.assertRaises(CatalogError):
+                m.wr2_edge(docs[1],copy,mid,cedit,now,old,None,mid)
+        for change in ("duplicate_actor","wildcard","boolean","extra_policy","new_path","digest"):
+            copy = json.loads(json.dumps(role))
+            if change=="duplicate_actor": copy["reviewer"]=copy["author"].upper()
+            if change=="wildcard": copy["registrar"]="*"
+            if change=="boolean": copy["parent_generation"]=True
+            if change=="extra_policy": copy["grant_all"]=True
+            if change=="new_path": copy["edits"]["sibling"]=copy["edits"][m.WRITER_TEST]
+            if change=="digest": copy["scope_static_sha256"]["REG"]="0"*64
+            with self.assertRaises(CatalogError):
+                m.wr2_policy(copy)
+
+        # Detached synthetic times and IDs; no repository/host operations.
+        from copy import deepcopy
+        def recovery_doc(before, stage, ticket, stamp):
+            out = deepcopy(before)
+            d = "OD-W1-WR2-"+stage+"-"+m.digest(m.canonical(ticket)).upper()
+            s = out["core"]["closure"]
+            s["decision"] = d
+            r = s["security_record"]
+            r["checked_at"] = stamp
+            r["valid_until"] = "2030-01-02T00:00:00Z"
+            r["limits"].append(d+m.WR2_LIMIT)
+            r["requalification"] = {"protected_base":ticket["parent"],"decision":d,
+                                    "scope_sha256":requalification_scope_sha256(s,ticket["parent"])}
+            return out
+        terminal = "c"*40
+        def cancel_doc(source, control_id, reg_id, stamp):
+            parent = reg_id or control_id
+            ticket = {"schema":"w1-writer-retirement-v1","reason":"EXPIRED_UNCONSUMED" if reg_id else "WITHDRAW_UNISSUED",
+                      "parent":parent,"control_commit":control_id,"registration_commit":reg_id,
+                      "registration":source[m.WRITER_STATE]["pending"],"policy":source[m.WR2_POLICY],
+                      "withdrawal_mandate_sha256":"8"*64}
+            out = recovery_doc(source, "CANCEL", ticket, stamp)
+            out[m.WR2_ARCHIVE] = source.get(m.WR2_ARCHIVE,[])+[ticket]
+            out[m.WRITER_STATE]["pending"] = None
+            return out
+        # The synthetic normal REG projection differs from CTRL only by Decision.
+        # A recovery edge must reject any unreviewed closure delta instead.
+        def recover(s,t,p,ts,reg_id,ctrl_id,closed):
+            return m.wr2_edge(s,t,p,cedit,m.wr2_utc(ts),old,reg_id,ctrl_id,closed)
+        unissued = cancel_doc(docs[1], mid, None, clock[3])
+        self.assertEqual(recover(docs[1],unissued,mid,clock[3],None,mid,None),"CANCEL")
+        retired = cancel_doc(docs[2], mid, pend, clock[5])
+        self.assertEqual(recover(docs[2],retired,pend,clock[5],pend,mid,None),"CANCEL")
+        self.assertEqual(retired[m.WRITER_STATE],old)
+        self.assertEqual(retired[m.WR2_ARCHIVE][0]["registration"],rec)
+        def rearm_doc(before,new_mandate,parent=terminal):
+            proposed = dict(role,mandate_sha256=new_mandate)
+            ticket = {"schema":"w1-writer-rearm-v1","parent":parent,
+                      "retirement_sha256":m.digest(m.canonical(before[m.WR2_ARCHIVE][-1])),"policy":proposed}
+            out = recovery_doc(before,"REARM",ticket,clock[6])
+            out[m.WR2_POLICY] = proposed
+            return out
+        rearmed=rearm_doc(retired,"7"*64)
+        self.assertEqual(recover(retired,rearmed,terminal,clock[6],None,None,terminal),"REARM")
+        for prohibited in ("old_mandate","wrong_parent","early","extra_edit","archive_change","active_epoch",
+                           "later_parent","replay"):
+            with self.subTest(prohibited=prohibited), self.assertRaises(CatalogError):
+                if prohibited=="old_mandate":
+                    recover(retired,rearm_doc(retired,role["mandate_sha256"]),terminal,clock[6],None,None,terminal)
+                elif prohibited=="wrong_parent":
+                    recover(docs[2],retired,terminal,clock[5],pend,mid,None)
+                elif prohibited=="early":
+                    recover(docs[2],cancel_doc(docs[2],mid,pend,clock[4]),pend,clock[4],pend,mid,None)
+                elif prohibited=="extra_edit":
+                    m.wr2_edge(docs[2],retired,pend,atom,m.wr2_utc(clock[5]),old,pend,mid)
+                elif prohibited=="later_parent":
+                    recover(retired,rearm_doc(retired,"7"*64,"f"*40),"f"*40,clock[6],None,None,terminal)
+                elif prohibited=="archive_change":
+                    changed=deepcopy(retired); changed[m.WR2_ARCHIVE][0]["registration"]=None
+                    recover(docs[2],changed,pend,clock[5],pend,mid,None)
+                elif prohibited=="active_epoch":
+                    changed=deepcopy(retired); changed[m.WRITER_STATE]["active_epoch"]=2
+                    recover(docs[2],changed,pend,clock[5],pend,mid,None)
+                else:
+                    recover(retired,docs[3],pend,clock[5],None,None,terminal)
+        # Follow the new control using a new actual parent/mandate in the fixture.
+        c2, r2 = "d"*40, "e"*40
+        tm = {h:f"2030-01-01T{h:02d}:00:00Z" for h in (7,8,9,10,11,12)}
+        rnew=m.wr2_record(rearmed[m.WR2_POLICY],c2,tm[7],tm[10])
+        def normal_after(source,klass,parent,at):
+            out=deepcopy(source); template=docs[2 if klass=="REG" else 3]["core"]["closure"]
+            sc={k:deepcopy(v) for k,v in template.items() if k!="security_record"}
+            rs=deepcopy(source["core"]["closure"]["security_record"])
+            rs.update(checked_at=at,valid_until=tm[12])
+            rs["limits"].append(sc["decision"]+m.WR2_LIMIT)
+            sc["security_record"]=rs
+            rs["requalification"]={"decision":sc["decision"],"protected_base":parent,
+                                   "scope_sha256":requalification_scope_sha256(sc,parent)}
+            out["core"]["closure"]=sc
+            return out
+        rr=normal_after(rearmed,"REG",c2,tm[7]);rr[m.WRITER_STATE]["pending"]=rnew
+        self.assertEqual(recover(rearmed,rr,c2,tm[8],None,c2,None),"REG")
+        done=normal_after(rr,"ACCEPT",r2,tm[8])
+        done[m.WRITER_STATE].update(active_epoch=2,pending=None,consumed=deepcopy(old["consumed"])+[
+            {"registration":rnew,"registration_commit":r2}])
+        self.assertEqual(m.wr2_edge(rr,done,r2,atom,m.wr2_utc(tm[9]),old,r2,c2),"ACCEPT")
+        self.assertEqual(done[m.WR2_ARCHIVE],retired[m.WR2_ARCHIVE])
+        with self.assertRaises(CatalogError):
+            bad=deepcopy(rr); bad[m.WRITER_STATE]["pending"]=rec
+            recover(rearmed,bad,c2,tm[8],None,c2,None)
+        with self.assertRaises(CatalogError):
+            recover(retired,rearmed,terminal,clock[6],None,None,None)
+
     def test_writer_registration_boundary_and_authority(self):
         from main_fu_registry import WRITER_STATE, writer_registration
         a, b, c, control, delta, now = writer_fixture()

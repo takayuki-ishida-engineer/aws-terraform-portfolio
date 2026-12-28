@@ -5,14 +5,15 @@
   secrets or cloud credentials, SHA-pinned actions, standard ubuntu-24.04 runners,
   job timeouts, never-cancelling concurrency, checkout without persisted
   credentials, no caches, artifacts, registry pushes or self-hosted runners, the
-  exact allowed triggers per workflow, the unchanged Emulator rehearsal trigger
-  paths, and the fixed Full CI and PR Safety CI check names and timeouts.
+  exact allowed triggers per workflow, the pinned input of the Owner's Emulator
+  rehearsal dispatch, and the fixed Full CI and PR Safety CI check names and timeouts.
 * ``secrets``: no tracked file holds a credential-shaped value or a private key,
   and no credential-like file name is tracked.
 * ``guards``: every real AWS/EKS operation entry point is refused under CI markers
   before it reads input or starts a process that could reach AWS or a cluster.
 * ``changed``: the changed files of a pull request parse (Python, JSON, YAML, shell)
-  and introduce no whitespace errors (git diff --check).
+  and introduce no whitespace errors (git diff --check). The evidence ledger only
+  grows, and its two generated files are exactly what the tools write.
 
 Nothing here calls AWS, Kubernetes or any network service.
 """
@@ -38,23 +39,18 @@ ALLOWED_TRIGGERS = {
     "integration-full-ci.yml": {"pull_request"},
     "pr-safety-ci.yml": {"pull_request"},
     "aws-emulator-contracts.yml": {"pull_request", "push"},
-    "aws-emulator-rehearsal.yml": {"push", "workflow_dispatch"},
+    "aws-emulator-rehearsal.yml": {"workflow_dispatch"},
     "aws-emulator-verification.yml": {"workflow_dispatch"},
     "integration-premerge.yml": {"pull_request_target"},
 }
 # OD-CI-CONS-01: the reviewed workflow set is closed. A new workflow file needs its own
 # decision, an ALLOWED_TRIGGERS entry, a closure requalification and a raised budget here.
 WORKFLOW_BUDGET = 7
-REHEARSAL_PATHS = [
-    "infra/**",
-    "scripts/emulator-rehearsal/**",
-    "scripts/emulator-verification/gates.py",
-    "scripts/emulator-verification/runtime_contracts.py",
-    "scripts/emulator-verification/prepare.py",
-    "scripts/emulator-verification/versions.json",
-    "scripts/emulator-verification/awscli-publisher.asc",
-    ".github/workflows/aws-emulator-rehearsal.yml",
-]
+# The rehearsal starts only on the Owner's dispatch. Its one input is pinned here.
+REHEARSAL_DISPATCH = {"inputs": {"scenario": {
+    "description": "all (every supported root) or one root; network-full stops at create on the known security group gap",
+    "required": True, "type": "choice", "options": ["all", "network", "network-full", "tfstate", "api"], "default": "all",
+}}}
 FORBIDDEN_TEXT = [
     (re.compile(r"\$\{\{\s*secrets\."), "secrets-context"),
     (re.compile(r"\bgithub\.token\b|\bGITHUB_TOKEN\b"), "github-token"),
@@ -321,9 +317,8 @@ def check_workflow(name, text, impact_map):
         if on.get("pull_request") != {"branches": ["main", "integration/**"]} or on.get("push") != {"branches": ["main"]}:
             problems.append(name + ":offline-contracts-triggers")
     if name == "aws-emulator-rehearsal.yml":
-        push = on.get("push") or {}
-        if push.get("branches") != ["main"] or push.get("paths") != REHEARSAL_PATHS:
-            problems.append(name + ":rehearsal-trigger-paths-changed")
+        if on.get("workflow_dispatch") != REHEARSAL_DISPATCH:
+            problems.append(name + ":rehearsal-dispatch-inputs-changed")
     return problems
 
 
@@ -410,6 +405,14 @@ def syntax_problem(path, data):
             raise ValueError(process.stderr.strip()[:200])
 
 
+def evidence_problems(base, head, root=REPO):
+    """The same rule that writes the run list of the ledger judges every change of the ledger."""
+    if not git("diff", "--name-only", "--no-renames", base, head, "--", "docs/evidence", cwd=root):
+        return []
+    import ledger_run_list
+    return ledger_run_list.change(ledger_run_list.files(base, root), ledger_run_list.files(head, root))
+
+
 def check_changed(base, head, root=REPO):
     problems = []
     names = [name for name in git("diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, head, cwd=root).split("\0") if name]
@@ -424,7 +427,7 @@ def check_changed(base, head, root=REPO):
     check = subprocess.run(["git", "diff", "--check", base, head], cwd=root, capture_output=True, text=True, check=False)
     if check.returncode:
         problems += ["whitespace:" + line for line in check.stdout.splitlines()[:20]]
-    return problems, len(names)
+    return problems + evidence_problems(base, head, root), len(names)
 
 
 def main(argv=None):

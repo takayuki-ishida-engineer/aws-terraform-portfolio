@@ -1,25 +1,12 @@
 name: AWS Emulator Step 2 rehearsal
 # Step 2 rehearsal of the reviewed DEV roots in `all` (network and api) in the
-# official AWS Emulator under all fourteen controls, in one run. Runs automatically
-# on a push to main that changes the trigger paths below, within the limited standing
-# authorization of Master Policy v14.4 §13.2. A manual dispatch needs the Owner's own
-# approval each time (see AGENTS.md). No AWS credentials, secrets, artifacts, caches or
-# registry pushes. The log and job summary stay in GitHub for its retention period.
+# official AWS Emulator under all fourteen controls, in one run. It starts only when
+# the Owner dispatches it on main, after the Owner's own approval of that run
+# (see AGENTS.md). No AWS credentials, secrets, artifacts, caches or registry pushes.
+# The log and job summary stay in GitHub for its retention period.
 # Every run is then registered, through a reviewed pull request, in the evidence ledger
 # docs/evidence/emulator-runs/ (scripts/emulator-evidence/harvest.py).
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - infra/**
-      - scripts/emulator-rehearsal/**
-      - scripts/emulator-verification/gates.py
-      - scripts/emulator-verification/runtime_contracts.py
-      - scripts/emulator-verification/prepare.py
-      - scripts/emulator-verification/versions.json
-      - scripts/emulator-verification/awscli-publisher.asc
-      - .github/workflows/aws-emulator-rehearsal.yml
   workflow_dispatch:
     inputs:
       scenario:
@@ -59,7 +46,7 @@ jobs:
           import os,re
           e=os.environ
           assert e['ACTOR']==e['OWNER'] and e['TRIGGERING_ACTOR']==e['OWNER'] and e['VISIBILITY']=='public'
-          assert e['GITHUB_EVENT_NAME'] in ('push','workflow_dispatch') and e['GITHUB_RUN_ATTEMPT']=='1'
+          assert e['GITHUB_EVENT_NAME']=='workflow_dispatch' and e['GITHUB_RUN_ATTEMPT']=='1'
           assert e['GITHUB_REF']=='refs/heads/main' and re.fullmatch('[0-9a-f]{40}',e['TARGET_SHA'])
           assert e['TARGET_SHA']==e['GITHUB_SHA']
           assert e['SCENARIO'] in ('all','network','network-full','tfstate','api')
@@ -120,7 +107,7 @@ jobs:
           test -z "$entries"
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
           case "$GITHUB_EVENT_NAME" in
-            push|workflow_dispatch) test "$GITHUB_REF" = refs/heads/main ;;
+            workflow_dispatch) test "$GITHUB_REF" = refs/heads/main ;;
             *) exit 1 ;;
           esac
           git_bin=$(type -P git)
