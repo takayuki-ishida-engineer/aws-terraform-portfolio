@@ -106,7 +106,7 @@ module "security_lake_collection" {
 module "security_lake_subscriber" {
   source        = "../../../../modules/security_lake_subscriber"
   scope         = module.context.scope
-  configuration = try(var.detection_design.lake.subscriber, null) == null ? null : merge(var.detection_design.lake.subscriber, { data_lake_arn = module.security_lake_collection["this"].lake.arn })
+  configuration = one([for value in try(var.detection_design.lake.subscriber, null)[*] : merge(value, { data_lake_arn = module.security_lake_collection["this"].lake.arn })])
 }
 
 module "security_log_signals" {

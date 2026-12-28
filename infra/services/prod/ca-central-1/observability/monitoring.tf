@@ -96,7 +96,7 @@ module "metrics_workspace" {
 
   scope           = module.context.scope
   workspace       = each.value.metrics == null ? null : { data_key_arn = each.value.keys.data, logs_key_arn = each.value.keys.logs, retention_days = each.value.metrics.retention_days }
-  trace_collector = each.value.trace_collector == null ? null : merge(each.value.trace_collector, { permissions_boundary_arn = each.value.pod_boundary_arn })
+  trace_collector = one([for value in each.value.trace_collector[*] : merge(value, { permissions_boundary_arn = each.value.pod_boundary_arn })])
 }
 
 module "cluster_alert_route" {

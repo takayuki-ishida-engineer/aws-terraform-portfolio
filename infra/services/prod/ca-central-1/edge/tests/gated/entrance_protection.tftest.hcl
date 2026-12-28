@@ -1,5 +1,5 @@
-# gate entrance-protection.tf var.entrance_protection == null
 # gate entrance-protection.tf var.api_emergency == null
+# gate entrance-protection.tf var.entrance_protection == null
 # Implementation behind the gate, with synthetic values and a mock provider.
 mock_provider "aws" {}
 

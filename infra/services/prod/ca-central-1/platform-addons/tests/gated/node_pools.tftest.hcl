@@ -35,7 +35,7 @@ variables {
       node_role_arn          = "arn:aws:iam::000000000000:role/project-prod-role-eks-node"
       node_security_group_id = "sg-00000000000000002"
       subnet_ids_by_az       = { ca-central-1a = ["subnet-00000000000000001"], ca-central-1b = ["subnet-00000000000000002"] }
-      node_pool              = { instance_types = ["m7i.2xlarge"], min_size = 1, desired_size = 1, max_size = 1 }
+      node_pool              = { instance_types = ["m7i.2xlarge"], min_size = 1, desired_size = 1, max_size = 1, release_version = "1.33.4-20250904" }
     }
   }
   address_plan = {
@@ -65,7 +65,7 @@ run "a_pool_with_another_role_is_refused" {
         node_role_arn          = "arn:aws:iam::000000000000:role/project-prod-role-other"
         node_security_group_id = "sg-00000000000000002"
         subnet_ids_by_az       = { ca-central-1a = ["subnet-00000000000000001"], ca-central-1b = ["subnet-00000000000000002"] }
-        node_pool              = { instance_types = ["m7i.2xlarge"], min_size = 1, desired_size = 1, max_size = 1 }
+        node_pool              = { instance_types = ["m7i.2xlarge"], min_size = 1, desired_size = 1, max_size = 1, release_version = "1.33.4-20250904" }
       }
     }
   }

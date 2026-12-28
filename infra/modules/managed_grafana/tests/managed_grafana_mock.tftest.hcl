@@ -1,15 +1,15 @@
 # Pre-implementation native test candidate (not run). Mock provider only; synthetic
-# account 000000000000 and synthetic resource IDs.
+# account 111111111111 and synthetic resource IDs.
 mock_provider "aws" {
   mock_resource "aws_grafana_workspace" {
     defaults = {
       id       = "g-0000000000"
-      arn      = "arn:aws:grafana:ca-central-1:000000000000:/workspaces/g-0000000000"
+      arn      = "arn:aws:grafana:ca-central-1:111111111111:/workspaces/g-0000000000"
       endpoint = "g-0000000000.grafana-workspace.ca-central-1.amazonaws.com"
     }
   }
   mock_resource "aws_iam_role" {
-    defaults = { arn = "arn:aws:iam::000000000000:role/test-dev-role-grafana" }
+    defaults = { arn = "arn:aws:iam::111111111111:role/test-dev-role-grafana" }
   }
 }
 
@@ -18,7 +18,7 @@ variables {
   network_binding = {
     vpc_id     = "vpc-00000000"
     partition  = "aws"
-    account_id = "000000000000"
+    account_id = "111111111111"
     region     = "ca-central-1"
     subnets = {
       "subnet-0123456789abcdef0" = { vpc_id = "vpc-00000000", availability_zone_id = "cac1-az1", private = true, available_ipv4 = 16 }
@@ -30,10 +30,10 @@ variables {
     }
     aps_workspace_endpoint = { id = "vpce-0123456789abcdef1", vpc_id = "vpc-00000000", service_name = "com.amazonaws.ca-central-1.aps-workspaces", endpoint_type = "Interface", state = "available", private_dns_enabled = true }
   }
-  expected_scope     = { environment = "dev", partition = "aws", region = "ca-central-1", account_id = "000000000000" }
+  expected_scope     = { environment = "dev", partition = "aws", region = "ca-central-1", account_id = "111111111111" }
   name_prefix        = "test-dev"
   grafana_version    = "10.4"
-  amp_workspace_arns = ["arn:aws:aps:ca-central-1:000000000000:workspace/ws-00000000-0000-0000-0000-000000000000"]
+  amp_workspace_arns = ["arn:aws:aps:ca-central-1:111111111111:workspace/ws-00000000-0000-0000-0000-000000000000"]
   cloudwatch_read    = true
   vpc_configuration = {
     subnet_ids         = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"]
@@ -62,11 +62,11 @@ run "private_workspace" {
     error_message = "Data sources follow the granted permissions."
   }
   assert {
-    condition     = jsondecode(aws_iam_role.workspace.assume_role_policy).Statement[0].Condition.StringEquals["aws:SourceAccount"] == "000000000000"
+    condition     = jsondecode(aws_iam_role.workspace.assume_role_policy).Statement[0].Condition.StringEquals["aws:SourceAccount"] == "111111111111"
     error_message = "The Grafana service trust must be confined to the account."
   }
   assert {
-    condition     = jsondecode(aws_iam_role_policy.workspace[0].policy).Statement[0].Resource == "arn:aws:aps:ca-central-1:000000000000:workspace/ws-00000000-0000-0000-0000-000000000000"
+    condition     = jsondecode(aws_iam_role_policy.workspace[0].policy).Statement[0].Resource == "arn:aws:aps:ca-central-1:111111111111:workspace/ws-00000000-0000-0000-0000-000000000000"
     error_message = "Prometheus query is limited to the listed workspaces."
   }
   assert {
@@ -86,7 +86,7 @@ run "no_data_source_no_policy" {
     network_binding = {
       vpc_id     = "vpc-00000000"
       partition  = "aws"
-      account_id = "000000000000"
+      account_id = "111111111111"
       region     = "ca-central-1"
       subnets = {
         "subnet-0123456789abcdef0" = { vpc_id = "vpc-00000000", availability_zone_id = "cac1-az1", private = true, available_ipv4 = 16 }
@@ -110,7 +110,7 @@ run "no_data_source_no_policy" {
 run "rejects_cross_account_workspace" {
   command = plan
   variables {
-    amp_workspace_arns = ["arn:aws:aps:ca-central-1:111111111111:workspace/ws-00000000-0000-0000-0000-000000000000"]
+    amp_workspace_arns = ["arn:aws:aps:ca-central-1:222222222222:workspace/ws-00000000-0000-0000-0000-000000000000"]
   }
   expect_failures = [var.amp_workspace_arns]
 }
@@ -120,7 +120,7 @@ run "rejects_public_access" {
   variables {
     network_access_vpce_ids = []
   }
-  expect_failures = [var.network_access_vpce_ids, var.network_binding]
+  expect_failures = [var.network_access_vpce_ids]
 }
 
 run "rejects_unknown_auth_provider" {
@@ -136,5 +136,5 @@ run "rejects_single_subnet" {
   variables {
     vpc_configuration = { subnet_ids = ["subnet-0123456789abcdef0"], security_group_ids = ["sg-0123456789abcdef0"] }
   }
-  expect_failures = [var.vpc_configuration, var.network_binding]
+  expect_failures = [var.vpc_configuration]
 }

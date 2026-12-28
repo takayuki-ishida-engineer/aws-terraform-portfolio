@@ -1039,7 +1039,7 @@ run "jfrog_foreign_secret_account" {
       secret_kms_key_arn    = "arn:aws:kms:ca-central-1:999999999999:key/00000000-0000-4000-8000-000000000003"
     }
   }
-  expect_failures = [var.artifactory, var.application_registry]
+  expect_failures = [var.artifactory]
 }
 
 # TF-D07 | J with the secret in another Region
@@ -1095,7 +1095,7 @@ run "jfrog_foreign_secret_region" {
       secret_kms_key_arn    = "arn:aws:kms:ca-central-1:999999999999:key/00000000-0000-4000-8000-000000000003"
     }
   }
-  expect_failures = [var.artifactory, var.application_registry]
+  expect_failures = [var.artifactory]
 }
 
 # TF-D08 | P with J's artifactory block; ECR never takes Artifactory material

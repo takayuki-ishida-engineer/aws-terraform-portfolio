@@ -151,7 +151,11 @@ variable "network_binding" {
       alltrue([for ep in var.network_binding.workspace_endpoints :
         ep.service_name == "com.amazonaws.${var.expected_scope.region}.grafana-workspace"
       ]) &&
-      alltrue([for ep in concat(values(var.network_binding.workspace_endpoints), var.network_binding.aps_workspace_endpoint == null ? [] : [var.network_binding.aps_workspace_endpoint]) :
+      # One object type for both kinds: mixed object types would become maps of strings, and then no boolean compares equal.
+      alltrue([for ep in concat(
+        [for item in var.network_binding.workspace_endpoints : { vpc_id = item.vpc_id, endpoint_type = item.endpoint_type, state = item.state, private_dns_enabled = item.private_dns_enabled }],
+        [for item in var.network_binding.aps_workspace_endpoint[*] : { vpc_id = item.vpc_id, endpoint_type = item.endpoint_type, state = item.state, private_dns_enabled = item.private_dns_enabled }]
+        ) :
         ep.vpc_id == var.network_binding.vpc_id && ep.endpoint_type == "Interface" &&
         ep.state == "available" && ep.private_dns_enabled == true
       ]), false

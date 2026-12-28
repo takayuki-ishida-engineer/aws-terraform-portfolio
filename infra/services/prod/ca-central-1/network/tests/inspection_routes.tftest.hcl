@@ -268,6 +268,9 @@ run "endpoints_without_a_binding_admit_this_account_only" {
     source = "../../../../modules/vpc"
   }
   variables {
+    # Without the image layer binding, whose own rule needs the two registry endpoints.
+    gateway_endpoints           = {}
+    warehouse_s3_route_table_id = null
     interface_endpoints = {
       services                   = ["logs", "sts"]
       subnet_keys                = ["private1", "private2"]

@@ -127,10 +127,11 @@ def generate(tree=None):
     always, full_only = set(mapping["steps"]["always"]), set(mapping["steps"]["full_only"])
     full_mode = set(mapping["steps"]["full_mode"])
     catalog.require_layout(mapping)
-    plan, runtime, registry, contracts, terraform = [], [], [], [], []
+    plan, runtime, runtime_apply, registry, contracts, terraform = [], [], [], [], [], []
     full_if = "${{ steps.impact.outputs.full_ci_required == 'true' }}"
     impact_only = "steps.impact.outputs.full_ci_required == 'false'"
-    moved = set(catalog.FULL_LANES["A"] + catalog.FULL_LANES["B"]) | set(catalog.RUNTIME + catalog.REGISTRY)
+    moved = set(catalog.FULL_LANES["A"] + catalog.FULL_LANES["B"]) | set(
+        catalog.RUNTIME + catalog.RUNTIME_APPLY + catalog.REGISTRY)
     for step in steps.full:
         if step["id"] in full_only:
             continue
@@ -149,6 +150,8 @@ def generate(tree=None):
             selected = "contains(fromJSON(steps.impact.outputs.selected), '%s')" % name
             if name in catalog.RUNTIME:
                 runtime.append(with_condition(raw, "${{ " + selected + " }}", name))
+            if name in catalog.RUNTIME_APPLY:
+                runtime_apply.append(with_condition(raw, "${{ " + selected + " }}", name))
             if name in catalog.REGISTRY:
                 registry.append(with_condition(raw, "${{ " + selected + " }}", name))
             if name in moved:
@@ -161,7 +164,8 @@ def generate(tree=None):
         name = step["id"]
         contracts.append(with_condition(with_id(step["raw"], name),
             "${{ contains(fromJSON(steps.impact.outputs.selected), '%s') }}" % name, name))
-    impact.require(len(plan) == 4 and len(registry) == 2 and len(runtime) == len(contracts) == 4,
+    impact.require(len(plan) == 4 and len(registry) == len(runtime) == 2
+                   and len(runtime_apply) == 3 and len(contracts) == 4,
                    "job_block_inventory")
     lines = full_text.split("\n")
     start = lines.index("  " + mapping["full_ci"]["job"] + ":")
@@ -185,7 +189,8 @@ def generate(tree=None):
     plan.insert(0, "      - name: Check changed files" + changed)
     result = [prefix + "jobs:"]
     for name, blocks in (("plan", plan), ("shard_contracts", contracts), ("shard_registry", registry),
-                         ("shard_runtime", runtime), ("shard_terraform", terraform), ("pr-safety", [])):
+                         ("shard_runtime", runtime), ("shard_runtime_apply", runtime_apply),
+                         ("shard_terraform", terraform), ("pr-safety", [])):
         job = common.replace("  pr-safety:\n", "  " + name + ":\n", 1).replace(
             "    name: PR Safety CI\n", "    name: " + catalog.JOB_NAMES[name] + "\n", 1)
         if name == "shard_terraform":

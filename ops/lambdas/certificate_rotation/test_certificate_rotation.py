@@ -333,7 +333,7 @@ class RotationTests(unittest.TestCase):
         self.schedule()
         self.refused("approval_expired", "cert-observe", seconds=0, evidence_sha256="b" * 64)
         self.step("cert-observe", evidence_sha256="b" * 64)
-        operation = {**self.operation, "target": "origin-client"}
+        operation = {**self.operation, "target": "origin-client", "parameters": {**self.operation["parameters"], "step": "switch"}}
         with self.assertRaisesRegex(claim.Refused, "stale_fence_or_state"):
             rotate.switch(self.a.clients("cert-switch"), CONFIG, operation, self.time)
 

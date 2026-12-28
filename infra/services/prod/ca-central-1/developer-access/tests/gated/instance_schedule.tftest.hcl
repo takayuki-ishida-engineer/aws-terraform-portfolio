@@ -18,17 +18,17 @@ override_resource {
   values          = { id = "i-00000000000000001", private_ip = "10.40.1.10" }
 }
 override_resource {
-  target          = module.instance_schedule.aws_sqs_queue.commands
+  target          = module.instance_schedule["this"].aws_sqs_queue.commands
   override_during = plan
   values          = { arn = "arn:aws:sqs:ca-central-1:111111111111:project-prod-sqs-schedule" }
 }
 override_resource {
-  target          = module.instance_schedule.aws_sqs_queue.dlq
+  target          = module.instance_schedule["this"].aws_sqs_queue.dlq
   override_during = plan
   values          = { arn = "arn:aws:sqs:ca-central-1:111111111111:project-prod-sqs-schedule-dlq" }
 }
 override_resource {
-  target          = module.instance_schedule.aws_iam_role.scheduler
+  target          = module.instance_schedule["this"].aws_iam_role.scheduler
   override_during = plan
   values          = { arn = "arn:aws:iam::111111111111:role/project-prod-role-schedule-instance" }
 }

@@ -653,8 +653,16 @@ class RedirectRefused(unittest.TestCase):
         handler = forwarder._NoRedirect()
         self.assertIsNone(handler.redirect_request(None, None, 302, "Found", {}, "https://elsewhere.example/"))
         handlers = forwarder._OPENER.handlers
-        proxies = [h for h in handlers if isinstance(h, urllib.request.ProxyHandler)]
-        self.assertEqual([p.proxies for p in proxies], [{}])
+        # An opener keeps a proxy handler only when it has a proxy. The default handler would read the environment.
+        environment = {"https_proxy": "http://proxy.example.invalid:3128"}
+        with mock.patch.dict("os.environ", environment, clear=True):
+            built = urllib.request.build_opener()
+            self.assertTrue([h for h in built.handlers if isinstance(h, urllib.request.ProxyHandler)])
+            source = Path(forwarder.__file__).read_text(encoding="utf-8")
+            again = {"__name__": "forwarder_with_proxy", "__file__": forwarder.__file__}
+            exec(compile(source, forwarder.__file__, "exec"), again)
+        for opener in (forwarder._OPENER, again["_OPENER"]):
+            self.assertEqual([h for h in opener.handlers if isinstance(h, urllib.request.ProxyHandler)], [])
         redirects = [h for h in handlers if isinstance(h, urllib.request.HTTPRedirectHandler)]
         self.assertTrue(redirects)
         self.assertTrue(all(isinstance(h, forwarder._NoRedirect) for h in redirects))
@@ -878,7 +886,7 @@ class HelixLifecycle(Boundaries):
                                                "source_identifier": puts[0]["generation_sha256"]}])
         searched = [r["body"]["query"]["bool"]["filter"][0]["query_string"]["query"]
                     for r in self.server.requests if r["path"] == SEARCH]
-        self.assertEqual(searched, ["source_identifier.keyword:" + puts[0]["generation_sha256"]] * 5
+        self.assertEqual(searched, ["source_identifier.keyword:" + puts[0]["generation_sha256"]] * 4
                          + ["source_identifier.keyword:" + puts[6]["generation_sha256"]])
         self.assertEqual(self.secrets.calls, [(arn, "AWSCURRENT") for arn in (
             WRITER_ARN, READER_ARN, READER_ARN, READER_ARN, WRITER_ARN, READER_ARN, WRITER_ARN, READER_ARN)])

@@ -56,6 +56,7 @@ ADDON_IMAGE_PURPOSES={'install-cni':('docker.io/istio/install-cni',LOCK['charts'
 ATTESTATION={'vnd.docker.reference.type':'attestation-manifest'}
 INDEX_TYPES={'application/vnd.docker.distribution.manifest.list.v2+json','application/vnd.oci.image.index.v1+json'}
 CHILD_TYPES={'application/vnd.docker.distribution.manifest.v2+json','application/vnd.oci.image.manifest.v1+json'}
+IMAGE_CONFIG='application/vnd.oci.image.config.v1+json'
 DIGEST=re.compile(r'sha256:[0-9a-f]{64}')
 # Pre-implementation pass 7: STG/PROD render from an environment copy of the image lock
 # (same digests, repository <project>-<environment>-ecr-<purpose>). The fixture stays
@@ -85,7 +86,7 @@ def image_lock(lock=None,read=None,environment='dev',addons=False):
   m=parse(raw.decode());need((set(m)-({'annotations'} if addon else set()))=={'schemaVersion','mediaType','manifests'} and m['schemaVersion']==2 and m['mediaType']==item['media_type'],'index manifest structure')
   platforms={};attested=[]
   for e in m['manifests']:
-   need(set(e)<={'mediaType','size','digest','platform','annotations'} and e['mediaType'] in CHILD_TYPES and DIGEST.fullmatch(e['digest']) and set(e['platform'])<={'os','architecture','variant'},'supported child manifest')
+   need(set(e)-({'artifactType'} if addon else set())<={'mediaType','size','digest','platform','annotations'} and e.get('artifactType',IMAGE_CONFIG)==IMAGE_CONFIG and e['mediaType'] in CHILD_TYPES and DIGEST.fullmatch(e['digest']) and set(e['platform'])<={'os','architecture','variant'},'supported child manifest')
    if addon and e['platform']=={'os':'unknown','architecture':'unknown'} and {k:e.get('annotations',{}).get(k) for k in ATTESTATION}==ATTESTATION:
     attested.append(e.get('annotations',{}).get('vnd.docker.reference.digest'));continue
    key=e['platform']['os']+'/'+e['platform']['architecture']+('/'+e['platform']['variant'] if e['platform'].get('variant') else '');need(key not in platforms,'one manifest per platform')

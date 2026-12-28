@@ -191,16 +191,16 @@ variable "tags" {
 # Keep rest_core and the C4 reference unchanged. This is a PROD-only contract.
 variable "prod_origin_authorization" {
   type = object({
-    target            = string
-    generation        = number
-    function_arn      = string
-    config_sha256     = string
-    key_fingerprints  = map(string)
-    identifier        = string
-    acl_arn           = string
-    acl_generation    = number
-    acl_blocked       = bool
-    create_domain     = bool
+    target           = string
+    generation       = number
+    function_arn     = string
+    config_sha256    = string
+    key_fingerprints = map(string)
+    identifier       = string
+    acl_arn          = string
+    acl_generation   = number
+    acl_blocked      = bool
+    create_domain    = bool
     stage_association = optional(object({
       arn             = string
       stage_arn       = string

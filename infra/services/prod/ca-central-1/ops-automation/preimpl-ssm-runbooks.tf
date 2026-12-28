@@ -70,7 +70,8 @@ module "ssm_automation_runbooks" {
 
   expected_scope = { environment = var.scope.environment, partition = var.scope.partition, region = var.scope.region, account_id = var.scope.account_id }
   name_prefix    = "${var.scope.project}-${var.scope.environment}"
-  prepared_mode  = true
+  # From each.key, so that a static validation without an instance leaves the closed module gate alone.
+  prepared_mode = each.key == "ops"
   asg_refresh = length(each.value.asg_names) == 0 ? null : {
     asg_names = each.value.asg_names
     asg_arn   = var.operations_ec2_reference.asg_arn

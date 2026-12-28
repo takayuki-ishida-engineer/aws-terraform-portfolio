@@ -86,7 +86,7 @@
       ]
     },
     "cicd/contracts/test_change_class.py": {
-      "sha256": "d74b324be5dd9c4a0e1cccc40dce6d2470585c0877363bae3261f892711d58d6",
+      "sha256": "ff3625babe91b58449a42671e4e61036c667ca608e1417c135f0fe0bb1492060",
       "tests": [
         "ChangeClassTests.test_each_level",
         "ChangeClassTests.test_evidence_grows_but_is_never_edited_and_a_removal_is_a_change_of_scope",
@@ -149,7 +149,7 @@
       ]
     },
     "cicd/contracts/test_excluded_services.py": {
-      "sha256": "ec2fd3a3f4be26135d0f0057a1084c276392f4a6b16651789717167e59210762",
+      "sha256": "23225ffc0463ecac9105c00610054ee2c769651db881e86ad0334862141bb22b",
       "tests": [
         "ExclusionTests.test_allowed_places_have_a_reason_and_exist",
         "ExclusionTests.test_an_allowed_place_does_not_open_the_rest",
@@ -273,8 +273,9 @@
       ]
     },
     "cicd/contracts/test_reuse.py": {
-      "sha256": "e60560e897c517dc7774a4c0056a356411273428d70acf0a8205835a29f130d1",
+      "sha256": "e48df40db99c4b60628169b9da560128ce39952fb24e24c75135791023e74755",
       "tests": [
+        "ReuseTests.test_an_example_account_is_only_a_refused_value",
         "ReuseTests.test_comments_docstrings_and_tests_may_name_an_example",
         "ReuseTests.test_committed_source_agrees",
         "ReuseTests.test_each_kind_of_fixed_value_is_named",
@@ -320,13 +321,16 @@
       ]
     },
     "cicd/contracts/test_source_prevention.py": {
-      "sha256": "4cebf93eca2fc5769015614d673c753d40fbd83d4d082c94d071a522c63b3f80",
+      "sha256": "1f39d3c7b95840d666fe923f7107b4df0e5ad22b586aaeefa216637372663c45",
       "tests": [
+        "SourcePreventionTests.test_a_public_type_in_another_form_is_found",
         "SourcePreventionTests.test_bucket_public_access_block",
         "SourcePreventionTests.test_committed_source_keeps_every_rule",
+        "SourcePreventionTests.test_every_way_to_open_the_entrance_is_refused",
         "SourcePreventionTests.test_long_term_credentials_and_secret_values",
         "SourcePreventionTests.test_metadata_service_on_every_creation_path",
-        "SourcePreventionTests.test_public_entrances"
+        "SourcePreventionTests.test_public_entrances",
+        "SourcePreventionTests.test_the_exception_is_one_closed_entrance"
       ]
     },
     "cicd/contracts/test_supply_inventory.py": {
@@ -340,7 +344,7 @@
       ]
     },
     "cicd/promotion/test_approved_delivery.py": {
-      "sha256": "8cf8b043c20b7a0e0f868efd67c1c4e5f58219f42cd5b80cf33193cc63965ef9",
+      "sha256": "9c950bd74f4276f8ee533a9084277b0cb0dcb2370ecd6d9eeea2018b8a10ec1d",
       "tests": [
         "ApprovedDeliveryTests.test_all_selected_gates_must_succeed_in_order",
         "ApprovedDeliveryTests.test_artifactory_and_other_application",
@@ -714,7 +718,7 @@
       ]
     },
     "infra/modules/backup_protection/tests/backup_protection_mock.tftest.hcl": {
-      "sha256": "474df18ddaf2d08d7cfde4cc341a53e694f8b82594e054eb7f0b661684e8d29d",
+      "sha256": "ab534da53902bdaab95367d3af58143d473c48e7283caf68194ee1c273c5e431",
       "tests": [
         "dev_without_protection_policy",
         "optional_features",
@@ -761,7 +765,7 @@
     },
     "infra/modules/cloudtrail_data_events/tests/cloudtrail_data_events_mock.tftest.hcl": {
       "second_scope": true,
-      "sha256": "35fb0efbdf14f7654b915590e95fd152ed05ec67699037f2c8840337981f4217",
+      "sha256": "2ea9562e350304fd26525a3f9ff54a7b7f169a00269a84cd07d285114a7f7333",
       "tests": [
         "audit_bucket_loop_is_refused",
         "foreign_bucket_is_refused",
@@ -813,7 +817,7 @@
     },
     "infra/modules/dashboard_sign_in/tests/dashboard_sign_in_mock.tftest.hcl": {
       "second_scope": true,
-      "sha256": "10c270efd935f58d3b3774a233c190c17d60c181fb63dc970cbff2f150a6b401",
+      "sha256": "d1d4a4551f5cf12cf14e2b2cccfbf8f1a3a7a469151b739965861cecde5db299",
       "tests": [
         "address_with_a_path_is_refused",
         "invited_people_with_a_second_factor",
@@ -833,7 +837,7 @@
       ]
     },
     "infra/modules/delivery_pipeline/tests/delivery_pipeline_mock.tftest.hcl": {
-      "sha256": "a9e1eeecbc5ca76708a6d98dc7e7b91474fd402f923d81b6f22a190da9e805b1",
+      "sha256": "dfbee4a1e6140a11c6c9e48ffd1b6077dce6d5adccd439809b47e0911e4b2d3f",
       "tests": [
         "artifactory_token_is_a_secret_reference",
         "dev_has_no_promote_role",
@@ -935,7 +939,7 @@
       ]
     },
     "infra/modules/eks_zonal_node_groups/tests/eks_zonal_node_groups_mock.tftest.hcl": {
-      "sha256": "a0c4ee366debf28093e4961836c1d73ae62774d434ce7e762326f62887398b48",
+      "sha256": "cada8a73aa57a9bc0637cfcde94357234866455a40881228327cbc5beeff4526",
       "tests": [
         "hardened_launch_template",
         "one_group_per_az",
@@ -1142,7 +1146,7 @@
       ]
     },
     "infra/modules/log_stream_forwarder/tests/log_stream_forwarder_mock.tftest.hcl": {
-      "sha256": "96cb015e8d8d14dc96f096c323100b8d4c973cdd516aac8aa541916ada46b671",
+      "sha256": "9ab6382f871c03a92f7fa1b32e92cb852657d70e22f3f2441ce5e216f098ed60",
       "tests": [
         "http_endpoint_destination",
         "opensearch_serverless_destination",
@@ -1154,7 +1158,7 @@
       ]
     },
     "infra/modules/managed_grafana/tests/managed_grafana_mock.tftest.hcl": {
-      "sha256": "f3ac8a8798edb035f6673b4246a362a81303ae97404951f7c1aa2c1da484d4a3",
+      "sha256": "a8bb05d513880aa631a69eb0fed39f44ef1d7f3e8f213a711dcd734704a529aa",
       "tests": [
         "no_data_source_no_policy",
         "private_workspace",
@@ -1216,7 +1220,7 @@
           "path": "infra/modules/mwaa_environment/delivery-v2.tf"
         }
       ],
-      "sha256": "b98387d0a72276d3cac791d78032b59127fbd8fe9b33c236803a06e0efee2f6a",
+      "sha256": "b762dba9036b8b9acaf50745b24c11fe115b6d1cac825d50bfc5ebaead6140bd",
       "tests": [
         "input_accepts_matching_review_after",
         "input_accepts_matching_review_before",
@@ -1314,7 +1318,7 @@
           "path": "infra/modules/opensearch/main.tf.json"
         }
       ],
-      "sha256": "7385c1c2e130b52441b1cee575e5d6a665e556b9500d86c56788ed06d2d67438",
+      "sha256": "b7bd79994e33e4907fd970ac03d677f984083b71d98a61fc0aed47385589d6e4",
       "tests": [
         "domain_is_private_audited_and_updated"
       ]
@@ -1458,7 +1462,7 @@
       ]
     },
     "infra/modules/route53_dns/tests/route53_dns_mock.tftest.hcl": {
-      "sha256": "389fc59faaba637fcb42c5db4c13fa86fb88894ec73691e4088d8e4e258c2bfd",
+      "sha256": "16ec609838c0ca945ed028a49c91cd27c72d6bfe327eb75c2e71701310fb8503",
       "tests": [
         "alias_validation_and_caa",
         "rejects_alias_outside_zone",
@@ -1486,7 +1490,7 @@
       ]
     },
     "infra/modules/saas_integration_role/tests/saas_integration_role_mock.tftest.hcl": {
-      "sha256": "e19fca14c11526e35aefbb84f07e2e06c6302dce2d0eb0874e9f9a2434794128",
+      "sha256": "6c612b9613030a6bbbe2c005c982166eeefba3a83474582c90733515aa39474e",
       "tests": [
         "accepts_the_longest_external_id",
         "accepts_the_shortest_external_id",
@@ -1877,7 +1881,7 @@
           "path": "infra/services/prod/ca-central-1/access/main.tf.json"
         }
       ],
-      "sha256": "88b43fdfff7137d303fb73e2a76f4c38c49706341a31775312567f824bf95f20",
+      "sha256": "598218a1abb3334b5022fd1d1ce27ae4c791b4432587c6017e7dbdaa830326e6",
       "tests": [
         "three_roles_with_their_own_policies"
       ]
@@ -1980,7 +1984,7 @@
           "path": "infra/services/prod/ca-central-1/api/origin-authorization.tf"
         }
       ],
-      "sha256": "6b58120e88ea760b1d268fcc90cc6d4eefc09df7d398c861cc1a0d872124c440",
+      "sha256": "7049b92c4df20ce6eed07bd0275c6a300352b2bba63378de5e52ec744f055645",
       "tests": [
         "another_certificate_than_the_ready_one_is_refused",
         "every_route_has_its_scope_and_the_private_path",
@@ -2388,7 +2392,7 @@
           "path": "infra/services/prod/ca-central-1/developer-access/instance-schedule.tf"
         }
       ],
-      "sha256": "be05294c4bf24369d56853f9a7507f43aeee9d555aca06cf7894eda8822921ff",
+      "sha256": "29acee46c0d1a0de1af237f11a9e0d98cb5de8b976b1d4acae19a3c0c987b766",
       "tests": [
         "other_hours_are_refused",
         "the_host_has_the_office_schedule"
@@ -2397,15 +2401,15 @@
     "infra/services/prod/ca-central-1/ec2-service/tests/gated/capacity_schedule.tftest.hcl": {
       "gates": [
         {
-          "condition": "var.capacity_schedules == null",
-          "path": "infra/services/prod/ca-central-1/ec2-service/capacity-schedule.tf"
-        },
-        {
           "condition": "var.service_fleet == null",
           "path": "infra/services/prod/ca-central-1/ec2-service/service-fleet.tf"
+        },
+        {
+          "condition": "var.capacity_schedules == null",
+          "path": "infra/services/prod/ca-central-1/ec2-service/capacity-schedule.tf"
         }
       ],
-      "sha256": "95ce2e7b0b339e22b05f3b240aac949db2e194c63523a0271157477d04064124",
+      "sha256": "5dfedfc407f95524c813e91c93bc47d2fa1afd3cbb3e7674e3f6d8736874fcb2",
       "tests": [
         "a_schedule_without_its_fleet_is_refused",
         "limits_of_the_fleet_only"
@@ -2442,15 +2446,15 @@
     "infra/services/prod/ca-central-1/edge/tests/gated/entrance_protection.tftest.hcl": {
       "gates": [
         {
-          "condition": "var.entrance_protection == null",
+          "condition": "var.api_emergency == null",
           "path": "infra/services/prod/ca-central-1/edge/entrance-protection.tf"
         },
         {
-          "condition": "var.api_emergency == null",
+          "condition": "var.entrance_protection == null",
           "path": "infra/services/prod/ca-central-1/edge/entrance-protection.tf"
         }
       ],
-      "sha256": "2a910e0537ecd9d6fb3b27bed9a5edaf69c0ad6f9786b3b891db0b9999d21570",
+      "sha256": "23cd4022d736315da38ab1941cf50273cc2edc8fbf9a2102bfd22c42d373469a",
       "tests": [
         "api_block_before_any_domain",
         "certificate_without_its_reference_is_refused",
@@ -2475,7 +2479,7 @@
     "infra/services/prod/ca-central-1/edge/tests/gated/public_name.tftest.hcl": {
       "gates": [
         {
-          "condition": "var.entrance_protection == null",
+          "condition": "var.api_emergency == null",
           "path": "infra/services/prod/ca-central-1/edge/entrance-protection.tf"
         },
         {
@@ -2483,11 +2487,11 @@
           "path": "infra/services/prod/ca-central-1/edge/preimpl-route53-dns.tf"
         },
         {
-          "condition": "var.api_emergency == null",
+          "condition": "var.entrance_protection == null",
           "path": "infra/services/prod/ca-central-1/edge/entrance-protection.tf"
         }
       ],
-      "sha256": "536c8d50c3d1be33f6299d8402e8a3fc5cdc4a8d1d82a34365e16d6fae21e0af",
+      "sha256": "a5188995e6286d750edb66098758bcba3da0946432038f1bae177a216f775e18",
       "tests": [
         "a_name_that_the_distribution_does_not_serve_is_refused",
         "public_name_refuses_a_different_release_record",
@@ -2568,7 +2572,7 @@
           "path": "infra/services/prod/ca-central-1/network-protection/network-firewall-rule-group.tf"
         }
       ],
-      "sha256": "c5b70ca89d72482cbb4381423bd4b1f26fe28408061e31a1600076ae8ded1442",
+      "sha256": "4b85cc402aef9f22da1a1c371ec910b3c61c8b13fe4cf58544d1f2f7719e1026",
       "tests": [
         "a_name_without_a_route_is_refused",
         "a_service_that_is_not_selected_is_refused",
@@ -2592,7 +2596,7 @@
       ]
     },
     "infra/services/prod/ca-central-1/network/tests/inspection_routes.tftest.hcl": {
-      "sha256": "7039b93900b669a329307b0a00da9cadd6158c803b2e6514d9da30cf3761c2da",
+      "sha256": "e58a815621aff595df3fd0f72df082714144274e1d5768d2b9e13fd02e8bbdca",
       "tests": [
         "az_without_endpoint_has_no_default_route",
         "ecr_layers_need_both_registry_endpoints",
@@ -2685,7 +2689,7 @@
           "path": "infra/modules/observability_alarms/main.tf.json"
         }
       ],
-      "sha256": "3318c9503270cbd6d19b0240b82dabd7820f853a2731e320814e964f2c30ae3f",
+      "sha256": "3205484266a76035027cb15763eb50f7084ea2135a3728aa664cec35ceb87f8f",
       "tests": [
         "a_destination_that_is_not_selected_is_refused",
         "a_topic_without_its_design_is_refused",
@@ -2703,7 +2707,7 @@
           "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
         }
       ],
-      "sha256": "4ae02952ab76e715c7c9e8d418abdb0e33105d21849906d1081c7774e9de306e",
+      "sha256": "ca7b137bbd451a21b7645b5b59e29cf861bd27fb85d48b70f86f3f7816ac9ec8",
       "tests": [
         "managed_dashboards_that_are_not_selected_are_refused",
         "the_dashboards_read_this_workspace"
@@ -2724,7 +2728,7 @@
           "path": "infra/services/prod/ca-central-1/observability/preimpl-observability.tf"
         }
       ],
-      "sha256": "04b631a0b75b20e282bb46ec27ee8c56587fe2068cb25131fce6963b373331f4",
+      "sha256": "710e1a6c5985b98f383320fa52308c5dadc3f8b934d6fefaa0b79546825d42b4",
       "tests": [
         "another_writer_is_refused",
         "writer_and_reader_use_the_same_workspace"
@@ -2915,7 +2919,7 @@
           "path": "infra/services/prod/ca-central-1/platform-addons/preimpl-eks-addons.tf"
         }
       ],
-      "sha256": "2dce90acece73abaed7346c699d16f67feb5e7a978829c480c94c521199c6260",
+      "sha256": "55ffd6ad525d29c1753d883a4dac80650af164157392e6ef01e6db707deb42c0",
       "tests": [
         "a_pool_per_zone_fits_the_share",
         "a_pool_with_another_role_is_refused"
@@ -3070,7 +3074,7 @@
           "path": "infra/services/prod/ca-central-1/registry/delivery.tf"
         }
       ],
-      "sha256": "8a7d91853d4a830f8378c5dc8d7f621b5adc6e4abbdea469f5b8c2cfb5e98cdc",
+      "sha256": "3c542e5affb8a01b706c500e9d5034f0a7500b1fc0c88c85d3a9e80dff174c4a",
       "tests": [
         "a_mirrored_image_is_no_application",
         "the_application_has_its_own_repository_and_delivery"
@@ -3248,7 +3252,7 @@
           "path": "infra/services/prod/ca-central-1/security-baseline/detection.tf"
         }
       ],
-      "sha256": "6dd8a205a9a68bbbd862b463ea0073e356c5c57742a3de8d101d20681e12135c",
+      "sha256": "788275cc7a95ffe7551e1ad3a78495e8c6a7e16d62e88dea4d99fa1e0e43d337",
       "tests": [
         "a_reader_that_is_not_selected_is_refused",
         "a_source_that_the_lake_does_not_collect_is_refused",
@@ -3510,7 +3514,7 @@
       ]
     },
     "kubernetes/tools/test_signal_owners.py": {
-      "sha256": "106f91b45146400349b9ee60c9fcecfe13e97bcc3a646272db9ac200b2d652da",
+      "sha256": "fd7c22880164ff7c86ba150c3893b96279ff872eb029e73d7ca23d22f08ac285",
       "tests": [
         "CollectorTests.test_alarm_filters_use_fields_that_stay",
         "CollectorTests.test_one_reader_with_a_lasting_checkpoint",
@@ -3618,7 +3622,7 @@
       ]
     },
     "ops/lambdas/certificate_rotation/test_certificate_rotation.py": {
-      "sha256": "5ef1cf845aeb1d4491522554804ac084fde9a450ffe4f0a6f377059f03693870",
+      "sha256": "ce30ff4325aa26fa74e665f831e6b9b9b051384322dc3e9f6e89682c7fda255f",
       "tests": [
         "AdmissionTests.test_rollback_cannot_readmit_revoked_leaf",
         "ChainTests.test_chain_keeps_the_older_receipt_untouched",
@@ -3644,7 +3648,7 @@
       ]
     },
     "ops/lambdas/event_forwarder/test_forwarder.py": {
-      "sha256": "98efd828fa78cef9c8bbc74b539ecb587c42f961782be9bc7422832168ae0f8a",
+      "sha256": "e33ee18aee5ce6d2e9bc990d611b717dc07a353e3d22ba521b905b136cbc8ea8",
       "tests": [
         "ForwarderTest.test_alarm_is_delivered_with_the_secret_header",
         "ForwarderTest.test_alertmanager_resolved",
@@ -3966,7 +3970,7 @@
       ]
     },
     "scripts/ci/test_registered_draft_inputs.py": {
-      "sha256": "ac9da42056426917f95a6692e0470e709e319f18f2d522ae5a7a329b95e82ec7",
+      "sha256": "de19ed0ed182172619ae49250ad8378d3f9ba56653c413ab94e87c4af192230a",
       "tests": [
         "RegisteredInputTests.test_every_row_runs_once_on_its_own_tree",
         "RegisteredInputTests.test_missing_or_other_bytes_stop",

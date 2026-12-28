@@ -108,7 +108,7 @@ module "jfrog_platform_oidc" {
     local  = module.artifactory_repositories["candidate"].repository_keys.local
     mirror = module.artifactory_repositories["candidate"].repository_keys.mirror
   }
-  cluster_oidc = each.value.cluster_oidc == null ? null : merge(each.value.cluster_oidc, { provider_suffix = "eks" })
+  cluster_oidc = one([for value in each.value.cluster_oidc[*] : merge(value, { provider_suffix = "eks" })])
 }
 
 output "artifactory_repositories_candidate" {

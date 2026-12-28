@@ -111,7 +111,7 @@ locals {
       CERTIFICATE_PARAMETERS = jsonencode({ for section in ["backend-client", "origin-client"] : section => "/${var.scope.project}/${var.scope.environment}/${local.region}/pki/${section}-certificate-arn" })
       LOCK_TABLE             = "ops-idempotency"
       EVIDENCE_BUCKET        = var.evidence_bucket_name
-    }, var.origin_target == null ? {} : {
+      }, var.origin_target == null ? {} : {
       PROJECT       = var.scope.project
       ORIGIN_TARGET = var.origin_target
     })
@@ -140,10 +140,10 @@ locals {
 
 locals {
   function_inputs = { for duty, name in local.own_functions : duty => {
-    name                 = name
-    description          = "Approved operations: ${trimprefix(duty, "ops-")}."
-    handler              = "${trimprefix(duty, "ops-")}.handler"
-    statements           = jsonencode([
+    name        = name
+    description = "Approved operations: ${trimprefix(duty, "ops-")}."
+    handler     = "${trimprefix(duty, "ops-")}.handler"
+    statements = jsonencode([
       for s in local.statements.functions[duty] : s if var.origin_target != null || !startswith(s.Sid, "ReadOrigin")
     ])
     timeout              = duty == "ops-redrive" ? 600 : 60

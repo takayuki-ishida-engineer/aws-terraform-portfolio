@@ -10,8 +10,11 @@
       "cicd/github-actions/image-mirror.workflow-candidate.yml",
       "cicd/github-actions/image-supply-chain.workflow-candidate.yml",
       "cicd/github-actions/scripts/oidc.sh",
+      "cicd/promotion/handoff_binding.py",
       "cicd/promotion/selection_contract.py",
       "cicd/security-lake/configure_datadog_subscriber.py",
+      "data/dags/mwaa_delivery_policy_v2.py",
+      "data/dags/render_mwaa_startup_v2.py",
       "kubernetes/addon-images.lock.json",
       "kubernetes/addons/prometheus/chart.candidate.json",
       "kubernetes/apps/sample-api/components/database-iam/deployment-patch.yaml",
@@ -111,23 +114,33 @@
       "infra/modules/security_event_rules",
       "infra/modules/security_log_signals",
       "infra/modules/service_canaries",
+      "infra/modules/threat_response",
       "infra/modules/waf_protection",
       "infra/modules/waf_web_acl",
-      "infra/stacks/edge/main.tf.json"
+      "infra/stacks/edge/main.tf.json",
+      "ops/lambdas/approved_operations/verify.py",
+      "ops/lambdas/threat_response/runtime.py",
+      "ops/lambdas/threat_response/watch.py"
     ],
     "The stack or the script serves the approved Region only and refuses another one.": [
+      "infra/stacks/data-warehouse/main.tf.json",
       "infra/stacks/observability/main.tf.json",
       "infra/stacks/ops-automation/main.tf.json",
       "infra/stacks/security/main.tf.json",
+      "infra/stacks/security/variables.tf.json",
       "infra/stacks/serverless-api/main.tf",
       "ops/lambdas/event_forwarder/forwarder.py",
       "ops/lambdas/m2a_runbook_journal.py"
+    ],
+    "The file that keeps an unreviewed public entrance closed stands in the root of the approved Region.": [
+      "cicd/contracts/source_prevention.py"
     ]
   },
   "account": {
     "The dummy account is refused or used as a default that no real call accepts.": [
       "cicd/contracts/cluster_profile.py",
       "cicd/contracts/reuse.py",
+      "cicd/promotion/handoff_binding.py",
       "cicd/security-lake/configure_datadog_subscriber.py",
       "infra/modules/amp_workspace",
       "infra/modules/backup_plan",
@@ -147,6 +160,7 @@
       "infra/modules/ssm_operations",
       "infra/stacks/observability/main.tf.json",
       "infra/stacks/ops-automation/main.tf.json",
+      "infra/stacks/security/variables.tf.json",
       "kubernetes/gitops/alternatives/eck/resolve_elastic.py",
       "kubernetes/tools/common.py",
       "kubernetes/tools/rotation_receipts.py",

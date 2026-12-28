@@ -17,7 +17,7 @@ run "sensitive_data_without_management_events" {
   }
   assert {
     condition = !anytrue(flatten([
-      for s in aws_cloudtrail.this.advanced_event_selector : [for f in s.field_selector : contains(try(tolist(f.equals), []), "Management")]
+      for s in aws_cloudtrail.this.advanced_event_selector : [for f in s.field_selector : try(contains(f.equals, "Management"), false)]
     ]))
     error_message = "Management events belong to the other trail."
   }

@@ -170,14 +170,14 @@ locals {
     floor(local.db_request.aurora.backup_retention_days) == local.db_request.aurora.backup_retention_days &&
   local.db_request.aurora.backup_retention_days >= 1 && local.db_request.aurora.backup_retention_days <= 35, false)
 
-  database_configuration_candidate = local.db_request == null ? null : merge(local.db_request, {
+  database_configuration_candidate = one([for value in local.db_request[*] : merge(value, {
     engine               = local.selection_legacy.database_engine
     subnet_group         = try(module.database_access["candidate"].db_subnet_group_name, null)
     security_group_ids   = try([module.database_access["candidate"].security_group_id], null)
     parameter_group_name = try(module.database_access["candidate"].parameter_group_name, null)
     storage_key_arn      = try(var.database_key_ref.keys["data"].key_arn, null)
     secret_key_arn       = try(var.database_key_ref.keys["security"].key_arn, null)
-  })
+  })])
 
   complete_database_ref = try(
     trimspace(module.rds_postgres.database_ref.db_identifier) != "" &&

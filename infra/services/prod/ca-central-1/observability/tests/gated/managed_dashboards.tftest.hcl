@@ -4,7 +4,7 @@
 mock_provider "aws" {}
 
 override_resource {
-  target          = module.metrics_workspace.aws_prometheus_workspace.this
+  target          = module.metrics_workspace["this"].aws_prometheus_workspace.this
   override_during = plan
   values          = { arn = "arn:aws:aps:ca-central-1:111111111111:workspace/ws-00000000-0000-0000-0000-000000000001", prometheus_endpoint = "https://aps-workspaces.ca-central-1.amazonaws.com/workspaces/ws-00000000-0000-0000-0000-000000000001/" }
 }

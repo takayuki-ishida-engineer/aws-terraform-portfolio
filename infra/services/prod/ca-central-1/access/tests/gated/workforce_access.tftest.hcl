@@ -4,6 +4,14 @@ mock_provider "aws" {}
 
 variables {
   scope = { project = "project", environment = "prod", partition = "aws", account_id = "111111111111", region = "ca-central-1" }
+  identity_center_attestation = {
+    instance_arn     = "arn:aws:sso:::instance/ssoins-0123456789abcdef"
+    instance_type    = "ORGANIZATION"
+    owner_account_id = "222222222222"
+    mfa_mode         = "ALWAYS_ON"
+    observed_at      = "2000-01-01T00:00:00Z"
+    evidence_sha256  = "0000000000000000000000000000000000000000000000000000000000000000"
+  }
   configuration = {
     identity_center = { instance_arn = "arn:aws:sso:::instance/ssoins-0123456789abcdef", target_account_ids = ["111111111111"], administration_account_id = "222222222222" }
     member_policy   = { account_id = "111111111111" }

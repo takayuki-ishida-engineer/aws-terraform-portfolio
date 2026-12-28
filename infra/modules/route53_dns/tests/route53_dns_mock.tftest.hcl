@@ -7,7 +7,7 @@ variables {
   name_prefix    = "test-dev"
   zone           = { domain = "dev.example.com", create = true }
   cloudfront_aliases = {
-    viewer = { name = "app.dev.example.com", distribution_domain = "d111111abcdef8.cloudfront.net" }
+    viewer = { name = "app.dev.example.com", distribution_domain = "d111111abcdef8.cloudfront.net", ipv6_enabled = true }
   }
   acm_validation_records = [
     { name = "_x1.app.dev.example.com.", type = "CNAME", value = "_y1.acm-validations.aws." },

@@ -174,21 +174,22 @@ resource "aws_iam_role_policy" "deploy" {
         Action   = ["ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
         Resource = var.ecr_repository_arns
       }] : grant if var.application_registry != "jfrog_artifactory" || !contains(["RegistryLogin", "VerifyListedRepositories"], grant.Sid)],
-      var.artifactory == null ? [] : concat([{
+      [for artifactory in var.artifactory[*] : {
         Sid      = "ReadArtifactoryToken"
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
-        Resource = [var.artifactory.read_token_secret_arn]
-        }], var.artifactory.secret_kms_key_arn == null ? [] : [{
+        Resource = [artifactory.read_token_secret_arn]
+      }],
+      [for artifactory in var.artifactory[*] : {
         Sid      = "DecryptArtifactoryToken"
         Effect   = "Allow"
         Action   = ["kms:Decrypt"]
-        Resource = [var.artifactory.secret_kms_key_arn]
+        Resource = [artifactory.secret_kms_key_arn]
         Condition = { StringEquals = {
           "kms:ViaService"                  = "secretsmanager.${local.region}.amazonaws.com"
-          "kms:EncryptionContext:SecretARN" = var.artifactory.read_token_secret_arn
+          "kms:EncryptionContext:SecretARN" = artifactory.read_token_secret_arn
         } }
-      }]),
+      } if artifactory.secret_kms_key_arn != null],
       var.codebuild.artifact_kms_key_arn == null ? [] : [{
         Sid       = "ArtifactKeyThroughS3"
         Effect    = "Allow"

@@ -437,7 +437,7 @@ def latest_wrapper_readback(api, pr, mode, other_run_ids):
 
 
 SAFETY_SHARDS = ("PR Safety plan", "PR Safety contracts", "PR Safety Terraform",
-                 "PR Safety Runtime", "PR Safety Registry")
+                 "PR Safety Runtime", "PR Safety Runtime Apply", "PR Safety Registry")
 
 
 def exact_safety_jobs(names):
@@ -464,7 +464,7 @@ def required_route_runs(api, pr, binding):
                       for name in SAFETY_SHARDS]
             identity = ('run', 'attempt', 'suite', 'app', 'workflow', 'head', 'current_base', 'tree', 'pr', 'merge')
             require(all(all(row[k] == safety[k] for k in identity) for row in shards)
-                    and len({row['job'] for row in [safety, *shards]}) == 6
+                    and len({row['job'] for row in [safety, *shards]}) == 1 + len(SAFETY_SHARDS)
                     and runs[1]["job"] not in {r["job"] for r in shards}
                     and safety["attempt"] == 1 and runs[1]["attempt"] == 1 and exact_safety_jobs(safety.get("job_names")),
                     'full_pr_safety_shard_identity')

@@ -1,5 +1,5 @@
-# gate capacity-schedule.tf var.capacity_schedules == null
 # gate service-fleet.tf var.service_fleet == null
+# gate capacity-schedule.tf var.capacity_schedules == null
 # Offline plan behind the gates. The repository keeps both gates closed.
 mock_provider "aws" {}
 

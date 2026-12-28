@@ -4,6 +4,7 @@ infra/catalog/reuse.json lists every place that may hold one, with the reason. A
 no longer has one, so the list can only shrink. The runner of the PROD source tests repeats the module fixtures for a second
 project and account; this scan covers what a plan cannot see.
 """
+import ast
 import json
 from pathlib import Path
 import re
@@ -19,6 +20,7 @@ KINDS = {
     "project": re.compile(r"(?<![a-z0-9${}<>-])(?:acme|fixture|myproj|portfolio|project|sample|test)-(?:dev|stg|prod)-[a-z]"),
 }
 DUMMIES = {"000000000000", "111111111111", "222222222222"}
+EXAMPLES = {"111122223333", "123456789012"}  # examples of the AWS documentation, allowed only where the code refuses them
 COMMENTED = (".tf", ".py", ".yaml", ".yml", ".hcl", ".sh", ".toml", ".js")
 
 
@@ -51,6 +53,17 @@ def fixed(files):
     return {kind: {name: sorted(values) for name, values in sorted(rows.items())} for kind, rows in found.items()}
 
 
+def refused(path, text):
+    """Example accounts that this Python file names only as members of a "not in" test, so that it accepts none of them."""
+    if not path.endswith(".py"):
+        return set()
+    tree = ast.parse(text)
+    named = [node for node in ast.walk(tree) if isinstance(node, ast.Constant) and any(value in str(node.value) for value in EXAMPLES)]
+    tested = {id(item) for node in ast.walk(tree) if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], ast.NotIn)
+              and isinstance(node.comparators[0], ast.Tuple) for item in node.comparators[0].elts}
+    return {node.value for node in named} if all(id(node) in tested and node.value in EXAMPLES for node in named) else set()
+
+
 def read(root=ROOT):
     files = {}
     for scope in SCOPES:
@@ -63,7 +76,7 @@ def read(root=ROOT):
     return files
 
 
-def problems(table, found):
+def problems(table, found, examples=None):
     if table.get("schema") != "fixed-values-v1" or set(table) != {"schema", "status", "about", *KINDS}:
         return ["fields"]
     result = []
@@ -73,12 +86,16 @@ def problems(table, found):
             result.append(kind + ":listed twice or without a reason")
         result += [f"{kind}:new place:{name}:{','.join(values)}" for name, values in found[kind].items() if name not in listed]
         result += [f"{kind}:entry without a use:{name}" for name in sorted(set(listed) - set(found[kind]))]
-    result += [f"account:not a dummy:{name}" for name, values in found["account"].items() if set(values) - DUMMIES]
+    result += [f"account:not a dummy:{name}" for name, values in found["account"].items()
+               if set(values) - DUMMIES - (examples or {}).get(name, set())]
     return result
 
 
 def check(root=ROOT):
-    return problems(json.loads((Path(root) / TABLE).read_text(encoding="utf-8")), fixed(read(root)))
+    files = read(root)
+    examples = {path: refused(path, files[path]) for path in files if any(value in files[path] for value in EXAMPLES) and not SKIP.search(path)}
+    examples["cicd/contracts/reuse.py"] = EXAMPLES  # the definition above
+    return problems(json.loads((Path(root) / TABLE).read_text(encoding="utf-8")), fixed(files), examples)
 
 
 if __name__ == "__main__":

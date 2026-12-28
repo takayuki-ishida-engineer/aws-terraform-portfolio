@@ -9,7 +9,7 @@ mock_provider "aws" {
 }
 
 override_resource {
-  target          = module.network_firewall_rule_group.aws_networkfirewall_rule_group.egress_allowlist
+  target          = module.network_firewall_rule_group["candidate"].aws_networkfirewall_rule_group.egress_allowlist
   override_during = plan
   values          = { arn = "arn:aws:network-firewall:ca-central-1:111111111111:stateful-rulegroup/project-prod-nfw-egress-allowlist" }
 }
@@ -52,7 +52,7 @@ run "only_the_reviewed_names_leave" {
     error_message = "The list is the sum of the reviewed routes."
   }
   assert {
-    condition     = contains([for g in output.network_firewall_policy_candidate["candidate"].rule_group_references : g.arn], "arn:aws:network-firewall:ca-central-1:111111111111:stateful-rulegroup/project-prod-nfw-egress-allowlist") && output.egress_allowlist_reference_candidate.rule_order == "STRICT_ORDER"
+    condition     = one([for g in output.network_firewall_policy_candidate["candidate"].rule_group_references : g.arn if endswith(g.arn, "stateful-rulegroup/project-prod-nfw-egress-allowlist")]) == "arn:aws:network-firewall:ca-central-1:111111111111:stateful-rulegroup/project-prod-nfw-egress-allowlist" && output.egress_allowlist_reference_candidate.rule_order == "STRICT_ORDER"
     error_message = "The strict-order policy uses this list."
   }
   assert {

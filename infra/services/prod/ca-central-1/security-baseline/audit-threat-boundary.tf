@@ -203,7 +203,7 @@ variable "audit_threat_design" {
                         (at_config != null) == at_create_config &&
                         (at_detection != null) == at_create_threat &&
                         (at_modes.securityhub_cspm != "create" || contains(["create", "existing"], at_modes.config)) &&
-                        toset(keys(var.audit_threat_design.existing)) == toset([for k, mode in at_modes : k if mode == "existing"]) &&
+                        join(",", keys(var.audit_threat_design.existing)) == join(",", sort([for k, mode in at_modes : k if mode == "existing"])) &&
                         alltrue([for record in var.audit_threat_design.existing :
                           length(record.reference) <= 1024 && can(regex("^[!-~]+$", record.reference)) &&
                           can(regex("^[0-9a-f]{64}$", record.evidence_sha256))

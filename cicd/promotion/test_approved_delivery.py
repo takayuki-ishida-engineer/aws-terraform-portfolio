@@ -153,6 +153,7 @@ class ApprovedDeliveryTests(unittest.TestCase):
     def test_wrong_order_late_and_expired(self):
         with self.assertRaises(d.Hold):
             self.send(d.RECORD)
+        self.port = d.OfflinePort()
         self.port.accept(self.r, self.o, 110)
         with self.assertRaises(d.Hold):
             self.send(d.OBSERVE)

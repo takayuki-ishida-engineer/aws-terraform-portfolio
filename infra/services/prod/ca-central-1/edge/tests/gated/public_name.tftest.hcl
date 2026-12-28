@@ -1,11 +1,11 @@
-# gate entrance-protection.tf var.entrance_protection == null
-# gate preimpl-route53-dns.tf var.route53_dns == null
 # gate entrance-protection.tf var.api_emergency == null
+# gate preimpl-route53-dns.tf var.route53_dns == null
+# gate entrance-protection.tf var.entrance_protection == null
 # Offline plan behind the gates: the public name points to the protected distribution. The repository keeps every gate closed. All identifiers are dummies.
 mock_provider "aws" {}
 
 override_resource {
-  target          = module.api_edge_distribution.aws_cloudfront_distribution.this
+  target          = module.api_edge_distribution["this"].aws_cloudfront_distribution.this
   override_during = plan
   values          = { id = "E00000000000001", arn = "arn:aws:cloudfront::111111111111:distribution/E00000000000001", domain_name = "d00000000000001.cloudfront.net", hosted_zone_id = "Z2FDTNDATAQYW2" }
 }

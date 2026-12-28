@@ -31,6 +31,22 @@ class ReuseTests(unittest.TestCase):
         self.assertEqual(self.found('owner = "444455556666"\n', **listed), ["account:not a dummy:infra/modules/sample"])
         self.assertEqual(self.found('owner = "000000000000"\n', **listed), [])
 
+    def test_an_example_account_is_only_a_refused_value(self):
+        path = "cicd/sample/tool.py"
+        listed = table(account={REASON: [path]})
+        for text, accepted in (('ok = account not in ("000000000000", "111122223333", "123456789012")\n', True),
+                               ('ok = account not in ("111122223333",)\nTARGET = "111122223333"\n', False),
+                               ('ok = account in ("111122223333", "123456789012")\n', False), ('ACCOUNT = "123456789012"\n', False),
+                               ('ok = arn not in ("arn:aws:iam::123456789012:root",)\n', False)):
+            with self.subTest(text):
+                self.assertEqual(subject.problems(listed, subject.fixed({path: text}), {path: subject.refused(path, text)}),
+                                 [] if accepted else ["account:not a dummy:" + path])
+        # Terraform and data files never name one.
+        self.assertEqual(subject.refused("infra/modules/sample/main.tf", 'owner = "123456789012"\n'), set())
+        self.assertTrue(subject.EXAMPLES.isdisjoint(subject.DUMMIES))
+        self.assertEqual({name for name, text in subject.read().items() if not subject.SKIP.search(name) and subject.refused(name, text)},
+                         {"cicd/promotion/handoff_binding.py"})
+
     def test_the_list_only_shrinks(self):
         listed = {"region": {REASON: ["infra/modules/sample"]}}
         self.assertEqual(self.found('region = "ca-central-1"\n', **listed), [])

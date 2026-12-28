@@ -11,7 +11,6 @@
     "jq": "Reads JSON of the locks.",
     "openssl": "Signs the short-lived GitHub App token request.",
     "python3": "Runs the contracts of this repository with the standard library.",
-    "sha256sum": "Compares digests.",
-    "tar": "Packs the build context."
+    "sha256sum": "Compares digests."
   }
 }

@@ -3,7 +3,7 @@
 mock_provider "aws" {}
 
 override_resource {
-  target          = module.security_lake_collection.aws_securitylake_data_lake.this
+  target          = module.security_lake_collection["this"].aws_securitylake_data_lake.this
   override_during = plan
   values          = { arn = "arn:aws:securitylake:ca-central-1:111111111111:data-lake/default", s3_bucket_arn = "arn:aws:s3:::aws-security-data-lake-ca-central-1-synthetic" }
 }

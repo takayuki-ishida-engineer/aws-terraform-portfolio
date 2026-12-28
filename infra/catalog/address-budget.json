@@ -336,20 +336,6 @@
       "source": "Share of this design. No published number; read back before activation."
     },
     {
-      "tier": "private",
-      "root": "data-streaming",
-      "module": "firehose_stream",
-      "part": "Delivery stream interface",
-      "addresses": {
-        "normal": 1,
-        "update": 1,
-        "recovery": 1,
-        "scale": 1
-      },
-      "basis": "assumption",
-      "source": "Share of this design. No published number; read back before activation."
-    },
-    {
       "tier": "database",
       "root": "database",
       "module": "postgres_cluster",

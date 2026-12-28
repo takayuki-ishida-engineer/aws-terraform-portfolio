@@ -3,6 +3,7 @@
 A rule names the exact place that breaks it. The accepted public entrances and long exceptions are listed here with
 their reason, so that a new one needs a reviewed change of this file.
 """
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -14,11 +15,20 @@ FORBIDDEN_TYPES = {
     "aws_secretsmanager_secret_version": "secret value in State", "aws_lambda_function_url": "unreviewed public entrance",
     "aws_eks_addon.guardduty": "GuardDuty manages its own agent",
 }
+UNREVIEWED = "public entrance without a review"
 PUBLIC_TYPES = {  # every resource type that can answer the internet, with its reviewed owners
     "aws_cloudfront_distribution": {"infra/modules/api_edge_distribution/main.tf", "infra/modules/cloudfront_distribution/main.tf.json"},
     "aws_api_gateway_rest_api": {"infra/modules/api_gateway_rest/main.tf"},
     "aws_apigatewayv2_api": {"infra/modules/api_gateway_http/main.tf"},
     "aws_cognito_user_pool_domain": {"infra/modules/cognito_auth/main.tf"},
+}
+# One entrance without a review. It is accepted only while it cannot be created: the digest binds every byte of the module and
+# of the file that keeps it closed, nothing else in infra/ names either of them, and the gate refuses every value. A new digest
+# does not open it. Only a recorded review, which adds the module to PUBLIC_TYPES, does.
+CLOSED_ENTRANCES = {
+    "infra/modules/dashboard_sign_in/main.tf#aws_cognito_user_pool_domain.operators": {
+        "module": "infra/modules/dashboard_sign_in", "gate": "infra/services/prod/ca-central-1/access/operator-sign-in.tf",
+        "variable": "operator_sign_in", "sha256": "17d59efdd5cf15193dfbdee800c394fb0d64a407793a9a768aeb0527fbac7afe"},
 }
 FALSE_ONLY = ("associate_public_ip_address", "map_public_ip_on_launch", "publicly_accessible", "endpoint_public_access")
 INSTANCE_TYPES = ("aws_instance", "aws_launch_template")
@@ -49,7 +59,7 @@ def terraform(path, text):
         if kind == "aws_eks_addon" and "guardduty" in body:
             found.append((place, FORBIDDEN_TYPES["aws_eks_addon.guardduty"]))
         if kind in PUBLIC_TYPES and path not in PUBLIC_TYPES[kind]:
-            found.append((place, "public entrance without a review"))
+            found.append((place, UNREVIEWED))
         for name_ in FALSE_ONLY:
             if any(value not in ("false", "null") and not value.startswith("var.") for value in setting(body, name_)):
                 found.append((place, name_ + " must be false"))
@@ -60,7 +70,43 @@ def terraform(path, text):
         if kind == "aws_s3_bucket_public_access_block" and any(
                 setting(body, key) != ["true"] for key in ("block_public_acls", "block_public_policy", "ignore_public_acls", "restrict_public_buckets")):
             found.append((place, "public access block is incomplete"))
+    for kind in PUBLIC_TYPES:  # a declaration in a form that BLOCK does not read is no accepted entrance
+        written = len(re.findall(rf'^\s*(?:/\*.*?\*/\s*)?resource\s+"?{kind}"?\s', text, re.M))
+        if not path.endswith(".tf.json") and written != sum(row[0] == kind for row in BLOCK.findall(text)):
+            found.append((f"{path}#{kind}", "declaration not readable"))
     return found
+
+
+def terraform_files(folder):
+    return [path for path in sorted(folder.rglob("*")) if ".terraform" not in path.parts and path.name.endswith((".tf", ".tf.json"))]
+
+
+def entrance_digest(root, row):
+    """SHA-256 over the names and bytes of the module and its gate."""
+    total = hashlib.sha256()
+    for path in [*terraform_files(Path(root) / row["module"]), Path(root) / row["gate"]]:
+        content = path.read_bytes()
+        total.update(f"{path.relative_to(root).as_posix()}\0{len(content)}\0".encode() + content)
+    return total.hexdigest()
+
+
+def closed(root, place):
+    """Nothing can create the entrance. Every doubt counts as open."""
+    root, row = Path(root), CLOSED_ENTRANCES[place]
+    gate, name, variable = root / row["gate"], row["module"].split("/")[-1], row["variable"]
+    if not gate.is_file() or any(path.is_symlink() for path in (root / "infra").rglob("*")) or entrance_digest(root, row) != row["sha256"]:
+        return False
+    for path in terraform_files(root / "infra"):  # callers, and override files of the gate, in every environment
+        text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda match: chr(int(match.group(1), 16)), path.read_text(encoding="utf-8"))
+        if path != gate and (variable in text or (name in text and root / row["module"] not in path.parents)):
+            return False
+    text = gate.read_text(encoding="utf-8")
+    declared = re.findall(rf'^variable "{variable}" \{{\n(.*?)^\}}', text, re.S | re.M)
+    called = re.findall(r'^module "[a-z0-9_]+" \{\n(.*?)^\}', text, re.S | re.M)
+    return bool(not re.search(r"/\*|<<", text) and len(declared) == len(called) == 1
+                and re.findall(r"^  default +=  *(.*)$", declared[0], re.M) == ["null"]
+                and re.search(rf"^  validation \{{\n    condition +=  *var\.{variable} == null\n", declared[0], re.M)
+                and re.search(rf"^  for_each +=  *var\.{variable} == null \? \{{\}} : \{{ this = var\.{variable} \}}$", called[0], re.M))
 
 
 def node_class(path, document):
@@ -85,7 +131,8 @@ def check(root):
         found += node_class(str(path.relative_to(root)), json.loads(text))
     for path in sorted((root / "packer").glob("*.pkr.hcl")):
         found += image(str(path.relative_to(root)), path.read_text(encoding="utf-8"))
-    return found
+    return [(place, reason) for place, reason in found
+            if not (reason == UNREVIEWED and place in CLOSED_ENTRANCES and closed(root, place))]
 
 
 if __name__ == "__main__":

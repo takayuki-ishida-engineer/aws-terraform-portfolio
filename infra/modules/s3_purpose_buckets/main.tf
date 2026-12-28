@@ -72,11 +72,11 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-  for_each                 = var.buckets
-  bucket                   = aws_s3_bucket.this[each.key].id
-  blocked_encryption_types = ["SSE-C"]
+  for_each = var.buckets
+  bucket   = aws_s3_bucket.this[each.key].id
 
   rule {
+    blocked_encryption_types = ["SSE-C"]
     apply_server_side_encryption_by_default {
       sse_algorithm     = each.value.encryption == "kms" ? "aws:kms" : "AES256"
       kms_master_key_id = each.value.encryption == "kms" ? each.value.kms_key_arn : null

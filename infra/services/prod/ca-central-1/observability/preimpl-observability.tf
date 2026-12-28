@@ -401,10 +401,10 @@ module "log_stream_forwarder" {
   splunk                 = each.value.splunk
   http_endpoint          = each.value.http_endpoint
   destination_secret_arn = each.value.destination_secret_arn
-  opensearch_serverless = each.value.opensearch_serverless == null ? null : merge(each.value.opensearch_serverless, {
+  opensearch_serverless = one([for value in each.value.opensearch_serverless[*] : merge(value, {
     collection_arn      = module.log_analytics_collection["candidate"].collection_arn
     collection_endpoint = module.log_analytics_collection["candidate"].collection_endpoint
-  })
+  })])
   backup_bucket_arn       = each.value.backup_bucket_arn
   kms_key_arn             = each.value.kms_key_arn
   log_group_subscriptions = each.value.log_group_subscriptions
@@ -485,9 +485,9 @@ locals {
   signal_logs = sort(concat(try(var.telemetry_sources.platform, null) == null ? [] : [var.telemetry_sources.platform],
   try(var.telemetry_sources.serverless, null) == null ? [] : var.telemetry_sources.serverless))
   alarm_destination = try(aws_sns_topic.primary["candidate"].arn, null)
-  prepared_signal = var.observability_signal_design == null ? null : merge(var.observability_signal_design, {
+  prepared_signal = one([for value in var.observability_signal_design[*] : merge(value, {
     action_arns = try(contains(var.telemetry_sources.notification_routes, "sns"), false) ? [local.alarm_destination] : []
-  })
+  })])
   signal_observed = module.composition.candidate_resources.observability_alarms.signal_configuration_candidate
   signal_envelope = { schema_version = 1, status = "BLOCKED", activation_permitted = false, scope = var.scope }
 }

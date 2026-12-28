@@ -62,7 +62,8 @@
     "infra/modules/network_firewall/main.tf.json#aws_networkfirewall_firewall.this": "Fixture of the closed draft. network_firewall_deployment is the firewall of PROD.",
     "infra/modules/network_firewall/main.tf.json#aws_networkfirewall_firewall_policy.this": "Fixture of the closed draft. network_firewall_policy is the policy of PROD.",
     "infra/modules/ops_automation/main.tf.json#aws_appconfig_configuration_profile.policy": "An empty profile of the older draft. approved_operations writes the policy and names the key.",
-    "infra/modules/synthetics_canary/main.tf.json#aws_synthetics_canary.this": "Fixture of the closed draft. service_canaries is the canary of PROD."
+    "infra/modules/synthetics_canary/main.tf.json#aws_synthetics_canary.this": "Fixture of the closed draft. service_canaries is the canary of PROD.",
+    "infra/services/prod/ca-central-1/security-baseline/audit-recording.tf#aws_scheduler_schedule.audit_watch": "The input is empty. The state machine names the key."
   },
   "kept": {
     "tfstate": "SSE-S3 with versioning and the native lock file (OD-R03). The bucket exists before any key does.",

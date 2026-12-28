@@ -5,9 +5,45 @@
 mock_provider "aws" {}
 
 override_resource {
-  target          = module.new_repositories.aws_ecr_repository.this
+  target          = module.new_repositories["application"].aws_ecr_repository.this
   override_during = plan
-  values          = { arn = "arn:aws:ecr:ca-central-1:111111111111:repository/project-prod-ecr-synthetic-app" }
+  values = {
+    arn            = "arn:aws:ecr:ca-central-1:111111111111:repository/project-prod-ecr-synthetic-app"
+    region         = "ca-central-1"
+    registry_id    = "111111111111"
+    repository_url = "111111111111.dkr.ecr.ca-central-1.amazonaws.com/project-prod-ecr-synthetic-app"
+  }
+}
+
+override_resource {
+  target          = module.repositories.aws_ecr_repository.this["istio-pilot"]
+  override_during = plan
+  values = {
+    arn            = "arn:aws:ecr:ca-central-1:111111111111:repository/project-prod-ecr-istio-pilot"
+    region         = "ca-central-1"
+    registry_id    = "111111111111"
+    repository_url = "111111111111.dkr.ecr.ca-central-1.amazonaws.com/project-prod-ecr-istio-pilot"
+  }
+}
+override_resource {
+  target          = module.repositories.aws_ecr_repository.this["istio-proxy"]
+  override_during = plan
+  values = {
+    arn            = "arn:aws:ecr:ca-central-1:111111111111:repository/project-prod-ecr-istio-proxy"
+    region         = "ca-central-1"
+    registry_id    = "111111111111"
+    repository_url = "111111111111.dkr.ecr.ca-central-1.amazonaws.com/project-prod-ecr-istio-proxy"
+  }
+}
+override_resource {
+  target          = module.repositories.aws_ecr_repository.this["lbc"]
+  override_during = plan
+  values = {
+    arn            = "arn:aws:ecr:ca-central-1:111111111111:repository/project-prod-ecr-lbc"
+    region         = "ca-central-1"
+    registry_id    = "111111111111"
+    repository_url = "111111111111.dkr.ecr.ca-central-1.amazonaws.com/project-prod-ecr-lbc"
+  }
 }
 
 variables {
@@ -29,7 +65,7 @@ variables {
     signature_identity      = { certificate_identity = "https://github.com/example-owner/example-repo/.github/workflows/image-supply-chain.yml@refs/heads/main" }
     notification_topic_arn  = "arn:aws:sns:ca-central-1:111111111111:project-prod-sns-operations"
     ecr_repository_arns     = ["arn:aws:ecr:ca-central-1:111111111111:repository/project-prod-ecr-synthetic-app"]
-    release_verify_subjects = ["repo:example-owner/example-repo:environment:release-verify"]
+    release_verify_subjects = ["repo:example-owner/example-repo:environment:release-prod"]
   }
 }
 

@@ -336,12 +336,13 @@ resource "aws_backup_restore_testing_plan" "this" {
 }
 
 resource "aws_backup_restore_testing_selection" "this" {
-  for_each                   = var.restore_testing == null ? {} : var.restore_testing.selections
-  name                       = "${local.underscored}_restore_${each.key}"
-  restore_testing_plan_name  = aws_backup_restore_testing_plan.this[0].name
-  protected_resource_type    = each.value.protected_resource_type
-  iam_role_arn               = aws_iam_role.backup.arn
-  protected_resource_arns    = length(each.value.protected_resource_arns) == 0 ? ["*"] : sort(tolist(each.value.protected_resource_arns))
+  for_each                  = var.restore_testing == null ? {} : var.restore_testing.selections
+  name                      = "${local.underscored}_restore_${each.key}"
+  restore_testing_plan_name = aws_backup_restore_testing_plan.this[0].name
+  protected_resource_type   = each.value.protected_resource_type
+  iam_role_arn              = aws_iam_role.backup.arn
+  # The provider takes either exact ARNs or the tag conditions below, never both.
+  protected_resource_arns    = length(each.value.protected_resource_arns) == 0 ? null : sort(tolist(each.value.protected_resource_arns))
   validation_window_hours    = each.value.validation_window_hours
   restore_metadata_overrides = length(each.value.restore_metadata_overrides) == 0 ? null : each.value.restore_metadata_overrides
 

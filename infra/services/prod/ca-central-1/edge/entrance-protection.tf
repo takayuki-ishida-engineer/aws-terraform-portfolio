@@ -54,9 +54,9 @@ variable "entrance_protection" {
       can(regex("^[a-f0-9]{64}$", var.entrance_protection.api.release_sha256)) &&
       (var.api_emergency.guard.blocked ?
         (var.entrance_protection.api.released_generation < var.api_emergency.guard.generation &&
-          can(regex("^E[A-Z0-9]{7,31}$", var.entrance_protection.api.retained_distribution))) :
+        can(regex("^E[A-Z0-9]{7,31}$", var.entrance_protection.api.retained_distribution))) :
         (var.entrance_protection.api.released_generation == var.api_emergency.guard.generation &&
-          var.entrance_protection.api.release_sha256 == var.api_emergency.guard.release_sha256)
+        var.entrance_protection.api.release_sha256 == var.api_emergency.guard.release_sha256)
       ), false
     )
     error_message = "Require the matching authorized stage and origin readback. During a stop only a retained distribution may remain."

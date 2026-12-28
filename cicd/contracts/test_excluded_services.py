@@ -35,7 +35,7 @@ class ExclusionTests(unittest.TestCase):
     def test_allowed_places_have_a_reason_and_exist(self):
         for row in DOCUMENT["excluded"]:
             for place, reason in row.get("allowed", {}).items():
-                self.assertTrue((guard.ROOT / place).is_dir() and len(reason) > 20, place)
+                self.assertTrue((guard.ROOT / place).exists() and len(reason) > 20, place)
 
     def test_an_allowed_place_does_not_open_the_rest(self):
         text = 'resource "aws_grafana_workspace" "x" {'

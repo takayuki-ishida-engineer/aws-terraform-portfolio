@@ -108,7 +108,7 @@ class RegisteredInputTests(unittest.TestCase):
             "C1": {
                 "field_missing": changed(subject.CONTRACTS, lambda d: d["network_v1_schema"]["required"].pop()),
                 "field_added": changed(subject.CONTRACTS, lambda d: d["network_v2_schema"]["required"].append("other")),
-                "type_open": changed(subject.CONTRACTS, lambda d: d["network_v1_schema"]["properties"].update(routing_mode={})),
+                "type_open": changed(subject.CONTRACTS, lambda d: d["network_v2_schema"]["properties"].update(subnet_az_ids={})),
                 "schema_missing": changed(subject.CONTRACTS, lambda d: d.pop("network_v2_schema")), "catalogue_missing": lambda root: (root / subject.CONTRACTS).unlink(),
             },
         }

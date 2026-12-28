@@ -393,8 +393,14 @@ def check_guards(root=REPO, commands=GUARD_COMMANDS):
     return problems
 
 
+TEMPLATE_BLOCK_LINE = re.compile(r"^\$\{[a-z][a-z0-9_]*\}$", re.M)
+
+
 def syntax_problem(path, data):
     text = data.decode("utf-8")
+    if path.endswith(".template.yaml"):
+        # A whole-line parameter stands for a block that the renderer inserts with its own indentation.
+        text = TEMPLATE_BLOCK_LINE.sub("", text)
     suffix = Path(path).suffix
     if suffix == ".py":
         ast.parse(text, filename=path)

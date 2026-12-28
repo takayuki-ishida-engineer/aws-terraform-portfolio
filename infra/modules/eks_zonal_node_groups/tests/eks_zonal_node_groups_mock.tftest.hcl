@@ -15,7 +15,7 @@ variables {
     "ca-central-1b" = ["subnet-0bbbbbbbbbbbbbbb1"]
     "ca-central-1d" = ["subnet-0ddddddddddddddd1"]
   }
-  node_pool         = { instance_types = ["m7i.large"], min_size = 1, desired_size = 1, max_size = 3 }
+  node_pool         = { instance_types = ["m7i.large"], min_size = 1, desired_size = 1, max_size = 3, release_version = "1.33.4-20250904" }
   kubernetes_labels = { "workload-class" = "system" }
   kubernetes_taints = [{ key = "dedicated", value = "system", effect = "NO_SCHEDULE" }]
   node_repair       = true
@@ -100,7 +100,7 @@ run "rejects_bad_sizing" {
   command = plan
 
   variables {
-    node_pool = { instance_types = ["m7i.large"], min_size = 3, desired_size = 1, max_size = 3 }
+    node_pool = { instance_types = ["m7i.large"], min_size = 3, desired_size = 1, max_size = 3, release_version = "1.33.4-20250904" }
   }
 
   expect_failures = [var.node_pool]

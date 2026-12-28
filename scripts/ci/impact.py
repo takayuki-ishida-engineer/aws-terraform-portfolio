@@ -503,9 +503,10 @@ def changed_lines(base_tree, head_tree, path):
 
 
 class Analysis:
-    def __init__(self, head_tree, base_tree=None, *, main_proposal=None, permanent_rows=None):
+    def __init__(self, head_tree, base_tree=None, *, main_proposal=None, permanent_rows=None, admitted_proposal=None):
         self.head, self.base = head_tree, base_tree
         self.main_proposal = main_proposal
+        self.admitted_proposal = admitted_proposal
         self.permanent_rows = permanent_rows
         self.mapping = load_map(head_tree)
         self.steps = Steps(head_tree, self.mapping)
@@ -653,14 +654,18 @@ class Analysis:
     def select(self, changes):
         large_decision = None
         if len(changes) > self.mapping["max_changed_files"]:
-            require(self.main_proposal is not None and self.base is not None,
+            # After the FU registration, only a single-use Owner admission on protected main applies.
+            proposal = self.admitted_proposal if self.permanent_rows is not None else self.main_proposal
+            require(proposal is not None and self.base is not None,
                     "too_many_changed_files:%d>%d (protected main large FULL authorization required)"
                     % (len(changes), self.mapping["max_changed_files"]))
             from datetime import datetime, timezone
             from main_fu_registry import LARGE_FULL_ANCHOR, large_full_scope
-            event_head, tested_tree = self.main_proposal
+            from owner_admission import large_full
+            event_head, tested_tree = proposal
+            authorize = large_full if self.permanent_rows is not None else large_full_scope
             try:
-                large_decision = large_full_scope(self.base, self.head, event_head=event_head,
+                large_decision = authorize(self.base, self.head, event_head=event_head,
                     tested_tree=tested_tree, changes=changes, now=datetime.now(timezone.utc))
             except (integration_catalog.CatalogError, ValueError, TypeError) as error:
                 raise ImpactError(str(error)) from error
@@ -694,7 +699,8 @@ class Analysis:
         if large_decision:
             selected = list(self.selectable)
             notes.append("Exact protected main large FULL: " + large_decision)
-            risks["protected-main-large-full"].append(LARGE_FULL_ANCHOR)
+            risks["protected-main-large-full"].append(
+                integration_catalog.CONTRACT_PATH if self.permanent_rows is not None else LARGE_FULL_ANCHOR)
         automatic = large_decision is not None or any(matches(path, self.full_ci_paths()) for path in changed_paths)
         required = bool(risks)
         return {"selected": selected, "always": self.always,
@@ -782,7 +788,7 @@ def verdict(report):
 
 
 PLAN_KEYS = ("selected", "selected_shards", "base", "head", "tested_tree", "mode", "plan_sha256")
-TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene ci_policy dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards kubernetes_runtime kubernetes_runtime_plan kubernetes_certificates image_mirror cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit integration_contracts storage_final".split()
+TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene ci_policy dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards kubernetes_runtime kubernetes_runtime_plan kubernetes_runtime_apply kubernetes_certificates image_mirror cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit integration_contracts storage_final".split()
 GEN_FILES = (".github/workflows/pr-safety-ci.yml", "scripts/ci/terraform_lane_tasks.sh")
 
 
@@ -1069,7 +1075,7 @@ def verify_job_results(report, needs, mapping):
     target = set(report["always"]) | set(report["selected"])
     if report["mode"] == "FULL":
         target.update(mapping["steps"]["full_mode"])
-        require(len(target) == 44, "full_step_inventory")
+        require(len(target) == 45, "full_step_inventory")
     require(sorted(verified) == sorted(target), "logical_coverage")
     return {"status": "passed", "mode": report["mode"], "selected_shards": report["selected_shards"],
             "base": report["base"], "head": report["head"], "tested_tree": report["tested_tree"],
@@ -1116,7 +1122,8 @@ def protected_main_analysis(base, head, *, event_head=None, tested_tree=None):
     base_tree, head_tree = Tree(base), Tree(head)
     rows = permanent_registry(base_tree, head_tree)
     if rows is not None:
-        return Analysis(head_tree, base_tree, permanent_rows=rows)
+        return Analysis(head_tree, base_tree, permanent_rows=rows,
+                        admitted_proposal=(event_head, tested_tree) if event_head else None)
     anchor_change = event_head and ANCHOR in base_tree.fileset and any(
         path in head_tree.fileset and head_tree.read(path) != base_tree.read(path)
         for path in (ANCHOR, LARGE_FULL_ANCHOR) if path in base_tree.fileset)

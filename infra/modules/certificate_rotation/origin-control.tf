@@ -18,7 +18,7 @@ variable "origin_control" {
       startswith(var.origin_control.sender_table_arn, "arn:aws:dynamodb:${var.scope.region}:${var.scope.account_id}:table/") &&
       startswith(var.origin_control.sender_key, "arn:aws:kms:${var.scope.region}:${var.scope.account_id}:key/") &&
       startswith(var.origin_control.administrator_arn, "arn:aws:iam::${var.scope.account_id}:role/") &&
-      startswith(var.origin_control.boundary_arn, "arn:aws:iam::${var.scope.account_id}:policy/"), false)
+    startswith(var.origin_control.boundary_arn, "arn:aws:iam::${var.scope.account_id}:policy/"), false)
     error_message = "The authority, sender and boundary must be scoped to this production account."
   }
 }
@@ -39,10 +39,10 @@ locals {
 }
 
 resource "aws_dynamodb_table" "origin" {
-  for_each                   = local.oc == null ? toset([]) : toset(["state", "ledger"])
-  name                       = "${local.oc_name}-ddb-origin-${each.key}"
-  hash_key                   = "pk"
-  billing_mode               = "PAY_PER_REQUEST"
+  for_each                    = local.oc == null ? toset([]) : toset(["state", "ledger"])
+  name                        = "${local.oc_name}-ddb-origin-${each.key}"
+  hash_key                    = "pk"
+  billing_mode                = "PAY_PER_REQUEST"
   deletion_protection_enabled = true
   attribute {
     name = "pk"
@@ -77,11 +77,11 @@ resource "aws_kms_key" "proof" {
     Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Principal = { AWS = local.oc.administrator_arn }, Resource = "*",
-        Action = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:GetPublicKey", "kms:DisableKey", "kms:EnableKey", "kms:ListResourceTags", "kms:TagResource", "kms:UntagResource"] },
+      Action = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:GetPublicKey", "kms:DisableKey", "kms:EnableKey", "kms:ListResourceTags", "kms:TagResource", "kms:UntagResource"] },
       { Effect = "Allow", Principal = { AWS = aws_iam_role.origin["issue-${lower(each.key)}"].arn }, Action = "kms:Sign", Resource = "*",
-        Condition = { StringEquals = { "kms:SigningAlgorithm" = "RSASSA_PSS_SHA_256" } } },
+      Condition = { StringEquals = { "kms:SigningAlgorithm" = "RSASSA_PSS_SHA_256" } } },
       { Effect = "Allow", Principal = { AWS = aws_iam_role.origin["update-${lower(each.key)}"].arn }, Action = "kms:Verify", Resource = "*",
-        Condition = { StringEquals = { "kms:SigningAlgorithm" = "RSASSA_PSS_SHA_256" } } }
+      Condition = { StringEquals = { "kms:SigningAlgorithm" = "RSASSA_PSS_SHA_256" } } }
     ]
   })
   tags = { Name = "${local.oc_name}-kms-origin-proof-${lower(each.key)}", service = "kms" }
@@ -105,7 +105,7 @@ resource "aws_iam_role_policy" "origin" {
     Version = "2012-10-17"
     Statement = concat(
       [{ Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"],
-        Resource = "${aws_cloudwatch_log_group.origin[each.key].arn}:*" }],
+      Resource = "${aws_cloudwatch_log_group.origin[each.key].arn}:*" }],
       [{ Effect = "Deny", Action = ["iam:PassRole", "sts:AssumeRole", "lambda:InvokeFunction", "lambda:UpdateFunction*", "wafv2:*", "kms:PutKeyPolicy"], Resource = "*" }],
       startswith(each.key, "issue-") ? [] : [{ Effect = "Deny", Action = "kms:Sign", Resource = "*" }],
       each.key == "stop" || each.value.lane != "" ? [{
@@ -136,7 +136,7 @@ resource "aws_iam_role_policy" "origin" {
         }
       }] : [],
       each.value.lane != "" ? [{
-        Effect = "Allow", Action = startswith(each.key, "issue-") ? "kms:Sign" : "kms:Verify",
+        Effect   = "Allow", Action = startswith(each.key, "issue-") ? "kms:Sign" : "kms:Verify",
         Resource = aws_kms_key.proof[each.value.lane].arn
       }] : [],
       each.key == "intake" ? [{ Effect = "Allow", Action = "kms:Verify", Resource = local.oc.sender_key }] : [],
@@ -248,7 +248,7 @@ resource "aws_lambda_function" "origin" {
     }, each.value.lane == "" ? {} : { LANE = each.value.lane, PROOF_KEY = aws_kms_key.proof[each.value.lane].arn })
   }
   depends_on = [aws_iam_role_policy.origin]
-  tags = { Name = "${local.oc_name}-lambda-origin-${each.key}", service = "lambda" }
+  tags       = { Name = "${local.oc_name}-lambda-origin-${each.key}", service = "lambda" }
 }
 
 resource "aws_iam_role" "origin_lane" {
@@ -256,10 +256,10 @@ resource "aws_iam_role" "origin_lane" {
   name                 = "${local.oc_name}-role-origin-loop-${lower(each.key)}"
   permissions_boundary = local.oc.boundary_arn
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "states.amazonaws.com" }, Action = "sts:AssumeRole",
       Condition = { StringEquals = { "aws:SourceAccount" = var.scope.account_id },
-        ArnEquals = { "aws:SourceArn" = "arn:aws:states:${var.scope.region}:${var.scope.account_id}:stateMachine:${local.oc_name}-sfn-origin-loop-${lower(each.key)}" } } }]
+    ArnEquals = { "aws:SourceArn" = "arn:aws:states:${var.scope.region}:${var.scope.account_id}:stateMachine:${local.oc_name}-sfn-origin-loop-${lower(each.key)}" } } }]
   })
   tags = { Name = "${local.oc_name}-role-origin-loop-${lower(each.key)}", service = "role" }
 }
@@ -270,8 +270,12 @@ resource "aws_iam_role_policy" "origin_lane" {
   role     = aws_iam_role.origin_lane[each.key].id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{ Effect = "Allow", Action = "lambda:InvokeFunction",
-      Resource = [for job in ["issue", "update"] : aws_lambda_function.origin["${job}-${lower(each.key)}"].qualified_arn] }]
+    Statement = [
+      { Effect = "Allow", Action = "lambda:InvokeFunction",
+      Resource = [for job in ["issue", "update"] : aws_lambda_function.origin["${job}-${lower(each.key)}"].qualified_arn] },
+      { Effect = "Allow", Action = ["kms:Decrypt", "kms:GenerateDataKey"], Resource = var.keys.operations,
+      Condition = { StringEquals = { "kms:EncryptionContext:aws:states:stateMachineArn" = "arn:aws:states:${var.scope.region}:${var.scope.account_id}:stateMachine:${local.oc_name}-sfn-origin-loop-${lower(each.key)}" } } }
+    ]
   })
 }
 
@@ -284,8 +288,13 @@ resource "aws_sfn_state_machine" "origin_lane" {
     issuer    = aws_lambda_function.origin["issue-${lower(each.key)}"].qualified_arn
     installer = aws_lambda_function.origin["update-${lower(each.key)}"].qualified_arn
   })
+  encryption_configuration {
+    type                              = "CUSTOMER_MANAGED_KMS_KEY"
+    kms_key_id                        = var.keys.operations
+    kms_data_key_reuse_period_seconds = 300
+  }
   depends_on = [aws_iam_role_policy.origin_lane]
-  tags = { Name = "${local.oc_name}-sfn-origin-loop-${lower(each.key)}", service = "sfn" }
+  tags       = { Name = "${local.oc_name}-sfn-origin-loop-${lower(each.key)}", service = "sfn" }
 }
 
 output "origin_review" {

@@ -63,7 +63,7 @@ module "threat_response" {
   approver_role_ids    = each.value.approver_role_ids
   limits               = { version = each.value.limits_version }
   recipients           = each.value.recipients
-  forwarded_rules      = module.security_event_rules[each.key].forwarded_from_us_east_1
+  forwarded_rules      = module.security_event_rules["this"].forwarded_from_us_east_1
 }
 
 module "security_event_rules" {
@@ -72,9 +72,9 @@ module "security_event_rules" {
 
   scope                    = module.context.scope
   enabled                  = each.value.enabled
-  intake_queue_arn         = module.threat_response[each.key].destinations.intake_queue_arn
-  dead_letter_queue_arn    = module.threat_response[each.key].destinations.dead_letter_queue_arn
-  notification_topic_arn   = module.threat_response[each.key].destinations.notification_topic_arn
+  intake_queue_arn         = module.threat_response["this"].destinations.intake_queue_arn
+  dead_letter_queue_arn    = module.threat_response["this"].destinations.dead_letter_queue_arn
+  notification_topic_arn   = module.threat_response["this"].destinations.notification_topic_arn
   secret_reader_role_arns  = each.value.secret_reader_role_arns
   permissions_boundary_arn = each.value.service_boundary_arn
 }

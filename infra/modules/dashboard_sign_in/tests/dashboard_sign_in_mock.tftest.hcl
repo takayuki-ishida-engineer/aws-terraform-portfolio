@@ -28,7 +28,7 @@ run "the_keys_of_the_same_pool_check_the_token" {
   override_resource {
     target          = aws_cognito_user_pool.operators
     override_during = plan
-    values          = { endpoint = "cognito-idp.ca-central-1.amazonaws.com/ca-central-1_TestPool" }
+    values          = { id = "ca-central-1_TestPool", endpoint = "cognito-idp.ca-central-1.amazonaws.com/ca-central-1_TestPool" }
   }
   assert {
     condition     = output.sign_in.keys_url == "https://cognito-idp.ca-central-1.amazonaws.com/ca-central-1_TestPool/.well-known/jwks.json"

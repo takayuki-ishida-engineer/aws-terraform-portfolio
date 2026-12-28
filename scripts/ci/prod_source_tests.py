@@ -9,7 +9,11 @@ must first refuse the fixture with its own message. Then exactly this condition 
 behind the last gate every run must pass. Gates that refuse in the same run are opened together. The repository keeps
 the gates, and the result permits no activation.
 No credential, backend, State or cloud API is used.
+Test files run beside each other, at most four at a time. Every Terraform worker has its own private copy of the tree, so
+an opened gate is never visible to another worker, and all fixtures of one directory stay in one worker.
 """
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 from io import BytesIO
 import json
@@ -24,7 +28,7 @@ from tempfile import TemporaryDirectory
 
 from integration_catalog import CatalogError, fields, local_native, require, strict_json, unique_strings
 from main_fu_registry import (AWS_PACKAGE, TF_SHA256, prepare_ci_provider_mirror, prepare_offline_workspace,
-                              verify_provider_archive)
+                              unpacked_toolchain, verify_provider_archive)
 
 REGISTER = "tests/prod-source-tests.json"
 SELF_TEST = "scripts/ci/test_prod_source_tests.py"
@@ -252,11 +256,41 @@ def run_reader(workspace, reader, events, binary, directory, environment, privat
     require(strict_json(output) == reader["report"], "prod_reader_report:" + reader["path"])
 
 
+def workers(observe):
+    """A local record keeps the order of its events, so it uses one worker."""
+    return min(4, len(os.sched_getaffinity(0))) if observe is None else 1
+
+
 def run_native(root, tests, *, observe=None):
-    """Run every Terraform fixture in a private copy of the committed tree."""
+    """Run every Terraform fixture in a private copy of the committed tree, one directory per worker at a time."""
     if not tests:
         return
-    binary, mirror = toolchain()
+    binary, _mirror = toolchain()
+    groups = {}
+    for path, row in tests.items():
+        groups.setdefault(path.split("/tests/")[0], {})[path] = row
+    # The longest directories go first, so that no long one is left for the end.
+    cost = {name: sum(3 + len(row["tests"]) * (1 + ("second_scope" in row) + ("gates" in row)) for row in rows.values())
+            for name, rows in groups.items()}
+    waiting = deque(sorted(groups, key=lambda name: (-cost[name], name)) if observe is None else groups)
+    done = []
+    with TemporaryDirectory(prefix="prod-source-provider-") as unpacked:
+        (_binary, mirror), _archive = unpacked_toolchain(Path(unpacked).resolve())
+
+        def worker():
+            try:
+                run_directories(root, groups, waiting, done, binary, mirror, observe)
+            except BaseException:
+                waiting.clear()
+                raise
+        with ThreadPoolExecutor(max_workers=workers(observe)) as pool:
+            for result in [pool.submit(worker) for _ in range(workers(observe))]:
+                result.result()
+    require(sorted(done) == sorted(tests), "prod_native_inventory")
+
+
+def run_directories(root, groups, waiting, done, binary, mirror, observe):
+    """One worker: take the next directory until none is left. The provider comes from the checked, unpacked mirror."""
     with TemporaryDirectory(prefix="prod-source-tree-") as tree, TemporaryDirectory(prefix="prod-source-cache-") as cache:
         workspace = Path(tree).resolve()
         aws_lock = prepare_offline_workspace(root, workspace)
@@ -264,67 +298,77 @@ def run_native(root, tests, *, observe=None):
                                  check=True, capture_output=True, timeout=60).stdout
         with tarfile.open(fileobj=BytesIO(archive), mode="r:") as source:
             source.extractall(workspace, filter="data")
-        prepared = None
-        for path, row in tests.items():
-            fixture, names, reader, gates = workspace / path, row["tests"], row.get("reader"), row.get("gates", [])
-            directory = fixture.parent.parent.parent if gates else fixture.parent.parent
-            require(hashlib.sha256(fixture.read_bytes()).hexdigest() == row["sha256"], "prod_fixture_bytes:" + path)
-            if prepared not in (None, directory):
-                shutil.rmtree(prepared / ".terraform", ignore_errors=True)
-            aws = native_shape(fixture.read_text(encoding="utf-8"), names)
-            if observe is not None:
-                for case in names:
-                    observe("prod-native", path, case, "found")
-            lock = directory / ".terraform.lock.hcl"
-            if aws and not lock.exists():
-                # A child module owns no lock. A PROD root uses the same adopted bytes until its own lock is adopted.
-                lock.write_bytes(aws_lock)
-            require(lock.read_bytes() == aws_lock if aws else not lock.exists(), "prod_fixture_lock:" + path)
-            with TemporaryDirectory(prefix="prod-source-test-") as temporary:
-                private = Path(temporary).resolve()
-                environment = offline_environment(private, mirror, directory, Path(cache).resolve())
-                try:
-                    if directory != prepared:
-                        # The rows of one directory follow each other, so its provider is compared with the lock once.
-                        command([binary, "init", "-backend=false", "-input=false", "-no-color",
-                                 *(["-lockfile=readonly"] if aws else [])], directory, environment, 120)
-                        prepared = directory
-                    require(aws or not lock.exists(), "prod_fixture_unexpected_provider:" + path)
-                    folder = "tests/gated" if gates else "tests"
-                    test = [binary, "test", "-json", "-no-color", *(["-verbose"] if reader else []),
-                            *(["-test-directory=" + folder] if gates else []), "-filter=" + folder + "/" + fixture.name]
-                    pending = list(gates)
-                    while pending:
-                        messages = [gate_message((workspace / gate["path"]).read_text(encoding="utf-8"), gate["condition"])
-                                    for gate in pending]
-                        seen = refusals(native_events(command(test, directory, environment, 120 + 5 * len(names), 1)), messages)
-                        for position in seen:
-                            if observe is not None:
-                                observe("gate", path, str(gates.index(pending[position])), "refused")
-                            source = workspace / pending[position]["path"]
-                            source.write_text(opened(source.read_text(encoding="utf-8"), pending[position]["condition"]), encoding="utf-8")
-                        pending = [gate for position, gate in enumerate(pending) if position not in seen]
-                    trace = (observe, "prod-native", path, names) if observe is not None else None
-                    events = native_events(command(test, directory, environment, 120 + 5 * len(names), trace=trace))
-                    native_outcome(events, names)
-                    if reader:
+        while True:
+            try:
+                tests = groups[waiting.popleft()]
+            except IndexError:
+                return
+            run_directory(root, workspace, tests, aws_lock, binary, mirror, cache, observe)
+            done.extend(tests)
+
+
+def run_directory(root, workspace, tests, aws_lock, binary, mirror, cache, observe):
+    """Every registered fixture of one directory, one after the other."""
+    prepared = None
+    for path, row in tests.items():
+        fixture, names, reader, gates = workspace / path, row["tests"], row.get("reader"), row.get("gates", [])
+        directory = fixture.parent.parent.parent if gates else fixture.parent.parent
+        require(hashlib.sha256(fixture.read_bytes()).hexdigest() == row["sha256"], "prod_fixture_bytes:" + path)
+        aws = native_shape(fixture.read_text(encoding="utf-8"), names)
+        if observe is not None:
+            for case in names:
+                observe("prod-native", path, case, "found")
+        lock = directory / ".terraform.lock.hcl"
+        if aws and not lock.exists():
+            # A child module owns no lock. A PROD root uses the same adopted bytes until its own lock is adopted.
+            lock.write_bytes(aws_lock)
+        require(lock.read_bytes() == aws_lock if aws else not lock.exists(), "prod_fixture_lock:" + path)
+        with TemporaryDirectory(prefix="prod-source-test-") as temporary:
+            private = Path(temporary).resolve()
+            environment = offline_environment(private, mirror, directory, Path(cache).resolve())
+            try:
+                if directory != prepared:
+                    # The rows of one directory follow each other, so its provider is compared with the lock once.
+                    command([binary, "init", "-backend=false", "-input=false", "-no-color",
+                             *(["-lockfile=readonly"] if aws else [])], directory, environment, 120)
+                    prepared = directory
+                require(aws or not lock.exists(), "prod_fixture_unexpected_provider:" + path)
+                folder = "tests/gated" if gates else "tests"
+                test = [binary, "test", "-json", "-no-color", *(["-verbose"] if reader else []),
+                        *(["-test-directory=" + folder] if gates else []), "-filter=" + folder + "/" + fixture.name]
+                pending = list(gates)
+                while pending:
+                    messages = [gate_message((workspace / gate["path"]).read_text(encoding="utf-8"), gate["condition"])
+                                for gate in pending]
+                    seen = refusals(native_events(command(test, directory, environment, 120 + 5 * len(names), 1)), messages)
+                    for position in seen:
                         if observe is not None:
-                            observe("reader", path, reader["path"], "start")
-                        run_reader(workspace, reader, events, binary, directory, environment, private)
-                        if observe is not None:
-                            observe("reader", path, reader["path"], "pass")
-                    if row.get("second_scope"):
-                        fixture.write_text(second_scope(fixture.read_text(encoding="utf-8")), encoding="utf-8")
-                        if observe is not None:
-                            native_shape(fixture.read_text(encoding="utf-8"), names)
-                            for case in names:
-                                observe("second", path, case, "found")
-                            trace = (observe, "second", path, names)
-                        native_outcome(native_events(command(test, directory, environment, 120 + 5 * len(names),
-                                                             trace=trace)), names)
-                finally:
-                    for gate in gates:
-                        (workspace / gate["path"]).write_bytes(root.joinpath(gate["path"]).read_bytes())
+                            observe("gate", path, str(gates.index(pending[position])), "refused")
+                        source = workspace / pending[position]["path"]
+                        source.write_text(opened(source.read_text(encoding="utf-8"), pending[position]["condition"]), encoding="utf-8")
+                    pending = [gate for position, gate in enumerate(pending) if position not in seen]
+                trace = (observe, "prod-native", path, names) if observe is not None else None
+                events = native_events(command(test, directory, environment, 120 + 5 * len(names), trace=trace))
+                native_outcome(events, names)
+                if reader:
+                    if observe is not None:
+                        observe("reader", path, reader["path"], "start")
+                    run_reader(workspace, reader, events, binary, directory, environment, private)
+                    if observe is not None:
+                        observe("reader", path, reader["path"], "pass")
+                if row.get("second_scope"):
+                    fixture.write_text(second_scope(fixture.read_text(encoding="utf-8")), encoding="utf-8")
+                    if observe is not None:
+                        native_shape(fixture.read_text(encoding="utf-8"), names)
+                        for case in names:
+                            observe("second", path, case, "found")
+                        trace = (observe, "second", path, names)
+                    native_outcome(native_events(command(test, directory, environment, 120 + 5 * len(names),
+                                                         trace=trace)), names)
+            finally:
+                for gate in gates:
+                    (workspace / gate["path"]).write_bytes(root.joinpath(gate["path"]).read_bytes())
+    shutil.rmtree(prepared / ".terraform", ignore_errors=True)
 
 
 def local_child_events(output, path, names, observe, *, complete):
@@ -350,14 +394,15 @@ def local_child_events(output, path, names, observe, *, complete):
 def run_python(root, path, row, *, observe=None):
     """Run one Python test file in its own process, without site packages, credentials or inherited variables."""
     with TemporaryDirectory(prefix="prod-source-python-") as private:
-        environment = {"PATH": "/usr/bin:/bin", "HOME": private, "TMPDIR": private,
+        # Node.js of the hosted runner stands in /usr/local/bin.
+        environment = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": private, "TMPDIR": private,
                        "PYTHONPATH": str((root / path).parent), "AWS_EC2_METADATA_DISABLED": "true",
                        "AWS_CONFIG_FILE": "/dev/null", "AWS_SHARED_CREDENTIALS_FILE": "/dev/null"}
         request = json.dumps({"path": str(root / path), "sha256": row["sha256"], "test_ids": row["tests"],
                               "count": len(row["tests"])})
         action = "run-fixture-child" if observe is None else "run-local-fixture-child"
         try:
-            result = subprocess.run([sys.executable, "-S", "-B",
+            result = subprocess.run([sys.executable, "-P", "-S", "-B",
                                      str(Path(__file__).resolve().with_name("integration_catalog.py")), action],
                                     cwd=root, env=environment, input=request, text=True,
                                     capture_output=True, check=False, timeout=300)
@@ -394,8 +439,11 @@ def run_registered(root, base, head, permanent, *, observe=None):
                 and hashlib.sha256(file.read_bytes()).hexdigest() == digest, "prod_test_bytes:" + path)
     python = {path: row for path, row in tests.items() if path.endswith(".py")}
     native = {path: row for path, row in tests.items() if path not in python}
-    for path in sorted(python, key=lambda name: (name != SELF_TEST, name)):
-        run_python(root, path, python[path], observe=observe)
+    run_python(root, SELF_TEST, python[SELF_TEST], observe=observe)
+    with ThreadPoolExecutor(max_workers=workers(observe)) as pool:
+        for result in [pool.submit(run_python, root, path, python[path], observe=observe)
+                       for path in sorted(python) if path != SELF_TEST]:
+            result.result()
     run_native(root, native, observe=observe)
     return {kind: {"files": len(rows), "tests": sum(len(row["tests"]) for row in rows.values())}
             for kind, rows in (("python", python), ("terraform", native))} | {"static_only": len(static)}

@@ -25,7 +25,7 @@ locals {
   duties          = ["cert-issue", "cert-observe", "cert-retire", "cert-switch"]
 
   origin_target = can(regex("^[a-z0-9-]+([.][a-z0-9-]+)+$", local.oc.target)) ? local.oc.target : null
-  statements    = jsondecode(templatefile("${path.module}/policies/functions.json.tftpl", {
+  statements = jsondecode(templatefile("${path.module}/policies/functions.json.tftpl", {
     region          = local.region
     account         = local.account
     origin_target   = local.origin_target == null ? "" : local.origin_target
@@ -58,13 +58,13 @@ module "functions" {
   artifact    = var.artifact
   log_key_arn = var.keys.logs
   functions = { for duty in local.duties : duty => {
-    name                 = "${local.prefix}-lambda-${duty}"
-    description          = "Client certificate rotation: ${trimprefix(duty, "cert-")}."
-    handler              = "rotate.${trimprefix(duty, "cert-")}_handler"
-    statements           = jsonencode(concat(local.statements.read, [
+    name        = "${local.prefix}-lambda-${duty}"
+    description = "Client certificate rotation: ${trimprefix(duty, "cert-")}."
+    handler     = "rotate.${trimprefix(duty, "cert-")}_handler"
+    statements = jsonencode(concat(local.statements.read, [
       for s in local.statements[duty] : s if local.origin_target != null || !startswith(s.Sid, "ReadOrigin")
     ]))
-    environment          = merge(local.environment, duty == "cert-switch" && local.origin_target != null ? {
+    environment = merge(local.environment, duty == "cert-switch" && local.origin_target != null ? {
       ORIGIN_TARGET = local.origin_target
     } : {})
     timeout              = 120

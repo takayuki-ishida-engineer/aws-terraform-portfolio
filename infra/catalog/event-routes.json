@@ -34,7 +34,8 @@
     {"id": "ER-29", "source": "infra/modules/delivery_pipeline/main.tf#cloudwatch_event_target.build_state", "producer": "CodeBuild", "principal": "events.amazonaws.com", "target": "topic", "queue": null, "role": null, "key": "ops", "kept_in": "none, the build state stays readable"},
     {"id": "ER-30", "source": "infra/modules/eventing/main.tf.json#pipes_pipe.operations", "producer": "reviewed queue", "principal": "pipes.amazonaws.com", "target": "bus", "queue": "standard", "role": "pipe role", "key": "ops", "kept_in": "source queue"},
     {"id": "ER-31", "source": "infra/services/prod/ca-central-1/ops-automation/operations-boundary.tf#cloudwatch_event_target.helix", "producer": "operations bus", "principal": "events.amazonaws.com", "target": "bus or queue", "queue": "standard", "role": "helix forward role", "key": "ops", "kept_in": "transport dead letter queue"},
-    {"id": "ER-32", "source": "infra/modules/s3_purpose_buckets/main.tf#s3_bucket_notification.this", "producer": "Amazon S3", "principal": "s3.amazonaws.com", "target": "bus", "queue": null, "role": null, "key": null, "kept_in": "none; never on the bucket of the Redshift integration (data-contracts.json)"}
+    {"id": "ER-32", "source": "infra/modules/s3_purpose_buckets/main.tf#s3_bucket_notification.this", "producer": "Amazon S3", "principal": "s3.amazonaws.com", "target": "bus", "queue": null, "role": null, "key": null, "kept_in": "none; never on the bucket of the Redshift integration (data-contracts.json)"},
+    {"id": "ER-33", "source": "infra/services/prod/ca-central-1/security-baseline/audit-recording.tf#scheduler_schedule.audit_watch", "producer": "schedule", "principal": "scheduler.amazonaws.com", "target": "workflow", "queue": null, "role": "monitor invoke role", "key": "ops", "kept_in": "none, alarm when no check succeeds"}
   ],
   "envelope": {
     "schema_version": 1,

@@ -12,7 +12,7 @@ class ChangeClassTests(unittest.TestCase):
         return subject.classify([change if isinstance(change, tuple) else ("M", change) for change in changes], RISKS)["class"]
 
     def test_each_level(self):
-        for path, expected in (("docs/monitoring.md", "E0"), ("infra/modules/sample/tests/sample_mock.tftest.hcl", "E0"), ("infra/modules/s3_artifact_bucket/main.tf", "E1"),
+        for path, expected in (("docs/monitoring.md", "E0"), ("infra/modules/sample/tests/sample_mock.tftest.hcl", "E0"), ("infra/modules/glue_data_quality/main.tf", "E1"),
                                ("infra/catalog/event-routes.json", "E2"), ("infra/services/prod/ca-central-1/kms/main.tf.json", "E3"),
                                ("infra/modules/threat_response/main.tf", "E3"), (".github/workflows/pr-safety-ci.yml", "E3"),
                                ("tests/prod-source-tests.json", "E3"), ("AGENTS.md", "E4"), (".claude/settings.json", "E4"),

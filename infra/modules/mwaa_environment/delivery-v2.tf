@@ -27,12 +27,6 @@ variable "delivery_v2" {
     condition     = var.delivery_v2 == null
     error_message = "B-01 HOLD. No MWAA v2 delivery is enabled."
   }
-  validation {
-    condition = var.delivery_v2 == null ? true : (
-      local.v2_subject_valid && local.v2_objects_valid && local.v2_policies_valid && local.v2_observation_valid && local.v2_seal_valid
-    )
-    error_message = "Require the same scoped runtime, release, nine objects, separated writers, exact policies and current owner observation."
-  }
 }
 
 locals {
@@ -261,4 +255,12 @@ locals {
 output "delivery_v2_review_status" {
   description = "Even matching review documents confer no release or execution authority."
   value       = var.scope.environment == "prod" ? "HOLD" : null
+
+  # The documents are decoded in locals, which a validation of the same variable cannot read.
+  precondition {
+    condition = var.delivery_v2 == null ? true : (
+      local.v2_subject_valid && local.v2_objects_valid && local.v2_policies_valid && local.v2_observation_valid && local.v2_seal_valid
+    )
+    error_message = "Require the same scoped runtime, release, nine objects, separated writers, exact policies and current owner observation."
+  }
 }

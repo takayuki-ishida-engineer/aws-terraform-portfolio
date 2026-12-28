@@ -330,7 +330,7 @@ def _binder():
         sys.dont_write_bytecode = True
         check_vendor()
         sys.modules["integration_catalog"] = _source_module("_selection_catalog", ci / "integration_catalog.py")
-        binder = _source_module("_selection_operation_binding", ci / "draft_interface_binding.py")
+        binder = _source_module("_selection_operation_binding", Path(__file__).with_name("handoff_binding.py"))
         check_vendor()
         check(Path(binder.fastjsonschema.__file__) == vendor / "fastjsonschema/__init__.py")
         return binder

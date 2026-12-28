@@ -51,20 +51,20 @@
       "source": "../../modules/msk_connect",
       "scope": "${var.scope}",
       "configuration": "${try(var.configuration.msk_connect, null)}",
-      "prepared_configuration": "${(var.prepared_configuration == null ? null : var.prepared_configuration.msk_connect) == null ? null : merge(var.prepared_configuration.msk_connect, { bootstrap_servers = module.msk_cluster.bootstrap_servers_iam })}"
+      "prepared_configuration": "${one([for value in (var.prepared_configuration == null ? null : var.prepared_configuration.msk_connect)[*] : merge(value, { bootstrap_servers = module.msk_cluster.bootstrap_servers_iam })])}"
     },
     "flink_application": {
       "source": "../../modules/flink_application",
       "scope": "${var.scope}",
       "configuration": "${try(var.configuration.flink_application, null)}",
       "flink_artifact": "${var.flink_artifact}",
-      "prepared_configuration": "${(var.prepared_configuration == null ? null : var.prepared_configuration.flink_application) == null ? null : merge(var.prepared_configuration.flink_application, { bootstrap_servers = module.msk_cluster.bootstrap_servers_iam })}"
+      "prepared_configuration": "${one([for value in (var.prepared_configuration == null ? null : var.prepared_configuration.flink_application)[*] : merge(value, { bootstrap_servers = module.msk_cluster.bootstrap_servers_iam })])}"
     },
     "firehose_stream": {
       "source": "../../modules/firehose_stream",
       "scope": "${var.scope}",
       "configuration": "${try(var.configuration.firehose_stream, null)}",
-      "prepared_configuration": "${try(var.prepared_configuration.firehose_stream, null) == null ? null : merge(var.prepared_configuration.firehose_stream, { msk_cluster_arn = module.msk_cluster.cluster_arn, private_connectivity = module.msk_cluster.firehose_private_connectivity, cluster_policy_bound = module.msk_cluster.firehose_cluster_policy_bound })}"
+      "prepared_configuration": "${one([for value in try(var.prepared_configuration.firehose_stream, null)[*] : merge(value, { msk_cluster_arn = module.msk_cluster.cluster_arn, private_connectivity = module.msk_cluster.firehose_private_connectivity, cluster_policy_bound = module.msk_cluster.firehose_cluster_policy_bound })])}"
     }
   },
   "output": {

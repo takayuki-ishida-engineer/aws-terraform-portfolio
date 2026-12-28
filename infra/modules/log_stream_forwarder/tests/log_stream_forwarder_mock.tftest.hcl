@@ -7,7 +7,7 @@ variables {
   purpose                = "siem"
   expected_scope         = { account_id = "000000000000", region = "ca-central-1" }
   destination_secret_arn = "arn:aws:secretsmanager:ca-central-1:000000000000:secret:test-dev/siem/hec-AbCdEf"
-  backup_bucket_arn      = "arn:aws:s3:::test-dev-s3-siem-backup"
+  backup_bucket_arn      = "arn:aws:s3:::test-dev-s3-delivery-failures"
   kms_key_arn            = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000000"
 }
 

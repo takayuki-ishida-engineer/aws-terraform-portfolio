@@ -49,14 +49,14 @@ locals {
 
   # Authorizer mappings require end-to-end verification. The application must
   # validate the forwarded token and enforce tenant and resource access itself.
-  is_prod          = var.expected_scope.environment == "prod"
-  create_domain    = var.origin_domain != null && (!local.is_prod || try(var.prod_origin_authorization.create_domain, false))
-  prod_admission   = local.is_prod && var.prod_origin_authorization != null ? { prod = var.prod_origin_authorization } : {}
+  is_prod        = var.expected_scope.environment == "prod"
+  create_domain  = var.origin_domain != null && (!local.is_prod || try(var.prod_origin_authorization.create_domain, false))
+  prod_admission = local.is_prod && var.prod_origin_authorization != null ? { prod = var.prod_origin_authorization } : {}
   identity_headers = local.is_prod ? {
     "integration.request.header.X-Authenticated-Subject" = "context.authorizer.subject"
     "integration.request.header.X-Authenticated-Client"  = "context.authorizer.client_id"
     "integration.request.header.X-Authenticated-Scope"   = "context.authorizer.scope"
-  } : {
+    } : {
     "integration.request.header.X-Authenticated-Subject" = "context.authorizer.claims.sub"
     "integration.request.header.X-Authenticated-Client"  = "context.authorizer.claims.client_id"
     "integration.request.header.X-Authenticated-Scope"   = "context.authorizer.claims.scope"
@@ -85,7 +85,7 @@ resource "aws_apigatewayv2_vpc_link" "this" {
           admin     = { path = "admin/{proxy+}", methods = ["GET", "POST", "PUT", "PATCH", "DELETE"], scope = "admin" }
           } : var.routes[tier].path == expected.path && var.routes[tier].methods == toset(expected.methods) &&
           var.routes[tier].scope == "${var.prod_origin_authorization.identifier}/${expected.scope}"
-        ]), false)
+      ]), false)
       error_message = "The PROD authorizer and the exact eleven scoped methods must agree."
     }
     precondition {

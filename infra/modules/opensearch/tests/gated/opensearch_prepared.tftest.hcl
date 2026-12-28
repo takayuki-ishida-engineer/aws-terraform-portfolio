@@ -22,6 +22,12 @@ variables {
   }
 }
 
+override_resource {
+  target          = aws_cloudwatch_log_group.search
+  override_during = plan
+  values          = { arn = "arn:aws:logs:ca-central-1:111111111111:log-group:/aws/opensearch/synthetic" }
+}
+
 run "domain_is_private_audited_and_updated" {
   command = plan
   assert {

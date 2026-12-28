@@ -33,7 +33,7 @@ variables {
     logs = {
       destination             = "opensearchserverless"
       opensearch_serverless   = { index_name = "platform-logs", subnet_ids = ["subnet-00000000000000001", "subnet-00000000000000002"], security_group_ids = ["sg-00000000000000031"] }
-      backup_bucket_arn       = "arn:aws:s3:::project-prod-s3-data-raw"
+      backup_bucket_arn       = "arn:aws:s3:::project-prod-s3-delivery-failures"
       kms_key_arn             = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000001"
       log_group_subscriptions = { api = { log_group_name = "/project/prod/api" } }
     }
@@ -83,7 +83,7 @@ run "a_destination_that_is_not_selected_is_refused" {
   command = plan
   variables {
     log_stream_forwarder = {
-      logs = { destination = "splunk", splunk = { hec_endpoint = "https://hec.example.invalid:8088" }, destination_secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/splunk-hec-AbCdEf", backup_bucket_arn = "arn:aws:s3:::project-prod-s3-data-raw", kms_key_arn = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000001" }
+      logs = { destination = "splunk", splunk = { hec_endpoint = "https://hec.example.invalid:8088" }, destination_secret_arn = "arn:aws:secretsmanager:ca-central-1:111111111111:secret:/project/prod/vendor/splunk-hec-AbCdEf", backup_bucket_arn = "arn:aws:s3:::project-prod-s3-delivery-failures", kms_key_arn = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000001" }
     }
   }
   expect_failures = [var.log_stream_forwarder]

@@ -106,7 +106,7 @@ run "input_refuses_other_airflow" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { airflow = "3.3.2" }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_python" {
@@ -114,7 +114,7 @@ run "input_refuses_other_python" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { python = "3.14" }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_build" {
@@ -122,7 +122,7 @@ run "input_refuses_other_build" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { build = "different-build" }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_environment_name" {
@@ -130,7 +130,7 @@ run "input_refuses_other_environment_name" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { environment_name = "another-environment" }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_constraints_sha256" {
@@ -138,7 +138,7 @@ run "input_refuses_other_constraints_sha256" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { constraints_sha256 = sha256("replacement constraints") }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_lock_sha256" {
@@ -146,7 +146,7 @@ run "input_refuses_other_lock_sha256" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { lock_sha256 = sha256("replacement lock") }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_requirements_sha256" {
@@ -154,7 +154,7 @@ run "input_refuses_other_requirements_sha256" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { requirements_sha256 = sha256("replacement requirements") }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_providers_sha256" {
@@ -162,7 +162,7 @@ run "input_refuses_other_providers_sha256" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { providers_sha256 = sha256("replacement providers") }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_other_b01_receipt_sha256" {
@@ -170,7 +170,7 @@ run "input_refuses_other_b01_receipt_sha256" {
   variables {
     delivery_v2 = merge(var.packet, { runtime = merge(var.packet.runtime, { b01_receipt_sha256 = sha256("replacement b01_receipt") }) })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_refuses_unpinned_seal" {
@@ -178,7 +178,7 @@ run "input_refuses_unpinned_seal" {
   variables {
     delivery_v2 = merge(var.packet, { seal_sha256 = sha256("other auditor record") })
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "module_refuses_repinned_extra_key" {
@@ -186,7 +186,7 @@ run "module_refuses_repinned_extra_key" {
   variables {
     delivery_v2 = var.repinned.extra_key
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "module_refuses_repinned_stale_key" {
@@ -194,7 +194,7 @@ run "module_refuses_repinned_stale_key" {
   variables {
     delivery_v2 = var.repinned.stale_key
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "module_refuses_repinned_writer_access" {
@@ -202,7 +202,7 @@ run "module_refuses_repinned_writer_access" {
   variables {
     delivery_v2 = var.repinned.writer_access
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "module_refuses_repinned_weakened_deny" {
@@ -210,7 +210,7 @@ run "module_refuses_repinned_weakened_deny" {
   variables {
     delivery_v2 = var.repinned.weakened_deny
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "module_refuses_repinned_freeze_before_issue" {
@@ -218,7 +218,7 @@ run "module_refuses_repinned_freeze_before_issue" {
   variables {
     delivery_v2 = var.repinned.before_issue
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "module_refuses_repinned_short_window" {
@@ -226,7 +226,7 @@ run "module_refuses_repinned_short_window" {
   variables {
     delivery_v2 = var.repinned.short_window
   }
-  expect_failures = [var.delivery_v2]
+  expect_failures = [output.delivery_v2_review_status]
 }
 
 run "input_accepts_matching_review_after" {

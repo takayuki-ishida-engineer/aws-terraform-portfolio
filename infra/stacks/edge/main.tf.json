@@ -39,7 +39,7 @@
       "prepared_origin": "${var.prepared_origin}",
       "source": "../../modules/cloudfront_distribution",
       "scope": "${var.scope}",
-      "configuration": "${try(var.configuration.cloudfront_distribution, null) == null ? null : merge(var.configuration.cloudfront_distribution, { web_acl_arn = module.waf_web_acl.cloudfront_waf_arn })}"
+      "configuration": "${one([for value in try(var.configuration.cloudfront_distribution, null)[*] : merge(value, { web_acl_arn = module.waf_web_acl.cloudfront_waf_arn })])}"
     }
   },
   "output": {

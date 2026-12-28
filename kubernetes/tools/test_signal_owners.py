@@ -20,9 +20,9 @@ class SourceTests(unittest.TestCase):
         import release_lock
 
         choices = {k: "unused" for k in ("log_analytics", "artifact_registry", "event_streaming", "metrics_storage",
-                                         "visualization", "secrets_management", "relational_database", "ai_search", "siem")}
+                                         "visualization", "secrets_management", "relational_database", "ai_search")}
         selection = {"interface_version": 1, "environment": "prod", "sha256": "a" * 64,
-                     "or": dict(choices, gitops="flux_cd", apm="dynatrace"),
+                     "or": dict(choices, gitops="flux_cd", apm="dynatrace", siem="unselected"),
                      "and": dict(opentelemetry_adot=True, kustomize=True, prometheus_collector=True,
                                  sonarqube=True, trivy=True, pagerduty=True),
                      "optional": dict(vault_dynamic_credentials=False, solarwinds_observability=False, bmc_helix=False)}

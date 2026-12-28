@@ -41,7 +41,7 @@ run "accepts_the_shortest_external_id" {
 run "accepts_the_longest_external_id" {
   command = plan
   variables {
-    vendor = { principal_arns = ["arn:aws:iam::111111111111:root"], external_id = join("", [for i in range(1224) : "a"]) }
+    vendor = { principal_arns = ["arn:aws:iam::111111111111:root"], external_id = format("%01224d", 0) }
   }
   assert {
     condition     = length(var.vendor.external_id) == 1224 && aws_iam_role.this.max_session_duration == 3600
@@ -60,7 +60,7 @@ run "rejects_an_external_id_below_the_limit" {
 run "rejects_an_external_id_above_the_limit" {
   command = plan
   variables {
-    vendor = { principal_arns = ["arn:aws:iam::111111111111:root"], external_id = join("", [for i in range(1225) : "a"]) }
+    vendor = { principal_arns = ["arn:aws:iam::111111111111:root"], external_id = format("%01225d", 0) }
   }
   expect_failures = [var.vendor]
 }

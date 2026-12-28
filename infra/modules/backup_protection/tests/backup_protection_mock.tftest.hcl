@@ -45,11 +45,11 @@ run "plans_vault_selections_and_alerts" {
     error_message = "One plan per tier."
   }
   assert {
-    condition     = aws_backup_selection.this["standard"].resources == tolist(["*"]) && length(aws_backup_selection.this["standard"].condition) == 1
+    condition     = aws_backup_selection.this["standard"].resources == toset(["*"]) && length(aws_backup_selection.this["standard"].condition) == 1
     error_message = "Tag-based tiers select by the backup and env tags."
   }
   assert {
-    condition     = aws_backup_selection.this["pitr"].resources == tolist(["arn:aws:s3:::test-stg-s3-tfstate"]) && length(aws_backup_selection.this["pitr"].condition) == 0
+    condition     = aws_backup_selection.this["pitr"].resources == toset(["arn:aws:s3:::test-stg-s3-tfstate"]) && length(aws_backup_selection.this["pitr"].condition) == 0
     error_message = "Explicit tiers select only their ARNs."
   }
   assert {
@@ -100,7 +100,7 @@ run "optional_features" {
     error_message = "Restore testing uses underscore names and the selected type."
   }
   assert {
-    condition     = length(aws_backup_framework.this[0].control) == 6
+    condition     = length(distinct([for c in aws_backup_framework.this[0].control : c.name])) == 6
     error_message = "The audit framework carries six controls."
   }
   assert {

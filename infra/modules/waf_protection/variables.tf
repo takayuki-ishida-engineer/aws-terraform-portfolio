@@ -49,7 +49,7 @@ variable "api_guard" {
       (var.api_guard.blocked ?
         (var.api_guard.release_sha256 == null && var.api_guard.generation >= var.api_guard.observed_generation) :
         (var.api_guard.observed_generation > 0 && var.api_guard.generation > var.api_guard.observed_generation &&
-          can(regex("^[0-9a-f]{64}$", var.api_guard.release_sha256)))
+        can(regex("^[0-9a-f]{64}$", var.api_guard.release_sha256)))
       ), false
     )
     error_message = "A missing or stale API guard, or a release without a newer reviewed generation, is forbidden."

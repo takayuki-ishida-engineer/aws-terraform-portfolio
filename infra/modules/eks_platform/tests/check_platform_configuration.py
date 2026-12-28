@@ -371,6 +371,39 @@ def definitions(scope):
     return positives,negatives
 
 
+# The child module has a second fixture. It has no reviewed inventory here, but every declared run must pass exactly once.
+OTHER_FILE='tests/runtime_agent.tftest.hcl'
+OTHER_RUNS=['agent_is_managed_unless_excluded','excluded_test_cluster_is_tagged']
+
+
+def separate(events,scope):
+    """The events of the platform fixture alone, after the complete result of the second fixture was checked."""
+    if scope!='child':return events
+    other=[event for event in events if event.get('@testfile')==OTHER_FILE];events=copy.deepcopy([event for event in events if event.get('@testfile')!=OTHER_FILE])
+    require(all(event.get('type') in {'test_file','test_run','test_plan'} for event in other),'other_fixture_event')
+    require(sorted((event.get('@testrun'),event['test_run'].get('run'),event['test_run']['status']) for event in other if event['type']=='test_run' and 'status' in event['test_run'])
+        ==[(name,name,'pass') for name in OTHER_RUNS],'other_fixture_runs')
+    require([event['test_file']['status'] for event in other if event['type']=='test_file' and 'status' in event['test_file']]==['pass'],'other_fixture_completion')
+    abstracts=[event['test_abstract'] for event in events if event.get('type')=='test_abstract'];summaries=[event['test_summary'] for event in events if event.get('type')=='test_summary']
+    require(len(abstracts)==len(summaries)==1 and sorted(abstracts[0].pop(OTHER_FILE,[]))==OTHER_RUNS and type(summaries[0].get('passed')) is int,'other_fixture_declared')
+    summaries[0]['passed']-=len(OTHER_RUNS)
+    return events
+
+
+def separate_self_test(events,scope):
+    """A second fixture that is missing, failed, skipped, repeated or changed is refused."""
+    if scope!='child':return
+    last=max(i for i,event in enumerate(events) if event.get('@testfile')==OTHER_FILE and event['type']=='test_run')
+    def edited(change):
+        copied=copy.deepcopy(events);change(copied);return copied
+    def declared(rows):next(event for event in rows if event.get('type')=='test_abstract')['test_abstract'][OTHER_FILE].pop()
+    changes=[lambda rows:rows.pop(last),lambda rows:rows[last]['test_run'].update(status='fail'),lambda rows:rows[last]['test_run'].update(status='skip'),
+        lambda rows:rows.insert(last,rows[last]),lambda rows:rows[last].update({'@testrun':'other'}),declared,
+        lambda rows:rows.insert(last,{'type':'diagnostic','@testfile':OTHER_FILE}),
+        lambda rows:rows.__setitem__(slice(None),[event for event in rows if event.get('@testfile')!=OTHER_FILE])]
+    for number,change in enumerate(changes):rejected(lambda change=change:separate(edited(change),scope),'other_fixture:'+str(number))
+
+
 def verify_capture(events,scope,exit_code=0):
     require(exit_code==0,'terraform_nonzero_exit')
     positives,negatives=definitions(scope);expected=set(positives)|set(negatives)
@@ -598,9 +631,11 @@ def main():
             for event in read_events(sys.stdin):print(json.dumps(event,separators=(',',':')))
             return 0
         require(args.scope and args.test_events,'scope_and_capture_required');source_contract()
-        with args.test_events.open() as stream:events=list(read_events(stream))
+        with args.test_events.open() as stream:captured=list(read_events(stream))
+        events=separate(captured,args.scope)
         report,plans=verify_capture(events,args.scope,args.terraform_exit_code)
-        if args.self_test:report.update(self_test(events,args.scope,plans))
+        if args.self_test:
+            separate_self_test(captured,args.scope);report.update(self_test(events,args.scope,plans))
         print(json.dumps(report,indent=2))
     except (ValueError,KeyError,TypeError,IndexError,OSError) as error:
         print('Platform verification failed: '+str(error),file=sys.stderr);return 1
