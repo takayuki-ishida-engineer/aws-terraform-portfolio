@@ -38,6 +38,7 @@ locals {
   # Application Signals and Dynatrace need no row: their agents answer on the same node or outside the VPC, and their
   # admission webhooks use ports that the API server already reaches (8443 below, 9443 of the private ingress).
   workload_use = {
+    datadog    = local.workload_flows_open && try(local.selection_functions["apm_datadog"], false)
     elastic    = local.workload_flows_open && try(anytrue([for name in ["ai_elastic", "logs_elastic", "siem_elastic"] : local.selection_functions[name]]), false)
     fleet      = local.workload_flows_open && try(local.selection_functions["siem_elastic"], false)
     flux       = local.workload_flows_open && try(local.selection_functions["gitops_flux"], false)
@@ -60,6 +61,7 @@ locals {
     alertmanager      = { port = 9093, use = local.workload_use.prometheus || local.workload_use.kafka }
     app_metrics       = { port = 15020, use = local.workload_use.prometheus }
     application       = { port = 8080, use = local.workload_flows_open }
+    cluster_agent     = { port = 5005, use = local.workload_use.datadog }
     dns_metrics       = { port = 9153, use = local.workload_use.prometheus || local.workload_use.solarwinds }
     elastic_http      = { port = 9200, use = local.workload_use.elastic }
     elastic_transport = { port = 9300, use = local.workload_use.elastic }

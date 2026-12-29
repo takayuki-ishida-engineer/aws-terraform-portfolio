@@ -133,7 +133,7 @@ variables {
 run "the_default_selection_opens_exact_pairs" {
   command = plan
   assert {
-    condition     = jsonencode({ for name, rule in aws_vpc_security_group_egress_rule.workload_node : name => rule.from_port }) == jsonencode({ alertmanager = 9093, app_metrics = 15020, application = 8080, dns_metrics = 9153, grafana = 3000, kubelet = 10250, prometheus = 9090, telemetry = 4318 })
+    condition     = jsonencode({ for name, rule in aws_vpc_security_group_egress_rule.workload_node : name => rule.from_port }) == jsonencode({ alertmanager = 9093, app_metrics = 15020, application = 8080, cluster_agent = 5005, dns_metrics = 9153, grafana = 3000, kubelet = 10250, prometheus = 9090, telemetry = 4318 })
     error_message = "Only the ports of the selected technologies are open between nodes."
   }
   assert {
@@ -171,7 +171,7 @@ run "vault_and_kafka_open_only_when_selected" {
     selection_receipt_candidate    = { edge = "E103", producer_commit = "0000000000000000000000000000000000000000", producer_tree = "0000000000000000000000000000000000000000", selection_sha256 = "d2b7cd2aa343714a092b39f98cd3f89d562f8a788987e9794a6ab3f9058f8cc8", payload_sha256 = "357ca44acf9af05d7ea39ab14b32130c9204aa348f1dd77626c4264523a5a568", expires_at = "2099-12-31T23:59:59Z" }
   }
   assert {
-    condition     = jsonencode({ for name, rule in aws_vpc_security_group_ingress_rule.workload_node : name => rule.from_port }) == jsonencode({ alertmanager = 9093, app_metrics = 15020, application = 8080, dns_metrics = 9153, grafana = 3000, kafka_agent = 8443, kafka_connect = 8083, kafka_replication = 9091, kubelet = 10250, prometheus = 9090, telemetry = 4318, vault_api = 8200, vault_raft = 8201 })
+    condition     = jsonencode({ for name, rule in aws_vpc_security_group_ingress_rule.workload_node : name => rule.from_port }) == jsonencode({ alertmanager = 9093, app_metrics = 15020, application = 8080, cluster_agent = 5005, dns_metrics = 9153, grafana = 3000, kafka_agent = 8443, kafka_connect = 8083, kafka_replication = 9091, kubelet = 10250, prometheus = 9090, telemetry = 4318, vault_api = 8200, vault_raft = 8201 })
     error_message = "Vault and Kafka add their own ports, and a shared port stays one rule."
   }
 }

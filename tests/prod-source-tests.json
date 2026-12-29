@@ -3026,7 +3026,7 @@
           "path": "infra/services/prod/ca-central-1/platform/workload-flows.tf"
         }
       ],
-      "sha256": "ddbd375d25cbdd090072b63229a9491bcb8bff15350da9c1c3045a29202b0508",
+      "sha256": "69c661ec22de52f3849665d39fc81c8670596056684c0252bc3ca37ede336bdd",
       "tests": [
         "an_unbound_selection_is_refused",
         "application_signals_needs_no_path_between_nodes",
