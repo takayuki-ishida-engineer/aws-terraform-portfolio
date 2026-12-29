@@ -1,0 +1,8 @@
+{
+ "at": "2026-12-29T01:47:53+00:00",
+ "changed": [
+  ":100644 100644 5e898cda0fe600b652bf7eaa8b687ac974812529 dfb895c6a202cf29ed45cf99d49394a0230cfcce M\tscripts/ci/integration_contract.json"
+ ],
+ "commit": "6137b4e604a2134e1f2b12b53385c31c56df4150",
+ "tree": "b16f92bbd48fa94ee26e6fc49e15a15d4c0c48ca"
+}

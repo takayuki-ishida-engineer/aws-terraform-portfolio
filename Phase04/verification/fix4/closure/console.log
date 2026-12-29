@@ -1,0 +1,14 @@
+NOTE CI-terraform and CI-closure see the pinned gpg/gpgv of the package at <BIN> (proot); the machine is unchanged
+target 6137b4e604a2134e1f2b12b53385c31c56df4150 tree b16f92bbd48fa94ee26e6fc49e15a15d4c0c48ca cpus 4 memory 13.6 GB checks 4
+20:47:55 start IC-PY
+20:47:55 start CI-ci_policy
+20:47:57 成功 IC-PY 2s 
+20:47:57 start CI-closure
+20:47:57 start IC-GATE
+20:48:01 成功 IC-GATE 3s 
+20:48:03 成功 CI-closure 5s 
+20:51:46 成功 CI-ci_policy 231s 
+report <WORK>/runs/fix4-closure/REPORT.md
+evidence <WORK>/runs/fix4-closure/evidence.tar.gz sha256 2c3012e7d912e1ee6121cee4e235bf99dad87158107ba00f540d1fd3090f6ce6
+scope {"成功": 3, "未実施": 7} carried 55 complete False passed_before_closure False
+P04_FINISHED fix4-closure exit 0

@@ -1,0 +1,46 @@
+{
+ "blocked": {},
+ "facts": {
+  "at": "2026-12-29T01:47:54+00:00",
+  "base": "35751afb7f3a4fbc5950687b34f8c6264ab847c4",
+  "bash": "<BIN>/bash",
+  "commit": "6137b4e604a2134e1f2b12b53385c31c56df4150",
+  "cpus": 4,
+  "df": "<BIN>/df",
+  "disk_free_gb": 28.0,
+  "du": "<BIN>/du",
+  "find": "<BIN>/find",
+  "git": "<BIN>/git",
+  "gpg": {
+   "<BIN>/gpg": "7c9d2f9416aabcd10199e2984439f49612644a948279ac56bdf70d69c8958ddf",
+   "<BIN>/gpgv": null
+  },
+  "gpg_equals_ci_pin": false,
+  "gpg_view": {
+   "added_libraries": [
+    "libassuan.so.0"
+   ],
+   "mode": "proot",
+   "tried": {
+    "direct": "exit 1: sha256sum: <BIN>/gpgv: No such file or directory",
+    "namespace": "exit 125: P04_BLOCKED view namespace: [Errno 30] Read-only file system: '<PROC>/setgroups'",
+    "proot": "OK"
+   }
+  },
+  "grep": "<BIN>/grep",
+  "memory_gb": 16.0,
+  "node": "v24.24.0 from https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+  "openssl": "<BIN>/openssl",
+  "python": "<PYTHON>/bin/python3.12",
+  "reference_age_hours": 8.5,
+  "root": false,
+  "system": "Linux 6.18.64",
+  "tar": "<BIN>/tar",
+  "tree": "b16f92bbd48fa94ee26e6fc49e15a15d4c0c48ca",
+  "work": "<WORK>"
+ },
+ "fatal": [],
+ "notes": [
+  "CI-terraform and CI-closure see the pinned gpg/gpgv of the package at <BIN> (proot); the machine is unchanged"
+ ]
+}
