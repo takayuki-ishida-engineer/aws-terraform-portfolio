@@ -1,6 +1,6 @@
 # Vault とワークロードの秘密情報
 
-[機能索引](README.md) · [R3 実装 07b715ce（main 未 Merge）](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5)
+[機能索引](README.md) · [採用版 main 418f5407](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351)
 
 ## 設計と制約
 
@@ -8,11 +8,11 @@
 
 ## 関連する実装と仕様
 
-- [infra/services/prod/ca-central-1/platform-addons](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/platform-addons)
-- [kubernetes/gitops/alternatives](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/kubernetes/gitops/alternatives)
-- [kubernetes/gitops/vault](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/kubernetes/gitops/vault)
+- [infra/services/prod/ca-central-1/platform-addons](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/platform-addons)
+- [kubernetes/gitops/alternatives](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/kubernetes/gitops/alternatives)
+- [kubernetes/gitops/vault](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/kubernetes/gitops/vault)
 
-## PROD · [vault-config](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/vault-config)
+## PROD · [vault-config](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/vault-config)
 
 **入力変数**　`project`, `selection_receipt_candidate`, `technology_selection_reference`, `vault_address`, `vault_ca_cert_file`, `vault_platform_config`, `vendor_credential_route_context`, `w1_consumer_scope`
 
@@ -22,10 +22,10 @@
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[main.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/vault-config/main.tf)|`vault_platform_config`|[vault_platform_config](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/vault_platform_config)|
-|[technology-selection-input.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/vault-config/technology-selection-input.tf)|`selection_binding`|[technology_selection_binding](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection_binding) → [構成選択と環境境界](foundation.md)|
+|[main.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/vault-config/main.tf)|`vault_platform_config`|[vault_platform_config](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/vault_platform_config)|
+|[technology-selection-input.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/vault-config/technology-selection-input.tf)|`selection_binding`|[technology_selection_binding](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/technology_selection_binding) → [構成選択と環境境界](foundation.md)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/vault-config/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/vault-config/tests)
 
 ## 担当モジュール
 
@@ -33,7 +33,7 @@
 
 |モジュール|リソース型|子モジュール|試験定義|
 |---|---|---|---|
-|[vault_platform_config](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/vault_platform_config)|`vault_audit`, `vault_auth_backend`, `vault_database_secret_backend_role`, `vault_kubernetes_auth_backend_config`, `vault_kubernetes_auth_backend_role`, `vault_mount`, `vault_policy`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/vault_platform_config/tests)|
+|[vault_platform_config](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/vault_platform_config)|`vault_audit`, `vault_auth_backend`, `vault_database_secret_backend_role`, `vault_kubernetes_auth_backend_config`, `vault_kubernetes_auth_backend_role`, `vault_mount`, `vault_policy`|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/vault_platform_config/tests)|
 
 ## 接続の前提
 
@@ -41,11 +41,11 @@
 
 ## サーバー証明書の承認
 
-cert-manager の自動承認は無効のため、Vault の証明書には専用の承認ポリシーを使う。[approver-policy.template.yaml](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/kubernetes/gitops/vault/approver-policy.template.yaml) は、`vault` 名前空間から指定の発行者へ出す要求のうち、次の条件をすべて満たすものだけを承認する。
+cert-manager の自動承認は無効のため、Vault の証明書には専用の承認ポリシーを使う。[approver-policy.template.yaml](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/kubernetes/gitops/vault/approver-policy.template.yaml) は、`vault` 名前空間から指定の発行者へ出す要求のうち、次の条件をすべて満たすものだけを承認する。
 
 |項目|条件|
 |---|---|
-|DNS 名|[certificate.template.yaml](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/kubernetes/gitops/vault/certificate.template.yaml) と同じ 7 件|
+|DNS 名|[certificate.template.yaml](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/kubernetes/gitops/vault/certificate.template.yaml) と同じ 7 件|
 |用途|サーバー認証とクライアント認証|
 |鍵と期間|ECDSA P-256、最大 90 日|
 |ポリシーを使える主体|cert-manager の ServiceAccount だけ|

@@ -1,10 +1,10 @@
 # AWS Terraform Portfolio｜機能別実装設計書
 
-[基準コミット](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/07b715ce75a464a651bd4e4dc990446152ae6fa5)　`07b715ce75a464a651bd4e4dc990446152ae6fa5`
+[基準コミット](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/418f540774234c9537ca696085c1a0723c119351)　`418f540774234c9537ca696085c1a0723c119351`
 
-Tree　`e9759b0acf6bb0454aec9aae5364126c4827f375`
+Tree　`b16f92bbd48fa94ee26e6fc49e15a15d4c0c48ca`
 
-> **main へ未 Merge。** この版は、是正 R3 を反映した実装ブランチ [codex/p04-02-corrections](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/codex/p04-02-corrections) のコミットを基準とする。親は main の [35751afb](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/35751afb7f3a4fbc5950687b34f8c6264ab847c4)。基準コミットの後に、固定リージョンの登録漏れを直す追加是正を行う。内容は[検証](verification.md)のページに記載した。追加是正の再検証と、全体の独立レビューは未完了。基準コミットは Merge 後に最終 main へ更新する。
+> **main へ Merge 済み。** この版は、[PR #148](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/pull/148) を Squash Merge した main のコミットを基準とする。根拠はオフライン検証、GitHub CI、変更箇所の静的レビューで、実環境での動作は確認していない。有効化を閉じる条件はそのまま残る。内訳と未検証の範囲は[検証](verification.md#この版の状態)のページに記載した。
 
 ## 読み方
 
@@ -39,19 +39,19 @@ Tree　`e9759b0acf6bb0454aec9aae5364126c4827f375`
 |[CI・オフライン検証と証跡](verification.md)|0|0|0|0|
 |**合計**|26|20|8|141|
 
-## R3 の変更点
+## PR #148 の変更点
 
 |ページ|内容|
 |---|---|
-|[EKS](eks.md)・[ネットワーク](network.md)・[構成選択](foundation.md)|Node 間と Control Plane からの通信規則、技術選択ごとの条件、DEV の既知の制約|
+|[EKS](eks.md)・[ネットワーク](network.md)・[構成選択](foundation.md)|Node 間と Control Plane からの通信規則、技術選択ごとの条件（Datadog の Cluster Agent を含む）、DEV の既知の制約|
 |[監視](monitoring.md)|CloudWatch アドオンの採用版、Dynatrace と Application Signals の送信許可、Sumo Logic の収集範囲|
 |[監査](security.md)|発行元 Role のない主体によるシークレット読取りの検知|
 |[証明書](pki.md)・[API](api.md)|暗号化した状態表の読取り権限、証明用の鍵の管理権限、未使用の子 Module|
 |[サンプル API](application.md)|Pod Identity への送信許可と ServiceAccount 名|
 |[Vault](vault.md)|Vault のサーバー証明書だけを承認するポリシー|
-|[検証](verification.md)|固定 Tree と登録試験の更新、検証の状態|
+|[検証](verification.md)|固定 Tree、登録試験、CI 閉包の記録の更新、検証の実績と範囲|
 
-ほかのページは基準コミットだけを更新した。
+ほかのページの設計内容には変更がない。
 
 ## 変更時に見直す箇所
 
@@ -59,4 +59,4 @@ Tree　`e9759b0acf6bb0454aec9aae5364126c4827f375`
 - 公開入口、証明書、認証の変更は、外部公開・API・証明書の各ページを突き合わせる。
 - データの生成元や受取先を変更した場合は、ストリーム・分析・保存と復旧の契約を合わせて確認する。
 
-[インターフェース定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/interfaces/contracts.json) · [依存関係表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/dependencies.json) · [通信経路表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/network-flows.json)
+[インターフェース定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/interfaces/contracts.json) · [依存関係表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/dependencies.json) · [通信経路表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/network-flows.json)

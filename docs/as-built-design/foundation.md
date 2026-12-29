@@ -1,6 +1,6 @@
 # 構成選択と環境境界
 
-[機能索引](README.md) · [R3 実装 07b715ce（main 未 Merge）](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5)
+[機能索引](README.md) · [採用版 main 418f5407](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351)
 
 ## 設計と制約
 
@@ -8,13 +8,13 @@
 
 ## 関連する実装と仕様
 
-- [infra/catalog/capabilities.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/capabilities.json)
-- [infra/catalog/interfaces/contracts.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/interfaces/contracts.json)
-- [infra/catalog/profiles](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/profiles)
-- [infra/catalog/external_prerequisites.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/external_prerequisites.json)
-- [cicd/contracts/profile_rules.py](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/cicd/contracts/profile_rules.py)
+- [infra/catalog/capabilities.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/capabilities.json)
+- [infra/catalog/interfaces/contracts.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/interfaces/contracts.json)
+- [infra/catalog/profiles](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/catalog/profiles)
+- [infra/catalog/external_prerequisites.json](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/external_prerequisites.json)
+- [cicd/contracts/profile_rules.py](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/cicd/contracts/profile_rules.py)
 
-## PROD · [technology-selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/technology-selection)
+## PROD · [technology-selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/technology-selection)
 
 **入力変数**　`ai_search`, `apm`, `artifact_registry`, `bmc_helix`, `event_streaming`, `gitops`, `kustomize`, `log_analytics`, `metrics_storage`, `opentelemetry_adot`, `pagerduty`, `prometheus_collector`, `relational_database`, `secrets_management`, `selection_scope`, `siem`, `solarwinds_observability`, `sonarqube`, `trivy`, `vault_dynamic_credentials`, `visualization`
 
@@ -24,9 +24,9 @@
 
 |呼出定義|ローカル名|参照先と担当機能|
 |---|---|---|
-|[main.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/technology-selection/main.tf)|`technology_selection`|[technology_selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection)|
+|[main.tf](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/technology-selection/main.tf)|`technology_selection`|[technology_selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/technology_selection)|
 
-[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/technology-selection/tests)
+[試験定義](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/services/prod/ca-central-1/technology-selection/tests)
 
 ## 担当モジュール
 
@@ -34,6 +34,6 @@
 
 |モジュール|リソース型|子モジュール|試験定義|
 |---|---|---|---|
-|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/context)|—|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/context/tests)|
-|[technology_selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection)|—|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection/tests)|
-|[technology_selection_binding](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection_binding)|—|[technology_selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/modules/technology_selection)|—|
+|[context](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/context)|—|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/context/tests)|
+|[technology_selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/technology_selection)|—|—|[tests](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/technology_selection/tests)|
+|[technology_selection_binding](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/technology_selection_binding)|—|[technology_selection](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/infra/modules/technology_selection)|—|

@@ -1,6 +1,6 @@
 # サンプル API のビルドと配備定義
 
-[機能索引](README.md) · [R3 実装 07b715ce（main 未 Merge）](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5)
+[機能索引](README.md) · [採用版 main 418f5407](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351)
 
 ## 設計と制約
 
@@ -8,10 +8,10 @@ Maven で試験時に必要な Surefire Provider と JUnit Launcher を先に取
 
 ## 関連する実装と仕様
 
-- [apps/sample-api/pom.xml](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/pom.xml)
-- [apps/sample-api/Dockerfile](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/Dockerfile)
-- [apps/sample-api/src](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/src)
-- [kubernetes/apps/sample-api](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/kubernetes/apps/sample-api)
+- [apps/sample-api/pom.xml](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/pom.xml)
+- [apps/sample-api/Dockerfile](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/Dockerfile)
+- [apps/sample-api/src](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/src)
+- [kubernetes/apps/sample-api](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351/kubernetes/apps/sample-api)
 
 ## HTTP とデータベース
 
@@ -35,6 +35,6 @@ DB 設定は任意。指定時は IAM または Vault の動的認証を選択�
 |`169.254.170.23/32`|80|同じ Node の Pod Identity エージェント|
 |VPC の CIDR|443、5432|VPC エンドポイントとデータベース|
 
-AWS の権限は ServiceAccount `${project}-application` に結び付ける。宛先の範囲と ServiceAccount 名は、[接続表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/catalog/app-connections.json)と定義ファイルの一致を契約試験で確認する。Dynatrace または Application Signals を選択した場合だけ、[監視のページ](monitoring.md#製品別の収集と送信)に示す送信許可を追加する。実環境での適用は未確認。
+AWS の権限は ServiceAccount `${project}-application` に結び付ける。宛先の範囲と ServiceAccount 名は、[接続表](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/infra/catalog/app-connections.json)と定義ファイルの一致を契約試験で確認する。Dynatrace または Application Signals を選択した場合だけ、[監視のページ](monitoring.md#製品別の収集と送信)に示す送信許可を追加する。実環境での適用は未確認。
 
-[App.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/src/main/java/portfolio/sampleapi/App.java) · [Config.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/src/main/java/portfolio/sampleapi/Config.java) · [Database.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/src/main/java/portfolio/sampleapi/Database.java) · [Metrics.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/src/main/java/portfolio/sampleapi/Metrics.java) · [SampleApiTest.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/07b715ce75a464a651bd4e4dc990446152ae6fa5/apps/sample-api/src/test/java/portfolio/sampleapi/SampleApiTest.java)
+[App.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/src/main/java/portfolio/sampleapi/App.java) · [Config.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/src/main/java/portfolio/sampleapi/Config.java) · [Database.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/src/main/java/portfolio/sampleapi/Database.java) · [Metrics.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/src/main/java/portfolio/sampleapi/Metrics.java) · [SampleApiTest.java](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/apps/sample-api/src/test/java/portfolio/sampleapi/SampleApiTest.java)
