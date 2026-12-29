@@ -4,7 +4,7 @@
 
 Tree　`e9759b0acf6bb0454aec9aae5364126c4827f375`
 
-> **main へ未 Merge。** この版は、是正 R3 を反映した実装ブランチ [codex/p04-02-corrections](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/codex/p04-02-corrections) のコミットを基準とする。親は main の [35751afb](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/35751afb7f3a4fbc5950687b34f8c6264ab847c4)。R3 の再検証と独立レビューは未完了。基準コミットは Merge 後に最終 main へ更新する。
+> **main へ未 Merge。** この版は、是正 R3 を反映した実装ブランチ [codex/p04-02-corrections](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/codex/p04-02-corrections) のコミットを基準とする。親は main の [35751afb](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/35751afb7f3a4fbc5950687b34f8c6264ab847c4)。基準コミットの後に、固定リージョンの登録漏れを直す追加是正を行う。内容は[検証](verification.md)のページに記載した。追加是正の再検証と、全体の独立レビューは未完了。基準コミットは Merge 後に最終 main へ更新する。
 
 ## 読み方
 
