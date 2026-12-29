@@ -134,6 +134,9 @@
     ],
     "The file that keeps an unreviewed public entrance closed stands in the root of the approved Region.": [
       "cicd/contracts/source_prevention.py"
+    ],
+    "The version table names files in the root of the approved Region by their repository path.": [
+      "cicd/dependency-versions.json"
     ]
   },
   "account": {
