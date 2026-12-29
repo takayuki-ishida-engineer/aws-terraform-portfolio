@@ -125,6 +125,7 @@ PROD の [workload-flows.tf](https://github.com/takayuki-ishida-engineer/aws-ter
 |Node → Node|`alertmanager`|9093|Prometheus、自己管理の Kafka|
 |Node → Node|`grafana`|3000|自己管理の Grafana|
 |Node → Node|`telemetry`|4318|Datadog、New Relic、AppDynamics、Splunk Observability、Sumo Logic|
+|Node → Node|`cluster_agent`|5005|Datadog|
 |Node → Node|`vault_api`|8200|Vault|
 |Node → Node|`vault_raft`|8201|Vault|
 |Node → Node|`kafka_replication`|9091|自己管理の Kafka|
@@ -136,6 +137,8 @@ PROD の [workload-flows.tf](https://github.com/takayuki-ishida-engineer/aws-ter
 |Node → Node|`fleet`|8220|Elastic Security|
 
 「常時」は `workload_flow_reference` を設定した場合を指す。初期値は null で、承認前は null 以外の値を拒否するため、現状の計画では規則を作成しない。設定時は、環境・アカウント・リージョン・VPC の一致と技術選択の確定を求める。利用者がポートを指定する入力はない。
+
+Datadog の Operator は Cluster Agent を必ず作成する。各 Node の Agent が別の Node にある Cluster Agent へ接続するため、`cluster_agent` を Datadog の選択時だけ開く。これは是正 R3b で追加する行で、このページの固定リンク（07b715ce）が指す版には含まれない。
 
 Dynatrace と Application Signals には規則を加えない。Dynatrace の計測モジュールは VPC の外へ送信し、Application Signals の収集エージェントは同じ Node で応答する。
 

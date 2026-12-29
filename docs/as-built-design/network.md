@@ -6,7 +6,7 @@
 
 通信元と宛先ごとに VPC 内、Interface Endpoint、Gateway Endpoint、検査付き外向き経路を区別する。検査付き経路では同一 AZ の Firewall Endpoint と NAT を経由し、DNS と TLS サーバー名を制限する。下表は許可設計であり、疎通実績は未確認。
 
-別の Node に届き得る通信には、送信と受信の Security Group 規則を対で結び付け、規則が不要な通信には理由を記録する。対応する規則も理由もない行、ポートが規則と違う行、片方向だけの行は契約試験が拒否する。技術選択による条件と DEV の制約は [EKS のページ](eks.md#node-間と-control-plane-からの通信)に記載した。
+下表の通信のうち、別の Node に届き得るものには、送信と受信の Security Group 規則を対で結び付け、規則が不要なものには理由を記録する。対応する規則も理由もない行、ポートが規則と違う行、片方向だけの行は契約試験が拒否する。技術選択による条件と DEV の制約は [EKS のページ](eks.md#node-間と-control-plane-からの通信)に記載した。
 
 ## 関連する実装と仕様
 
@@ -65,6 +65,7 @@
 |FL-OBS-09|sample-api → cloudwatch-agent|2000,4316 / tcp|vpc-local|namespace and Pod selector|
 |FL-OBS-10|sample-api-code-module → dynatrace-tenant|443 / tcp|inspected-egress|tenant token from the credential delivery|
 |FL-OBS-11|solarwinds-metrics-collector → kube-state-metrics-and-cluster-dns|8080,9153 / tcp|vpc-local|cluster network, read only metrics|
+|FL-OBS-12|datadog-node-agent → datadog-cluster-agent|5005 / tcp|vpc-local|cluster agent token over TLS|
 |FL-SUMO-01|sumo-logic-log-collector → sumo-logic-log-metadata|4318 / tcp|vpc-local|cluster network|
 |FL-ELASTIC-01|elastic-operator-kibana-and-elastic-agents → elasticsearch|9200 / tcp|vpc-local|TLS with the private CA and Elasticsearch users|
 |FL-ELASTIC-02|elasticsearch → elasticsearch|9300 / tcp|vpc-local|mutual TLS of the transport layer|
@@ -76,6 +77,8 @@
 |FL-KAFKA-01|kafka-client → kafka-broker|9093 / tcp|vpc-local|mutual TLS and Kafka ACL|
 |FL-KAFKA-02|kafka-broker-and-operators → kafka-broker|9090,9091 / tcp|vpc-local|mutual TLS with the cluster CA|
 |FL-KAFKA-03|strimzi-cluster-operator → kafka-agent-and-kafka-connect|8083,8443 / tcp|vpc-local|mutual TLS at the agent, NetworkPolicy at Kafka Connect|
+
+FL-OBS-12 は是正 R3b で追加する行で、このページの固定リンク（07b715ce）が指す版には含まれない。
 
 ## PROD · [network](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/07b715ce75a464a651bd4e4dc990446152ae6fa5/infra/services/prod/ca-central-1/network)
 
