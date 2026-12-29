@@ -348,7 +348,7 @@
     "closure_status": "SCOPED_QUALIFICATION_FIXED_PENDING_INDEPENDENT_REVIEW",
     "notes": "Scoped finite source-delta record, not fresh advisory scan. Exact bytes remain bound. Current PR closure changes are measured from the verified merge parent (or dispatch main); out-of-closure changes use normal Impact/tests. Expired evidence is never renewed by this check.",
     "closure": {
-      "decision": "OD-P04-REPAIR-20261228-01",
+      "decision": "OD-P04-02-CLOSURE-R3B-20261229-01",
       "base": "f032d0250dcacd011ad4d9e751c8a8336d041c74",
       "baseline_paths": [
         ".claude/hooks/pre_tool_guard.py",
@@ -548,7 +548,7 @@
         "scripts/local-workflow/mirror_images.py": "df9a56dd71b4ef0aba71f414236464b07bd8c918",
         "scripts/local-workflow/preflight.py": "f5a2cce4f61abeac624875d4b6a0e20676598fcb",
         "scripts/local-workflow/root_catalog.json": "e62592792dfd9b0af3d6647c55f32671786c65cd",
-        "scripts/local-workflow/run.py": "a3038e7d07f42507c686d46a7df627c63cb2417a",
+        "scripts/local-workflow/run.py": "1d11d628f7e42fbbf206de2b64623503a6bdcc88",
         "scripts/local-workflow/test_b_close_endpoint_guard.py": "9583103c86db3e19e7ff95b62105a5c14823fd8a",
         "scripts/local-workflow/test_guard_g2_004_adapter.py": "32fc7cb27df8647155a282061f5d834f7ef7b131",
         "scripts/local-workflow/test_local_workflow.py": "da38835e2fddfb3d6aa374593bdbc23ccbdbf783",
@@ -1922,7 +1922,7 @@
           "scripts/local-workflow/mirror_images.py=df9a56dd71b4ef0aba71f414236464b07bd8c918",
           "scripts/local-workflow/preflight.py=f5a2cce4f61abeac624875d4b6a0e20676598fcb",
           "scripts/local-workflow/root_catalog.json=e62592792dfd9b0af3d6647c55f32671786c65cd",
-          "scripts/local-workflow/run.py=a3038e7d07f42507c686d46a7df627c63cb2417a",
+          "scripts/local-workflow/run.py=1d11d628f7e42fbbf206de2b64623503a6bdcc88",
           "scripts/local-workflow/test_b_close_endpoint_guard.py=9583103c86db3e19e7ff95b62105a5c14823fd8a",
           "scripts/local-workflow/test_guard_g2_004_adapter.py=32fc7cb27df8647155a282061f5d834f7ef7b131",
           "scripts/local-workflow/test_k8s_certs.py=a074e1e428b495b426ae3da4ea774e245476c2a0",
@@ -1942,8 +1942,8 @@
         "unknown": []
       },
       "security_record": {
-        "checked_at": "2026-12-28T16:34:55+00:00",
-        "valid_until": "2027-01-04T16:34:55+00:00",
+        "checked_at": "2026-12-29T01:34:33+00:00",
+        "valid_until": "2027-01-05T01:34:33+00:00",
         "readback": {
           "closure_sha256": "2af87875b421781dd85867d342b9f2ac251e751f863bc69cdf344990f0f40561",
           "finding_index_sha256": "82cd1183ad06b531fc496d826cabe4ddc3d12be9ad02bf11fdf718dcb7c66211",
@@ -2007,12 +2007,15 @@
           "OD-CI-REPAIR-20261228-02: Proposed by the implementing agent under the Owner's CI repair instruction of 2026-12-28 for PR 145. It has effect only if the Owner merges that pull request. It is a self-assessment by the implementing agent, not an independent review or a certification. It covers the CI source changes of PR 145 only and permits no activation, deployment or live operation. Earlier limits keep their original scope.",
           "The public data of OD-CI-REPAIR-20261228-01 was read on the same day and is reused for the unchanged tools and downloads. New CI sources are the offline runner of the registered PROD tests, record and ledger readers, contract readers and the dependency update tools. The dependency route stays switched off in cicd/dependency-versions.json. No action, download address or permission is added.",
           "OD-P04-REPAIR-20261228-01: Proposed by the implementing agent under the Owner's Phase 04 correction instruction of 2026-12-28. It has effect only if the Owner merges the pull request that carries it. It is a self-assessment by the author of the change, not an independent review or a certification. It covers one changed line of scripts/local-workflow/run.py only: OFFLINE_INFRA_TREE now names the infra tree of this change, because the former value named an older tree and the documented offline-mock command refused every Root. Earlier limits keep their original scope.",
-          "Public data read again on 2026-12-28 for this scope: CISA KEV 2026.12.23 (1867 entries) without a further addition; OSV queries for Terraform 1.17.0, AWS provider 6.72.0, Helm 3.22.1 and PyYAML 6.0.3 returned no entry. The other findings, residual risks and the 88 historical dispositions were not assessed again. This is not a complete advisory scan. No action, download address, import, process call, lock, credential or permission is added. No real AWS access, activation or deployment."
+          "Public data read again on 2026-12-28 for this scope: CISA KEV 2026.12.23 (1867 entries) without a further addition; OSV queries for Terraform 1.17.0, AWS provider 6.72.0, Helm 3.22.1 and PyYAML 6.0.3 returned no entry. The other findings, residual risks and the 88 historical dispositions were not assessed again. This is not a complete advisory scan. No action, download address, import, process call, lock, credential or permission is added. No real AWS access, activation or deployment.",
+          "OD-P04-02-CLOSURE-R3B-20261229-01: Owner-authorized Codex self-assessment of the R3b Closure delta at 0c097adc124c3945d313ede275927986a6cac401. The Owner reported independent N-01 re-review under OD-P04-02-REREVIEW-R3B-20261229-01 with no required corrections. That review does not certify this record. The sole change to the pinned runner since the protected base updates OFFLINE_INFRA_TREE to 9c9fc4b3adab5ae8de4debe486309bb4e8aac050. Imports, process calls and refusal conditions are unchanged.",
+          "On 2026-12-29 CISA KEV 2026.12.23 (1867 entries, https://github.com/cisagov/kev-data/commit/2907ab2297f5f3350e92cc0e1359bcc703371a57) showed no additions since the previous assessment. https://api.osv.dev/v1/querybatch returned four empty results for Go github.com/hashicorp/terraform 1.17.0, github.com/hashicorp/terraform-provider-aws 6.72.0, helm.sh/helm/v3 3.22.1 and PyPI PyYAML 6.0.3.",
+          "No new blocking finding identified within this limited delta. Empty OSV results do not remove the known PyYAML CVE-2026-142207 availability risk. Retain earlier limits, readback and all 88 historical dispositions without reassessment. No full rescan, new risk waiver, live operation, activation, deployment or merge approval. Closure verification requires a separate Owner decision."
         ],
         "requalification": {
-          "protected_base": "56c279229f909396e5d6ec8851717ed6e4bd586f",
-          "decision": "OD-P04-REPAIR-20261228-01",
-          "scope_sha256": "8312210049c4bce1ba42c568f1b966320be53237b5b10d5d0132ae806655ad0d"
+          "protected_base": "35751afb7f3a4fbc5950687b34f8c6264ab847c4",
+          "decision": "OD-P04-02-CLOSURE-R3B-20261229-01",
+          "scope_sha256": "dfa59c3668356f774696eef8b129f245437a2789cce07cf80b0070148ed7bcb8"
         }
       },
       "qualified_terraform_lock_blobs": [
