@@ -116,3 +116,110 @@ run "origin_reads_are_isolated" {
     error_message = "Only cert-switch can read the two tables with explicit keys."
   }
 }
+
+run "origin_functions_use_the_table_key_only_through_dynamodb" {
+  command = plan
+  override_resource {
+    target          = aws_cloudwatch_log_group.origin
+    override_during = plan
+    values          = { arn = "arn:aws:logs:ca-central-1:000000000000:log-group:/aws/lambda/origin" }
+  }
+  override_resource {
+    target          = aws_dynamodb_table.origin
+    override_during = plan
+    values          = { arn = "arn:aws:dynamodb:ca-central-1:000000000000:table/origin" }
+  }
+  override_resource {
+    target          = aws_iam_role.origin
+    override_during = plan
+    values          = { arn = "arn:aws:iam::000000000000:role/origin" }
+  }
+  override_resource {
+    target          = aws_kms_key.proof
+    override_during = plan
+    values          = { arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000006" }
+  }
+  variables {
+    origin_control = {
+      target            = "origin.invalid"
+      boundary_arn      = "arn:aws:iam::000000000000:policy/origin"
+      administrator_arn = "arn:aws:iam::000000000000:role/origin"
+      sender_table_arn  = "arn:aws:dynamodb:ca-central-1:000000000000:table/sender"
+      sender_key        = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
+      bucket            = "project-prod-s3-artifacts"
+      object_key        = "lambda/control.zip"
+      object_version    = "synthetic-v1"
+      code_hash         = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+  }
+  assert {
+    condition = length(aws_iam_role_policy.origin) == 7 && alltrue([for p in values(aws_iam_role_policy.origin) :
+      jsonencode([for s in jsondecode(p.policy).Statement : s if s.Effect == "Allow" && contains(flatten([s.Action]), "kms:Decrypt")]) ==
+      jsonencode([{
+        Effect    = "Allow"
+        Action    = "kms:Decrypt"
+        Resource  = var.keys.operations
+        Condition = { StringEquals = { "kms:ViaService" = "dynamodb.ca-central-1.amazonaws.com" } }
+      }])
+    ])
+    error_message = "Each of the seven functions decrypts with the operations key, and only through DynamoDB."
+  }
+  assert {
+    condition = alltrue([for p in values(aws_iam_role_policy.origin) :
+      alltrue([for action in flatten([for s in jsondecode(p.policy).Statement : s.Action if s.Effect == "Allow"]) :
+        !startswith(action, "kms:") || contains(["kms:Decrypt", "kms:Sign", "kms:Verify"], action)
+      ])
+    ])
+    error_message = "No function encrypts, creates a data key or a grant, or changes a key."
+  }
+}
+
+run "proof_key_can_be_read_back_without_a_root_delegation" {
+  command = plan
+  override_resource {
+    target          = aws_cloudwatch_log_group.origin
+    override_during = plan
+    values          = { arn = "arn:aws:logs:ca-central-1:000000000000:log-group:/aws/lambda/origin" }
+  }
+  override_resource {
+    target          = aws_dynamodb_table.origin
+    override_during = plan
+    values          = { arn = "arn:aws:dynamodb:ca-central-1:000000000000:table/origin" }
+  }
+  override_resource {
+    target          = aws_iam_role.origin
+    override_during = plan
+    values          = { arn = "arn:aws:iam::000000000000:role/origin" }
+  }
+  override_resource {
+    target          = aws_kms_key.proof
+    override_during = plan
+    values          = { arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000006" }
+  }
+  variables {
+    origin_control = {
+      target            = "origin.invalid"
+      boundary_arn      = "arn:aws:iam::000000000000:policy/origin"
+      administrator_arn = "arn:aws:iam::000000000000:role/origin"
+      sender_table_arn  = "arn:aws:dynamodb:ca-central-1:000000000000:table/sender"
+      sender_key        = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000005"
+      bucket            = "project-prod-s3-artifacts"
+      object_key        = "lambda/control.zip"
+      object_version    = "synthetic-v1"
+      code_hash         = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+  }
+  assert {
+    condition = length(aws_kms_key.proof) == 2 && alltrue([for key in values(aws_kms_key.proof) :
+      jsonencode(sort(jsondecode(key.policy).Statement[0].Action)) == jsonencode(sort([
+        "kms:DescribeKey", "kms:DisableKey", "kms:EnableKey", "kms:GetKeyPolicy", "kms:GetKeyRotationStatus",
+        "kms:GetPublicKey", "kms:ListResourceTags", "kms:PutKeyPolicy", "kms:TagResource", "kms:UntagResource"
+      ]))
+    ])
+    error_message = "The administrator reads the rotation status, which the provider asks for on every refresh, and gets nothing else."
+  }
+  assert {
+    condition     = alltrue([for key in values(aws_kms_key.proof) : !strcontains(key.policy, ":root") && !strcontains(key.policy, "kms:*")])
+    error_message = "The account root gets no delegation on a proof key."
+  }
+}

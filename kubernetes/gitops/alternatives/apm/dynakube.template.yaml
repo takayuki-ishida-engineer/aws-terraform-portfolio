@@ -29,3 +29,22 @@ spec:
           kubernetes.io/metadata.name: "${project}-app"
       tolerations:
         - operator: Exists
+---
+# The OneAgent code module runs inside the application Pod. It asks the tenant for the communication endpoints and reports
+# to them itself, because no ActiveGate is selected. The baseline policy already allows DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-sample-api-dynatrace"
+  namespace: "${project}-app"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes: [Egress]
+  egress:
+    # Port 443 requires the independently approved O-23 FQDN firewall path.
+    # This NetworkPolicy does not implement domain filtering on its own.
+    - ports:
+        - protocol: TCP
+          port: 443

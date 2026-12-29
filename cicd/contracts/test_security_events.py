@@ -29,6 +29,13 @@ def call(source, name, user="AssumedRole", role="arn:aws:iam::000000000000:role/
         "userIdentity": {"type": user, "sessionContext": {"sessionIssuer": {"arn": role}}}}, region)
 
 
+def bare(name, identity):
+    """A Secrets Manager call whose identity has exactly these fields."""
+    sample = call("secretsmanager", name)
+    sample["detail"]["userIdentity"] = identity
+    return sample
+
+
 CASES = {  # rule: (events that must match, events that must not match)
     "guardduty": (
         [event("aws.guardduty", "GuardDuty Finding", {"severity": 8, "service": {"archived": False}}),
@@ -80,8 +87,14 @@ CASES = {  # rule: (events that must match, events that must not match)
         [call("ec2", "AuthorizeSecurityGroupIngress"), call("s3", "DeleteBucketPublicAccessBlock"), call("ec2", "ModifyInstanceMetadataOptions")],
         [call("ec2", "DescribeSecurityGroups")]),
     "secret-read": (
-        [call("secretsmanager", "GetSecretValue"), call("secretsmanager", "BatchGetSecretValue")],
-        [call("secretsmanager", "GetSecretValue", role=READER), call("secretsmanager", "DescribeSecret")]),
+        [call("secretsmanager", "GetSecretValue"), call("secretsmanager", "BatchGetSecretValue"),
+         bare("GetSecretValue", {"type": "IAMUser", "arn": "arn:aws:iam::000000000000:user/synthetic"}),
+         bare("BatchGetSecretValue", {"type": "IAMUser", "arn": "arn:aws:iam::000000000000:user/synthetic"}),
+         bare("GetSecretValue", {"type": "Root", "arn": "arn:aws:iam::000000000000:root"}),
+         bare("GetSecretValue", {"type": "IAMUser", "sessionContext": {"attributes": {"mfaAuthenticated": "true"}}}),
+         bare("GetSecretValue", {"type": "AWSAccount", "accountId": "111111111111"})],
+        [call("secretsmanager", "GetSecretValue", role=READER), call("secretsmanager", "DescribeSecret"),
+         bare("DescribeSecret", {"type": "IAMUser", "arn": "arn:aws:iam::000000000000:user/synthetic"})]),
     "credentials-exposed": (
         [event("aws.health", "AWS Health Event", {"service": "RISK", "eventTypeCode": "AWS_RISK_CREDENTIALS_EXPOSED"}, "us-east-1")],
         [event("aws.health", "AWS Health Event", {"service": "EC2", "eventTypeCode": "AWS_EC2_OPERATIONAL_ISSUE"})]),
@@ -127,6 +140,16 @@ class SecurityEventTests(unittest.TestCase):
         for name, (wanted, _) in CASES.items():
             if any(sample["region"] == "us-east-1" for sample in wanted):
                 self.assertTrue(catalog[name]["global"], name)
+
+    def test_an_absent_field_matches_only_the_explicit_rule(self):
+        listed = {"a": {"b": [{"exists": False}, {"anything-but": ["x"]}]}}
+        for sample, wanted in (({}, True), ({"a": {}}, True), ({"a": {"b": "y"}}, True), ({"a": {"b": "x"}}, False)):
+            with self.subTest(str(sample)):
+                self.assertEqual(subject.matches(listed, sample), wanted)
+        # Without the explicit rule a caller that has no session is missed.
+        self.assertFalse(subject.matches({"a": {"b": [{"anything-but": ["x"]}]}}, {}))
+        self.assertFalse(subject.matches({"a": {"b": ["y"]}}, {}))
+        self.assertFalse(subject.matches({"a": {"b": [{"exists": True}]}}, {"a": {}}))
 
     def test_matcher_rules(self):
         self.assertTrue(subject.matches({"a": [{"exists": False}]}, {}))

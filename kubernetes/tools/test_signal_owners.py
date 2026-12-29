@@ -33,6 +33,28 @@ class SourceTests(unittest.TestCase):
         self.assertEqual([path.split("/")[-1] for path in current["candidate_paths"]],
                          ["dynatrace-operator-values.template.yaml", "dynakube.template.yaml"])
 
+    def test_the_selected_agent_is_the_only_new_exit_of_the_application(self):
+        def exits(path):
+            policies = [item for item in common.docs(text(path)) if item["kind"] == "NetworkPolicy"]
+            self.assertEqual(len(policies), 1)
+            spec = policies[0]["spec"]
+            self.assertEqual((policies[0]["metadata"]["namespace"], spec["podSelector"], spec["policyTypes"]),
+                             ("${project}-app", {"matchLabels": {"app": "${project}-sample-api"}}, ["Egress"]))
+            return spec["egress"]
+        self.assertEqual(exits("kubernetes/gitops/alternatives/apm/dynakube.template.yaml"), [{"ports": [{"protocol": "TCP", "port": 443}]}])
+        agent, = exits("kubernetes/addons/cloudwatch-observability/application-signals-egress.template.yaml")
+        self.assertEqual(agent["ports"], [{"protocol": "TCP", "port": 4316}, {"protocol": "TCP", "port": 2000}])
+        self.assertEqual(agent["to"], [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "amazon-cloudwatch"}},
+                                        "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "amazon-cloudwatch-agent-operator",
+                                                                        "app.kubernetes.io/instance": "amazon-cloudwatch.cloudwatch-agent"}}}])
+
+    def test_sumo_logic_collects_logs_and_events_only(self):
+        values = common.docs(text("kubernetes/gitops/alternatives/siem/sumologic-values.template.yaml"))[0]
+        for part in (values["sumologic"]["metrics"], values["sumologic"]["traces"], values["kube-prometheus-stack"], values["opentelemetry-operator"]):
+            self.assertIs(part["enabled"], False)
+        for part in ("logs", "events"):
+            self.assertIsNot(values["sumologic"].get(part, {}).get("enabled"), False)
+
     def test_repository_follows_the_table(self):
         for profile in owners.TABLE["profiles"]:
             with self.subTest(profile=profile):

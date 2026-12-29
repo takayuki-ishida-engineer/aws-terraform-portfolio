@@ -77,7 +77,7 @@ resource "aws_kms_key" "proof" {
     Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Principal = { AWS = local.oc.administrator_arn }, Resource = "*",
-      Action = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:GetPublicKey", "kms:DisableKey", "kms:EnableKey", "kms:ListResourceTags", "kms:TagResource", "kms:UntagResource"] },
+      Action = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:GetPublicKey", "kms:GetKeyRotationStatus", "kms:DisableKey", "kms:EnableKey", "kms:ListResourceTags", "kms:TagResource", "kms:UntagResource"] },
       { Effect = "Allow", Principal = { AWS = aws_iam_role.origin["issue-${lower(each.key)}"].arn }, Action = "kms:Sign", Resource = "*",
       Condition = { StringEquals = { "kms:SigningAlgorithm" = "RSASSA_PSS_SHA_256" } } },
       { Effect = "Allow", Principal = { AWS = aws_iam_role.origin["update-${lower(each.key)}"].arn }, Action = "kms:Verify", Resource = "*",
@@ -108,6 +108,9 @@ resource "aws_iam_role_policy" "origin" {
       Resource = "${aws_cloudwatch_log_group.origin[each.key].arn}:*" }],
       [{ Effect = "Deny", Action = ["iam:PassRole", "sts:AssumeRole", "lambda:InvokeFunction", "lambda:UpdateFunction*", "wafv2:*", "kms:PutKeyPolicy"], Resource = "*" }],
       startswith(each.key, "issue-") ? [] : [{ Effect = "Deny", Action = "kms:Sign", Resource = "*" }],
+      # DynamoDB decrypts the table key in the name of the caller. The function cannot use the key directly.
+      [{ Effect = "Allow", Action = "kms:Decrypt", Resource = var.keys.operations,
+      Condition = { StringEquals = { "kms:ViaService" = "dynamodb.${var.scope.region}.amazonaws.com" } } }],
       each.key == "stop" || each.value.lane != "" ? [{
         Effect = "Allow", Action = "dynamodb:GetItem", Resource = local.oc_state,
         Condition = {

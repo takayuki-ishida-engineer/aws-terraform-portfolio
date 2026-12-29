@@ -118,6 +118,13 @@ resource "aws_iam_role_policy" "origin_admission" {
         }
       },
       {
+        # The state table is encrypted with the operations key. Only DynamoDB may use it for this reader.
+        Effect    = "Allow"
+        Action    = "kms:Decrypt"
+        Resource  = var.rest_private_integration.key_ref.keys["ops"].key_arn
+        Condition = { StringEquals = { "kms:ViaService" = "dynamodb.ca-central-1.amazonaws.com" } }
+      },
+      {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "${aws_cloudwatch_log_group.origin_admission[each.key].arn}:log-stream:*"

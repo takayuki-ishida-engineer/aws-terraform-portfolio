@@ -51,11 +51,12 @@
       ]
     },
     "cicd/contracts/test_app_connections.py": {
-      "sha256": "a62aa129d462a8e9e4cdc7b6a3e9151db0a26a046c7d2d2a1b368336968391d4",
+      "sha256": "b2529bd0f22ffab02bc63d72af6587dfc412722225352dee4d8a0057db1eef28",
       "tests": [
         "ConnectionTests.test_an_optional_connection_opens_its_port_only",
         "ConnectionTests.test_committed_manifests",
         "ConnectionTests.test_contract_is_separate_and_closed",
+        "ConnectionTests.test_pod_identity_needs_its_agent_and_its_account",
         "ConnectionTests.test_wider_connections_are_found"
       ]
     },
@@ -213,8 +214,10 @@
       ]
     },
     "cicd/contracts/test_network_flows.py": {
-      "sha256": "3605f9aee5c8034fa39bb284d6daf4372a52058e912e507d715b15e57230d73e",
+      "sha256": "e271ad2f91045b68b373635783c9f4c58b5dcd867120a8e57c32e5a24bb53bcf",
       "tests": [
+        "NetworkFlowTests.test_a_policy_alone_is_no_path_between_nodes",
+        "NetworkFlowTests.test_a_port_table_counts_row_by_row",
         "NetworkFlowTests.test_catalog_shape",
         "NetworkFlowTests.test_committed_source_agrees",
         "NetworkFlowTests.test_inline_and_legacy_rules_are_refused",
@@ -303,8 +306,9 @@
       ]
     },
     "cicd/contracts/test_security_events.py": {
-      "sha256": "12b8e8d62a1cf5389203578f271c5528abb5ef7e4fddae8392d97b0a4c1d6c42",
+      "sha256": "7de3c1bba040277ebc43f62321b068f50ac0fb04a918f4f5134fcbde4c013711",
       "tests": [
+        "SecurityEventTests.test_an_absent_field_matches_only_the_explicit_rule",
         "SecurityEventTests.test_events_that_exist_only_in_us_east_1_are_forwarded",
         "SecurityEventTests.test_every_rule_has_cases_and_a_valid_pattern",
         "SecurityEventTests.test_matcher_rules",
@@ -341,6 +345,14 @@
         "SupplyInventoryTests.test_an_unnamed_program_is_refused",
         "SupplyInventoryTests.test_no_locked_add_on_passes_without_its_archive",
         "SupplyInventoryTests.test_the_repository_is_consistent"
+      ]
+    },
+    "cicd/contracts/test_vault_certificate_policy.py": {
+      "sha256": "021ee548f3b5ca3b3660584f405653d092e4a2c4fa38538c66a7e4e4f87a52ef",
+      "tests": [
+        "VaultCertificatePolicyTests.test_each_difference_is_found",
+        "VaultCertificatePolicyTests.test_the_base_policy_stays_narrow",
+        "VaultCertificatePolicyTests.test_the_committed_certificate_is_admitted_exactly"
       ]
     },
     "cicd/promotion/test_approved_delivery.py": {
@@ -753,11 +765,13 @@
     },
     "infra/modules/certificate_rotation/tests/certificate_rotation_mock.tftest.hcl": {
       "second_scope": true,
-      "sha256": "88846689052698cea3c4fef52d07eb7af121251a6cfa85ffd4efb2de365f0f7e",
+      "sha256": "6749065ae86271058c43860df97a8a7de759ffbe89ae20b3fe4e9dddf70c187f",
       "tests": [
         "issuing_switching_and_deleting_are_separate",
         "null_omits_origin_reads",
+        "origin_functions_use_the_table_key_only_through_dynamodb",
         "origin_reads_are_isolated",
+        "proof_key_can_be_read_back_without_a_root_delegation",
         "schedules_wait_for_the_activation",
         "server_template_is_refused",
         "shared_ca_is_refused"
@@ -1984,10 +1998,11 @@
           "path": "infra/services/prod/ca-central-1/api/origin-authorization.tf"
         }
       ],
-      "sha256": "7049b92c4df20ce6eed07bd0275c6a300352b2bba63378de5e52ec744f055645",
+      "sha256": "8c68e34432abb3fb1aef73e4d7e72ecce0ad44e233b8c08c4e14807577cee39a",
       "tests": [
         "another_certificate_than_the_ready_one_is_refused",
         "every_route_has_its_scope_and_the_private_path",
+        "the_admission_reader_uses_the_table_key_only_through_dynamodb",
         "two_matching_foreign_acl_inputs_still_fail",
         "zones_that_differ_from_the_network_are_refused"
       ]
@@ -2689,10 +2704,11 @@
           "path": "infra/modules/observability_alarms/main.tf.json"
         }
       ],
-      "sha256": "3205484266a76035027cb15763eb50f7084ea2135a3728aa664cec35ceb87f8f",
+      "sha256": "36f962b8f73d129e09554b7a6c2c5ba3f1e83a4fbec43aac0182197c01d0c11a",
       "tests": [
         "a_destination_that_is_not_selected_is_refused",
         "a_topic_without_its_design_is_refused",
+        "an_addon_version_that_is_not_adopted_is_refused",
         "logs_events_and_the_primary_alarm_are_wired"
       ]
     },
@@ -2747,7 +2763,7 @@
       ]
     },
     "infra/services/prod/ca-central-1/observability/tests/preimpl_observability_wiring.tftest.hcl": {
-      "sha256": "b1b452ebb5db7f26c85c833cc7c47fcc1bda6f12ddb6cd484f93858dd85cd8d0",
+      "sha256": "690ba457dfd62f53805982500874bfea5b0b96905aae00756a390169c69cdeb4",
       "tests": [
         "cloudwatch_addon_refused",
         "log_analytics_collection_refused",
@@ -3001,6 +3017,29 @@
         "a_boundary_for_other_nodes_is_refused",
         "a_vector_search_that_is_not_selected_is_refused",
         "each_data_service_has_one_exit"
+      ]
+    },
+    "infra/services/prod/ca-central-1/platform/tests/gated/workload_flows.tftest.hcl": {
+      "gates": [
+        {
+          "condition": "var.workload_flow_reference == null",
+          "path": "infra/services/prod/ca-central-1/platform/workload-flows.tf"
+        }
+      ],
+      "sha256": "69c661ec22de52f3849665d39fc81c8670596056684c0252bc3ca37ede336bdd",
+      "tests": [
+        "an_unbound_selection_is_refused",
+        "application_signals_needs_no_path_between_nodes",
+        "dynatrace_needs_no_path_between_nodes",
+        "elastic_logs_open_the_stack",
+        "elastic_search_opens_the_stack",
+        "elastic_security_adds_the_fleet_server",
+        "flux_opens_its_controllers",
+        "solarwinds_opens_the_dns_metrics",
+        "sumo_logic_opens_its_log_path_only",
+        "the_default_selection_opens_exact_pairs",
+        "the_scope_of_another_account_is_refused",
+        "vault_and_kafka_open_only_when_selected"
       ]
     },
     "infra/services/prod/ca-central-1/platform/tests/platform.tftest.hcl": {
@@ -3514,7 +3553,7 @@
       ]
     },
     "kubernetes/tools/test_signal_owners.py": {
-      "sha256": "fd7c22880164ff7c86ba150c3893b96279ff872eb029e73d7ca23d22f08ac285",
+      "sha256": "ba03894d3357f8851eb8ce368f4ccf10bb918389d4641c3240fc7e1c93b74c96",
       "tests": [
         "CollectorTests.test_alarm_filters_use_fields_that_stay",
         "CollectorTests.test_one_reader_with_a_lasting_checkpoint",
@@ -3529,7 +3568,9 @@
         "SourceTests.test_objectives_have_one_owner",
         "SourceTests.test_oneagent_is_the_only_injection_for_dynatrace",
         "SourceTests.test_profiles_differ_only_where_the_design_says_so",
-        "SourceTests.test_repository_follows_the_table"
+        "SourceTests.test_repository_follows_the_table",
+        "SourceTests.test_sumo_logic_collects_logs_and_events_only",
+        "SourceTests.test_the_selected_agent_is_the_only_new_exit_of_the_application"
       ]
     },
     "ops/canaries/test_canary.py": {

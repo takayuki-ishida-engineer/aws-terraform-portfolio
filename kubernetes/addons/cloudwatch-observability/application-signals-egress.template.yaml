@@ -1,0 +1,29 @@
+# Only for apm = cloudwatch_application_signals. The injected Java agent sends traces and metrics to port 4316 of the
+# CloudWatch agent and reads the sampling rules from port 2000. The agent runs on every node in the host network, and its
+# Service keeps the traffic on the node, so no security group rule is needed. The namespace default deny still needs this.
+# The two labels are those that the add-on operator sets on the agent Pods and on the selector of the Service. Ports and
+# labels were read from the add-on version in m2a-selection.json; read them again when that version changes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "${project}-sample-api-application-signals"
+  namespace: "${project}-app"
+spec:
+  podSelector:
+    matchLabels:
+      app: "${project}-sample-api"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: amazon-cloudwatch
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: amazon-cloudwatch-agent-operator
+              app.kubernetes.io/instance: amazon-cloudwatch.cloudwatch-agent
+      ports:
+        - protocol: TCP
+          port: 4316
+        - protocol: TCP
+          port: 2000

@@ -1,7 +1,8 @@
 """Offline matcher for the EventBridge pattern operators that the security rules use. Anything else is refused.
 
 It follows the published rules: every field of the pattern must match, one value of a list is enough, an array in the
-event matches when one element does, and a missing field matches only {"exists": false}.
+event matches when one element does, and a missing field matches only {"exists": false}. That rule may stand beside other
+rules in one list, and it also matches when a parent object of the field is missing.
 """
 
 
@@ -39,11 +40,11 @@ def matches(pattern, event):
         value = event[field] if present else None
         if isinstance(rule, dict):
             elements = value if isinstance(value, list) else [value]
-            if not present or not any(matches(rule, element) for element in elements):
+            if not any(matches(rule, element) for element in elements):
                 return False
         elif isinstance(rule, list) and rule:
             if not present:
-                if rule != [{"exists": False}]:
+                if {"exists": False} not in rule:
                     return False
                 continue
             elements = value if isinstance(value, list) else [value]
