@@ -1,0 +1,14 @@
+NOTE CI-terraform and CI-closure see the pinned gpg/gpgv of the package at <BIN> (proot); the machine is unchanged
+target 4e41ceff5fa37c3cc4c2a3e2fde3d0d7c9a80169 tree 9d611d5384c6f37a340405a79638b481552b442b cpus 4 memory 13.6 GB checks 4
+19:27:08 start CI-committed_values
+19:27:08 start ADD-ENTRY
+19:27:08 start IC-PY
+19:27:24 成功 ADD-ENTRY 16s 
+19:27:24 start ADD-PY-INT00
+19:27:24 成功 ADD-PY-INT00 0s 
+19:27:29 成功 IC-PY 21s 
+19:30:41 成功 CI-committed_values 213s 
+report <WORK>/runs/fix3/REPORT.md
+evidence <WORK>/runs/fix3/evidence.tar.gz sha256 a542b00ac5a3ab8550b0bb60373d58f7e36496f1e8f6ec863a3fc0372de93134
+scope {"成功": 4, "未実施": 3} carried 58 complete False passed_before_closure True
+P04_FINISHED fix3 exit 0

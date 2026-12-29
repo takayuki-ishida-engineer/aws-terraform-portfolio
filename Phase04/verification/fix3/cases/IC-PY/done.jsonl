@@ -1,0 +1,5 @@
+{"code": 0, "ok": true, "seconds": 0.9, "unit": "cicd/contracts/test_operator_boundaries.py"}
+{"code": 0, "ok": true, "seconds": 1.6, "unit": "cicd/contracts/test_excluded_services.py"}
+{"code": 0, "ok": true, "seconds": 0.8, "unit": "cicd/contracts/test_root_plan.py"}
+{"code": 0, "ok": true, "seconds": 2.9, "unit": "cicd/contracts/test_reuse.py"}
+{"code": 0, "ok": true, "seconds": 17.8, "unit": "scripts/ci/test_dependency_updates.py"}
