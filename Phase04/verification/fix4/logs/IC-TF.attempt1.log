@@ -1,0 +1,5 @@
+##### IC-TF 2026-12-29T01:08:58+00:00
+20:08:59 fixtures=7 directories=2 already_passed=0 jobs=4
+20:09:15 PASS infra/services/prod/ca-central-1/access fixtures=1 seconds=10
+20:09:56 PASS infra/services/prod/ca-central-1/platform fixtures=6 seconds=51
+P04_ALL_UNITS_PASSED

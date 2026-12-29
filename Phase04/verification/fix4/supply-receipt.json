@@ -1,0 +1,105 @@
+{
+ "finished_at": "2026-12-29T01:08:50+00:00",
+ "items": {
+  "files": {
+   "at": "2026-12-29T01:08:39+00:00",
+   "detail": {
+    "cached": 5
+   },
+   "ok": true
+  },
+  "gpgkit": {
+   "at": "2026-12-29T01:08:48+00:00",
+   "detail": {
+    "added_libraries": [
+     "libassuan.so.0"
+    ],
+    "mode": "proot",
+    "tried": {
+     "direct": "exit 1: sha256sum: <BIN>/gpgv: No such file or directory",
+     "namespace": "exit 125: P04_BLOCKED view namespace: [Errno 30] Read-only file system: '<PROC>/setgroups'",
+     "proot": "OK"
+    }
+   },
+   "ok": true
+  },
+  "history": {
+   "at": "2026-12-29T01:08:38+00:00",
+   "detail": {
+    "candidate": "07b715ce75a464a651bd4e4dc990446152ae6fa5",
+    "candidate_tree": "e9759b0acf6bb0454aec9aae5364126c4827f375",
+    "changed_files": 30,
+    "main": "35751afb7f3a4fbc5950687b34f8c6264ab847c4",
+    "main_tree": "dc117e266f96e64e415cf61c5df2b85a0c799a9f"
+   },
+   "ok": true
+  },
+  "jdk": {
+   "at": "2026-12-28T17:17:53+00:00",
+   "detail": "jdk-<IP>+2",
+   "ok": true
+  },
+  "maven": {
+   "at": "2026-12-28T17:19:22+00:00",
+   "detail": {
+    "files": 830,
+    "jdk": "<WORK>/supply/jdk",
+    "list_sha256": "641ec857796b377a739c96742e8fad771d3f4075b8c41042d83ba2574aa753e5",
+    "pom": "60801baa48200eff67e76e0d3675591705e9fa13"
+   },
+   "ok": true
+  },
+  "node": {
+   "at": "2026-12-29T01:08:50+00:00",
+   "detail": "v24.24.0 from https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+   "ok": true
+  },
+  "promtool": {
+   "at": "2026-12-28T17:17:17+00:00",
+   "detail": "promtool verified",
+   "ok": true
+  },
+  "provider": {
+   "at": "2026-12-29T01:08:47+00:00",
+   "detail": "packed mirror and unpacked provider verified",
+   "ok": true
+  },
+  "references": {
+   "at": "2026-12-28T17:17:13+00:00",
+   "detail": {
+    "ec2": {
+     "at": "2026-12-28T17:17:11+00:00",
+     "sha256": "3332115b6d500bfe25ebe641081e07c5593f4c1c04a1a8795a503524aae29cb4"
+    },
+    "kms": {
+     "at": "2026-12-28T17:17:13+00:00",
+     "sha256": "4175cf7ad15c23730dee3dd071093b6a6c071a92741f8cf843a0a6855282a3d2"
+    },
+    "logs": {
+     "at": "2026-12-28T17:17:13+00:00",
+     "sha256": "ed7fc383c98507ec0bc31f639662f52a264471c6c437e4435e054d486cf60e51"
+    },
+    "secretsmanager": {
+     "at": "2026-12-28T17:17:13+00:00",
+     "sha256": "020d434f4c07ecfc0ab7b8304b877323c5e3db06a01e872c7c192b18431f15e1"
+    },
+    "sso": {
+     "at": "2026-12-28T17:17:12+00:00",
+     "sha256": "31629e675454b7804135ce34f43c38badebb35d9ae11782682a60a34dc698374"
+    }
+   },
+   "ok": true
+  },
+  "shims": {
+   "at": "2026-12-29T01:08:47+00:00",
+   "detail": "python <PYTHON>/bin/python3.12",
+   "ok": true
+  },
+  "terraform": {
+   "at": "2026-12-29T01:08:41+00:00",
+   "detail": "gpgv not available: SHA-256 pins only",
+   "ok": true
+  }
+ },
+ "started_at": "2026-12-29T01:08:37+00:00"
+}

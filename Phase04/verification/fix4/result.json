@@ -1,0 +1,448 @@
+{
+ "carried": {
+  "ADD-JAVA-1": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-JAVA-2": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PROM-1": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "ADD-PROM-2": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "ADD-PY-O1": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S2": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S4": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S6A": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-PY-S6B": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "ADD-STATIC23": {
+   "reason": "以前の合格を継続。読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "ADD-TF": {
+   "reason": "以前の合格を継続。15ファイルの依存閉包に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "CI-account_policies": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-api": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-artifact_bucket": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-cloudwatch_logs": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-cognito": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-dev": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-developer_access": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-eks_platform": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-http_api": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-hygiene": {
+   "reason": "以前の合格を継続。新規ファイルがない",
+   "run": "fix2",
+   "status": "成功"
+  },
+  "CI-iam": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-image_mirror": {
+   "reason": "以前の合格を継続。固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_certificates": {
+   "reason": "以前の合格を継続。固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_runtime": {
+   "reason": "以前の合格を継続。固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_runtime_apply": {
+   "reason": "以前の合格を継続。固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-kubernetes_runtime_plan": {
+   "reason": "以前の合格を継続。固定ロックと自前の試験入力だけを読み、変更した30ファイルを読まない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-lambda_workload": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-network": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-platform": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-private_ingress": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-provider_cache": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-r1_r2_guards": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-reference": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-registry": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-rest_core": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-root_integration": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-secrets": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-self_tests": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_after_cleanup": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_after_first_init": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_after_modules": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-storage_final": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-terraform": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "CI-tfstate": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-toolkit": {
+   "reason": "以前の合格を継続。対象のSource・工程本文・固定資材に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "CI-vpc": {
+   "reason": "以前の合格を継続。DEVのRoot・Moduleの依存閉包に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "IC-FU": {
+   "reason": "以前の合格を継続。FU登録と読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "IC-FU-TF": {
+   "reason": "以前の合格を継続。FU登録と読取り対象に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "LIM-CATALOG": {
+   "reason": "以前の合格を継続。根拠の試験は変更した5ファイルを読まない",
+   "run": "fix2",
+   "status": "成功"
+  },
+  "LIM-MWAA": {
+   "reason": "以前の合格を継続。根拠の試験と読取り対象に変更がない",
+   "run": "fix1",
+   "status": "成功"
+  },
+  "OC-1": {
+   "reason": "以前の合格を継続。Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "OC-2": {
+   "reason": "以前の合格を継続。Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "OC-3": {
+   "reason": "以前の合格を継続。Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  },
+  "OC-4": {
+   "reason": "以前の合格を継続。Emulator契約と証跡台帳に変更がない",
+   "run": "first",
+   "status": "成功"
+  }
+ },
+ "carried_ids": 55,
+ "complete": false,
+ "counts": {
+  "成功": 8,
+  "未実施": 2
+ },
+ "generated": "2026-12-29T01:13:52+00:00",
+ "items": {
+  "ADD-ENTRY": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:10:26+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/ADD-ENTRY.attempt1.log",
+   "reason": "",
+   "run": "fix4",
+   "seconds": 25.7,
+   "started": "2026-12-29T01:10:00+00:00",
+   "status": "成功",
+   "title": "公式入口 run.py <root> offline-mock の動作"
+  },
+  "ADD-PY-INT00": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:10:27+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/ADD-PY-INT00.attempt1.log",
+   "reason": "",
+   "run": "fix4",
+   "seconds": 0.7,
+   "started": "2026-12-29T01:10:26+00:00",
+   "status": "成功",
+   "title": "CI未実行のPython試験 test_int00_contracts.py"
+  },
+  "CI-ci_policy": {
+   "reason": "Closure更新後に実行する",
+   "run": null,
+   "status": "未実施",
+   "title": "CI方針・Workflow安全性・秘密情報・実操作ガード・P1 Trust"
+  },
+  "CI-closure": {
+   "reason": "Closure更新後に実行する",
+   "run": null,
+   "status": "未実施",
+   "title": "CI閉包と整合記録の照合"
+  },
+  "CI-committed_values": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:13:51+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/CI-committed_values.attempt1.log",
+   "reason": "",
+   "run": "fix4",
+   "seconds": 234.7,
+   "started": "2026-12-29T01:09:57+00:00",
+   "status": "成功",
+   "title": "DEV確定値・ローカル手順の事前検査・backend例"
+  },
+  "CI-format": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:10:31+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/CI-format.attempt1.log",
+   "reason": "",
+   "run": "fix4",
+   "seconds": 4.0,
+   "started": "2026-12-29T01:10:27+00:00",
+   "status": "成功",
+   "title": "Terraform書式"
+  },
+  "IC-GATE": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:09:59+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": "logs/IC-GATE.attempt1.log",
+   "reason": "Closure更新後にもう一度実行する",
+   "run": "fix4",
+   "seconds": 2.7,
+   "started": "2026-12-29T01:09:57+00:00",
+   "status": "成功",
+   "title": "登録簿の履歴・固定値・網羅・件数"
+  },
+  "IC-PY": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:10:27+00:00",
+   "files": [
+    "cicd/contracts/test_account_owners.py",
+    "cicd/contracts/test_app_connections.py",
+    "cicd/contracts/test_data_contracts.py",
+    "cicd/contracts/test_encryption.py",
+    "cicd/contracts/test_event_routes.py",
+    "cicd/contracts/test_excluded_services.py",
+    "cicd/contracts/test_managed_agents.py",
+    "cicd/contracts/test_network_flows.py",
+    "cicd/contracts/test_operator_boundaries.py",
+    "cicd/contracts/test_role_boundaries.py",
+    "cicd/contracts/test_root_plan.py",
+    "cicd/contracts/test_source_prevention.py",
+    "scripts/ci/test_ci_record.py",
+    "scripts/ci/test_dependency_updates.py",
+    "scripts/ci/test_repository_rules.py"
+   ],
+   "known_failure": null,
+   "log": "logs/IC-PY.attempt1.log",
+   "reason": "残り 1 ファイルはClosure更新後に実行する",
+   "run": "fix4",
+   "seconds": 29.8,
+   "started": "2026-12-29T01:09:57+00:00",
+   "status": "成功",
+   "title": "登録済みPython試験"
+  },
+  "IC-TF": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:09:56+00:00",
+   "files": [
+    "infra/services/prod/ca-central-1/access/tests/gated/operator_sign_in.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/address_plan.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/cluster_settings.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/gated/data_exits.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/gated/workload_flows.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/platform.tftest.hcl",
+    "infra/services/prod/ca-central-1/platform/tests/prefix_lists.tftest.hcl"
+   ],
+   "known_failure": null,
+   "log": "logs/IC-TF.attempt1.log",
+   "reason": "",
+   "run": "fix4",
+   "seconds": 57.9,
+   "started": "2026-12-29T01:08:58+00:00",
+   "status": "成功",
+   "title": "登録済みTerraform mock（第二Scope・ゲート・読取検査を含む）"
+  },
+  "LIM-COGNITO": {
+   "attempt": 1,
+   "ended": "2026-12-29T01:13:52+00:00",
+   "files": null,
+   "known_failure": null,
+   "log": null,
+   "reason": "根拠 9 ケース",
+   "run": "fix4",
+   "seconds": null,
+   "started": null,
+   "status": "成功",
+   "title": "Cognito公開サインイン用ドメインが閉じたままであること"
+  }
+ },
+ "only_known_failures_left": false,
+ "passed_before_closure": true,
+ "prior": {
+  "commit": "4e41ceff5fa37c3cc4c2a3e2fde3d0d7c9a80169",
+  "evidence_commit": "1410830f86f419b46c79f847d39cac3da3f4e8bd",
+  "path": "Phase04/verification/fix3/RESULT.csv",
+  "tree": "9d611d5384c6f37a340405a79638b481552b442b"
+ },
+ "runs": [
+  "fix4"
+ ],
+ "scope_ids": 10,
+ "targets": {
+  "fix4": {
+   "base": "35751afb7f3a4fbc5950687b34f8c6264ab847c4",
+   "commit": "0c097adc124c3945d313ede275927986a6cac401",
+   "commit_ref": "refs/p04/fix",
+   "tree": "a540a3c0713d27fc69dc817dd2faf4977140c39c"
+  }
+ }
+}
