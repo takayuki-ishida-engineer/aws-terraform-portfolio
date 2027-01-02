@@ -105,7 +105,7 @@ variable "service_statements" {
   type        = string
   default     = null
   validation {
-    condition     = var.service_statements == null ? true : try(alltrue([for s in jsondecode(var.service_statements) : alltrue([for a in s.Action : can(regex("^[a-z0-9-]+:[A-Za-z]+$", a))]) && s.Resource != "*"]), false)
+    condition     = var.service_statements == null ? true : try(alltrue([for s in jsondecode(var.service_statements) : alltrue([for a in s.Action : can(regex("^[a-z0-9-]+:[A-Za-z]+$", a))]) && !contains(flatten([s.Resource]), "*")]), false)
     error_message = "Every statement lists exact actions and names its resources."
   }
 }

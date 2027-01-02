@@ -358,6 +358,28 @@ run "endpoints_admit_named_sources_and_roles_only" {
   }
 }
 
+run "the_workflow_jobs_reach_their_services" {
+  command = plan
+  module {
+    source = "../../../../modules/vpc"
+  }
+  variables {
+    interface_endpoints = {
+      services                   = ["ecr.api", "ecr.dkr", "emr-serverless", "glue", "logs", "redshift-data", "sts"]
+      subnet_keys                = ["private1", "private2"]
+      ingress_mode               = "scoped"
+      source_private_subnet_keys = ["private1"]
+    }
+  }
+  assert {
+    condition = alltrue([
+      for service in ["emr-serverless", "glue", "redshift-data"] :
+      aws_vpc_endpoint.interface[service].service_name == "com.amazonaws.ca-central-1.${service}" && aws_vpc_endpoint.interface[service].private_dns_enabled
+    ])
+    error_message = "Every service that a workflow job calls has its private endpoint."
+  }
+}
+
 run "ecr_layers_need_both_registry_endpoints" {
   command = plan
   module {

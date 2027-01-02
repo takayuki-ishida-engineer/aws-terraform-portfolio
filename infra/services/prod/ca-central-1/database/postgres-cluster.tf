@@ -4,7 +4,8 @@
 # Order of use (separate authorized actions, none of them is taken here):
 #   1. database subnets, access group (database-access.tf), keys and the version readback
 #   2. this file, then the readback of TLS, encryption, zones and the managed secret
-#   3. roles and rights with data/postgres-bootstrap by one operator from the access host
+#   3. roles and rights with data/postgres-bootstrap by one operator. On hold until the route to
+#      port 5432 is decided (docs/data-services.md, "Who changes what")
 #   4. backup owner: the plan of the backup root with the same number of days
 
 variable "postgres_design" {

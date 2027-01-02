@@ -278,10 +278,10 @@ variable "interface_endpoints" {
   validation {
     condition = var.interface_endpoints == null ? true : try(
       length(var.interface_endpoints.services) > 0 && length(var.interface_endpoints.subnet_keys) > 0 &&
-      length(setsubtract(var.interface_endpoints.services, ["ec2", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "sts", "ssm", "ssmmessages", "ec2messages", "eks", "eks-auth", "monitoring", "xray", "acm-pca", "sqs", "secretsmanager", "kms", "aps-workspaces", "grafana-workspace", "kinesis-firehose", "redshift-serverless", "grafana", "oidc-eks"])) == 0,
+      length(setsubtract(var.interface_endpoints.services, ["ec2", "ecr.api", "ecr.dkr", "elasticloadbalancing", "logs", "sts", "ssm", "ssmmessages", "ec2messages", "eks", "eks-auth", "monitoring", "xray", "acm-pca", "sqs", "secretsmanager", "kms", "aps-workspaces", "grafana-workspace", "kinesis-firehose", "redshift-serverless", "grafana", "oidc-eks", "glue", "redshift-data", "emr-serverless"])) == 0,
       false
     )
-    error_message = "interface_endpoints needs at least one subnet key and at least one reviewed service: ec2, ecr.api, ecr.dkr, elasticloadbalancing, logs, sts, ssm, ssmmessages, ec2messages, or the Architecture 01 candidates eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose, grafana, oidc-eks, redshift-serverless (pass 9: IAM credentials for the EKS dbt runtime)."
+    error_message = "interface_endpoints needs at least one subnet key and at least one reviewed service: ec2, ecr.api, ecr.dkr, elasticloadbalancing, logs, sts, ssm, ssmmessages, ec2messages, or the Architecture 01 candidates eks, eks-auth, monitoring, xray, acm-pca, sqs, secretsmanager, kms, aps-workspaces, grafana-workspace, kinesis-firehose, grafana, oidc-eks, redshift-serverless (pass 9: IAM credentials for the EKS dbt runtime), or the services of the workflow jobs glue, redshift-data, emr-serverless (infra/catalog/data-contracts.json)."
   }
 
   validation {

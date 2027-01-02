@@ -83,6 +83,12 @@ class VectorTests(unittest.TestCase):
         for changes, reason in (({"model": "model-2"}, "OTHER_MODEL"), ({"dimension": 4}, "OTHER_DIMENSION")):
             with self.subTest(reason=reason), self.assertRaisesRegex(client.VectorError, reason):
                 index(store, **changes).prepare()
+        for field, other in (("audience", {"type": "text"}), ("part", None)):
+            store.mapping = index(store).mapping()
+            store.mapping["properties"].pop(field)
+            store.mapping["properties"].update({field: other} if other else {})
+            with self.subTest(field=field), self.assertRaisesRegex(client.VectorError, "OTHER_FIELDS"):
+                index(store).prepare()
         with self.assertRaisesRegex(client.VectorError, "MISSING"):
             index(Store(), "elasticsearch").prepare()
 

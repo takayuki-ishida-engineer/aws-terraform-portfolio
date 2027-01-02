@@ -1309,13 +1309,24 @@ class ArgoReadback(Guarded):
             return copy.deepcopy(responses[len(calls) - 1])
 
         with mock.patch.object(self.reader, "run", side_effect=fake_run):
-            result = self.reader.collect("demo-dev-eks", "demo", 7, ["EV-B", "EV-A", "EV-B"], "argo-reader-01")
+            result = self.reader.collect("demo-dev-eks", "demo", 7, ["EV-B01", "EV-A01", "EV-B01"], "argo-reader-01")
         self.assertEqual(calls, [["aws", "eks", "describe-capability", "--cluster-name", "demo-dev-eks",
                                   "--capability-name", "demo", "--output", "json"],
                                  ["kubectl", "get", "appprojects.argoproj.io", "--namespace", "argocd", "-o", "json"]])
         self.assertEqual(result, {"capability_arn": CAPABILITY_ARN, "capability_type": "ARGOCD",
                                   "capability_generation": 7, "namespace": "argocd", "projects": ["demo", "workloads"],
-                                  "evidence_refs": ["EV-A", "EV-B"], "reader_id": "argo-reader-01"})
+                                  "evidence_refs": ["EV-A01", "EV-B01"], "reader_id": "argo-reader-01"})
+        with self.subTest(case_id="ARGO-03.interface"):
+            catalog = sc._binder().catalog()
+            self.assertEqual(catalog[1]["argo-readiness"], 2)
+            admitted = catalog[5]["argo-readiness"]
+            admitted(result)
+            for name in result:
+                with self.assertRaises(ValueError, msg=name):
+                    admitted({key: value for key, value in result.items() if key != name})
+            for change in ({"capability_type": "ACK"}, {"capability_generation": 0}, {"reader_id": "X"}):
+                with self.assertRaises(ValueError, msg=change):
+                    admitted({**result, **change})
         with self.subTest(case_id="ARGO-03.first_read_fails"):
             calls.clear()
 

@@ -1,4 +1,4 @@
-# Offline refusals of the prefix list reference. The other inputs are those of platform.tftest.hcl.
+# Offline refusals of the prefix list reference and of a weaker profile. The other inputs are those of platform.tftest.hcl.
 mock_provider "aws" {}
 
 variables {
@@ -13,9 +13,28 @@ variables {
   node_https_egress_cidrs  = ["203.0.113.0/24"]
   addon_versions           = { "vpc_cni" : "v1.20.0-eksbuild.1", "coredns" : "v1.12.0-eksbuild.1", "kube_proxy" : "v1.34.0-eksbuild.1" }
   aws_account_id           = "000000000000"
+  cluster_kms_key_arn      = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001"
+  cluster_log_kms_key_arn  = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002"
   active_workload_az       = "ca-central-1a"
   ingress_subnet_key       = "private-a"
   gateway_target_port      = 8443
+}
+
+run "the_baseline_profile_is_refused" {
+  command = plan
+  variables {
+    security_profile = "baseline"
+  }
+  expect_failures = [var.security_profile]
+}
+
+run "the_strict_profile_needs_both_keys" {
+  command = plan
+  variables {
+    cluster_kms_key_arn     = null
+    cluster_log_kms_key_arn = null
+  }
+  expect_failures = [var.security_profile]
 }
 
 run "list_of_another_owner_is_refused" {

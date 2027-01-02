@@ -34,6 +34,8 @@
       "network_policy": "kubernetes/apps/data-workloads/dbt-cronjob.template.yaml",
       "workload": "kubernetes/apps/data-workloads/dbt-cronjob.template.yaml",
       "egress": [
+        {"to": "k8s-app: kube-dns", "ports": [53, 53], "flow": "FL-DNS-02"},
+        {"to": "cidr: \"${vpc_cidr}\"", "ports": [443], "flow": "FL-AWS-01"},
         {"to": "cidr: \"${vpc_cidr}\"", "ports": [5439], "flow": "FL-DATA-02"},
         {"to": "cidr: 169.254.170.23/32", "ports": [80], "flow": "FL-AWS-01", "limit": "Pod Identity agent on the same node"}
       ],

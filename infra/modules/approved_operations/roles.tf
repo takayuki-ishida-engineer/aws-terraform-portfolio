@@ -8,7 +8,7 @@ locals {
     } },
     {
       ops-events   = { service = "events.amazonaws.com", source = "arn:aws:events:${local.region}:${local.account}:rule/*", statements = jsonencode(local.statements.services["ops-events"]) }
-      ops-schedule = { service = "scheduler.amazonaws.com", source = "arn:aws:scheduler:${local.region}:${local.account}:schedule/default/${local.prefix}-schedule-ops-*", statements = jsonencode(local.statements.services["ops-schedule"]) }
+      ops-schedule = { service = "scheduler.amazonaws.com", source = "arn:aws:scheduler:${local.region}:${local.account}:schedule-group/${local.prefix}-schedule-ops", statements = jsonencode(local.statements.services["ops-schedule"]) }
       ops-rollback = { service = "appconfig.amazonaws.com", source = "arn:aws:appconfig:${local.region}:${local.account}:*", statements = jsonencode(local.statements.services["ops-rollback"]) }
     },
     { for runbook, d in local.own_documents : "run-${d.file}" => {

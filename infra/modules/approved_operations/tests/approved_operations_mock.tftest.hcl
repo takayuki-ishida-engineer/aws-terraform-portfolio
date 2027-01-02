@@ -42,6 +42,13 @@ run "nothing_runs_before_activation" {
     error_message = "Rules and schedules stay off until the activation step."
   }
   assert {
+    condition = (
+      alltrue([for s in aws_scheduler_schedule.this : s.group_name == "project-prod-schedule-ops"]) &&
+      jsondecode(aws_iam_role.service["ops-schedule"].assume_role_policy).Statement[0].Condition.ArnLike["aws:SourceArn"] == "arn:aws:scheduler:ca-central-1:000000000000:schedule-group/project-prod-schedule-ops"
+    )
+    error_message = "The role of the scheduler trusts exactly the group of these schedules."
+  }
+  assert {
     condition     = join(",", output.configured.missing_decision) == "EXPOSURE-CLOSURE"
     error_message = "The missing Owner decision must stay visible."
   }
@@ -74,6 +81,15 @@ run "one_role_per_step" {
   assert {
     condition     = length(output.role_policies) == 15
     error_message = "Four functions, four workflows, three service roles and four documents have separate roles."
+  }
+  assert {
+    condition = alltrue([for document in values(output.role_policies["ops-claim"]) : length([
+      for s in jsondecode(document).Statement : s if try(
+        s.Sid == "DeployedPolicyKey" && join(",", s.Action) == "kms:Decrypt" && s.Resource == var.keys.operations &&
+        s.Condition.ArnLike["kms:EncryptionContext:aws:appconfig:deployment:arn"] == "arn:aws:appconfig:ca-central-1:000000000000:application/*/environment/*/deployment/*", false
+      )
+    ]) == 1]) && contains(output.direct_key_role_arns, "arn:aws:iam::000000000000:role/project-prod-role-sec-ops-claim")
+    error_message = "The claim function decrypts the deployed policy and nothing else with its own call, and the key owner learns its role."
   }
 }
 

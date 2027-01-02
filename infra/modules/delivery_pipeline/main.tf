@@ -4,8 +4,9 @@
 # shared notifications"; foundation design "CI/CD OIDC / delivery owner").
 #
 # Split of duties:
-#   GitHub Actions (publish role): build, scan, push by digest, keyless sign/attest,
-#     then StartBuild of this project with the digest. No EKS access, no IAM, no State.
+#   GitHub Actions (publish role): in DEV build, scan, push by digest, keyless sign/attest,
+#     then StartBuild of this project with the digest. STG and PROD receive images only by the
+#     promote role, so there the publish role reads. No EKS access, no IAM, no State.
 #   CodeBuild (deploy role): verify signature and digest, then gitops (read rollout
 #     status) or helm (namespace-scoped edit). No ECR push, no IAM.
 #   Terraform owns the infrastructure; Helm or GitOps owns application releases.
@@ -74,12 +75,14 @@ resource "aws_iam_role_policy" "publish" {
         Resource = ["*"]
       },
       {
-        Sid    = "PushToListedRepositories"
+        Sid    = var.expected_scope.environment == "dev" ? "PushToListedRepositories" : "VerifyListedRepositories"
         Effect = "Allow"
-        Action = [
+        Action = var.expected_scope.environment == "dev" ? [
           "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
           "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:DescribeImages",
           "ecr:GetDownloadUrlForLayer",
+          ] : [
+          "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer",
         ]
         Resource = var.ecr_repository_arns
       },

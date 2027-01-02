@@ -175,7 +175,7 @@ variable "addon_versions" {
   }
 }
 variable "cluster_kms_key_arn" {
-  description = "Optional approved same-account/Region symmetric customer key for secrets; null retains EKS >=1.28 AWS-owned envelope encryption. No key/grants created."
+  description = "Approved same-account/Region symmetric customer key for Kubernetes Secrets (key_ref eks-secrets of the kms root). The strict profile of PROD needs it. No key/grants created."
   type        = string
   default     = null
   validation {
@@ -184,13 +184,13 @@ variable "cluster_kms_key_arn" {
   }
 }
 variable "security_profile" {
-  description = "Security profile of the environment (infra/catalog/cluster-profiles.json). strict needs a customer managed key for Kubernetes Secrets (key_ref eks-secrets of the kms root)."
+  description = "Security profile of the environment (infra/catalog/cluster-profiles.json). PROD is strict: it needs the customer managed keys eks-secrets and logs of the kms root."
   type        = string
-  default     = "baseline"
+  default     = "strict"
   nullable    = false
   validation {
-    condition     = contains(["baseline", "strict"], var.security_profile)
-    error_message = "security_profile is baseline or strict."
+    condition     = var.security_profile == "strict"
+    error_message = "The PROD profile is strict."
   }
   validation {
     condition     = var.security_profile != "strict" || var.cluster_kms_key_arn != null
@@ -202,7 +202,7 @@ variable "security_profile" {
   }
 }
 variable "cluster_log_kms_key_arn" {
-  description = "Customer managed key (logs) of the control plane log group. Null keeps the encryption that CloudWatch Logs applies itself."
+  description = "Customer managed key (logs) of the control plane log group. The strict profile of PROD needs it."
   type        = string
   default     = null
   validation {

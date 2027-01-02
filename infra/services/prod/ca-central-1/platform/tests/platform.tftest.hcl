@@ -83,6 +83,8 @@ override_resource {
 # The committed terraform.tfvars also loads here; optional inputs that it sets keep
 # their module default in native cases unless a run sets them (finding F16).
 variables {
+  cluster_kms_key_arn               = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001"
+  cluster_log_kms_key_arn           = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002"
   ingress_subnet_key                = "private-a"
   gateway_target_port               = 8443
   node_https_egress_prefix_list_ids = []

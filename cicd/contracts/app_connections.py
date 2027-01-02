@@ -1,4 +1,5 @@
 """Compare the application manifests with infra/catalog/app-connections.json and with the flow table. Offline text only."""
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -50,11 +51,9 @@ def findings(name, row, read, flows):
             found.append(f"{name}: ports of {kind}")
     if sorted(ports(inbound)) != sorted(link["port"] for link in row["callers"]):
         found.append(f"{name}: ingress ports {sorted(ports(inbound))}")
-    wanted = sorted(port for link in row["egress"] for port in link["ports"])
-    missing = [port for port in wanted if port not in ports(outbound)]
-    extra = [port for port in ports(outbound) if port not in wanted + [53, 443, 15012]]
-    if missing or extra:
-        found.append(f"{name}: egress ports missing {missing} extra {extra}")
+    wanted, opened = Counter(port for link in row["egress"] for port in link["ports"]), Counter(ports(outbound))
+    if wanted != opened:
+        found.append(f"{name}: egress ports missing {sorted((wanted - opened).elements())} extra {sorted((opened - wanted).elements())}")
     found += identity_findings(name, row, outbound, read)
     if row["route"]:
         mesh = read(row["route"]["file"])

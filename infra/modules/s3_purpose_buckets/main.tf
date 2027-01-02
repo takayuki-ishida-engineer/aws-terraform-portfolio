@@ -348,11 +348,31 @@ data "aws_iam_policy_document" "this" {
     content {
       sid       = "AllowNamedReaders"
       effect    = "Allow"
-      actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:ListBucket"]
-      resources = [local.arns[each.key], "${local.arns[each.key]}/*"]
+      actions   = each.key == "audit" ? ["s3:GetObject", "s3:GetObjectVersion"] : ["s3:GetObject", "s3:GetObjectVersion", "s3:ListBucket"]
+      resources = each.key == "audit" ? ["${local.arns[each.key]}/AWSLogs/${local.account_id}/*"] : [local.arns[each.key], "${local.arns[each.key]}/*"]
       principals {
         type        = "AWS"
         identifiers = sort(tolist(each.value.readers))
+      }
+    }
+  }
+
+  # Readers of the audit bucket list and read the records of this account only.
+  dynamic "statement" {
+    for_each = each.key == "audit" && length(each.value.readers) > 0 ? [1] : []
+    content {
+      sid       = "AllowNamedReadersList"
+      effect    = "Allow"
+      actions   = ["s3:ListBucket"]
+      resources = [local.arns[each.key]]
+      principals {
+        type        = "AWS"
+        identifiers = sort(tolist(each.value.readers))
+      }
+      condition {
+        test     = "StringLike"
+        variable = "s3:prefix"
+        values   = ["AWSLogs/${local.account_id}/*"]
       }
     }
   }

@@ -160,6 +160,9 @@ class SourceTests(unittest.TestCase):
                 if RULES["s3_event_integration"]["bucket"] in block:
                     writers.append(str(path))
         self.assertEqual(writers, [])
+        storage = (ROOT / "infra/services/prod/ca-central-1/storage/main.tf").read_text(encoding="utf-8")
+        (bucket,) = re.findall(r"\n    data-raw = \{(.*?)\n    \}", storage, re.S)
+        self.assertNotRegex(bucket, r"eventbridge +=")
 
     def test_open_facts_stay_open_here(self):
         """A confirmation is an own reviewed change with its evidence, so this list must change with it."""

@@ -82,9 +82,16 @@ resource "aws_cloudwatch_event_target" "intake" {
   }
 }
 
+# The scheduler names the group, never a single schedule, when it assumes the role.
+resource "aws_scheduler_schedule_group" "operations" {
+  name = "${local.prefix}-schedule-ops"
+  tags = { Name = "${local.prefix}-schedule-ops", service = "schedule" }
+}
+
 resource "aws_scheduler_schedule" "this" {
   for_each                     = local.schedules
   name                         = "${local.prefix}-schedule-ops-${each.key}"
+  group_name                   = aws_scheduler_schedule_group.operations.name
   schedule_expression          = each.value.when
   schedule_expression_timezone = "UTC"
   state                        = var.enabled ? "ENABLED" : "DISABLED"

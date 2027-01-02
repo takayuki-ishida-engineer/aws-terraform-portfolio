@@ -196,6 +196,12 @@ resource "elasticstack_elasticsearch_index" "ai" {
         index      = true
         similarity = "cosine"
       }
+      # Same fields as data/vector-search/vector_client.py, which filters, sorts and replaces by them.
+      audience      = { type = "keyword" }
+      part          = { type = "integer" }
+      source        = { type = "keyword" }
+      source_sha256 = { type = "keyword" }
+      text          = { type = "text" }
     }
   })
   lifecycle { prevent_destroy = true }
@@ -219,6 +225,6 @@ resource "elasticstack_elasticsearch_security_role" "ai_writer" {
 
   indices {
     names      = [elasticstack_elasticsearch_index.ai[0].name]
-    privileges = ["index", "view_index_metadata"]
+    privileges = ["delete", "index", "read", "view_index_metadata"] # replacing a document finds and deletes its old parts
   }
 }

@@ -137,6 +137,8 @@ class Client:
 
     def get_latest_configuration(self, ConfigurationToken):
         self.ask("appconfig:GetLatestConfiguration", arn("appconfig", "application/app/environment/env/configuration/profile"))
+        self.ask("kms:Decrypt", VALUES["operations_key"],
+                 **{"kms:EncryptionContext:aws:appconfig:deployment:arn": arn("appconfig", "application/app/environment/env/deployment/1")})
         return {"Configuration": io.BytesIO(json.dumps(self.a.policy).encode())}
 
     def publish(self, TopicArn, Subject, Message):

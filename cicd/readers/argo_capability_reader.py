@@ -1,6 +1,6 @@
 """Read-only managed Argo CD capability readback (Batch 11B B7, DUET-11B-203). Not executed here.
 
-Emits the argo-readiness v1 payload that the E060 check of selection_contract compares:
+Emits the argo-readiness v2 payload that the E060 check of selection_contract compares:
 capability_arn, capability_type, capability_generation, namespace, projects, evidence_refs
 and reader_id. The ARN, type and Argo CD namespace come from the EKS capability description,
 the projects from the AppProjects in that namespace. capability_generation is the reader

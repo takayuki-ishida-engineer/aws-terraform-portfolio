@@ -4,7 +4,7 @@
 # Order of use (separate authorized actions, none of them is taken here):
 #   1. operations tables and bus of this root, response table of the security-baseline root,
 #      evidence and export buckets of the storage root with the roles below as writers, and
-#      the workflow roles in direct_use_role_arns of the kms root
+#      the roles of direct_key_role_arns in direct_use_role_arns of the kms root
 #   2. this file with enabled = false; readback of the role policies and of the definitions
 #   3. first full export of the two tables; its end time becomes the first window record
 #   4. recipients confirmed, then enabled = true: signals, reports and exports run

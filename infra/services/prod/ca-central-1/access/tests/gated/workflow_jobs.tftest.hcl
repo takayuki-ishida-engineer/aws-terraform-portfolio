@@ -10,7 +10,7 @@ variables {
     schema_version       = 1
     status               = "BLOCKED"
     scope                = { project = "project", environment = "prod", partition = "aws", account_id = "000000000000", region = "ca-central-1" }
-    policy_arn           = "arn:aws:iam::000000000000:policy/project-prod-policy-boundary-controller"
+    policy_arn           = "arn:aws:iam::000000000000:policy/project-prod-policy-boundary-service"
     policy_version       = "v1"
     policy_sha256        = "0000000000000000000000000000000000000000000000000000000000000000"
     receipt_sha256       = "0000000000000000000000000000000000000000000000000000000000000000"
@@ -105,4 +105,21 @@ run "a_pattern_of_rulesets_is_refused" {
     }
   }
   expect_failures = [var.workflow_job_design]
+}
+
+run "the_boundary_of_another_class_is_refused" {
+  command = plan
+  variables {
+    service_identity_boundary_reference = {
+      schema_version       = 1
+      status               = "BLOCKED"
+      scope                = { project = "project", environment = "prod", partition = "aws", account_id = "000000000000", region = "ca-central-1" }
+      policy_arn           = "arn:aws:iam::000000000000:policy/project-prod-policy-boundary-controller"
+      policy_version       = "v1"
+      policy_sha256        = "0000000000000000000000000000000000000000000000000000000000000000"
+      receipt_sha256       = "0000000000000000000000000000000000000000000000000000000000000000"
+      activation_permitted = false
+    }
+  }
+  expect_failures = [var.service_identity_boundary_reference]
 }

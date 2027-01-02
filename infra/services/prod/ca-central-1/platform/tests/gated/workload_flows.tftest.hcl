@@ -122,6 +122,8 @@ variables {
   node_https_egress_cidrs           = ["203.0.113.0/24"]
   addon_versions                    = { "vpc_cni" : "v1.20.0-eksbuild.1", "coredns" : "v1.12.0-eksbuild.1", "kube_proxy" : "v1.34.0-eksbuild.1" }
   aws_account_id                    = "111111111111"
+  cluster_kms_key_arn               = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000001"
+  cluster_log_kms_key_arn           = "arn:aws:kms:ca-central-1:111111111111:key/00000000-0000-0000-0000-000000000002"
   active_workload_az                = "ca-central-1a"
 
   w1_consumer_scope              = { project = "test", account_id = "111111111111" }

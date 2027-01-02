@@ -71,6 +71,14 @@ run "wide_statement_is_refused" {
   expect_failures = [var.service_statements]
 }
 
+run "every_resource_in_a_list_is_refused" {
+  command = plan
+  variables {
+    service_statements = "[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"*\"]}]"
+  }
+  expect_failures = [var.service_statements]
+}
+
 run "single_subnet_is_refused" {
   command = plan
   variables {

@@ -41,6 +41,27 @@ run "detections_without_logs" {
   }
 }
 
+run "vector_index_fits_its_client" {
+  command = plan
+  variables {
+    ai_search = { embedding_model = "model-1", embedding_dimensions = 3 }
+  }
+  assert {
+    condition = jsonencode({ for name, field in jsondecode(elasticstack_elasticsearch_index.ai[0].mappings).properties : name => field.type }) == jsonencode({
+      audience = "keyword", embedding = "dense_vector", part = "integer", source = "keyword", source_sha256 = "keyword", text = "text"
+    })
+    error_message = "The audience filter needs exact keywords; a guessed text field would not filter."
+  }
+  assert {
+    condition     = join(",", sort(one(elasticstack_elasticsearch_security_role.ai_writer[0].indices).privileges)) == "delete,index,read,view_index_metadata"
+    error_message = "The writer finds and removes the old parts of a document."
+  }
+  assert {
+    condition     = join(",", sort(one(elasticstack_elasticsearch_security_role.ai_reader[0].indices).privileges)) == "read,view_index_metadata"
+    error_message = "The reader cannot write."
+  }
+}
+
 run "rejects_retention_before_warm" {
   command = plan
   variables {

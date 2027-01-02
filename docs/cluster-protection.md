@@ -63,6 +63,10 @@ silences nor the state of Grafana.
 strict profile needs a customer managed key for Kubernetes Secrets, signature verification and the goal of NetworkPolicy
 enforcement. The goal is recorded as open while the effective contract is `np1-v5`.
 
+PROD accepts the strict profile only. Its `platform` root therefore needs two external inputs from the kms root:
+`cluster_kms_key_arn` (key `eks-secrets`) and `cluster_log_kms_key_arn` (key `logs`). Without them the plan stops. The key for
+Secrets belongs to a new cluster: on an existing one EKS can add it but never take it back or change it.
+
 ## Open points
 
 - The rendered inventory of `np2b` and of every add-on chart belongs to the verification phase.

@@ -42,7 +42,7 @@
     "aws_prometheus_workspace": {"settings": ["kms_key_arn"], "domain": "data", "without": "AWS owned key of the service", "change": "replace"},
     "aws_rds_cluster": {"settings": ["storage_encrypted", "kms_key_id"], "domain": "data", "without": "not encrypted by the service, so the setting is required", "change": "replace"},
     "aws_redshiftserverless_namespace": {"settings": ["kms_key_id"], "domain": "data", "without": "AWS owned key of the service", "change": "in_place"},
-    "aws_s3_bucket_server_side_encryption_configuration": {"settings": ["sse_algorithm"], "domain": "data", "without": "SSE-S3", "change": "new_data"},
+    "aws_s3_bucket_server_side_encryption_configuration": {"settings": ["sse_algorithm", "kms_master_key_id"], "domain": "data", "without": "SSE-S3", "change": "new_data"},
     "aws_s3_object": {"settings": ["kms_key_id"], "domain": "security", "without": "encryption of the bucket", "change": "in_place"},
     "aws_scheduler_schedule": {"settings": ["kms_key_arn"], "domain": "ops", "without": "AWS owned key of the service", "change": "in_place"},
     "aws_secretsmanager_secret": {"settings": ["kms_key_id"], "domain": "data", "without": "aws/secretsmanager", "change": "in_place"},

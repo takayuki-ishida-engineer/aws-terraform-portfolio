@@ -70,9 +70,11 @@ class VectorIndex:
             self.send("PUT", f"/{self.index}", {"settings": {"index.knn": True}, "mappings": self.mapping()})
             found = self.send("GET", f"/{self.index}/_mapping", None)
         have = found[self.index]["mappings"]
-        vector = have.get("properties", {}).get("embedding", {})
+        fields = have.get("properties", {})
+        vector = fields.get("embedding", {})
         need(have.get("_meta", {}).get("embedding_model") == self.model, "index:OTHER_MODEL")
         need(vector.get("dimension", vector.get("dims")) == self.dimension, "index:OTHER_DIMENSION")
+        need(all(fields.get(name, {}).get("type") == field["type"] for name, field in self.mapping()["properties"].items()), "index:OTHER_FIELDS")
 
     def vectors(self, texts):
         rows = self.embed(texts)

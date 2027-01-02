@@ -192,7 +192,7 @@ LEGACY_SOURCE_REGISTER = {
     "E057": ("bootstrap-input", 1, "platform-addons:prerequisites", "platform-addons:protected-bootstrap", "INDEPENDENT_READBACK", "bootstrap-input", "bootstrap-input", "comparison_only", None, ["B-02","B-03","V-01"]),
     "E058": ("protected-bootstrap-evidence", 1, "platform-addons:protected-bootstrap", "platform-addons:argo-ready", "INDEPENDENT_READBACK", "protected-bootstrap-evidence", "protected-bootstrap-evidence", "comparison_only", None, ["B-04","V-01","V-02"]),
     "E059": ("bootstrap-readiness", 1, "platform-addons:protected-bootstrap", "platform-addons:workloads", "INDEPENDENT_READBACK", "bootstrap-readiness", "bootstrap-readiness", "comparison_only", None, ["V-01"]),
-    "E060": ("argo-readiness", 1, "platform-addons:argo-ready", "platform-addons:workloads", "INDEPENDENT_READBACK", "argo-readiness", "argo-readiness", "comparison_only", "managed_argo", ["V-01","V-02"]),
+    "E060": ("argo-readiness", 2, "platform-addons:argo-ready", "platform-addons:workloads", "INDEPENDENT_READBACK", "argo-readiness", "argo-readiness", "comparison_only", "managed_argo", ["V-01","V-02"]),
     "E061": ("database-ref", 1, "database:resource", "database:protected", "NAMED_PROJECTION", "database_connection_candidate.database", "database-ref", "comparison_only", None, ["V-01"]),
     "E062": ("vault-ref", 1, "backup:vault", "backup:association", "NAMED_PROJECTION", "backup_reference_candidate.vault", "vault-ref", "comparison_only", None, ["V-01"]),
     "E063": ("backup-target-ref", 1, "database:resource", "backup:association", "NAMED_PROJECTION", "database_connection_candidate.backup_target", "backup-target-ref", "comparison_only", "backup_database", ["B-04","B-05","V-01"]),
