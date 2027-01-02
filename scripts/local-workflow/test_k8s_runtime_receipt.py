@@ -220,14 +220,14 @@ def scenario_file_owner(case, mods):
 
 def scenario_repository_location(case, mods):
     with env_for(mods) as env:
-        inside = preflight.REPOSITORY / "k8s-receipt-must-not-exist"
-        error = error_of(lambda: mods.receipt.Store(inside, env.fp, PROJECT, SHA_A, SHA_B, env.plan),
-                         mods.receipt.ReceiptError)
-        exists = inside.exists()
-        if exists:
-            shutil.rmtree(inside, ignore_errors=True)
-        case.assertEqual(error, "receipt_inside_repository")
-        case.assertFalse(exists)
+        # A temporary stand-in for the repository: no path of the working tree is written or deleted here.
+        with tempfile.TemporaryDirectory() as folder:
+            repository = Path(folder).resolve()
+            with mock.patch.object(mods.receipt.preflight, "REPOSITORY", repository):
+                error = error_of(lambda: mods.receipt.Store(repository / "receipt", env.fp, PROJECT, SHA_A, SHA_B, env.plan),
+                                 mods.receipt.ReceiptError)
+            case.assertEqual(error, "receipt_inside_repository")
+            case.assertEqual(os.listdir(repository), [])
 
 
 def scenario_lock(case, mods):

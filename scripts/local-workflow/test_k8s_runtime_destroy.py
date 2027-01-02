@@ -1427,7 +1427,27 @@ def scenario_deadline(case, mods):
         w.cluster.faults.append(late)
         result = run_safely(w)
         case.assertEqual((result["status"], result["reason"]), ("UNKNOWN", "read:deadline_exceeded"))
-        case.assertEqual(seen["n"], 2, "the deadline hit the final check, after every step")
+        case.assertEqual(seen["n"], 2)
+        case.assertEqual((w.destroy_records(), w.deletes()), ([], []), "expired under the lock, before the first step")
+
+    def watch(w, reads, expire_at=None):
+        def count(request):
+            if request["path"] == "/api/v1/namespaces/kube-system" and "query" in request:
+                reads.append(request["path"])
+                if len(reads) == expire_at:
+                    w.clock.sleep(3600)
+            return None
+        w.cluster.faults.append(count)
+    complete, late_run = [], []
+    with world(mods, stages=PARTIAL) as w:
+        watch(w, complete)
+        case.assertEqual(run_safely(w)["status"], "COMPLETE")
+    with world(mods, stages=PARTIAL) as w:
+        watch(w, late_run, expire_at=len(complete))  # the last read of a complete run is its final check
+        result = run_safely(w)
+        case.assertEqual((result["status"], result["reason"]), ("UNKNOWN", "read:deadline_exceeded"))
+        case.assertEqual(len(late_run), len(complete))
+        case.assertEqual([r["stage"] for r in w.destroy_records("DESTROY_STAGE_DONE")], list(w.plan.destroy_order))
     with world(mods, stages=PARTIAL) as w:
         w.cluster.latency["/secrets/"] = 25
         result = run_safely(w)

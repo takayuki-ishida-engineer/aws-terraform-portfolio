@@ -100,7 +100,7 @@ CLEANED = {"DELETED", "ALREADY_ABSENT"}
 TRANSPORT_REASONS = {"forbidden", "unexpected_status", "uid_precondition_failed", "response_too_large",
                      "response_not_json", "response_shape", "response_not_metadata_only",
                      "response_not_partial_object_metadata", "response_identity_mismatch", "response_uid_invalid",
-                     "response_secret_annotation_refused"}
+                     "response_secret_annotation_refused", "not_found_untrusted"}
 REASONS = TRANSPORT_REASONS | {
     "transport_timeout", "transport_unknown", "apply_not_confirmed", "absent_after_apply", "label_managed_by",
     "label_project", "apply_entry_missing", "manager_operation", "foreign_manager", "managed_fields_malformed",

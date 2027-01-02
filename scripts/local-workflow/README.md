@@ -1783,7 +1783,9 @@ marker is a refusal, not authorization to delete it. Before saved-plan apply
 actual Plan, source, effective inputs, provider lock, initialized backend and
 State lineage/serial to independently approved values. `STATE_BINDING_MATCH`
 is a comparison result, not execution permission. `STATE_BINDING_VERIFIED`
-is necessary before apply. The approval JSON and its separately supplied
+is necessary before apply. An approval is accepted only when its validity,
+from `issued_at` to `expires_at`, is 1 to 900 seconds (`approval_duration`
+otherwise). The approval JSON and its separately supplied
 canonical digest belong outside the repository. Never publish raw State,
 plan, effective inputs or credentials.
 

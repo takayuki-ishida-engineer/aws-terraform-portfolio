@@ -281,6 +281,8 @@ def generate(project, backend_hostname, trust_domain, out, days=30, openssl="ope
         # Root and issuing CA keys never outlive the signing step.
         shutil.rmtree(work, ignore_errors=True)
         os.umask(previous)
+    if os.path.lexists(work):  # without public.json the material cannot be registered either
+        raise CertError("ca_keys_not_removed: delete " + str(work) + " by hand and generate again")
     runtime = {"project": project, "backend_hostname": backend_hostname, "trust_domain": trust_domain,
                "expected_client_spki": [spki_pin(tool.public_key(client / "tls.crt"))],
                "webhook_ca_bundle": base64.b64encode((webhook / "ca.crt").read_bytes()).decode()}
