@@ -14,7 +14,9 @@ Rules (validate):
   must be the current or a previous release of the lower environment, and the image
   reference must be in the environment's own repository (ECR
   <project>-<env>-ecr-<purpose> or Artifactory <project>-<env>-docker-local/<purpose>).
-- References are digest-pinned; tags are refused. history keeps at most 10 releases.
+  A lower lock with an error of its own releases nothing.
+- References are digest-pinned; tags are refused. history keeps at most 10 releases of the
+  same repository; a lock without a release has no history and no source.
 
 Commands (all offline; no registry, cloud or cluster call):
   validate      check every lock and the DEV -> STG -> PROD chain
@@ -60,6 +62,7 @@ ORDER = promote.ORDER
 HISTORY_LIMIT = 10
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 PLACEHOLDER = re.compile(r"\$\{([a-z_][a-z0-9_]*)\}")
+DBT_NAME = re.compile(r"[a-z][a-z0-9_]{0,62}")
 SETTINGS_REQUIRED = tuple(APPS[DEFAULT_APP]["settings_required"])
 DATABASE_SETTINGS = tuple(APPS[DEFAULT_APP]["settings_database"])
 SECRET_LIKE = re.compile(r"(?i)(password|passwd|secret_value|token|private_key|BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16})")
@@ -101,6 +104,11 @@ def empty(environment, purpose=None, registry="ecr", app=DEFAULT_APP):
             "purpose": purpose, "image": None, "promoted_from": None, "source": None, "history": []}
 
 
+def repository(ref):
+    """Registry, project, environment and purpose of a digest-pinned reference, as its own text."""
+    return ref.rsplit("@", 1)[0]
+
+
 def validate_one(lock, environment, app=DEFAULT_APP):
     errors = []
     config = app_config(app)
@@ -116,7 +124,8 @@ def validate_one(lock, environment, app=DEFAULT_APP):
         errors.append("history")
     image = lock.get("image")
     if image is None:
-        if lock.get("status") != "NOT_RELEASED" or lock.get("promoted_from") is not None:
+        if (lock.get("status") != "NOT_RELEASED" or lock.get("promoted_from") is not None
+                or lock.get("source") is not None or lock.get("history")):
             errors.append("unreleased_lock_must_be_empty")
         return errors
     if lock.get("status") != "RELEASED":
@@ -133,12 +142,12 @@ def validate_one(lock, environment, app=DEFAULT_APP):
         errors.append("purpose_mismatch")
     if image.get("digest") != m["digest"]:
         errors.append("digest_mismatch")
-    for item in lock.get("history", []):
+    for item in lock["history"] if isinstance(lock.get("history"), list) else []:
         try:
             _, hm = parse_ref(item.get("ref"))
-            if hm["environment"] != environment or item.get("digest") != hm["digest"]:
+            if repository(item["ref"]) != repository(image["ref"]) or item.get("digest") != hm["digest"]:
                 errors.append("history_entry")
-        except ReleaseError:
+        except (AttributeError, TypeError, ReleaseError):
             errors.append("history_entry")
     source = lock.get("source") or {}
     if environment == "dev":
@@ -153,13 +162,11 @@ def validate_one(lock, environment, app=DEFAULT_APP):
     return errors
 
 
-def released_digests(lock):
-    digests = set()
-    if lock and lock.get("image"):
-        digests.add(lock["image"].get("digest"))
-    for item in (lock or {}).get("history", []):
-        digests.add(item.get("digest"))
-    return digests
+def released_digests(lock, environment, app=DEFAULT_APP):
+    """The digests that the next environment may take. A lock that is not valid itself releases nothing."""
+    if not lock or not lock.get("image") or validate_one(lock, environment, app):
+        return set()
+    return {lock["image"]["digest"], *(item["digest"] for item in lock["history"])}
 
 
 def validate(locks, app=DEFAULT_APP):
@@ -174,7 +181,7 @@ def validate(locks, app=DEFAULT_APP):
     for environment, lower in ORDER.items():
         lock = locks.get(environment) or {}
         if lock.get("image"):
-            if lock["image"].get("digest") not in released_digests(locks.get(lower)):
+            if lock["image"].get("digest") not in released_digests(locks.get(lower), lower, app):
                 errors.append(environment + ":digest_not_released_in_" + lower)
             if lock.get("registry") != (locks.get(lower) or {}).get("registry"):
                 errors.append(environment + ":registry_differs_from_" + lower)
@@ -191,7 +198,10 @@ def history_entry(lock):
 
 
 def record(locks, environment, ref, source=None, now=None, app=DEFAULT_APP):
-    """Return a new lock for environment with ref released; the old image moves to history."""
+    """Return a new lock for environment with ref released; the old image moves to history.
+
+    The history holds releases of one repository. After a change of the registry it starts again.
+    """
     if environment not in ENVIRONMENTS:
         raise ReleaseError("environment")
     config = app_config(app)
@@ -205,6 +215,7 @@ def record(locks, environment, ref, source=None, now=None, app=DEFAULT_APP):
         if current["image"]["digest"] == m["digest"]:
             raise ReleaseError("already_released")
         history.insert(0, history_entry(current))
+    history = [item for item in history if repository(item["ref"]) == repository(ref)]
     new = {"schema": config["schema"], "status": "RELEASED", "environment": environment, "registry": registry,
            "purpose": m["purpose"], "image": {"ref": ref, "digest": m["digest"], "released_at": released_at},
            "promoted_from": None if environment == "dev" else {"environment": ORDER[environment], "digest": m["digest"]},
@@ -283,6 +294,22 @@ def check_paths(environment, paths, lock_dir=None, app=DEFAULT_APP):
     return sorted(refused)
 
 
+def check_dbt_projection(settings):
+    """The names that the dbt models read, with the rule of data/dags/warehouse_dbt_deployment.py.
+
+    The column list is a JSON list in its shortest form, because the template places it in a JSON text."""
+    text = settings["warehouse_projection_columns"]
+    try:
+        columns = json.loads(text)
+    except ValueError:
+        columns = None
+    names = [settings["warehouse_input_" + part] for part in ("database", "schema", "table")]
+    if (type(columns) is not list or not columns
+            or any(type(name) is not str or not DBT_NAME.fullmatch(name) for name in names + columns)
+            or len(set(columns)) != len(columns) or text != json.dumps(columns, separators=(",", ":"))):
+        raise ReleaseError("invalid_dbt_projection")
+
+
 def settings_for(environment, settings, database, app=DEFAULT_APP, *, reference=None, expected_scope=None):
     config = app_config(app)
     if database and not config["settings_database"]:
@@ -313,6 +340,8 @@ def settings_for(environment, settings, database, app=DEFAULT_APP, *, reference=
         raise ReleaseError("settings_environment_mismatch")
     if config["image_setting"] in settings:
         raise ReleaseError("image_comes_from_the_lock_only")
+    if app == "data-workloads":
+        check_dbt_projection(settings)
     return settings
 
 

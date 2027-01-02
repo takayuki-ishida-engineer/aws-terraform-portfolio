@@ -164,6 +164,22 @@ class RenderTests(unittest.TestCase):
         self.refused("instrumentation", {"kind": "MutatingWebhookConfiguration", "metadata": {"name": "amazon-cloudwatch-operator"}, "webhooks": [{"rules": [{"resources": ["pods"]}]}]})
         self.refused("another profile", {"kind": "DatadogAgent", "metadata": {"name": "datadog"}}, profile="aws_native")
         self.assertIn("must run once", owners.rendered("datadog", [])[0])
+        one = [workload("DaemonSet", "fluent-bit"), workload("DaemonSet", "cloudwatch-agent"), {"kind": "Prometheus", "metadata": {"name": "kps"}}, workload("Deployment", "project-k8s-events")]
+        self.assertEqual(owners.rendered("aws_native", [STATE, *one]), [])
+        two = [workload("DaemonSet", "log-reader", containers=[{"image": "registry.example.invalid/aws-for-fluent-bit:1"}]), workload("DaemonSet", "cloudwatch-agent-2"),
+               {"kind": "Prometheus", "metadata": {"name": "other"}}, workload("Deployment", "other-k8s-events")]
+        for first, second, signal in zip(one, two, ("container-logs", "container-metrics", "application-metrics", "kubernetes-events")):
+            with self.subTest(signal=signal):
+                names = sorted(item["metadata"]["name"] for item in (first, second))
+                self.assertEqual(owners.rendered("aws_native", [STATE, *one, second]), [f"second collector of {signal}: {names}"])
+
+    def test_the_result_claims_only_what_was_checked(self):
+        for profile in owners.TABLE["profiles"]:
+            said, left = owners.summary("rendered", profile).split("Not checked in a render: ")
+            rows = {name for name, row in owners.owners(profile).items() if isinstance(row, dict)}
+            self.assertEqual(rows - set(left.split(", ")), {name for name in rows if name in said})
+            self.assertIn("traces", left.split(", "))
+        self.assertNotIn("collector", owners.summary("source", "aws_native"))
 
     def test_rights(self):
         def role(kind, rule, namespace=None):
@@ -171,7 +187,11 @@ class RenderTests(unittest.TestCase):
         self.refused("verb escalate", role("ClusterRole", {"resources": ["clusterroles"], "verbs": ["escalate"]}))
         self.refused("resource secrets", role("ClusterRole", {"resources": ["secrets"], "verbs": ["get"]}))
         self.refused("resource secrets", role("Role", {"resources": ["secrets"], "verbs": ["get"]}, "datadog"))
-        self.assertEqual(owners.rendered("datadog", [STATE, role("Role", {"resources": ["secrets"], "verbs": ["get"], "resourceNames": ["datadog-operator-secret"]}, "datadog")]), [])
+        named = {"resources": ["secrets"], "verbs": ["get"], "resourceNames": ["datadog-operator-secret"]}
+        self.assertEqual(owners.rendered("datadog", [STATE, role("Role", named, "datadog")]), [])
+        for change in ({"resourceNames": ["other"]}, {"resourceNames": ["datadog-secret", "other"]}, {"resourceNames": []}, {"verbs": ["get", "update"]}, {"verbs": ["delete"]}, {"verbs": ["get", "list"]}):
+            with self.subTest(change=str(change)):
+                self.refused("resource secrets", role("Role", {**named, **change}, "datadog"))
 
 
 if __name__ == "__main__":

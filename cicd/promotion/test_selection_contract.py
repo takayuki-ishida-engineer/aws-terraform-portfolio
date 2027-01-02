@@ -976,6 +976,23 @@ class OperationEvidence(Guarded):
                                          promotion_inputs(), observation=base, now=T), PROFILE_REQUIRED)
                 self.assertEqual(compare.call_count, 1)
 
+    def test_every_hash_of_a_readback_names_a_document(self):
+        """REL-02: null is accepted for the permissions boundary only."""
+        binder, role = sc._binder(), build_fixture()["doc"]["builder_readback"]
+        hashes = {name: value for name, value in role.items() if name.endswith("_sha256")}
+        self.assertEqual(len(hashes), 6)
+        anchored = {"d" + str(n) + "0" * 62: b"" for n in range(len(hashes))}
+        role = dict(role, **dict(zip(hashes, anchored)))
+        sc._require_documents(binder, [{"nested": role}], anchored)
+        sc._require_documents(binder, dict(role, permissions_boundary_sha256=None), anchored)
+        for name in hashes:
+            with self.subTest(case_id="REL-02.document." + name):
+                with self.assertRaises(ValueError):
+                    sc._require_documents(binder, dict(role, **{name: "ab" * 32}), anchored)
+                if name != "permissions_boundary_sha256":
+                    with self.assertRaises(ValueError):
+                        sc._require_documents(binder, dict(role, **{name: None}), anchored)
+
     def test_selected_phase_closure(self):
         """REL-03: the requested root phases must equal the independently listed closure before binding."""
         binder = sc._binder()

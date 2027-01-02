@@ -47,10 +47,12 @@ either the marker or an `app` change blocks those connections.
 `kubernetes/addons/contracts.json` holds one contract per add-on: writer, namespace, identity, definitions, leases, storage
 and readiness. The tool `kubernetes/tools/addon_contract.py` compares
 
-- a render of the locked chart before it is committed (no hook, digest pins of the private registry, no insecure TLS flag),
+- a render of the locked chart before it is committed (no hook, digest pins of the private registry that the caller names, no
+  write right in another namespace, no insecure TLS flag),
 - the readback of the cluster before the next bootstrap step (anything unread is not ready),
 - the leftovers after a removal. Order: Applications, finalizers, leftovers, capability, access entry. A deleted capability
-  alone is not a finished cleanup, because EKS keeps all objects and the access entry.
+  alone is not a finished cleanup, because EKS keeps all objects and the access entry. Any other state of the capability is
+  a finding too. Before its deletion exactly `capability_not_deleted` and its access entry are expected.
 
 Alertmanager is ephemeral: silences are lost with the Pod. Managed Prometheus stores metrics only and replaces neither
 silences nor the state of Grafana.

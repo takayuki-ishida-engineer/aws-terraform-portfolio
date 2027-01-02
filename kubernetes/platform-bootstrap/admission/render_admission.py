@@ -13,7 +13,8 @@ Everything comes from infra/catalog/cluster-access.json. The policies close what
 An agent without a known DaemonSet (field daemonset null) gets no policy, and its namespace cannot be created: closed until
 the readback.
 
-usage: render_admission.py --project <token> --account <12 digits> --bootstrap-role <name> --argocd-role <name> --registry <host/prefix>
+usage: render_admission.py --project <token> --account <12 digits> --bootstrap-role <name> --argocd-role <name> --registry <ECR host>
+       --environment dev|stg|prod
 """
 import argparse
 import json
@@ -27,6 +28,7 @@ ADDON_MANAGER, DAEMON_SETS = "eks:addon-manager", "system:serviceaccount:kube-sy
 SECURITY_LABEL = "(k.startsWith('pod-security.kubernetes.io/') || k == 'policy.sigstore.dev/include' || k == 'kubernetes.io/metadata.name')"
 FORBIDDEN_VERBS = {"*", "bind", "escalate", "impersonate", "deletecollection"}
 WRITES = {"create", "delete", "patch", "update"}
+NODE_FIELDS = ("configSource", "externalID", "podCIDR", "podCIDRs", "providerID", "taints")  # a node specification without the flag unschedulable
 
 
 def need(condition, reason):
@@ -70,7 +72,12 @@ def listed(values):
     return "[" + ", ".join("'" + value + "'" for value in values) + "]"
 
 
-def policies(data, account, bootstrap_role, argocd_role, registry):
+def equal(*paths):
+    """These optional fields keep their presence and their value."""
+    return " && ".join(f"has(object.{path}) == has(oldObject.{path}) && (!has(object.{path}) || object.{path} == oldObject.{path})" for path in paths)
+
+
+def policies(data, account, bootstrap_role, argocd_role, images):
     bootstrap = f"request.userInfo.username.startsWith('arn:aws:sts::{account}:assumed-role/{bootstrap_role}/')"
     argocd = f"request.userInfo.username.startsWith('arn:aws:sts::{account}:assumed-role/{argocd_role}/')"
     outside = "!(" + bootstrap + ")"
@@ -95,17 +102,17 @@ def policies(data, account, bootstrap_role, argocd_role, registry):
                [(f"'{BREAK_GLASS}' in request.userInfo.groups", "No interactive access to workloads. Use the break-glass procedure.")],
                selector={"policy.sigstore.dev/include": "true"}),
         policy("responder-scope", [("", ["UPDATE"], ["nodes", "pods"])],
-               [("object.kind == 'Pod' ? (object.spec == oldObject.spec && object.metadata.labels.all(k, k in ['app', 'response'] || (k in oldObject.metadata.labels && object.metadata.labels[k] == oldObject.metadata.labels[k]))"
+               [(equal("metadata.annotations", "metadata.finalizers", "metadata.ownerReferences")
+                 + " && (object.kind == 'Pod' ? (object.spec == oldObject.spec && object.metadata.labels.all(k, k in ['app', 'response'] || (k in oldObject.metadata.labels && object.metadata.labels[k] == oldObject.metadata.labels[k]))"
                  " && oldObject.metadata.labels.all(k, k == 'app' || k in object.metadata.labels) && has(object.metadata.labels.response) && object.metadata.labels.response == 'quarantine')"
-                 " : (object.metadata.labels == oldObject.metadata.labels && object.spec.providerID == oldObject.spec.providerID && has(object.spec.taints) == has(oldObject.spec.taints)"
-                 " && (!has(object.spec.taints) || object.spec.taints == oldObject.spec.taints))", "A responder may set the quarantine labels of a Pod or cordon a node.")],
+                 " : (object.metadata.labels == oldObject.metadata.labels && " + equal(*("spec." + field for field in NODE_FIELDS)) + "))", "A responder may set the quarantine labels of a Pod or cordon a node.")],
                conditions=[f"'{RESPONDERS}' in request.userInfo.groups"]),
     ]
-    out += [agent(name, row, registry, bootstrap) for name, row in sorted(known.items())]
+    out += [agent(name, row, images, bootstrap) for name, row in sorted(known.items())]
     return out
 
 
-def agent(name, row, registry, bootstrap):
+def agent(name, row, images, bootstrap):
     """Privileged namespace of one agent: named writer, named DaemonSet, and for our own agent also image and host paths."""
     pod, template = "object.spec", "object.spec.template.spec"
     writer = f"request.userInfo.username == '{ADDON_MANAGER}'" if row["writer"] == "eks-addon" else bootstrap
@@ -114,7 +121,7 @@ def agent(name, row, registry, bootstrap):
     def content(spec):
         if row["writer"] == "eks-addon":
             return f"{spec}.serviceAccountName == '{row['service_account']}'"
-        image = f"c.image.startsWith('{registry}/{row['image']}@sha256:') && c.image.matches('@sha256:[0-9a-f]{{64}}$')"
+        image = f"c.image.startsWith('{images}{row['image']}@sha256:') && c.image.matches('@sha256:[0-9a-f]{{64}}$')"
         every = f"{spec}.containers.all(c, {image}) && (!has({spec}.initContainers) || {spec}.initContainers.all(c, {image}))"
         paths = f"(!has({spec}.volumes) || {spec}.volumes.all(v, !has(v.hostPath) || v.hostPath.path in {listed(sorted(row['host_paths_write'] + row['host_paths_read']))}))"
         mounts = (f"{spec}.containers.all(c, !has(c.volumeMounts) || c.volumeMounts.all(m, {spec}.volumes.exists(v, v.name == m.name && (!has(v.hostPath) || v.hostPath.path in {listed(row['host_paths_write'])}"
@@ -148,16 +155,16 @@ def access(data):
     return out
 
 
-def render(project, account, bootstrap_role, argocd_role, registry):
+def render(project, account, bootstrap_role, argocd_role, registry, environment):
     need(re.fullmatch(r"[0-9]{12}", account) and all(re.fullmatch(r"[A-Za-z0-9+=,.@_-]{1,64}", role) for role in (bootstrap_role, argocd_role))
-         and bootstrap_role != argocd_role and re.fullmatch(r"[a-z0-9.-]+(/[a-z0-9._-]+)*", registry), "input")
-    data = catalog(project)
-    return {"apiVersion": "v1", "kind": "List", "items": [*(item for pair in policies(data, account, bootstrap_role, argocd_role, registry) for item in pair), *access(data)]}
+         and bootstrap_role != argocd_role and re.fullmatch(r"[a-z0-9.-]+", registry) and environment in ("dev", "stg", "prod"), "input")
+    data, images = catalog(project), f"{registry}/{project}-{environment}-ecr-"  # the repositories of kubernetes/addon-images.lock.json
+    return {"apiVersion": "v1", "kind": "List", "items": [*(item for pair in policies(data, account, bootstrap_role, argocd_role, images) for item in pair), *access(data)]}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for option in ("project", "account", "bootstrap-role", "argocd-role", "registry"):
+    for option in ("project", "account", "bootstrap-role", "argocd-role", "registry", "environment"):
         parser.add_argument("--" + option, required=True)
     arguments = parser.parse_args()
-    print(json.dumps(render(arguments.project, arguments.account, arguments.bootstrap_role, arguments.argocd_role, arguments.registry), indent=2))
+    print(json.dumps(render(arguments.project, arguments.account, arguments.bootstrap_role, arguments.argocd_role, arguments.registry, arguments.environment), indent=2))

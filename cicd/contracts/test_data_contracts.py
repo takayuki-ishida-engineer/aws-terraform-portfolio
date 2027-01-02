@@ -92,9 +92,12 @@ class Refusals(unittest.TestCase):
             self.refused("NOT_JSON", contracts.record, RULES, "plain_json", "firehose", payload)
 
     def test_stream_roles(self):
-        contracts.stream_role([{"Action": ["kafka-cluster:ReadData", "glue:GetSchemaVersion"]}])
-        for action, reason in (("kafka-cluster:WriteDataIdempotently*", "WILDCARD"), ("kafka-cluster:AlterTransactionalId", "TRANSACTION"), ("glue:RegisterSchemaVersion", "REGISTRY_WRITE")):
-            self.refused(reason, contracts.stream_role, [{"Action": [action]}])
+        contracts.stream_role([{"Action": ["kafka-cluster:ReadData", "glue:GetSchemaVersion"]}, {"Action": "kafka-cluster:Connect"}])
+        for action, reason in (("kafka-cluster:WriteDataIdempotently*", "WILDCARD"), ("kafka-cluster:AlterTransactionalId", "TRANSACTION"), ("glue:RegisterSchemaVersion", "REGISTRY_WRITE"),
+                               ("GLUE:registerschemaversion", "REGISTRY_WRITE"), ("*", "WILDCARD"), ("glue:?egisterSchemaVersion", "WILDCARD")):
+            for form in ([action], action):
+                self.refused(reason, contracts.stream_role, [{"Action": form}])
+        self.refused("STATEMENT_FORM", contracts.stream_role, [{"NotAction": ["glue:GetSchemaVersion"]}])
 
     def test_spark_application(self):
         good = {"releaseLabel": "emr-spark-8.2.0", "autoStartConfiguration": {"enabled": False}, "autoStopConfiguration": {"enabled": True}, "maximumCapacity": {"cpu": "4 vCPU"}, "networkConfiguration": {"subnetIds": ["s"]}}
@@ -106,13 +109,25 @@ class Refusals(unittest.TestCase):
     def test_warehouse_caller(self):
         def rights(key, service):
             via = {"StringEquals": {"kms:ViaService": f"{service}.ca-central-1.amazonaws.com"}}
-            return [{"Action": ["kms:DescribeKey"], "Resource": [key]}, {"Action": ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"], "Resource": [key], "Condition": via},
-                    {"Action": ["kms:CreateGrant"], "Resource": [key], "Condition": {**via, "Bool": {"kms:GrantIsForAWSResource": "true"}}}]
+            return [{"Effect": "Allow", "Action": ["kms:DescribeKey"], "Resource": [key]},
+                    {"Effect": "Allow", "Action": ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"], "Resource": [key], "Condition": via},
+                    {"Effect": "Allow", "Action": ["kms:CreateGrant"], "Resource": [key], "Condition": {**via, "Bool": {"kms:GrantIsForAWSResource": "true"}}}]
         keys, good = {"data": KEY, "security": SECRET}, rights(KEY, "redshift-serverless") + rights(SECRET, "secretsmanager")
         contracts.warehouse_caller(RULES, good, "ca-central-1", keys)
         self.refused("ACTIONS:admin_secret_key", contracts.warehouse_caller, RULES, good[:3], "ca-central-1", keys)
         self.refused("SERVICE:namespace_key", contracts.warehouse_caller, RULES, rights(KEY, "s3") + good[3:], "ca-central-1", keys)
         self.refused("GRANT:namespace_key", contracts.warehouse_caller, RULES, [*good[:2], {**good[1], "Action": ["kms:CreateGrant"]}, *good[3:]], "ca-central-1", keys)
+        # One value or a list, any letter case, one statement for both keys, and rights that do not touch the keys.
+        for extra in ([], [{"Effect": "Allow", "Action": "redshift-serverless:CreateNamespace", "Resource": "*"}],
+                      [{"Effect": "Deny", "Action": "kms:ScheduleKeyDeletion", "Resource": "*"}]):
+            contracts.warehouse_caller(RULES, [{"Effect": "Allow", "Action": "KMS:DescribeKey", "Resource": [KEY, SECRET]}, *good[1:3], *good[4:], *extra], "ca-central-1", keys)
+        for row, reason in (({"Effect": "Allow", "Action": "kms:*", "Resource": "*"}, "ACTIONS"), ({"Effect": "Allow", "Action": "*", "Resource": [KEY]}, "ACTIONS"),
+                            ({"Effect": "Allow", "Action": ["kms:ScheduleKeyDeletion"], "Resource": [KEY, SECRET]}, "ACTIONS"),
+                            ({"Effect": "Allow", "Action": ["kms:DescribeKey"], "Resource": "arn:aws:kms:*:000000000000:key/*"}, "RESOURCE"),
+                            ({**good[1], "Resource": [KEY, SECRET], "Condition": {}}, "SERVICE"), ({"Effect": "Deny", "Action": "kms:Decrypt", "Resource": "*"}, "ACTIONS"),
+                            ({"Action": ["kms:DescribeKey"], "Resource": [KEY]}, "ACTIONS"), ({"Effect": "Allow", "NotAction": ["s3:*"], "Resource": "*"}, "STATEMENT_FORM")):
+            self.refused(reason, contracts.warehouse_caller, RULES, [*good, row], "ca-central-1", keys)
+        self.refused("ACTIONS:namespace_key", contracts.warehouse_caller, RULES, [{**row, "Effect": "Deny"} for row in good], "ca-central-1", keys)
 
     def test_search_restore(self):
         good = {"indexes": ["orders"], "rename_pattern": "(.+)", "rename_replacement": r"restored-\1", "include_global_state": False, "include_aliases": False}

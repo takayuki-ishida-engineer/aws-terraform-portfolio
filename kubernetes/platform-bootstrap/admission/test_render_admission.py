@@ -11,8 +11,9 @@ import cel  # noqa: E402
 
 import render_admission as render  # noqa: E402
 
-ACCOUNT, REGISTRY, DIGEST = "000000000000", "000000000000.dkr.ecr.ca-central-1.amazonaws.com/mirror", "@sha256:" + "a" * 64
-ITEMS = render.render("project", ACCOUNT, "project-prod-role-bootstrap", "project-prod-role-argocd", REGISTRY)["items"]
+ACCOUNT, REGISTRY, DIGEST = "000000000000", "000000000000.dkr.ecr.ca-central-1.amazonaws.com", "@sha256:" + "a" * 64
+ROLES = ("project-prod-role-bootstrap", "project-prod-role-argocd")
+ITEMS = render.render("project", ACCOUNT, *ROLES, REGISTRY, "prod")["items"]
 POLICIES = [(ITEMS[i], ITEMS[i + 1]) for i in range(0, len(ITEMS), 2) if ITEMS[i]["kind"] == "ValidatingAdmissionPolicy"]
 BOOTSTRAP = f"arn:aws:sts::{ACCOUNT}:assumed-role/project-prod-role-bootstrap/run"
 ARGO = f"arn:aws:sts::{ACCOUNT}:assumed-role/project-prod-role-argocd/capability"
@@ -92,12 +93,23 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual(ask(resource="nodes", object={**node, "spec": {"providerID": "aws:///i-1", "unschedulable": True}}, old=node, **request), [])
         for bad in ({**node, "metadata": {"labels": {"zone": "b"}}}, {**node, "spec": {"providerID": "aws:///i-1", "taints": [{"key": "x"}]}}):
             self.assertEqual(ask(resource="nodes", object=bad, old=node, **request), ["responder-scope"])
+        cordoned = {**node, "spec": {**node["spec"], "unschedulable": True}}
+        for resource, old, allowed in (("pods", pod, good), ("nodes", node, cordoned)):
+            for field, value in (("annotations", {"a": "b"}), ("finalizers", ["example.invalid/x"]), ("ownerReferences", [{"kind": "ReplicaSet", "name": "x"}])):
+                with self.subTest(resource=resource, field=field):
+                    after, before = [{**row, "metadata": {**row["metadata"], field: value}} for row in (allowed, old)]
+                    self.assertEqual(ask(resource=resource, object=after, old=old, **request), ["responder-scope"])
+                    self.assertEqual(ask(resource=resource, object=allowed, old=before, **request), ["responder-scope"])
+                    self.assertEqual(ask(resource=resource, object=after, old=before, **request), [])
+        for field, value in (("podCIDR", "192.0.2.0/24"), ("podCIDRs", ["192.0.2.0/24"]), ("configSource", {}), ("externalID", "x"), ("taints", []), ("providerID", "aws:///i-2")):
+            with self.subTest(field=field):
+                self.assertEqual(ask(resource="nodes", object={**cordoned, "spec": {**cordoned["spec"], field: value}}, old=node, **request), ["responder-scope"])
         self.assertEqual(ask(resource="pods", object=pod, old=good, operation="UPDATE", user="controller"), [])
 
 
 class AgentTests(unittest.TestCase):
     def spec(self, **changes):
-        return {"serviceAccountName": "istio-cni", "containers": [{"image": f"{REGISTRY}/install-cni{DIGEST}", "volumeMounts": [{"name": "bin"}, {"name": "proc", "readOnly": True}]}],
+        return {"serviceAccountName": "istio-cni", "containers": [{"image": f"{REGISTRY}/project-prod-ecr-install-cni{DIGEST}", "volumeMounts": [{"name": "bin"}, {"name": "proc", "readOnly": True}]}],
                 "volumes": [{"name": "bin", "hostPath": {"path": "/opt/cni/bin"}}, {"name": "proc", "hostPath": {"path": "/proc"}}], **changes}
 
     def daemonset(self, user=BOOTSTRAP, name="istio-cni-node", **changes):
@@ -108,11 +120,22 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(self.daemonset(), [])
         container = self.spec()["containers"][0]
         bad = [{"user": ARGO}, {"name": "other"}, {"serviceAccountName": "default"}, {"containers": [{**container, "image": "docker.io/istio/install-cni:1"}]},
-               {"containers": [{**container, "image": f"{REGISTRY}/install-cni:latest"}]}, {"initContainers": [{"image": "busybox"}]},
+               {"containers": [{**container, "image": f"{REGISTRY}/project-prod-ecr-install-cni:latest"}]}, {"containers": [{**container, "image": f"{REGISTRY}/install-cni{DIGEST}"}]},
+               {"containers": [{**container, "image": f"{REGISTRY}/project-dev-ecr-install-cni{DIGEST}"}]}, {"initContainers": [{"image": "busybox"}]},
                {"volumes": [{"name": "bin", "hostPath": {"path": "/"}}]}, {"containers": [{**container, "volumeMounts": [{"name": "proc"}]}]}]
         for change in bad:
             with self.subTest(change=change):
                 self.assertEqual(self.daemonset(**change), ["system-agent-istio-cni"])
+
+    def test_the_image_is_named_like_the_repository_of_the_lock(self):
+        registry = json.loads((ROOT / "kubernetes/addon-images.lock.json").read_text(encoding="utf-8"))["registry"]
+        self.assertEqual(registry, {**registry, "host": "${account_id}.dkr.ecr.ca-central-1.amazonaws.com", "repository": "${project}-dev-ecr-${purpose}"})
+        for environment in ("dev", "stg", "prod"):
+            text = json.dumps(render.render("project", ACCOUNT, *ROLES, REGISTRY, environment))
+            self.assertIn(f"'{REGISTRY}/project-{environment}-ecr-install-cni@sha256:'", text)
+        for host, environment in ((REGISTRY + "/mirror", "prod"), (REGISTRY, "test")):
+            with self.assertRaises(ValueError):
+                render.render("project", ACCOUNT, *ROLES, host, environment)
 
     def test_other_objects_in_a_privileged_namespace_are_refused(self):
         labels = {"kubernetes.io/metadata.name": "istio-cni-system"}

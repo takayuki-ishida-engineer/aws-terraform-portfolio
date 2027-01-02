@@ -50,11 +50,13 @@ class PkiWitness(unittest.TestCase):
 
     def test_OP01_OP03_IX02_AUD53_verified_client_and_scope(self):
         self.assertEqual(self.verify(),{"status":"VERIFIED_OFFLINE","activation":"BLOCKED"})
+        self.assertEqual(self.verify(revoked=["00AC","AB0"]),{"status":"VERIFIED_OFFLINE","activation":"BLOCKED"})
 
     def test_OP01_OP03_IX02_AUD53_refuse_other_ca_expired_revoked_direct_and_no_scope(self):
         for options,reason in (({"leaf":self.foreign},"chain-or-validity"),
                                ({"now":self.now+86400+30},"chain-or-validity"),
                                ({"revoked":["AB"]},"revoked"),({"source":"DIRECT"},"direct-origin"),
+                               ({"revoked":["0AB"]},"revoked"),({"revoked":["AC","00AB"]},"revoked"),
                                ({"scopes":()},"cognito-scope"),({"stale":True},"stale-or-missing-revocation"),
                                ({"trust_version":"drift"},"ca-truststore"),
                                ({"expected_leaf":self.foreign},"direct-origin")):

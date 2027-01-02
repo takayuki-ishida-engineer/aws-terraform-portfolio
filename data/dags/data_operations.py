@@ -265,9 +265,13 @@ def spark_job(emr, *, application_id, execution_role_arn, contract, manifest_uri
     minutes = contract["execution_timeout_minutes"]
     job = emr.simulate_staged_job(applicationId=application_id, handoff=handoff, executionTimeoutMinutes=minutes,
                                   clientToken=token("emr", application_id, handoff, minutes, run_key))["jobRunId"]
+    if type(job) is not str or not job.strip():
+        raise JobFailed("emr:MISSING_JOB")
 
     def read():
         row = emr.get_job_run(applicationId=application_id, jobRunId=job)["jobRun"]
+        if (row.get("applicationId"), row.get("jobRunId")) != (application_id, job):
+            raise JobFailed("emr:OTHER_JOB")
         return row, row["state"]
     try:
         follow("emr", read, minutes * 60 + 300, sleep)

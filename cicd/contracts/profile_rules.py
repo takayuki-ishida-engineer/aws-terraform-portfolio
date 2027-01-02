@@ -107,7 +107,8 @@ def mode_findings(profile, ownership):
 
 def effective(profile, catalog):
     """What is wished for and what may be used. A pending or refused flag is off, never silently on."""
-    refused = {"PV-02": "security.exposure_findings_automation", "PV-13": "observability.investigations", "PV-17": "ebs_csi_persistence"}
+    refused = {"PV-02": "security.exposure_findings_automation", "PV-06": "observability.profile", "PV-11": "backup.vault_lock_mode",
+               "PV-13": "observability.investigations", "PV-17": "ebs_csi_persistence"}
     blocked = {refused[name] for name in findings(profile, catalog) if name in refused}
     result = {}
     for name, value in profile["flags"].items():

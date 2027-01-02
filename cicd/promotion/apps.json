@@ -39,7 +39,7 @@
       "render": "templates",
       "image_setting": "dbt_image",
       "substitutions_configmap": "${project}-data-substitutions",
-      "settings_required": ["project", "environment", "aws_region", "vpc_cidr", "redshift_workgroup_endpoint", "redshift_database", "dbt_schema", "dbt_schedule"],
+      "settings_required": ["project", "environment", "aws_region", "vpc_cidr", "redshift_workgroup_endpoint", "redshift_database", "dbt_schema", "dbt_schedule", "warehouse_input_database", "warehouse_input_schema", "warehouse_input_table", "warehouse_projection_columns"],
       "settings_database": []
     }
   }

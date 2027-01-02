@@ -1,15 +1,18 @@
 """Synthetic manifests and readbacks against the add-on contracts. No chart is rendered and no cluster is read."""
+import contextlib
 import copy
+import io
 import json
 from pathlib import Path
 import re
+import tempfile
 import unittest
 
 import addon_contract as contract
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = "000000000000.dkr.ecr.ca-central-1.amazonaws.com/mirror"
-IMAGE = f"{REGISTRY}/cert-manager-controller@sha256:{'a' * 64}"
+REGISTRY = "000000000000.dkr.ecr.ca-central-1.amazonaws.com"
+IMAGE = f"{REGISTRY}/project-prod-ecr-cert-manager-controller@sha256:{'a' * 64}"
 
 
 def workload(image=IMAGE, kind="Deployment", **metadata):
@@ -40,6 +43,32 @@ class RenderedTests(unittest.TestCase):
                 self.assertTrue(any(row.startswith(word + ":") for row in self.findings(item)))
         self.assertIn("forbidden_text:cgr.dev/", self.findings(workload("cgr.dev/x@sha256:" + "a" * 64)))
         self.assertIn("wide_write:ClusterRole/r", self.findings(role(["update"], ["secrets"], kind="ClusterRole")))
+
+    def test_a_pod_of_its_own_is_checked(self):
+        for image, found in ((IMAGE, []), ("docker.io/library/busybox:1", ["image:docker.io/library/busybox:1"])):
+            for group in ("containers", "initContainers"):
+                pod = {"kind": "Pod", "metadata": {"name": "p", "namespace": "cert-manager"}, "spec": {"containers": [{"image": IMAGE}], group: [{"image": image}]}}
+                self.assertEqual(self.findings(pod), found)
+
+    def test_writes_stay_in_the_own_namespace(self):
+        for namespace in ("kube-system", "istio-system", "project-app", "default", None):
+            with self.subTest(namespace=namespace):
+                self.assertEqual(self.findings(role(["patch"], ["configmaps"], namespace=namespace)), ["wide_write:Role/r"])
+                self.assertEqual(self.findings(role(["get", "list", "watch"], ["configmaps"], namespace=namespace)), [])
+        self.assertEqual(self.findings(role(["patch"], ["configmaps"])), [])
+
+    def test_the_file_under_review_does_not_choose_its_registry(self):
+        public = "registry.example.invalid/x@sha256:" + "a" * 64
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "render.json"
+            path.write_text(json.dumps({"registry": "registry.example.invalid", "items": [workload(public)]}), encoding="utf-8")
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                self.assertEqual(contract.main(["rendered", "cert-manager", str(path), REGISTRY]), 3)
+            self.assertEqual(json.loads(shown.getvalue())["findings"], ["image:" + public])
+        for host in ("registry.example.invalid", REGISTRY + "/mirror", "", REGISTRY + ".example.invalid"):
+            with self.subTest(host=host), self.assertRaisesRegex(ValueError, "registry"):
+                contract.rendered("cert-manager", [], host)
 
     def test_metrics_server_needs_verified_tls(self):
         service = {"kind": "APIService", "metadata": {"name": "v1beta1.metrics.k8s.io"}, "spec": {"caBundle": "Q0E="}}
@@ -84,6 +113,10 @@ class LeftoverTests(unittest.TestCase):
         self.assertIn("capability_deleted_before_the_cleanup", contract.leftovers({**self.clean, "resources": ["apps/Deployment/project-app/api"]}))
         self.assertEqual(contract.leftovers({**self.clean, "access_entry": "arn"}), ["access_entry_of_the_capability"])
         self.assertEqual(contract.leftovers({"applications": []}), ["readback_incomplete"])
+        for state in ("ACTIVE", "DELETING", "DELETE_FAILED", "", None):
+            with self.subTest(state=state):
+                self.assertEqual(contract.leftovers({**self.clean, "capability": state}), ["capability_not_deleted"])
+                self.assertEqual(contract.leftovers({**self.clean, "capability": state, "access_entry": "arn"}), ["capability_not_deleted", "access_entry_of_the_capability"])
 
 
 class CommittedFileTests(unittest.TestCase):
@@ -95,6 +128,15 @@ class CommittedFileTests(unittest.TestCase):
         names = sorted(name for row in table["leases"].values() for name in row["names"])
         self.assertEqual(names, contract.CONTRACTS["addons"]["cert-manager"]["leases"])
         self.assertIn("namespace: cert-manager", self.read("kubernetes/addons/cert-manager/values.yaml").split("leaderElection:")[1][:80])
+
+    def test_every_addon_with_values_has_a_contract(self):
+        """kubernetes/tools/addon_values.py fills these values, and docs/cluster-protection.md asks for the comparison before use."""
+        filled = {path.parent.name for path in (ROOT / "kubernetes/addons").glob("*/values.yaml") if "${image_" in path.read_text(encoding="utf-8")}
+        self.assertIn("approver-policy", filled)
+        self.assertEqual(filled - set(contract.CONTRACTS["addons"]), set())
+        own = {"kind": "Role", "metadata": {"name": "cert-manager-approver-policy", "namespace": "cert-manager"}, "rules": [
+            {"resources": ["leases"], "verbs": ["create"]}, {"resources": ["leases"], "verbs": ["get", "update"], "resourceNames": ["policy.cert-manager.io"]}]}
+        self.assertEqual(contract.rendered("approver-policy", [own], REGISTRY), [])  # the role of the locked chart v0.29.0
 
     def test_one_identity_method(self):
         selection = json.loads(self.read("kubernetes/addons/privateca-issuer/m2a-selection.json"))

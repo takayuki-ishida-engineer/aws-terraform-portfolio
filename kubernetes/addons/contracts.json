@@ -8,6 +8,11 @@
       "leases": ["cert-manager-cainjector-leader-election", "cert-manager-controller"], "storage": "ephemeral: certificates live in Secrets of the consumers",
       "ready": {"deployments": ["cert-manager", "cert-manager-cainjector", "cert-manager-webhook"], "webhooks": ["cert-manager-webhook"]}
     },
+    "approver-policy": {
+      "namespace": "cert-manager", "writer": "bootstrap", "identity": "none", "hooks": "excluded",
+      "definitions": ["certificaterequestpolicies.policy.cert-manager.io"], "leases": ["policy.cert-manager.io"], "storage": "ephemeral",
+      "ready": {"deployments": ["cert-manager-approver-policy"], "webhooks": ["cert-manager-approver-policy"]}
+    },
     "privateca-issuer": {
       "namespace": "cert-manager", "writer": "bootstrap", "identity": "PodIdentity", "hooks": "excluded",
       "definitions": ["awspcaclusterissuers.awspca.cert-manager.io", "awspcaissuers.awspca.cert-manager.io"], "leases": [], "storage": "ephemeral",
