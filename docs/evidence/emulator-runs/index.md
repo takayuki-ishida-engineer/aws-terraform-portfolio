@@ -12,9 +12,9 @@ NOT_TESTED, never inferred. Emulator results are not evidence of real AWS behavi
 ## Reconciliation with the run list snapshot
 
 This compares the ledger with `actions-runs.json`, a static snapshot of the GitHub Actions run list that
-the operator retrieved at 2026-12-21T03:27:22Z and committed with the entries. It is not a live
+the operator retrieved at 2027-01-02T19:57:52Z and committed with the entries. It is not a live
 query: runs started after that time, or anything GitHub changed since, are not covered until a later
-reviewed pull request updates the snapshot. Snapshot: `aws-emulator-rehearsal.yml` 11 runs, `aws-emulator-verification.yml` 12 runs; 23 entries.
+reviewed pull request updates the snapshot. Snapshot: `aws-emulator-rehearsal.yml` 12 runs, `aws-emulator-verification.yml` 12 runs; 24 entries.
 
 | Check | Result |
 | --- | --- |
@@ -54,6 +54,7 @@ Status: MATCHES THE SNAPSHOT
 | [47434977967](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47434977967) attempt 1 (#9, 2026-12-04) | aws-emulator-rehearsal.yml | push | `87b4a6c2a986` | network (16), api (7) | **PASS** | n/a | full | [2026-12-21](47434977967-attempt-1.json) regular |
 | [47521545392](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47521545392) attempt 1 (#10, 2026-12-05) | aws-emulator-rehearsal.yml | push | `06a7e3eafe1b` | network (16), api (7) | **PASS** | n/a | full | [2026-12-21](47521545392-attempt-1.json) regular |
 | [50720746112](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/50720746112) attempt 1 (#11, 2026-12-21) | aws-emulator-rehearsal.yml | push | `13c935d46a2d` | network (16), api (7) | **PASS** | n/a | full | [2026-12-21](50720746112-attempt-1.json) regular |
+| [53349393557](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/53349393557) attempt 1 (#12, 2027-01-02) | aws-emulator-rehearsal.yml | workflow_dispatch | `b2c98793aa8b` | network (16), api (7) | **PASS** | n/a | full | [2027-01-02](53349393557-attempt-1.json) regular |
 
 Out-of-scope DEV roots are never PASS: each entry lists them as NOT_TESTED or
 EMULATOR_COMPATIBILITY_BLOCKED. See [Step 2 emulator rehearsals](../../step2-emulator-rehearsals.md).
