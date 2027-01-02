@@ -577,7 +577,7 @@ def run_guarded(root_name, root, command, terraform, aws, services, environment,
 
 # The reviewed infrastructure snapshot contains only the bounded synthetic
 # fixtures for this route. A change to the snapshot requires a new readback.
-OFFLINE_INFRA_TREE = "9c9fc4b3adab5ae8de4debe486309bb4e8aac050"
+OFFLINE_INFRA_TREE = "9b9a362512e10b7528b8725508d153a2eaaf8747"
 OFFLINE_CASES = {"canonical_local_draft_scope", "wrong_environment_refused"}
 
 
