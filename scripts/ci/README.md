@@ -320,7 +320,7 @@ receipt or certificate tests) therefore changes only `tests/expected-counts.json
 the tests: no workflow change and no automatic Full CI. Adding a suite or key, or a new
 test module with its own step, is a CI change (`expected_counts.py`, the workflow): high-risk.
 
-### Extending for new Roots and Modules (Codex)
+### Extending for new Roots and Modules
 
 A new configuration needs, in one pull request (a CI change, so Full CI runs on it):
 
@@ -617,7 +617,7 @@ the Owner's decision:
 | Field | Meaning |
 | --- | --- |
 | `decision` | Name of the decision |
-| `executor` | The one permitted executor. The approved form is Codex Web with the Owner's GitHub connection |
+| `executor` | The one permitted executor: a person, or a scheduler with Python 3, Git and the access below. No AI service is needed |
 | `interval_hours` | How often the scheduler of the executor starts `watch`, 24 to 744 |
 | `until` | End of the permission |
 | `only` | The dependencies, or `"all"` |
@@ -627,8 +627,8 @@ The executor needs read access to public repositories, `registry.terraform.io`,
 write access to contents and pull requests. An update of an Action also changes
 workflow files. It gets no other right. A GitHub Actions workflow is not used: it
 would need write permission, and no workflow of this repository pushes or opens a
-pull request. Standard runners of a public repository cost nothing; the work of the
-executor counts against its existing plan. This repository contains no schedule.
+pull request. The executor must cause no additional cost. This repository contains no
+schedule.
 
 ### One round
 

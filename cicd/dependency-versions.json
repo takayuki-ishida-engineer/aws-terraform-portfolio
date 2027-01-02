@@ -1488,12 +1488,12 @@
       "datasource": "pypi",
       "package": "PyYAML",
       "extract": "^(?<version>.+)$",
-      "version": "6.0.3",
+      "version": "6.0.5",
       "allowed": "6",
       "official": "https://pypi.org/project/PyYAML/",
       "procedure": "vendored-source",
       "follow": {
-        "commit": "49790e73684bebad1df05ef8d828fa12f685bffb"
+        "commit": "49e3d3a50246d84656b8670c10a5256119be9de8"
       },
       "digests": [],
       "generated": [

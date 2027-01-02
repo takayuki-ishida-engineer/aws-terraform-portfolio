@@ -1,10 +1,12 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import json
+import sys
 import unittest
 
-from draft_interface_binding import BindingError, bind_edge, bind_producer_output, bind_root, catalog, compose_network_v1_binding, digest
+from draft_interface_binding import ROOT, BindingError, bind_edge, bind_producer_output, bind_root, catalog, compose_network_v1_binding, digest
 
 
 class DraftBindings(unittest.TestCase):
@@ -184,6 +186,56 @@ class DraftBindings(unittest.TestCase):
                                               expected_scope=self.scope, now=self.now)
 
         output = compose(rec)
+        spec = importlib.util.spec_from_file_location("handoff_binding", ROOT / "cicd/promotion/handoff_binding.py")
+        handoff = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(handoff)
+
+        def routes(binder, edge_id, payload, origin=None, *, sent=None, proof=None):
+            """Every public entry that can accept this payload, for one of the two binding modules."""
+            edge = binder.catalog()[0][edge_id]
+            subject = dict(interface_id=edge["interface_id"], source_commit="a"*40, payload_sha256=digest(payload),
+                           **{role: {"root": edge[role].split(":")[0], "phase": edge[role]} for role in ("producer", "consumer")})
+            env = dict(self.env, **subject, interface_version=payload["interface_version"], payload=payload, state_identity=state)
+            context = deepcopy(self.context)
+            context.update(state_registry={"network": state}, gate_status={gate: "CLOSED" for gate in edge["evidence_gate_ids"]})
+            context["approvals"]["AP-DEMO"]["subject"] = context["evidence_catalog"]["EV-DEMO"]["subject"] = subject
+            if origin is not None:
+                receipt = json.dumps(origin, sort_keys=True).encode()
+                context["evidence_catalog"]["EV-DEMO"]["sha256"] = hashlib.sha256(receipt).hexdigest()
+                proof = dict(network_v2=v2, receipt=sent or receipt, evidence_ref="EV-DEMO")
+            raw = json.dumps(dict(context, context_sha256=digest(context)), sort_keys=True).encode()
+            args = dict(context_bytes=raw, context_digest=hashlib.sha256(raw).hexdigest(), now=self.now)
+            flag, phase = edge["required_when"], edge["consumer"]
+            one = dict(args, consumer_phase=phase, expected_scope=self.scope, network_binding=proof,
+                       predicate_value=True if flag else None)
+            yield lambda: binder.bind_edge(edge_id, env, **one)
+            yield lambda: binder.bind_producer_output(edge_id, {edge["interface_id"]: payload}, env, **one)
+            if binder is not handoff or edge_id == "E010":  # the other phases there need the anchored catalogs
+                yield lambda: binder.bind_root(phase.split(":")[0], [phase], self.scope, {edge_id: env},
+                                               {flag: True} if flag else {},
+                                               network_bindings=None if proof is None else {edge_id: proof}, **args)[edge_id]
+
+        foreign = dict(v2, scope=dict(self.scope, project="other"))
+        for binder in (sys.modules[bind_edge.__module__], handoff):
+            def refused(reason, calls):
+                for call in calls:
+                    with self.subTest(binder=binder.__name__, reason=reason), self.assertRaisesRegex(binder.BindingError, reason):
+                        call()
+            for edge_id in ("E009", "E010"):
+                for call in routes(binder, edge_id, v1, rec):
+                    self.assertEqual(call()["status"], "READY_OFFLINE")
+                for call in routes(binder, edge_id, v1):
+                    self.assertEqual(call(), {"status": "BLOCKED", "reason": "network-binding-missing"})
+                refused("network-receipt-digest", routes(binder, edge_id, v1, rec, sent=json.dumps(rec).encode() + b"\n"))
+                refused("network-origin", routes(binder, edge_id, v1, dict(rec, source_commit="b"*40)))
+                refused("network-origin", routes(binder, edge_id, v1, dict(rec, state_identity=dict(state, lineage="1"*8 + state["lineage"][8:]))))
+                refused("network-proof", routes(binder, edge_id, v1, proof={"network_v2": v2}))
+                refused("network-proof-ref", routes(binder, edge_id, v1, proof=dict(network_v2=v2, receipt=b"", evidence_ref="EV-OTHER")))
+            for edge_id in ("E001", "E002", "E006", "E007", "E011", "E012", "E013", "E014"):
+                for call in routes(binder, edge_id, v2):
+                    self.assertEqual(call()["status"], "READY_OFFLINE")
+                refused("network-scope", routes(binder, edge_id, foreign))
+                refused("unexpected-network-binding", routes(binder, edge_id, v2, rec))
         self.assertEqual(output["subnet_bindings"]["private-a"]["route_table_id"], "rtb-00000000")
         for change in ({"project": "another-project"}, {"environment": "prod"}, {"region": "us-east-1"}):
             with self.subTest(change=change), self.assertRaisesRegex(BindingError, "network-scope"):

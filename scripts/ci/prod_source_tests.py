@@ -5,9 +5,9 @@ SHA-256 and exact test IDs. A registered path or ID never disappears and a new t
 A Terraform fixture that mocks a vendor provider is listed as static only and never counts as executed.
 A reader is the root's own plan checker. It receives the recorded events and must return the exact report.
 A gated fixture tests the implementation behind the activation gates of its path. Each gate, from the root inwards,
-must first refuse the fixture with its own message. Then exactly this condition is opened in the private copy, and
-behind the last gate every run must pass. Gates that refuse in the same run are opened together. The repository keeps
-the gates, and the result permits no activation.
+must first refuse the fixture with its own message, which carries a label of this gate in the private copy. Then exactly
+this condition is opened there, and behind the last gate every run must pass. Gates that refuse in the same run are
+opened together. The repository keeps the gates, and the result permits no activation.
 No credential, backend, State or cloud API is used.
 Test files run beside each other, at most four at a time. Every Terraform worker has its own private copy of the tree, so
 an opened gate is never visible to another worker, and all fixtures of one directory stay in one worker.
@@ -156,24 +156,23 @@ def opened(text, condition):
     return re.sub(re.escape(form) + ("$" if form == plain else ""), lambda _: opening, text, count=1, flags=re.M)
 
 
-def gate_message(text, condition):
-    """The error message that stands next to the gate condition."""
+def labelled(text, condition, label):
+    """The same configuration with a label before the error message next to the gate condition. Several gates may share
+    one message, so only the label says which of them refused."""
     found = re.search(r'(?:"\$\{' + re.escape(condition) + r'\}",\s*"error_message":\s*|= ' + re.escape(condition)
                       + r'\n\s*error_message\s*=\s*)"([^"\n]+)"', text)
     require(found is not None, "prod_gate_message:" + condition)
-    return found[1]
+    return text[:found.start(1)] + label + text[found.start(1):]
 
 
-def refusals(events, messages):
-    """How many of the messages, from the first on, this source shows as refusals of its first run. Gates with the same
-    message need one refusal each, so the result lists the positions that were really seen."""
+def refusals(events, labels):
+    """The positions of the labels that the first run shows as refusals. The first gate must be one of them."""
     runs = [event["test_run"] for event in events
             if event.get("type") == "test_run" and "status" in event.get("test_run", {})]
     require(runs and runs[0]["status"] == "error", "prod_gate_not_closed")
     details = [event["diagnostic"].get("detail", "") for event in events
                if event.get("type") == "diagnostic" and event.get("@testrun") == runs[0].get("run")]
-    seen = [position for position, message in enumerate(messages)
-            if messages[:position].count(message) < sum(message in detail for detail in details)]
+    seen = [position for position, label in enumerate(labels) if any(label in detail for detail in details)]
     require(seen[:1] == [0], "prod_gate_not_closed")
     return seen
 
@@ -337,17 +336,20 @@ def run_directory(root, workspace, tests, aws_lock, binary, mirror, cache, obser
                 folder = "tests/gated" if gates else "tests"
                 test = [binary, "test", "-json", "-no-color", *(["-verbose"] if reader else []),
                         *(["-test-directory=" + folder] if gates else []), "-filter=" + folder + "/" + fixture.name]
-                pending = list(gates)
+                labels = [f"[gate {index}] " for index in range(len(gates))]
+                for gate, label in zip(gates, labels, strict=True):
+                    source = workspace / gate["path"]
+                    source.write_text(labelled(source.read_text(encoding="utf-8"), gate["condition"], label), encoding="utf-8")
+                pending = list(range(len(gates)))
                 while pending:
-                    messages = [gate_message((workspace / gate["path"]).read_text(encoding="utf-8"), gate["condition"])
-                                for gate in pending]
-                    seen = refusals(native_events(command(test, directory, environment, 120 + 5 * len(names), 1)), messages)
-                    for position in seen:
+                    seen = refusals(native_events(command(test, directory, environment, 120 + 5 * len(names), 1)),
+                                    [labels[index] for index in pending])
+                    for index in [pending[position] for position in seen]:
                         if observe is not None:
-                            observe("gate", path, str(gates.index(pending[position])), "refused")
-                        source = workspace / pending[position]["path"]
-                        source.write_text(opened(source.read_text(encoding="utf-8"), pending[position]["condition"]), encoding="utf-8")
-                    pending = [gate for position, gate in enumerate(pending) if position not in seen]
+                            observe("gate", path, str(index), "refused")
+                        source = workspace / gates[index]["path"]
+                        source.write_text(opened(source.read_text(encoding="utf-8"), gates[index]["condition"]), encoding="utf-8")
+                        pending.remove(index)
                 trace = (observe, "prod-native", path, names) if observe is not None else None
                 events = native_events(command(test, directory, environment, 120 + 5 * len(names), trace=trace))
                 native_outcome(events, names)
